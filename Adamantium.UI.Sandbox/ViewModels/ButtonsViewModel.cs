@@ -84,6 +84,15 @@ public partial class ButtonsViewModel : TabPageViewModel
 
     [Bindable] private string _bulletKind = "BulletDisc";
 
+    // A split button whose rows tick: formats ticked in its list, applied by its body, shown on it.
+    public string[] FormatKinds { get; } = ["MP3", "Ogg", "FLAC", "AAC"];
+
+    public Adamantium.Core.Collections.TrackingCollection<object> Formats { get; } = ["MP3", "Ogg"];
+
+    [Bindable] private string _formatsShown = "MP3, Ogg";
+
+    [Command] private void ApplyFormats() => FormatsShown = Formats.Count == 0 ? "—" : string.Join(", ", Formats);
+
     [Command] private void Run(object action) => LastAction = action as string ?? "None";
 
     [Command] private void Paste() => LastAction = "Paste";

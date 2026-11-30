@@ -237,6 +237,14 @@
                         </DataTemplate>
                     </ToggleSplitButton.ItemTemplate>
                 </ToggleSplitButton>
+                <!-- Its rows tick: the body applies what is ticked; the list's reset unticks all. -->
+                <SplitButton Content="{Localize ButtonsStrings.FormatsName, formats={Binding FormatsShown}}"
+                             AutomationProperties.AutomationId="Formats"
+                             SelectionMode="Multiple"
+                             SelectedItems="{Binding Formats}"
+                             ItemsSource="{Binding FormatKinds}"
+                             Command="{Binding ApplyFormatsCommand}"
+                             Margin="8,0,0,0"/>
                 <TextBlock AutomationProperties.AutomationId="LastAction"
                            Text="{Localize ButtonsStrings.LastAction, action={Binding LastAction}}"
                            VerticalAlignment="Center" Margin="14,0,0,0"/>

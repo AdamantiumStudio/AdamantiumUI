@@ -303,6 +303,33 @@ public class DropDownButton : ItemsControl
 
         row.IsAvailable = IsAvailable(row, item);
         row.IsHighlighted = ReferenceEquals(row, _lit);
+        row.IsSelectable = SelectsItems;
+        row.IsSelected = SelectsItems && IsItemSelected(item);
+    }
+
+    /// <summary>Whether picking a row selects it rather than acting, the list staying open; none here.</summary>
+    protected virtual bool SelectsItems => false;
+
+    /// <summary>Whether the row of <paramref name="item"/> is ticked, where rows select.</summary>
+    protected virtual bool IsItemSelected(object item) => false;
+
+    /// <summary>A row was picked: after its own command ran, where it acts, and before <see cref="ItemCommand"/> and
+    /// <see cref="ItemClick"/>.</summary>
+    protected virtual void OnItemPicked(object item)
+    {
+    }
+
+    /// <summary>Shows on the open rows whether they select and are ticked, as that changed.</summary>
+    protected void RefreshSelection()
+    {
+        foreach (var index in ItemContainerGenerator.RealizedIndices)
+        {
+            if (ItemContainerGenerator.ContainerFromIndex(index) is DropDownButtonItem row)
+            {
+                row.IsSelectable = SelectsItems;
+                row.IsSelected = SelectsItems && IsItemSelected(Items[index]);
+            }
+        }
     }
 
     protected internal override void ClearContainer(IUIComponent container)
@@ -311,6 +338,8 @@ public class DropDownButton : ItemsControl
         {
             if (ReferenceEquals(row, _lit)) Highlight(null);
             row.IsHighlighted = false;
+            row.IsSelectable = false;
+            row.IsSelected = false;
             if (row.IsMade) row.ClearValue(DataContextProperty);
             Unstyle(row);
         }
@@ -357,7 +386,8 @@ public class DropDownButton : ItemsControl
         item = index >= 0 ? Items[index] : container;
         if (index < 0 && container.IsMade) return false;
 
-        Open(false);
+        // A row that selects leaves the list open for the next.
+        if (!SelectsItems) Open(false);
         return true;
     }
 
@@ -372,13 +402,21 @@ public class DropDownButton : ItemsControl
     {
         if (!IsEnabled) return;
 
+        // A row that selects is ticked, and nothing runs: what is ticked is applied as a whole.
+        OnItemPicked(item);
+        if (SelectsItems) return;
+
         if (CanRun(item)) CommandManager.ExecuteFrom(ItemCommand, item, this, null);
         ItemClick?.Invoke(this, new DropDownButtonItemClickEventArgs(item));
     }
 
     private bool CanRun(object item) => ItemCommand is { } command && CommandManager.QueryFrom(command, item, this, null).CanExecute;
 
-    private bool IsAvailable(DropDownButtonItem row, object item) => row.Command != null || ItemCommand == null || CanRun(item);
+    private bool IsAvailable(DropDownButtonItem row, object item) =>
+        SelectsItems || row.Command != null || ItemCommand == null || CanRun(item);
+
+    /// <summary>Whether its rows select rather than act - asked by a row as it is clicked.</summary>
+    internal bool RowsSelect => SelectsItems;
 
     private static void OnItemCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
@@ -400,7 +438,8 @@ public class DropDownButton : ItemsControl
         _itemCommandListener?.Detached();
     }
 
-    private void RefreshRows()
+    /// <summary>Shows on the open rows whether picking them would do anything, as that changed.</summary>
+    protected void RefreshRows()
     {
         foreach (var index in ItemContainerGenerator.RealizedIndices)
         {

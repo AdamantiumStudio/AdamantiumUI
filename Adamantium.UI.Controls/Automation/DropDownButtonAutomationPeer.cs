@@ -42,14 +42,24 @@ public class DropDownButtonAutomationPeer : ItemsControlAutomationPeer, IExpandC
     };
 }
 
-/// <summary>The peer of a <see cref="DropDownButtonItem"/>: an entry of the list, invoked as a click on it.</summary>
-public class DropDownButtonItemAutomationPeer : ButtonBaseAutomationPeer, IInvokeProvider
+/// <summary>The peer of a <see cref="DropDownButtonItem"/>: an entry of the list, invoked as a click on it; a row that
+/// selects is toggled, ticked or not.</summary>
+public class DropDownButtonItemAutomationPeer : ButtonBaseAutomationPeer, IInvokeProvider, IToggleProvider
 {
     public DropDownButtonItemAutomationPeer(DropDownButtonItem owner) : base(owner)
     {
     }
 
     public override AutomationControlType ControlType => AutomationControlType.MenuItem;
+
+    public ToggleState ToggleState => ((DropDownButtonItem)Owner).IsSelected ? ToggleState.On : ToggleState.Off;
+
+    /// <summary>Ticks or unticks the row, as a click on it does where rows select.</summary>
+    public void Toggle() => Invoke();
+
+    /// <summary>A toggle only where the row selects.</summary>
+    public override object GetPattern(PatternId pattern) =>
+        pattern == PatternId.Toggle && !((DropDownButtonItem)Owner).IsSelectable ? null : base.GetPattern(pattern);
 
     /// <summary>Enabled, and picking it would do something (<see cref="DropDownButtonItem.IsAvailable"/>).</summary>
     public override bool IsEnabled => base.IsEnabled && ((DropDownButtonItem)Owner).IsAvailable;
@@ -77,6 +87,20 @@ public class SplitButtonAutomationPeer : DropDownButtonAutomationPeer, IInvokePr
     }
 
     public override AutomationControlType ControlType => AutomationControlType.SplitButton;
+
+    /// <summary>Its rows; where they tick, the list's reset after them.</summary>
+    protected override IReadOnlyList<AutomationPeer> ChildrenCore()
+    {
+        var rows = base.ChildrenCore();
+        if (((SplitButton)Owner).ResetPart is not { Visibility: Core.Visibility.Visible } reset ||
+            reset.GetAutomationPeer() is not { } peer)
+        {
+            return rows;
+        }
+
+        var all = new List<AutomationPeer>(rows) { peer };
+        return all;
+    }
 
     /// <summary>Presses the body; refused while it cannot be pressed.</summary>
     public void Invoke()
