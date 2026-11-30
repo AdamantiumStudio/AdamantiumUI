@@ -240,6 +240,19 @@ public abstract class BindingExpressionBase
    /// another thread tells its changes there, and the target is the UI's to change.</summary>
    private protected static bool OnUiThread => !LoopSignal.IsClaimed || LoopSignal.IsLoopThread;
 
+   /// <summary>A property of a color, or of a color that may be none: a resource brush gives it the brush's color.
+   /// </summary>
+   private protected static bool TakesColor(Type type) =>
+      type == typeof(Mathematics.Color) || Nullable.GetUnderlyingType(type) == typeof(Mathematics.Color);
+
+   /// <summary>The color a solid brush paints: its color, its opacity in the alpha.</summary>
+   private protected static Mathematics.Color ColorOf(Media.SolidColorBrush brush)
+   {
+      var color = brush.Color;
+      var alpha = (byte)Math.Clamp(Math.Round(color.A * brush.Opacity), 0, 255);
+      return new Mathematics.Color(color.R, color.G, color.B, alpha);
+   }
+
    // F2: queue this expression for the once-per-frame coalesced flush instead of pushing synchronously - unless the
    // binding opted into immediate application (a side-effect binding). Used for RUNTIME source changes; the initial
    // connect push stays synchronous.

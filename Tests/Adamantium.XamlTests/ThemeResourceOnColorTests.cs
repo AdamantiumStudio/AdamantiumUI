@@ -79,6 +79,39 @@ public class ThemeResourceOnColorTests
         Assert.That(stripes.Color1.A, Is.EqualTo(64));
     }
 
+    // The accent turned a gradient: what the solid accent gave is taken back, not left as if it still followed.
+    [Test]
+    public void TheAccentTurnedAGradient_TakesItsColorBack()
+    {
+        var theme = Install(new Fluent());
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes };
+        var before = stripes.Color1;
+        new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        Assert.That(stripes.Color1, Is.Not.EqualTo(before));
+
+        theme.AccentFillColorDefault = new LinearGradientBrush();
+
+        Assert.That(stripes.Color1, Is.EqualTo(before));
+    }
+
+    // {ObservableResource} of a solid brush on a property of a color gives its color, not the brush.
+    [Test]
+    public void AnObservableBrushResource_GivesAColorItsColor()
+    {
+        Install(new Fluent());
+        var probe = new SolidColorBrush(Colors.SeaGreen) { Opacity = 0.5 };
+        var dictionary = new ResourceDictionary();
+        dictionary.Add("ColorProbe", probe);
+        _app.ResourceManager.AddSource(new PatternBrush(), dictionary, ResourceScope.Global);
+        Assume.That(_app.ResourceManager.FindResource("ColorProbe"), Is.SameAs(probe), "and is found");
+        var swatch = new Adamantium.UI.Controls.ColorPaletteSwatch();
+
+        new ObservableResource("ColorProbe").Apply(swatch, nameof(Adamantium.UI.Controls.ColorPaletteSwatch.Color));
+
+        Assert.That(swatch.Color?.G, Is.EqualTo(Colors.SeaGreen.G));
+        Assert.That(swatch.Color?.A, Is.EqualTo(128));
+    }
+
     // A property of a color that may be none takes the theme's color too.
     [Test]
     public void AColorThatMayBeNone_IsTheAccents()
