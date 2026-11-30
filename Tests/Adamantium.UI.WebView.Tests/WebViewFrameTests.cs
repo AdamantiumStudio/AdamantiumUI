@@ -512,19 +512,19 @@ public partial class WebViewFrameTests
         {
             var view = new RecordingBrowserView();
             var browser = engine.CreateBrowser(path == WebViewFramePath.SharedTexture, view);
-            pathTaken = browser.FramePath;
-            if (pathTaken != path)
-            {
-                browser.Dispose();
-                Pump(() => false, TimeSpan.FromMilliseconds(300));
-                return;
-            }
-
             var consumer = new FrameConsumer(devices);
             try
             {
                 browser.Create("data:text/html,<title>Kept</title><html style='background:%23ff0000'></html>", Width,
                     Height, 1, IntPtr.Zero);
+                // The path is chosen on CEF's thread with the device, before the surfaces are shown.
+                Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
+                pathTaken = browser.FramePath;
+                if (pathTaken != path)
+                {
+                    return;
+                }
+
                 // A slow device's first frame may still be the white before the page's background.
                 Pump(() => view.Title == "Kept" && IsRed(consumer.Center()), TimeSpan.FromSeconds(30), view, consumer);
                 consumer.Take(view.Shown);
@@ -2212,17 +2212,19 @@ public partial class WebViewFrameTests
         var consumer = new FrameConsumer(devices);
         try
         {
-            if (browser.FramePath != path)
-            {
-                return (browser.FramePath, 0, false, null);
-            }
-
             if (background is { } color)
             {
                 browser.Background = color;
             }
 
             browser.Create(page, Width, Height, 1, IntPtr.Zero);
+            // The path is chosen on CEF's thread with the device, before the surfaces are shown.
+            Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
+            if (browser.FramePath != path)
+            {
+                return (browser.FramePath, 0, false, null);
+            }
+
             Pump(() => view.Frames > 0 || view.Refused, TimeSpan.FromSeconds(30), view, consumer);
             Pump(() => false, TimeSpan.FromMilliseconds(500), view, consumer);
             if (act != null)

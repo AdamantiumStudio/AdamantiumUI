@@ -172,7 +172,8 @@ public partial class WebViewFrameTests
     [Test]
     public void ADownload_OutlivesThePageThatStartedIt()
     {
-        using var site = new LocalSite("<title>files</title>", fileBytes: 1_000_000, pieceDelayMs: 20);
+        // About 3 s to come: still coming when the page closes, a second in, however fast CEF's thread takes it.
+        using var site = new LocalSite("<title>files</title>", fileBytes: 1_000_000, pieceDelayMs: 50);
         var folder = Path.Combine(Path.GetTempPath(), "AdamantiumDownloads", Guid.NewGuid().ToString("N"));
         var target = Path.Combine(folder, "outlives.bin");
         WebDownload asked = null;
