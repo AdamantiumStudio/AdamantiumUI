@@ -8,6 +8,17 @@
     <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts\packages\</PackageOutputPath>
   </PropertyGroup>
 
+  <!-- The XML comments go out beside each assembly and into its package: an IDE shows them to whoever uses the UI, and
+       the site builds its API reference from them. Not for the tests and the sandboxes, which are not products; not
+       copied by a publish, which would carry them into a package made of one. A public member without one is no
+       warning. -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.Contains('Test')) and !$(MSBuildProjectName.Contains('Sandbox'))">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
   <!-- One identity for every assembly and package, the same as in the engine, QuantumBinding and AdamantiumVulkan. -->
   <PropertyGroup>
     <Authors>Adamantium Studio</Authors>

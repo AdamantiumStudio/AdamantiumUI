@@ -311,7 +311,7 @@ public class DockingArea : Panel
     }
 
     /// <summary>Auto-hide: puts a docked group away to its strip, or brings a folded one back into the layout. The
-    /// button is a thumbtack, but the word "pin" belongs to a TAB (<see cref="Pane.IsPinned"/>) - what this does to a
+    /// button is a thumbtack, but the word "pin" belongs to a TAB (<see cref="TabItem.IsPinned"/>) - what this does to a
     /// PANEL is hide it until it is wanted.</summary>
     internal void ToggleAutoHide(PaneGroup group)
     {
@@ -562,7 +562,7 @@ public class DockingArea : Panel
         InvalidateMeasure();
     }
 
-    /// <summary>Not usable while busy, whatever <see cref="UIComponent.IsEnabled"/> is set to.</summary>
+    /// <summary>Not usable while busy, whatever <see cref="Base.UIComponent.IsEnabled"/> is set to.</summary>
     protected override bool IsEnabledCore => !_busyShown;
 
     /// <summary>Whether closing panes with unsaved work (<see cref="Pane.IsDirty"/>) asks first - one question for all of
@@ -2924,11 +2924,16 @@ public class DockingArea : Panel
         control.SelectionChanged += OnGroupSelectionChanged;
     }
 
+    // Set while a panel's tabs are put to the model's order: the selection that moves meanwhile is not a pick.
+    private bool _fillingPanes;
+
     private void OnGroupSelectionChanged(object sender, EventArgs e)
     {
-        if (sender is PaneGroup control && control.SelectedIndex >= 0 && NodeOfControl(control) is { } node)
+        if (!_fillingPanes && sender is PaneGroup control && control.SelectedIndex >= 0 && NodeOfControl(control) is { } node)
         {
             node.ActiveIndex = control.SelectedIndex;
+            // Another tab picked in the panel being worked in is the pane worked in now.
+            if (IsActiveGroup(node)) MakeActive(ActivePaneOf(node));
         }
 
         Owner.RaiseActivePaneChanged();
@@ -2946,6 +2951,23 @@ public class DockingArea : Panel
     }
 
     private void FillPanes(PaneGroup control, PaneGroupNode node)
+    {
+        // A fill inside a fill - a handler of the selection building again - leaves the outer one guarded.
+        var filling = _fillingPanes;
+        _fillingPanes = true;
+        try
+        {
+            PutPanesInOrder(control, node);
+        }
+        finally
+        {
+            _fillingPanes = filling;
+        }
+
+        control.InvalidateMeasure();
+    }
+
+    private void PutPanesInOrder(PaneGroup control, PaneGroupNode node)
     {
         // To the model's order, moving only what is out of place: the panel keeps its children and its identity.
         for (var i = 0; i < node.PaneIds.Count; i++)
@@ -2972,9 +2994,9 @@ public class DockingArea : Panel
             control.SelectedIndex = node.State == PaneGroupState.Collapsed
                 ? -1
                 : System.Math.Clamp(node.ActiveIndex, 0, control.Items.Count - 1);
+            // The model says the tab put in front, as the panel shows it.
+            if (control.SelectedIndex >= 0) node.ActiveIndex = control.SelectedIndex;
         }
-
-        control.InvalidateMeasure();
     }
 
     /// <summary>Space left between two neighbors for the divider that will sit there.</summary>
@@ -3156,6 +3178,8 @@ public class DockingArea : Panel
     /// <summary>Builds the layout from the authored groups once; after that the layout is the user's.</summary>
     /// <param name="fromLayoutPass">Called from measure or arrange, where the markup is certainly applied, so an area with no
     /// authored groups is really empty rather than not filled in yet.</param>
+    /// <param name="openDeferred">Opens the floating-only panes in windows of their own and the panes that waited for
+    /// the layout; false when a saved layout is about to be loaded, which decides where they go.</param>
     private void EnsureLayout(bool fromLayoutPass = false, bool openDeferred = true)
     {
         if (_layoutBuilt) return;
