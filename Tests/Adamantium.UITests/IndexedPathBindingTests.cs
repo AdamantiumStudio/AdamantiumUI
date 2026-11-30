@@ -1,9 +1,8 @@
-using System.Collections.Generic;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
-using Adamantium.UI.Core.Diagnostics;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -42,6 +41,19 @@ public class IndexedPathBindingTests
     [TestCase("ByDeck[10]", 4)]
     [TestCase("ByDeck[-5]", 7)]
     [TestCase("Fixed[top]", 50)]
+    [TestCase("Table[1,0]", 3)]
+    [TestCase("Cells[1, 2]", 6)]
+    [TestCase("Keyed[7]", 70)]
+    [TestCase("Keyed[seven]", 5)]
+    [TestCase("Hidden[2]", 9)]
+    [TestCase("ByDay[Friday]", 5)]
+    [TestCase("ById[6f9619ff-8b86-d011-b42d-00cf4fc964ff]", 11)]
+    [TestCase("ByTime[01:30:00]", 15)]
+    [TestCase("Names[Smith, John]", 3)]
+    [TestCase("Settings[Theme]", 8)]
+    [TestCase("Settings[0]", 8)]
+    [TestCase("FromOne[2,2]", 22)]
+    [TestCase("Rows[1][0]", 3)]
     public void AnIndex_IsRead(string path, double expected)
     {
         Assert.That(Bound(new IndexedShip(), path).Width, Is.EqualTo(expected));
@@ -75,6 +87,21 @@ public class IndexedPathBindingTests
     }
 
     [Test]
+    public void AReplacedRow_InAPathOfIndexes_MovesTheBindingToTheNewRow()
+    {
+        var ship = new IndexedShip();
+        var old = ship.Rows[0];
+        var target = Bound(ship, "Rows[0][1]");
+
+        ship.Rows[0] = [5, 6];
+        BindingUpdateQueue.Flush();
+        old[1] = 99;
+        BindingUpdateQueue.Flush();
+
+        Assert.That(target.Width, Is.EqualTo(6), "the binding stayed on the row that was replaced");
+    }
+
+    [Test]
     public void AnItemsChange_ThatMovesTheIndex_IsFollowed()
     {
         var ship = new IndexedShip();
@@ -91,6 +118,8 @@ public class IndexedPathBindingTests
     [TestCase("Plain[1]")]
     [TestCase("Limits[min]")]
     [TestCase("Parts[0].Mass")]
+    [TestCase("Table[0,1]")]
+    [TestCase("Cells[0,0]")]
     public void ATwoWayWrite_LandsInTheItem(string path)
     {
         var ship = new IndexedShip();
@@ -121,6 +150,11 @@ public class IndexedPathBindingTests
     [TestCase("Limits[mid]")]
     [TestCase("ByDeck[3]")]
     [TestCase("Fixed[bottom]")]
+    [TestCase("Table[2,0]")]
+    [TestCase("Cells[5,5]")]
+    [TestCase("Hidden[3]")]
+    [TestCase("FromOne[0,0]")]
+    [TestCase("ByDay[Monday]")]
     public void AnIndexWithNothingThere_ReadsAsNothing(string path)
     {
         var target = Bound(new IndexedShip(), path);
@@ -137,20 +171,36 @@ public class IndexedPathBindingTests
 
     [TestCase("Hours[first]", "'[first]'")]
     [TestCase("Hours[1", "'[1'")]
+    [TestCase("Table[1]", "'[1]'")]
+    [TestCase("ByDay[Someday]", "'[Someday]'")]
+    [TestCase("Parts[0].", "''")]
+    [TestCase("Parts..Mass[0]", "''")]
+    [TestCase("Parts[0]Mass", "''")]
+    [TestCase("ByDay[42]", "'[42]'")]
+    [TestCase("ByDay[Monday, Tuesday]", "'[Monday, Tuesday]'")]
     public void AnIndexTheTypeCannotTake_IsReported(string path, string broken)
     {
-        var messages = new List<string>();
-        BindingTrace.Sink = messages.Add;
-        try
-        {
-            Bound(new IndexedShip(), path);
+        // The binding's own failure, not the shared trace: another test's flush may take the trace's suspects first.
+        var expression = BindingEngine.GetBindingExpression(Bound(new IndexedShip(), path), MeasurableUIComponent.WidthProperty);
 
-            Assert.That(messages, Has.Some.Contains(broken), "nothing said where the path broke");
-        }
-        finally
+        Assert.Multiple(() =>
         {
-            BindingTrace.Sink = null;
-        }
+            Assert.That(expression.Status, Is.EqualTo(BindingStatus.PathError));
+            Assert.That(expression.Failure, Does.Contain(broken), "nothing said where the path broke");
+        });
+    }
+
+    // Its setter is the interface's, and a read-only type answers it by throwing: such an index is only read.
+    [Test]
+    public void AnIndexerOnlyAnInterfaceHas_IsReadOnly()
+    {
+        var accessor = PathSegments.Find(typeof(ExplicitReadings), "[0]");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(accessor.CanRead, Is.True);
+            Assert.That(accessor.CanWrite, Is.False);
+        });
     }
 
     [Test]

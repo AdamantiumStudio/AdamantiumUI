@@ -543,7 +543,8 @@ public class BindingExpression : BindingExpressionBase
       object current = root;
       for (var i = 0; i < segments.Length - 1 && current != null; i++)
       {
-         if (current is INotifyPropertyChanged or AdamantiumComponent or INotifyCollectionChanged)
+         if (current is INotifyPropertyChanged or AdamantiumComponent
+             || (current is INotifyCollectionChanged && PathSegments.IsIndex(segments[i])))
          {
             (_passed ??= []).Add((current, segments[i]));
          }
@@ -710,7 +711,9 @@ public class BindingExpression : BindingExpressionBase
    // Called by SharedSourceRegistry (the source's single fan-out handler), not subscribed directly.
    internal void OnSourcePropertyChanged(object sender, PropertyChangedEventArgs e)
    {
-      var ours = PathSegments.IsChangedBy(SourcePropertyName, e.PropertyName);
+      // Said by the object the value is read off: a collection further up a path of indexes (Rows[0][1]) says "Item[]"
+      // too, and that one moves the path, not the value.
+      var ours = ReferenceEquals(sender, ResolvedSource) && PathSegments.IsChangedBy(SourcePropertyName, e.PropertyName);
 
       if (_writingSource)   // our own TwoWay write-back - don't echo it back to the target
       {
