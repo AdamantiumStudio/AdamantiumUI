@@ -24,7 +24,7 @@ $ours = @{
     "win-x64" = @{ Platform = "windows64"; Sha256 = "148c5a94a1ab0f75019ce9105fbd9d154027c983ca78ffc2f810079446f8ddd6"; FFmpeg = "ffmpeg.dll" }
     "linux-x64" = @{ Platform = "linux64"; Sha256 = "d1685756daf0988d7c304d43de2bc96ab2a63fb49e6c215b1ed590d83d789c59"; FFmpeg = "libffmpeg.so" }
     # In the framework's Libraries, where its rpath finds it.
-    "osx-arm64" = @{ Platform = "macosarm64"; Sha256 = "cec0762e70ebc1155bb6f7c1943906bedd68f77a9ebd0ded252d5af2443e4b8e"; FFmpeg = "Chromium Embedded Framework.framework\Libraries\libffmpeg.dylib" }
+    "osx-arm64" = @{ Platform = "macosarm64"; Sha256 = "6b3e251003ec597824709fbd3f8d3980448f4b41480a45c0c2a2a8595e682a3b"; FFmpeg = "Chromium Embedded Framework.framework\Libraries\libffmpeg.dylib" }
 }
 $build = $ours[$Rid]
 if (-not $build) { throw "Unknown runtime identifier '$Rid'." }

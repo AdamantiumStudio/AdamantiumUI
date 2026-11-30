@@ -15,7 +15,7 @@ case "$rid" in
   win-x64) platform=windows64; sha256=148c5a94a1ab0f75019ce9105fbd9d154027c983ca78ffc2f810079446f8ddd6; ffmpeg=ffmpeg.dll ;;
   linux-x64) platform=linux64; sha256=d1685756daf0988d7c304d43de2bc96ab2a63fb49e6c215b1ed590d83d789c59; ffmpeg=libffmpeg.so ;;
   # In the framework's Libraries, where its rpath finds it.
-  osx-arm64) platform=macosarm64; sha256=cec0762e70ebc1155bb6f7c1943906bedd68f77a9ebd0ded252d5af2443e4b8e
+  osx-arm64) platform=macosarm64; sha256=6b3e251003ec597824709fbd3f8d3980448f4b41480a45c0c2a2a8595e682a3b
     ffmpeg="Chromium Embedded Framework.framework/Libraries/libffmpeg.dylib" ;;
   *) echo "Unknown runtime identifier '$rid'." >&2; exit 1 ;;
 esac

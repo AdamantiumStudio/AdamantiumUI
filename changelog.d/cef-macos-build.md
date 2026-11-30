@@ -28,3 +28,5 @@
 - Tests and automation runs on macOS and Linux keep Chromium's saved passwords in a folder of their own instead of the
   system keychain, so no keychain password prompt comes up over the user's screen
   (`ApplicationData.SecretsInFolderVariable`). An application run as usual keeps the system keychain.
+- `WebView` on macOS could hang for good while CEF started: the macOS build keeps the system's malloc, as CEF's Linux
+  build does, instead of Chromium's PartitionAlloc, whose swap of the process's allocator broke .NET's frees.
