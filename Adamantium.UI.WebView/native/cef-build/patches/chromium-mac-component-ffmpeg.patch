@@ -1,0 +1,22 @@
+diff --git a/build/config/mac/BUILD.gn b/build/config/mac/BUILD.gn
+index 7114fd817a76e..9e83e6b1da97d 100644
+--- a/build/config/mac/BUILD.gn
++++ b/build/config/mac/BUILD.gn
+@@ -9,6 +9,7 @@ import("//build/config/mac/mac_sdk.gni")
+ import("//build/config/sysroot.gni")
+ import("//build/toolchain/rbe.gni")
+ import("//build/toolchain/siso.gni")
++import("//third_party/ffmpeg/ffmpeg_options.gni")
+ 
+ # This is included by reference in the //build/config/compiler config that
+ # is applied to all targets. It is here to separate out the logic.
+@@ -87,6 +88,9 @@ config("mac_dynamic_flags") {
+                        get_label_info(":mac_dynamic_flags", "root_out_dir"),
+                        root_build_dir) ]
+     }
++  } else if (is_component_ffmpeg) {
++    # FFmpeg alone a shared library: the binaries linked with it find it beside them.
++    ldflags += [ "-Wl,-rpath,@loader_path/." ]
+   }
+ }
+ 

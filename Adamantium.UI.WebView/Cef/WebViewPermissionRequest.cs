@@ -1,43 +1,47 @@
+using Adamantium.UI.Core;
 using Adamantium.UI.WebView.Cef.Interop;
 
 namespace Adamantium.UI.WebView.Cef;
 
 /// <summary>
 /// A site asking to use something - the camera and the microphone through Chromium's media request, the rest through
-/// its permission prompt: Chromium's callback held until the answer, once. An answer the user gives is kept for the
-/// site (<see cref="Decide"/>); the browser's own - a page gone, a request refused unasked - is not
-/// (<see cref="Answer"/>). Lives on the UI loop, where CEF calls back.
+/// its permission prompt: Chromium's callback held until the answer, once, from whichever thread answers first; CEF hears
+/// it on its own thread. An answer the user gives is kept for the site (<see cref="Decide"/>); the browser's own - a page
+/// gone, a request refused unasked - is not (<see cref="Answer"/>).
 /// </summary>
 internal sealed unsafe class WebViewPermissionRequest
 {
     private readonly Action<WebViewPermissionRequest, bool> decided;
     private readonly Action<WebViewPermissionRequest> refusedUnasked;
+    private readonly Action<Action> onCef;
     private readonly uint mediaAsked;
-    private CefMediaAccessCallback* media;
-    private CefPermissionPromptCallback* prompt;
+    private nint media;
+    private nint prompt;
 
     public WebViewPermissionRequest(string site, WebPermission permissions, CefMediaAccessCallback* media, uint mediaAsked,
-        Action<WebViewPermissionRequest, bool> decided)
+        Action<WebViewPermissionRequest, bool> decided, Action<Action> onCef)
     {
         Site = site;
         Permissions = permissions;
-        this.media = media;
         this.mediaAsked = mediaAsked;
         this.decided = decided;
+        this.onCef = onCef;
         CefRefCounting.AddRefCef(media);
+        this.media = (nint)media;
     }
 
     public WebViewPermissionRequest(string site, WebPermission permissions, ulong promptId,
         CefPermissionPromptCallback* prompt, Action<WebViewPermissionRequest, bool> decided,
-        Action<WebViewPermissionRequest> refusedUnasked)
+        Action<WebViewPermissionRequest> refusedUnasked, Action<Action> onCef)
     {
         Site = site;
         Permissions = permissions;
         PromptId = promptId;
-        this.prompt = prompt;
         this.decided = decided;
         this.refusedUnasked = refusedUnasked;
+        this.onCef = onCef;
         CefRefCounting.AddRefCef(prompt);
+        this.prompt = (nint)prompt;
     }
 
     /// <summary>The site asking, as its origin.</summary>
@@ -50,9 +54,9 @@ internal sealed unsafe class WebViewPermissionRequest
     public ulong PromptId { get; }
 
     /// <summary>Whether it is answered or gone.</summary>
-    public bool IsAnswered => media == null && prompt == null;
+    public bool IsAnswered => Volatile.Read(ref media) == 0 && Volatile.Read(ref prompt) == 0;
 
-    /// <summary>Answered or gone: whoever shows it puts it away.</summary>
+    /// <summary>Answered or gone: whoever shows it puts it away. Told on the UI loop.</summary>
     public event EventHandler Closed;
 
     /// <summary>The user's answer: kept for the site, and given to the page.</summary>
@@ -74,62 +78,75 @@ internal sealed unsafe class WebViewPermissionRequest
 
     private void Reply(bool allowed, bool blocked)
     {
-        if (media != null)
+        if ((CefMediaAccessCallback*)Interlocked.Exchange(ref media, 0) is var heldMedia && heldMedia != null)
         {
-            var held = media;
-            media = null;
-            if (allowed)
+            var asked = mediaAsked;
+            onCef(() =>
             {
-                held->cont(held, mediaAsked);
-            }
-            else
-            {
-                held->cancel(held);
-            }
+                if (allowed)
+                {
+                    heldMedia->cont(heldMedia, asked);
+                }
+                else
+                {
+                    heldMedia->cancel(heldMedia);
+                }
 
-            CefRefCounting.ReleaseCef(held);
+                CefRefCounting.ReleaseCef(heldMedia);
+            });
         }
-        else if (prompt != null)
+        else if ((CefPermissionPromptCallback*)Interlocked.Exchange(ref prompt, 0) is var heldPrompt && heldPrompt != null)
         {
-            var held = prompt;
-            prompt = null;
-            held->cont(held, allowed ? CefPermissionRequestResult.Accept
-                : blocked ? CefPermissionRequestResult.Deny
-                : CefPermissionRequestResult.Ignore);
-            CefRefCounting.ReleaseCef(held);
-            // Chromium counts prompts let go unanswered and blocks the site for days after a few: one the user never
-            // saw is not counted against it.
-            if (!allowed && !blocked)
+            onCef(() =>
             {
-                refusedUnasked?.Invoke(this);
-            }
+                heldPrompt->cont(heldPrompt, allowed ? CefPermissionRequestResult.Accept
+                    : blocked ? CefPermissionRequestResult.Deny
+                    : CefPermissionRequestResult.Ignore);
+                CefRefCounting.ReleaseCef(heldPrompt);
+                // Chromium counts prompts let go unanswered and blocks the site for days after a few: one the user
+                // never saw is not counted against it.
+                if (!allowed && !blocked)
+                {
+                    refusedUnasked?.Invoke(this);
+                }
+            });
         }
         else
         {
             return;
         }
 
-        Closed?.Invoke(this, EventArgs.Empty);
+        TellClosed();
     }
 
     /// <summary>The page went on: Chromium put its prompt away itself, nothing to answer; a media request is refused,
     /// kept for nobody.</summary>
     public void Withdraw()
     {
-        if (media != null)
+        if (Volatile.Read(ref media) != 0)
         {
             Answer(false);
             return;
         }
 
-        if (prompt == null)
+        var held = (CefPermissionPromptCallback*)Interlocked.Exchange(ref prompt, 0);
+        if (held == null)
         {
             return;
         }
 
-        var held = prompt;
-        prompt = null;
-        CefRefCounting.ReleaseCef(held);
-        Closed?.Invoke(this, EventArgs.Empty);
+        onCef(() => CefRefCounting.ReleaseCef(held));
+        TellClosed();
+    }
+
+    private void TellClosed()
+    {
+        if (LoopSignal.IsLoopThread)
+        {
+            Closed?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        LoopSignal.Post(() => Closed?.Invoke(this, EventArgs.Empty));
     }
 }

@@ -6,10 +6,14 @@ namespace Adamantium.UI.WebView;
 public sealed unsafe partial class WebViewEngine
 {
     /// <summary>The profile's cookies: those that go to <paramref name="address"/>, script-hidden (HttpOnly) ones too,
-    /// or, with no address, all of them - the longest path first, then the oldest. On the UI loop; none with no CEF
-    /// beside the application or, on Windows, before the main graphics device is made (CEF is started on its adapter) -
-    /// as with <see cref="SetCookieAsync"/> and <see cref="DeleteCookiesAsync"/>.</summary>
-    public Task<IReadOnlyList<WebCookie>> GetCookiesAsync(Uri address = null)
+    /// or, with no address, all of them - the longest path first, then the oldest. None with no CEF beside the
+    /// application or, on Windows, before the main graphics device is made (CEF is started on its adapter) - as with
+    /// <see cref="SetCookieAsync"/> and <see cref="DeleteCookiesAsync"/>.</summary>
+    public Task<IReadOnlyList<WebCookie>> GetCookiesAsync(Uri address = null) =>
+        AskCef(() => GetCookies(address)).Unwrap();
+
+    // On CEF's thread.
+    private Task<IReadOnlyList<WebCookie>> GetCookies(Uri address)
     {
         var manager = TakeCookieManager();
         if (manager == null)
@@ -49,11 +53,17 @@ public sealed unsafe partial class WebViewEngine
 
     /// <summary>Sets <paramref name="cookie"/> for <paramref name="address"/>, as a page there would: true once set,
     /// false for an address or cookie Chromium refuses - a value with ';' in it, a secure cookie for a page over http.
-    /// On the UI loop; false with no CEF beside the application.</summary>
+    /// False with no CEF beside the application.</summary>
     public Task<bool> SetCookieAsync(Uri address, WebCookie cookie)
     {
         ArgumentNullException.ThrowIfNull(address);
         ArgumentNullException.ThrowIfNull(cookie);
+        return AskCef(() => SetCookie(address, cookie)).Unwrap();
+    }
+
+    // On CEF's thread.
+    private Task<bool> SetCookie(Uri address, WebCookie cookie)
+    {
         var manager = TakeCookieManager();
         if (manager == null)
         {
@@ -85,8 +95,7 @@ public sealed unsafe partial class WebViewEngine
 
     /// <summary>Deletes cookies, and answers how many: with <paramref name="address"/> and <paramref name="name"/>
     /// the host's and domain's cookies of that name; with an address alone the host's cookies, not its domain's; with
-    /// neither, every cookie of the profile. A name needs an address. On the UI loop; none with no CEF beside the
-    /// application.</summary>
+    /// neither, every cookie of the profile. A name needs an address. None with no CEF beside the application.</summary>
     public Task<int> DeleteCookiesAsync(Uri address = null, string name = null)
     {
         if (name != null && address == null)
@@ -95,6 +104,12 @@ public sealed unsafe partial class WebViewEngine
                 nameof(name));
         }
 
+        return AskCef(() => DeleteCookies(address, name)).Unwrap();
+    }
+
+    // On CEF's thread.
+    private Task<int> DeleteCookies(Uri address, string name)
+    {
         var manager = TakeCookieManager();
         if (manager == null)
         {

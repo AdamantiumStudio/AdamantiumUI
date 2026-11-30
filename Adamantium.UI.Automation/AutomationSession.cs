@@ -355,7 +355,12 @@ public sealed class AutomationSession : IAsyncDisposable
     private static Process Start(string path, LaunchOptions options, string pipe, string data, out HiddenDesktop desktop)
     {
         desktop = null;
-        var variables = new Dictionary<string, string>(options.Environment) { [AutomationProtocol.PipeVariable] = pipe };
+        var variables = new Dictionary<string, string>(options.Environment)
+        {
+            [AutomationProtocol.PipeVariable] = pipe,
+            // Nobody watches: no Keychain prompt over the user's work.
+            [ApplicationData.SecretsInFolderVariable] = "1"
+        };
         if (options.VerifyFrames)
         {
             variables[AutomationProtocol.VerifyFramesVariable] = "1";

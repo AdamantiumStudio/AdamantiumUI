@@ -2,12 +2,11 @@
 .SYNOPSIS
   Downloads the CEF build the bindings are generated for and stages its runtime under runtimes\<rid>\native\cef.
 .NOTES
-  Windows and Linux: our build (native/cef-build) from AdamantiumUI's releases, checked against the SHA-256 written
-  here - H.264 and AAC behind the ProprietaryCodecs feature, FFmpeg without them. -Codecs puts an FFmpeg with them
-  (ffmpeg.dll or libffmpeg.so of our build) in its place; WebView then turns the feature on. macOS: CEF's own build
-  from cef-builds.spotifycdn.com, checked against its SHA-1. CEF goes to a folder of its own because it carries a
-  vulkan-1.dll of its own, which next to the application would stand in for the system's loader. Its license and
-  Chromium's credits are staged beside it.
+  Our build (native/cef-build) from AdamantiumUI's releases, checked against the SHA-256 written here - H.264 and AAC
+  behind the ProprietaryCodecs feature, FFmpeg without them. -Codecs puts an FFmpeg with them (ffmpeg.dll,
+  libffmpeg.so or libffmpeg.dylib of our build) in its place; WebView then turns the feature on. CEF goes to a folder
+  of its own because it carries a vulkan-1.dll of its own, which next to the application would stand in for the
+  system's loader. Its license, FFmpeg's and Chromium's credits are staged beside it.
   Usage:  powershell -File native\fetch-cef.ps1 [-Rid win-x64|linux-x64|osx-arm64] [-Codecs <FFmpeg with codecs>]
 #>
 [CmdletBinding()]
@@ -24,21 +23,14 @@ $releases = "https://github.com/AdamantiumStudio/AdamantiumUI/releases/download/
 $ours = @{
     "win-x64" = @{ Platform = "windows64"; Sha256 = "148c5a94a1ab0f75019ce9105fbd9d154027c983ca78ffc2f810079446f8ddd6"; FFmpeg = "ffmpeg.dll" }
     "linux-x64" = @{ Platform = "linux64"; Sha256 = "d1685756daf0988d7c304d43de2bc96ab2a63fb49e6c215b1ed590d83d789c59"; FFmpeg = "libffmpeg.so" }
+    # In the framework's Libraries, where its rpath finds it.
+    "osx-arm64" = @{ Platform = "macosarm64"; Sha256 = "cec0762e70ebc1155bb6f7c1943906bedd68f77a9ebd0ded252d5af2443e4b8e"; FFmpeg = "Chromium Embedded Framework.framework\Libraries\libffmpeg.dylib" }
 }
 $build = $ours[$Rid]
-if ($build) {
-    $name = "$release-$($build.Platform)"
-    $url = "$releases/$name.tar.bz2"
-}
-elseif ($Rid -eq "osx-arm64") {
-    $name = "cef_binary_${version}_macosarm64_minimal"
-    $url = "https://cef-builds.spotifycdn.com/" + [Uri]::EscapeDataString("$name.tar.bz2")
-}
-else {
-    throw "Unknown runtime identifier '$Rid'."
-}
+if (-not $build) { throw "Unknown runtime identifier '$Rid'." }
+$name = "$release-$($build.Platform)"
+$url = "$releases/$name.tar.bz2"
 
-if ($Codecs -and -not $build) { throw "-Codecs is for our builds - Windows and Linux." }
 if ($Codecs -and -not (Test-Path $Codecs -PathType Leaf)) { throw "No FFmpeg at $Codecs." }
 
 $project = Split-Path $PSScriptRoot -Parent
@@ -52,25 +44,11 @@ if (-not (Test-Path $archive)) {
     Move-Item "$archive.part" $archive
 }
 
-if ($build) {
-    $expected = $build.Sha256
-    $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-    $source = "this script says"
-}
-else {
-    $sha1File = "$archive.sha1"
-    if (-not (Test-Path $sha1File)) {
-        Invoke-WebRequest "$url.sha1" -OutFile "$sha1File.part" -UseBasicParsing
-        Move-Item "$sha1File.part" $sha1File
-    }
-    $expected = (Get-Content $sha1File -Raw).Trim()
-    $actual = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLowerInvariant()
-    $source = "the CDN says"
-}
-if ($actual -ne $expected) {
+$actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne $build.Sha256) {
     Remove-Item "$archive*"
     if (Test-Path (Join-Path $work $name)) { Remove-Item (Join-Path $work $name) -Recurse -Force }
-    throw "The checksum of $name is $actual, $source $expected - removed it, run again."
+    throw "The checksum of $name is $actual, this script says $($build.Sha256) - removed it, run again."
 }
 
 # Unpacked aside and renamed when complete, so an interrupted run is never taken for a finished one.

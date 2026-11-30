@@ -477,8 +477,10 @@ public partial class WebViewFrameTests
             started = [.. view.Started];
             completed = [.. view.Completed];
 
+            // The red page completed before already: the one gone to now is the next completion.
+            var completions = view.Completed.Count;
             browser.Navigate(RedPage);
-            Pump(() => view.Completed.Contains(RedPage), TimeSpan.FromSeconds(15));
+            Pump(() => view.Completed.Count > completions, TimeSpan.FromSeconds(15));
             afterLeaving = view.Error;
         }));
 
@@ -2106,10 +2108,10 @@ public partial class WebViewFrameTests
         });
     }
 
-    private static string Await(Task<string> answer)
+    private static T Await<T>(Task<T> answer)
     {
         Pump(() => answer.IsCompleted, TimeSpan.FromSeconds(5));
-        return answer.IsCompletedSuccessfully ? answer.Result : null;
+        return answer.IsCompletedSuccessfully ? answer.Result : default;
     }
 
     // The pointer over a link puts the link's address in the status.

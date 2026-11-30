@@ -279,19 +279,21 @@ public partial class WebViewFrameTests
     public void ANavigationToADownload_LeavesThePageShownAsItWas()
     {
         using var site = new LocalSite("<title>files</title>", fileBytes: 10_000);
-        bool goingOnWhileGoing = false, goingOnAfter = true;
+        bool counted = false, goingOnAfter = true;
         loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, site.Origin + "/", (browser, view) =>
         {
             Pump(() => view.Title == "files", TimeSpan.FromSeconds(10));
+            var before = browser.NavigationsBegun;
             browser.Navigate(site.Origin + "/download/report.bin");
-            goingOnWhileGoing = browser.IsGoingOn;
+            // Counted on CEF's thread once it got there - and over, from a site this near, maybe before a look.
+            counted = Pump(() => browser.NavigationsBegun > before, TimeSpan.FromSeconds(5));
             Pump(() => view.Downloads.Count > 0 && !browser.IsGoingOn, TimeSpan.FromSeconds(10));
             goingOnAfter = browser.IsGoingOn;
         }));
 
         Assert.Multiple(() =>
         {
-            Assert.That(goingOnWhileGoing, Is.True, "under way once begun");
+            Assert.That(counted, Is.True, "the navigation begun is counted");
             Assert.That(goingOnAfter, Is.False, "the file taken, nothing is under way");
         });
     }

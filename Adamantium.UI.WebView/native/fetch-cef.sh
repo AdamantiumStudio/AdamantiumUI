@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Downloads the CEF build the bindings are generated for and stages its runtime under runtimes/<rid>/native/cef.
-# Windows and Linux: our build (native/cef-build) from AdamantiumUI's releases, checked against the SHA-256 written
-# here - H.264 and AAC behind the ProprietaryCodecs feature, FFmpeg without them. A second argument puts an FFmpeg with
-# them (libffmpeg.so or ffmpeg.dll of our build) in its place; WebView then turns the feature on. macOS: CEF's own
-# build from cef-builds.spotifycdn.com, checked against its SHA-1. Its license and Chromium's credits are staged beside.
+# Our build (native/cef-build) from AdamantiumUI's releases, checked against the SHA-256 written here - H.264 and AAC
+# behind the ProprietaryCodecs feature, FFmpeg without them. A second argument puts an FFmpeg with them (ffmpeg.dll,
+# libffmpeg.so or libffmpeg.dylib of our build) in its place; WebView then turns the feature on. Its license, FFmpeg's
+# and Chromium's credits are staged beside.
 # Usage:  native/fetch-cef.sh [linux-x64|osx-arm64|win-x64] [FFmpeg with codecs]
 set -euo pipefail
 
@@ -14,13 +14,11 @@ codecs="${2:-}"
 case "$rid" in
   win-x64) platform=windows64; sha256=148c5a94a1ab0f75019ce9105fbd9d154027c983ca78ffc2f810079446f8ddd6; ffmpeg=ffmpeg.dll ;;
   linux-x64) platform=linux64; sha256=d1685756daf0988d7c304d43de2bc96ab2a63fb49e6c215b1ed590d83d789c59; ffmpeg=libffmpeg.so ;;
-  osx-arm64) platform=macosarm64; sha256= ;;
+  # In the framework's Libraries, where its rpath finds it.
+  osx-arm64) platform=macosarm64; sha256=cec0762e70ebc1155bb6f7c1943906bedd68f77a9ebd0ded252d5af2443e4b8e
+    ffmpeg="Chromium Embedded Framework.framework/Libraries/libffmpeg.dylib" ;;
   *) echo "Unknown runtime identifier '$rid'." >&2; exit 1 ;;
 esac
-if [ -n "$codecs" ] && [ -z "$sha256" ]; then
-  echo "An FFmpeg with codecs is for our builds - Windows and Linux." >&2
-  exit 1
-fi
 if [ -n "$codecs" ] && [ ! -f "$codecs" ]; then
   echo "No FFmpeg at $codecs." >&2
   exit 1
@@ -28,13 +26,8 @@ fi
 
 native="$(cd "$(dirname "$0")" && pwd)"
 project="$(dirname "$native")"
-if [ -n "$sha256" ]; then
-  name="$release-$platform"
-  url="https://github.com/AdamantiumStudio/AdamantiumUI/releases/download/$release/$name.tar.bz2"
-else
-  name="cef_binary_${version}_${platform}_minimal"
-  url="https://cef-builds.spotifycdn.com/${name//+/%2B}.tar.bz2"
-fi
+name="$release-$platform"
+url="https://github.com/AdamantiumStudio/AdamantiumUI/releases/download/$release/$name.tar.bz2"
 work="$native/download"
 archive="$work/$name.tar.bz2"
 mkdir -p "$work"
@@ -45,23 +38,11 @@ if [ ! -f "$archive" ]; then
   mv "$archive.part" "$archive"
 fi
 
-if [ -n "$sha256" ]; then
-  expected="$sha256"
-  actual="$(sha256sum "$archive" 2>/dev/null || shasum -a 256 "$archive")"
-  source="this script says"
-else
-  if [ ! -f "$archive.sha1" ]; then
-    curl -fsL -o "$archive.sha1.part" "$url.sha1"
-    mv "$archive.sha1.part" "$archive.sha1"
-  fi
-  expected="$(tr -d '[:space:]' < "$archive.sha1")"
-  actual="$(sha1sum "$archive" 2>/dev/null || shasum -a 1 "$archive")"
-  source="the CDN says"
-fi
+actual="$(sha256sum "$archive" 2>/dev/null || shasum -a 256 "$archive")"
 actual="${actual%% *}"
-if [ "$actual" != "$expected" ]; then
-  rm -rf "$archive" "$archive.sha1" "$work/$name"
-  echo "The checksum of $name is $actual, $source $expected - removed it, run again." >&2
+if [ "$actual" != "$sha256" ]; then
+  rm -rf "$archive" "$work/$name"
+  echo "The checksum of $name is $actual, this script says $sha256 - removed it, run again." >&2
   exit 1
 fi
 
@@ -82,9 +63,7 @@ cp -R "$work/$name/Release/." "$stage/"
 cp "$work/$name/LICENSE.txt" "$stage/"
 [ -f "$work/$name/CREDITS.html" ] && cp "$work/$name/CREDITS.html" "$stage/"
 rm -f "$stage"/*.lib "$stage"/bootstrap*.exe
-if [ -f "$work/$name/FFMPEG.txt" ]; then
-  cp "$work/$name/FFMPEG.txt" "$stage/"
-fi
+cp "$work/$name/FFMPEG.txt" "$stage/"
 # Beside the cef folder, not in it, so no application takes it: the runtime package refuses to pack this FFmpeg.
 codecs_mark="$project/runtimes/$rid/native/ffmpeg-with-codecs.txt"
 rm -f "$codecs_mark"

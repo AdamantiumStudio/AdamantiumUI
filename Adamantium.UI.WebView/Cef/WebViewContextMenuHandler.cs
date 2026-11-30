@@ -30,7 +30,7 @@ internal sealed unsafe class WebViewContextMenuHandler : CefObject
             if (owner.Is(cefBrowser))
             {
                 menu = new WebViewContextMenu(parameters->get_xcoord(parameters), parameters->get_ycoord(parameters),
-                    CefStrings.ReadAndFree(parameters->get_link_url(parameters)), Read(model), callback);
+                    CefStrings.ReadAndFree(parameters->get_link_url(parameters)), Read(model), callback, owner.OnCef);
                 shown = 1;
                 if (!owner.OnRunContextMenu(menu))
                 {

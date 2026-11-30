@@ -21,7 +21,22 @@ internal static class CefInputMap
             flags |= CefEventFlags.ShiftDown;
         }
 
-        if ((modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0)
+        // On a Mac our Control is ⌘ and the Control key is our Windows key: Chromium takes ⌘ as Command, as Safari does.
+        var control = (modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0;
+        var windows = (modifiers & (InputModifiers.LeftWindows | InputModifiers.RightWindows)) != 0;
+        if (OperatingSystem.IsMacOS())
+        {
+            if (control)
+            {
+                flags |= CefEventFlags.CommandDown;
+            }
+
+            if (windows)
+            {
+                flags |= CefEventFlags.ControlDown;
+            }
+        }
+        else if (control)
         {
             flags |= CefEventFlags.ControlDown;
         }

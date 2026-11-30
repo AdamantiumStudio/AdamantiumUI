@@ -71,7 +71,7 @@ internal sealed unsafe class WebViewRequestHandler : CefObject
             // question the loop takes later is not counted to a navigation that began meanwhile.
             var origin = CefStrings.Read(originUrl);
             request = new WebViewSignInRequest(target, origin, owner.NavigationAsking(origin), callback);
-            LoopSignal.Post(() => owner.OnSignInRequested(request));
+            owner.OnCef(() => owner.OnSignInRequested(request));
             taken = true;
         }
         catch (Exception exception)

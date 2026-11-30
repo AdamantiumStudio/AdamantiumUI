@@ -118,21 +118,23 @@ public sealed unsafe partial class WebViewEngine
             return;
         }
 
-        ApplyChromeColorScheme();
-        foreach (var browser in browsers)
+        schemeAsked = PagesColorScheme;
+        var scheme = schemeAsked;
+        OnCef(() => ApplyChromeColorScheme(scheme));
+        foreach (var browser in Browsers())
         {
             browser.AskColorScheme(schemeAsked);
         }
     }
 
-    private void ApplyChromeColorScheme()
+    // On CEF's thread: the scheme the UI asked.
+    private void ApplyChromeColorScheme(WebViewColorScheme scheme)
     {
         if (!initialized || shutDown)
         {
             return;
         }
 
-        schemeAsked = PagesColorScheme;
         var context = CefInterop.CefRequestContextGetGlobalContext();
         if (context == null)
         {
@@ -141,7 +143,7 @@ public sealed unsafe partial class WebViewEngine
 
         try
         {
-            var variant = schemeAsked switch
+            var variant = scheme switch
             {
                 WebViewColorScheme.Light => CefColorVariant.Light,
                 WebViewColorScheme.Dark => CefColorVariant.Dark,

@@ -19,37 +19,46 @@ public unsafe partial class WebViewFrameTests
     [Test]
     public void OnlyTheComponentsTheOptionsLet_AreRegistered()
     {
-        var registered = new List<string>();
+        List<string> registered = null;
         loop.Run(() =>
         {
-            engine.GetComponentStatus(WebViewComponents.Widevine);
-            var updater = CefInterop.CefComponentUpdaterGet();
-            try
-            {
-                // Chromium registers its components once the profile is up, each after a look at its folder: a while
-                // more for any the switch failed to keep out to come too.
-                Pump(() => updater->get_component_count(updater) > 0, TimeSpan.FromSeconds(10));
-                Pump(() => false, TimeSpan.FromSeconds(3));
-                var count = updater->get_component_count(updater);
-                var components = new CefComponent*[(int)count];
-                fixed (CefComponent** items = components)
-                {
-                    var filled = count;
-                    updater->get_components(updater, &filled, items);
-                    for (var i = 0; i < (int)filled; i++)
-                    {
-                        registered.Add(CefStrings.ReadAndFree(items[i]->get_id(items[i])));
-                        CefRefCounting.ReleaseCef(items[i]);
-                    }
-                }
-            }
-            finally
-            {
-                CefRefCounting.ReleaseCef(updater);
-            }
+            Await(engine.GetComponentStatusAsync(WebViewComponents.Widevine));
+            // Chromium registers its components once the profile is up, each after a look at its folder: a while more
+            // for any the switch failed to keep out to come too.
+            Pump(() => Await(engine.AskCef(RegisteredComponents))?.Count > 0, TimeSpan.FromSeconds(10));
+            Pump(() => false, TimeSpan.FromSeconds(3));
+            registered = Await(engine.AskCef(RegisteredComponents));
         });
 
         Assert.That(registered, Is.EqualTo(new[] { CefComponents.IdOf(WebViewComponents.Widevine) }));
+    }
+
+    // Asked on CEF's thread, the only one its updater answers on.
+    private static List<string> RegisteredComponents()
+    {
+        var registered = new List<string>();
+        var updater = CefInterop.CefComponentUpdaterGet();
+        try
+        {
+            var count = updater->get_component_count(updater);
+            var components = new CefComponent*[(int)count];
+            fixed (CefComponent** items = components)
+            {
+                var filled = count;
+                updater->get_components(updater, &filled, items);
+                for (var i = 0; i < (int)filled; i++)
+                {
+                    registered.Add(CefStrings.ReadAndFree(items[i]->get_id(items[i])));
+                    CefRefCounting.ReleaseCef(items[i]);
+                }
+            }
+        }
+        finally
+        {
+            CefRefCounting.ReleaseCef(updater);
+        }
+
+        return registered;
     }
 
     [Test]
@@ -59,7 +68,7 @@ public unsafe partial class WebViewFrameTests
         Task<WebComponentStatus> install = null;
         loop.Run(() =>
         {
-            asked = engine.GetComponentStatus(WebViewComponents.Hyphenation);
+            asked = Await(engine.GetComponentStatusAsync(WebViewComponents.Hyphenation));
             install = engine.InstallComponentAsync(WebViewComponents.Hyphenation);
             Pump(() => install.IsCompleted, TimeSpan.FromSeconds(5));
         });
@@ -89,7 +98,7 @@ public unsafe partial class WebViewFrameTests
             var install = engine.InstallComponentAsync(WebViewComponents.Widevine);
             Pump(() => install.IsCompleted, TimeSpan.FromSeconds(60));
             installed = install.IsCompletedSuccessfully ? install.Result : null;
-            asked = engine.GetComponentStatus(WebViewComponents.Widevine);
+            asked = Await(engine.GetComponentStatusAsync(WebViewComponents.Widevine));
         });
         loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, site.Origin + "/", (browser, view) =>
         {
