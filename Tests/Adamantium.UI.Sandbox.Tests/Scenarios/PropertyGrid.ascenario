@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The PropertyGrid page: properties written as their editors write them, converted to their type, a flag toggled, a composite opened to its parts, a value taken back by its reset button, and both inspectors pointed at both objects.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The PropertyGrid page: each written section with an icon before its title, properties written as their editors write them, converted to their type, a flag toggled, a composite opened to its parts, a value taken back by its reset button, and both inspectors pointed at both objects.">
   <Select Target="id=GalleryTabs/id=PropertyGrid" />
   <Wait Target="id=Inspector/name=Name" />
+  <!-- The header shows the section's icon. -->
+  <Expect Target="id=Inspector/class=PropertySection,name=General" HasIcon="True" />
+  <Expect Target="id=Inspector/class=PropertySection,name=Physics" HasIcon="True" />
   <Set Target="id=Inspector/name=Name" Value="Hero" />
   <Expect Target="id=Inspector/name=Name" Value="Hero" />
   <Invoke Target="id=Inspector/name=Name/id=PART_Reset" />

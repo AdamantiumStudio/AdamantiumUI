@@ -266,6 +266,76 @@ public class PropertyGridTests
         });
     }
 
+    // The header gives an icon room only while there is one.
+    [Test]
+    public void ASectionHasAnIcon_OnlyWhileItIsGivenOne()
+    {
+        var section = new PropertySection();
+        var none = section.HasIcon;
+        section.Icon = "M2,2 L14,14";
+        var given = section.HasIcon;
+        section.Icon = null;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(none, Is.False);
+            Assert.That(given, Is.True);
+            Assert.That(section.HasIcon, Is.False);
+        });
+    }
+
+    // The application's icons go to every section shown - written for a type and built for an item alike - by the object
+    // each shows, drawn its way; a section naming its own keeps it, drawn the theme's way. Cleared, the icons it gave go.
+    [Test]
+    public void SectionIcons_GiveEverySectionShownTheIconOfItsObject_UnderTheSectionsOwn()
+    {
+        var folding = new Folding();
+        var target = new Target { Name = "first" };
+        var source = new TrackingCollection<object> { folding, target };
+        var own = new PropertySection { DataType = typeof(Folding), Header = "Folding", Icon = "own" };
+        var grid = new PropertyGrid { Template = Chrome(), SectionsSource = source, AutoGenerateSectionsFor = typeof(Target) };
+        grid.Sections.Add(own);
+        var templates = new Adamantium.UI.Core.Templates.DataTemplateSet();
+        grid.SectionIcons = new IconsByType();
+        grid.SectionIconTemplateSelector = templates;
+        Settle(grid);
+        var built = grid.Displayed.Single(section => ReferenceEquals(section.Target, target));
+        var given = built.Icon;
+        var givenTemplates = built.IconTemplateSelector;
+
+        grid.SectionIcons = null;
+        Settle(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(own.Icon, Is.EqualTo("own"), "the section's own");
+            Assert.That(own.IconTemplateSelector, Is.Not.SameAs(templates), "drawn the theme's way");
+            Assert.That(given, Is.EqualTo(nameof(Target)));
+            Assert.That(givenTemplates, Is.SameAs(templates));
+            Assert.That(built.Icon, Is.Null, "taken back");
+            Assert.That(built.HasIcon, Is.False);
+            Assert.That(built.IconTemplateSelector, Is.Not.SameAs(templates));
+        });
+    }
+
+    // A section with no object to show is not asked about: no icon for it.
+    [Test]
+    public void SectionIcons_AreNotAskedOfASectionWithNoObject()
+    {
+        var section = new PropertySection { Header = "Nothing" };
+        var grid = Built(section);
+        grid.SectionIcons = new IconsByType();
+        Settle(grid);
+
+        Assert.That(section.Icon, Is.Null);
+    }
+
+    // An icon by the name of the object's type; asked of no object, it throws, as an application's would.
+    private sealed class IconsByType : IPropertySectionIcons
+    {
+        public object IconOf(object target) => target.GetType().Name;
+    }
+
     // Beside the sections written for a type, the items of the type the grid is told to build sections for get one each,
     // from their own type; any other item no section is written for stays unshown.
     [Test]
