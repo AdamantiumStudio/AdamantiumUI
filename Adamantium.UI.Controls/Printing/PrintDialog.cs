@@ -28,8 +28,8 @@ public class PrintDialog : Control
     private const double DipsPerInch = 96;
 
     private readonly bool _metric = RegionInfo.CurrentRegion.IsMetric;
-    private readonly IReadOnlyList<PrintMarginsChoice> _everyMargins;
-    private readonly IReadOnlyList<PrintMarginsChoice> _marginsWithoutDocument;
+    private readonly PrintMarginsChoice _documentMargins;
+    private readonly TrackingCollection<PrintMarginsChoice> _marginsChoices;
 
     private PrinterCapabilities _capabilities = PrinterCapabilities.Pdf;
     private CancellationTokenSource _asking;
@@ -55,9 +55,10 @@ public class PrintDialog : Control
         NextSheetCommand = new PrintDialogCommand(() => Sheet++, () => Sheet < SheetCount - 1);
         MarginsUnit = _metric ? "Millimeters" : "Inches";
         MarginsStep = _metric ? 1 : 0.1;
-        _everyMargins = Enum.GetValues<PrintMargins>().Select(ChoiceOf).ToArray();
-        _marginsWithoutDocument = _everyMargins.Where(choice => choice.Margins != PrintMargins.Document).ToArray();
-        MarginsChoices = _marginsWithoutDocument;
+        _documentMargins = ChoiceOf(PrintMargins.Document);
+        _marginsChoices = [.. Enum.GetValues<PrintMargins>().Where(margins => margins != PrintMargins.Document)
+            .Select(ChoiceOf)];
+        MarginsChoices = _marginsChoices;
         SetCurrentValue(PrinterProperty, Printer.Pdf);
         Compose();
     }
@@ -840,6 +841,22 @@ public class PrintDialog : Control
         }
     }
 
+    /// <summary>"As in the document" in the list or out of it, the list kept as it is: replacing it races its list's
+    /// choice. Put in before it is chosen, taken out after another is - a chosen row taken out clears the list's choice
+    /// and writes that back.</summary>
+    private void OfferDocumentMargins(bool offered)
+    {
+        var listed = _marginsChoices.Count > 0 && _marginsChoices[0] == _documentMargins;
+        if (offered && !listed)
+        {
+            _marginsChoices.Insert(0, _documentMargins);
+        }
+        else if (!offered && listed)
+        {
+            _marginsChoices.RemoveAt(0);
+        }
+    }
+
     /// <summary>The margins the boxes show, in DIPs.</summary>
     private Thickness ShownMargins() => new(PaperMarginLeft * DipsPerUnit, PaperMarginTop * DipsPerUnit,
         PaperMarginRight * DipsPerUnit, PaperMarginBottom * DipsPerUnit);
@@ -1081,8 +1098,16 @@ public class PrintDialog : Control
             }
 
             Settings = settings;
-            MarginsChoices = ownMargins ? _everyMargins : _marginsWithoutDocument;
+            if (ownMargins)
+            {
+                OfferDocumentMargins(true);
+            }
+
             SetCurrentValue(MarginsProperty, settings.Margins);
+            if (!ownMargins)
+            {
+                OfferDocumentMargins(false);
+            }
             SetCurrentValue(ShowsCustomMarginsProperty, settings.Margins == PrintMargins.Custom);
             SetCurrentValue(OrientationProperty, settings.Orientation);
             SetCurrentValue(PaperProperty, settings.Paper);
