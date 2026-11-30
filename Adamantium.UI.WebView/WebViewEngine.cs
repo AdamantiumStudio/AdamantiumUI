@@ -24,7 +24,10 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     private readonly IUIApplication application;
     private readonly WebViewOptions options;
     private readonly Timer pumpTimer;
-    private readonly List<WebViewBrowser> browsers = [];
+    private readonly ChromiumThread cef;
+    // Replaced whole under the lock, never changed: read without it (Browsers).
+    private WebViewBrowser[] browsers = [];
+    private readonly Lock browsersLock = new();
     private readonly WebViewSitePermissions sitePermissions;
     private readonly Lock sitesLock = new();
     private readonly Dictionary<string, IWebSiteContent> sites = new(StringComparer.OrdinalIgnoreCase);
@@ -53,6 +56,10 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         this.devices = devices;
         this.application = application;
         this.options = options ?? new WebViewOptions();
+        // Chromium lives on AppKit's main thread on Apple's platforms, as it must there; on a thread of its own elsewhere.
+        cef = OperatingSystem.IsMacOS() && application != null
+            ? ChromiumThread.On(work => application.Dispatcher.Invoke(work))
+            : ChromiumThread.OwnThread();
         ProfileFolder = this.options.ProfileFolder ?? DefaultProfileFolder();
         sitePermissions = new WebViewSitePermissions(ProfileFolder);
         downloadHistory = new WebViewDownloadHistory(ProfileFolder);
@@ -242,7 +249,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         if (origin is { IsKeptForDownloads: true } && !HasDownloadsComingIn(origin))
         {
             // Out of Chromium's callback, which is telling of the download now.
-            LoopSignal.Post(origin.CloseKept);
+            origin.OnCef(origin.CloseKept);
         }
     }
 
@@ -305,8 +312,11 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             return;
         }
 
-        SetChromiumSetting(site, permission, CefContentSettingValues.Default);
-        ClearSiteEmbargo(site);
+        OnCef(() =>
+        {
+            SetChromiumSetting(site, permission, CefContentSettingValues.Default);
+            ClearSiteEmbargo(site);
+        });
         SitePermissionsChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -347,10 +357,13 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     internal void KeepSitePermission(string site, WebPermission permissions, bool allowed)
     {
         sitePermissions.Keep(site, permissions, allowed);
-        foreach (var permission in WebViewSitePermissions.Each(permissions & ~WebPermission.ScreenCapture))
+        OnCef(() =>
         {
-            SetChromiumSetting(site, permission, allowed ? CefContentSettingValues.Allow : CefContentSettingValues.Block);
-        }
+            foreach (var permission in WebViewSitePermissions.Each(permissions & ~WebPermission.ScreenCapture))
+            {
+                SetChromiumSetting(site, permission, allowed ? CefContentSettingValues.Allow : CefContentSettingValues.Block);
+            }
+        });
 
         SitePermissionsChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -392,36 +405,75 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
     // The main device is made again - lost, most often: the frames and the device they were written on go while the
     // old main device is still there to let go of them. The pages live on, CEF knows nothing of it.
+    // On the UI loop: the views let go of the frames here, then CEF's thread lets go of them and of their device - waited
+    // for, as all of it is to be gone before the old main device goes.
     private void OnDeviceChanging(object sender, EventArgs e)
     {
         changingDevice = true;
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
+            browser.LetGoOfFramesNow();
+        }
+
+        RunOnCefNow(() =>
+        {
+            foreach (var browser in Browsers())
+            {
+                try
+                {
+                    browser.LetGoOfDevice();
+                }
+                catch (Exception exception)
+                {
+                    Serilog.Log.Logger.Warning(exception, "A WebView's frames did not go cleanly with the lost device");
+                }
+            }
+
+            if (device == null)
+            {
+                return;
+            }
+
             try
             {
-                browser.LetGoOfDevice();
+                device.Dispose();
             }
             catch (Exception exception)
             {
-                Serilog.Log.Logger.Warning(exception, "A WebView's frames did not go cleanly with the lost device");
+                Serilog.Log.Logger.Warning(exception, "The WebView's device did not go cleanly with the lost main device");
             }
-        }
 
-        if (device == null)
+            device = null;
+        });
+    }
+
+    // Runs work on CEF's thread and waits for it - at once on that thread itself: for what has to be done before the
+    // loop goes on. CEF's thread may be waiting for the loop's answer to one of its questions meanwhile: those give up in
+    // less time than this waits.
+    private void RunOnCefNow(Action work)
+    {
+        if (cef.IsCurrent)
         {
+            work();
             return;
         }
 
+        var done = AskCef(() =>
+        {
+            work();
+            return true;
+        });
         try
         {
-            device.Dispose();
+            if (!done.Wait(TimeSpan.FromSeconds(15)))
+            {
+                Serilog.Log.Logger.Warning("CEF's thread did not get to work the loop waited for");
+            }
         }
-        catch (Exception exception)
+        catch (AggregateException failed) when (failed.InnerExceptions.Count == 1)
         {
-            Serilog.Log.Logger.Warning(exception, "The WebView's device did not go cleanly with the lost main device");
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed.InnerException!).Throw();
         }
-
-        device = null;
     }
 
     // A device on the new main device, the pages' frames written on it from now on, each page asked for a whole one; the
@@ -431,9 +483,9 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     {
         changingDevice = false;
         sharedTextureRefused = false;
-        if (!shutDown && browsers.Count > 0)
+        if (!shutDown && Browsers().Length > 0)
         {
-            EnsureDevice();
+            OnCef(() => EnsureDevice());
         }
     }
 
@@ -462,7 +514,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             return null;
         }
 
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
             if (!browser.IsDeviceLost)
             {
@@ -516,7 +568,10 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         try
         {
-            Initialize();
+            // Read here, where the theme lives; CEF's thread takes it with Initialize.
+            schemeAsked = PagesColorScheme;
+            // On CEF's thread, which it lives on from then on.
+            RunOnCefNow(Initialize);
         }
         catch
         {
@@ -552,18 +607,33 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     internal WebViewBrowser CreateBrowser(bool allowSharedTexture, IWebViewBrowserView view)
     {
         EnsureInitialized();
-        // None while the main device is made again: the page starts without one, and takes the next with the rest.
-        var made = EnsureDevice();
-        var path = made != null && allowSharedTexture && SharesTextures()
-            ? WebViewFramePath.SharedTexture
-            : WebViewFramePath.PixelBuffer;
-        var browser = new WebViewBrowser(this, made, path, view);
-        browsers.Add(browser);
+        var browser = new WebViewBrowser(this, null, WebViewFramePath.PixelBuffer, view);
+        AddBrowser(browser);
+        OnCef(() =>
+        {
+            // None while the main device is made again: the page starts without one, and takes the next with the rest.
+            var made = EnsureDevice();
+            browser.UseDevice(made, made != null && allowSharedTexture && SharesTextures()
+                ? WebViewFramePath.SharedTexture
+                : WebViewFramePath.PixelBuffer);
+        });
         ArmPumpTimer(MaxPumpDelayMs);
         warmUp?.Dispose();
         warmUp = null;
         return browser;
     }
+
+    // Added on the thread it is made on: listed for whatever comes after.
+    private void AddBrowser(WebViewBrowser browser)
+    {
+        lock (browsersLock)
+        {
+            browsers = [.. browsers, browser];
+        }
+    }
+
+    // The browsers now, read on any thread: an array never changed, so a browser closed meanwhile is gone from the next.
+    private WebViewBrowser[] Browsers() => Volatile.Read(ref browsers);
 
     /// <summary>Starts Chromium ahead of the first page: CEF, and its processes - the GPU's, the network's, a page's -
     /// kept up by a blank page shown nowhere until the first browser is made. That page then shows without waiting for
@@ -572,7 +642,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     /// </summary>
     public void StartAhead()
     {
-        if (!IsAvailable || !CanInitialize || warmUp != null || browsers.Count > 0)
+        if (!IsAvailable || !CanInitialize || warmUp != null || BrowserCount > 0)
         {
             return;
         }
@@ -580,8 +650,9 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         try
         {
             EnsureInitialized();
-            warmUp =new WebViewBrowser(this, null, WebViewFramePath.PixelBuffer, new WebViewUnseenView());
-            browsers.Add(warmUp);
+            var blank = new WebViewBrowser(this, null, WebViewFramePath.PixelBuffer, new WebViewUnseenView());
+            warmUp = blank;
+            AddBrowser(blank);
             ArmPumpTimer(MaxPumpDelayMs);
             warmUp.SetHidden(true);
             warmUp.Create(WebViewBrowser.Blank, 1, 1, 1f, IntPtr.Zero);
@@ -599,7 +670,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     internal bool IsStartedAhead => warmUp is { IsMade: true };
 
     /// <summary>The browsers made and not closed yet - the blank page of <see cref="StartAhead"/> among them.</summary>
-    internal int BrowserCount => browsers.Count;
+    internal int BrowserCount => Browsers().Length;
 
     /// <summary>A browser for a page another one opens, its frames coming as its opener's do: CEF makes it, from the
     /// opener's request. None while the device is lost and not made anew.</summary>
@@ -611,12 +682,22 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         }
 
         var browser = new WebViewBrowser(this, device, path, view);
-        browsers.Add(browser);
+        AddBrowser(browser);
         return browser;
     }
 
     /// <summary>A browser of <see cref="CreateBrowser"/> closed by CEF, or never made by it.</summary>
-    internal void BrowserClosed(WebViewBrowser browser) => browsers.Remove(browser);
+    internal void BrowserClosed(WebViewBrowser browser)
+    {
+        lock (browsersLock)
+        {
+            var at = Array.IndexOf(browsers, browser);
+            if (at >= 0)
+            {
+                browsers = [.. browsers.AsSpan(0, at), .. browsers.AsSpan(at + 1)];
+            }
+        }
+    }
 
     /// <summary>Where the browsers' accessibility is read off the UI loop; started when a page first tells of it.</summary>
     internal WebViewAccessibilityReading AccessibilityReading => accessibilityReading ??= new WebViewAccessibilityReading();
@@ -651,23 +732,11 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         {
             // Kept as they are now: closing, Chromium cancels what comes in, which the next run lists as interrupted.
             downloadHistory.Save(downloads);
-            // Downloads end with the application: a page kept for them closes too.
-            for (var i = browsers.Count - 1; i >= 0; i--)
+            // Downloads end with the application: a page kept for them closes too - after its closing, which goes to
+            // CEF's thread first.
+            foreach (var browser in Browsers())
             {
-                var browser = browsers[i];
                 browser.Dispose();
-                browser.CloseKept();
-            }
-
-            for (var turn = 0; turn < CloseTurns && browsers.Count > 0; turn++)
-            {
-                for (var i = browsers.Count - 1; i >= 0; i--)
-                {
-                    browsers[i].CloseIfOwed();
-                }
-
-                CefInterop.CefDoMessageLoopWork();
-                Thread.Sleep(CloseTurnMs);
             }
 
             // What Chromium gave the downloads goes while it is there to take it back.
@@ -676,20 +745,48 @@ public sealed unsafe partial class WebViewEngine : IDisposable
                 download.LetGo();
             }
 
-            // Chromium's values still being read are let go of while it is there.
-            accessibilityReading?.Dispose();
-            CefInterop.CefShutdown();
-            for (var i = browsers.Count - 1; i >= 0; i--)
-            {
-                browsers[i].Abandon();
-            }
-
-            browsers.Clear();
+            RunOnCefNow(ShutDownCef);
         }
 
         downloadHistory.Dispose();
         pumpTimer.Dispose();
+        cef.Complete();
         ReleaseHandlers();
+    }
+
+    // On CEF's thread, the thread CEF was started on: the browsers closed, CEF's work run until they have gone, then CEF
+    // shut down and the frames' device let go.
+    private void ShutDownCef()
+    {
+        foreach (var browser in Browsers())
+        {
+            browser.CloseKept();
+        }
+
+        for (var turn = 0; turn < CloseTurns && Browsers().Length > 0; turn++)
+        {
+            foreach (var browser in Browsers())
+            {
+                browser.CloseIfOwed();
+            }
+
+            CefInterop.CefDoMessageLoopWork();
+            Thread.Sleep(CloseTurnMs);
+        }
+
+        // Chromium's values still being read are let go of while it is there.
+        accessibilityReading?.Dispose();
+        CefInterop.CefShutdown();
+        foreach (var browser in Browsers())
+        {
+            browser.Abandon();
+        }
+
+        lock (browsersLock)
+        {
+            browsers = [];
+        }
+
         if (device != null)
         {
             device.AddToDeferDisposeQueue(device);
@@ -719,8 +816,20 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         };
         var profile = ProfileFolder;
         CefStrings.Set(&settings.browser_subprocess_path, HelperFile);
-        CefStrings.Set(&settings.resources_dir_path, CefLibrary.ApplicationFolder);
-        CefStrings.Set(&settings.locales_dir_path, Path.Combine(CefLibrary.ApplicationFolder, "locales"));
+        if (OperatingSystem.IsMacOS())
+        {
+            // No app bundle round it: the framework, its resources and locales are where the application put them.
+            var framework = Path.Combine(CefLibrary.ApplicationFolder, "Chromium Embedded Framework.framework");
+            CefStrings.Set(&settings.framework_dir_path, framework);
+            CefStrings.Set(&settings.main_bundle_path, CefLibrary.ApplicationFolder);
+            CefStrings.Set(&settings.resources_dir_path, Path.Combine(framework, "Resources"));
+            CefStrings.Set(&settings.locales_dir_path, Path.Combine(framework, "Resources"));
+        }
+        else
+        {
+            CefStrings.Set(&settings.resources_dir_path, CefLibrary.ApplicationFolder);
+            CefStrings.Set(&settings.locales_dir_path, Path.Combine(CefLibrary.ApplicationFolder, "locales"));
+        }
         CefStrings.Set(&settings.root_cache_path, profile);
         CefStrings.Set(&settings.cache_path, profile);
         CefStrings.Set(&settings.locale, options.Locale);
@@ -740,6 +849,8 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         finally
         {
             CefStrings.Clear(&settings.browser_subprocess_path);
+            CefStrings.Clear(&settings.framework_dir_path);
+            CefStrings.Clear(&settings.main_bundle_path);
             CefStrings.Clear(&settings.resources_dir_path);
             CefStrings.Clear(&settings.locales_dir_path);
             CefStrings.Clear(&settings.root_cache_path);
@@ -763,7 +874,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         initialized = true;
         // Always: Chromium keeps the proxy in the profile, and an earlier run's would otherwise outlive it.
         ApplyProxy();
-        ApplyChromeColorScheme();
+        ApplyChromeColorScheme(schemeAsked);
     }
 
     private List<KeyValuePair<string, string>> Switches()
@@ -809,6 +920,21 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         // which a page that loaded tells it: with none, after three minutes. This ends the wait without a page in five
         // seconds.
         switches.Add(new(WebViewApp.EnableFeaturesSwitch, "ImprovedStartupBestEffortDelay"));
+
+        // Runs nobody watches - tests, automation - keep the key cookies are encrypted with in the profile: the system's
+        // store (the macOS Keychain, the Secret Service on Linux) would ask the user for a password over everything.
+        if (Environment.GetEnvironmentVariable(ApplicationData.SecretsInFolderVariable) == "1")
+        {
+            if (OperatingSystem.IsMacOS())
+            {
+                switches.Add(new("use-mock-keychain", null));
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                switches.Add(new("password-store", "basic"));
+            }
+        }
+
         return switches;
     }
 
@@ -867,7 +993,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     {
         if (Interlocked.Exchange(ref pumpPosted, 1) == 0)
         {
-            LoopSignal.PostBetweenFrames(DoPumpWork);
+            cef.Work.TryWrite(DoPumpWork);
         }
     }
 
@@ -881,7 +1007,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         CefInterop.CefDoMessageLoopWork();
         var now = Environment.TickCount64;
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
             browser.RepaintIfOwed();
             browser.MeasureFrameRate(now);
@@ -892,6 +1018,46 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         {
             ArmPumpTimer(MaxPumpDelayMs);
         }
+    }
+
+    /// <summary>Work for CEF, run on its thread in the order written; none once the engine is disposed.</summary>
+    internal void OnCef(Action work) => cef.Work.TryWrite(work);
+
+    /// <summary>Work for CEF done at once on its thread - an answer to Chromium, given while it is there - else written
+    /// for it as <see cref="OnCef"/>.</summary>
+    internal void DoOnCef(Action work)
+    {
+        if (cef.IsCurrent)
+        {
+            work();
+            return;
+        }
+
+        OnCef(work);
+    }
+
+    /// <summary>A question for CEF, answered on its thread; the task faults with what it threw, or as disposed when no
+    /// thread takes it any more.</summary>
+    internal Task<T> AskCef<T>(Func<T> question)
+    {
+        var answer = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var written = cef.Work.TryWrite(() =>
+        {
+            try
+            {
+                answer.TrySetResult(question());
+            }
+            catch (Exception exception)
+            {
+                answer.TrySetException(exception);
+            }
+        });
+        if (!written)
+        {
+            answer.TrySetException(new ObjectDisposedException(nameof(WebViewEngine)));
+        }
+
+        return answer.Task;
     }
 
     private void OnPumpTimer()

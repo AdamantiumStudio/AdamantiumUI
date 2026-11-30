@@ -405,38 +405,36 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Takes what Chromium says of it now; borrowed, not kept.</summary>
-    internal void Read(CefDownloadItem* item)
+    /// <summary>Takes what Chromium said of it, on the UI loop.</summary>
+    internal void Read(WebDownloadSnapshot item)
     {
-        Address = CefStrings.ReadAndFree(item->get_url(item));
-        OriginalAddress = CefStrings.ReadAndFree(item->get_original_url(item));
-        var name = CefStrings.ReadAndFree(item->get_suggested_file_name(item));
+        Address = item.Address;
+        OriginalAddress = item.OriginalAddress;
         if (suggestedName.Length == 0)
         {
-            Suggest(name);
+            Suggest(item.SuggestedName);
         }
-        MimeType = CefStrings.ReadAndFree(item->get_mime_type(item));
+        MimeType = item.MimeType;
         if (Ended)
         {
             // Given up here: what Chromium still says of it changes nothing.
             return;
         }
 
-        var current = CefStrings.ReadAndFree(item->get_full_path(item));
-        if (current.Length > 0 && item->is_complete(item) == 0)
+        if (item.FullPath.Length > 0 && !item.IsComplete)
         {
-            partialPath = current;
+            partialPath = item.FullPath;
         }
 
-        StartTime = Time(item->get_start_time(item));
+        StartTime = item.StartTime;
         // Chromium dates a cancel and an interruption too: only completing is told as the end.
-        EndTime = item->is_complete(item) != 0 ? Time(item->get_end_time(item)) ?? DateTimeOffset.UtcNow : null;
+        EndTime = item.IsComplete ? item.EndTime ?? DateTimeOffset.UtcNow : null;
 
-        var total = item->get_total_bytes(item);
-        ReceivedBytes = item->get_received_bytes(item);
-        BytesPerSecond = item->get_current_speed(item);
-        var percent = item->get_percent_complete(item);
-        if (item->is_complete(item) != 0)
+        var total = item.TotalBytes;
+        ReceivedBytes = item.ReceivedBytes;
+        BytesPerSecond = item.BytesPerSecond;
+        var percent = item.PercentComplete;
+        if (item.IsComplete)
         {
             TotalBytes = ReceivedBytes;
             Progress = 1;
@@ -452,19 +450,19 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         {
             TotalBytes = total > 0 ? total : -1;
             Progress = percent >= 0 ? percent / 100.0 : null;
-            if (item->is_canceled(item) != 0)
+            if (item.IsCanceled)
             {
                 State = WebDownloadState.Cancelled;
             }
-            else if (item->is_interrupted(item) != 0)
+            else if (item.IsInterrupted)
             {
-                InterruptReason = Interruption(item->get_interrupt_reason(item));
+                InterruptReason = Interruption(item.InterruptReason);
                 State = WebDownloadState.Interrupted;
             }
             else if (asking == null && FilePath.Length > 0)
             {
                 InterruptReason = WebDownloadInterruption.None;
-                State = item->is_paused(item) != 0 ? WebDownloadState.Paused : WebDownloadState.InProgress;
+                State = item.IsPaused ? WebDownloadState.Paused : WebDownloadState.InProgress;
             }
         }
 

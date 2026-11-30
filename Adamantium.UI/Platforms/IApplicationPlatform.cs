@@ -21,6 +21,11 @@ public interface IApplicationPlatform
     /// <exception cref="OperationCanceledException"><paramref name="token"/> was canceled first.</exception>
     void Wait(Task task, CancellationToken token) => Task.WaitAny([task], token);
 
+    /// <summary>Waits up to <paramref name="timeout"/> for <paramref name="task"/> to end, however it ends; on the
+    /// application's own thread, where the platform needs it, what is asked of that thread is done meanwhile.</summary>
+    /// <returns>Whether <paramref name="task"/> ended in time.</returns>
+    bool WaitAnswering(Task task, TimeSpan timeout) => Task.WaitAny([task], timeout) == 0;
+
     /// <summary>The native handle of the OS-topmost window at a physical desktop point, or zero when unknown;
     /// click-through windows are skipped.</summary>
     IntPtr WindowFromScreenPoint(Adamantium.UI.Core.PixelPoint point);

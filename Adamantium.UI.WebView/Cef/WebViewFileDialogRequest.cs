@@ -4,21 +4,23 @@ namespace Adamantium.UI.WebView.Cef;
 
 /// <summary>
 /// A page's file field asking for files, waiting to be answered: what it asks, and Chromium's callback held until the
-/// answer - once. Lives on the UI loop, where CEF calls back.
+/// answer - once, from whichever thread answers first; CEF hears it on its own thread.
 /// </summary>
 internal sealed unsafe class WebViewFileDialogRequest
 {
-    private CefFileDialogCallback* callback;
+    private readonly Action<Action> onCef;
+    private nint callback;
 
     public WebViewFileDialogRequest(WebFileDialogMode mode, string title, string defaultPath,
-        IReadOnlyList<WebFileFilter> filters, CefFileDialogCallback* callback)
+        IReadOnlyList<WebFileFilter> filters, CefFileDialogCallback* callback, Action<Action> onCef)
     {
         Mode = mode;
         Title = title;
         DefaultPath = defaultPath;
         Filters = filters;
-        this.callback = callback;
+        this.onCef = onCef;
         CefRefCounting.AddRefCef(callback);
+        this.callback = (nint)callback;
     }
 
     public WebFileDialogMode Mode { get; }
@@ -30,7 +32,7 @@ internal sealed unsafe class WebViewFileDialogRequest
     public IReadOnlyList<WebFileFilter> Filters { get; }
 
     /// <summary>Whether it is answered.</summary>
-    public bool IsAnswered => callback == null;
+    public bool IsAnswered => Volatile.Read(ref callback) == 0;
 
     /// <summary>Gives the page <paramref name="paths"/>; none is a cancel.</summary>
     public void Choose(IReadOnlyList<string> paths)
@@ -41,50 +43,56 @@ internal sealed unsafe class WebViewFileDialogRequest
             return;
         }
 
-        if (callback == null)
+        var held = Take();
+        if (held == null)
         {
             return;
         }
 
-        var held = callback;
-        callback = null;
-        var list = CefInterop.CefStringListAlloc();
-        try
+        var chosen = paths.ToArray();
+        onCef(() =>
         {
-            foreach (var path in paths)
+            var list = CefInterop.CefStringListAlloc();
+            try
             {
-                var item = new CefStringUtf16();
-                try
+                foreach (var path in chosen)
                 {
-                    CefStrings.Set(&item, path);
-                    CefInterop.CefStringListAppend(list, &item);
+                    var item = new CefStringUtf16();
+                    try
+                    {
+                        CefStrings.Set(&item, path);
+                        CefInterop.CefStringListAppend(list, &item);
+                    }
+                    finally
+                    {
+                        CefStrings.Clear(&item);
+                    }
                 }
-                finally
-                {
-                    CefStrings.Clear(&item);
-                }
-            }
 
-            held->cont(held, list);
-        }
-        finally
-        {
-            CefInterop.CefStringListFree(list);
-            CefRefCounting.ReleaseCef(held);
-        }
+                held->cont(held, list);
+            }
+            finally
+            {
+                CefInterop.CefStringListFree(list);
+                CefRefCounting.ReleaseCef(held);
+            }
+        });
     }
 
     /// <summary>Gives the page nothing.</summary>
     public void Cancel()
     {
-        if (callback == null)
+        var held = Take();
+        if (held != null)
         {
-            return;
+            onCef(() =>
+            {
+                held->cancel(held);
+                CefRefCounting.ReleaseCef(held);
+            });
         }
-
-        var held = callback;
-        callback = null;
-        held->cancel(held);
-        CefRefCounting.ReleaseCef(held);
     }
+
+    // The callback, taken by the first to answer; null for the rest.
+    private CefFileDialogCallback* Take() => (CefFileDialogCallback*)Interlocked.Exchange(ref callback, 0);
 }

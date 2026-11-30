@@ -295,6 +295,40 @@ public partial class WebViewFrameTests
             $"green: 'a' typed, code KeyA (blue: another code, yellow: another value) - {string.Join(",", center ?? [])}");
     }
 
+    // Keys that type nothing edit the field: after "ab", the left arrow and Backspace leave "b".
+    [Test]
+    public void KeysThatTypeNothing_EditTheField()
+    {
+        const string page = "data:text/html,<body style='margin:0'><input id=f style='width:100%;height:48px;" +
+                            "border:0;background:%23ff0000;color:%23ff0000' " +
+                            "oninput=\"f.style.background=f.value=='b'?'%2300ff00':'%23ffff00'\"></body>";
+        var (_, _, _, center) = loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, page, browser =>
+        {
+            ClickTheMiddle(browser);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Type(browser, Key.A, KeyA, 'a');
+            Type(browser, Key.B, KeyB, 'b');
+            Press(browser, Key.LeftArrow, LeftArrow);
+            Press(browser, Key.BackSpace, Backspace);
+        }));
+
+        Assert.That(center, Is.EqualTo(new byte[] { 0, 255, 0, 255 }),
+            $"green: \"b\" left (yellow: something else) - {string.Join(",", center ?? [])}");
+    }
+
+    private static void Type(WebViewBrowser browser, Key key, uint physicalKey, char character)
+    {
+        browser.SendKey(key, physicalKey, InputModifiers.None, false, false);
+        browser.SendCharacter(character, InputModifiers.None);
+        browser.SendKey(key, physicalKey, InputModifiers.None, true, false);
+    }
+
+    private static void Press(WebViewBrowser browser, Key key, uint physicalKey)
+    {
+        browser.SendKey(key, physicalKey, InputModifiers.None, false, false);
+        browser.SendKey(key, physicalKey, InputModifiers.None, true, false);
+    }
+
     // The browser says when the page's focus leaves a field: a click past it, after one into it.
     [Test]
     public void AClickPastAField_TellsTheFocusLeftIt()
@@ -411,6 +445,9 @@ public partial class WebViewFrameTests
     }
 
     private const uint KeyA = 0x0007_0004;
+    private const uint KeyB = 0x0007_0005;
+    private const uint Backspace = 0x0007_002A;
+    private const uint LeftArrow = 0x0007_0050;
 
     private static void ClickTheMiddle(WebViewBrowser browser) => Click(browser, Width / 2, Height / 2);
 
@@ -477,8 +514,10 @@ public partial class WebViewFrameTests
             started = [.. view.Started];
             completed = [.. view.Completed];
 
+            // The red page completed before already: the one gone to now is the next completion.
+            var completions = view.Completed.Count;
             browser.Navigate(RedPage);
-            Pump(() => view.Completed.Contains(RedPage), TimeSpan.FromSeconds(15));
+            Pump(() => view.Completed.Count > completions, TimeSpan.FromSeconds(15));
             afterLeaving = view.Error;
         }));
 
@@ -510,19 +549,19 @@ public partial class WebViewFrameTests
         {
             var view = new RecordingBrowserView();
             var browser = engine.CreateBrowser(path == WebViewFramePath.SharedTexture, view);
-            pathTaken = browser.FramePath;
-            if (pathTaken != path)
-            {
-                browser.Dispose();
-                Pump(() => false, TimeSpan.FromMilliseconds(300));
-                return;
-            }
-
             var consumer = new FrameConsumer(devices);
             try
             {
                 browser.Create("data:text/html,<title>Kept</title><html style='background:%23ff0000'></html>", Width,
                     Height, 1, IntPtr.Zero);
+                // The path is chosen on CEF's thread with the device, before the surfaces are shown.
+                Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
+                pathTaken = browser.FramePath;
+                if (pathTaken != path)
+                {
+                    return;
+                }
+
                 // A slow device's first frame may still be the white before the page's background.
                 Pump(() => view.Title == "Kept" && IsRed(consumer.Center()), TimeSpan.FromSeconds(30), view, consumer);
                 consumer.Take(view.Shown);
@@ -2106,10 +2145,10 @@ public partial class WebViewFrameTests
         });
     }
 
-    private static string Await(Task<string> answer)
+    private static T Await<T>(Task<T> answer)
     {
         Pump(() => answer.IsCompleted, TimeSpan.FromSeconds(5));
-        return answer.IsCompletedSuccessfully ? answer.Result : null;
+        return answer.IsCompletedSuccessfully ? answer.Result : default;
     }
 
     // The pointer over a link puts the link's address in the status.
@@ -2210,17 +2249,19 @@ public partial class WebViewFrameTests
         var consumer = new FrameConsumer(devices);
         try
         {
-            if (browser.FramePath != path)
-            {
-                return (browser.FramePath, 0, false, null);
-            }
-
             if (background is { } color)
             {
                 browser.Background = color;
             }
 
             browser.Create(page, Width, Height, 1, IntPtr.Zero);
+            // The path is chosen on CEF's thread with the device, before the surfaces are shown.
+            Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
+            if (browser.FramePath != path)
+            {
+                return (browser.FramePath, 0, false, null);
+            }
+
             Pump(() => view.Frames > 0 || view.Refused, TimeSpan.FromSeconds(30), view, consumer);
             Pump(() => false, TimeSpan.FromMilliseconds(500), view, consumer);
             if (act != null)

@@ -10,8 +10,12 @@ public sealed unsafe partial class WebViewEngine
     /// it starts, or at once through <see cref="InstallComponentAsync"/>. Chromium registers its components a moment
     /// after it starts, each after a look at its folder; asked before, one fetched earlier is told not installed yet.
     /// Not installed while <see cref="WebViewOptions.Components"/> leaves it out, or with no CEF beside the application.
-    /// On the UI loop.</summary>
-    public WebComponentStatus GetComponentStatus(WebViewComponents component)
+    /// </summary>
+    public Task<WebComponentStatus> GetComponentStatusAsync(WebViewComponents component) =>
+        AskCef(() => ComponentStatus(component));
+
+    // On CEF's thread.
+    private WebComponentStatus ComponentStatus(WebViewComponents component)
     {
         var id = CefComponents.IdOf(component);
         var updater = TakeComponentUpdater(component);
@@ -50,8 +54,12 @@ public sealed unsafe partial class WebViewEngine
     /// of its own check; the status once that ended. Asked before Chromium registered the component, it waits for it,
     /// and needs no page. While Chromium is updating the component already it ends at once, with the status then. Not
     /// installed while <see cref="WebViewOptions.Components"/> leaves the component out, or with no CEF beside the
-    /// application. On the UI loop.</summary>
-    public Task<WebComponentStatus> InstallComponentAsync(WebViewComponents component)
+    /// application.</summary>
+    public Task<WebComponentStatus> InstallComponentAsync(WebViewComponents component) =>
+        AskCef(() => InstallComponent(component)).Unwrap();
+
+    // On CEF's thread.
+    private Task<WebComponentStatus> InstallComponent(WebViewComponents component)
     {
         var id = CefComponents.IdOf(component);
         var updater = TakeComponentUpdater(component);
@@ -60,7 +68,7 @@ public sealed unsafe partial class WebViewEngine
             return Task.FromResult(WebComponentStatus.NotInstalled);
         }
 
-        var callback = new WebViewComponentUpdateCallback(() => GetComponentStatus(component));
+        var callback = new WebViewComponentUpdateCallback(() => ComponentStatus(component));
         var text = new CefStringUtf16();
         try
         {

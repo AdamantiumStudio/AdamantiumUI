@@ -18,7 +18,7 @@ internal static unsafe class ProprietaryCodecs
     /// libcef has loaded by then.</summary>
     public static bool IsInstalled(string cefFolder)
     {
-        var file = Path.Combine(cefFolder, GetFFmpegFileName());
+        var file = Path.Combine(cefFolder, GetFFmpegPath());
         if (!File.Exists(file) || !NativeLibrary.TryLoad(file, out var library))
         {
             return false;
@@ -40,13 +40,16 @@ internal static unsafe class ProprietaryCodecs
         }
     }
 
-    private static string GetFFmpegFileName()
+    // Beside libcef; on a Mac in the framework's Libraries, where its rpath finds it.
+    private static string GetFFmpegPath()
     {
         if (OperatingSystem.IsWindows())
         {
             return "ffmpeg.dll";
         }
 
-        return OperatingSystem.IsMacOS() ? "libffmpeg.dylib" : "libffmpeg.so";
+        return OperatingSystem.IsMacOS()
+            ? Path.Combine("Chromium Embedded Framework.framework", "Libraries", "libffmpeg.dylib")
+            : "libffmpeg.so";
     }
 }

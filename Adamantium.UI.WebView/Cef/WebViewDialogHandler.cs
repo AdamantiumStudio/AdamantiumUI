@@ -25,6 +25,7 @@ internal sealed unsafe class WebViewDialogHandler : CefObject
         WebViewFileDialogRequest request = null;
         try
         {
+            var owner = From<WebViewDialogHandler>(self).browser;
             request = new WebViewFileDialogRequest(
                 mode switch
                 {
@@ -34,8 +35,7 @@ internal sealed unsafe class WebViewDialogHandler : CefObject
                     _ => WebFileDialogMode.Open
                 },
                 CefStrings.Read(title), CefStrings.Read(defaultFilePath),
-                Filters(acceptFilters, acceptExtensions, acceptDescriptions), callback);
-            var owner = From<WebViewDialogHandler>(self).browser;
+                Filters(acceptFilters, acceptExtensions, acceptDescriptions), callback, owner.DoOnCef);
             if (!owner.Is(cefBrowser) || !owner.OnFileDialog(request))
             {
                 request.Cancel();

@@ -32,7 +32,7 @@ public sealed unsafe partial class WebViewEngine
             }
 
             proxy = value;
-            ApplyProxy();
+            OnCef(ApplyProxy);
         }
     }
 

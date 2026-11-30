@@ -22,6 +22,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     private readonly WebViewEngine engine;
     private readonly Dictionary<int, WebViewBrowser> popupsAsked = [];
+    // On CEF's thread only.
     private readonly List<WebViewPermissionRequest> permissionsAsked = [];
     private readonly WebViewClient client;
     private readonly WebViewRenderHandler renderHandler;
@@ -39,7 +40,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     private readonly WebViewAccessibilityHandler accessibilityHandler;
     private bool accessibilityOn;
     private readonly WebViewDevTools devTools;
-    private IWebViewBrowserView view;
+    private BrowserViewOnTheLoop view;
     private WebViewBrowser opener;
     private int popupId;
     private IntPtr parentWindow;
@@ -95,15 +96,12 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         IWebViewBrowserView view)
     {
         this.engine = engine;
-        this.view = view;
+        this.view = new BrowserViewOnTheLoop(view);
         FramePath = framePath;
-        frameDevice = device;
-        // Made while the main device is made again: no device to write on until the engine hands it the next one.
-        deviceLost = device == null;
+        // No device to write on until the engine hands it one on CEF's thread (UseDevice).
         if (device != null)
         {
-            producer = MakeProducer(device);
-            popupProducer = MakePopupProducer(device);
+            UseDevice(device, framePath);
         }
         accessibilityHandler = new WebViewAccessibilityHandler(this);
         renderHandler = new WebViewRenderHandler(this, accessibilityHandler);
@@ -138,7 +136,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     /// <summary>Asks Chromium to keep the page's accessibility tree and tell it: what costs it work on every change of the
     /// page, so only once someone - automation, a screen reader - asked for the page's insides.</summary>
-    public void EnableAccessibility()
+    public void EnableAccessibility() => engine.OnCef(() =>
     {
         if (accessibilityOn)
         {
@@ -152,7 +150,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             host->set_accessibility_state(host, CefState.Enabled);
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    });
 
     // Read off the loop - a heavy page's first tree stalls it for half a second else - and taken in back on it.
     internal void OnAccessibilityChange(CefValue* value, bool isTreeChange)
@@ -241,7 +239,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         }
 
         permissionsAsked.Add(request);
-        request.Closed += (_, _) => permissionsAsked.Remove(request);
+        // Told closed on the loop.
+        request.Closed += (_, _) => DoOnCef(() => permissionsAsked.Remove(request));
         if (!view.PermissionRequested(this, request))
         {
             request.Answer(false);
@@ -253,14 +252,17 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     {
         engine.KeepSitePermission(request.Site, request.Permissions, allowed);
         // The same question asked again meanwhile - another frame, a retry - has its answer now too.
-        for (var i = permissionsAsked.Count - 1; i >= 0; i--)
+        DoOnCef(() =>
         {
-            if (i < permissionsAsked.Count && permissionsAsked[i] is var waiting && waiting.Site == request.Site &&
-                engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } kept)
+            for (var i = permissionsAsked.Count - 1; i >= 0; i--)
             {
-                waiting.Answer(kept);
+                if (i < permissionsAsked.Count && permissionsAsked[i] is var waiting && waiting.Site == request.Site &&
+                    engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } kept)
+                {
+                    waiting.Answer(kept);
+                }
             }
-        }
+        });
     }
 
     /// <summary>A prompt refused without the user's answer: not held against the site.</summary>
@@ -277,7 +279,23 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     public float Scale { get; private set; } = 1;
 
     /// <summary>How the frames come: Chromium's textures where the engine shares them, else pixels in memory.</summary>
-    public WebViewFramePath FramePath { get; }
+    public WebViewFramePath FramePath { get; private set; }
+
+    /// <summary>On CEF's thread, before the browser is made: the device its frames are written on - none while the main
+    /// device is made again - and how they come there.</summary>
+    internal void UseDevice(IGraphicsDevice device, WebViewFramePath framePath)
+    {
+        FramePath = framePath;
+        if (device != null)
+        {
+            TakeDevice(device);
+        }
+        else
+        {
+            // Taken with the rest once the main device is made again.
+            deviceLost = true;
+        }
+    }
 
     /// <summary>Opens the way this page's DevTools front end talks to it, if it is not open: the address the front end
     /// is shown at, which tells it where to connect.</summary>
@@ -286,7 +304,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         if (devToolsSocket == null)
         {
             devToolsSocket = new WebViewDevToolsSocket(ForwardToPage, FrontEndGone);
-            devTools.ServeFrontEnd(null, devToolsSocket.Send);
+            var send = devToolsSocket.Send;
+            engine.OnCef(() => devTools.ServeFrontEnd(null, send));
         }
 
         return devToolsSocket.FrontEndAddress;
@@ -303,15 +322,18 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         devToolsSocket.Dispose();
         devToolsSocket = null;
-        var host = LiveHost();
-        devTools.ServeFrontEnd(host, null);
-        if (host != null)
+        engine.OnCef(() =>
         {
-            CefRefCounting.ReleaseCef(host);
-        }
+            var host = LiveHost();
+            devTools.ServeFrontEnd(host, null);
+            if (host != null)
+            {
+                CefRefCounting.ReleaseCef(host);
+            }
+        });
     }
 
-    private void FrontEndGone()
+    private void FrontEndGone() => engine.OnCef(() =>
     {
         var host = LiveHost();
         devTools.FrontEndGone(host);
@@ -319,9 +341,9 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         {
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    });
 
-    private void ForwardToPage(string json)
+    private void ForwardToPage(string json) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -331,7 +353,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         devTools.Forward(host, json);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>Asks CEF to make the browser for a page's DevTools, showing their front end at <paramref name="url"/>:
     /// an ordinary page drawn off screen - CEF's own DevTools come only in a window - and none of the application's, so
@@ -346,7 +368,21 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     public Color Background { get; set; } = Colors.White;
 
     /// <summary>Asks CEF to make the browser, showing <paramref name="url"/>.</summary>
-    public void Create(string url, int width, int height, float scale, IntPtr parentWindow)
+    public void Create(string url, int width, int height, float scale, IntPtr parentWindow) =>
+        engine.OnCef(() =>
+        {
+            try
+            {
+                Make(url, width, height, scale, parentWindow);
+            }
+            catch (Exception exception)
+            {
+                Serilog.Log.Logger.Error(exception, "CEF did not make a browser for {Address}", url);
+            }
+        });
+
+    // On CEF's thread.
+    private void Make(string url, int width, int height, float scale, IntPtr parentWindow)
     {
         address = url;
         // The application's page is made blank and goes to its address once it took its scripts for new documents:
@@ -404,29 +440,49 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// <paramref name="waited"/> meanwhile, and given its frames from the next one on.</summary>
     internal void Adopt(IWebViewBrowserView adopter, WebViewWaitingView waited)
     {
-        // Surfaces for the new view, once the page is seen - on the device of the moment; one lost meanwhile gives them
-        // when it is made anew.
-        ReleaseSurfaces();
-        view = adopter;
-        waited?.Replay(adopter, this);
-        ScriptsForNewDocumentsChanged();
-        if (!hidden)
+        var scripts = isDevTools ? null : adopter.ScriptsForNewDocuments(this);
+        engine.OnCef(() =>
         {
-            MakeSurfaces();
-        }
+            // Surfaces for the new view, once the page is seen - on the device of the moment; one lost meanwhile gives
+            // them when it is made anew. What the waiting view heard reaches the new one before anything told after.
+            ReleaseSurfaces();
+            view = new BrowserViewOnTheLoop(adopter);
+            BrowserViewOnTheLoop.Tell(() => waited?.Replay(adopter, this));
+            if (scripts != null)
+            {
+                SetScriptsForNewDocuments(scripts);
+            }
+
+            if (!hidden)
+            {
+                MakeSurfaces();
+            }
+        });
     }
 
     /// <summary>The view's scripts for new documents changed: the page's next documents run them as they are now.
     /// </summary>
     public void ScriptsForNewDocumentsChanged()
     {
-        var host = isDevTools ? null : LiveHost();
+        if (isDevTools)
+        {
+            return;
+        }
+
+        var scripts = view.ScriptsForNewDocuments(this);
+        engine.OnCef(() => SetScriptsForNewDocuments(scripts));
+    }
+
+    // On CEF's thread.
+    private void SetScriptsForNewDocuments(IReadOnlyList<WebDocumentScript> scripts)
+    {
+        var host = LiveHost();
         if (host == null)
         {
             return;
         }
 
-        devTools.SetScriptsForNewDocuments(host, view.ScriptsForNewDocuments(this));
+        devTools.SetScriptsForNewDocuments(host, scripts);
         CefRefCounting.ReleaseCef(host);
     }
 
@@ -448,7 +504,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         if (engine.CreatePopupBrowser(FramePath, waiting) is not { } popup)
         {
             // No device to draw it on yet: the page goes there itself, as when nobody shows it apart.
-            Navigate(url);
+            Load(url);
             return false;
         }
 
@@ -461,7 +517,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         popup.parentWindow = parentWindow;
         popup.Background = Background;
         // Out of sight until a view shows it: a tab opened behind draws nothing and holds no surfaces.
-        popup.SetHidden(true);
+        popup.Hide(true);
         var page = new WebViewNewPage(url, popup, waiting);
         bool shown;
         try
@@ -481,7 +537,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             if (!shown)
             {
                 // Nobody shows it apart: the page goes there itself, as it did before new pages were asked for.
-                Navigate(url);
+                Load(url);
             }
 
             return false;
@@ -553,8 +609,18 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         _ => WebNewWindowKind.ForegroundTab
     };
 
+    /// <summary>Work for CEF about this browser, run on CEF's thread in the order written.</summary>
+    internal void OnCef(Action work) => engine.OnCef(work);
+
+    /// <summary>The same, done at once on CEF's thread: for answers to Chromium (<see cref="WebViewEngine.DoOnCef"/>).
+    /// </summary>
+    internal void DoOnCef(Action work) => engine.DoOnCef(work);
+
     /// <summary>Shows <paramref name="url"/>: at once in a browser already made, else once it is.</summary>
-    public void Navigate(string url)
+    public void Navigate(string url) => engine.OnCef(() => Load(url));
+
+    // On CEF's thread.
+    private void Load(string url)
     {
         errorPageFor = null;
         if (browser == null || closing || scriptsPending)
@@ -587,29 +653,39 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// there is no live browser to start it.</summary>
     public bool StartDownload(string url)
     {
-        var host = LiveHost();
-        if (host == null)
+        if (!IsMade || IsClosing)
         {
             return false;
         }
 
-        var target = new CefStringUtf16();
-        try
+        engine.OnCef(() =>
         {
-            CefStrings.Set(&target, url);
-            host->start_download(host, &target);
-        }
-        finally
-        {
-            CefStrings.Clear(&target);
-            CefRefCounting.ReleaseCef(host);
-        }
+            var host = LiveHost();
+            if (host == null)
+            {
+                return;
+            }
 
+            var target = new CefStringUtf16();
+            try
+            {
+                CefStrings.Set(&target, url);
+                host->start_download(host, &target);
+            }
+            finally
+            {
+                CefStrings.Clear(&target);
+                CefRefCounting.ReleaseCef(host);
+            }
+        });
         return true;
     }
 
     /// <summary>Tells the browser the view's new size or scale.</summary>
-    public void Resize(int width, int height, float scale)
+    public void Resize(int width, int height, float scale) => engine.OnCef(() => SetSize(width, height, scale));
+
+    // On CEF's thread, which asks the size and scale of the view.
+    private void SetSize(int width, int height, float scale)
     {
         var size = (Math.Max(1, width), Math.Max(1, height));
         var rescaled = Math.Abs(scale - Scale) > float.Epsilon;
@@ -636,7 +712,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     }
 
     /// <summary>Tells the browser whether it is out of sight, when CEF stops drawing it.</summary>
-    public void SetHidden(bool hidden)
+    public void SetHidden(bool hidden) => engine.OnCef(() => Hide(hidden));
+
+    // On CEF's thread.
+    private void Hide(bool hidden)
     {
         var changed = this.hidden != hidden;
         this.hidden = hidden;
@@ -679,8 +758,13 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// and paints into nothing until <see cref="TakeDevice"/>.</summary>
     public void LetGoOfDevice()
     {
+        // On CEF's thread, the view having let go of the frames on the loop already (LetGoOfFramesNow): they go now,
+        // before their device does.
         deviceLost = true;
-        ReleaseSurfaces();
+        producer?.Dispose();
+        producer = null;
+        popupProducer?.Dispose();
+        popupProducer = null;
     }
 
     /// <summary>Writes the frames on <paramref name="device"/> from now on - the one made in place of a lost one - and
@@ -697,6 +781,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         }
     }
 
+    // On CEF's thread: the surfaces go once the view has let go of them - the panel may read them until then - their memory
+    // given back here, on the device they were made on.
     private void ReleaseSurfaces()
     {
         if (producer == null)
@@ -704,12 +790,25 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             return;
         }
 
-        view.LetGo(this);
-        producer.Dispose();
+        var page = producer;
+        var popup = popupProducer;
         producer = null;
-        popupProducer?.Dispose();
         popupProducer = null;
+        var told = view;
+        BrowserViewOnTheLoop.Tell(() =>
+        {
+            told.View.LetGo(this);
+            engine.OnCef(() =>
+            {
+                page.Dispose();
+                popup?.Dispose();
+            });
+        });
     }
+
+    /// <summary>On the UI loop, as the main device is made again: the view lets go of the frames now, before their
+    /// device goes with the old main device.</summary>
+    internal void LetGoOfFramesNow() => view.View.LetGo(this);
 
     // Surfaces on the device of the moment, and a whole frame asked for them; none while the device is lost or the page
     // going.
@@ -734,14 +833,30 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     }
 
     private WebViewFrameProducer MakeProducer(IGraphicsDevice device) =>
-        new(device, descriptor => view.Show(this, descriptor), () =>
+        new(device, (descriptor, retireReplaced) => ShowThen(told => told.Show(this, descriptor), retireReplaced), () =>
         {
             framesCounted++;
             view.FrameWritten(this);
         });
 
     private WebViewFrameProducer MakePopupProducer(IGraphicsDevice device) =>
-        new(device, descriptor => view.ShowPopup(this, descriptor), () => view.FrameWritten(this));
+        new(device, (descriptor, retireReplaced) => ShowThen(told => told.ShowPopup(this, descriptor), retireReplaced),
+            () => view.FrameWritten(this));
+
+    // On CEF's thread: the view shows a new ring on the loop, then the ring it replaces goes back here - not before, as a
+    // frame recorded with the old one takes it until the panel shows the new one.
+    private void ShowThen(Action<IWebViewBrowserView> show, Action retireReplaced)
+    {
+        var told = view;
+        BrowserViewOnTheLoop.Tell(() =>
+        {
+            show(told.View);
+            if (retireReplaced != null)
+            {
+                engine.OnCef(retireReplaced);
+            }
+        });
+    }
 
     private void Owe(bool popup)
     {
@@ -789,7 +904,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     /// <summary>The mouse moved to <paramref name="x"/>, <paramref name="y"/> in the view's units, or left the view.
     /// </summary>
-    public void SendMouseMove(double x, double y, InputModifiers modifiers, bool leave)
+    public void SendMouseMove(double x, double y, InputModifiers modifiers, bool leave) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -800,12 +915,12 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         var mouse = MouseEvent(x, y, modifiers);
         host->send_mouse_move_event(host, &mouse, leave ? 1 : 0);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>A mouse button pressed or released at <paramref name="x"/>, <paramref name="y"/> in the view's units,
     /// the <paramref name="clickCount"/>th click in a row.</summary>
     public void SendMouseClick(double x, double y, InputModifiers modifiers, CefMouseButtonType button, bool up,
-        int clickCount)
+        int clickCount) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -816,11 +931,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         var mouse = MouseEvent(x, y, modifiers);
         host->send_mouse_click_event(host, &mouse, button, up ? 1 : 0, clickCount);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>The wheel turned over <paramref name="x"/>, <paramref name="y"/> in the view's units, by 120 a notch.
     /// </summary>
-    public void SendMouseWheel(double x, double y, InputModifiers modifiers, int deltaX, int deltaY)
+    public void SendMouseWheel(double x, double y, InputModifiers modifiers, int deltaX, int deltaY) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -831,12 +946,12 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         var mouse = MouseEvent(x, y, modifiers);
         host->send_mouse_wheel_event(host, &mouse, deltaX, deltaY);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>A finger or a pen, <paramref name="id"/> while it touches, at <paramref name="x"/>, <paramref name="y"/>
     /// in the view's units: put down, moved, lifted or cancelled.</summary>
     public void SendTouch(uint id, double x, double y, CefTouchEventType type, CefPointerType pointerType,
-        PointerPointProperties properties, InputModifiers modifiers)
+        PointerPointProperties properties, InputModifiers modifiers) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -860,7 +975,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         };
         host->send_touch_event(host, &touch);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>What the page last said it does with what is dragged over it.</summary>
     public DragDropEffects DragEffects { get; private set; }
@@ -874,19 +989,22 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     {
         DragEffects = DragDropEffects.None;
         DragAnswered = false;
-        var host = LiveHost();
-        if (host == null)
+        engine.OnCef(() =>
         {
-            return;
-        }
+            var host = LiveHost();
+            if (host == null)
+            {
+                return;
+            }
 
-        var mouse = DragEvent(x, y, modifiers);
-        host->drag_target_drag_enter(host, CefDragDatas.FromPackage(data), &mouse, CefInputMap.Operations(allowed));
-        CefRefCounting.ReleaseCef(host);
+            var mouse = DragEvent(x, y, modifiers);
+            host->drag_target_drag_enter(host, CefDragDatas.FromPackage(data), &mouse, CefInputMap.Operations(allowed));
+            CefRefCounting.ReleaseCef(host);
+        });
     }
 
     /// <summary>The drag moved over the view.</summary>
-    public void DragOver(double x, double y, InputModifiers modifiers, DragDropEffects allowed)
+    public void DragOver(double x, double y, InputModifiers modifiers, DragDropEffects allowed) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -897,10 +1015,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         var mouse = DragEvent(x, y, modifiers);
         host->drag_target_drag_over(host, &mouse, CefInputMap.Operations(allowed));
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>The drag left the view.</summary>
-    public void DragLeave()
+    public void DragLeave() => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -910,10 +1028,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         host->drag_target_drag_leave(host);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>What was dragged was dropped on the view.</summary>
-    public void Drop(double x, double y, InputModifiers modifiers)
+    public void Drop(double x, double y, InputModifiers modifiers) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -924,11 +1042,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         var mouse = DragEvent(x, y, modifiers);
         host->drag_target_drop(host, &mouse);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>A drag the page started ended at <paramref name="x"/>, <paramref name="y"/> in the view's units, as
     /// <paramref name="effects"/> - none when it landed nowhere.</summary>
-    public void DragEnded(double x, double y, DragDropEffects effects)
+    public void DragEnded(double x, double y, DragDropEffects effects) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -939,7 +1057,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         host->drag_source_ended_at(host, (int)Math.Round(x), (int)Math.Round(y), CefInputMap.Operations(effects));
         host->drag_source_system_drag_ended(host);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     internal bool OnStartDragging(CefDragData* data, CefDragOperationsMask allowed) =>
         !closing && view.StartDragging(this, CefDragDatas.ToPackage(data), CefInputMap.Effects(allowed));
@@ -951,7 +1069,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     }
 
     /// <summary>The view lost the mouse it had captured.</summary>
-    public void SendCaptureLost()
+    public void SendCaptureLost() => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -961,10 +1079,13 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         host->send_capture_lost_event(host);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>The view took the keyboard focus, or lost it; told to a browser not made yet once it is.</summary>
-    public void SetFocus(bool focused)
+    public void SetFocus(bool focused) => engine.OnCef(() => Focus(focused));
+
+    // On CEF's thread.
+    private void Focus(bool focused)
     {
         this.focused = focused;
         var host = LiveHost();
@@ -984,7 +1105,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     /// <summary>A key went down or up: <paramref name="key"/> is the key the layout makes it, <paramref name="physicalKey"/>
     /// where it is on the keyboard (a HID usage, 0 when not known).</summary>
-    public void SendKey(Key key, uint physicalKey, InputModifiers modifiers, bool up, bool repeated)
+    public void SendKey(Key key, uint physicalKey, InputModifiers modifiers, bool up, bool repeated) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1005,12 +1126,69 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             is_system_key = alt && !control ? 1 : 0,
             focus_on_editable_field = InEditableField ? 1 : 0
         };
+        if (OperatingSystem.IsMacOS())
+        {
+            keyEvent.character = keyEvent.unmodified_character = CefInputMap.MacCharacter(key);
+        }
+
         host->send_key_event(host, &keyEvent);
         CefRefCounting.ReleaseCef(host);
+        if (!up && OperatingSystem.IsMacOS())
+        {
+            EditByCommand(key, flags);
+        }
+    });
+
+    // Chromium off screen on a Mac leaves ⌘A, ⌘C and the rest to the application's Edit menu: done on the focused frame,
+    // as cefclient's menu does them.
+    private void EditByCommand(Key key, uint flags)
+    {
+        const uint held = (uint)(CefEventFlags.CommandDown | CefEventFlags.ShiftDown | CefEventFlags.AltDown |
+                                 CefEventFlags.ControlDown);
+        var shift = (flags & held) == (uint)(CefEventFlags.CommandDown | CefEventFlags.ShiftDown);
+        if (browser == null || ((flags & held) != (uint)CefEventFlags.CommandDown && !shift))
+        {
+            return;
+        }
+
+        var frame = browser->get_focused_frame(browser);
+        if (frame == null)
+        {
+            return;
+        }
+
+        switch (key)
+        {
+            case Key.A when !shift:
+                frame->select_all(frame);
+                break;
+            case Key.C when !shift:
+                frame->copy(frame);
+                break;
+            case Key.X when !shift:
+                frame->cut(frame);
+                break;
+            case Key.V when !shift:
+                frame->paste(frame);
+                break;
+            case Key.Z:
+                if (shift)
+                {
+                    frame->redo(frame);
+                }
+                else
+                {
+                    frame->undo(frame);
+                }
+
+                break;
+        }
+
+        CefRefCounting.ReleaseCef(frame);
     }
 
     /// <summary>A character typed - what a key that types sends after it went down.</summary>
-    public void SendCharacter(char character, InputModifiers modifiers)
+    public void SendCharacter(char character, InputModifiers modifiers) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1030,11 +1208,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         };
         host->send_key_event(host, &keyEvent);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>The text an input method is composing, its cursor at <paramref name="cursor"/>: shown in the page, not yet
     /// part of it.</summary>
-    public void SetComposition(string text, int cursor)
+    public void SetComposition(string text, int cursor) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1062,10 +1240,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             CefStrings.Clear(&cefText);
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    });
 
     /// <summary>The text an input method composed, put into the page in place of the composition.</summary>
-    public void CommitComposition(string text)
+    public void CommitComposition(string text) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1085,10 +1263,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             CefStrings.Clear(&cefText);
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    });
 
     /// <summary>The input method's composition is dropped, nothing put into the page.</summary>
-    public void CancelComposition()
+    public void CancelComposition() => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1098,11 +1276,14 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         host->ime_cancel_composition(host);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>Shows the page at <paramref name="factor"/> times its size; told to a browser not made yet once it is.
     /// Chromium keeps it for the page's site.</summary>
-    public void SetZoom(double factor)
+    public void SetZoom(double factor) => engine.OnCef(() => Zoom(factor));
+
+    // On CEF's thread.
+    private void Zoom(double factor)
     {
         zoom = factor;
         var host = LiveHost();
@@ -1125,14 +1306,17 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             return;
         }
 
-        var host = LiveHost();
-        if (host == null)
+        engine.OnCef(() =>
         {
-            return;
-        }
+            var host = LiveHost();
+            if (host == null)
+            {
+                return;
+            }
 
-        devTools.AskColorScheme(host, colorScheme);
-        CefRefCounting.ReleaseCef(host);
+            devTools.AskColorScheme(host, colorScheme);
+            CefRefCounting.ReleaseCef(host);
+        });
     }
 
     /// <summary>Finds <paramref name="text"/> on the page and marks its matches, the current one apart: a search
@@ -1146,6 +1330,12 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             return;
         }
 
+        engine.OnCef(() => BeginFind(text, forward, matchCase, findNext));
+    }
+
+    // On CEF's thread.
+    private void BeginFind(string text, bool forward, bool matchCase, bool findNext)
+    {
         if (!findNext)
         {
             findCount = 0;
@@ -1178,7 +1368,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     /// <summary>Ends the search: the matches are no longer marked, and the current one stays selected unless
     /// <paramref name="clearSelection"/>.</summary>
-    public void StopFinding(bool clearSelection)
+    public void StopFinding(bool clearSelection) => engine.OnCef(() =>
     {
         var host = isDevTools ? null : LiveHost();
         if (host == null)
@@ -1189,7 +1379,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         findFirstOwed = false;
         host->stop_finding(host, clearSelection ? 1 : 0);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     // Chromium tells -1 for what has not changed since its last word on the search.
     internal void OnFindResult(int count, int activeMatch, bool final)
@@ -1219,43 +1409,43 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     }
 
     /// <summary>Goes back a page in the browser's history.</summary>
-    public void GoBack()
+    public void GoBack() => engine.OnCef(() =>
     {
         errorPageFor = null;
         if (browser != null && !closing && !blankBehind)
         {
             browser->go_back(browser);
         }
-    }
+    });
 
     /// <summary>Goes forward a page in the browser's history.</summary>
-    public void GoForward()
+    public void GoForward() => engine.OnCef(() =>
     {
         errorPageFor = null;
         if (browser != null && !closing)
         {
             browser->go_forward(browser);
         }
-    }
+    });
 
     /// <summary>Loads the page again.</summary>
-    public void Reload()
+    public void Reload() => engine.OnCef(() =>
     {
         errorPageFor = null;
         if (browser != null && !closing)
         {
             browser->reload(browser);
         }
-    }
+    });
 
     /// <summary>Stops loading the page.</summary>
-    public void Stop()
+    public void Stop() => engine.OnCef(() =>
     {
         if (browser != null && !closing)
         {
             browser->stop_load(browser);
         }
-    }
+    });
 
     internal void OnCursorChange(CefCursorType type) => view.CursorChanged(this, CefInputMap.Cursor(type));
 
@@ -1388,7 +1578,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// <summary>Opens the element at <paramref name="x"/>, <paramref name="y"/> of the view, in device-independent
     /// pixels, in the DevTools' Elements panel: now, if their front end listens, else once it does - while the page
     /// is the same.</summary>
-    public void InspectAt(double x, double y)
+    public void InspectAt(double x, double y) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -1403,7 +1593,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         {
             RevealWaiting();
         }
-    }
+    });
 
     private void RevealWaiting()
     {
@@ -1738,18 +1928,18 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         if (closing)
         {
             closeOwed = true;
-            LoopSignal.Post(CloseIfOwed);
+            engine.OnCef(CloseIfOwed);
             return;
         }
 
         if (hidden)
         {
-            SetHidden(true);
+            Hide(true);
         }
 
         if (focused)
         {
-            SetFocus(true);
+            Focus(true);
         }
 
         // Asked for before the browser was made.
@@ -1762,7 +1952,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         if (Math.Abs(zoom - 1) > 1e-6)
         {
-            SetZoom(zoom);
+            Zoom(zoom);
         }
 
         if (!scriptsPending)
@@ -1798,7 +1988,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         {
             blankBehind = madeBlank;
             madeBlank = false;
-            Navigate(first);
+            Load(first);
         }
     }
 
@@ -1960,12 +2150,25 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             return;
         }
 
+        // On the UI loop: the view lets go of the page now; CEF closes it on its thread after what was asked of it
+        // before - its making among it.
         disposed = true;
         devToolsSocket?.Dispose();
         devToolsSocket = null;
         closing = true;
-        // The page's requests are asked of nobody now, and what still waits is refused while CEF is there.
+        // The page's requests are asked of nobody now.
         interceptsResources = false;
+        engine.RefuseAsked(this);
+        view.View.ScriptDialogsReset(this);
+        view.View.LetGo(this);
+        var keepForDownloads = engine.HasDownloadsComingIn(this);
+        engine.OnCef(() => Close(keepForDownloads));
+    }
+
+    // On CEF's thread.
+    private void Close(bool keepForDownloads)
+    {
+        // What still waits is refused while CEF is there.
         requestHandler.RefuseWaiting();
         // What the page still asks is answered while CEF is there to hear it: the view may answer only later, CEF gone.
         askedDialog?.Answer(false, null);
@@ -1986,18 +2189,15 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             permissionsAsked[i].Answer(false);
         }
 
-        engine.RefuseAsked(this);
-        view.ScriptDialogsReset(this);
-        view.LetGo(this);
         // What CEF still tells of the page reaches nobody: the view is let go of, not held by the closing page.
-        view = new WebViewUnseenView();
+        view = new BrowserViewOnTheLoop(new WebViewUnseenView());
         producer?.Dispose();
         producer = null;
         popupProducer?.Dispose();
         popupProducer = null;
         if (browser != null)
         {
-            if (engine.HasDownloadsComingIn(this))
+            if (keepForDownloads)
             {
                 KeepForDownloads();
             }
@@ -2130,7 +2330,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         Navigate("data:text/html;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(html)));
 
     /// <summary>Runs <paramref name="script"/> in the page; its value as JSON.</summary>
-    public Task<string> EvaluateAsync(string script)
+    public Task<string> EvaluateAsync(string script) => engine.AskCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -2146,11 +2346,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         {
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    }).Unwrap();
 
     /// <summary>Runs <paramref name="script"/> in the page's script world <paramref name="context"/>; its value as
     /// JSON.</summary>
-    internal Task<string> EvaluateInAsync(string context, string script)
+    internal Task<string> EvaluateInAsync(string context, string script) => engine.AskCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -2166,11 +2366,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         {
             CefRefCounting.ReleaseCef(host);
         }
-    }
+    }).Unwrap();
 
     /// <summary>Hands the page the answer to its call of an object of the application's, into the script world it
     /// called from.</summary>
-    internal void AnswerHost(string context, string json)
+    internal void AnswerHost(string context, string json) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -2180,13 +2380,13 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         devTools.AnswerHost(host, context, json);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>Whether the page's script world <paramref name="context"/> is still there.</summary>
     internal bool HasContext(string context) => !closing && devTools.HasContext(context);
 
     /// <summary>Hands the page a message, as JSON.</summary>
-    public void Post(string json)
+    public void Post(string json) => engine.OnCef(() =>
     {
         var host = LiveHost();
         if (host == null)
@@ -2196,7 +2396,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
         devTools.Post(host, json);
         CefRefCounting.ReleaseCef(host);
-    }
+    });
 
     /// <summary>The page is about to go to <paramref name="url"/>: true keeps it from going. Chromium going to the failed
     /// address by itself is its own page for the error loading: not a navigation of the page's, and the error stays.

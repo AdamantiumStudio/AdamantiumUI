@@ -344,7 +344,6 @@ public partial class WebView : Control, IWebViewBrowserView, ITextEntry
                 BeginBrowser(browser, width, height, Scale(), window?.Handle ?? IntPtr.Zero);
             }
 
-            SetCurrentValue(FramePathProperty, browser.FramePath);
             ShowPageBackground();
             RaiseCommandsChanged();
             browser.SetHidden(IsWindowOutOfSight());
@@ -401,6 +400,8 @@ public partial class WebView : Control, IWebViewBrowserView, ITextEntry
             return;
         }
 
+        // Chosen on CEF's thread with the device, before the surfaces it tells of now.
+        SetCurrentValue(FramePathProperty, from.FramePath);
         frameWidth = descriptor.Width;
         frameHeight = descriptor.Height;
         SizeSurfaceToFrame();

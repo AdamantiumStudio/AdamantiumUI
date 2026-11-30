@@ -355,7 +355,10 @@ public sealed class AutomationSession : IAsyncDisposable
     private static Process Start(string path, LaunchOptions options, string pipe, string data, out HiddenDesktop desktop)
     {
         desktop = null;
-        var variables = new Dictionary<string, string>(options.Environment) { [AutomationProtocol.PipeVariable] = pipe };
+        var variables = new Dictionary<string, string>(options.Environment)
+        {
+            [AutomationProtocol.PipeVariable] = pipe
+        };
         if (options.VerifyFrames)
         {
             variables[AutomationProtocol.VerifyFramesVariable] = "1";
@@ -364,6 +367,9 @@ public sealed class AutomationSession : IAsyncDisposable
         if (data != null)
         {
             variables[ApplicationData.FolderVariable] = data;
+            // Nobody watches: no Keychain prompt over the user's work. Only with data of the run's own - the user's
+            // profile keeps the system keychain its secrets are sealed with.
+            variables[ApplicationData.SecretsInFolderVariable] = "1";
         }
 
         if ((options.Screen ?? Environment.GetEnvironmentVariable(AutomationProtocol.ScreenVariable)) is { Length: > 0 } screen)

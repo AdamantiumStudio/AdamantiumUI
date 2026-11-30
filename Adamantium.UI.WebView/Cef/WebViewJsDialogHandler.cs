@@ -29,9 +29,9 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
             CefJsdialogType.Prompt => WebViewScriptDialogKind.Prompt,
             _ => WebViewScriptDialogKind.Alert
         };
-        var asked = Ask(self, cefBrowser, callback, () => new WebViewScriptDialogRequest(kind,
-            CefStrings.Read(originUrl), CefStrings.Read(messageText), CefStrings.Read(defaultPromptText), callback),
-            refusedAnswer: null);
+        var asked = Ask(self, cefBrowser, callback, owner => new WebViewScriptDialogRequest(kind,
+            CefStrings.Read(originUrl), CefStrings.Read(messageText), CefStrings.Read(defaultPromptText), callback,
+            owner.DoOnCef), refusedAnswer: null);
         // Not asked - a view that cannot show it: the script goes on as if it was cancelled, saying nothing.
         if (!asked)
         {
@@ -45,9 +45,9 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
     [UnmanagedCallersOnly]
     private static int OnBeforeUnloadDialog(CefJsdialogHandler* self, CefBrowser* cefBrowser, CefStringUtf16* messageText,
         int isReload, CefJsdialogCallback* callback) =>
-        Ask(self, cefBrowser, callback, () => new WebViewScriptDialogRequest(
+        Ask(self, cefBrowser, callback, owner => new WebViewScriptDialogRequest(
             isReload != 0 ? WebViewScriptDialogKind.ReloadPage : WebViewScriptDialogKind.LeavePage, string.Empty,
-            CefStrings.Read(messageText), string.Empty, callback), refusedAnswer: true) ? 1 : 0;
+            CefStrings.Read(messageText), string.Empty, callback, owner.DoOnCef), refusedAnswer: true) ? 1 : 0;
 
     [UnmanagedCallersOnly]
     private static void OnResetDialogState(CefJsdialogHandler* self, CefBrowser* cefBrowser)
@@ -71,7 +71,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
     // Handed to the view. One it does not take is answered at once with refusedAnswer, or - null - left to CEF unasked;
     // one that failed on the way is answered as cancelled. Either way the callback is never left held.
     private static bool Ask(CefJsdialogHandler* self, CefBrowser* cefBrowser, CefJsdialogCallback* callback,
-        Func<WebViewScriptDialogRequest> make, bool? refusedAnswer)
+        Func<WebViewBrowser, WebViewScriptDialogRequest> make, bool? refusedAnswer)
     {
         var handled = false;
         WebViewScriptDialogRequest request = null;
@@ -80,7 +80,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
             var owner = From<WebViewJsDialogHandler>(self).browser;
             if (owner.Is(cefBrowser))
             {
-                request = make();
+                request = make(owner);
                 handled = owner.OnScriptDialog(request);
                 if (!handled)
                 {

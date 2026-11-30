@@ -1,6 +1,7 @@
 using Adamantium.Multiverse.Input;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Platforms.Linux;
+using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Platforms.Windows;
 using Adamantium.UI.Universes;
 using NUnit.Framework;
@@ -93,6 +94,31 @@ public class PhysicalKeyTests
         Assert.That(EvdevKeyCodes.ToHidUsage(0), Is.EqualTo(0u));
         Assert.That(EvdevKeyCodes.ToHidUsage(84), Is.EqualTo(0u), "no key has evdev 84");
         Assert.That(EvdevKeyCodes.TryFromHidUsage(0, out _), Is.False);
+    }
+
+    [TestCase((ushort)0x00, Keys.A)]
+    [TestCase((ushort)0x33, Keys.Back)]
+    [TestCase((ushort)0x24, Keys.Enter)]
+    [TestCase((ushort)0x4C, Keys.NumPadEnter)]
+    [TestCase((ushort)0x7B, Keys.LeftArrow)]
+    [TestCase((ushort)0x75, Keys.Delete)]
+    [TestCase((ushort)0x37, Keys.LeftWindows)]
+    [TestCase((ushort)0x7A, Keys.F1)]
+    public void AMacKeyCode_IsTheKeyInThatPlace_AndBack(ushort keyCode, Keys expected)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(MacOSKeys.ToHidUsage(keyCode), Is.EqualTo((uint)expected));
+            Assert.That(MacOSKeys.TryFromHidUsage((uint)expected, out var back), Is.True);
+            Assert.That(back, Is.EqualTo(keyCode));
+        });
+    }
+
+    [Test]
+    public void AnUnknownMacKeyCode_OrUsage_SaysNothing()
+    {
+        Assert.That(MacOSKeys.ToHidUsage(0x7F), Is.EqualTo(0u), "no key has Mac code 0x7F");
+        Assert.That(MacOSKeys.TryFromHidUsage(0, out _), Is.False);
     }
 
     [Test]

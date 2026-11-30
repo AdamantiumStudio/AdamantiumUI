@@ -150,6 +150,21 @@ public class MacOSPlatform : IApplicationPlatform
         }
     }
 
+    // AppKit's main thread is the only one some work may run on - Chromium's, for one - so it keeps answering.
+    public bool WaitAnswering(Task task, TimeSpan timeout)
+    {
+        if (!IsOnUIThread)
+            return Task.WaitAny([task], timeout) == 0;
+
+        using var expiry = new CancellationTokenSource(timeout);
+        using var wake = expiry.Token.Register(Signal);
+        task.ContinueWith(_ => Signal(), TaskScheduler.Default);
+        while (!task.IsCompleted && !expiry.IsCancellationRequested)
+            AnswerNext(NSDate.DistantFuture, true);
+
+        return task.IsCompleted;
+    }
+
     // While the application starts its own signals wait, as on every platform: only the splash window's are answered.
     private bool AnswerNext(IntPtr until, bool answersOwn)
     {

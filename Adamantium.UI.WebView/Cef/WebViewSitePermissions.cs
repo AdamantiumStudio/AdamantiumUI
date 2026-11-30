@@ -5,14 +5,16 @@ namespace Adamantium.UI.WebView.Cef;
 /// <summary>
 /// The answers sites were given, one per site and permission, kept in the profile's folder so they outlive the run - as
 /// a browser keeps them. Chromium keeps answers of its own, but tells nobody which; these are the ones the application
-/// lists and lets the user take back. On the UI loop.
+/// lists and lets the user take back. Kept on the UI loop, read on CEF's thread too.
 /// </summary>
 internal sealed class WebViewSitePermissions
 {
     private const string FileName = "site-permissions.json";
 
     private readonly string file;
-    private readonly List<WebSitePermission> answers = [];
+    private readonly object keeping = new();
+    // Replaced whole under the lock, never changed: read without it.
+    private WebSitePermission[] answers = [];
 
     public WebViewSitePermissions(string profileFolder)
     {
@@ -21,7 +23,7 @@ internal sealed class WebViewSitePermissions
     }
 
     /// <summary>The answers, site by site.</summary>
-    public IReadOnlyList<WebSitePermission> All => answers;
+    public IReadOnlyList<WebSitePermission> All => Volatile.Read(ref answers);
 
     /// <summary>What <paramref name="site"/> was answered for all of <paramref name="permissions"/>: true when each was
     /// allowed, false when any was blocked, null when one was never answered.</summary>
@@ -51,29 +53,34 @@ internal sealed class WebViewSitePermissions
     public void Keep(string site, WebPermission permissions, bool allowed)
     {
         // What the screen shows is asked every time, as browsers ask it: kept, a site would take it unasked.
-        foreach (var permission in Each(permissions & ~WebPermission.ScreenCapture))
+        var kept = Each(permissions & ~WebPermission.ScreenCapture).ToList();
+        lock (keeping)
         {
-            answers.RemoveAll(answer => answer.Site == site && answer.Permission == permission);
-            answers.Add(new WebSitePermission(site, permission, allowed));
+            List<WebSitePermission> changed = [.. answers.Where(answer => answer.Site != site || !kept.Contains(answer.Permission))];
+            changed.AddRange(kept.Select(permission => new WebSitePermission(site, permission, allowed)));
+            changed.Sort((a, b) => string.CompareOrdinal(a.Site, b.Site) is var bySite and not 0
+                ? bySite
+                : a.Permission.CompareTo(b.Permission));
+            Volatile.Write(ref answers, [.. changed]);
+            Save();
         }
-
-        answers.Sort((a, b) => string.CompareOrdinal(a.Site, b.Site) is var bySite and not 0
-            ? bySite
-            : a.Permission.CompareTo(b.Permission));
-        Save();
     }
 
     /// <summary>Takes back the answer for <paramref name="permission"/> of <paramref name="site"/>: asked again next time.
     /// </summary>
     public bool Forget(string site, WebPermission permission)
     {
-        if (answers.RemoveAll(answer => answer.Site == site && answer.Permission == permission) == 0)
+        lock (keeping)
         {
-            return false;
-        }
+            if (Array.FindIndex(answers, answer => answer.Site == site && answer.Permission == permission) < 0)
+            {
+                return false;
+            }
 
-        Save();
-        return true;
+            Volatile.Write(ref answers, [.. answers.Where(answer => answer.Site != site || answer.Permission != permission)]);
+            Save();
+            return true;
+        }
     }
 
     /// <summary>The single permissions in <paramref name="permissions"/>.</summary>
@@ -89,7 +96,7 @@ internal sealed class WebViewSitePermissions
     }
 
     private WebSitePermission Find(string site, WebPermission permission) =>
-        answers.Find(answer => answer.Site == site && answer.Permission == permission);
+        Array.Find(Volatile.Read(ref answers), answer => answer.Site == site && answer.Permission == permission);
 
     private void Load()
     {
@@ -101,15 +108,18 @@ internal sealed class WebViewSitePermissions
         try
         {
             var kept = JsonSerializer.Deserialize<List<WebViewKeptPermission>>(File.ReadAllText(file));
+            List<WebSitePermission> loaded = [];
             foreach (var answer in kept ?? [])
             {
                 // The screen is never kept: asked every time, whatever a file says.
                 if (!string.IsNullOrEmpty(answer.Site) && Each(answer.Permission).Count() == 1 &&
                     answer.Permission != WebPermission.ScreenCapture)
                 {
-                    answers.Add(new WebSitePermission(answer.Site, answer.Permission, answer.Allowed));
+                    loaded.Add(new WebSitePermission(answer.Site, answer.Permission, answer.Allowed));
                 }
             }
+
+            answers = [.. loaded];
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {

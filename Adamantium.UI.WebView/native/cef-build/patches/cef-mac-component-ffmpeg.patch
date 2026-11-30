@@ -1,0 +1,50 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index 2018b0dc0..18117e55a 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -104,6 +104,7 @@ import("//chrome/common/features.gni")
+ import("//content/public/app/mac_helpers.gni")
+ import("//extensions/buildflags/buildflags.gni")
+ import("//media/media_options.gni")
++import("//third_party/ffmpeg/ffmpeg_options.gni")
+ import("//mojo/public/tools/bindings/mojom.gni")
+ import("//printing/buildflags/buildflags.gni")
+ import("//rlz/buildflags/buildflags.gni")
+@@ -1876,6 +1877,22 @@ if (is_mac) {
+     ]
+   }
+ 
++  if (is_component_ffmpeg) {
++    # FFmpeg alone a shared library: copied, so the framework does not link it in, then into its Libraries, where the
++    # framework's rpath finds it.
++    copy("cef_ffmpeg_library_copy") {
++      sources = [ "$root_out_dir/libffmpeg.dylib" ]
++      outputs = [ "$root_out_dir/ffmpeg_intermediates/{{source_file_part}}" ]
++      deps = [ "//third_party/ffmpeg" ]
++    }
++
++    bundle_data("cef_framework_ffmpeg_binaries") {
++      sources = [ "$root_out_dir/ffmpeg_intermediates/libffmpeg.dylib" ]
++      outputs = [ "{{bundle_contents_dir}}/Libraries/{{source_file_part}}" ]
++      public_deps = [ ":cef_ffmpeg_library_copy" ]
++    }
++  }
++
+   # Add the Vulkan loader .dylib in the MODULE_DIR of the Framework app bundle.
+   bundle_data("cef_framework_vulkan_binaries") {
+     sources = [
+@@ -1928,6 +1945,14 @@ if (is_mac) {
+       cef_dylib_version,
+     ]
+ 
++    if (is_component_ffmpeg) {
++      deps += [ ":cef_framework_ffmpeg_binaries" ]
++      ldflags += [
++        "-rpath",
++        "@loader_path/Libraries",
++      ]
++    }
++
+     if (is_component_build) {
+       # Set up the rpath for the framework so that it can find dylibs in the
+       # root output directory. The framework is at

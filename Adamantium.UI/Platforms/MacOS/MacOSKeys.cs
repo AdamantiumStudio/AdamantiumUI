@@ -7,8 +7,10 @@ namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>Mac virtual key codes (kVK_*, by position on an ANSI keyboard) to keys and to the HID usage of the
 /// physical key.</summary>
-internal static class MacOSKeys
+public static class MacOSKeys
 {
+    private const uint KeyboardPage = 0x0007_0000;
+
     private static readonly Dictionary<ushort, (Key Key, uint Usage)> Keys = new()
     {
         [0x00] = (Key.A, 0x04), [0x0B] = (Key.B, 0x05), [0x08] = (Key.C, 0x06), [0x02] = (Key.D, 0x07),
@@ -111,6 +113,15 @@ internal static class MacOSKeys
         }
     }
 
-    /// <summary>The HID usage of the physical key at <paramref name="keyCode"/>; 0 for one with none.</summary>
-    internal static uint ToHidUsage(ushort keyCode) => Keys.TryGetValue(keyCode, out var key) ? key.Usage : 0;
+    private static readonly Dictionary<uint, ushort> CodesByUsage = Keys
+        .GroupBy(entry => KeyboardPage | entry.Value.Usage)
+        .ToDictionary(group => group.Key, group => group.Min(entry => entry.Key));
+
+    /// <summary>The HID usage of the physical key at <paramref name="keyCode"/>, its page with it; 0 for one with none.
+    /// </summary>
+    internal static uint ToHidUsage(ushort keyCode) => Keys.TryGetValue(keyCode, out var key) ? KeyboardPage | key.Usage : 0;
+
+    /// <summary>The Mac key code of the key at HID usage <paramref name="usage"/>; false for a usage no key code has.
+    /// </summary>
+    public static bool TryFromHidUsage(uint usage, out ushort keyCode) => CodesByUsage.TryGetValue(usage, out keyCode);
 }

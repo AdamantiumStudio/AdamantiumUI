@@ -72,6 +72,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private bool firstWindowAdded;
     private readonly HashSet<IWindow> _hiddenByApplication = [];
     private Thread applicationLoopThread;
+    // Ends with the loop's last work, its exiting handlers' too.
+    private readonly TaskCompletionSource _loopEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private CancellationTokenSource cancellationTokenSource;
 
     // The loop never waits for the render: past MaxFramesInFlight unrendered frames it stops recording, not updating.
@@ -1326,6 +1328,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         StartLoop();
         Dispatcher.Run(cancellationTokenSource.Token);
+        // The loop's last work may need this thread, as Chromium does on Apple's platforms.
+        WaitForLoop(UIThreadExitingWaitMs);
     }
 
     public void AcceptActivationToken(string token) => Interlocked.Exchange(ref _activationToken, token);
@@ -1716,7 +1720,26 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        RaiseUIThreadExiting();
+        try
+        {
+            RaiseUIThreadExiting();
+        }
+        finally
+        {
+            _loopEnded.TrySetResult();
+        }
+    }
+
+    // Waits up to timeoutMs for the loop to end, unless on the loop itself; where the platform needs it (macOS's main
+    // thread), what is asked of this thread is done meanwhile.
+    private void WaitForLoop(int timeoutMs)
+    {
+        if (applicationLoopThread is not { IsAlive: true } loop || loop == Thread.CurrentThread)
+        {
+            return;
+        }
+
+        ApplicationPlatform.WaitAnswering(_loopEnded.Task, TimeSpan.FromMilliseconds(timeoutMs));
     }
 
     private void RecordIfOwed(AppTime time)
@@ -2447,7 +2470,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (applicationLoopThread is { IsAlive: true } loop && loop != Thread.CurrentThread
             && Thread.CurrentThread != renderThread && !Monitor.IsEntered(_renderGate))
         {
-            loop.Join(LoopExitWaitMs);
+            WaitForLoop(LoopExitWaitMs);
         }
         else if (Thread.CurrentThread == applicationLoopThread)
         {
@@ -2536,10 +2559,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void FreeResources()
     {
-        if (Interlocked.Exchange(ref _uiThreadExit, UIThreadExitRaised) == UIThreadExitRaising
-            && applicationLoopThread is { IsAlive: true } loop && loop != Thread.CurrentThread)
+        if (Interlocked.Exchange(ref _uiThreadExit, UIThreadExitRaised) == UIThreadExitRaising)
         {
-            loop.Join(UIThreadExitingWaitMs);
+            WaitForLoop(UIThreadExitingWaitMs);
         }
 
         if (GraphicsDeviceService is IDisposable disposableDevice)
