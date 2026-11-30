@@ -33,6 +33,9 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
     private readonly uint _keyRepeatDelay;
     private readonly uint _keyRepeatInterval;
     private volatile bool _hasRightToLeftLayout;
+    private volatile IReadOnlyList<string> _userLanguages = [];
+    // As the application started: macOS gives it a change of them the next time it starts.
+    private readonly IReadOnlyList<string> _preferredLanguages;
 
     /// <summary>Main thread, the only one the keyboard layouts may be asked for on.</summary>
     internal MacOSInput(MacOSPlatform platform)
@@ -41,7 +44,7 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
         _doubleClickTime = Milliseconds(NSEvent.DoubleClickInterval);
         _keyRepeatDelay = Milliseconds(NSEvent.KeyRepeatDelay);
         _keyRepeatInterval = Milliseconds(NSEvent.KeyRepeatInterval);
-        UserLanguages = NSLocale.PreferredLanguages;
+        _preferredLanguages = NSLocale.PreferredLanguages;
         ReadLayouts();
         var observer = NSObject.New(ObserverClass);
         ObjCManagedObject.Attach(observer, this);
@@ -111,10 +114,16 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
 
     public uint KeyRepeatInterval => _keyRepeatInterval;
 
-    /// <summary>As the application started: macOS gives it a change of them the next time it starts.</summary>
-    public IReadOnlyList<string> UserLanguages { get; }
+    /// <summary>The languages of Language &amp; Region and then those of the layouts the user switches between, as they
+    /// add and take layouts away.</summary>
+    public IReadOnlyList<string> UserLanguages => _userLanguages;
 
-    private void ReadLayouts() => _hasRightToLeftLayout = KeyboardLayout.EnabledLanguages().Any(IsRightToLeft);
+    private void ReadLayouts()
+    {
+        var sources = KeyboardLayout.EnabledLanguages();
+        _hasRightToLeftLayout = sources.Any(IsRightToLeft);
+        _userLanguages = MacOSUserLanguages.Of(_preferredLanguages, sources);
+    }
 
     private static bool IsRightToLeft(string language)
     {
