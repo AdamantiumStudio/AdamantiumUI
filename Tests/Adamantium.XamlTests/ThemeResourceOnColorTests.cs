@@ -63,6 +63,34 @@ public class ThemeResourceOnColorTests
         Assert.That(stripes.Color1, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)), "the new accent");
     }
 
+    // A theme brush see-through by its opacity gives a color as see-through, and follows its opacity.
+    [Test]
+    public void ABrushesOpacity_IsTheColorsAlpha()
+    {
+        var theme = Install(new Fluent());
+        var focus = new SolidColorBrush(Colors.White) { Opacity = 0.5 };
+        theme.AccentFillColorDefault = focus;
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes };
+        new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        Assert.That(stripes.Color1.A, Is.EqualTo(128));
+
+        focus.Opacity = 0.25;
+
+        Assert.That(stripes.Color1.A, Is.EqualTo(64));
+    }
+
+    // A property of a color that may be none takes the theme's color too.
+    [Test]
+    public void AColorThatMayBeNone_IsTheAccents()
+    {
+        var theme = Install(new Fluent());
+        var swatch = new Adamantium.UI.Controls.ColorPaletteSwatch();
+
+        new ThemeResource("AccentFillColorDefault").Apply(swatch, nameof(Adamantium.UI.Controls.ColorPaletteSwatch.Color));
+
+        Assert.That(swatch.Color, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)));
+    }
+
     // The accent's brush lives as long as the theme: following its color must not keep a pattern let go of.
     [Test]
     public void APatternLetGo_IsNotKeptByTheAccent()

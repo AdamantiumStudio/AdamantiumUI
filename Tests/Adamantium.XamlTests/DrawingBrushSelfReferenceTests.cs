@@ -2,11 +2,13 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
+using Adamantium.UI.Core.Media.Imaging;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-// A drawing brush whose drawing is painted with that same brush: a cycle markup can write.
+// A drawing brush whose drawing is painted with that same brush - a cycle markup can write - is made, changed,
+// snapshot for drawing and copied without going round it. Drawn, its own fill bakes blank: checked live on llvmpipe.
 [TestFixture]
 public class DrawingBrushSelfReferenceTests
 {
@@ -19,26 +21,42 @@ public class DrawingBrushSelfReferenceTests
     }
 
     [Test]
-    public void Made() => Cycle();
+    public void Made()
+    {
+        var (brush, drawing) = Cycle();
+
+        Assert.That(((DrawingImage)brush.ContentSource).Drawing, Is.SameAs(drawing));
+    }
 
     [Test]
     public void Changed()
     {
-        var (_, drawing) = Cycle();
+        var (brush, drawing) = Cycle();
+        var told = 0;
+        ((DrawingImage)brush.ContentSource).Changed += (_, _) => told++;
+
         drawing.Geometry = new RectangleGeometry(new Rect(0, 0, 32, 32));
+
+        Assert.That(told, Is.GreaterThan(0).And.LessThan(10), "told of the change, and not round and round");
     }
 
     [Test]
-    public void ForRendering()
+    public void SnapshotForDrawing()
     {
-        var (brush, _) = Cycle();
+        var (brush, drawing) = Cycle();
+
         brush.ForRendering();
+
+        Assert.That(((DrawingBrush)brush.Snapshot).Drawing, Is.SameAs(drawing));
     }
 
     [Test]
     public void Copied()
     {
-        var (brush, _) = Cycle();
-        _ = brush.Copy();
+        var (brush, drawing) = Cycle();
+
+        var copy = (DrawingBrush)brush.Copy();
+
+        Assert.That(copy.Drawing, Is.SameAs(drawing));
     }
 }

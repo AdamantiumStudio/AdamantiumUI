@@ -4,9 +4,10 @@ namespace Adamantium.UI.Core.Data;
 
 /// <summary>
 /// The live connection behind <c>{ThemeResource Key}</c>: pushes a brush property of the ACTIVE theme onto a target
-/// property - onto a property of a color, the color of that solid brush - and refreshes it whenever that theme property,
-/// or that brush's color, changes - so accent/focus edits apply at runtime with no theme reload. Mirrors <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a
-/// templated parent), and it detaches itself when the target unloads.
+/// property - onto a property of a color, the color of that solid brush - and refreshes it whenever that theme
+/// property, or that brush's color, changes - so accent/focus edits apply at runtime with no theme reload. Mirrors
+/// <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a templated parent), and
+/// it detaches itself when the target unloads.
 /// </summary>
 public class ThemeResourceExpression : BindingExpressionBase
 {
@@ -57,19 +58,26 @@ public class ThemeResourceExpression : BindingExpressionBase
     {
         if (_theme == null || _sourceProperty == null || TargetProperty == null) return;
         var value = _theme.GetValue(_sourceProperty);
-        if (value == null) return;
-        // A property of a color takes the color of the theme's solid brush; a brush of no one color gives it nothing.
-        if (TargetProperty.PropertyType == typeof(Mathematics.Color) && value is Media.Brush brush)
+        var takesColor = TakesColor(TargetProperty.PropertyType);
+        if (value == null)
+        {
+            if (takesColor) FollowColorOf(null);
+            return;
+        }
+
+        // A property of a color takes the color of the theme's solid brush, its opacity in the alpha; a brush of no one
+        // color gives it nothing.
+        if (takesColor && value is Media.Brush brush)
         {
             FollowColorOf(brush as Media.SolidColorBrush);
             if (_colorSource == null)
             {
                 Diagnostics.PropertyTrace.Log($"{{ThemeResource {_key}}} is a {brush.GetType().Name}, of no one color: " +
-                    $"{Target.GetType().Name}.{TargetProperty.Name} keeps its own.");
+                    $"{Target.GetType().Name}.{TargetProperty.Name} is given none from it.");
                 return;
             }
 
-            value = _colorSource.Color;
+            value = ColorOf(_colorSource);
         }
 
         // A trigger {ThemeResource} pushes onto the per-token trigger stack (so it coexists with other triggers on the
@@ -82,14 +90,33 @@ public class ThemeResourceExpression : BindingExpressionBase
             Target.SetValue(TargetProperty, value, _priority);
     }
 
-    // The brush whose color is followed from now on, or none.
+    private static bool TakesColor(System.Type type) =>
+        type == typeof(Mathematics.Color) || System.Nullable.GetUnderlyingType(type) == typeof(Mathematics.Color);
+
+    private static Mathematics.Color ColorOf(Media.SolidColorBrush brush)
+    {
+        var color = brush.Color;
+        var alpha = (byte)System.Math.Clamp(System.Math.Round(color.A * brush.Opacity), 0, 255);
+        return new Mathematics.Color(color.R, color.G, color.B, alpha);
+    }
+
+    // The brush whose color and opacity are followed from now on, or none.
     private void FollowColorOf(Media.SolidColorBrush brush)
     {
         if (ReferenceEquals(brush, _colorSource)) return;
 
-        if (_colorSource != null) Unsubscribe(_colorSource, Media.SolidColorBrush.ColorProperty, this);
+        if (_colorSource != null)
+        {
+            Unsubscribe(_colorSource, Media.SolidColorBrush.ColorProperty, this);
+            Unsubscribe(_colorSource, Media.Brush.OpacityProperty, this);
+        }
+
         _colorSource = brush;
-        if (brush != null) Subscribe(brush, Media.SolidColorBrush.ColorProperty, this);
+        if (brush != null)
+        {
+            Subscribe(brush, Media.SolidColorBrush.ColorProperty, this);
+            Subscribe(brush, Media.Brush.OpacityProperty, this);
+        }
     }
 
     public override void CloseConnection()
@@ -198,6 +225,13 @@ public class ThemeResourceExpression : BindingExpressionBase
 
             e._handle ??= new WeakReference<ThemeResourceExpression>(e);
             consumers.Add(e._handle);
+
+            // Swept here too, now and then: a brush or theme property that never changes never sweeps in OnThemeChanged,
+            // and consumers outside the tree never close their connection.
+            if (consumers.Count % 64 == 0)
+            {
+                consumers.RemoveWhere(handle => !handle.TryGetTarget(out _));
+            }
         }
     }
 
