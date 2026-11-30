@@ -127,6 +127,29 @@ public class AudioPlayerThemeTests
         Assert.That(IsShown(Part(player, "AudioSong")), Is.True);
     }
 
+    // A short station and a long one, given all the room there is: the player is as wide for both, and does not jump.
+    [TestCaseSource(nameof(Views))]
+    public void TheWidth_DoesNotFollowWhatPlays(AudioPlayerView view)
+    {
+        double WidthOf(string title, string song)
+        {
+            var player = Laid(new SayingPlayer { View = view }, sayer =>
+            {
+                sayer.Live();
+                sayer.Title(title);
+                sayer.Sing(song);
+            });
+            player.Measure(new Size<double>(double.PositiveInfinity, 600));
+            return player.DesiredSize.Width;
+        }
+
+        var narrow = WidthOf("Jazz", "A - B");
+        var wide = WidthOf("Radio Paradise: Mellow Mix (192k mp3) and a little more",
+            "Pink Floyd - Shine On You Crazy Diamond (Parts I-IX), live at Knebworth");
+
+        Assert.That(wide, Is.EqualTo(narrow).Within(0.5));
+    }
+
     private static SayingPlayer Laid(SayingPlayer player, Action<SayingPlayer> say)
     {
         player.ApplyCurrentTheme();

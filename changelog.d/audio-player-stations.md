@@ -15,4 +15,12 @@
   it is listened to and what is buffered, a striped bar where the position is, and while it connects that it does. What
   went wrong is said in the words of its `Problem`, a station's by its host; a drop by a warning with the try it is at.
   The list's header says how many of it are stations, a station's row its bitrate and "live" for its length.
+### Changed
+
+- `AudioPlayer`'s `Full`, `Line` and `Mini` looks are as wide as their mockups - 560, 520 and 220 - at the start of
+  their place, whatever plays: the width no longer jumps from track to track. An application gives them another
+  `Width`. `Mini`'s position takes what is left of its width; `Bar` takes its row's width, its song a width of its own.
+
+### Added
+
 - The sandbox's audio page lists three stations after its files, and adds many files at once.

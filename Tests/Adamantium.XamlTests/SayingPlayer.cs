@@ -19,6 +19,8 @@ internal sealed class SayingPlayer : AudioPlayer
 
     public void Sing(string song) => SetReadOnlyValue(StreamTitleProperty, song);
 
+    public void Title(string title) => SetReadOnlyValue(TrackTitleProperty, title);
+
     public void Connect()
     {
         Live();

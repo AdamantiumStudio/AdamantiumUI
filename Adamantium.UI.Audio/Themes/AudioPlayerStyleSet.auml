@@ -388,6 +388,13 @@
         </Setter>
     </Style>
 
+    <!-- Each look as wide as its mockup, at the start, whatever its title, song or list says: its width does not jump
+         from track to track. An application gives it another. The bar takes the row's width; its song keeps one. -->
+    <Style Selector="AudioPlayer[View=Full]">
+        <Setter Property="Width" Value="560"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+
     <!-- Bar: one row - play and stop, a small display (time, codec and channels, a few bars of spectrum), the position,
          the length, repeat, the volume. -->
     <Style Selector="AudioPlayer[View=Bar]">
@@ -444,7 +451,7 @@
                             </StackPanel>
                             <local:Spectrum x:Name="MiniSpectrum" Width="52" Height="26" Bands="13" BarSpacing="1"
                                             VerticalAlignment="Center" Playback="{Ancestor local:AudioPlayer, Playback}"/>
-                            <Marquee x:Name="Song" MaxWidth="240" VerticalAlignment="Center" Visibility="Collapsed"
+                            <Marquee x:Name="Song" Width="240" VerticalAlignment="Center" Visibility="Collapsed"
                                      Content="{Ancestor local:AudioPlayer, StreamTitle}"
                                      AutomationProperties.AutomationId="AudioSong">
                                 <Marquee.ContentTemplate>
@@ -604,6 +611,8 @@
     <!-- Line: play; the title, the codec, the time and the length; a thin position under them - for lists of sounds,
          cards of assets. -->
     <Style Selector="AudioPlayer[View=Line]">
+        <Setter Property="Width" Value="520"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Padding" Value="10 8"/>
         <Setter Property="WaveformHeight" Value="26"/>
         <Setter Property="DisplayTemplate">
@@ -758,6 +767,8 @@
 
     <!-- Mini: play, the time, a short position - for tight places. -->
     <Style Selector="AudioPlayer[View=Mini]">
+        <Setter Property="Width" Value="220"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Padding" Value="6"/>
         <Setter Property="WaveformHeight" Value="26"/>
         <Setter Property="DisplayTemplate">
@@ -836,7 +847,7 @@
                 <ControlTemplate TargetType="local:AudioPlayer">
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}" HorizontalAlignment="Left">
+                            Padding="{TemplateBinding Padding}">
                         <StackPanel Spacing="4">
                             <InfoBar Severity="Error"
                                      Title="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}'}}"
@@ -848,12 +859,14 @@
                                      Message="{Localize AudioPlayerStrings.PlaysBuffered}"
                                      IsOpen="{TemplateBinding IsReconnecting}"
                                      AutomationProperties.AutomationId="AudioReconnecting"/>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <!-- The position takes what is left of the player's width. -->
+                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
                                 <ContentPresenter ContentTemplate="{TemplateBinding TransportTemplate}"/>
-                                <ContentPresenter VerticalAlignment="Center" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
-                                <ContentPresenter Width="90" VerticalAlignment="Center"
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
+                                                  ContentTemplate="{TemplateBinding DisplayTemplate}"/>
+                                <ContentPresenter Grid.Column="2" MinWidth="40" VerticalAlignment="Center"
                                                   ContentTemplate="{TemplateBinding PositionTemplate}"/>
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </ControlTemplate>
