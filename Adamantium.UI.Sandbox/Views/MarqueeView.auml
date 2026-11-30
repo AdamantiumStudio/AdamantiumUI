@@ -78,7 +78,8 @@
                             <ItemsControl ItemsSource="{Binding}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" Spacing="6"/>
+                                        <!-- Each tag as wide as it is: a list stacked whole, not at one size for all. -->
+                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVirtualizing="False"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -100,12 +101,19 @@
             <TextBlock Text="{Localize MarqueePageStrings.VerticalSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
             <Border Width="280" Height="96" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <!-- Each headline's bottom margin spaces the last from the first as from any other; the gap adds to it. -->
                 <Marquee Orientation="Vertical" Content="{Binding Headlines}" Behavior="{Binding Behavior}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeHeadlines">
                     <Marquee.ContentTemplate>
                         <DataTemplate>
                             <ItemsControl ItemsSource="{Binding}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <!-- Each headline as high as it is: one line or two, not the height of the tallest. -->
+                                        <StackPanel IsVirtualizing="False"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MarginBottom="6">
