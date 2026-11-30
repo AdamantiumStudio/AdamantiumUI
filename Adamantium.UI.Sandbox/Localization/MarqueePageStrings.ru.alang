@@ -1,5 +1,24 @@
 <Language>
+    <Phrase Key="Behavior" Text="Как бежит"/>
+    <Phrase Key="Loop" Text="По кругу"/>
+    <Phrase Key="Return" Text="До конца и назад"/>
     <Phrase Key="Speed" Text="Скорость, DIP/с"/>
+    <Phrase Key="Gap" Text="Промежуток, DIP"/>
+    <Phrase Key="Pause" Text="Пауза, с"/>
+    <Phrase Key="TextSection" Text="Текст"/>
+    <Phrase Key="TemplateSection" Text="Всё, что показывает шаблон"/>
+    <Phrase Key="VerticalSection" Text="Вверх, как титры"/>
     <Phrase Key="LongText" Text="Pink Floyd — Shine On You Crazy Diamond (Parts I–V)"/>
     <Phrase Key="ShortText" Text="Chris Coco — Onda"/>
+    <Phrase Key="Live" Text="ЭФИР"/>
+    <Phrase Key="TagAmbient" Text="эмбиент"/>
+    <Phrase Key="TagChillout" Text="чиллаут"/>
+    <Phrase Key="TagDowntempo" Text="даунтемпо"/>
+    <Phrase Key="TagElectronic" Text="электроника"/>
+    <Phrase Key="TagLounge" Text="лаунж"/>
+    <Phrase Key="TagJazz" Text="джаз"/>
+    <Phrase Key="Headline1" Text="В каталоге радио появился поиск по стране"/>
+    <Phrase Key="Headline2" Text="Плеер показывает песню, которую играет станция"/>
+    <Phrase Key="Headline3" Text="Станции в Ogg Opus играют ссылку за ссылкой"/>
+    <Phrase Key="Headline4" Text="Оборвавшаяся станция подключается снова"/>
 </Language>
