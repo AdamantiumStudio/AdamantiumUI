@@ -68,6 +68,17 @@
         <Setter Property="BorderThickness" Value="0 0 0 1"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="10 6"/>
+        <!-- An icon drawn as IconPresenter draws it: a picture, or path data, 16 by 16. Another template sizes its own. -->
+        <Setter Property="IconTemplateSelector">
+            <Setter.Value>
+                <DataTemplateSet>
+                    <DataTemplate>
+                        <IconPresenter Width="16" Height="16"
+                                       Icon="{Binding}" Stroke="{Ancestor ContentPresenter, Foreground}"/>
+                    </DataTemplate>
+                </DataTemplateSet>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <!-- The expander's own parts, opening downwards only, with two more on the header: the accent laid OVER
@@ -83,7 +94,7 @@
                                         Background="Transparent"
                                         Padding="{TemplateBinding Padding}"
                                         Cursor="Hand">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
                                         <Image Grid.Column="0" x:Name="Glyph"
                                                Source="{ResourceReference ChevronRightIcon}"
                                                Width="10" Height="10" Margin="0 0 8 0"
@@ -93,7 +104,15 @@
                                                 <Transform x:Name="PART_GlyphTurn"/>
                                             </Image.RenderTransform>
                                         </Image>
-                                        <ContentPresenter Grid.Column="1"
+                                        <!-- What the section is, before its title: no room taken without one. -->
+                                        <ContentPresenter Grid.Column="1" x:Name="PART_Icon"
+                                                Margin="0 0 8 0"
+                                                VerticalAlignment="Center"
+                                                Visibility="Collapsed"
+                                                Foreground="{ObservableResource TextFillColorSecondary}"
+                                                Content="{TemplateBinding Icon}"
+                                                ContentTemplateSelector="{TemplateBinding IconTemplateSelector}"/>
+                                        <ContentPresenter Grid.Column="2"
                                                 x:Name="PART_HeaderPresenter"
                                                 VerticalAlignment="Center"
                                                 TextTrimming="CharEllipses"
@@ -102,12 +121,12 @@
                                                 Content="{TemplateBinding Header}"
                                                 ContentTemplate="{TemplateBinding HeaderTemplate}"/>
                                         <!-- The section's own action - a sound played, a vibration felt - before its menu. -->
-                                        <Button Grid.Column="2" x:Name="PART_Action"
+                                        <Button Grid.Column="3" x:Name="PART_Action"
                                                 Width="24" Height="20" MinWidth="0" MinHeight="0"
                                                 Padding="0" Margin="6 -2 0 -2"
                                                 Cursor="Arrow"
                                                 Visibility="Collapsed"/>
-                                        <Button Grid.Column="3" x:Name="PART_Menu"
+                                        <Button Grid.Column="4" x:Name="PART_Menu"
                                                 Width="24" Height="20" MinWidth="0" MinHeight="0"
                                                 Padding="0" Margin="6 -2 -4 -2"
                                                 Content="⋯"
@@ -142,6 +161,9 @@
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="HasIcon" Value="true">
+                            <Setter TargetName="PART_Icon" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="HasMenu" Value="true">
                             <Setter TargetName="PART_Menu" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
@@ -154,6 +176,8 @@
                         </PropertyTrigger>
                         <PropertyTrigger Property="IsEnabled" Value="false">
                             <Setter TargetName="PART_HeaderPresenter" Property="Foreground"
+                                    Value="{ObservableResource TextFillColorDisabled}"/>
+                            <Setter TargetName="PART_Icon" Property="Foreground"
                                     Value="{ObservableResource TextFillColorDisabled}"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>

@@ -17,7 +17,9 @@
                       AutomationProperties.LabeledBy="{Binding ElementName=LeftCaption}"
                       SelectedObjects="{Binding LeftSelection}"
                       NameColumnWidth="150">
-            <PropertySection Header="{Localize PropertyPageStrings.General}" IsExpanded="True">
+            <!-- Each section says what it is with an icon before its title - here path data, drawn by the theme. -->
+            <PropertySection Header="{Localize PropertyPageStrings.General}" IsExpanded="True"
+                             Icon="M8,2.5 A5.5,5.5 0 1 1 7.99,2.5 Z M8,7 V11.5 M8,4.8 V5.2">
                 <!-- DefaultValue is what the line is worth untouched. A row holding anything else marks itself and
                      offers the arrow that puts this back - so an inspector of forty rows says at a glance which of
                      them were edited. The generated half beside it needs none of this: the builder reads the
@@ -35,7 +37,8 @@
                 <StringProperty Header="{Localize PropertyPageStrings.Guid}" Binding="{Binding Guid, Mode=OneWay}" IsReadOnly="True"/>
             </PropertySection>
 
-            <PropertySection Header="{Localize PropertyPageStrings.Transform}" IsExpanded="True">
+            <PropertySection Header="{Localize PropertyPageStrings.Transform}" IsExpanded="True"
+                             Icon="M8,2 V14 M2,8 H14 M6,4 L8,2 L10,4 M6,12 L8,14 L10,12 M4,6 L2,8 L4,10 M12,6 L14,8 L12,10">
                 <!-- A composite: one line folded, three when opened. Its children are indented; their VALUES still line
                      up with every other value - that is what one shared grip is for. -->
                 <CompositeProperty Header="{Localize PropertyPageStrings.Position}">
@@ -45,7 +48,8 @@
                 </CompositeProperty>
             </PropertySection>
 
-            <PropertySection Header="{Localize PropertyPageStrings.Physics}" IsExpanded="True">
+            <PropertySection Header="{Localize PropertyPageStrings.Physics}" IsExpanded="True"
+                             Icon="M8,2.5 L13,5 V11 L8,13.5 L3,11 V5 Z M3,5 L8,7.5 L13,5 M8,7.5 V13.5">
                 <NumericProperty Header="{Localize PropertyPageStrings.Mass}" Binding="{Binding Mass}" Minimum="0" Maximum="1000" Step="5"
                                  DefaultValue="80"/>
                 <ChoiceProperty Header="{Localize PropertyPageStrings.Visibility}" Binding="{Binding Visibility}" EnumType="{x:Type ui:Visibility}"
