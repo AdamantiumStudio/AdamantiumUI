@@ -1,0 +1,142 @@
+using System;
+using System.Linq;
+using Adamantium.Core.DependencyInjection;
+using Adamantium.Mathematics;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Diagnostics;
+using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Media.Animation;
+using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Themes.FluentTheme;
+using NUnit.Framework;
+
+namespace Adamantium.XamlTests;
+
+// A color of the theme where a property takes a color, not a brush - a pattern's two colors: {ThemeResource} gives the
+// color of the theme's solid brush, follows the accent as it changes, and says so where the brush has no one color.
+[TestFixture]
+public class ThemeResourceOnColorTests
+{
+    private const string Striped =
+        "<ResourceDictionary x:Namespace=\"Test.App\" xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\">" +
+        "<PatternBrush x:Key=\"Live\" Pattern=\"Stripes\" CellSize=\"10\"" +
+        " Color1=\"{ThemeResource AccentFillColorDefault}\" Color2=\"{ThemeResource AccentFillColorTertiary}\"/>" +
+        "</ResourceDictionary>";
+
+    private FakeApp _app;
+    private ThemeManager _themes;
+
+    [OneTimeSetUp]
+    public void EnsureAppContext()
+    {
+        _app = new FakeApp(new AdamantiumDependencyContainer()) { ResourceManager = new ResourceManager() };
+        UIAppContext.Initialize(_app, null);
+    }
+
+    [SetUp]
+    public void Fresh()
+    {
+        _app.ResourceManager = new ResourceManager();
+        typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
+        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _app.ThemeManager = _themes;
+    }
+
+    [Test]
+    public void APatternInTheAccentCompiles()
+    {
+        var errors = AumlCodegenHarness.Compile(Striped);
+
+        Assert.That(errors, Is.Empty, "generated code did not compile: " + string.Join(" | ", errors.Select(d => d.ToString())));
+    }
+
+    [Test]
+    public void APatternsColorIsTheAccents_AndFollowsIt()
+    {
+        var theme = Install(new Fluent());
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes };
+        new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        Assert.That(stripes.Color1, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)), "the accent in force");
+
+        theme.AccentColor = new SolidColorBrush(Colors.DarkOrange);
+
+        Assert.That(stripes.Color1, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)), "the new accent");
+    }
+
+    // The accent's brush lives as long as the theme: following its color must not keep a pattern let go of.
+    [Test]
+    public void APatternLetGo_IsNotKeptByTheAccent()
+    {
+        var theme = Install(new Fluent());
+        var let = LetGoOfAPatternInTheAccent();
+
+        for (var pass = 0; pass < 3 && let.IsAlive; pass++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.That(let.IsAlive, Is.False);
+        GC.KeepAlive(theme);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference LetGoOfAPatternInTheAccent()
+    {
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes };
+        new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        return new WeakReference(stripes);
+    }
+
+    // A theme swapped in: its accent, and its accent's changes from then on.
+    [Test]
+    public void APatternMovesWithASwappedTheme()
+    {
+        Install(new Fluent());
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes };
+        new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        var other = new Fluent();
+        other.Initialize();
+        other.AccentColor = new SolidColorBrush(Colors.SeaGreen);
+
+        // A swap from a theme in force waits a frame for its busy overlay before it swaps the palette.
+        _themes.SetTheme(other);
+        for (var frame = 0; frame < 20 && _themes.IsThemeChanging; frame++) AnimationManager.Tick(0.05);
+        Assert.That(stripes.Color1, Is.EqualTo(ColorOf(other.AccentFillColorDefault)), "the swapped theme's accent");
+
+        other.AccentColor = new SolidColorBrush(Colors.DarkOrange);
+        Assert.That(stripes.Color1, Is.EqualTo(ColorOf(other.AccentFillColorDefault)), "and its change");
+    }
+
+    // A brush of no one color gives a color property nothing: what it had stays, and the trace says why.
+    [Test]
+    public void ABrushOfNoOneColor_LeavesTheColor_AndIsSaid()
+    {
+        var theme = Install(new Fluent());
+        theme.AccentFillColorDefault = new LinearGradientBrush();
+        var stripes = new PatternBrush { Pattern = PatternType.Stripes, Color1 = Colors.Red };
+        var said = new System.Collections.Generic.List<string>();
+        Action<string> listen = said.Add;
+        PropertyTrace.Sink += listen;
+        try
+        {
+            new ThemeResource("AccentFillColorDefault").Apply(stripes, nameof(PatternBrush.Color1));
+        }
+        finally
+        {
+            PropertyTrace.Sink -= listen;
+        }
+
+        Assert.That(stripes.Color1, Is.EqualTo(Colors.Red));
+        Assert.That(said, Has.Some.Contains("AccentFillColorDefault"));
+    }
+
+    private Theme Install(Theme theme)
+    {
+        theme.Initialize();
+        _themes.SetTheme(theme);
+        return theme;
+    }
+
+    private static Color ColorOf(Brush brush) => ((SolidColorBrush)brush).Color;
+}

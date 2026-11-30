@@ -4,8 +4,8 @@ namespace Adamantium.UI.Core.Data;
 
 /// <summary>
 /// The live connection behind <c>{ThemeResource Key}</c>: pushes a brush property of the ACTIVE theme onto a target
-/// property and refreshes it whenever that theme property changes - so accent/focus edits apply at runtime with no
-/// theme reload. Mirrors <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a
+/// property - onto a property of a color, the color of that solid brush - and refreshes it whenever that theme property,
+/// or that brush's color, changes - so accent/focus edits apply at runtime with no theme reload. Mirrors <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a
 /// templated parent), and it detaches itself when the target unloads.
 /// </summary>
 public class ThemeResourceExpression : BindingExpressionBase
@@ -15,6 +15,9 @@ public class ThemeResourceExpression : BindingExpressionBase
     private readonly object _token;
     private AdamantiumComponent _theme;
     private AdamantiumProperty _sourceProperty;
+    // For a property of a color: the theme's brush its color comes from. The theme recolors that brush in place as its
+    // accent changes, so its color is followed too.
+    private Media.SolidColorBrush _colorSource;
 
     public ThemeResourceExpression(IAdamantiumComponent target, AdamantiumProperty targetProperty, string key,
         ValuePriority priority = ValuePriority.Template, object token = null)
@@ -55,6 +58,20 @@ public class ThemeResourceExpression : BindingExpressionBase
         if (_theme == null || _sourceProperty == null || TargetProperty == null) return;
         var value = _theme.GetValue(_sourceProperty);
         if (value == null) return;
+        // A property of a color takes the color of the theme's solid brush; a brush of no one color gives it nothing.
+        if (TargetProperty.PropertyType == typeof(Mathematics.Color) && value is Media.Brush brush)
+        {
+            FollowColorOf(brush as Media.SolidColorBrush);
+            if (_colorSource == null)
+            {
+                Diagnostics.PropertyTrace.Log($"{{ThemeResource {_key}}} is a {brush.GetType().Name}, of no one color: " +
+                    $"{Target.GetType().Name}.{TargetProperty.Name} keeps its own.");
+                return;
+            }
+
+            value = _colorSource.Color;
+        }
+
         // A trigger {ThemeResource} pushes onto the per-token trigger stack (so it coexists with other triggers on the
         // same property); a base/template one writes its priority slot directly.
         if (_priority == ValuePriority.Trigger && _token != null)
@@ -65,8 +82,19 @@ public class ThemeResourceExpression : BindingExpressionBase
             Target.SetValue(TargetProperty, value, _priority);
     }
 
+    // The brush whose color is followed from now on, or none.
+    private void FollowColorOf(Media.SolidColorBrush brush)
+    {
+        if (ReferenceEquals(brush, _colorSource)) return;
+
+        if (_colorSource != null) Unsubscribe(_colorSource, Media.SolidColorBrush.ColorProperty, this);
+        _colorSource = brush;
+        if (brush != null) Subscribe(brush, Media.SolidColorBrush.ColorProperty, this);
+    }
+
     public override void CloseConnection()
     {
+        FollowColorOf(null);
         if (_theme != null)
         {
             Unsubscribe(_theme, _sourceProperty, this);
@@ -137,7 +165,8 @@ public class ThemeResourceExpression : BindingExpressionBase
     }
 
     // ---- Routing ---------------------------------------------------------------------------------------------------
-    // One subscription per theme; each consumer is woken only for the property it reads.
+    // One subscription per theme - and per theme brush whose color a property of a color follows; each consumer is woken
+    // only for the property it reads.
     private sealed class Router
     {
         // Sets for O(1) removal via each expression's own _handle; weak because the router lives as long as the theme,
