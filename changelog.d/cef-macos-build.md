@@ -19,7 +19,12 @@
 - Quitting an application on macOS while its UI loop still needed the main thread (a `WebView` shutting CEF down)
   waited 15 s and left that work undone: the main thread now does what it is asked until the loop has ended
   (`IApplicationPlatform.WaitAnswering`).
-- `WebView` on macOS took ⌘ for Ctrl: the Control role now reaches the page as Command there.
+- `WebView` on macOS took ⌘ for Ctrl: the Control role now reaches the page as Command there, and ⌘A, ⌘C, ⌘X, ⌘V,
+  ⌘Z and ⇧⌘Z select, copy, cut, paste, undo and redo in the page, which Chromium off screen leaves to the application.
+- `WebView`'s saved site permissions and the permission requests a page waits on are no longer read and changed from
+  two threads at once.
+- Automation keeps Chromium's secrets in a folder of its own only for a run with data of its own (`FreshData`): a run on
+  the user's profile no longer seals its cookies with a key the user's next run cannot open.
 - Tests and automation runs on macOS and Linux keep Chromium's saved passwords in a folder of their own instead of the
   system keychain, so no keychain password prompt comes up over the user's screen
   (`ApplicationData.SecretsInFolderVariable`). An application run as usual keeps the system keychain.

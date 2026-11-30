@@ -357,9 +357,7 @@ public sealed class AutomationSession : IAsyncDisposable
         desktop = null;
         var variables = new Dictionary<string, string>(options.Environment)
         {
-            [AutomationProtocol.PipeVariable] = pipe,
-            // Nobody watches: no Keychain prompt over the user's work.
-            [ApplicationData.SecretsInFolderVariable] = "1"
+            [AutomationProtocol.PipeVariable] = pipe
         };
         if (options.VerifyFrames)
         {
@@ -369,6 +367,9 @@ public sealed class AutomationSession : IAsyncDisposable
         if (data != null)
         {
             variables[ApplicationData.FolderVariable] = data;
+            // Nobody watches: no Keychain prompt over the user's work. Only with data of the run's own - the user's
+            // profile keeps the system keychain its secrets are sealed with.
+            variables[ApplicationData.SecretsInFolderVariable] = "1";
         }
 
         if ((options.Screen ?? Environment.GetEnvironmentVariable(AutomationProtocol.ScreenVariable)) is { Length: > 0 } screen)

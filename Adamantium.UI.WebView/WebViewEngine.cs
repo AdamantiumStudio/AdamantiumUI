@@ -568,6 +568,8 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         try
         {
+            // Read here, where the theme lives; CEF's thread takes it with Initialize.
+            schemeAsked = PagesColorScheme;
             // On CEF's thread, which it lives on from then on.
             RunOnCefNow(Initialize);
         }
@@ -872,7 +874,6 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         initialized = true;
         // Always: Chromium keeps the proxy in the profile, and an earlier run's would otherwise outlive it.
         ApplyProxy();
-        schemeAsked = PagesColorScheme;
         ApplyChromeColorScheme(schemeAsked);
     }
 

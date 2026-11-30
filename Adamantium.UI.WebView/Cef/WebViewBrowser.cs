@@ -22,6 +22,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     private readonly WebViewEngine engine;
     private readonly Dictionary<int, WebViewBrowser> popupsAsked = [];
+    // On CEF's thread only.
     private readonly List<WebViewPermissionRequest> permissionsAsked = [];
     private readonly WebViewClient client;
     private readonly WebViewRenderHandler renderHandler;
@@ -238,7 +239,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         }
 
         permissionsAsked.Add(request);
-        request.Closed += (_, _) => permissionsAsked.Remove(request);
+        // Told closed on the loop.
+        request.Closed += (_, _) => DoOnCef(() => permissionsAsked.Remove(request));
         if (!view.PermissionRequested(this, request))
         {
             request.Answer(false);
@@ -250,14 +252,17 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     {
         engine.KeepSitePermission(request.Site, request.Permissions, allowed);
         // The same question asked again meanwhile - another frame, a retry - has its answer now too.
-        for (var i = permissionsAsked.Count - 1; i >= 0; i--)
+        DoOnCef(() =>
         {
-            if (i < permissionsAsked.Count && permissionsAsked[i] is var waiting && waiting.Site == request.Site &&
-                engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } kept)
+            for (var i = permissionsAsked.Count - 1; i >= 0; i--)
             {
-                waiting.Answer(kept);
+                if (i < permissionsAsked.Count && permissionsAsked[i] is var waiting && waiting.Site == request.Site &&
+                    engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } kept)
+                {
+                    waiting.Answer(kept);
+                }
             }
-        }
+        });
     }
 
     /// <summary>A prompt refused without the user's answer: not held against the site.</summary>
@@ -1123,7 +1128,59 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         };
         host->send_key_event(host, &keyEvent);
         CefRefCounting.ReleaseCef(host);
+        if (!up && OperatingSystem.IsMacOS())
+        {
+            EditByCommand(key, flags);
+        }
     });
+
+    // Chromium off screen on a Mac leaves ⌘A, ⌘C and the rest to the application's Edit menu: done on the focused frame,
+    // as cefclient's menu does them.
+    private void EditByCommand(Key key, uint flags)
+    {
+        const uint held = (uint)(CefEventFlags.CommandDown | CefEventFlags.ShiftDown | CefEventFlags.AltDown |
+                                 CefEventFlags.ControlDown);
+        var shift = (flags & held) == (uint)(CefEventFlags.CommandDown | CefEventFlags.ShiftDown);
+        if (browser == null || ((flags & held) != (uint)CefEventFlags.CommandDown && !shift))
+        {
+            return;
+        }
+
+        var frame = browser->get_focused_frame(browser);
+        if (frame == null)
+        {
+            return;
+        }
+
+        switch (key)
+        {
+            case Key.A when !shift:
+                frame->select_all(frame);
+                break;
+            case Key.C when !shift:
+                frame->copy(frame);
+                break;
+            case Key.X when !shift:
+                frame->cut(frame);
+                break;
+            case Key.V when !shift:
+                frame->paste(frame);
+                break;
+            case Key.Z:
+                if (shift)
+                {
+                    frame->redo(frame);
+                }
+                else
+                {
+                    frame->undo(frame);
+                }
+
+                break;
+        }
+
+        CefRefCounting.ReleaseCef(frame);
+    }
 
     /// <summary>A character typed - what a key that types sends after it went down.</summary>
     public void SendCharacter(char character, InputModifiers modifiers) => engine.OnCef(() =>

@@ -1730,7 +1730,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
-    // Waits up to timeoutMs for the loop to end, unless on the loop itself; this thread's own work is done meanwhile.
+    // Waits up to timeoutMs for the loop to end, unless on the loop itself; where the platform needs it (macOS's main
+    // thread), what is asked of this thread is done meanwhile.
     private void WaitForLoop(int timeoutMs)
     {
         if (applicationLoopThread is not { IsAlive: true } loop || loop == Thread.CurrentThread)

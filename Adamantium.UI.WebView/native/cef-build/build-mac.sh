@@ -13,7 +13,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$root/depot_tools:$PATH"
 export DEPOT_TOOLS_UPDATE=0
 # No OpenH264: proprietary_codecs would link its software H.264 encoder into the framework itself.
-export GN_DEFINES="is_official_build=true proprietary_codecs=true ffmpeg_branding=Chrome is_component_ffmpeg=true media_use_openh264=false symbol_level=0"
+# The system's malloc kept, as CEF keeps it on Linux (CEF issues #3061, #3095): PartitionAlloc put in as malloc swaps
+# the process's malloc zone while .NET's threads allocate, and a free of theirs then traps in Chromium's shim.
+export GN_DEFINES="is_official_build=true proprietary_codecs=true ffmpeg_branding=Chrome is_component_ffmpeg=true media_use_openh264=false symbol_level=0 use_partition_alloc_as_malloc=false enable_backup_ref_ptr_support=false"
 export CEF_ARCHIVE_FORMAT=tar.bz2
 export GN_OUT_CONFIGS=Release_GN_arm64
 src="$root/code/chromium/src"
