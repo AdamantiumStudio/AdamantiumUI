@@ -828,14 +828,30 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     }
 
     private WebViewFrameProducer MakeProducer(IGraphicsDevice device) =>
-        new(device, descriptor => view.Show(this, descriptor), () =>
+        new(device, (descriptor, retireReplaced) => ShowThen(told => told.Show(this, descriptor), retireReplaced), () =>
         {
             framesCounted++;
             view.FrameWritten(this);
         });
 
     private WebViewFrameProducer MakePopupProducer(IGraphicsDevice device) =>
-        new(device, descriptor => view.ShowPopup(this, descriptor), () => view.FrameWritten(this));
+        new(device, (descriptor, retireReplaced) => ShowThen(told => told.ShowPopup(this, descriptor), retireReplaced),
+            () => view.FrameWritten(this));
+
+    // On CEF's thread: the view shows a new ring on the loop, then the ring it replaces goes back here - not before, as a
+    // frame recorded with the old one takes it until the panel shows the new one.
+    private void ShowThen(Action<IWebViewBrowserView> show, Action retireReplaced)
+    {
+        var told = view;
+        BrowserViewOnTheLoop.Tell(() =>
+        {
+            show(told.View);
+            if (retireReplaced != null)
+            {
+                engine.OnCef(retireReplaced);
+            }
+        });
+    }
 
     private void Owe(bool popup)
     {

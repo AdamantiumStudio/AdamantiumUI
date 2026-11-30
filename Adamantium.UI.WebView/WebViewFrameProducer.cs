@@ -10,7 +10,7 @@ namespace Adamantium.UI.WebView;
 /// Hands a page's frames to the panel that shows them, as a producer on the panel's own device does: a ring of two
 /// surfaces, each frame written into the one the panel gave back. A frame comes whole - BGRA pixels in memory, or
 /// Chromium's texture on the same GPU, copied there before it goes back to Chromium - so a surface gets the rectangles
-/// that changed since it was last written, read from the frame at hand. Runs on the thread CEF paints on, the UI loop,
+/// that changed since it was last written, read from the frame at hand. Runs on the thread CEF paints on, CEF's own,
 /// with the engine's device - not the panel's.
 /// </summary>
 internal sealed unsafe class WebViewFrameProducer : IDisposable
@@ -18,7 +18,7 @@ internal sealed unsafe class WebViewFrameProducer : IDisposable
     private const int RingSize = 2;
 
     private readonly IGraphicsDevice device;
-    private readonly Action<SharedSurfaceDescriptor> show;
+    private readonly Action<SharedSurfaceDescriptor, Action> show;
     private readonly Action frameWritten;
     private readonly ulong[] written = new ulong[RingSize];
     private readonly Rectangle<int>?[] changed = new Rectangle<int>?[RingSize];
@@ -28,7 +28,9 @@ internal sealed unsafe class WebViewFrameProducer : IDisposable
     private ulong frame;
     private byte[] scratch = [];
 
-    public WebViewFrameProducer(IGraphicsDevice device, Action<SharedSurfaceDescriptor> show, Action frameWritten)
+    /// <summary><paramref name="show"/> is told of each new ring with what retires the ring it replaces, if any: that is
+    /// to run once the panel shows the new one, as a frame recorded with the old one may take it until then.</summary>
+    public WebViewFrameProducer(IGraphicsDevice device, Action<SharedSurfaceDescriptor, Action> show, Action frameWritten)
     {
         this.device = device;
         this.show = show;
@@ -188,8 +190,9 @@ internal sealed unsafe class WebViewFrameProducer : IDisposable
         if (!shown)
         {
             shown = true;
-            show(ring.Descriptor);
-            Retire(ref retired);
+            var replaced = retired;
+            retired = null;
+            show(ring.Descriptor, replaced == null ? null : () => Retire(ref replaced));
         }
 
         frameWritten();
