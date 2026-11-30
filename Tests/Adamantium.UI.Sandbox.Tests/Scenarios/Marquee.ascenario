@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The running text page: a song too long for its place and a short one are both shown, found by their text; the speed set to nothing, they stay shown.">
+  <Select Target="id=GalleryTabs/id=Marquee" />
+  <Wait Target="name=Pink Floyd — Shine On You Crazy Diamond (Parts I–V)" />
+  <Expect Target="name=Pink Floyd — Shine On You Crazy Diamond (Parts I–V)" Offscreen="False" />
+  <Expect Target="name=Chris Coco — Onda" Offscreen="False" />
+  <Set Target="id=MarqueeSpeed" Value="0" />
+  <Expect Target="name=Pink Floyd — Shine On You Crazy Diamond (Parts I–V)" Offscreen="False" />
+</Scenario>

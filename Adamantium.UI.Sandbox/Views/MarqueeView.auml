@@ -1,0 +1,25 @@
+<View xmlns="http://adamantium/ui">
+    <!-- Running text: a song too long for its place moves across it; a short one stands still. -->
+    <ScrollViewer Margin="24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Orientation="Vertical" Spacing="16" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Localize MarqueePageStrings.Speed}" VerticalAlignment="Center"/>
+                <NumericUpDown Value="{Binding Speed, Mode=TwoWay}" Minimum="0" Maximum="200" Width="120"
+                               AutomationProperties.AutomationId="MarqueeSpeed"
+                               AutomationProperties.Name="{Localize MarqueePageStrings.Speed}"/>
+            </StackPanel>
+            <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Speed="{Binding Speed}">
+                    <TextBlock Text="{Localize MarqueePageStrings.LongText}" AutomationProperties.AutomationId="MarqueeLong"/>
+                </Marquee>
+            </Border>
+            <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Speed="{Binding Speed}">
+                    <TextBlock Text="{Localize MarqueePageStrings.ShortText}" AutomationProperties.AutomationId="MarqueeShort"/>
+                </Marquee>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</View>
