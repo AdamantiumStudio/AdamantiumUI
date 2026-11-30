@@ -15,6 +15,7 @@ internal sealed class ErrorsChangedEntry : SharedSourceEntry
 
     public override void Detach() => _source.ErrorsChanged -= OnErrorsChanged;
 
+    // The source subscribed to, not the event's sender, as PropertyChangedEntry does.
     private void OnErrorsChanged(object sender, DataErrorsChangedEventArgs e) =>
-        Fire(sender, e, static (binding, s, args) => binding.OnSourceErrorsChanged(s, args));
+        Fire(_source, e, static (binding, s, args) => binding.OnSourceErrorsChanged(s, args));
 }

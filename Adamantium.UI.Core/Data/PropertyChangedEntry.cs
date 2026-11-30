@@ -15,6 +15,8 @@ internal sealed class PropertyChangedEntry : SharedSourceEntry
 
     public override void Detach() => _source.PropertyChanged -= OnSourceChanged;
 
+    // The source subscribed to, not the event's sender: a view-model forwarding its model's event, or raising it with no
+    // sender, still speaks for itself.
     private void OnSourceChanged(object sender, PropertyChangedEventArgs e) =>
-        Fire(sender, e, static (binding, s, args) => binding.OnSourcePropertyChanged(s, args));
+        Fire(_source, e, static (binding, s, args) => binding.OnSourcePropertyChanged(s, args));
 }

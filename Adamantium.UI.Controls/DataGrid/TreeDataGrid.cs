@@ -619,7 +619,7 @@ public partial class TreeDataGrid : Selector
             _flattener = new TreeFlattener(ShapedChildrenOf, node => IsGroupOpen(node) || isExpanded(node),
                 static _ => false, DetailsFor,
                 hasChildren: hasChildren == null ? null : node => node is DataGridGroup ? null : hasChildren(node),
-                hasChildrenMember: HasChildrenPath is { Length: > 0 } member && !member.Contains('.') ? member : null);
+                hasChildrenMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(HasChildrenPath));
             _shapedRoots = Group(Shape(_relation != null ? _relation.Roots : roots));
             _flattener.SetRoots(_shapedRoots);
         }

@@ -313,7 +313,10 @@ public class TreeView : ItemsControl
         var selectPath = MemberPath(nameof(TreeViewItem.IsSelected));
         // Without a member to read it from, a row built again - its branch closed and opened - knows itself by SelectedItem.
         // The node's own member the path starts at: a node giving another collection there is read again.
-        var childrenMember = string.IsNullOrEmpty(childPath) ? null : PathSegments.Split(childPath)[0];
+        var childrenMember = !string.IsNullOrEmpty(childPath) && PathSegments.Split(childPath) is [var first, ..]
+                                                               && !PathSegments.IsIndex(first)
+            ? first
+            : null;
         // A node whose member says anew whether it has children is read again: its expander comes or goes.
         var hasChildren = HasChildrenPath is { Length: > 0 } hasChildrenPath ? TreeChildResolver.ForBoolPath(hasChildrenPath) : null;
         _flattener = new TreeFlattener(TreeChildResolver.ForPath(childPath),
@@ -321,7 +324,7 @@ public class TreeView : ItemsControl
             selectPath != null ? TreeChildResolver.ForBoolPath(selectPath) : _isChosen ??= IsChosen,
             childrenMember: childrenMember,
             hasChildren: hasChildren == null ? null : node => hasChildren(node),
-            hasChildrenMember: HasChildrenPath is { Length: > 0 } member && !member.Contains('.') ? member : null);
+            hasChildrenMember: PathSegments.RecordMember(HasChildrenPath));
         _setNodeExpanded = TreeChildResolver.SetterForBoolPath(expandPath);
         _setNodeSelected = TreeChildResolver.SetterForBoolPath(selectPath);
         _flattener.SetRoots(_roots);
@@ -564,7 +567,9 @@ public class TreeView : ItemsControl
         _containerStyleOf = ItemContainerStyle;
         _containerStyle = _containerStyleOf;
         var path = MemberPath(nameof(TreeViewItem.IsExpanded));
-        _expandMember = path != null && !path.Contains('.') ? path : null;
+        // A plain member of the node is followed by the tree, its change reopening a row. An index into one
+        // (Flags[Expanded]) keeps the style's binding, which follows the collection's own changes too.
+        _expandMember = PathSegments.RecordMember(path);
         _isNodeExpanded = TreeChildResolver.ForBoolPath(_expandMember);
         if (_expandMember == null)
         {

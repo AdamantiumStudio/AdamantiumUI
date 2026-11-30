@@ -15,6 +15,7 @@ internal sealed class CollectionChangedEntry : SharedSourceEntry
 
     public override void Detach() => _items.CollectionChanged -= OnItemsChanged;
 
+    // The collection subscribed to, not the event's sender, as PropertyChangedEntry does.
     private void OnItemsChanged(object sender, NotifyCollectionChangedEventArgs e) =>
-        Fire(sender, e, static (binding, s, args) => binding.OnItemsChanged(s, args));
+        Fire(_items, e, static (binding, s, args) => binding.OnItemsChanged(s, args));
 }

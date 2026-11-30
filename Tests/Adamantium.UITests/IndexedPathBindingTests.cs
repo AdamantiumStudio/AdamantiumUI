@@ -49,11 +49,11 @@ public class IndexedPathBindingTests
     [TestCase("ByDay[Friday]", 5)]
     [TestCase("ById[6f9619ff-8b86-d011-b42d-00cf4fc964ff]", 11)]
     [TestCase("ByTime[01:30:00]", 15)]
-    [TestCase("Names[Smith, John]", 3)]
     [TestCase("Settings[Theme]", 8)]
     [TestCase("Settings[0]", 8)]
     [TestCase("FromOne[2,2]", 22)]
     [TestCase("Rows[1][0]", 3)]
+    [TestCase("Fleet[200].Mass", 200)]
     public void AnIndex_IsRead(string path, double expected)
     {
         Assert.That(Bound(new IndexedShip(), path).Width, Is.EqualTo(expected));
@@ -172,11 +172,11 @@ public class IndexedPathBindingTests
     [TestCase("Hours[first]", "'[first]'")]
     [TestCase("Hours[1", "'[1'")]
     [TestCase("Table[1]", "'[1]'")]
-    [TestCase("ByDay[Someday]", "'[Someday]'")]
     [TestCase("Parts[0].", "''")]
     [TestCase("Parts..Mass[0]", "''")]
     [TestCase("Parts[0]Mass", "''")]
-    [TestCase("ByDay[42]", "'[42]'")]
+    [TestCase("Names[Smith, John]", "'[Smith, John]'")]
+    [TestCase("ByDay[Someday]", "'[Someday]'")]
     [TestCase("ByDay[Monday, Tuesday]", "'[Monday, Tuesday]'")]
     public void AnIndexTheTypeCannotTake_IsReported(string path, string broken)
     {
@@ -188,6 +188,38 @@ public class IndexedPathBindingTests
             Assert.That(expression.Status, Is.EqualTo(BindingStatus.PathError));
             Assert.That(expression.Failure, Does.Contain(broken), "nothing said where the path broke");
         });
+    }
+
+    [TestCase("HasKids", "HasKids")]
+    [TestCase("Flags[HasKids]", null)]
+    [TestCase("Flags[0][1]", null)]
+    [TestCase("Info.HasKids", null)]
+    [TestCase("[0]", null)]
+    [TestCase("", null)]
+    public void ARecordsMember_IsWhatAPathReadsOffIt(string path, string member)
+    {
+        Assert.That(PathSegments.RecordMember(path), Is.EqualTo(member));
+    }
+
+    [Test]
+    public void AnIndexerHiddenByADerivedType_IsNotReached()
+    {
+        Assert.That(TreeChildResolver.ForValuePath("[0]")(new IndexedDerived()), Is.EqualTo(2));
+    }
+
+    // The source subscribed to speaks, whatever sender its event names.
+    [Test]
+    public void ASourceRaisingWithNoSender_IsFollowed()
+    {
+        var source = new SenderlessSource { Value = 1 };
+        var target = new Border();
+        target.SetBinding("Width", new Binding("Value") { Source = source });
+        BindingUpdateQueue.Flush();
+
+        source.Value = 2;
+        BindingUpdateQueue.Flush();
+
+        Assert.That(target.Width, Is.EqualTo(2));
     }
 
     // Its setter is the interface's, and a read-only type answers it by throwing: such an index is only read.

@@ -45,6 +45,8 @@ internal sealed class IndexedShip
 
     public System.Collections.Specialized.OrderedDictionary Settings { get; } = new() { ["Theme"] = 8.0 };
 
+    public KeyedShips Fleet { get; } = [new IndexedPart { Mass = 100 }, new IndexedPart { Mass = 200 }];
+
     // Starts at 1, as a sheet's cells do.
     public Array FromOne { get; } = OneBased();
 

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Adamantium.UI.Markup.AST;
 using Adamantium.UI.Markup.CodeGeneration;
+using Adamantium.UI.Markup.Parsers;
 
 namespace Adamantium.UI.LanguageServer;
 
@@ -105,8 +106,8 @@ public sealed class CompletionEngine
 
         var extType = _model.ResolveMarkupExtensionType(extLocal);
 
-        var (segment, hasComma) = LastArgument(open[^1].Arguments);
-        int eq = segment.IndexOf('=');
+        var (segment, hasComma) = LastArgument(open[^1].Name, open[^1].Arguments);
+        int eq = MarkupArguments.FindNameEnd(segment, 0, segment.Length);
 
         if (extLocal is "ObservableResource" or "ObservableResourceExtension" or "ResourceReference" or "ResourceReferenceExtension")
         {
@@ -174,8 +175,8 @@ public sealed class CompletionEngine
             return null;
         }
 
-        var (argument, _) = LastArgument(open[^2].Arguments);
-        var eq = argument.IndexOf('=');
+        var (argument, _) = LastArgument(open[^2].Name, open[^2].Arguments);
+        var eq = MarkupArguments.FindNameEnd(argument, 0, argument.Length);
         var name = eq >= 0 ? argument[..eq].Trim() : _model.GetDefaultProperty(outerType)?.Name;
         return name == null ? null : outerType.GetMemberByName(name).TypeOfBase();
     }
@@ -202,8 +203,8 @@ public sealed class CompletionEngine
                 return null;
             }
 
-            var (argument, _) = LastArgument(open[^2].Arguments);
-            var eq = argument.IndexOf('=');
+            var (argument, _) = LastArgument(open[^2].Name, open[^2].Arguments);
+            var eq = MarkupArguments.FindNameEnd(argument, 0, argument.Length);
             var name = eq >= 0 ? argument[..eq].Trim() : _model.GetDefaultProperty(outerType)?.Name;
             return name == null ? null : _model.GetPropertyType(outerType, name);
         }
@@ -249,17 +250,22 @@ public sealed class CompletionEngine
         return open;
     }
 
-    private static (string Segment, bool HasComma) LastArgument(string arguments)
+    // Parted as the parser parts it (MarkupArguments): {Binding Cells[1, 2], Mo| has two arguments, not three.
+    private static (string Segment, bool HasComma) LastArgument(string extension, string arguments)
     {
-        var depth = 0;
+        var pathArgument = MarkupArguments.PathArgument(extension);
         var start = 0;
-        for (var i = 0; i < arguments.Length; i++)
+        var unnamed = 0;
+        for (var end = MarkupArguments.FindArgumentEnd(arguments, 0, unnamed, pathArgument); end < arguments.Length;
+             end = MarkupArguments.FindArgumentEnd(arguments, start, unnamed, pathArgument))
         {
-            depth += arguments[i] switch { '{' => 1, '}' => -1, _ => 0 };
-            if (arguments[i] == ',' && depth == 0)
+            // Counted as the parser counts them: an empty part is no argument.
+            if (MarkupArguments.FindNameEnd(arguments, start, end) < 0 && !string.IsNullOrWhiteSpace(arguments[start..end]))
             {
-                start = i + 1;
+                unnamed++;
             }
+
+            start = end + 1;
         }
 
         return (arguments[start..], start > 0);

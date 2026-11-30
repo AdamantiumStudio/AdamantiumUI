@@ -447,7 +447,9 @@ public class BindingExpression : BindingExpressionBase
    }
 
    // Called by SharedSourceRegistry: the items of a collection on the path changed, the same as the collection saying
-   // "Item[]" itself.
+   // "Item[]" itself. Any change, as in WPF: whether it reaches the index depends on what kind of index it is - a
+   // position moves with an insert before it, a dictionary's key does not - and the binding cannot tell which.
+   // On any thread through the same door as a source's own change, with its guards against the echo of our own write.
    internal void OnItemsChanged(object sender, NotifyCollectionChangedEventArgs e) => OnSourcePropertyChanged(sender, ItemsChangedArgs);
 
    private void OnPassedComponentChanged(object sender, AdamantiumPropertyChangedEventArgs e)
@@ -763,7 +765,7 @@ public class BindingExpression : BindingExpressionBase
    private void TellChangedElsewhere()
    {
       // Let go of its source on the UI's thread meanwhile: a closed binding is not queued again.
-      if (_observed == null && _observedItems == null && _passed is not { Count: > 0 })
+      if (_observed == null && _observedItems == null)
          return;
 
       _changedElsewhere = true;
@@ -1286,7 +1288,7 @@ public class BindingExpression : BindingExpressionBase
       _readBeforeWrite = false;
 
       // Still listening to the object written: a binding closed, or pointed elsewhere, has let go of it.
-      if ((!took || readBefore) && ReferenceEquals(_observed, write.Root))
+      if ((!took || readBefore) && (ReferenceEquals(_observed, write.Root) || ReferenceEquals(_observedItems, write.Root)))
          TellChangedElsewhere();
    }
 

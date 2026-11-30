@@ -5,6 +5,7 @@ using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Markup.Parsers;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -41,6 +42,34 @@ public class IndexedPathMarkupTests
     public void ABracketOutsideAPath_IsOnlyText(string binding, string path)
     {
         AnIndexWithACommaInMarkup_KeepsItsWholePath(binding, path);
+    }
+
+    // Brackets are an index only in the path of an extension that takes one - its first unnamed argument, the second of
+    // {Ancestor}, or Path= - and only outside braces nested in it.
+    [TestCase("Binding", "Cells[1,2], Mode=TwoWay", 0, 0, 10)]
+    [TestCase("Binding", "Path=Cells[1,2], Mode=TwoWay", 0, 0, 15)]
+    [TestCase("Binding", "Total, StringFormat=x], Mode=TwoWay", 6, 1, 22)]
+    [TestCase("Localize", "Menu[File, Fallback=File", 0, 0, 9)]
+    [TestCase("Binding", "Name, Converter={t:Wrap Text=[}, Mode=TwoWay", 5, 1, 31)]
+    [TestCase("x:Ancestor", "local:Grid, Rows[0, 1].Name, Mode=OneWay", 11, 1, 27)]
+    [TestCase("Ancestor", "Rows[0, 1].Name, Mode=OneWay", 0, 0, 6)]
+    [TestCase("Binding", "Names[O'Brien], Mode=TwoWay", 0, 0, 14)]
+    public void AnArgument_EndsWhereTheParserSays(string extension, string body, int start, int unnamedBefore, int end)
+    {
+        var pathArgument = MarkupArguments.PathArgument(extension);
+
+        Assert.That(MarkupArguments.FindArgumentEnd(body, start, unnamedBefore, pathArgument), Is.EqualTo(end));
+    }
+
+    [TestCase("Settings[a=b]", -1)]
+    [TestCase("Path=Table[a=b]", 4)]
+    [TestCase("{local:Inner Text=x}", -1)]
+    [TestCase("'a=b'", -1)]
+    [TestCase("Mode=TwoWay", 4)]
+    [TestCase("Names[O'Brien]", -1)]
+    public void AnArgumentsName_EndsAtItsOwnEquals(string argument, int end)
+    {
+        Assert.That(MarkupArguments.FindNameEnd(argument, 0, argument.Length), Is.EqualTo(end));
     }
 
     [Test]
