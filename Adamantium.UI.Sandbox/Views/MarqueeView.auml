@@ -4,10 +4,10 @@
     <ScrollViewer Margin="24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Orientation="Vertical" Spacing="16" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{Localize MarqueePageStrings.Behavior}" VerticalAlignment="Center"/>
-                <DropDown ItemsSource="{Binding Behaviors}" SelectedItem="{Binding Behavior, Mode=TwoWay}" Width="160"
-                          AutomationProperties.AutomationId="MarqueeBehavior"
-                          AutomationProperties.Name="{Localize MarqueePageStrings.Behavior}">
+                <TextBlock Text="{Localize MarqueePageStrings.Mode}" VerticalAlignment="Center"/>
+                <DropDown ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode, Mode=TwoWay}" Width="160"
+                          AutomationProperties.AutomationId="MarqueeMode"
+                          AutomationProperties.Name="{Localize MarqueePageStrings.Mode}">
                     <DropDown.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Localize MarqueePageStrings, Key={Binding}}"/>
@@ -33,13 +33,13 @@
             <TextBlock Text="{Localize MarqueePageStrings.TextSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
             <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
-                <Marquee Content="{Localize MarqueePageStrings.LongText}" Behavior="{Binding Behavior}"
+                <Marquee Content="{Localize MarqueePageStrings.LongText}" Mode="{Binding Mode}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeLong"/>
             </Border>
             <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
-                <Marquee Content="{Localize MarqueePageStrings.ShortText}" Behavior="{Binding Behavior}"
+                <Marquee Content="{Localize MarqueePageStrings.ShortText}" Mode="{Binding Mode}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeShort"/>
             </Border>
@@ -48,7 +48,7 @@
             <TextBlock Text="{Localize MarqueePageStrings.TemplateSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
             <Border Width="280" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
-                <Marquee Content="{Binding NowPlaying}" Behavior="{Binding Behavior}"
+                <Marquee Content="{Binding NowPlaying}" Mode="{Binding Mode}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeNowPlaying">
                     <Marquee.ContentTemplate>
@@ -70,7 +70,7 @@
             </Border>
             <Border Width="280" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
-                <Marquee Content="{Binding Tags}" Behavior="{Binding Behavior}"
+                <Marquee Content="{Binding Tags}" Mode="{Binding Mode}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeTags">
                     <Marquee.ContentTemplate>
@@ -102,7 +102,7 @@
             <Border Width="280" Height="96" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
                     BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
                 <!-- Each headline's bottom margin spaces the last from the first as from any other; the gap adds to it. -->
-                <Marquee Orientation="Vertical" Content="{Binding Headlines}" Behavior="{Binding Behavior}"
+                <Marquee Orientation="Vertical" Content="{Binding Headlines}" Mode="{Binding Mode}"
                          Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
                          AutomationProperties.AutomationId="MarqueeHeadlines">
                     <Marquee.ContentTemplate>

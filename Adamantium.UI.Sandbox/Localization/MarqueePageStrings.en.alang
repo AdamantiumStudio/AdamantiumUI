@@ -1,5 +1,5 @@
 <Language>
-    <Phrase Key="Behavior" Text="How it runs"/>
+    <Phrase Key="Mode" Text="How it runs"/>
     <Phrase Key="Loop" Text="Round and round"/>
     <Phrase Key="Return" Text="To the end and back"/>
     <Phrase Key="Speed" Text="Speed, DIP/s"/>

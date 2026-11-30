@@ -10,7 +10,7 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 [ViewModel]
 public partial class MarqueeViewModel : TabPageViewModel
 {
-    [Bindable] private MarqueeBehavior _behavior = MarqueeBehavior.Loop;
+    [Bindable] private MarqueeMode _mode = MarqueeMode.Loop;
     [Bindable] private double _speed = 30;
     [Bindable] private double _gap = 40;
     [Bindable] private TimeSpan _pause = TimeSpan.FromSeconds(1.5);
@@ -19,7 +19,7 @@ public partial class MarqueeViewModel : TabPageViewModel
     {
     }
 
-    public MarqueeBehavior[] Behaviors { get; } = Enum.GetValues<MarqueeBehavior>();
+    public MarqueeMode[] Modes { get; } = Enum.GetValues<MarqueeMode>();
 
     public NowPlayingSample NowPlaying { get; } = new("SomaFM", "Shine On You Crazy Diamond", "Pink Floyd");
 

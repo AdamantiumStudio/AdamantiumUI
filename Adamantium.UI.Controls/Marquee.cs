@@ -12,7 +12,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>Running text, as players show a song too long for its place: its <see cref="Content"/> - a string, or anything
 /// <see cref="ContentTemplate"/> shows - laid out as long as it is along <see cref="Orientation"/>, and where it is longer
-/// than the marquee, moved along it at <see cref="Speed"/> - to the left, or up - as <see cref="Behavior"/> says: round and
+/// than the marquee, moved along it at <see cref="Speed"/> - to the left, or up - as <see cref="Mode"/> says: round and
 /// round as a ribbon, its beginning again right after its end, <see cref="Gap"/> between them; or to its end and back.
 /// It is held for <see cref="Pause"/> each time its beginning is in place. One that fits stands still; other content, or
 /// content of another length - the next song - begins at its beginning. What goes past its edges is cut off there; room
@@ -27,13 +27,13 @@ public class Marquee : InputUIComponent
     public static readonly AdamantiumProperty ContentTemplateProperty = AdamantiumProperty.Register(nameof(ContentTemplate),
         typeof(DataTemplate), typeof(Marquee), new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnContentChanged));
 
-    public static readonly AdamantiumProperty BehaviorProperty = AdamantiumProperty.Register(nameof(Behavior),
-        typeof(MarqueeBehavior), typeof(Marquee),
-        new PropertyMetadata(MarqueeBehavior.Loop, PropertyMetadataOptions.AffectsArrange, OnBehaviorChanged));
+    public static readonly AdamantiumProperty ModeProperty = AdamantiumProperty.Register(nameof(Mode),
+        typeof(MarqueeMode), typeof(Marquee),
+        new PropertyMetadata(MarqueeMode.Loop, PropertyMetadataOptions.AffectsArrange, OnModeChanged));
 
     public static readonly AdamantiumProperty OrientationProperty = AdamantiumProperty.Register(nameof(Orientation),
         typeof(Orientation), typeof(Marquee),
-        new PropertyMetadata(Orientation.Horizontal, PropertyMetadataOptions.AffectsMeasure, OnBehaviorChanged));
+        new PropertyMetadata(Orientation.Horizontal, PropertyMetadataOptions.AffectsMeasure, OnModeChanged));
 
     public static readonly AdamantiumProperty GapProperty = AdamantiumProperty.Register(nameof(Gap),
         typeof(double), typeof(Marquee), new PropertyMetadata(40.0, PropertyMetadataOptions.AffectsArrange, OnRunChanged));
@@ -83,10 +83,10 @@ public class Marquee : InputUIComponent
     }
 
     /// <summary>Round and round, as a ribbon - the default - or to its end and back.</summary>
-    public MarqueeBehavior Behavior
+    public MarqueeMode Mode
     {
-        get => GetValue<MarqueeBehavior>(BehaviorProperty);
-        set => SetValue(BehaviorProperty, value);
+        get => GetValue<MarqueeMode>(ModeProperty);
+        set => SetValue(ModeProperty, value);
     }
 
     /// <summary>Across, moving to the left - the default - or down the marquee, moving up, as credits do.</summary>
@@ -139,7 +139,7 @@ public class Marquee : InputUIComponent
     private bool IsVertical => Orientation == Orientation.Vertical;
 
     /// <summary>Running as a ribbon: round and round, the copy after it.</summary>
-    internal bool IsRibbon => Behavior == MarqueeBehavior.Loop && _element == null;
+    internal bool IsRibbon => Mode == MarqueeMode.Loop && _element == null;
 
     // The way it travels each run before its beginning is back: to the copy's place as a ribbon, to its end otherwise.
     private double Travel => IsRibbon ? _laidLength + Math.Max(0, FiniteOrZero(Gap)) : Overflow;
@@ -267,7 +267,7 @@ public class Marquee : InputUIComponent
     }
 
     // Another way of running, or another way along: from its beginning.
-    private static void OnBehaviorChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+    private static void OnModeChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((Marquee)component).Restart();
 
     // Another speed, pause or gap: the run goes on from where the content is, not from where the time would put it now.

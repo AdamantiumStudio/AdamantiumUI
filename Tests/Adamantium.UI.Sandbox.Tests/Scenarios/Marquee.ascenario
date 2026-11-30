@@ -8,8 +8,8 @@
   <Expect Target="id=MarqueeTags/name=ambient" Type="Text" />
   <Expect Target="id=MarqueeHeadlines/name=The radio catalog gains a search by country" Type="Text" />
 
-  <Expand Target="id=MarqueeBehavior" />
-  <Select Target="id=MarqueeBehavior/name=To the end and back" />
+  <Expand Target="id=MarqueeMode" />
+  <Select Target="id=MarqueeMode/name=To the end and back" />
   <Set Target="id=MarqueeGap" Value="10" />
   <Set Target="id=MarqueePause" Value="0.5" />
   <Set Target="id=MarqueeSpeed" Value="0" />

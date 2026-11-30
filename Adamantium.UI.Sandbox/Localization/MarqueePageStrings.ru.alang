@@ -1,5 +1,5 @@
 <Language>
-    <Phrase Key="Behavior" Text="Как бежит"/>
+    <Phrase Key="Mode" Text="Как бежит"/>
     <Phrase Key="Loop" Text="По кругу"/>
     <Phrase Key="Return" Text="До конца и назад"/>
     <Phrase Key="Speed" Text="Скорость, DIP/с"/>

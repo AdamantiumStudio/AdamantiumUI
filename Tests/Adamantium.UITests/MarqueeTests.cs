@@ -66,7 +66,7 @@ public class MarqueeTests
     public void ToItsEndAndBack_ItIsHeldAtBothEnds()
     {
         var marquee = Laid(contentWidth: 300, width: 100);
-        marquee.Behavior = MarqueeBehavior.Return;
+        marquee.Mode = MarqueeMode.Return;
 
         marquee.Advance(2.0);
         Assert.That(marquee.Offset, Is.EqualTo(15).Within(1e-9));
@@ -166,7 +166,7 @@ public class MarqueeTests
     public void ToItsEndAndBack_AGapChanged_ChangesNothing()
     {
         var marquee = Laid(contentWidth: 300, width: 100);
-        marquee.Behavior = MarqueeBehavior.Return;
+        marquee.Mode = MarqueeMode.Return;
         marquee.Advance(9.0);
         Assert.That(marquee.Offset, Is.EqualTo(200));
 
