@@ -181,6 +181,20 @@ public class PropertyGrid : Control
         nameof(SectionTemplateSelector), typeof(DataTemplateSelector), typeof(PropertyGrid),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnSectionTemplateSelectorChanged));
 
+    /// <summary>Gives every section shown its header's <see cref="PropertySection.Icon"/> by the object it shows -
+    /// written and made sections alike - where the section names none itself; a section with no object gets none. Taken
+    /// back once it gives none, or is cleared. None by default.</summary>
+    public static readonly AdamantiumProperty SectionIconsProperty = AdamantiumProperty.Register(
+        nameof(SectionIcons), typeof(IPropertySectionIcons), typeof(PropertyGrid),
+        new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Rebuild()));
+
+    /// <summary>How a section draws an icon <see cref="SectionIcons"/> gives it - the application's own things, which the
+    /// theme cannot know; a section's own icon is drawn by the theme's. The sections stand in the grid's template, where
+    /// the application's styles do not reach. None by default: the theme's draws them all.</summary>
+    public static readonly AdamantiumProperty SectionIconTemplateSelectorProperty = AdamantiumProperty.Register(
+        nameof(SectionIconTemplateSelector), typeof(DataTemplateSelector), typeof(PropertyGrid),
+        new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Rebuild()));
+
     /// <summary>Shows only properties whose name contains this, ignoring case; a matching section keeps all its lines.
     /// Folded parts holding matches open while searching.</summary>
     public static readonly AdamantiumProperty SearchTextProperty = AdamantiumProperty.Register(nameof(SearchText),
@@ -306,6 +320,18 @@ public class PropertyGrid : Control
     {
         get => GetValue<DataTemplateSelector>(SectionTemplateSelectorProperty);
         set => SetValue(SectionTemplateSelectorProperty, value);
+    }
+
+    public IPropertySectionIcons SectionIcons
+    {
+        get => GetValue<IPropertySectionIcons>(SectionIconsProperty);
+        set => SetValue(SectionIconsProperty, value);
+    }
+
+    public DataTemplateSelector SectionIconTemplateSelector
+    {
+        get => GetValue<DataTemplateSelector>(SectionIconTemplateSelectorProperty);
+        set => SetValue(SectionIconTemplateSelectorProperty, value);
     }
 
     /// <summary>The object being inspected. A section may name its own <see cref="PropertySection.Target"/>; the rest
@@ -525,6 +551,7 @@ public class PropertyGrid : Control
                 : section.Targets is { Count: > 1 } several ? several
                 : new[] { section.Target };
             var at = 0;
+            GiveIcon(section, targets.Count > 0 ? targets[0] : null);
 
             foreach (var definition in section.Properties)
             {
@@ -1146,6 +1173,32 @@ public class PropertyGrid : Control
         foreach (var section in grid._built.Values.Where(section => !grid._templated.Contains(section)).Concat(grid._generated))
         {
             Restyle(section, old, style);
+        }
+    }
+
+    // At Template, as a container's values from its parent: what the section names itself - in markup, by a binding -
+    // stands over the icon, the icon over the theme's. Taken back once none is given, so the section's own shows again.
+    // The application's way of drawing goes only with an icon of the application's: the section's own is the theme's.
+    private void GiveIcon(PropertySection section, object target)
+    {
+        var icon = target != null ? SectionIcons?.IconOf(target) : null;
+        if (icon == null)
+        {
+            section.ClearValue(PropertySection.IconProperty, ValuePriority.Template);
+        }
+        else if (!Equals(section.GetValue(PropertySection.IconProperty), icon))
+        {
+            section.SetValue(PropertySection.IconProperty, icon, ValuePriority.Template);
+        }
+
+        var given = icon != null && Equals(section.GetValue(PropertySection.IconProperty), icon);
+        if (given && SectionIconTemplateSelector is { } templates)
+        {
+            section.SetValue(PropertySection.IconTemplateSelectorProperty, templates, ValuePriority.Template);
+        }
+        else
+        {
+            section.ClearValue(PropertySection.IconTemplateSelectorProperty, ValuePriority.Template);
         }
     }
 

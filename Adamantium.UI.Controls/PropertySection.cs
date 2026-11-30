@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.UI.Controls;
 
@@ -27,6 +28,20 @@ public class PropertySection : Expander
     /// something is wrong with it. None by default.</summary>
     public static readonly AdamantiumProperty AccentProperty = AdamantiumProperty.Register(nameof(Accent),
         typeof(Brush), typeof(PropertySection), new PropertyMetadata(null));
+
+    /// <summary>What the header shows before its title: anything <see cref="IconTemplateSelector"/> draws - the theme's
+    /// draws a picture or path data, as <see cref="IconPresenter"/> does. None by default.</summary>
+    public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
+        typeof(object), typeof(PropertySection),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnIconChanged));
+
+    /// <summary>How the header draws <see cref="Icon"/>, picked by what it is.</summary>
+    public static readonly AdamantiumProperty IconTemplateSelectorProperty = AdamantiumProperty.Register(
+        nameof(IconTemplateSelector), typeof(DataTemplateSelector), typeof(PropertySection),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+
+    public static readonly AdamantiumProperty HasIconProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(HasIcon), typeof(bool), typeof(PropertySection), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty HasMenuProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(HasMenu), typeof(bool), typeof(PropertySection), new PropertyMetadata(false));
@@ -106,6 +121,25 @@ public class PropertySection : Expander
     {
         get => GetValue<Brush>(AccentProperty);
         set => SetValue(AccentProperty, value);
+    }
+
+    public object Icon
+    {
+        get => GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    public DataTemplateSelector IconTemplateSelector
+    {
+        get => GetValue<DataTemplateSelector>(IconTemplateSelectorProperty);
+        set => SetValue(IconTemplateSelectorProperty, value);
+    }
+
+    /// <summary>Whether the header has an <see cref="Icon"/> to show: without one it gives the icon no room.</summary>
+    public bool HasIcon
+    {
+        get => GetValue<bool>(HasIconProperty);
+        private set => SetReadOnlyValue(HasIconProperty, value);
     }
 
     /// <summary>Whether the section has a <see cref="Base.InputUIComponent.ContextMenu"/>: its header then offers it on
@@ -230,6 +264,9 @@ public class PropertySection : Expander
         _menuButton = null;
         _actionButton = null;
     }
+
+    private static void OnIconChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+        ((PropertySection)component).HasIcon = e.NewValue is not (null or "");
 
     private static void OnActionLookChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((PropertySection)component).ApplyActionLook();
