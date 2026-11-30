@@ -84,6 +84,30 @@ public class XpsDrawingSessionTests
         });
     }
 
+    // A clip is written where it lies on the sheet, not as a shape with a transform of its own: Microsoft Print to PDF
+    // drops that transform, and a landscape page turned on an upright sheet came out cut to the sheet's width.
+    [Test]
+    public void ATurnedPage_IsCutWhereItLiesOnTheSheet()
+    {
+        var page = Written(new TurnedPageDocument()).Page;
+        var clips = page.Descendants(Xps + "Canvas").Select(canvas => (string)canvas.Attribute("Clip"))
+            .Where(clip => clip != null).ToArray();
+        var heights = clips.Select(clip =>
+        {
+            var ys = System.Text.RegularExpressions.Regex.Matches(clip, @"(-?[\d.e+-]+),(-?[\d.e+-]+)")
+                .Select(match => double.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray();
+            return ys.Max() - ys.Min();
+        }).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(page.Descendants(Xps + "Canvas.Clip"), Is.Empty, "no clip shape with a transform of its own");
+            Assert.That(clips, Has.Length.GreaterThanOrEqualTo(2), "the sheet's clip and the page's");
+            Assert.That(heights, Has.All.GreaterThan(PaperSize.A4.Height - 1), "each clip spans the upright sheet");
+        });
+    }
+
     private static byte[] Package(IPrintDocument document)
     {
         var factoryClass = PrintDocumentPackage.XpsObjectFactoryClass;

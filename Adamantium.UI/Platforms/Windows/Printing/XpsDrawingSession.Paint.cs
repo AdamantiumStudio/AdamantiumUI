@@ -299,13 +299,14 @@ internal sealed partial class XpsDrawingSession
         var reach = Math.Max(width, half * miter) * 2;
         var bounds = curves.Bounds;
         var clip = new XpsGeometryPath();
-        VectorShapes.AddPolygon(clip, [new(bounds.X - reach, bounds.Y - reach), new(bounds.Right + reach, bounds.Y - reach),
+        var placed = new TransformedPath(clip, transform);
+        VectorShapes.AddPolygon(placed, [new(bounds.X - reach, bounds.Y - reach), new(bounds.Right + reach, bounds.Y - reach),
             new(bounds.Right + reach, bounds.Bottom + reach), new(bounds.X - reach, bounds.Bottom + reach)], false);
-        laid.WriteEnds(clip, run, half, true);
+        laid.WriteEnds(placed, run, half, true);
         var canvas = NewCanvas(Current.Visuals);
         try
         {
-            SetClip(canvas, clip, true, transform);
+            SetClip(canvas, clip, true);
             Check(canvas.GetVisuals(out var visuals));
             _levels.Push(new Level(visuals, null, Current.ToPage, owned: true));
             try

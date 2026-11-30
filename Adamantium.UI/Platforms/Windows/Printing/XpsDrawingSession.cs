@@ -231,12 +231,12 @@ internal sealed partial class XpsDrawingSession : IDrawingSession
                 var curves = clip.CurvesForDrawing;
                 if (curves != null)
                 {
-                    VectorShapes.AddCurves(path, curves, true);
+                    VectorShapes.AddCurves(new TransformedPath(path, options.ClipPlacement?.Matrix ?? options.ClipTransform),
+                        curves, true);
                 }
 
                 // A clip with nothing in it lets nothing through, as on screen.
-                SetClip(outer, path, curves?.FillRule == FillRule.EvenOdd,
-                    options.ClipPlacement?.Matrix ?? options.ClipTransform);
+                SetClip(outer, path, curves?.FillRule == FillRule.EvenOdd);
             }
 
             var opacity = Math.Clamp(options.Opacity, 0, 1);
@@ -274,7 +274,7 @@ internal sealed partial class XpsDrawingSession : IDrawingSession
                         }
                     }
 
-                    SetClip(inner, path, false, Matrix4x4F.Identity);
+                    SetClip(inner, path, false);
                     Check(inner.GetVisuals(out var innerVisuals));
                     _levels.Pop();
                     _levels.Push(new Level(innerVisuals, options, level.ToPage, owned: true));
@@ -382,9 +382,9 @@ internal sealed partial class XpsDrawingSession : IDrawingSession
         return canvas;
     }
 
-    /// <summary>Cuts <paramref name="canvas"/> to <paramref name="path"/> placed by <paramref name="transform"/>; to
-    /// nothing when the path is empty.</summary>
-    private void SetClip(IXpsOMCanvas canvas, XpsGeometryPath path, bool evenOdd, Matrix4x4F transform)
+    /// <summary>Cuts <paramref name="canvas"/> to <paramref name="path"/>, its points already where they are on the page -
+    /// Microsoft Print to PDF drops a clip geometry's own transform; to nothing when the path is empty.</summary>
+    private void SetClip(IXpsOMCanvas canvas, XpsGeometryPath path, bool evenOdd)
     {
         if (path.IsEmpty)
         {
@@ -396,30 +396,11 @@ internal sealed partial class XpsDrawingSession : IDrawingSession
         var geometry = path.ToGeometry(_factory, evenOdd);
         try
         {
-            SetTransform(geometry, transform);
             Check(canvas.SetClipGeometryLocal(geometry));
         }
         finally
         {
             Marshal.ReleaseComObject(geometry);
-        }
-    }
-
-    private void SetTransform(IXpsOMGeometry geometry, Matrix4x4F transform)
-    {
-        if (IsIdentity(transform))
-        {
-            return;
-        }
-
-        Check(_factory.CreateMatrixTransform(ToXps(transform), out var matrix));
-        try
-        {
-            Check(geometry.SetTransformLocal(matrix));
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(matrix);
         }
     }
 
