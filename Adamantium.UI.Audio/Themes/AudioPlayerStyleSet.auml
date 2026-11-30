@@ -149,15 +149,11 @@
                     <Grid>
                         <Border x:Name="LiveBar" Height="6" CornerRadius="3" VerticalAlignment="Center" Opacity="0.75"
                                 Visibility="Collapsed">
+                            <!-- Bands of 10 px in the accent and its darker step, at any length. -->
                             <Border.Background>
-                                <DrawingBrush TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,6" Stretch="Fill">
-                                    <DrawingGroup>
-                                        <GeometryDrawing Brush="{ThemeResource AccentFillColorDefault}"
-                                                         Geometry="M0,0 L10,0 L10,6 L0,6 Z"/>
-                                        <GeometryDrawing Brush="{ThemeResource AccentFillColorTertiary}"
-                                                         Geometry="M10,0 L20,0 L20,6 L10,6 Z"/>
-                                    </DrawingGroup>
-                                </DrawingBrush>
+                                <PatternBrush Pattern="Stripes" CellSize="10"
+                                              Color1="{ThemeResource AccentFillColorDefault}"
+                                              Color2="{ThemeResource AccentFillColorTertiary}"/>
                             </Border.Background>
                         </Border>
                         <Border x:Name="Waiting" Height="6" CornerRadius="3" VerticalAlignment="Center" Visibility="Collapsed"

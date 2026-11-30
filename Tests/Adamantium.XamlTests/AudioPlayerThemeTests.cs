@@ -112,6 +112,44 @@ public class AudioPlayerThemeTests
         Assert.That(IsShown(Part(player, "AudioWaveform")), Is.False);
     }
 
+    // A station's bar: bands of 10 px in the theme's accent and its darker step, which follow the accent as it changes.
+    [TestCaseSource(nameof(Views))]
+    public void AStationsBar_IsStripedInTheAccent(AudioPlayerView view)
+    {
+        var theme = (Theme)_app.ThemeManager.CurrentTheme;
+        var player = Laid(new SayingPlayer { View = view }, sayer => sayer.Live());
+        var stripes = Stripes(player);
+        Assert.That(stripes.Pattern, Is.EqualTo(Adamantium.UI.Core.Media.PatternType.Stripes));
+        Assert.That(stripes.CellSize, Is.EqualTo(10));
+        Assert.That(stripes.Color1, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)));
+        Assert.That(stripes.Color2, Is.EqualTo(ColorOf(theme.AccentFillColorTertiary)));
+
+        var accent = theme.AccentColor;
+        try
+        {
+            theme.AccentColor = new Adamantium.UI.Core.Media.SolidColorBrush(Colors.DarkOrange);
+            Assert.That(stripes.Color1, Is.EqualTo(ColorOf(theme.AccentFillColorDefault)), "the new accent");
+            Assert.That(stripes.Color2, Is.EqualTo(ColorOf(theme.AccentFillColorTertiary)), "and its darker step");
+        }
+        finally
+        {
+            theme.AccentColor = accent;
+        }
+    }
+
+    private static Color ColorOf(Adamantium.UI.Core.Media.Brush brush) =>
+        ((Adamantium.UI.Core.Media.SolidColorBrush)brush).Color;
+
+    // The one striped fill of the look: the station's bar.
+    private static Adamantium.UI.Core.Media.PatternBrush Stripes(IUIComponent player)
+    {
+        var found = player.GetVisualDescendants().OfType<Adamantium.UI.Controls.Decorators.Border>()
+            .Select(border => border.Background).OfType<Adamantium.UI.Core.Media.PatternBrush>().ToList();
+
+        Assert.That(found, Has.Count.EqualTo(1), "the look has one striped bar");
+        return found.Single();
+    }
+
     // Its song where it said one; no room taken for one it has not said.
     [TestCase(AudioPlayerView.Full)]
     [TestCase(AudioPlayerView.Bar)]
@@ -166,22 +204,8 @@ public class AudioPlayerThemeTests
     // The one element of the player's look with this automation id.
     private static IUIComponent Part(IUIComponent player, string id)
     {
-        var found = new List<IUIComponent>();
-        var left = new Stack<IUIComponent>();
-        left.Push(player);
-        while (left.Count > 0)
-        {
-            var at = left.Pop();
-            if (AutomationProperties.GetAutomationId(at) == id)
-            {
-                found.Add(at);
-            }
-
-            foreach (var child in at.VisualChildren)
-            {
-                left.Push(child);
-            }
-        }
+        var found = player.GetVisualDescendants().Where(part => AutomationProperties.GetAutomationId(part) == id)
+            .ToList();
 
         Assert.That(found, Has.Count.EqualTo(1), $"the look has one {id}");
         return found.Single();
