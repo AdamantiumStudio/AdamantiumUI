@@ -113,7 +113,9 @@ internal sealed class BrowserViewOnTheLoop(IWebViewBrowserView view) : IWebViewB
     public void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final) =>
         Tell(() => View.FindResult(browser, count, activeMatch, final));
 
-    /// <summary>Tells the loop <paramref name="told"/>, after what was told before; at once on the loop itself.</summary>
+    /// <summary>Tells the loop <paramref name="told"/>, after what was told before; at once on the loop itself. Told
+    /// between frames, where CEF's calls came while it ran on the loop: a panel's surface set there is drawn by the next
+    /// frame recorded.</summary>
     internal static void Tell(Action told)
     {
         if (LoopSignal.IsLoopThread)
@@ -122,7 +124,7 @@ internal sealed class BrowserViewOnTheLoop(IWebViewBrowserView view) : IWebViewB
             return;
         }
 
-        LoopSignal.Post(told);
+        LoopSignal.PostBetweenFrames(told);
     }
 
     /// <summary>Asks the loop <paramref name="question"/> after what was told before it and waits for the answer;
@@ -135,7 +137,8 @@ internal sealed class BrowserViewOnTheLoop(IWebViewBrowserView view) : IWebViewB
         }
 
         var answer = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        LoopSignal.Post(() =>
+        // In the same queue as what was told, so after it.
+        LoopSignal.PostBetweenFrames(() =>
         {
             try
             {
