@@ -12,6 +12,7 @@ public sealed class AudioTrack
     {
     }
 
+    /// <param name="storage">Where the sound's bytes are read from.</param>
     /// <param name="name">What it is called until its tags say otherwise.</param>
     public AudioTrack(ISoundStorage storage, string name)
     {

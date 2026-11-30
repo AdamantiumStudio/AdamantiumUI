@@ -94,7 +94,16 @@ public class TemplateBindingExpression : BindingExpressionBase
         {
             SourceProperty = AdamantiumPropertyMap.ResolveProperty(Source.GetType(), SourcePropertyName);
         }
-        UpdateTarget();
+
+        // Fed and listened to before the first value is written: a target answering it with SetCurrentValue - a selector
+        // showing the value of the item it chose - must find the slot fed, or it lifts its answer to Binding over the
+        // template's, and a two-way answer goes back to the templated parent.
+        var fed = Fed.GetValue(Target, static _ => []);
+        lock (fed)
+        {
+            fed.Add(TargetProperty);
+        }
+
         // Subscribe to the SOURCE INSTANCE's change event, not the property's global AdamantiumProperty.Changed. The
         // latter fires for EVERY control that shares this AdamantiumProperty, so one templated control's Content change
         // would run UpdateTarget() on every {TemplateBinding Content} in the whole app (O(all such bindings) per set - the
@@ -105,10 +114,14 @@ public class TemplateBindingExpression : BindingExpressionBase
             Target.PropertyChanged += OnTargetPropertyChanged;
         }
 
-        var fed = Fed.GetValue(Target, static _ => []);
-        lock (fed)
+        try
         {
-            fed.Add(TargetProperty);
+            UpdateTarget();
+        }
+        catch
+        {
+            Destroy();
+            throw;
         }
     }
 
