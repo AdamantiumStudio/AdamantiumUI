@@ -273,13 +273,13 @@ public class AncestorBindingExpression : BindingExpressionBase
 
     internal static bool HasFirstLink(IAdamantiumComponent root, string path)
     {
-        var first = path?.Split('.')[0];
+        var first = string.IsNullOrEmpty(path) ? null : PathSegments.Split(path)[0];
         if (string.IsNullOrEmpty(first))
         {
             return false;
         }
 
-        return root.GetProperty(first) != null || Adamantium.MVVM.PropertyAccessors.Find(root.GetType(), first) != null;
+        return root.GetProperty(first) != null || PathSegments.Find(root.GetType(), first) != null;
     }
 
     // The first thing UP THE LOGICAL CHAIN that is actually in the visual tree - where a non-visual target's visual

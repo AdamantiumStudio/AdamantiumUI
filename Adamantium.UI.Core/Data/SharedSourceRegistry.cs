@@ -1,19 +1,21 @@
 using System;
 using System.Buffers;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Adamantium.UI.Core.Data;
 
-// Fans a shared source out to its bindings through one subscription per event - PropertyChanged, and ErrorsChanged for a
-// source that says what is wrong with its values; subscribers sit in a weak set, so add/remove is O(1) instead of
-// rebuilding a multicast list, and a source never pins the elements bound to it. The subscription goes with the last
-// binding that leaves.
+// Fans a shared source out to its bindings through one subscription per event - PropertyChanged, ErrorsChanged for a
+// source that says what is wrong with its values, and CollectionChanged for a collection a path indexes; subscribers sit
+// in a weak set, so add/remove is O(1) instead of rebuilding a multicast list, and a source never pins the elements bound
+// to it. The subscription goes with the last binding that leaves.
 internal static class SharedSourceRegistry
 {
     // source (WEAK key -> the registry never pins a source) -> its single fan-out entry.
     private static readonly ConditionalWeakTable<INotifyPropertyChanged, SourceEntry> _bySource = new();
     private static readonly ConditionalWeakTable<INotifyDataErrorInfo, ErrorEntry> _byErrorSource = new();
+    private static readonly ConditionalWeakTable<INotifyCollectionChanged, ItemsEntry> _byItems = new();
 
     private static readonly object _tableGate = new();
 
@@ -36,6 +38,28 @@ internal static class SharedSourceRegistry
 
             entry.Detach();
             _bySource.Remove(source);
+        }
+    }
+
+    public static void SubscribeItems(INotifyCollectionChanged items, BindingExpression binding)
+    {
+        lock (_tableGate)
+        {
+            _byItems.GetValue(items, static s => new ItemsEntry(s)).Add(binding);
+        }
+    }
+
+    public static void UnsubscribeItems(INotifyCollectionChanged items, BindingExpression binding)
+    {
+        lock (_tableGate)
+        {
+            if (!_byItems.TryGetValue(items, out var entry) || !entry.Remove(binding))
+            {
+                return;
+            }
+
+            entry.Detach();
+            _byItems.Remove(items);
         }
     }
 
@@ -151,6 +175,22 @@ internal static class SharedSourceRegistry
 
         private void OnSourceChanged(object sender, PropertyChangedEventArgs e) =>
             Fire(sender, e, static (binding, s, args) => binding.OnSourcePropertyChanged(s, args));
+    }
+
+    private sealed class ItemsEntry : Entry
+    {
+        private readonly INotifyCollectionChanged _items;
+
+        public ItemsEntry(INotifyCollectionChanged items)
+        {
+            _items = items;
+            items.CollectionChanged += OnItemsChanged;
+        }
+
+        public override void Detach() => _items.CollectionChanged -= OnItemsChanged;
+
+        private void OnItemsChanged(object sender, NotifyCollectionChangedEventArgs e) =>
+            Fire(sender, e, static (binding, s, args) => binding.OnItemsChanged(s, args));
     }
 
     private sealed class ErrorEntry : Entry

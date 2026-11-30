@@ -313,7 +313,7 @@ public class TreeView : ItemsControl
         var selectPath = MemberPath(nameof(TreeViewItem.IsSelected));
         // Without a member to read it from, a row built again - its branch closed and opened - knows itself by SelectedItem.
         // The node's own member the path starts at: a node giving another collection there is read again.
-        var childrenMember = childPath?.Split('.')[0];
+        var childrenMember = string.IsNullOrEmpty(childPath) ? null : PathSegments.Split(childPath)[0];
         // A node whose member says anew whether it has children is read again: its expander comes or goes.
         var hasChildren = HasChildrenPath is { Length: > 0 } hasChildrenPath ? TreeChildResolver.ForBoolPath(hasChildrenPath) : null;
         _flattener = new TreeFlattener(TreeChildResolver.ForPath(childPath),

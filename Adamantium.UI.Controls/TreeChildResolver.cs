@@ -1,10 +1,11 @@
 using System;
 using System.Collections;
 using Adamantium.MVVM;
+using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls;
 
-// Resolves a node's children without a container by reading the template's ItemsSource path through PropertyAccessors.
+// Resolves a node's children without a container by reading the template's ItemsSource path through PathSegments.
 internal static class TreeChildResolver
 {
     /// <summary>A getter that reads <paramref name="path"/> off a node and returns it as an <see cref="IEnumerable"/>
@@ -16,7 +17,7 @@ internal static class TreeChildResolver
             return static _ => null;
         }
 
-        var segments = path.Split('.');
+        var segments = PathSegments.Split(path);
         return node => Resolve(node, segments) as IEnumerable;
     }
 
@@ -30,7 +31,7 @@ internal static class TreeChildResolver
             return static node => node;
         }
 
-        var segments = path.Split('.');
+        var segments = PathSegments.Split(path);
         return node => Resolve(node, segments);
     }
 
@@ -44,7 +45,7 @@ internal static class TreeChildResolver
             return static _ => false;
         }
 
-        var segments = path.Split('.');
+        var segments = PathSegments.Split(path);
         return node => Resolve(node, segments) is true;
     }
 
@@ -57,7 +58,7 @@ internal static class TreeChildResolver
             return static (_, _) => false;
         }
 
-        var segments = path.Split('.');
+        var segments = PathSegments.Split(path);
         return (node, value) =>
         {
             if (Leaf(node, segments) is not (var target, var accessor) || !accessor.CanWrite)
@@ -91,7 +92,7 @@ internal static class TreeChildResolver
             return static (_, _) => { };
         }
 
-        var segments = path.Split('.');
+        var segments = PathSegments.Split(path);
         return (node, value) =>
         {
             if (Leaf(node, segments) is (var target, var accessor) && accessor.CanWrite)
@@ -106,10 +107,10 @@ internal static class TreeChildResolver
         var target = node;
         for (var i = 0; i < segments.Length - 1 && target != null; i++)
         {
-            target = PropertyAccessors.GetValue(target, segments[i]);
+            target = PathSegments.GetValue(target, segments[i]);
         }
 
-        if (target == null || PropertyAccessors.Find(target.GetType(), segments[^1]) is not { } accessor)
+        if (target == null || PathSegments.Find(target.GetType(), segments[^1]) is not { } accessor)
         {
             return null;
         }
@@ -122,7 +123,7 @@ internal static class TreeChildResolver
         var current = node;
         foreach (var segment in segments)
         {
-            current = PropertyAccessors.GetValue(current, segment);
+            current = PathSegments.GetValue(current, segment);
         }
 
         return current;
