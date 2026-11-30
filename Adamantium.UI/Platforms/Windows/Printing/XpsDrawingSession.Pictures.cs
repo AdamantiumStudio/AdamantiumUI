@@ -367,7 +367,7 @@ internal sealed partial class XpsDrawingSession
         Check(_factory.CreateCanvas(out var cell));
         var clip = new XpsGeometryPath();
         VectorShapes.AddCurves(clip, new RectangleGeometry(drawn).CurvesForDrawing, true);
-        SetClip(cell, clip, false, Matrix4x4F.Identity);
+        SetClip(cell, clip, false);
         if (tint.A < 255)
         {
             Check(cell.SetOpacity(tint.A / 255f));

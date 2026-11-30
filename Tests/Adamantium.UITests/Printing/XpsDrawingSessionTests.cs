@@ -57,6 +57,57 @@ public class XpsDrawingSessionTests
         return fonts;
     }
 
+    // Text right to left is written left to right as it shows, each glyph advancing to the next - not stacked at one pen
+    // and moved apart by offsets, which Microsoft Print to PDF does not keep.
+    [TestCase("ביום ראשון נפגשים ב-Café Marina, והרכבת הביתה יוצאת בשעה 16:15.")]
+    [TestCase("نغادر صباح الجمعة ونعود يوم الأحد. لا تنسوا الملابس الدافئة.")]
+    public void TextRightToLeft_IsWrittenLeftToRight_EachGlyphAdvancingToTheNext(string text)
+    {
+        var block = new Adamantium.UI.Controls.Text.TextBlock { Text = text, FontSize = 16, Width = 600 };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(block);
+
+        var glyphs = Written(new Adamantium.UI.Printing.ElementPrintDocument(block, "rtl")).Page
+            .Descendants(Xps + "Glyphs").ToArray();
+        var entries = glyphs.SelectMany(run => ((string)run.Attribute("Indices")).Split(';'))
+            .Select(entry => entry.Split(',')).ToArray();
+        double Number(string[] entry, int at) => entry.Length > at && entry[at].Length > 0
+            ? double.Parse(entry[at], System.Globalization.CultureInfo.InvariantCulture)
+            : 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(entries, Has.Length.GreaterThan(text.Length / 2), "the text is written as glyphs");
+            Assert.That(entries.Count(entry => Number(entry, 1) <= 0), Is.LessThan(entries.Length / 4),
+                "glyphs advance - only marks over a letter stand still");
+            Assert.That(entries.Select(entry => Math.Abs(Number(entry, 2))), Is.All.LessThan(100),
+                "no glyph is moved by more than its em");
+        });
+    }
+
+    // A clip is written where it lies on the sheet, not as a shape with a transform of its own: Microsoft Print to PDF
+    // drops that transform, and a landscape page turned on an upright sheet came out cut to the sheet's width.
+    [Test]
+    public void ATurnedPage_IsCutWhereItLiesOnTheSheet()
+    {
+        var page = Written(new TurnedPageDocument()).Page;
+        var clips = page.Descendants(Xps + "Canvas").Select(canvas => (string)canvas.Attribute("Clip"))
+            .Where(clip => clip != null).ToArray();
+        var heights = clips.Select(clip =>
+        {
+            var ys = System.Text.RegularExpressions.Regex.Matches(clip, @"(-?[\d.e+-]+),(-?[\d.e+-]+)")
+                .Select(match => double.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))
+                .ToArray();
+            return ys.Max() - ys.Min();
+        }).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(page.Descendants(Xps + "Canvas.Clip"), Is.Empty, "no clip shape with a transform of its own");
+            Assert.That(clips, Has.Length.GreaterThanOrEqualTo(2), "the sheet's clip and the page's");
+            Assert.That(heights, Has.All.GreaterThan(PaperSize.A4.Height - 1), "each clip spans the upright sheet");
+        });
+    }
+
     private static byte[] Package(IPrintDocument document)
     {
         var factoryClass = PrintDocumentPackage.XpsObjectFactoryClass;
