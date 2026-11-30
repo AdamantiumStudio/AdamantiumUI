@@ -31,7 +31,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
         };
         var asked = Ask(self, cefBrowser, callback, owner => new WebViewScriptDialogRequest(kind,
             CefStrings.Read(originUrl), CefStrings.Read(messageText), CefStrings.Read(defaultPromptText), callback,
-            owner.OnCef), refusedAnswer: null);
+            owner.DoOnCef), refusedAnswer: null);
         // Not asked - a view that cannot show it: the script goes on as if it was cancelled, saying nothing.
         if (!asked)
         {
@@ -47,7 +47,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
         int isReload, CefJsdialogCallback* callback) =>
         Ask(self, cefBrowser, callback, owner => new WebViewScriptDialogRequest(
             isReload != 0 ? WebViewScriptDialogKind.ReloadPage : WebViewScriptDialogKind.LeavePage, string.Empty,
-            CefStrings.Read(messageText), string.Empty, callback, owner.OnCef), refusedAnswer: true) ? 1 : 0;
+            CefStrings.Read(messageText), string.Empty, callback, owner.DoOnCef), refusedAnswer: true) ? 1 : 0;
 
     [UnmanagedCallersOnly]
     private static void OnResetDialogState(CefJsdialogHandler* self, CefBrowser* cefBrowser)

@@ -35,7 +35,7 @@ internal sealed unsafe class WebViewDialogHandler : CefObject
                     _ => WebFileDialogMode.Open
                 },
                 CefStrings.Read(title), CefStrings.Read(defaultFilePath),
-                Filters(acceptFilters, acceptExtensions, acceptDescriptions), callback, owner.OnCef);
+                Filters(acceptFilters, acceptExtensions, acceptDescriptions), callback, owner.DoOnCef);
             if (!owner.Is(cefBrowser) || !owner.OnFileDialog(request))
             {
                 request.Cancel();

@@ -46,7 +46,7 @@ internal sealed unsafe class WebViewPermissionHandler : CefObject
             }
 
             request = new WebViewPermissionRequest(Site(requestingOrigin), permissions, callback, requestedPermissions,
-                owner.PermissionDecided, owner.OnCef);
+                owner.PermissionDecided, owner.DoOnCef);
             if (!owner.Is(cefBrowser))
             {
                 request.Answer(false);
@@ -93,7 +93,7 @@ internal sealed unsafe class WebViewPermissionHandler : CefObject
             Map(CefPermissionRequestTypes.Notifications, WebPermission.Notifications);
             Map(CefPermissionRequestTypes.Clipboard, WebPermission.Clipboard);
             request = new WebViewPermissionRequest(Site(requestingOrigin), permissions, promptId, callback,
-                owner.PermissionDecided, owner.PermissionRefusedUnasked, owner.OnCef);
+                owner.PermissionDecided, owner.PermissionRefusedUnasked, owner.DoOnCef);
             if (!owner.Is(cefBrowser))
             {
                 request.Answer(false);

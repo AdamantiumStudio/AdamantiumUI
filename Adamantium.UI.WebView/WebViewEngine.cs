@@ -25,7 +25,8 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     private readonly WebViewOptions options;
     private readonly Timer pumpTimer;
     private readonly ChromiumThread cef;
-    private readonly List<WebViewBrowser> browsers = [];
+    // Replaced whole under the lock, never changed: read without it (Browsers).
+    private WebViewBrowser[] browsers = [];
     private readonly Lock browsersLock = new();
     private readonly WebViewSitePermissions sitePermissions;
     private readonly Lock sitesLock = new();
@@ -416,7 +417,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         RunOnCefNow(() =>
         {
-            foreach (var browser in browsers)
+            foreach (var browser in Browsers())
             {
                 try
                 {
@@ -513,7 +514,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             return null;
         }
 
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
             if (!browser.IsDeviceLost)
             {
@@ -605,6 +606,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     {
         EnsureInitialized();
         var browser = new WebViewBrowser(this, null, WebViewFramePath.PixelBuffer, view);
+        AddBrowser(browser);
         OnCef(() =>
         {
             // None while the main device is made again: the page starts without one, and takes the next with the rest.
@@ -612,7 +614,6 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             browser.UseDevice(made, made != null && allowSharedTexture && SharesTextures()
                 ? WebViewFramePath.SharedTexture
                 : WebViewFramePath.PixelBuffer);
-            AddBrowser(browser);
         });
         ArmPumpTimer(MaxPumpDelayMs);
         warmUp?.Dispose();
@@ -620,23 +621,17 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         return browser;
     }
 
-    // On CEF's thread, the only one to change the list; the loop reads a copy (Browsers).
+    // Added on the thread it is made on: listed for whatever comes after.
     private void AddBrowser(WebViewBrowser browser)
     {
         lock (browsersLock)
         {
-            browsers.Add(browser);
+            browsers = [.. browsers, browser];
         }
     }
 
-    // The browsers now, read on any thread.
-    private WebViewBrowser[] Browsers()
-    {
-        lock (browsersLock)
-        {
-            return [.. browsers];
-        }
-    }
+    // The browsers now, read on any thread: an array never changed, so a browser closed meanwhile is gone from the next.
+    private WebViewBrowser[] Browsers() => Volatile.Read(ref browsers);
 
     /// <summary>Starts Chromium ahead of the first page: CEF, and its processes - the GPU's, the network's, a page's -
     /// kept up by a blank page shown nowhere until the first browser is made. That page then shows without waiting for
@@ -655,7 +650,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             EnsureInitialized();
             var blank = new WebViewBrowser(this, null, WebViewFramePath.PixelBuffer, new WebViewUnseenView());
             warmUp = blank;
-            OnCef(() => AddBrowser(blank));
+            AddBrowser(blank);
             ArmPumpTimer(MaxPumpDelayMs);
             warmUp.SetHidden(true);
             warmUp.Create(WebViewBrowser.Blank, 1, 1, 1f, IntPtr.Zero);
@@ -673,16 +668,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     internal bool IsStartedAhead => warmUp is { IsMade: true };
 
     /// <summary>The browsers made and not closed yet - the blank page of <see cref="StartAhead"/> among them.</summary>
-    internal int BrowserCount
-    {
-        get
-        {
-            lock (browsersLock)
-            {
-                return browsers.Count;
-            }
-        }
-    }
+    internal int BrowserCount => Browsers().Length;
 
     /// <summary>A browser for a page another one opens, its frames coming as its opener's do: CEF makes it, from the
     /// opener's request. None while the device is lost and not made anew.</summary>
@@ -703,7 +689,11 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     {
         lock (browsersLock)
         {
-            browsers.Remove(browser);
+            var at = Array.IndexOf(browsers, browser);
+            if (at >= 0)
+            {
+                browsers = [.. browsers.AsSpan(0, at), .. browsers.AsSpan(at + 1)];
+            }
         }
     }
 
@@ -766,12 +756,12 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     // shut down and the frames' device let go.
     private void ShutDownCef()
     {
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
             browser.CloseKept();
         }
 
-        for (var turn = 0; turn < CloseTurns && browsers.Count > 0; turn++)
+        for (var turn = 0; turn < CloseTurns && Browsers().Length > 0; turn++)
         {
             foreach (var browser in Browsers())
             {
@@ -792,7 +782,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         lock (browsersLock)
         {
-            browsers.Clear();
+            browsers = [];
         }
 
         if (device != null)
@@ -1016,7 +1006,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
         CefInterop.CefDoMessageLoopWork();
         var now = Environment.TickCount64;
-        foreach (var browser in browsers)
+        foreach (var browser in Browsers())
         {
             browser.RepaintIfOwed();
             browser.MeasureFrameRate(now);
@@ -1031,6 +1021,19 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
     /// <summary>Work for CEF, run on its thread in the order written; none once the engine is disposed.</summary>
     internal void OnCef(Action work) => cef.Work.TryWrite(work);
+
+    /// <summary>Work for CEF done at once on its thread - an answer to Chromium, given while it is there - else written
+    /// for it as <see cref="OnCef"/>.</summary>
+    internal void DoOnCef(Action work)
+    {
+        if (cef.IsCurrent)
+        {
+            work();
+            return;
+        }
+
+        OnCef(work);
+    }
 
     /// <summary>A question for CEF, answered on its thread; the task faults with what it threw, or as disposed when no
     /// thread takes it any more.</summary>

@@ -10,6 +10,8 @@
   macOS AppKit's main thread, the only one Chromium takes there; on Windows and Linux a thread started for it. The UI
   loop no longer runs CEF's work between its frames: what a page tells the view comes back to the loop in order, and
   the loop waits for CEF only while it starts, shuts down or the graphics device is lost.
+- `WebViewEngine.GetComponentStatus` is now `GetComponentStatusAsync`, answered on CEF's thread.
+- `WebView.FramePath` is set once the page's surfaces are shown: the path is chosen with the device on CEF's thread.
 
 ### Fixed
 

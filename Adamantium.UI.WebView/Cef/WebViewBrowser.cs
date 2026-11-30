@@ -98,7 +98,6 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         this.view = new BrowserViewOnTheLoop(view);
         FramePath = framePath;
         // No device to write on until the engine hands it one on CEF's thread (UseDevice).
-        deviceLost = true;
         if (device != null)
         {
             UseDevice(device, framePath);
@@ -285,6 +284,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         if (device != null)
         {
             TakeDevice(device);
+        }
+        else
+        {
+            // Taken with the rest once the main device is made again.
+            deviceLost = true;
         }
     }
 
@@ -602,6 +606,10 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     /// <summary>Work for CEF about this browser, run on CEF's thread in the order written.</summary>
     internal void OnCef(Action work) => engine.OnCef(work);
+
+    /// <summary>The same, done at once on CEF's thread: for answers to Chromium (<see cref="WebViewEngine.DoOnCef"/>).
+    /// </summary>
+    internal void DoOnCef(Action work) => engine.DoOnCef(work);
 
     /// <summary>Shows <paramref name="url"/>: at once in a browser already made, else once it is.</summary>
     public void Navigate(string url) => engine.OnCef(() => Load(url));
