@@ -40,6 +40,8 @@ public partial class GalleryViewModel
         new ShapesViewModel(),
         new LoadersViewModel(),
         new InfoBarViewModel(),
+        new MarqueeViewModel(),
+        new AudioPlayerViewModel(),
         new AnimationsViewModel(),
         new SlidePanelViewModel(),
         new ImageViewModel(),

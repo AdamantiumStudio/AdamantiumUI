@@ -76,7 +76,8 @@ internal sealed partial class XpsDrawingSession
 
     /// <summary>Writes a run of glyphs as one XPS Glyphs element: its em at the size the first glyph is drawn, placed by
     /// a transform that turns, stretches and slants it as its glyphs are; each glyph where it is drawn, by its pen and its
-    /// offset in hundredths of the em.</summary>
+    /// offset in hundredths of the em. The glyphs go left to right as they show - text right to left too - each
+    /// advancing to the next, glyphs on one pen in the run's order.</summary>
     private void Glyphs(List<TextGlyph> run, SolidColorBrush brush, Matrix4x4F transform)
     {
         var font = run[0].Font;
@@ -95,19 +96,30 @@ internal sealed partial class XpsDrawingSession
 
         var turn = new Matrix3x2<double>(x.X / size, x.Y / size, y.X / size, y.Y / size, 0, 0);
         var back = Matrix3x2<double>.Invert(turn);
+        var pens = new Vector2<double>[run.Count];
+        var order = new int[run.Count];
+        for (var i = 0; i < run.Count; i++)
+        {
+            pens[i] = Vector2.Transform(new Vector2<double>(run[i].Place.M31, run[i].Place.M32), back);
+            order[i] = i;
+        }
+
+        Array.Sort(order, (a, b) => pens[a].X != pens[b].X ? pens[a].X.CompareTo(pens[b].X) : a.CompareTo(b));
+
         // Each glyph by its font's own index; the page's fonts give the run its subset's once the page is drawn.
         var indices = new XpsGlyphIndex[run.Count];
-        var origin = Vector2.Transform(new Vector2<double>(place.M31, place.M32), back);
+        var origin = pens[order[0]];
         var pen = origin.X;
         for (var i = 0; i < run.Count; i++)
         {
-            var at = Vector2.Transform(new Vector2<double>(run[i].Place.M31, run[i].Place.M32), back);
+            var glyph = run[order[i]];
+            var at = pens[order[i]];
             var advance = i + 1 < run.Count
-                ? Math.Max(0, Vector2.Transform(new Vector2<double>(run[i + 1].Place.M31, run[i + 1].Place.M32), back).X - at.X)
-                : font.GetAdvanceWidth(run[i].Index) / units * size;
-            indices[i] = new XpsGlyphIndex((int)run[i].Index, (float)(advance / size * 100),
+                ? Math.Max(0, pens[order[i + 1]].X - at.X)
+                : font.GetAdvanceWidth(glyph.Index) / units * size;
+            indices[i] = new XpsGlyphIndex((int)glyph.Index, (float)(advance / size * 100),
                 (float)((at.X - pen) / size * 100), (float)(-(at.Y - origin.Y) / size * 100));
-            pen += advance;
+            pen = at.X + advance;
         }
 
         Check(_factory.CreateGlyphs(_fonts.ResourceOf(font), out var glyphs));

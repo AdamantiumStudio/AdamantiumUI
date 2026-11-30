@@ -1,0 +1,24 @@
+<Language>
+    <Phrase Key="Mode" Text="How it runs"/>
+    <Phrase Key="Loop" Text="Round and round"/>
+    <Phrase Key="Return" Text="To the end and back"/>
+    <Phrase Key="Speed" Text="Speed, DIP/s"/>
+    <Phrase Key="Gap" Text="Gap, DIP"/>
+    <Phrase Key="Pause" Text="Pause, s"/>
+    <Phrase Key="TextSection" Text="Text"/>
+    <Phrase Key="TemplateSection" Text="Anything a template shows"/>
+    <Phrase Key="VerticalSection" Text="Up, as credits"/>
+    <Phrase Key="LongText" Text="Pink Floyd — Shine On You Crazy Diamond (Parts I–V)"/>
+    <Phrase Key="ShortText" Text="Chris Coco — Onda"/>
+    <Phrase Key="Live" Text="LIVE"/>
+    <Phrase Key="TagAmbient" Text="ambient"/>
+    <Phrase Key="TagChillout" Text="chillout"/>
+    <Phrase Key="TagDowntempo" Text="downtempo"/>
+    <Phrase Key="TagElectronic" Text="electronic"/>
+    <Phrase Key="TagLounge" Text="lounge"/>
+    <Phrase Key="TagJazz" Text="jazz"/>
+    <Phrase Key="Headline1" Text="The radio catalog gains a search by country"/>
+    <Phrase Key="Headline2" Text="The player shows the song a station plays"/>
+    <Phrase Key="Headline3" Text="Stations in Ogg Opus play link after link"/>
+    <Phrase Key="Headline4" Text="A dropped station is connected again"/>
+</Language>
