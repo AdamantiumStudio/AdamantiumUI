@@ -63,12 +63,13 @@
     <!-- A section is the theme's banded Expander as-is: a filled strip with a hairline under it, rows flush beneath. -->
     <Style Selector="PropertySection" BasedOn="Expander">
         <Setter Property="Padding" Value="{ResourceReference PaddingRow}"/>
-        <!-- An icon drawn as IconPresenter draws it: a picture, or path data. -->
+        <!-- An icon drawn as IconPresenter draws it: a picture, or path data, 16 by 16. Another template sizes its own. -->
         <Setter Property="IconTemplateSelector">
             <Setter.Value>
                 <DataTemplateSet>
                     <DataTemplate>
-                        <IconPresenter Icon="{Binding}" Stroke="{Ancestor ContentPresenter, Foreground}"/>
+                        <IconPresenter Width="16" Height="16"
+                                       Icon="{Binding}" Stroke="{Ancestor ContentPresenter, Foreground}"/>
                     </DataTemplate>
                 </DataTemplateSet>
             </Setter.Value>
@@ -100,7 +101,7 @@
                                     </Image>
                                     <!-- What the section is, before its title - see Fluent's set. -->
                                     <ContentPresenter Grid.Column="1" x:Name="PART_Icon"
-                                            Width="16" Height="16" Margin="0 0 6 0"
+                                            Margin="0 0 6 0"
                                             VerticalAlignment="Center"
                                             Visibility="Collapsed"
                                             Foreground="{ObservableResource TextFillColorSecondary}"

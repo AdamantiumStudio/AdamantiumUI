@@ -330,12 +330,6 @@ public class PropertyGridTests
         Assert.That(section.Icon, Is.Null);
     }
 
-    // An icon by the name of the object's type; asked of no object, it throws, as an application's would.
-    private sealed class IconsByType : IPropertySectionIcons
-    {
-        public object IconOf(object target) => target.GetType().Name;
-    }
-
     // Beside the sections written for a type, the items of the type the grid is told to build sections for get one each,
     // from their own type; any other item no section is written for stays unshown.
     [Test]

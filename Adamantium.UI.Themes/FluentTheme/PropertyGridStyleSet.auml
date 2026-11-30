@@ -68,12 +68,13 @@
         <Setter Property="BorderThickness" Value="0 0 0 1"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="10 6"/>
-        <!-- An icon drawn as IconPresenter draws it: a picture, or path data. -->
+        <!-- An icon drawn as IconPresenter draws it: a picture, or path data, 16 by 16. Another template sizes its own. -->
         <Setter Property="IconTemplateSelector">
             <Setter.Value>
                 <DataTemplateSet>
                     <DataTemplate>
-                        <IconPresenter Icon="{Binding}" Stroke="{Ancestor ContentPresenter, Foreground}"/>
+                        <IconPresenter Width="16" Height="16"
+                                       Icon="{Binding}" Stroke="{Ancestor ContentPresenter, Foreground}"/>
                     </DataTemplate>
                 </DataTemplateSet>
             </Setter.Value>
@@ -105,7 +106,7 @@
                                         </Image>
                                         <!-- What the section is, before its title: no room taken without one. -->
                                         <ContentPresenter Grid.Column="1" x:Name="PART_Icon"
-                                                Width="16" Height="16" Margin="0 0 8 0"
+                                                Margin="0 0 8 0"
                                                 VerticalAlignment="Center"
                                                 Visibility="Collapsed"
                                                 Foreground="{ObservableResource TextFillColorSecondary}"
