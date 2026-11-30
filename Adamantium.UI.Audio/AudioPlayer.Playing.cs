@@ -199,10 +199,15 @@ public partial class AudioPlayer
         FailedTrackTitle = TitleOf(FailedTrack);
     }
 
-    /// <summary>Of a file, the title of its tags; of a station, the name it says - the song of an Ogg station's tags is
-    /// its <see cref="StreamTitle"/>. Its name until read; null of none.</summary>
-    internal string TitleOf(AudioTrack track) => track == null ? null
-        : (track.IsLive ? InfoOf(track)?.Station : InfoOf(track)?.Tags.Title) ?? track.Name;
+    /// <summary>Of a file, the title of its tags; of a station, the name it was given, or else the one it says - the song
+    /// of an Ogg station's tags is its <see cref="StreamTitle"/>. Its name until read; null of none.</summary>
+    internal string TitleOf(AudioTrack track) => track switch
+    {
+        null => null,
+        { IsLive: true, IsNamed: true } => track.Name,
+        { IsLive: true } => InfoOf(track)?.Station ?? track.Name,
+        _ => InfoOf(track)?.Tags.Title ?? track.Name,
+    };
 
     // Read of the track: kept, its items, the length of all and the titles told. One that could not be read before - a
     // file locked then - is readable from now on.

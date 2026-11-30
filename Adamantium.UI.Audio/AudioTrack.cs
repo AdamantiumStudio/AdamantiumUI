@@ -24,7 +24,8 @@ public sealed class AudioTrack
 
     /// <summary>A station, which plays as it comes: an Icecast or SHOUTcast stream of MP3, Ogg Vorbis or Opus.</summary>
     /// <param name="address">Its stream, over http or https.</param>
-    /// <param name="name">What it is called until the station says its name; its host where null.</param>
+    /// <param name="name">What it is called; where null, the name the station says once read, its host until then.
+    /// </param>
     /// <exception cref="ArgumentException">It is no http or https address.</exception>
     public AudioTrack(Uri address, string name = null)
     {
@@ -35,6 +36,7 @@ public sealed class AudioTrack
         }
 
         Address = address;
+        IsNamed = name != null;
         Name = name ?? address.Host;
     }
 
@@ -48,6 +50,9 @@ public sealed class AudioTrack
     public bool IsLive => Address != null;
 
     public string Name { get; }
+
+    /// <summary>A station given its name: the one it says does not replace it.</summary>
+    internal bool IsNamed { get; }
 
     public override string ToString() => Name;
 }

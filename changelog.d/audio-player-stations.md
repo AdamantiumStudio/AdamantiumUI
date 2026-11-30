@@ -2,8 +2,9 @@
 
 - `AudioPlayer` plays internet radio stations too - Icecast and SHOUTcast streams of MP3, Ogg Vorbis and Opus, by the
   Pulsar engine's `AudioPlayback.Open(Uri)`. A station is a track of the list like a file: `AudioTrack(Uri, name)`, with
-  its `Address` and `IsLive`; `Source` takes an http or https address as a station. It is read once listed - the name it
-  says, its codec and bitrate - and its `AudioTrackItem` says so (`IsLive`, `Kilobits`). Playing one, the player says
+  its `Address` and `IsLive`; `Source` takes an http or https address as a station. It is read once listed - its codec
+  and bitrate, and the name it says, shown where it was given none - and its `AudioTrackItem` says so (`IsLive`,
+  `Kilobits`). Playing one, the player says
   it is live (`IsLive`), the song it says (`StreamTitle`), what is buffered (`Buffered`), and while it is connected to
   again after a drop, the try it is at (`IsReconnecting`, `ReconnectAttempt`, `ReconnectAttempts`). Why one did not play,
   or stopped by itself, is `Problem`, beside `FailedTrack`; one that does not answer, or sends what does not play, is

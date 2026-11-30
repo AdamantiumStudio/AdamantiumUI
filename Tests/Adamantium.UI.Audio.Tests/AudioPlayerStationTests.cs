@@ -36,17 +36,17 @@ public class AudioPlayerStationTests
         SynchronizationContext.SetSynchronizationContext(_previous);
     }
 
-    // Its name as the station says it, its song, no length, what is buffered; repeat is not of it.
+    // Unnamed, its name as the station says it; its song, no length, what is buffered; repeat is not of it.
     [Test]
     public void AStation_Plays_AndSaysWhatItIs()
     {
         using var station = new StationServer();
-        _player.Tracks.Add(new AudioTrack(station.Address, "My station"));
+        _player.Tracks.Add(new AudioTrack(station.Address));
 
         _player.PlayPauseCommand.Execute();
         Assert.That(_player.IsLive, Is.True);
         Assert.That(_player.State, Is.EqualTo(AudioPlaybackState.Connecting));
-        Assert.That(_player.TrackTitle, Is.EqualTo("My station"));
+        Assert.That(_player.TrackTitle, Is.EqualTo("127.0.0.1"));
         RenderInTimeUntil(() => _player.IsPlaying && _player.StreamTitle != null);
 
         Assert.That(_player.TrackTitle, Is.EqualTo("Test Radio"));
@@ -92,21 +92,27 @@ public class AudioPlayerStationTests
     {
         using var station = new StationServer();
         var file = new AudioTrack(new SoundMemoryStorage(WavFiles.Tone(0.2, title: "one")), "one");
-        var track = new AudioTrack(station.Address, "My station");
+        var track = new AudioTrack(station.Address);
+        var named = new AudioTrack(station.Address, "My station");
         _player.Tracks.Add(file);
         _player.Tracks.Add(track);
+        _player.Tracks.Add(named);
         var item = new AudioTrackItem { Track = track };
         item.Join(_player);
+        var namedItem = new AudioTrackItem { Track = named };
+        namedItem.Join(_player);
 
-        RunUntil(() => item.Codec != null);
+        RunUntil(() => item.Codec != null && namedItem.Codec != null);
 
+        // The name the station says, where it was given none; the name it was given stays.
         Assert.That(item.Title, Is.EqualTo("Test Radio"));
+        Assert.That(namedItem.Title, Is.EqualTo("My station"));
         Assert.That(item.Codec, Is.EqualTo("MP3"));
         Assert.That(item.Kilobits, Is.EqualTo(128));
         Assert.That(item.IsLive, Is.True);
         Assert.That(item.Duration, Is.EqualTo(TimeSpan.Zero));
-        Assert.That(_player.TrackCount, Is.EqualTo(2));
-        Assert.That(_player.StationCount, Is.EqualTo(1));
+        Assert.That(_player.TrackCount, Is.EqualTo(3));
+        Assert.That(_player.StationCount, Is.EqualTo(2));
     }
 
     // Play while it connects ends the wait, as Stop does.
