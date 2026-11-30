@@ -3,23 +3,44 @@
           xmlns:x="http://adamantium/ui/xaml/extensions"
           xmlns:local="clr-namespace:Adamantium.UI.Audio">
 
-    <!-- An item of the player's list, in a row: its number, the title, the format, the length; one that can not be played, faded.
-         It is found by its title. -->
+    <!-- An item of the player's list, in a row: its number, the title, the format, the length; of a station, its bitrate
+         after the codec and "live" for its length; one that can not be played, faded. It is found by its title. -->
     <Style Selector="AudioTrackItem">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:AudioTrackItem">
-                    <Grid x:Name="Row" ColumnDefinitions="28,*,90,48" AutomationProperties.Name="{TemplateBinding Title}">
+                    <Grid x:Name="Row" ColumnDefinitions="28,*,120,64" AutomationProperties.Name="{TemplateBinding Title}">
                         <TextBlock Text="{Ancestor local:AudioTrackItem, Number}" Foreground="{ObservableResource TextFillColorTertiary}"/>
                         <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
-                        <TextBlock Grid.Column="2" Text="{TemplateBinding Codec}" TextTransform="Uppercase"
-                                   Foreground="{ObservableResource TextFillColorTertiary}"/>
-                        <TextBlock Grid.Column="3" HorizontalTextAlignment="Right"
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{TemplateBinding Codec}" TextTransform="Uppercase"
+                                       Foreground="{ObservableResource TextFillColorTertiary}"/>
+                            <TextBlock x:Name="Dot" Text="·" Visibility="Collapsed"
+                                       Foreground="{ObservableResource TextFillColorTertiary}"/>
+                            <TextBlock x:Name="Bitrate" Text="{Ancestor local:AudioTrackItem, Kilobits}" Visibility="Collapsed"
+                                       Foreground="{ObservableResource TextFillColorTertiary}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="Length" Grid.Column="3" HorizontalTextAlignment="Right"
                                    Text="{Ancestor local:AudioTrackItem, Duration, Converter={TimeSpanToClockTextConverter}}"
                                    Foreground="{ObservableResource TextFillColorTertiary}"/>
+                        <TextBlock x:Name="Live" Grid.Column="3" HorizontalTextAlignment="Right" Visibility="Collapsed"
+                                   Text="{Localize AudioPlayerStrings.Live}" TextTransform="Uppercase" FontSize="10"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{ObservableResource SystemFillColorCritical}"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="IsLive" Value="true">
+                            <Setter TargetName="Length" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Live" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Bitrate" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
+                        <!-- A bitrate only once the station said it. -->
+                        <PropertyTrigger Property="Kilobits" Value="0">
+                            <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Bitrate" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="CannotBeRead" Value="true">
                             <Setter TargetName="Row" Property="Opacity" Value="0.45"/>
                         </PropertyTrigger>

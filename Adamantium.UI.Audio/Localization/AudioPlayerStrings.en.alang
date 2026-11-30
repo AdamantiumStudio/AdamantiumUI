@@ -19,8 +19,33 @@
     <Phrase Key="Mono" Text="Mono"/>
     <Phrase Key="Stereo" Text="Stereo"/>
     <Phrase Key="Surround" Text="Surround"/>
-    <Phrase Key="CannotPlay" Text="This sound cannot be played"/>
     <Phrase Key="NothingOpen" Text="No sound"/>
     <Phrase Key="Of" Text="of"/>
     <Phrase Key="Left" Text="left"/>
+    <Phrase Key="OnAir" Text="On air"/>
+    <Phrase Key="Live" Text="Live"/>
+    <Phrase Key="Listening" Text="listening"/>
+    <Phrase Key="BufferedFor" Text="buffer {seconds:F1} s"/>
+    <Phrase Key="Connecting" Text="Connecting to the station…"/>
+    <Phrase Key="ConnectingShort" Text="Connecting…"/>
+    <Phrase Key="Reconnecting" Text="The connection dropped — reconnecting ({attempt} of {attempts})…"/>
+    <Phrase Key="PlaysBuffered" Text="what is buffered plays on"/>
+    <Phrase Key="StationsOf" Text="{count} of them live"/>
+    <!-- Why a track did not play, by the player's Problem: a title, and a detail under it. -->
+    <Phrase Key="ProblemNone" Text="This sound cannot be played"/>
+    <Phrase Key="ProblemNoneDetail" Text="{title}"/>
+    <Phrase Key="ProblemNoVoice" Text="This sound cannot be played"/>
+    <Phrase Key="ProblemNoVoiceDetail" Text="{title}"/>
+    <Phrase Key="ProblemUnreachable" Text="The station does not answer"/>
+    <Phrase Key="ProblemUnreachableDetail" Text="{host} does not answer"/>
+    <Phrase Key="ProblemAac" Text="This stream cannot be played"/>
+    <Phrase Key="ProblemAacDetail" Text="AAC is not supported yet; the station may have an MP3 or Ogg stream"/>
+    <Phrase Key="ProblemPlaylist" Text="This stream cannot be played"/>
+    <Phrase Key="ProblemPlaylistDetail" Text="The address is a list of stations, not a stream"/>
+    <Phrase Key="ProblemNotSound" Text="This stream cannot be played"/>
+    <Phrase Key="ProblemNotSoundDetail" Text="{host} sends no sound"/>
+    <Phrase Key="ProblemLost" Text="The connection was lost"/>
+    <Phrase Key="ProblemLostDetail" Text="{host} did not come back"/>
+    <Phrase Key="ProblemFormatChanged" Text="The station changed its format"/>
+    <Phrase Key="ProblemFormatChangedDetail" Text="After reconnecting, the stream came in another format"/>
 </Language>

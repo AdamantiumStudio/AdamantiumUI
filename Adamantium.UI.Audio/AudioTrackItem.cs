@@ -4,8 +4,8 @@ using Adamantium.UI.Core;
 namespace Adamantium.UI.Audio;
 
 /// <summary>An item of an <see cref="AudioPlayer"/>'s list: its <see cref="Track"/> as the player has read it - its number,
-/// title, format and length - and whether it can not be played. The player it is in tells it; its look is its theme's.
-/// </summary>
+/// title, format and length, or of a station its bitrate - and whether it can not be played. The player it is in tells
+/// it; its look is its theme's.</summary>
 public class AudioTrackItem : Control
 {
     public static readonly AdamantiumProperty TrackProperty = AdamantiumProperty.Register(nameof(Track),
@@ -23,6 +23,12 @@ public class AudioTrackItem : Control
 
     public static readonly AdamantiumProperty DurationProperty = AdamantiumProperty.RegisterReadOnly(nameof(Duration),
         typeof(TimeSpan), typeof(AudioTrackItem), new PropertyMetadata(TimeSpan.Zero));
+
+    public static readonly AdamantiumProperty IsLiveProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsLive),
+        typeof(bool), typeof(AudioTrackItem), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty KilobitsProperty = AdamantiumProperty.RegisterReadOnly(nameof(Kilobits),
+        typeof(int), typeof(AudioTrackItem), new PropertyMetadata(0));
 
     public static readonly AdamantiumProperty CannotBeReadProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(CannotBeRead), typeof(bool), typeof(AudioTrackItem), new PropertyMetadata(false));
@@ -68,6 +74,21 @@ public class AudioTrackItem : Control
         private set => SetReadOnlyValue(DurationProperty, value);
     }
 
+    /// <summary>A station's: of no length.</summary>
+    public bool IsLive
+    {
+        get => GetValue<bool>(IsLiveProperty);
+        private set => SetReadOnlyValue(IsLiveProperty, value);
+    }
+
+    /// <summary>The bitrate, in kilobits a second, as a station says it and a file is of its length; zero until read.
+    /// </summary>
+    public int Kilobits
+    {
+        get => GetValue<int>(KilobitsProperty);
+        private set => SetReadOnlyValue(KilobitsProperty, value);
+    }
+
     /// <summary>It is no sound file, or one that can not be read: the player passes it by.</summary>
     public bool CannotBeRead
     {
@@ -107,9 +128,11 @@ public class AudioTrackItem : Control
         var track = Track;
         var info = _player?.InfoOf(track);
         Number = _player?.NumberOf(track) ?? 0;
-        Title = info?.Tags.Title ?? track?.Name;
+        Title = _player?.TitleOf(track) ?? track?.Name;
         Codec = info?.Codec;
         Duration = info?.Duration ?? TimeSpan.Zero;
+        IsLive = track?.IsLive ?? false;
+        Kilobits = (int)Math.Round((info?.Bitrate ?? 0) / 1000.0);
         CannotBeRead = _player?.CannotRead(track) ?? false;
     }
 

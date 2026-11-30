@@ -9,8 +9,9 @@ using Adamantium.UI.Sandbox.Localization;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
-/// <summary>AudioPlayer tab: the player with five sounds of the sandbox's, one of each format, and what one adds of
-/// one's own - a file, or all the sounds of a folder - in the look chosen.</summary>
+/// <summary>AudioPlayer tab: the player with five sounds of the sandbox's, one of each format, and three internet radio
+/// stations - two of MP3, one of Ogg Opus -, and what one adds of one's own - files, or all the sounds of a folder - in
+/// the look chosen.</summary>
 [ViewModel]
 public partial class AudioPlayerViewModel : TabPageViewModel
 {
@@ -25,6 +26,11 @@ public partial class AudioPlayerViewModel : TabPageViewModel
         {
             Tracks.Add(new AudioTrack(Path.Combine(AppContext.BaseDirectory, "Sounds", sound)));
         }
+
+        // After the files: played first, the list needs no network.
+        Tracks.Add(new AudioTrack(new Uri("https://stream.radioparadise.com/mp3-320"), "Radio Paradise — Main Mix"));
+        Tracks.Add(new AudioTrack(new Uri("https://stream.radioparadise.com/mellow-192"), "Radio Paradise — Mellow Mix"));
+        Tracks.Add(new AudioTrack(new Uri("http://icecast.err.ee/klassikaraadio.opus"), "Klassikaraadio"));
     }
 
     public TrackingCollection<AudioTrack> Tracks { get; } = [];
@@ -40,13 +46,13 @@ public partial class AudioPlayerViewModel : TabPageViewModel
     [Command]
     private void AddFile()
     {
-        var path = FileDialog.Open(new OpenFileRequest
+        var paths = FileDialog.OpenMany(new OpenFileRequest
         {
             Title = AudioPlayerPageStrings.AddFile,
             FileTypes = [new FileType(AudioPlayerPageStrings.SoundFiles, SoundExtensions)],
             Key = "sandbox.audio.file",
         });
-        if (path != null)
+        foreach (var path in paths)
         {
             Tracks.Add(new AudioTrack(path));
         }
