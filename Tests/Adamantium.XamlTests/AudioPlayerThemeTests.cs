@@ -112,6 +112,21 @@ public class AudioPlayerThemeTests
         Assert.That(IsShown(Part(player, "AudioWaveform")), Is.False);
     }
 
+    // Its song where it said one; no room taken for one it has not said.
+    [TestCase(AudioPlayerView.Full)]
+    [TestCase(AudioPlayerView.Bar)]
+    [TestCase(AudioPlayerView.Line)]
+    public void AStationsSong_IsShownOnceSaid(AudioPlayerView view)
+    {
+        var player = Laid(new SayingPlayer { View = view }, sayer => sayer.Live());
+        Assert.That(IsShown(Part(player, "AudioSong")), Is.False);
+
+        player.Sing("Artist - Song");
+        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+
+        Assert.That(IsShown(Part(player, "AudioSong")), Is.True);
+    }
+
     private static SayingPlayer Laid(SayingPlayer player, Action<SayingPlayer> say)
     {
         player.ApplyCurrentTheme();
@@ -161,32 +176,5 @@ public class AudioPlayerThemeTests
         }
 
         return true;
-    }
-
-    /// <summary>A player told what went wrong, as playing would tell it.</summary>
-    private sealed class SayingPlayer : AudioPlayer
-    {
-        public void Fail(AudioTrack track, AudioPlaybackProblem problem)
-        {
-            SetReadOnlyValue(FailedTrackProperty, track);
-            SetReadOnlyValue(FailedTrackTitleProperty, track.Name);
-            SetReadOnlyValue(ProblemProperty, problem);
-            HasFailed = true;
-        }
-
-        public void Live() => SetReadOnlyValue(IsLiveProperty, true);
-
-        public void Connect()
-        {
-            Live();
-            SetReadOnlyValue(StateProperty, AudioPlaybackState.Connecting);
-        }
-
-        public void Reconnect(int attempt, int attempts)
-        {
-            SetReadOnlyValue(ReconnectAttemptProperty, attempt);
-            SetReadOnlyValue(ReconnectAttemptsProperty, attempts);
-            SetReadOnlyValue(IsReconnectingProperty, true);
-        }
     }
 }

@@ -387,6 +387,7 @@ public partial class AudioPlayer
         var isBroken = problem is AudioPlaybackProblem.Unreachable or AudioPlaybackProblem.Aac
             or AudioPlaybackProblem.Playlist or AudioPlaybackProblem.NotSound;
         var wasPassedOnTo = station == _passedOnTo;
+        StreamTitle = null;
         Fail(station, isBroken, problem);
         if (isBroken && wasPassedOnTo)
         {
@@ -443,8 +444,10 @@ public partial class AudioPlayer
         TellPosition();
     }
 
+    // Played by hand, a station the list went on to is the one chosen: one that does not answer is said, not passed by.
     private void PlayOrPause()
     {
+        _passedOnTo = null;
         if (CurrentTrack == null)
         {
             Choose(TrackAfter(null, wraps: false), plays: true);
@@ -470,9 +473,16 @@ public partial class AudioPlayer
         TellState();
     }
 
+    // A station stopped says no song: the one it said is over by the time it plays again.
     private void Stop()
     {
+        _passedOnTo = null;
         Playback?.Stop();
+        if (IsLive)
+        {
+            StreamTitle = null;
+        }
+
         TellState();
     }
 
@@ -939,10 +949,10 @@ public partial class AudioPlayer
         RepeatCommand.RaiseCanExecuteChanged();
     }
 
-    // The position, each frame while it plays.
+    // The position, each frame while it plays; of a station paused, what it buffers meanwhile.
     private void Tick()
     {
-        if (_isTicking || !IsAttachedToVisualTree || State != AudioPlaybackState.Playing)
+        if (_isTicking || !GoesOnTicking)
         {
             return;
         }
@@ -951,9 +961,12 @@ public partial class AudioPlayer
         AnimationManager.AddEndlessTicker(_ =>
         {
             TellPosition();
-            var goesOn = IsAttachedToVisualTree && State == AudioPlaybackState.Playing;
+            var goesOn = GoesOnTicking;
             _isTicking = goesOn;
             return !goesOn;
         });
     }
+
+    private bool GoesOnTicking => IsAttachedToVisualTree &&
+        (State == AudioPlaybackState.Playing || IsLive && State == AudioPlaybackState.Paused);
 }

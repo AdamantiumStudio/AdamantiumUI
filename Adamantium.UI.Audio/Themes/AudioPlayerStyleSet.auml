@@ -127,6 +127,10 @@
                             <Setter TargetName="FileTimes" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="LiveTimes" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
+                        <!-- No line for a song the station has not said. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
@@ -471,6 +475,9 @@
                             <Setter TargetName="LiveMarks" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>

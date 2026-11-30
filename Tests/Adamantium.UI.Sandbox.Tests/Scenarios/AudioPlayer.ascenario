@@ -12,7 +12,7 @@
   <Expect Target="id=Player/id=AudioTotal" Offscreen="True" />
   <!-- By its place: a station renames its row by the name it says once read. -->
   <Expect Target="id=Player/id=AudioTracks>type=ListItem[7]/name=Live" Offscreen="False" />
-  <Expect Target="id=Player/id=AudioTracks>type=ListItem[4]/name=00:05" Offscreen="False" />
+  <Wait Target="id=Player/id=AudioTracks>type=ListItem[4]/name=00:05" Offscreen="False" />
   <Expect Target="id=Player/name=No sound" Offscreen="False" />
   <Expect Target="id=Player/id=AudioStop" Enabled="False" />
   <Set Target="id=Player/id=AudioVolume" Value="0" />

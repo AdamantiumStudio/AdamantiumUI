@@ -56,7 +56,34 @@ public class AudioPlayerStationTests
         Assert.That(_player.Duration, Is.EqualTo(TimeSpan.Zero));
         Assert.That(_player.Buffered, Is.GreaterThan(TimeSpan.Zero));
         Assert.That(_player.RepeatCommand.CanExecute(), Is.False);
+        Assert.That(_player.PreviousCommand.CanExecute(), Is.False, "no track before it, and no beginning to go back to");
         Assert.That(_player.HasFailed, Is.False);
+
+        // Stopped, its song is over by the time it plays again.
+        _player.StopCommand.Execute();
+        Assert.That(_player.StreamTitle, Is.Null);
+    }
+
+    // Stopped and played by hand, a station the list went on to is the one chosen: not answering, it is said, and the
+    // player stays on it.
+    [Test]
+    public void AStationTheListWentOnTo_PlayedByHand_IsNotPassedBy()
+    {
+        using var station = new StationServer { Refuses = true };
+        var first = new AudioTrack(new SoundMemoryStorage(WavFiles.Tone(0.2, title: "one")), "one");
+        var track = new AudioTrack(station.Address);
+        _player.Tracks.Add(first);
+        _player.Tracks.Add(track);
+        _player.Tracks.Add(new AudioTrack(new SoundMemoryStorage(WavFiles.Tone(1, title: "two")), "two"));
+        _player.PlayPauseCommand.Execute();
+        RenderInTimeUntil(() => _player.CurrentTrack == track);
+
+        _player.StopCommand.Execute();
+        _player.PlayPauseCommand.Execute();
+        RenderInTimeUntil(() => _player.HasFailed);
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(track));
+        Assert.That(_player.Problem, Is.EqualTo(AudioPlaybackProblem.Unreachable));
     }
 
     // Read once listed, as a file is: its name, codec and bitrate for its row; the stations of the list counted.

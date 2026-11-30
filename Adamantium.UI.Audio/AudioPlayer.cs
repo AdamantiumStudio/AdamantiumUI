@@ -156,7 +156,9 @@ public partial class AudioPlayer : Control
         SetReadOnlyValue(PlayPauseCommandProperty,
             new AudioPlayerCommand(PlayOrPause, () => CurrentTrack != null || Tracks is { Count: > 0 }));
         SetReadOnlyValue(StopCommandProperty, new AudioPlayerCommand(Stop, () => State != AudioPlaybackState.Stopped));
-        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(PlayPrevious, () => CurrentTrack != null));
+        // A station has no beginning to go back to: with none before it, previous does nothing.
+        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(PlayPrevious,
+            () => CurrentTrack != null && (!IsLive || TrackBefore(CurrentTrack) != null)));
         SetReadOnlyValue(NextCommandProperty,
             new AudioPlayerCommand(PlayNext, () => TrackAfter(CurrentTrack, wraps: true) != null));
         SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(RepeatOther, () => !IsLive));
