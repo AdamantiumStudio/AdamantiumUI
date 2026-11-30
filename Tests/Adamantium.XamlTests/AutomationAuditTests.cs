@@ -41,6 +41,7 @@ public class AutomationAuditTests
     {
         [typeof(Badge)] = (T.Text, null),
         [typeof(BusyIndicator)] = (T.ProgressBar, null),
+        [typeof(Marquee)] = (T.Group, null),
         [typeof(Button)] = (T.Button, null),
         [typeof(CheckBox)] = (T.CheckBox, null),
         [typeof(ColorPicker)] = (T.Custom, "UI Automation has no color type; the color is its value"),

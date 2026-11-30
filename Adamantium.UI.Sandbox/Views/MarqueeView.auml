@@ -1,0 +1,132 @@
+<View xmlns="http://adamantium/ui">
+    <!-- Running text and what else runs: a song too long for its place, one that fits, a song with its station's mark and
+         a row of tags by templates, and headlines running up as credits do; how they all run, chosen above them. -->
+    <ScrollViewer Margin="24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Orientation="Vertical" Spacing="16" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Localize MarqueePageStrings.Mode}" VerticalAlignment="Center"/>
+                <DropDown ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode, Mode=TwoWay}" Width="160"
+                          AutomationProperties.AutomationId="MarqueeMode"
+                          AutomationProperties.Name="{Localize MarqueePageStrings.Mode}">
+                    <DropDown.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Localize MarqueePageStrings, Key={Binding}}"/>
+                        </DataTemplate>
+                    </DropDown.ItemTemplate>
+                </DropDown>
+                <TextBlock Text="{Localize MarqueePageStrings.Speed}" VerticalAlignment="Center" MarginLeft="8"/>
+                <NumericUpDown Value="{Binding Speed, Mode=TwoWay}" Minimum="0" Maximum="200" Width="120"
+                               AutomationProperties.AutomationId="MarqueeSpeed"
+                               AutomationProperties.Name="{Localize MarqueePageStrings.Speed}"/>
+                <TextBlock Text="{Localize MarqueePageStrings.Gap}" VerticalAlignment="Center" MarginLeft="8"/>
+                <NumericUpDown Value="{Binding Gap, Mode=TwoWay}" Minimum="0" Maximum="200" Width="120"
+                               AutomationProperties.AutomationId="MarqueeGap"
+                               AutomationProperties.Name="{Localize MarqueePageStrings.Gap}"/>
+                <TextBlock Text="{Localize MarqueePageStrings.Pause}" VerticalAlignment="Center" MarginLeft="8"/>
+                <NumericUpDown Value="{Binding Pause, Mode=TwoWay, Converter={TimeSpanToSecondsConverter}}"
+                               Minimum="0" Maximum="10" SmallChange="0.5" StringFormat="0.0" Width="120"
+                               AutomationProperties.AutomationId="MarqueePause"
+                               AutomationProperties.Name="{Localize MarqueePageStrings.Pause}"/>
+            </StackPanel>
+
+            <!-- Text: too long for its place, and one that fits. -->
+            <TextBlock Text="{Localize MarqueePageStrings.TextSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
+            <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Content="{Localize MarqueePageStrings.LongText}" Mode="{Binding Mode}"
+                         Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
+                         AutomationProperties.AutomationId="MarqueeLong"/>
+            </Border>
+            <Border Width="240" BorderThickness="{ResourceReference StrokeThin}" Padding="8 4"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Content="{Localize MarqueePageStrings.ShortText}" Mode="{Binding Mode}"
+                         Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
+                         AutomationProperties.AutomationId="MarqueeShort"/>
+            </Border>
+
+            <!-- Any content a template shows: a song with its station's mark and a chip; a row of tags. -->
+            <TextBlock Text="{Localize MarqueePageStrings.TemplateSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
+            <Border Width="280" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Content="{Binding NowPlaying}" Mode="{Binding Mode}"
+                         Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
+                         AutomationProperties.AutomationId="MarqueeNowPlaying">
+                    <Marquee.ContentTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse Width="8" Height="8" Fill="{ObservableResource SystemFillColorCritical}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Station}" Foreground="{ObservableResource TextFillColorSecondary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Artist}" Foreground="{ObservableResource TextFillColorSecondary}" VerticalAlignment="Center"/>
+                                <Border Background="{ObservableResource SystemFillColorCriticalBackground}" CornerRadius="3" Padding="5 1"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Localize MarqueePageStrings.Live}" FontSize="10" FontWeight="Bold"
+                                               Foreground="{ObservableResource SystemFillColorCritical}"/>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </Marquee.ContentTemplate>
+                </Marquee>
+            </Border>
+            <Border Width="280" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <Marquee Content="{Binding Tags}" Mode="{Binding Mode}"
+                         Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
+                         AutomationProperties.AutomationId="MarqueeTags">
+                    <Marquee.ContentTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <!-- Each tag as wide as it is: a list stacked whole, not at one size for all. -->
+                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVirtualizing="False"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{ThemeResource AccentFillColorDefault}" CornerRadius="10" Padding="10 2">
+                                            <TextBlock Text="{Localize MarqueePageStrings, Key={Binding}}" TextTrimming="CharEllipses"
+                                                       HorizontalAlignment="Center" HorizontalTextAlignment="Center"
+                                                       Foreground="{ThemeResource AccentForegroundColor}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </Marquee.ContentTemplate>
+                </Marquee>
+            </Border>
+
+            <!-- Down the marquee: headlines running up, as credits do. -->
+            <TextBlock Text="{Localize MarqueePageStrings.VerticalSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
+            <Border Width="280" Height="96" BorderThickness="{ResourceReference StrokeThin}" Padding="8 6"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <!-- Each headline's bottom margin spaces the last from the first as from any other; the gap adds to it. -->
+                <Marquee Orientation="Vertical" Content="{Binding Headlines}" Mode="{Binding Mode}"
+                         Speed="{Binding Speed}" Gap="{Binding Gap}" Pause="{Binding Pause}"
+                         AutomationProperties.AutomationId="MarqueeHeadlines">
+                    <Marquee.ContentTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <!-- Each headline as high as it is: one line or two, not the height of the tallest. -->
+                                        <StackPanel IsVirtualizing="False"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" MarginBottom="6">
+                                            <Ellipse Width="6" Height="6" Fill="{ThemeResource AccentFillColorDefault}" VerticalAlignment="Top" MarginTop="7"/>
+                                            <TextBlock Grid.Column="1" Text="{Localize MarqueePageStrings, Key={Binding}}" TextWrapping="WrapByWords"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </Marquee.ContentTemplate>
+                </Marquee>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</View>

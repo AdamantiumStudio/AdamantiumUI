@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The running text page: a song too long for its place and a short one, a song with its station's mark and a row of tags by templates, and headlines running up are all shown, found by their text, each once; run to the end and back, with another gap, pause and no speed, they stay shown.">
+  <Select Target="id=GalleryTabs/id=Marquee" />
+  <Wait Target="name=Pink Floyd — Shine On You Crazy Diamond (Parts I–V)" />
+  <Expect Target="name=Chris Coco — Onda" Offscreen="False" />
+  <Expect Target="id=MarqueeNowPlaying/name=SomaFM" Type="Text" />
+  <Expect Target="id=MarqueeNowPlaying/name=Shine On You Crazy Diamond" Type="Text" />
+  <Expect Target="id=MarqueeTags/name=ambient" Type="Text" />
+  <Expect Target="id=MarqueeHeadlines/name=The radio catalog gains a search by country" Type="Text" />
+
+  <Expand Target="id=MarqueeMode" />
+  <Select Target="id=MarqueeMode/name=To the end and back" />
+  <Set Target="id=MarqueeGap" Value="10" />
+  <Set Target="id=MarqueePause" Value="0.5" />
+  <Set Target="id=MarqueeSpeed" Value="0" />
+  <Expect Target="name=Pink Floyd — Shine On You Crazy Diamond (Parts I–V)" Offscreen="False" />
+  <Expect Target="id=MarqueeHeadlines/name=The radio catalog gains a search by country" Offscreen="False" />
+</Scenario>
