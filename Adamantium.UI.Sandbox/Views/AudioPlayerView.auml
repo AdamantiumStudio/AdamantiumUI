@@ -2,7 +2,8 @@
       xmlns:audio="clr-namespace:Adamantium.UI.Audio;assembly=Adamantium.UI.Audio">
     <!-- The player with the sandbox's five sounds; above it, its look and whether it shows the waveform. -->
     <ScrollViewer Margin="24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Orientation="Vertical" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+        <!-- As wide whatever plays: the bar look takes the row's width, and the row does not follow what it shows. -->
+        <StackPanel Orientation="Vertical" Spacing="12" Width="760" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <DropDown ItemsSource="{Binding Views}" SelectedItem="{Binding View, Mode=TwoWay}" Width="140"
                           AutomationProperties.AutomationId="AudioView"
@@ -16,7 +17,7 @@
                         IsEnabled="{Binding CanAddFiles}" AutomationProperties.AutomationId="AudioAddFolder"/>
             </StackPanel>
             <audio:AudioPlayer Tracks="{Binding Tracks}" View="{Binding View}" ShowsWaveform="{Binding ShowsWaveform}"
-                               MinWidth="320" AutomationProperties.AutomationId="Player"/>
+                               AutomationProperties.AutomationId="Player"/>
         </StackPanel>
     </ScrollViewer>
 </View>

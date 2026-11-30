@@ -7,9 +7,10 @@ using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Audio;
 
-/// <summary>Plays sound files - WAV, FLAC, MP3, Ogg Vorbis, Opus - one after another from its <see cref="Tracks"/>: play
-/// and pause, stop, the previous and the next, repeat and shuffle, the position and the volume; what plays - title,
-/// format, time - with its spectrum, and its waveform where <see cref="ShowsWaveform"/>. The theme draws it in one of four
+/// <summary>Plays sound files - WAV, FLAC, MP3, Ogg Vorbis, Opus - and internet radio stations one after another from its
+/// <see cref="Tracks"/>: play and pause, stop, the previous and the next, repeat and shuffle, the position and the volume;
+/// what plays - title, format, time - with its spectrum, and its waveform where <see cref="ShowsWaveform"/>; of a station,
+/// its song, how long it is listened to and what is buffered. The theme draws it in one of four
 /// looks (<see cref="View"/>), each of its parts a template property an application may set: the display, the buttons,
 /// the position, a row of the list. It plays through its own <see cref="AudioPlayback"/> while it is shown, to the
 /// default device, unless it is given one.</summary>
@@ -93,6 +94,30 @@ public partial class AudioPlayer : Control
         typeof(bool), typeof(AudioPlayer),
         new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault));
 
+    public static readonly AdamantiumProperty ProblemProperty = AdamantiumProperty.RegisterReadOnly(nameof(Problem),
+        typeof(AudioPlaybackProblem), typeof(AudioPlayer), new PropertyMetadata(AudioPlaybackProblem.None));
+
+    public static readonly AdamantiumProperty IsLiveProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsLive),
+        typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty StreamTitleProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(StreamTitle), typeof(string), typeof(AudioPlayer), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty BufferedProperty = AdamantiumProperty.RegisterReadOnly(nameof(Buffered),
+        typeof(TimeSpan), typeof(AudioPlayer), new PropertyMetadata(TimeSpan.Zero));
+
+    public static readonly AdamantiumProperty IsReconnectingProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(IsReconnecting), typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty ReconnectAttemptProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ReconnectAttempt), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+
+    public static readonly AdamantiumProperty ReconnectAttemptsProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ReconnectAttempts), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+
+    public static readonly AdamantiumProperty StationCountProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(StationCount), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+
     public static readonly AdamantiumProperty DisplayTemplateProperty = AdamantiumProperty.Register(
         nameof(DisplayTemplate), typeof(DataTemplate), typeof(AudioPlayer), new PropertyMetadata(null));
 
@@ -131,10 +156,12 @@ public partial class AudioPlayer : Control
         SetReadOnlyValue(PlayPauseCommandProperty,
             new AudioPlayerCommand(PlayOrPause, () => CurrentTrack != null || Tracks is { Count: > 0 }));
         SetReadOnlyValue(StopCommandProperty, new AudioPlayerCommand(Stop, () => State != AudioPlaybackState.Stopped));
-        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(PlayPrevious, () => CurrentTrack != null));
+        // A station has no beginning to go back to: with none before it, previous does nothing.
+        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(PlayPrevious,
+            () => CurrentTrack != null && (!IsLive || TrackBefore(CurrentTrack) != null)));
         SetReadOnlyValue(NextCommandProperty,
             new AudioPlayerCommand(PlayNext, () => TrackAfter(CurrentTrack, wraps: true) != null));
-        SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(RepeatOther, () => true));
+        SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(RepeatOther, () => !IsLive));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -158,7 +185,8 @@ public partial class AudioPlayer : Control
         set => SetValue(CurrentTrackProperty, value);
     }
 
-    /// <summary>One file to play, without a list: the <see cref="CurrentTrack"/>.</summary>
+    /// <summary>One file to play, without a list: the <see cref="CurrentTrack"/>. An http or https address is a station's.
+    /// </summary>
     public string Source
     {
         get => GetValue<string>(SourceProperty);
@@ -300,6 +328,63 @@ public partial class AudioPlayer : Control
     {
         get => GetValue<bool>(HasFailedProperty);
         set => SetValue(HasFailedProperty, value);
+    }
+
+    /// <summary>Why <see cref="FailedTrack"/>, a station, did not play, or stopped by itself; none of a file.</summary>
+    public AudioPlaybackProblem Problem
+    {
+        get => GetValue<AudioPlaybackProblem>(ProblemProperty);
+        private set => SetReadOnlyValue(ProblemProperty, value);
+    }
+
+    /// <summary>The current track is a station: of no length and no position, it is listened to as it comes.</summary>
+    public bool IsLive
+    {
+        get => GetValue<bool>(IsLiveProperty);
+        private set => SetReadOnlyValue(IsLiveProperty, value);
+    }
+
+    /// <summary>What the station says plays now; null of a file, and until the station says.</summary>
+    public string StreamTitle
+    {
+        get => GetValue<string>(StreamTitleProperty);
+        private set => SetReadOnlyValue(StreamTitleProperty, value);
+    }
+
+    /// <summary>Of a station, what came and was not played yet: what plays on through a drop.</summary>
+    public TimeSpan Buffered
+    {
+        get => GetValue<TimeSpan>(BufferedProperty);
+        private set => SetReadOnlyValue(BufferedProperty, value);
+    }
+
+    /// <summary>The station dropped, and is connected to again while what came plays on.</summary>
+    public bool IsReconnecting
+    {
+        get => GetValue<bool>(IsReconnectingProperty);
+        private set => SetReadOnlyValue(IsReconnectingProperty, value);
+    }
+
+    /// <summary>The try of connecting again it is at, from 1 to <see cref="ReconnectAttempts"/>; 0 while connected.
+    /// </summary>
+    public int ReconnectAttempt
+    {
+        get => GetValue<int>(ReconnectAttemptProperty);
+        private set => SetReadOnlyValue(ReconnectAttemptProperty, value);
+    }
+
+    /// <summary>How many times a station that dropped is connected to again before it is given up.</summary>
+    public int ReconnectAttempts
+    {
+        get => GetValue<int>(ReconnectAttemptsProperty);
+        private set => SetReadOnlyValue(ReconnectAttemptsProperty, value);
+    }
+
+    /// <summary>How many of the list are stations.</summary>
+    public int StationCount
+    {
+        get => GetValue<int>(StationCountProperty);
+        private set => SetReadOnlyValue(StationCountProperty, value);
     }
 
     /// <summary>What plays: title, format, time, spectrum.</summary>

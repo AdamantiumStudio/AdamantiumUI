@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The audio player page: the list says what each sound is once read - its title, its format, its length; with the volume at nothing first, so nothing is heard, play plays the first - its title and its format marks shown, the button then a pause - and next the next; each of the other looks shows its parts and not the others', and the full one comes back with its list.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The audio player page: the list says what each sound is once read - its title, its format, its length -, and of its stations that they are live; with the volume at nothing first, so nothing is heard, play plays the first - its title and its format marks shown, the button then a pause - and next the next; each of the other looks shows its parts and not the others', and the full one comes back with its list.">
   <Select Target="id=GalleryTabs/id=AudioPlayer" />
   <Wait Target="id=Player/id=AudioTracks/name=Rising Tones" />
   <Expect Target="id=Player/id=AudioTracks/name=Chirps" Offscreen="False" />
   <Expect Target="id=Player/id=AudioTracks/name=Glass Bells/name=FLAC" Offscreen="False" />
   <Expect Target="id=Player/id=AudioTracks/name=Low Drone/name=00:10" Offscreen="False" />
-  <Wait Target="id=Player/id=AudioTotal" Name="00:39" />
-  <Expect Target="id=Player/id=AudioTrackCount" Name="5" />
+  <!-- With its three stations, the list says how many of it are stations, not how long all is; a station's row says
+       it is live where a file's says its length. -->
+  <Expect Target="id=Player/id=AudioTrackCount" Name="8" />
+  <Expect Target="id=Player/id=AudioStationCount" Name="3 of them live" Offscreen="False" />
+  <Expect Target="id=Player/id=AudioTotal" Offscreen="True" />
+  <!-- By its place: a station renames its row by the name it says once read. -->
+  <Expect Target="id=Player/id=AudioTracks>type=ListItem[7]/name=Live" Offscreen="False" />
+  <Wait Target="id=Player/id=AudioTracks>type=ListItem[4]/name=00:05" Offscreen="False" />
   <Expect Target="id=Player/name=No sound" Offscreen="False" />
   <Expect Target="id=Player/id=AudioStop" Enabled="False" />
   <Set Target="id=Player/id=AudioVolume" Value="0" />

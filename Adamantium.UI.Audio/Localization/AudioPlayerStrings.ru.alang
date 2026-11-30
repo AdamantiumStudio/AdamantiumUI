@@ -19,8 +19,33 @@
     <Phrase Key="Mono" Text="Моно"/>
     <Phrase Key="Stereo" Text="Стерео"/>
     <Phrase Key="Surround" Text="Объёмный"/>
-    <Phrase Key="CannotPlay" Text="Этот звук не воспроизводится"/>
     <Phrase Key="NothingOpen" Text="Нет звука"/>
     <Phrase Key="Of" Text="из"/>
     <Phrase Key="Left" Text="осталось"/>
+    <Phrase Key="OnAir" Text="В эфире"/>
+    <Phrase Key="Live" Text="Эфир"/>
+    <Phrase Key="Listening" Text="слушаете"/>
+    <Phrase Key="BufferedFor" Text="буфер {seconds:F1} с"/>
+    <Phrase Key="Connecting" Text="Подключение к станции…"/>
+    <Phrase Key="ConnectingShort" Text="Подключение…"/>
+    <Phrase Key="Reconnecting" Text="Связь прервалась — переподключение ({attempt} из {attempts})…"/>
+    <Phrase Key="PlaysBuffered" Text="играет то, что в буфере"/>
+    <Phrase Key="StationsOf" Text="из них {count} в эфире"/>
+    <!-- Почему трек не играет, по Problem плеера: заголовок и подробность под ним. -->
+    <Phrase Key="ProblemNone" Text="Этот звук не воспроизводится"/>
+    <Phrase Key="ProblemNoneDetail" Text="{title}"/>
+    <Phrase Key="ProblemNoVoice" Text="Этот звук не воспроизводится"/>
+    <Phrase Key="ProblemNoVoiceDetail" Text="{title}"/>
+    <Phrase Key="ProblemUnreachable" Text="Станция не отвечает"/>
+    <Phrase Key="ProblemUnreachableDetail" Text="{host} — нет ответа"/>
+    <Phrase Key="ProblemAac" Text="Этот поток не воспроизводится"/>
+    <Phrase Key="ProblemAacDetail" Text="AAC пока не поддерживается — у станции может быть MP3/Ogg-поток"/>
+    <Phrase Key="ProblemPlaylist" Text="Этот поток не воспроизводится"/>
+    <Phrase Key="ProblemPlaylistDetail" Text="По адресу список станций, а не сам поток"/>
+    <Phrase Key="ProblemNotSound" Text="Этот поток не воспроизводится"/>
+    <Phrase Key="ProblemNotSoundDetail" Text="{host} присылает не звук"/>
+    <Phrase Key="ProblemLost" Text="Связь со станцией потеряна"/>
+    <Phrase Key="ProblemLostDetail" Text="{host} — не удалось переподключиться"/>
+    <Phrase Key="ProblemFormatChanged" Text="Станция сменила формат"/>
+    <Phrase Key="ProblemFormatChangedDetail" Text="После переподключения поток пришёл в другом формате"/>
 </Language>

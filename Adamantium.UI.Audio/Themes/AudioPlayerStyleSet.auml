@@ -21,7 +21,9 @@
             <Setter.Value>
                 <DataTemplate>
                     <!-- The title, the format's marks, the time large - pressed, what is left - and under it the length
-                         and what is left; the spectrum beside them, as high as they are. -->
+                         and what is left; the spectrum beside them, as high as they are. Of a station: its song under
+                         its name - while it connects, that it does -, "on air" before the marks, how long it is listened
+                         to and what is buffered. -->
                     <Border Background="{ObservableResource SolidBackgroundFillColorBase}"
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}" BorderThickness="1"
                             CornerRadius="7" Padding="14 9">
@@ -33,8 +35,31 @@
                                 <TextBlock x:Name="Nothing" Text="{Localize AudioPlayerStrings.NothingOpen}"
                                            FontSize="14" Visibility="Collapsed"
                                            Foreground="{ObservableResource TextFillColorTertiary}"/>
-                                <local:AudioFormatBadges Info="{Ancestor local:AudioPlayer, Info}"
-                                                         AutomationProperties.AutomationId="AudioFormat"/>
+                                <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayer, StreamTitle}" FontSize="12"
+                                           TextTrimming="CharEllipses" Visibility="Collapsed"
+                                           Foreground="{ObservableResource TextFillColorSecondary}"
+                                           AutomationProperties.AutomationId="AudioSong"/>
+                                <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                                    <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                               Text="{Localize AudioPlayerStrings.Connecting}"
+                                               AutomationProperties.AutomationId="AudioConnecting"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Border x:Name="OnAir" Background="{ObservableResource SystemFillColorCriticalBackground}"
+                                            CornerRadius="3" Padding="6 1" Visibility="Collapsed" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                                     Fill="{ObservableResource SystemFillColorCritical}"/>
+                                            <TextBlock Text="{Localize AudioPlayerStrings.OnAir}" TextTransform="Uppercase"
+                                                       FontSize="10" FontWeight="Bold"
+                                                       Foreground="{ObservableResource SystemFillColorCritical}"
+                                                       AutomationProperties.AutomationId="AudioLive"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <local:AudioFormatBadges Info="{Ancestor local:AudioPlayer, Info}" VerticalAlignment="Center"
+                                                             AutomationProperties.AutomationId="AudioFormat"/>
+                                </StackPanel>
                                 <ToggleButton IsChecked="{Ancestor local:AudioPlayer, ShowsRemaining, Mode=TwoWay}"
                                               HorizontalAlignment="Left" MarginTop="1"
                                               ToolTipService.ToolTip="{Localize AudioPlayerStrings.TimeLeft}"
@@ -59,7 +84,7 @@
                                                    Text="{Ancestor local:AudioPlayer, Remaining, Converter={TimeSpanToClockTextConverter}, ConverterParameter=Remaining}"/>
                                     </Grid>
                                 </ToggleButton>
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                <StackPanel x:Name="FileTimes" Orientation="Horizontal" Spacing="4">
                                     <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
                                                Text="{Localize AudioPlayerStrings.Of}"/>
                                     <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
@@ -70,6 +95,14 @@
                                                Text="{Localize AudioPlayerStrings.Left}"/>
                                     <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
                                                Text="{Ancestor local:AudioPlayer, Remaining, Converter={TimeSpanToClockTextConverter}, ConverterParameter=Remaining}"/>
+                                </StackPanel>
+                                <StackPanel x:Name="LiveTimes" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+                                    <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                               Text="{Localize AudioPlayerStrings.Listening}"/>
+                                    <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}" Text="·"/>
+                                    <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                               Text="{Localize AudioPlayerStrings.BufferedFor, seconds={Ancestor local:AudioPlayer, Buffered, Converter={TimeSpanToSecondsConverter}}}"
+                                               AutomationProperties.AutomationId="AudioBuffered"/>
                                 </StackPanel>
                             </StackPanel>
                             <local:Spectrum Grid.Column="1" Bands="24" VerticalAlignment="Stretch" MinHeight="60"
@@ -85,31 +118,88 @@
                             <Setter TargetName="Title" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Nothing" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
+                        <!-- A station has no time left: the time is how long it is listened to. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="Played" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Left" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OnAir" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="FileTimes" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="LiveTimes" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <!-- No line for a song the station has not said. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
         </Setter>
 
         <!-- The position: the track's waveform, which is pressed and dragged as a slider is, where the player shows it;
-             a slider where it does not. Never one over the other. -->
+             a slider where it does not. Never one over the other. A station has no position: a striped bar, "on air",
+             stands in its place - empty while it connects. One template for every look; the thin looks thin it. -->
         <Setter Property="PositionTemplate">
             <Setter.Value>
                 <DataTemplate>
                     <Grid>
-                        <local:Waveform Height="{Ancestor local:AudioPlayer, WaveformHeight}" Minimum="0"
-                                        Peaks="{Ancestor local:AudioPlayer, Peaks}"
-                                        Maximum="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToSecondsConverter}}"
-                                        Value="{Ancestor local:AudioPlayer, Position, Mode=TwoWay, Converter={TimeSpanToSecondsConverter}}"
-                                        Visibility="{Ancestor local:AudioPlayer, ShowsWaveform, Converter={BooleanToVisibilityConverter}}"
-                                        AutomationProperties.AutomationId="AudioWaveform"
-                                        AutomationProperties.Name="{Localize AudioPlayerStrings.Position}"/>
-                        <Slider VerticalAlignment="Center" Minimum="0" MinWidth="0"
-                                Maximum="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToSecondsConverter}}"
-                                Value="{Ancestor local:AudioPlayer, Position, Mode=TwoWay, Converter={TimeSpanToSecondsConverter}}"
-                                Visibility="{Ancestor local:AudioPlayer, ShowsWaveform, Converter={InverseBooleanToVisibilityConverter}}"
-                                AutomationProperties.AutomationId="AudioPosition"
-                                AutomationProperties.Name="{Localize AudioPlayerStrings.Position}"/>
+                        <Border x:Name="LiveBar" Height="6" CornerRadius="3" VerticalAlignment="Center" Opacity="0.75"
+                                Visibility="Collapsed">
+                            <Border.Background>
+                                <DrawingBrush TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,6" Stretch="Fill">
+                                    <DrawingGroup>
+                                        <GeometryDrawing Brush="{ThemeResource AccentFillColorDefault}"
+                                                         Geometry="M0,0 L10,0 L10,6 L0,6 Z"/>
+                                        <GeometryDrawing Brush="{ThemeResource AccentFillColorTertiary}"
+                                                         Geometry="M10,0 L20,0 L20,6 L10,6 Z"/>
+                                    </DrawingGroup>
+                                </DrawingBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name="Waiting" Height="6" CornerRadius="3" VerticalAlignment="Center" Visibility="Collapsed"
+                                Background="{ObservableResource ControlFillColorSecondary}"/>
+                        <Grid x:Name="Seekable">
+                            <local:Waveform Height="{Ancestor local:AudioPlayer, WaveformHeight}" Minimum="0"
+                                            Peaks="{Ancestor local:AudioPlayer, Peaks}"
+                                            Maximum="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToSecondsConverter}}"
+                                            Value="{Ancestor local:AudioPlayer, Position, Mode=TwoWay, Converter={TimeSpanToSecondsConverter}}"
+                                            Visibility="{Ancestor local:AudioPlayer, ShowsWaveform, Converter={BooleanToVisibilityConverter}}"
+                                            AutomationProperties.AutomationId="AudioWaveform"
+                                            AutomationProperties.Name="{Localize AudioPlayerStrings.Position}"/>
+                            <Slider VerticalAlignment="Center" Minimum="0" MinWidth="0"
+                                    Maximum="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToSecondsConverter}}"
+                                    Value="{Ancestor local:AudioPlayer, Position, Mode=TwoWay, Converter={TimeSpanToSecondsConverter}}"
+                                    Visibility="{Ancestor local:AudioPlayer, ShowsWaveform, Converter={InverseBooleanToVisibilityConverter}}"
+                                    AutomationProperties.AutomationId="AudioPosition"
+                                    AutomationProperties.Name="{Localize AudioPlayerStrings.Position}"/>
+                        </Grid>
                     </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="Seekable" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="LiveBar" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="LiveBar" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Waiting" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, View}" Value="Line">
+                            <Setter TargetName="LiveBar" Property="Height" Value="4"/>
+                            <Setter TargetName="LiveBar" Property="CornerRadius" Value="2"/>
+                            <Setter TargetName="Waiting" Property="Height" Value="4"/>
+                            <Setter TargetName="Waiting" Property="CornerRadius" Value="2"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, View}" Value="Mini">
+                            <Setter TargetName="LiveBar" Property="Height" Value="4"/>
+                            <Setter TargetName="LiveBar" Property="CornerRadius" Value="2"/>
+                            <Setter TargetName="Waiting" Property="Height" Value="4"/>
+                            <Setter TargetName="Waiting" Property="CornerRadius" Value="2"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
         </Setter>
@@ -137,6 +227,8 @@
                                     <Path x:Name="PauseGlyph" Width="14" Height="14" Stretch="Uniform" Visibility="Collapsed"
                                           Fill="{Ancestor Button, Foreground}"
                                           Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                                    <Path x:Name="StopGlyph" Width="11" Height="11" Stretch="Uniform" Visibility="Collapsed"
+                                          Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
                                 </Grid>
                             </Button>
                             <Button Command="{Ancestor local:AudioPlayer, StopCommand}" Width="34" Height="30" Padding="0"
@@ -167,7 +259,7 @@
                                                Foreground="{ThemeResource AccentFillColorDefault}"/>
                                 </Grid>
                             </Button>
-                            <ToggleButton IsChecked="{Ancestor local:AudioPlayer, IsShuffled, Mode=TwoWay}"
+                            <ToggleButton x:Name="ShuffleButton" IsChecked="{Ancestor local:AudioPlayer, IsShuffled, Mode=TwoWay}"
                                           Width="34" Height="30" Padding="0"
                                           ToolTipService.ToolTip="{Localize AudioPlayerStrings.Shuffle}"
                                           AutomationProperties.AutomationId="AudioShuffle"
@@ -199,6 +291,16 @@
                             <Setter TargetName="RepeatOne" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="RepeatButton" Property="ToolTipService.ToolTip" Value="{Localize AudioPlayerStrings.RepeatTrack}"/>
                         </DataTrigger>
+                        <!-- Repeat and shuffle are of the list's files, not of a station; its repeat command says so. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="ShuffleButton" Property="IsEnabled" Value="False"/>
+                        </DataTrigger>
+                        <!-- A station connecting: the button ends the wait. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="StopGlyph" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Stop}"/>
+                        </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
@@ -220,14 +322,25 @@
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
                         <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
-                            <InfoBar Severity="Error" Margin="12 12 12 0" Title="{Localize AudioPlayerStrings.CannotPlay}"
-                                     Message="{Ancestor local:AudioPlayer, FailedTrackTitle}"
-                                     IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
-                                     AutomationProperties.AutomationId="AudioFailed"/>
+                            <!-- Why a track did not play, in the words of its Problem; a station that dropped, while it is
+                                 connected to again. -->
+                            <StackPanel>
+                                <InfoBar Severity="Error" Margin="12 12 12 0"
+                                         Title="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}'}}"
+                                         Message="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayer, FailedTrackTitle}, host={Ancestor local:AudioPlayer, FailedTrack.Address.Host}}"
+                                         IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
+                                         AutomationProperties.AutomationId="AudioFailed"/>
+                                <InfoBar Severity="Warning" Margin="12 12 12 0" IsClosable="False"
+                                         Title="{Localize AudioPlayerStrings.Reconnecting, attempt={Ancestor local:AudioPlayer, ReconnectAttempt}, attempts={Ancestor local:AudioPlayer, ReconnectAttempts}}"
+                                         Message="{Localize AudioPlayerStrings.PlaysBuffered}"
+                                         IsOpen="{TemplateBinding IsReconnecting}"
+                                         AutomationProperties.AutomationId="AudioReconnecting"/>
+                            </StackPanel>
                             <ContentPresenter Grid.Row="1" Margin="12 12 12 0" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
                             <ContentPresenter Grid.Row="2" Margin="12 8 12 2" ContentTemplate="{TemplateBinding PositionTemplate}"/>
                             <ContentPresenter Grid.Row="3" Margin="12 4 12 12" ContentTemplate="{TemplateBinding TransportTemplate}"/>
-                            <!-- The list under a line: how many, how long all; then the rows. -->
+                            <!-- The list under a line: how many, how long all - or, with stations in it, how many of them
+                                 are; then the rows. -->
                             <Border Grid.Row="4" BorderBrush="{ObservableResource ControlStrokeColorDefault}"
                                     BorderThickness="0 1 0 0" Padding="12 8 12 4">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -238,9 +351,14 @@
                                                Text="{Ancestor local:AudioPlayer, TrackCount}"
                                                AutomationProperties.AutomationId="AudioTrackCount"/>
                                     <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}" Text="·"/>
-                                    <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                    <TextBlock x:Name="Total" FontSize="11" Visibility="Collapsed"
+                                               Foreground="{ObservableResource TextFillColorTertiary}"
                                                Text="{Ancestor local:AudioPlayer, TotalDuration, Converter={TimeSpanToClockTextConverter}}"
                                                AutomationProperties.AutomationId="AudioTotal"/>
+                                    <TextBlock x:Name="Stations" FontSize="11"
+                                               Foreground="{ObservableResource TextFillColorTertiary}"
+                                               Text="{Localize AudioPlayerStrings.StationsOf, count={TemplateBinding StationCount}}"
+                                               AutomationProperties.AutomationId="AudioStationCount"/>
                                 </StackPanel>
                             </Border>
                             <ListBox Grid.Row="5" MinHeight="56" BorderThickness="0" Background="Transparent"
@@ -259,9 +377,22 @@
                             </ListBox>
                         </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="StationCount" Value="0">
+                            <Setter TargetName="Total" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Stations" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Each look as wide as its mockup, at the start, whatever its title, song or list says: its width does not jump
+         from track to track. An application gives it another. The bar takes the row's width; its song keeps one. -->
+    <Style Selector="AudioPlayer[View=Full]">
+        <Setter Property="Width" Value="560"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
 
     <!-- Bar: one row - play and stop, a small display (time, codec and channels, a few bars of spectrum), the position,
@@ -298,17 +429,66 @@
                                                Text="{Ancestor local:AudioPlayer, Remaining, Converter={TimeSpanToClockTextConverter}, ConverterParameter=Remaining}"/>
                                 </Grid>
                             </ToggleButton>
-                            <local:AudioFormatBadges VerticalAlignment="Center" Orientation="Vertical" FontSize="9"
-                                                     Marks="Codec, Channels" Info="{Ancestor local:AudioPlayer, Info}"
+                            <local:AudioFormatBadges x:Name="FileMarks" VerticalAlignment="Center" Orientation="Vertical"
+                                                     FontSize="9" Marks="Codec, Channels"
+                                                     Info="{Ancestor local:AudioPlayer, Info}"
                                                      AutomationProperties.AutomationId="AudioFormat"/>
-                            <local:Spectrum Width="52" Height="26" Bands="13" BarSpacing="1" VerticalAlignment="Center"
-                                            Playback="{Ancestor local:AudioPlayer, Playback}"/>
+                            <!-- Of a station: "live" over its codec, and its song where the spectrum was - running, where
+                                 it does not fit; while it connects, that it does. -->
+                            <StackPanel x:Name="LiveMarks" Spacing="2" VerticalAlignment="Center" Visibility="Collapsed">
+                                <Border Background="{ObservableResource SystemFillColorCriticalBackground}" CornerRadius="3"
+                                        Padding="5 1">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                                 Fill="{ObservableResource SystemFillColorCritical}"/>
+                                        <TextBlock Text="{Localize AudioPlayerStrings.Live}" TextTransform="Uppercase"
+                                                   FontSize="9" FontWeight="Bold"
+                                                   Foreground="{ObservableResource SystemFillColorCritical}"
+                                                   AutomationProperties.AutomationId="AudioLive"/>
+                                    </StackPanel>
+                                </Border>
+                                <local:AudioFormatBadges FontSize="9" Marks="Codec" Info="{Ancestor local:AudioPlayer, Info}"/>
+                            </StackPanel>
+                            <local:Spectrum x:Name="MiniSpectrum" Width="52" Height="26" Bands="13" BarSpacing="1"
+                                            VerticalAlignment="Center" Playback="{Ancestor local:AudioPlayer, Playback}"/>
+                            <Marquee x:Name="Song" Width="240" VerticalAlignment="Center" Visibility="Collapsed"
+                                     Content="{Ancestor local:AudioPlayer, StreamTitle}"
+                                     AutomationProperties.AutomationId="AudioSong">
+                                <Marquee.ContentTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontSize="12"
+                                                   Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                    </DataTemplate>
+                                </Marquee.ContentTemplate>
+                            </Marquee>
+                            <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                                <BusyIndicator Classes="Arc" Width="12" Height="12" IsActive="True" VerticalAlignment="Center"/>
+                                <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                           Text="{Localize AudioPlayerStrings.Connecting}"
+                                           AutomationProperties.AutomationId="AudioConnecting"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <DataTemplate.Triggers>
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, ShowsRemaining}" Value="true">
                             <Setter TargetName="Played" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Left" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="Played" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Left" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="FileMarks" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="LiveMarks" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -328,6 +508,8 @@
                                 <Path x:Name="PauseGlyph" Width="12" Height="12" Stretch="Uniform" Visibility="Collapsed"
                                       Fill="{Ancestor Button, Foreground}"
                                       Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                                <Path x:Name="StopGlyph" Width="10" Height="10" Stretch="Uniform" Visibility="Collapsed"
+                                      Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
                             </Grid>
                         </Button>
                         <Button Command="{Ancestor local:AudioPlayer, StopCommand}" Width="30" Height="28" Padding="0"
@@ -344,6 +526,11 @@
                             <Setter TargetName="PauseGlyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Pause}"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="StopGlyph" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Stop}"/>
+                        </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
@@ -355,17 +542,25 @@
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
                         <Grid RowDefinitions="Auto,Auto">
-                            <InfoBar Severity="Error" MarginBottom="6" Title="{Localize AudioPlayerStrings.CannotPlay}"
-                                     Message="{Ancestor local:AudioPlayer, FailedTrackTitle}"
-                                     IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
-                                     AutomationProperties.AutomationId="AudioFailed"/>
+                            <StackPanel>
+                                <InfoBar Severity="Error" MarginBottom="6"
+                                         Title="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}'}}"
+                                         Message="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayer, FailedTrackTitle}, host={Ancestor local:AudioPlayer, FailedTrack.Address.Host}}"
+                                         IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
+                                         AutomationProperties.AutomationId="AudioFailed"/>
+                                <InfoBar Severity="Warning" MarginBottom="6" IsClosable="False"
+                                         Title="{Localize AudioPlayerStrings.Reconnecting, attempt={Ancestor local:AudioPlayer, ReconnectAttempt}, attempts={Ancestor local:AudioPlayer, ReconnectAttempts}}"
+                                         Message="{Localize AudioPlayerStrings.PlaysBuffered}"
+                                         IsOpen="{TemplateBinding IsReconnecting}"
+                                         AutomationProperties.AutomationId="AudioReconnecting"/>
+                            </StackPanel>
                             <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
                                 <ContentPresenter ContentTemplate="{TemplateBinding TransportTemplate}"/>
                                 <ContentPresenter Grid.Column="1" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
                                 <!-- The position keeps a length of its own however tight the row: it is what the row is for. -->
                                 <ContentPresenter Grid.Column="2" VerticalAlignment="Center" MinWidth="80"
                                                   ContentTemplate="{TemplateBinding PositionTemplate}"/>
-                                <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="11"
+                                <TextBlock x:Name="Length" Grid.Column="3" VerticalAlignment="Center" FontSize="11"
                                            Foreground="{ObservableResource TextFillColorSecondary}"
                                            Text="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToClockTextConverter}}"
                                            AutomationProperties.AutomationId="AudioDuration"/>
@@ -402,6 +597,11 @@
                             <Setter TargetName="RepeatOne" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="RepeatButton" Property="ToolTipService.ToolTip" Value="{Localize AudioPlayerStrings.RepeatTrack}"/>
                         </PropertyTrigger>
+                        <!-- A station has no length, and repeat is not of it. -->
+                        <PropertyTrigger Property="IsLive" Value="true">
+                            <Setter TargetName="Length" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="RepeatButton" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -411,32 +611,91 @@
     <!-- Line: play; the title, the codec, the time and the length; a thin position under them - for lists of sounds,
          cards of assets. -->
     <Style Selector="AudioPlayer[View=Line]">
+        <Setter Property="Width" Value="520"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Padding" Value="10 8"/>
         <Setter Property="WaveformHeight" Value="26"/>
         <Setter Property="DisplayTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                        <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" TextTrimming="CharEllipses"
-                                   Text="{Ancestor local:AudioPlayer, TrackTitle}"
+                    <!-- The title takes the room; of a station, its name at most a part of it, its song in grey after it -
+                         running, where it does not fit -, "live", the codec, how long it is listened to. -->
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <TextBlock x:Name="Titles" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                   TextTrimming="CharEllipses" Text="{Ancestor local:AudioPlayer, TrackTitle}"
                                    AutomationProperties.AutomationId="AudioTitle"/>
-                        <local:AudioFormatBadges Grid.Column="1" VerticalAlignment="Center" FontSize="9" Marks="Codec"
+                        <Grid x:Name="StationTitles" ColumnDefinitions="Auto,*" ColumnSpacing="8" Visibility="Collapsed">
+                            <TextBlock VerticalAlignment="Center" FontSize="12" MaxWidth="180" TextTrimming="CharEllipses"
+                                       Text="{Ancestor local:AudioPlayer, TrackTitle}"/>
+                            <Marquee x:Name="Song" Grid.Column="1" VerticalAlignment="Center"
+                                     Content="{Ancestor local:AudioPlayer, StreamTitle}"
+                                     AutomationProperties.AutomationId="AudioSong">
+                                <Marquee.ContentTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="·" FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                            <TextBlock Text="{Binding}" FontSize="12"
+                                                       Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </Marquee.ContentTemplate>
+                            </Marquee>
+                            <StackPanel x:Name="Connecting" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center" Visibility="Collapsed">
+                                <BusyIndicator Classes="Arc" Width="12" Height="12" IsActive="True" VerticalAlignment="Center"/>
+                                <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                           Text="{Localize AudioPlayerStrings.ConnectingShort}"
+                                           AutomationProperties.AutomationId="AudioConnecting"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border x:Name="Live" Grid.Column="1" Background="{ObservableResource SystemFillColorCriticalBackground}"
+                                CornerRadius="3" Padding="5 2" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                         Fill="{ObservableResource SystemFillColorCritical}"/>
+                                <TextBlock Text="{Localize AudioPlayerStrings.Live}" TextTransform="Uppercase"
+                                           FontSize="9" FontWeight="Bold"
+                                           Foreground="{ObservableResource SystemFillColorCritical}"
+                                           AutomationProperties.AutomationId="AudioLive"/>
+                            </StackPanel>
+                        </Border>
+                        <local:AudioFormatBadges x:Name="Marks" Grid.Column="2" VerticalAlignment="Center" FontSize="9" Marks="Codec"
                                                  Info="{Ancestor local:AudioPlayer, Info}"
                                                  AutomationProperties.AutomationId="AudioFormat"/>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <StackPanel x:Name="Times" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <TextBlock FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
                                        Foreground="{ThemeResource AccentFillColorDefault}"
                                        Text="{Ancestor local:AudioPlayer, Position, Converter={TimeSpanToClockTextConverter}}"
                                        AutomationProperties.AutomationId="AudioTime"/>
                             <!-- In the same font and size as the time, so the digits stand on one line. -->
-                            <TextBlock FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
+                            <TextBlock x:Name="Slash" FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
                                        Foreground="{ObservableResource TextFillColorTertiary}" Text="/"/>
-                            <TextBlock FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
+                            <TextBlock x:Name="Length" FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
                                        Foreground="{ObservableResource TextFillColorTertiary}"
                                        Text="{Ancestor local:AudioPlayer, Duration, Converter={TimeSpanToClockTextConverter}}"
                                        AutomationProperties.AutomationId="AudioDuration"/>
                         </StackPanel>
                     </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="Titles" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="StationTitles" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Live" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Slash" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Length" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                        <!-- While it connects, only that it does, after its name. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Marks" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Times" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
         </Setter>
@@ -453,6 +712,8 @@
                             <Path x:Name="PauseGlyph" Width="11" Height="11" Stretch="Uniform" Visibility="Collapsed"
                                   Fill="{Ancestor Button, Foreground}"
                                   Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                            <Path x:Name="StopGlyph" Width="10" Height="10" Stretch="Uniform" Visibility="Collapsed"
+                                  Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
                         </Grid>
                     </Button>
                     <DataTemplate.Triggers>
@@ -460,6 +721,12 @@
                             <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PauseGlyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Pause}"/>
+                        </DataTrigger>
+                        <!-- A station connecting: the button ends the wait. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="StopGlyph" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Stop}"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -472,10 +739,18 @@
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
                         <Grid RowDefinitions="Auto,Auto">
-                            <InfoBar Severity="Error" MarginBottom="6" Title="{Localize AudioPlayerStrings.CannotPlay}"
-                                     Message="{Ancestor local:AudioPlayer, FailedTrackTitle}"
-                                     IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
-                                     AutomationProperties.AutomationId="AudioFailed"/>
+                            <StackPanel>
+                                <InfoBar Severity="Error" MarginBottom="6"
+                                         Title="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}'}}"
+                                         Message="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayer, FailedTrackTitle}, host={Ancestor local:AudioPlayer, FailedTrack.Address.Host}}"
+                                         IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
+                                         AutomationProperties.AutomationId="AudioFailed"/>
+                                <InfoBar Severity="Warning" MarginBottom="6" IsClosable="False"
+                                         Title="{Localize AudioPlayerStrings.Reconnecting, attempt={Ancestor local:AudioPlayer, ReconnectAttempt}, attempts={Ancestor local:AudioPlayer, ReconnectAttempts}}"
+                                         Message="{Localize AudioPlayerStrings.PlaysBuffered}"
+                                         IsOpen="{TemplateBinding IsReconnecting}"
+                                         AutomationProperties.AutomationId="AudioReconnecting"/>
+                            </StackPanel>
                             <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                 <ContentPresenter VerticalAlignment="Center" ContentTemplate="{TemplateBinding TransportTemplate}"/>
                                 <StackPanel Grid.Column="1" Spacing="2">
@@ -492,15 +767,45 @@
 
     <!-- Mini: play, the time, a short position - for tight places. -->
     <Style Selector="AudioPlayer[View=Mini]">
+        <Setter Property="Width" Value="220"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Padding" Value="6"/>
         <Setter Property="WaveformHeight" Value="26"/>
         <Setter Property="DisplayTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <TextBlock VerticalAlignment="Center" FontSize="14" FontFamily="{ThemeResource CodeFontFamily}"
-                               Foreground="{ThemeResource AccentFillColorDefault}"
-                               Text="{Ancestor local:AudioPlayer, Position, Converter={TimeSpanToClockTextConverter}}"
-                               AutomationProperties.AutomationId="AudioTime"/>
+                    <!-- Of a station, "live" after the time, and its song in the tooltip: there is no room for it here;
+                         while it connects, that it does, where the time is. -->
+                    <StackPanel Orientation="Horizontal" Spacing="10" Background="Transparent"
+                                ToolTipService.ToolTip="{Ancestor local:AudioPlayer, StreamTitle}">
+                        <TextBlock x:Name="Time" VerticalAlignment="Center" FontSize="14" FontFamily="{ThemeResource CodeFontFamily}"
+                                   Foreground="{ThemeResource AccentFillColorDefault}"
+                                   Text="{Ancestor local:AudioPlayer, Position, Converter={TimeSpanToClockTextConverter}}"
+                                   AutomationProperties.AutomationId="AudioTime"/>
+                        <BusyIndicator x:Name="Connecting" Classes="Arc" Width="12" Height="12" IsActive="True"
+                                       VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <Border x:Name="Live" Background="{ObservableResource SystemFillColorCriticalBackground}" CornerRadius="3"
+                                Padding="5 2" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                         Fill="{ObservableResource SystemFillColorCritical}"/>
+                                <TextBlock Text="{Localize AudioPlayerStrings.Live}" TextTransform="Uppercase"
+                                           FontSize="9" FontWeight="Bold"
+                                           Foreground="{ObservableResource SystemFillColorCritical}"
+                                           AutomationProperties.AutomationId="AudioLive"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
+                            <Setter TargetName="Live" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="Time" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </Setter.Value>
         </Setter>
@@ -517,6 +822,8 @@
                             <Path x:Name="PauseGlyph" Width="11" Height="11" Stretch="Uniform" Visibility="Collapsed"
                                   Fill="{Ancestor Button, Foreground}"
                                   Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                            <Path x:Name="StopGlyph" Width="10" Height="10" Stretch="Uniform" Visibility="Collapsed"
+                                  Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
                         </Grid>
                     </Button>
                     <DataTemplate.Triggers>
@@ -524,6 +831,12 @@
                             <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PauseGlyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Pause}"/>
+                        </DataTrigger>
+                        <!-- A station connecting: the button ends the wait. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
+                            <Setter TargetName="PlayGlyph" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="StopGlyph" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PlayButton" Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Stop}"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -534,18 +847,26 @@
                 <ControlTemplate TargetType="local:AudioPlayer">
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}" HorizontalAlignment="Left">
+                            Padding="{TemplateBinding Padding}">
                         <StackPanel Spacing="4">
-                            <InfoBar Severity="Error" Title="{Localize AudioPlayerStrings.CannotPlay}"
-                                     Message="{Ancestor local:AudioPlayer, FailedTrackTitle}"
+                            <InfoBar Severity="Error"
+                                     Title="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}'}}"
+                                     Message="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayer, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayer, FailedTrackTitle}, host={Ancestor local:AudioPlayer, FailedTrack.Address.Host}}"
                                      IsOpen="{TemplateBinding HasFailed, Mode=TwoWay}"
                                      AutomationProperties.AutomationId="AudioFailed"/>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <InfoBar Severity="Warning" IsClosable="False"
+                                     Title="{Localize AudioPlayerStrings.Reconnecting, attempt={Ancestor local:AudioPlayer, ReconnectAttempt}, attempts={Ancestor local:AudioPlayer, ReconnectAttempts}}"
+                                     Message="{Localize AudioPlayerStrings.PlaysBuffered}"
+                                     IsOpen="{TemplateBinding IsReconnecting}"
+                                     AutomationProperties.AutomationId="AudioReconnecting"/>
+                            <!-- The position takes what is left of the player's width. -->
+                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
                                 <ContentPresenter ContentTemplate="{TemplateBinding TransportTemplate}"/>
-                                <ContentPresenter VerticalAlignment="Center" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
-                                <ContentPresenter Width="90" VerticalAlignment="Center"
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
+                                                  ContentTemplate="{TemplateBinding DisplayTemplate}"/>
+                                <ContentPresenter Grid.Column="2" MinWidth="40" VerticalAlignment="Center"
                                                   ContentTemplate="{TemplateBinding PositionTemplate}"/>
-                            </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </ControlTemplate>
