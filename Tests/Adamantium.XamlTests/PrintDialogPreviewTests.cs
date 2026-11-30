@@ -1,12 +1,10 @@
-using System.Linq;
+﻿using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Printing;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
-using Adamantium.UI.Core.Graphics;
-using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Themes.FluentTheme;
@@ -25,17 +23,6 @@ namespace Adamantium.XamlTests;
 public class PrintDialogPreviewTests(string themeName)
 {
     private FakeApp _app;
-
-    private sealed class Pages(int count) : IPrintDocument
-    {
-        public string Title => "Pages";
-
-        public int Paginate(PrintPage page) => count;
-
-        public void DrawPage(int index, IDrawingSession session)
-        {
-        }
-    }
 
     [OneTimeSetUp]
     public void EnsureAppContext()
@@ -91,7 +78,7 @@ public class PrintDialogPreviewTests(string themeName)
     [Test]
     public void WithoutAPreviewOfItsOwn_TheSheetsShow_TheWayThroughThemTheDialogs()
     {
-        var dialog = new PrintDialog { IsInline = true, Document = new Pages(3) };
+        var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3) };
         var window = Shown(dialog);
         var preview = window.GetVisualDescendants().OfType<PrintPreview>().Single();
         var first = SheetNumber(window).Text;
@@ -111,7 +98,7 @@ public class PrintDialogPreviewTests(string themeName)
     [Test]
     public void APreviewOfItsOwn_ShowsInPlaceOfTheSheets_MadeFromTheDocument()
     {
-        var document = new Pages(3);
+        var document = new PrintPagesDocument(3);
         var dialog = new PrintDialog { IsInline = true, Document = document, PreviewTemplate = OwnPreview() };
         var window = Shown(dialog);
 
@@ -129,7 +116,10 @@ public class PrintDialogPreviewTests(string themeName)
     [Test]
     public void APreviewOfItsOwn_TakenAway_GivesTheSheetsBack()
     {
-        var dialog = new PrintDialog { IsInline = true, Document = new Pages(3), PreviewTemplate = OwnPreview() };
+        var dialog = new PrintDialog
+        {
+            IsInline = true, Document = new PrintPagesDocument(3), PreviewTemplate = OwnPreview(),
+        };
         var window = Shown(dialog);
 
         dialog.PreviewTemplate = null;
