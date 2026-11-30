@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.ComponentModel;
-using Adamantium.Core.Collections;
-using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
@@ -17,60 +14,7 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class IndexedPathBindingTests
 {
-    private sealed class Part : INotifyPropertyChanged
-    {
-        private double _mass;
-
-        public event PropertyChangedEventHandler PropertyChanged;
-
-        public double Mass
-        {
-            get => _mass;
-            set
-            {
-                _mass = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mass)));
-            }
-        }
-    }
-
-    private sealed class Ship
-    {
-        public double[] Hours { get; } = [1, 2, 3];
-
-        public TrackingCollection<double> Readings { get; } = [10, 20, 30];
-
-        public List<double> Plain { get; } = [5, 6];
-
-        public TrackingCollection<Part> Parts { get; } = [new Part { Mass = 100 }, new Part { Mass = 200 }];
-
-        public Dictionary<string, double> Limits { get; } = new() { ["max"] = 90, ["min"] = 10 };
-
-        public List<Vector2<double>> Points { get; } = [new(1, 2), new(3, 4)];
-
-        public Dictionary<int, double> ByDeck { get; } = new() { [10] = 4, [-5] = 7 };
-
-        public IReadOnlyDictionary<string, double> Fixed { get; } = new ReadOnlyLimits();
-
-        public string Code { get; } = "abc";
-    }
-
-    // A dictionary that is only generic: no IDictionary to ask whether it holds a key.
-    private sealed class ReadOnlyLimits : IReadOnlyDictionary<string, double>
-    {
-        private readonly Dictionary<string, double> _values = new() { ["top"] = 50 };
-
-        public double this[string key] => _values[key];
-        public IEnumerable<string> Keys => _values.Keys;
-        public IEnumerable<double> Values => _values.Values;
-        public int Count => _values.Count;
-        public bool ContainsKey(string key) => _values.ContainsKey(key);
-        public bool TryGetValue(string key, out double value) => _values.TryGetValue(key, out value);
-        public IEnumerator<KeyValuePair<string, double>> GetEnumerator() => _values.GetEnumerator();
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
-    }
-
-    private static Border Bound(Ship ship, string path, BindingMode mode = BindingMode.OneWay)
+    private static Border Bound(IndexedShip ship,string path, BindingMode mode = BindingMode.OneWay)
     {
         var target = new Border();
         target.SetBinding("Width", new Binding(path) { Source = ship, Mode = mode });
@@ -100,13 +44,13 @@ public class IndexedPathBindingTests
     [TestCase("Fixed[top]", 50)]
     public void AnIndex_IsRead(string path, double expected)
     {
-        Assert.That(Bound(new Ship(), path).Width, Is.EqualTo(expected));
+        Assert.That(Bound(new IndexedShip(), path).Width, Is.EqualTo(expected));
     }
 
     [Test]
     public void AReplacedItem_IsFollowed()
     {
-        var ship = new Ship();
+        var ship = new IndexedShip();
         var target = Bound(ship, "Readings[1]");
 
         ship.Readings[1] = 25;
@@ -118,11 +62,11 @@ public class IndexedPathBindingTests
     [Test]
     public void AReplacedItemOnTheWay_MovesTheBindingToTheNewOne()
     {
-        var ship = new Ship();
+        var ship = new IndexedShip();
         var old = ship.Parts[0];
         var target = Bound(ship, "Parts[0].Mass");
 
-        ship.Parts[0] = new Part { Mass = 150 };
+        ship.Parts[0] = new IndexedPart { Mass = 150 };
         BindingUpdateQueue.Flush();
         old.Mass = 999;
         BindingUpdateQueue.Flush();
@@ -133,7 +77,7 @@ public class IndexedPathBindingTests
     [Test]
     public void AnItemsChange_ThatMovesTheIndex_IsFollowed()
     {
-        var ship = new Ship();
+        var ship = new IndexedShip();
         var target = Bound(ship, "Readings[0]");
 
         ship.Readings.Insert(0, 5);
@@ -149,7 +93,7 @@ public class IndexedPathBindingTests
     [TestCase("Parts[0].Mass")]
     public void ATwoWayWrite_LandsInTheItem(string path)
     {
-        var ship = new Ship();
+        var ship = new IndexedShip();
         var target = Bound(ship, path, BindingMode.TwoWay);
 
         target.Width = 77;
@@ -161,7 +105,7 @@ public class IndexedPathBindingTests
     [Test]
     public void ATwoWayWrite_IntoAStructInAList_IsPutBack()
     {
-        var ship = new Ship();
+        var ship = new IndexedShip();
         var target = Bound(ship, "Points[0].Y", BindingMode.TwoWay);
 
         target.Width = 40;
@@ -179,7 +123,7 @@ public class IndexedPathBindingTests
     [TestCase("Fixed[bottom]")]
     public void AnIndexWithNothingThere_ReadsAsNothing(string path)
     {
-        var target = Bound(new Ship(), path);
+        var target = Bound(new IndexedShip(), path);
 
         Assert.That(target.Width, Is.NaN);
     }
@@ -188,7 +132,7 @@ public class IndexedPathBindingTests
     [TestCase("Code[5]", null)]
     public void AStringIndex_ReadsACharacterOrNothing(string path, char? expected)
     {
-        Assert.That(TreeChildResolver.ForValuePath(path)(new Ship()), Is.EqualTo(expected));
+        Assert.That(TreeChildResolver.ForValuePath(path)(new IndexedShip()), Is.EqualTo(expected));
     }
 
     [TestCase("Hours[first]", "'[first]'")]
@@ -199,7 +143,7 @@ public class IndexedPathBindingTests
         BindingTrace.Sink = messages.Add;
         try
         {
-            Bound(new Ship(), path);
+            Bound(new IndexedShip(), path);
 
             Assert.That(messages, Has.Some.Contains(broken), "nothing said where the path broke");
         }
@@ -213,7 +157,7 @@ public class IndexedPathBindingTests
     public void AColumnPath_WithAnIndex_KnowsItsType()
     {
         var setter = TreeChildResolver.SetterForPath("Hours[1]");
-        var ship = new Ship();
+        var ship = new IndexedShip();
 
         Assert.Multiple(() =>
         {
