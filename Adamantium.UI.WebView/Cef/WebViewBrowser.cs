@@ -1126,6 +1126,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             is_system_key = alt && !control ? 1 : 0,
             focus_on_editable_field = InEditableField ? 1 : 0
         };
+        if (OperatingSystem.IsMacOS())
+        {
+            keyEvent.character = keyEvent.unmodified_character = CefInputMap.MacCharacter(key);
+        }
+
         host->send_key_event(host, &keyEvent);
         CefRefCounting.ReleaseCef(host);
         if (!up && OperatingSystem.IsMacOS())

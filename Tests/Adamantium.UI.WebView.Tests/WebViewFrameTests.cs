@@ -295,6 +295,40 @@ public partial class WebViewFrameTests
             $"green: 'a' typed, code KeyA (blue: another code, yellow: another value) - {string.Join(",", center ?? [])}");
     }
 
+    // Keys that type nothing edit the field: after "ab", the left arrow and Backspace leave "b".
+    [Test]
+    public void KeysThatTypeNothing_EditTheField()
+    {
+        const string page = "data:text/html,<body style='margin:0'><input id=f style='width:100%;height:48px;" +
+                            "border:0;background:%23ff0000;color:%23ff0000' " +
+                            "oninput=\"f.style.background=f.value=='b'?'%2300ff00':'%23ffff00'\"></body>";
+        var (_, _, _, center) = loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, page, browser =>
+        {
+            ClickTheMiddle(browser);
+            Pump(() => false, TimeSpan.FromMilliseconds(300));
+            Type(browser, Key.A, KeyA, 'a');
+            Type(browser, Key.B, KeyB, 'b');
+            Press(browser, Key.LeftArrow, LeftArrow);
+            Press(browser, Key.BackSpace, Backspace);
+        }));
+
+        Assert.That(center, Is.EqualTo(new byte[] { 0, 255, 0, 255 }),
+            $"green: \"b\" left (yellow: something else) - {string.Join(",", center ?? [])}");
+    }
+
+    private static void Type(WebViewBrowser browser, Key key, uint physicalKey, char character)
+    {
+        browser.SendKey(key, physicalKey, InputModifiers.None, false, false);
+        browser.SendCharacter(character, InputModifiers.None);
+        browser.SendKey(key, physicalKey, InputModifiers.None, true, false);
+    }
+
+    private static void Press(WebViewBrowser browser, Key key, uint physicalKey)
+    {
+        browser.SendKey(key, physicalKey, InputModifiers.None, false, false);
+        browser.SendKey(key, physicalKey, InputModifiers.None, true, false);
+    }
+
     // The browser says when the page's focus leaves a field: a click past it, after one into it.
     [Test]
     public void AClickPastAField_TellsTheFocusLeftIt()
@@ -411,6 +445,9 @@ public partial class WebViewFrameTests
     }
 
     private const uint KeyA = 0x0007_0004;
+    private const uint KeyB = 0x0007_0005;
+    private const uint Backspace = 0x0007_002A;
+    private const uint LeftArrow = 0x0007_0050;
 
     private static void ClickTheMiddle(WebViewBrowser browser) => Click(browser, Width / 2, Height / 2);
 

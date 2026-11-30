@@ -21,6 +21,10 @@
   (`IApplicationPlatform.WaitAnswering`).
 - `WebView` on macOS took ⌘ for Ctrl: the Control role now reaches the page as Command there, and ⌘A, ⌘C, ⌘X, ⌘V,
   ⌘Z and ⇧⌘Z select, copy, cut, paste, undo and redo in the page, which Chromium off screen leaves to the application.
+- `WebView` on macOS ignored Backspace, Delete, the arrows, Home, End and the other keys that type nothing: CEF took
+  them for modifiers, given no Mac key code and no character. They now come with both, as a Mac's own events do.
+- `KeyPressInfo.PhysicalKey` on macOS lacked the HID usage page the other platforms give (`MacOSKeys.TryFromHidUsage`
+  is new).
 - `WebView`'s saved site permissions and the permission requests a page waits on are no longer read and changed from
   two threads at once.
 - Automation keeps Chromium's secrets in a folder of its own only for a run with data of its own (`FreshData`): a run on

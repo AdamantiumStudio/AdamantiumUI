@@ -1,6 +1,7 @@
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Platforms.Linux;
+using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Platforms.Windows;
 using Adamantium.UI.WebView.Cef.Interop;
 
@@ -79,8 +80,35 @@ internal static class CefInputMap
             return (int)evdevCode + XkbKeyCodeOffset;
         }
 
+        if (OperatingSystem.IsMacOS() && MacOSKeys.TryFromHidUsage(physicalKey, out var macCode))
+        {
+            return macCode;
+        }
+
         return 0;
     }
+
+    /// <summary>The character a Mac gives <paramref name="key"/> when it types none - Backspace, the arrows and the
+    /// rest - or 0: CEF takes a key event with no character there for a modifier's.</summary>
+    public static char MacCharacter(Key key) => key switch
+    {
+        Key.BackSpace => '\u007F',
+        Key.Tab => '\t',
+        Key.Enter => '\r',
+        Key.Escape => '\u001B',
+        Key.UpArrow => '\uF700',
+        Key.DownArrow => '\uF701',
+        Key.LeftArrow => '\uF702',
+        Key.RightArrow => '\uF703',
+        >= Key.F1 and <= Key.F24 => (char)(0xF704 + (key - Key.F1)),
+        Key.Insert => '\uF727',
+        Key.Delete => '\uF728',
+        Key.Home => '\uF729',
+        Key.End => '\uF72B',
+        Key.PageUp => '\uF72C',
+        Key.PageDown => '\uF72D',
+        _ => '\0'
+    };
 
     /// <summary>The outcomes a drag allows, as CEF's operations.</summary>
     public static CefDragOperationsMask Operations(DragDropEffects effects)
