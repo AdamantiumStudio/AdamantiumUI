@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Controls.Printing;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Printing;
 using NUnit.Framework;
@@ -214,6 +215,79 @@ public class PrintDialogTests
 
         public Task PrintAsync(IPrintDocument sheets, PrintSettings settings, IProgress<PrintProgress> progress,
             CancellationToken cancellation) => Task.CompletedTask;
+    }
+
+    /// <summary>A platform noting the thread each question is asked on, its printers answered when the test says.</summary>
+    private sealed class ThreadNotingPlatform : IPrintPlatform
+    {
+        public TaskCompletionSource<IReadOnlyList<Printer>> Printers { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public List<int> AskedOn { get; } = [];
+
+        public Task<IReadOnlyList<Printer>> FindPrintersAsync(CancellationToken cancellation)
+        {
+            lock (AskedOn) AskedOn.Add(Environment.CurrentManagedThreadId);
+            return Printers.Task;
+        }
+
+        public Task<PrinterCapabilities> CapabilitiesAsync(Printer printer, CancellationToken cancellation)
+        {
+            lock (AskedOn) AskedOn.Add(Environment.CurrentManagedThreadId);
+            return Task.FromResult(new PrinterCapabilities());
+        }
+
+        public PrintSettings Reconcile(PrinterCapabilities capabilities, PrintSettings settings) => settings;
+
+        public PrintSettings EditDriverSettings(PrinterCapabilities capabilities, PrintSettings settings) => null;
+
+        public Task PrintAsync(IPrintDocument sheets, PrintSettings settings, IProgress<PrintProgress> progress,
+            CancellationToken cancellation) => Task.CompletedTask;
+    }
+
+    // A dialog's window is made on the thread pumping the system's messages: its view, given its model there, sets the
+    // dialog up on the loop thread, so the dialog asks there and the answers - the rows they show and hide - change the
+    // tree only there.
+    [Test]
+    public void ItsViewGivenItsModelOffTheLoop_TheDialog_AsksOnTheLoop()
+    {
+        var platform = new ThreadNotingPlatform();
+        var model = new Adamantium.UI.Printing.PrintDialogViewModel();
+        model.OnDialogOpenedAsync(new Adamantium.Navigation.NavigationParameters()
+            .Add(Adamantium.UI.Printing.PrintDialogViewModel.DocumentKey, new Pages(3))
+            .Add(Adamantium.UI.Printing.PrintDialogViewModel.PlatformKey, platform)).GetAwaiter().GetResult();
+        var loop = Environment.CurrentManagedThreadId;
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
+        LoopSignal.Claim();
+        try
+        {
+            var view = new Adamantium.UI.Printing.PrintDialogView();
+            var dialog = view.Dialog;
+            Task.Run(() => view.DataContext = model).Wait();
+            Task.Run(() => platform.Printers.SetResult([Platform.Laser])).Wait();
+
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (dialog.Printer != Platform.Laser && waited.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                LoopSignal.Drain();
+                Thread.Sleep(1);
+            }
+
+            LoopSignal.Drain();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(dialog.Printer, Is.SameAs(Platform.Laser), "the printers came");
+                Assert.That(platform.AskedOn, Has.Count.EqualTo(2), "its printers, then what the one chosen does");
+                Assert.That(platform.AskedOn, Has.All.EqualTo(loop), "each asked on the loop");
+            });
+        }
+        finally
+        {
+            LoopSignal.Unclaim();
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
     }
 
     [Test]

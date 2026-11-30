@@ -60,6 +60,19 @@ public static class LoopSignal
     /// <summary>How many times a frame was asked for by <see cref="Request"/>; posted work does not count.</summary>
     public static long FrameRequests => Interlocked.Read(ref _frameRequests);
 
+    /// <summary>Runs work on the loop thread, which owns the trees: at once there, or where no loop runs yet; queued to it
+    /// from any other thread (<see cref="Post"/>).</summary>
+    public static void RunOnLoop(Action action)
+    {
+        if (IsClaimed && !IsLoopThread)
+        {
+            Post(action);
+            return;
+        }
+
+        action();
+    }
+
     /// <summary>Queues work to run on the loop thread (drained at the start of the next frame). Its arrival is itself a wake.</summary>
     public static void Post(Action action)
     {

@@ -36,13 +36,7 @@ internal static class LanguageFollowers
         }
 
         // ...then every window, as a theme swap does, on the loop thread that owns the trees.
-        if (LoopSignal.IsClaimed && !LoopSignal.IsLoopThread)
-        {
-            LoopSignal.Post(UpdateTheWindows);
-            return;
-        }
-
-        UpdateTheWindows();
+        LoopSignal.RunOnLoop(UpdateTheWindows);
     }
 
     // What is in each window reads the language on the next layout pass.

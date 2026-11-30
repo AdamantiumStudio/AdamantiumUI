@@ -1,5 +1,6 @@
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Printing;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Printing;
@@ -26,13 +27,23 @@ internal sealed class PrintDialogView : Border
     private void OnDataContextChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
         _model = DataContext as PrintDialogViewModel;
-        if (_model == null)
+        if (_model is not { } model)
         {
             return;
         }
 
-        _dialog.CurrentPage = _model.CurrentPage;
-        _dialog.Document = _model.Document;
-        _dialog.Platform = _model.Platform;
+        // On the loop, which owns the tree: the dialog's window is made on the thread pumping the system's messages, and
+        // the questions its platform starts here would answer - showing and hiding rows - there.
+        LoopSignal.RunOnLoop(() =>
+        {
+            if (!ReferenceEquals(model, _model))
+            {
+                return;
+            }
+
+            _dialog.CurrentPage = model.CurrentPage;
+            _dialog.Document = model.Document;
+            _dialog.Platform = model.Platform;
+        });
     }
 }
