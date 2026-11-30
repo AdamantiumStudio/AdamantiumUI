@@ -4,9 +4,10 @@ namespace Adamantium.UI.Core.Data;
 
 /// <summary>
 /// The live connection behind <c>{ThemeResource Key}</c>: pushes a brush property of the ACTIVE theme onto a target
-/// property and refreshes it whenever that theme property changes - so accent/focus edits apply at runtime with no
-/// theme reload. Mirrors <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a
-/// templated parent), and it detaches itself when the target unloads.
+/// property - onto a property of a color, the color of that solid brush - and refreshes it whenever that theme
+/// property, or that brush's color, changes - so accent/focus edits apply at runtime with no theme reload. Mirrors
+/// <see cref="TemplateBindingExpression"/>, but its source is the global current theme (not a templated parent), and
+/// it detaches itself when the target unloads.
 /// </summary>
 public class ThemeResourceExpression : BindingExpressionBase
 {
@@ -15,12 +16,17 @@ public class ThemeResourceExpression : BindingExpressionBase
     private readonly object _token;
     private AdamantiumComponent _theme;
     private AdamantiumProperty _sourceProperty;
+    // For a property of a color: the theme's brush its color comes from. The theme recolors that brush in place as its
+    // accent changes, so its color is followed too.
+    private Media.SolidColorBrush _colorSource;
+    private readonly bool _takesColor;
 
     public ThemeResourceExpression(IAdamantiumComponent target, AdamantiumProperty targetProperty, string key,
         ValuePriority priority = ValuePriority.Template, object token = null)
     {
         Target = target;
         TargetProperty = targetProperty;
+        _takesColor = targetProperty != null && TakesColor(targetProperty.PropertyType);
         _key = key;
         _priority = priority;
         _token = token;
@@ -54,7 +60,34 @@ public class ThemeResourceExpression : BindingExpressionBase
     {
         if (_theme == null || _sourceProperty == null || TargetProperty == null) return;
         var value = _theme.GetValue(_sourceProperty);
-        if (value == null) return;
+        if (value == null)
+        {
+            if (_takesColor && _colorSource != null)
+            {
+                FollowColorOf(null);
+                ClearOwnValue();
+            }
+
+            return;
+        }
+
+        // A property of a color takes the color of the theme's solid brush, its opacity in the alpha; a brush of no one
+        // color gives it nothing.
+        if (_takesColor && value is Media.Brush brush)
+        {
+            var hadColor = _colorSource != null;
+            FollowColorOf(brush as Media.SolidColorBrush);
+            if (_colorSource == null)
+            {
+                Diagnostics.PropertyTrace.Log($"{{ThemeResource {_key}}} is a {brush.GetType().Name}, of no one color: " +
+                    $"{Target.GetType().Name}.{TargetProperty.Name} is given none from it.");
+                if (hadColor) ClearOwnValue();
+                return;
+            }
+
+            value = ColorOf(_colorSource);
+        }
+
         // A trigger {ThemeResource} pushes onto the per-token trigger stack (so it coexists with other triggers on the
         // same property); a base/template one writes its priority slot directly.
         if (_priority == ValuePriority.Trigger && _token != null)
@@ -65,8 +98,40 @@ public class ThemeResourceExpression : BindingExpressionBase
             Target.SetValue(TargetProperty, value, _priority);
     }
 
+    // What this expression pushed, taken back: a theme brush of no one color, or none, gives a property of a color
+    // nothing, so what it gave before is not left behind.
+    private void ClearOwnValue()
+    {
+        if (_priority == ValuePriority.Trigger && _token != null)
+            Target.ClearTriggerValue(TargetProperty, _token);
+        else if (Resources.Style.GetContributingStyle(_priority, _token) is { } style)
+            Target.RemoveStyleValue(TargetProperty.Name, style);
+        else
+            Target.ClearValue(TargetProperty, _priority);
+    }
+
+    // The brush whose color and opacity are followed from now on, or none.
+    private void FollowColorOf(Media.SolidColorBrush brush)
+    {
+        if (ReferenceEquals(brush, _colorSource)) return;
+
+        if (_colorSource != null)
+        {
+            Unsubscribe(_colorSource, Media.SolidColorBrush.ColorProperty, this);
+            Unsubscribe(_colorSource, Media.Brush.OpacityProperty, this);
+        }
+
+        _colorSource = brush;
+        if (brush != null)
+        {
+            Subscribe(brush, Media.SolidColorBrush.ColorProperty, this);
+            Subscribe(brush, Media.Brush.OpacityProperty, this);
+        }
+    }
+
     public override void CloseConnection()
     {
+        FollowColorOf(null);
         if (_theme != null)
         {
             Unsubscribe(_theme, _sourceProperty, this);
@@ -137,12 +202,16 @@ public class ThemeResourceExpression : BindingExpressionBase
     }
 
     // ---- Routing ---------------------------------------------------------------------------------------------------
-    // One subscription per theme; each consumer is woken only for the property it reads.
+    // One subscription per theme - and per theme brush whose color a property of a color follows; each consumer is woken
+    // only for the property it reads.
     private sealed class Router
     {
         // Sets for O(1) removal via each expression's own _handle; weak because the router lives as long as the theme,
         // and some consumers never close their connection.
         public readonly Dictionary<AdamantiumProperty, HashSet<WeakReference<ThemeResourceExpression>>> ByProperty = new();
+
+        // Per property, the consumers added since its set was last swept of the collected.
+        public readonly Dictionary<AdamantiumProperty, int> AddedSinceSweep = new();
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AdamantiumComponent, Router> Routers = new();
@@ -169,6 +238,18 @@ public class ThemeResourceExpression : BindingExpressionBase
 
             e._handle ??= new WeakReference<ThemeResourceExpression>(e);
             consumers.Add(e._handle);
+
+            // Swept here too, once as many were added as the set held: a brush or theme property that never changes never
+            // sweeps in OnThemeChanged, and consumers outside the tree never close their connection. Counted by adds, so a
+            // reconnect at a round size does not walk the whole set each time.
+            var added = router.AddedSinceSweep.GetValueOrDefault(property) + 1;
+            if (added > Math.Max(64, consumers.Count))
+            {
+                consumers.RemoveWhere(handle => !handle.TryGetTarget(out _));
+                added = 0;
+            }
+
+            router.AddedSinceSweep[property] = added;
         }
     }
 

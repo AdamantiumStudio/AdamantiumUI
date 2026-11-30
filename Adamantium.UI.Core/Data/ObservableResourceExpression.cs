@@ -68,6 +68,20 @@ public class ObservableResourceExpression : BindingExpressionBase
             return;
         }
 
+        // A property of a color takes the color of a solid brush resource; a brush of no one color gives it nothing.
+        if (TakesColor(TargetProperty.PropertyType) && value is Media.Brush brush)
+        {
+            if (brush is not Media.SolidColorBrush solid)
+            {
+                Diagnostics.PropertyTrace.Log($"{{ObservableResource {key}}} is a {brush.GetType().Name}, of no one color: " +
+                    $"{Target.GetType().Name}.{TargetProperty.Name} is given none from it.");
+                ClearShown();
+                return;
+            }
+
+            value = ColorOf(solid);
+        }
+
         _shownKey = key;
         if (_priority == ValuePriority.Trigger && _token != null)
             Target.SetTriggerValue(TargetProperty, value, _token);
