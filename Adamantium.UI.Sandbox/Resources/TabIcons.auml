@@ -168,6 +168,16 @@
         </DrawingGroup>
     </DrawingImage>
 
+    <!-- Running text: a line of words cut off at the frame's sides, an arrow under it going left. -->
+    <DrawingImage x:Key="MarqueeTabIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M1.5,3.5 L14.5,3.5 L14.5,8.5 L1.5,8.5 Z" Stroke="CurrentColor" StrokeThickness="1"/>
+            <GeometryDrawing Geometry="M3,6 L6,6 M7.5,6 L13,6" Stroke="CurrentColor" StrokeThickness="1.2"/>
+            <GeometryDrawing Geometry="M13,12.5 L3,12.5 M5.5,10.5 L3,12.5 L5.5,14.5" Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
     <!-- A note: its head and its stem with a flag. -->
     <DrawingImage x:Key="AudioPlayerTabIcon">
         <DrawingGroup>
