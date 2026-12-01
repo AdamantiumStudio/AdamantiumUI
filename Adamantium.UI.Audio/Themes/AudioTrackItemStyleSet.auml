@@ -33,7 +33,7 @@
                         <!-- A line, not the minus sign: a glyph sits low in its box. -->
                         <Button x:Name="Remove" Grid.Column="4" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"
                                 HorizontalAlignment="Right" Visibility="Collapsed"
-                                Command="{Ancestor local:AudioPlayer, RemoveTrackCommand}"
+                                Command="{Ancestor local:AudioPlayerControl, RemoveTrackCommand}"
                                 CommandParameter="{TemplateBinding Track}"
                                 ToolTipService.ToolTip="{Localize AudioPlayerStrings.RemoveTrack}"
                                 AutomationProperties.AutomationId="AudioRemoveTrack"

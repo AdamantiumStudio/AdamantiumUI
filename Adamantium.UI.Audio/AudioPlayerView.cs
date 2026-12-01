@@ -1,6 +1,6 @@
 namespace Adamantium.UI.Audio;
 
-/// <summary>Which of its looks an <see cref="AudioPlayer"/> takes; the theme draws each.</summary>
+/// <summary>Which of its looks an <see cref="AudioPlayerControl"/> takes; the theme draws each.</summary>
 public enum AudioPlayerView
 {
     /// <summary>A display - title, format, time, spectrum - then the position, the buttons, the volume and the list.

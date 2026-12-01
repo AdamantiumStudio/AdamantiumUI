@@ -1,8 +1,9 @@
 using Adamantium.Core.Commands;
+using Adamantium.Pulsar;
 
 namespace Adamantium.UI.Audio;
 
-/// <summary>One of an <see cref="AudioPlayer"/>'s actions - play, stop, next, repeat, take a track off the list - as a
+/// <summary>One of an <see cref="AudioPlayerControl"/>'s actions - play, stop, next, repeat, take a track off the list - as a
 /// command a button binds to; it reports its own availability, so a bound button disables itself.</summary>
 public sealed class AudioPlayerCommand : ICommand
 {

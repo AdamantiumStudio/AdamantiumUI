@@ -28,8 +28,7 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     // The search on its way: a newer one ends it.
     private CancellationTokenSource _searching;
     private bool _isReadingCountries;
-    private AudioPlayback _playback;
-    private bool _hasNoOutput;
+    private AudioPlayer _player;
 
     public AudioPlayerViewModel(Radio.IRadioBrowserService radio) : base("AudioPlayer")
     {
@@ -52,47 +51,22 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
 
     public TrackingCollection<AudioTrack> Tracks { get; } = [];
 
-    /// <summary>What the player plays through: the page's, kept while another tab is shown, so the music goes on; made
-    /// when first shown, and let go as the application ends. None where the system has no device output.</summary>
-    public AudioPlayback Playback
-    {
-        get
-        {
-            if (_playback == null && !_hasNoOutput)
-            {
-                try
-                {
-                    _playback = new AudioPlayback();
-                }
-                catch (PlatformNotSupportedException)
-                {
-                    _hasNoOutput = true;
-                }
-            }
-
-            return _playback;
-        }
-    }
+    /// <summary>The page's player, which plays the <see cref="Tracks"/>: kept while another tab is shown, so the music
+    /// goes on and the list goes on to its next track; made when the page is first shown - on the window's thread, where
+    /// it says what it does -, and let go as the application ends.</summary>
+    public AudioPlayer Player => _player ??= new AudioPlayer { Tracks = Tracks };
 
     public AudioPlayerView[] Views { get; } = Enum.GetValues<AudioPlayerView>();
 
     [Bindable] private AudioPlayerView _view = AudioPlayerView.Full;
     [Bindable] private bool _showsWaveform;
-    // What the player shows again as the tab comes back.
-    [Bindable] private AudioTrack _currentTrack;
-    [Bindable] private double _volume = 0.5;
-    [Bindable] private AudioRepeat _repeat;
-    [Bindable] private bool _isShuffled;
     [Bindable] private double _listHeight = 240;
 
-    public void Dispose() => _playback?.Dispose();
+    public void Dispose() => _player?.Dispose();
 
-    // Its tab closed, the music ends; shown again, it is played through a playback made anew.
-    public override void OnTabClosed()
-    {
-        _playback?.Dispose();
-        _playback = null;
-    }
+    /// <summary>Its tab closed, the music ends; the list, the track and the settings stay for when it is shown again.
+    /// </summary>
+    public override void OnTabClosed() => _player?.Close();
 
     /// <summary>Whether the system can ask for a file: without it, the buttons would do nothing.</summary>
     public bool CanAddFiles => FileDialog.IsAvailable;

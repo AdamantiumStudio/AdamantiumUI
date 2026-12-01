@@ -1,11 +1,12 @@
+using Adamantium.Pulsar;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Audio;
 
-/// <summary>An item of an <see cref="AudioPlayer"/>'s list: its <see cref="Track"/> as the player has read it - its number,
-/// title, format and length, or of a station its bitrate - and whether it can not be played. The player it is in tells
-/// it; its look is its theme's.</summary>
+/// <summary>An item of an <see cref="AudioPlayerControl"/>'s list: its <see cref="Track"/> as the player has read it - its
+/// number, title, format and length, or of a station its bitrate - and whether it can not be played. The control it is in
+/// tells it; its look is its theme's.</summary>
 public class AudioTrackItem : Control
 {
     public static readonly AdamantiumProperty TrackProperty = AdamantiumProperty.Register(nameof(Track),
@@ -33,7 +34,7 @@ public class AudioTrackItem : Control
     public static readonly AdamantiumProperty CannotBeReadProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(CannotBeRead), typeof(bool), typeof(AudioTrackItem), new PropertyMetadata(false));
 
-    private AudioPlayer _player;
+    private AudioPlayerControl _control;
 
     static AudioTrackItem()
     {
@@ -102,48 +103,47 @@ public class AudioTrackItem : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        Join(FindPlayer());
+        Join(FindControl());
     }
 
-    // Out of the tree it holds on to nothing of the player's.
+    /// <summary>Out of the tree it holds on to nothing of the control's.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        _player?.Unfollow(this);
-        _player = null;
+        _control?.Unfollow(this);
+        _control = null;
     }
 
-    /// <summary>Told by this player from now on.</summary>
-    internal void Join(AudioPlayer player)
+    /// <summary>Told by this control from now on.</summary>
+    internal void Join(AudioPlayerControl control)
     {
-        _player?.Unfollow(this);
-        _player = player;
-        _player?.Follow(this);
+        _control?.Unfollow(this);
+        _control = control;
+        _control?.Follow(this);
         Show();
     }
 
-    /// <summary>Shows its track as the player has it now.</summary>
+    /// <summary>Shows its track as the control's player has it now.</summary>
     internal void Show()
     {
         var track = Track;
-        var info = _player?.InfoOf(track);
-        Number = _player?.NumberOf(track) ?? 0;
-        Title = _player?.TitleOf(track) ?? track?.Name;
+        var player = _control?.Player;
+        var info = player?.InfoOf(track);
+        Number = player?.NumberOf(track) ?? 0;
+        Title = player?.TitleOf(track) ?? track?.Name;
         Codec = info?.Codec;
         Duration = info?.Duration ?? TimeSpan.Zero;
         IsLive = track?.IsLive ?? false;
         Kilobits = (int)Math.Round((info?.Bitrate ?? 0) / 1000.0);
-        CannotBeRead = _player?.CannotRead(track) ?? false;
+        CannotBeRead = player?.CannotRead(track) ?? false;
     }
 
-    private AudioPlayer FindPlayer()
+    private AudioPlayerControl FindControl()
     {
         for (var at = VisualParent; at != null; at = at.VisualParent)
         {
-            if (at is AudioPlayer player)
-            {
-                return player;
-            }
+            if (at is AudioPlayerControl control)
+                return control;
         }
 
         return null;
