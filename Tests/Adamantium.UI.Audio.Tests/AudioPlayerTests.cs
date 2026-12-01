@@ -386,6 +386,13 @@ public class AudioPlayerTests
     }
 
     [Test]
+    public void TheVolume_IsHalfToBeginWith()
+    {
+        Assert.That(new AudioPlayer().Volume, Is.EqualTo(0.5));
+        Assert.That(_playback.Volume, Is.EqualTo(0.5f));
+    }
+
+    [Test]
     public void TheVolume_IsThePlaybacks()
     {
         _player.Volume = 0.3;

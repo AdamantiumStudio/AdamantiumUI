@@ -80,7 +80,7 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     [Bindable] private bool _showsWaveform;
     // What the player shows again as the tab comes back.
     [Bindable] private AudioTrack _currentTrack;
-    [Bindable] private double _volume = 1;
+    [Bindable] private double _volume = 0.5;
     [Bindable] private AudioRepeat _repeat;
     [Bindable] private bool _isShuffled;
     [Bindable] private double _listHeight = 240;

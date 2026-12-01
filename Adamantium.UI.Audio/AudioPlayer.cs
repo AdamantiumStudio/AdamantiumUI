@@ -49,7 +49,7 @@ public partial class AudioPlayer : Control
 
     public static readonly AdamantiumProperty VolumeProperty = AdamantiumProperty.Register(nameof(Volume),
         typeof(double), typeof(AudioPlayer),
-        new PropertyMetadata(1.0, PropertyMetadataOptions.BindsTwoWayByDefault, OnVolumeChanged));
+        new PropertyMetadata(0.5, PropertyMetadataOptions.BindsTwoWayByDefault, OnVolumeChanged));
 
     public static readonly AdamantiumProperty RepeatProperty = AdamantiumProperty.Register(nameof(Repeat),
         typeof(AudioRepeat), typeof(AudioPlayer),
@@ -241,7 +241,7 @@ public partial class AudioPlayer : Control
         private set => SetReadOnlyValue(RemainingProperty, value);
     }
 
-    /// <summary>0 is silence, 1 as it is.</summary>
+    /// <summary>0 is silence, 1 as it is; half to begin with.</summary>
     public double Volume
     {
         get => GetValue<double>(VolumeProperty);

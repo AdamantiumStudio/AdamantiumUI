@@ -13,6 +13,7 @@
 
 ### Changed
 
+- `AudioPlayer.Volume` is 0.5 to begin with, not 1.
 - `AudioPlayer` given a `Playback` that already has its `CurrentTrack` open - the application's, which went on playing
   while the player was not shown - takes that track up where it is: playing, paused, a station's song and what it is,
   not opened again from its beginning.
