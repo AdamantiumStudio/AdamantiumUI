@@ -28,9 +28,11 @@ internal sealed class WebViewDevTools
     // page under a number - until the call is refused, the method does not take it, or the application lets go of
     // it - and the object an answer may be stands for one of the application's until it, and every method taken from
     // it, is let go of.
-    // window.print() asks the view for its own print page instead of the system's dialog.
+    // window.print() asks the view for its own print page instead of the system's dialog; a view that does not print
+    // has the browser's own print run after all (__print).
     private const string PageScript =
         "(()=>{if(window.adamantium)return;" +
+        "const ownPrint=window.print.bind(window);" +
         "window.print=function print(){" + PrintBinding + "('')};" +
         "const listeners=[],calls=new Map(),fns=new Map();let next=0,nextFn=0;" +
         "const host=m=>" + HostBinding + "(JSON.stringify(m));" +
@@ -54,7 +56,7 @@ internal sealed class WebViewDevTools
         "if('object' in r){const p=object(r.object);gone.register(p,r.object);c.resolve(p)}" +
         "else c.resolve(r.value)}," +
         "__call:(f,a)=>{const g=fns.get(f);if(!g)throw new Error('The function was let go of.');return g(...a)}," +
-        "__letGo:f=>{fns.delete(f)}};})()";
+        "__letGo:f=>{fns.delete(f)},__print:()=>ownPrint()};})()";
 
     private readonly Action<string> messageReceived;
 
@@ -159,8 +161,8 @@ internal sealed class WebViewDevTools
         Send(host, "Runtime.addBinding", writer => writer.WriteString("name", PrintBinding));
     }
 
-    /// <summary>Raised on the UI loop when the page's script asks for it to be printed - <c>window.print()</c>.
-    /// </summary>
+    /// <summary>Raised on the UI loop when the page's script asks for it to be printed - <c>window.print()</c> in its main
+    /// frame; <c>window.adamantium.__print()</c> then runs the browser's own print instead.</summary>
     public Action PrintAsked { get; set; }
 
     /// <summary>The page printed as a PDF document by the browser - laid out anew in its print style on
@@ -655,8 +657,11 @@ internal sealed class WebViewDevTools
         {
             messageReceived(payload.GetString());
         }
-        else if (bindingName == PrintBinding)
+        else if (bindingName == PrintBinding && parameters.TryGetProperty("executionContextId", out var printing) &&
+                 contexts.TryGetValue(printing.GetInt32(), out var printed) && printed.Frame != null &&
+                 printed.Frame == mainFrame)
         {
+            // The page prints whole: asked by the page itself, not by a frame inside it.
             PrintAsked?.Invoke();
         }
         else if (bindingName == HostBinding && parameters.TryGetProperty("executionContextId", out var contextId) &&

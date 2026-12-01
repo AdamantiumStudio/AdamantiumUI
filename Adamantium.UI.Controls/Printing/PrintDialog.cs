@@ -1369,7 +1369,7 @@ public class PrintDialog : Control
     }
 
     // Laid out at last, the sheets are shown - unless laid out anew meanwhile; the margins and the range are put right
-    // for them. One the document could not lay out shows nothing, and is tried again on the next change.
+    // for them. One the document could not lay out shows nothing, and is tried again once a setting changes.
     private async Task ShowWhenLaidOutAsync(PrintSheets sheets, Task laying, CancellationTokenSource layingOut)
     {
         var laidOut = false;
@@ -1399,7 +1399,7 @@ public class PrintDialog : Control
         }
         else
         {
-            _laidOut = null;
+            // The settings stay laid out for: tried again once one of them changes, not at once over and over.
             SetCurrentValue(SheetsProperty, null);
             SetCurrentValue(SheetCountProperty, 1);
         }

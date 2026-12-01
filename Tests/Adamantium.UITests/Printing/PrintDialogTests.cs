@@ -99,6 +99,28 @@ public class PrintDialogTests
         });
     }
 
+    // A document that could not be laid out shows no sheets, and is laid out again once a setting changes - not over
+    // and over meanwhile.
+    [Test]
+    public void ADocumentThatCouldNotBeLaidOut_IsTriedAgain_OnlyOnceASettingChanges()
+    {
+        var document = new WaitedLayoutDocument();
+        var dialog = new PrintDialog { Document = document };
+        var asked = document.Asked.Count;
+        document.Asked[^1].Done.SetException(new System.IO.IOException("The browser would not print it."));
+        var askedAfterFailing = document.Asked.Count;
+        var shown = dialog.Sheets;
+
+        dialog.Orientation = PrintOrientation.Landscape;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(askedAfterFailing, Is.EqualTo(asked), "not tried again at once");
+            Assert.That(shown, Is.Null);
+            Assert.That(document.Asked, Has.Count.EqualTo(asked + 1), "tried again on the change");
+        });
+    }
+
     [Test]
     public void WithoutPrinters_ThePdfFileAlone_IsOffered_WithItsOwnOptionsOnly()
     {

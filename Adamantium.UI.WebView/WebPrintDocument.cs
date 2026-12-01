@@ -60,6 +60,9 @@ internal sealed class WebPrintDocument : IPrintDocument
 
         var pdf = laidOut ? _pdf : await _browser.PrintToPdfAsync(page).WaitAsync(cancellation);
         var pages = await Task.Run(() => Read(pdf), cancellation);
+
+        // Called off while it was read: a newer layout is the document's.
+        cancellation.ThrowIfCancellationRequested();
         _pdf = pdf;
         _laidOutSize = page.Size;
         _laidOutMargins = page.Margins;

@@ -80,18 +80,30 @@ public partial class WebView
 
     private void MakePrintCommands()
     {
-        SetReadOnlyValue(OpenPrintPageCommandProperty, new AdamantiumCommand(() => IsPrintPageOpen = true));
-        SetReadOnlyValue(ClosePrintPageCommandProperty, new AdamantiumCommand(() => IsPrintPageOpen = false));
+        SetReadOnlyValue(OpenPrintPageCommandProperty,
+            new AdamantiumCommand(() => SetCurrentValue(IsPrintPageOpenProperty, true)));
+        SetReadOnlyValue(ClosePrintPageCommandProperty,
+            new AdamantiumCommand(() => SetCurrentValue(IsPrintPageOpenProperty, false)));
         SetReadOnlyValue(PrintFromPageCommandProperty,
             new AdamantiumAsyncCommand<object>((request, _) => PrintFromPageAsync(request), allowsConcurrentRuns: true));
     }
 
+    // A view that does not print leaves window.print() to the browser, as it was before the page was asked.
     void IWebViewBrowserView.PrintAsked(WebViewBrowser from)
     {
-        if (ReferenceEquals(browser, from))
+        if (!ReferenceEquals(browser, from))
         {
-            IsPrintPageOpen = true;
+            return;
         }
+
+        if (CanOpenPrintPage)
+        {
+            SetCurrentValue(IsPrintPageOpenProperty, true);
+            return;
+        }
+
+        _ = from.EvaluateAsync("window.adamantium&&window.adamantium.__print&&window.adamantium.__print()")
+            .ContinueWith(static evaluated => _ = evaluated.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }
 
     // Ctrl+P opens the print page; a view that does not print lets it go on to the page.
@@ -105,7 +117,7 @@ public partial class WebView
             return false;
         }
 
-        IsPrintPageOpen = true;
+        SetCurrentValue(IsPrintPageOpenProperty, true);
         return true;
     }
 
@@ -128,7 +140,7 @@ public partial class WebView
 
         if (!CanOpenPrintPage)
         {
-            IsPrintPageOpen = false;
+            SetCurrentValue(IsPrintPageOpenProperty, false);
             return;
         }
 

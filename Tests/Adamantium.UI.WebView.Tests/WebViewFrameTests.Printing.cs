@@ -50,6 +50,30 @@ public partial class WebViewFrameTests
         Assert.That(asked, Is.EqualTo(2));
     }
 
+    // A frame inside the page does not ask for the whole page to be printed; the page itself does.
+    [Test]
+    public void WindowPrintInAFrame_DoesNotAskTheView()
+    {
+        const string page = "data:text/html,<title>Framed</title><iframe id=f srcdoc='<p>inner</p>'></iframe>";
+        var fromFrame = -1;
+        var fromPage = -1;
+        loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, page, (browser, view) =>
+        {
+            Await(browser.EvaluateAsync("document.getElementById('f').contentWindow.print(); 'done'"));
+            Pump(() => false, TimeSpan.FromMilliseconds(500), view);
+            fromFrame = view.PrintsAsked;
+            Await(browser.EvaluateAsync("window.print(); 'done'"));
+            Pump(() => view.PrintsAsked > fromFrame, TimeSpan.FromSeconds(5), view);
+            fromPage = view.PrintsAsked;
+        }));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fromFrame, Is.Zero, "the frame asks nothing");
+            Assert.That(fromPage, Is.EqualTo(1), "the page does");
+        });
+    }
+
     // A button the user clicks calling window.print() asks the view too - from the page's own script, the user's
     // gesture behind it.
     [Test]

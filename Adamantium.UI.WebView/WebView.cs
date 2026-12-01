@@ -373,6 +373,8 @@ public partial class WebView : Control, IWebViewBrowserView, ITextEntry
         HidePageTip();
         AnswerScriptDialog(false);
         RefuseSignIns();
+        // The page printed is gone with its browser.
+        SetCurrentValue(IsPrintPageOpenProperty, false);
         if (pageMenu != null)
         {
             pageMenu.IsOpen = false;
