@@ -121,7 +121,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
 
         foreach (var root in roots)
         {
-            FlattenInto(root, list);
+            RenderCache.FlattenInPaintOrder(root, list);
             foreach (var adorner in window.Adorners)
             {
                 if (AdornsSomethingIn(adorner, root)) AdornerRenderProcessor.Collect(adorner, list);
@@ -139,13 +139,5 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
             if (ReferenceEquals(node, root)) return true;
 
         return false;
-    }
-
-    private static void FlattenInto(IUIComponent component, List<IUIComponent> list)
-    {
-        if (component.Visibility != Visibility.Visible) return;
-        list.Add(component);
-        foreach (var child in component.VisualChildren)
-            FlattenInto(child, list);
     }
 }

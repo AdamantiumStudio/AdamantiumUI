@@ -78,7 +78,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
             // Drawn by THIS stage, so its marks are this stage's - see RenderDirtyRouter. A focus ring pulsing on a
             // window otherwise told the content it had work to do, every frame the ring moved.
             if (adorner is Controls.Base.UIComponent component) component.ClaimRenderScope(_scope);
-            Flatten(adorner, _flat);
+            RenderCache.FlattenInPaintOrder(adorner, _flat);
         }
 
         var projection = window.GetProjectionMatrix();
@@ -121,7 +121,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
     internal static void Collect(IUIComponent adorner, List<IUIComponent> list)
     {
         LayoutAdorner(adorner);
-        Flatten(adorner, list);
+        RenderCache.FlattenInPaintOrder(adorner, list);
     }
 
     private readonly List<IUIComponent> _flat = new();
@@ -154,16 +154,6 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
         }
 
         LayoutManager.GetOrCreate(a).ExecuteLayoutPass();
-    }
-
-    private static void Flatten(IUIComponent component, List<IUIComponent> list)
-    {
-        if (component == null || component.Visibility != Visibility.Visible)
-            return;
-
-        list.Add(component);
-        foreach (var child in component.VisualChildren)
-            Flatten(child, list);
     }
 
     /// <summary>Draws the overlay with the device and a full-window scissor; the device-less <c>Render()</c> skips
