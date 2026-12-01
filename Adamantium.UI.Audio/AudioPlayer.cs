@@ -266,7 +266,9 @@ public partial class AudioPlayer : Control
     }
 
     /// <summary>What it plays through: its own while shown, to the default device, unless the application gives one,
-    /// which it then does not dispose.</summary>
+    /// which it then does not dispose. One given goes on playing while the player is not shown - a tab left -, and a
+    /// player shown over it with the track it has open takes that track up where it is, not from its beginning.
+    /// </summary>
     public AudioPlayback Playback
     {
         get => GetValue<AudioPlayback>(PlaybackProperty);

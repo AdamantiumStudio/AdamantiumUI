@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Core.Collections;
 using Adamantium.MVVM;
+using Adamantium.Pulsar;
 using Adamantium.UI.Audio;
 using Adamantium.UI.Core;
 using Adamantium.UI.Sandbox.Localization;
@@ -17,7 +18,7 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 /// the look chosen; under it a catalog of stations from the Radio Browser directory, whose "+" adds one to the list.
 /// </summary>
 [ViewModel]
-public partial class AudioPlayerViewModel : TabPageViewModel
+public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
 {
     private static readonly string[] SoundExtensions = ["wav", "flac", "mp3", "ogg", "oga", "opus"];
 
@@ -27,6 +28,8 @@ public partial class AudioPlayerViewModel : TabPageViewModel
     // The search on its way: a newer one ends it.
     private CancellationTokenSource _searching;
     private bool _isReadingCountries;
+    private AudioPlayback _playback;
+    private bool _hasNoOutput;
 
     public AudioPlayerViewModel(Radio.IRadioBrowserService radio) : base("AudioPlayer")
     {
@@ -47,10 +50,39 @@ public partial class AudioPlayerViewModel : TabPageViewModel
 
     public TrackingCollection<AudioTrack> Tracks { get; } = [];
 
+    /// <summary>What the player plays through: the page's, kept while another tab is shown, so the music goes on; made
+    /// when first shown, and let go as the application ends. None where the system has no device output.</summary>
+    public AudioPlayback Playback
+    {
+        get
+        {
+            if (_playback == null && !_hasNoOutput)
+            {
+                try
+                {
+                    _playback = new AudioPlayback();
+                }
+                catch (PlatformNotSupportedException)
+                {
+                    _hasNoOutput = true;
+                }
+            }
+
+            return _playback;
+        }
+    }
+
     public AudioPlayerView[] Views { get; } = Enum.GetValues<AudioPlayerView>();
 
     [Bindable] private AudioPlayerView _view = AudioPlayerView.Full;
     [Bindable] private bool _showsWaveform;
+    // What the player shows again as the tab comes back.
+    [Bindable] private AudioTrack _currentTrack;
+    [Bindable] private double _volume = 1;
+    [Bindable] private AudioRepeat _repeat;
+    [Bindable] private bool _isShuffled;
+
+    public void Dispose() => _playback?.Dispose();
 
     /// <summary>Whether the system can ask for a file: without it, the buttons would do nothing.</summary>
     public bool CanAddFiles => FileDialog.IsAvailable;

@@ -199,6 +199,49 @@ public class AudioPlayerStationTests
         Assert.That(_player.HasFailed, Is.False);
     }
 
+    // A tab come back to: a new player over the playback, which went on playing the station, shows it as it plays - its
+    // name, its song - and does not connect to it again.
+    [Test]
+    public void AStationPlayingTakenUp_IsNotConnectedToAgain()
+    {
+        using var station = new StationServer();
+        var track = new AudioTrack(station.Address, "My Radio");
+        _player.Tracks.Add(track);
+        _player.PlayPauseCommand.Execute();
+        RenderInTimeUntil(() => _player.IsPlaying && _player.StreamTitle != null);
+        var info = _playback.Info;
+        _player.Playback = null;
+
+        var shown = new AudioPlayer { Tracks = _player.Tracks, Playback = _playback, CurrentTrack = track };
+
+        Assert.That(shown.IsPlaying, Is.True);
+        Assert.That(shown.IsLive, Is.True);
+        Assert.That(shown.TrackTitle, Is.EqualTo("My Radio"));
+        Assert.That(shown.StreamTitle, Is.EqualTo("Artist - Song"));
+        Assert.That(shown.Info, Is.SameAs(info));
+        Assert.That(_playback.Info, Is.SameAs(info), "not opened again");
+    }
+
+    // One that did not answer is not taken up with what went wrong: it is connected to anew, and plays once it answers.
+    [Test]
+    public void AStationThatDidNotAnswer_IsNotTakenUp_ButConnectedToAgain()
+    {
+        using var station = new StationServer { Refuses = true };
+        var track = new AudioTrack(station.Address, "My station");
+        _player.Tracks.Add(track);
+        _player.PlayPauseCommand.Execute();
+        RenderInTimeUntil(() => _player.HasFailed);
+        _player.Playback = null;
+        station.Refuses = false;
+
+        var shown = new AudioPlayer { Tracks = _player.Tracks, Playback = _playback, CurrentTrack = track };
+        Assert.That(shown.HasFailed, Is.False);
+        Assert.That(_playback.Problem, Is.EqualTo(AudioPlaybackProblem.None), "opened anew");
+
+        shown.PlayPauseCommand.Execute();
+        RenderInTimeUntil(() => shown.IsPlaying);
+    }
+
     // Shown again while it was read, a station is read again.
     [Test]
     public void AStationReadAsThePlayerLeftTheTree_IsReadWhenItIsBack()

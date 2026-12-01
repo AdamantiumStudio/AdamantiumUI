@@ -16,7 +16,13 @@
                 <Button Content="{Localize AudioPlayerPageStrings.AddFolder}" Command="{Binding AddFolderCommand}"
                         IsEnabled="{Binding CanAddFiles}" AutomationProperties.AutomationId="AudioAddFolder"/>
             </StackPanel>
-            <audio:AudioPlayer Tracks="{Binding Tracks}" View="{Binding View}" ShowsWaveform="{Binding ShowsWaveform}"
+            <!-- The page's view-model is one for the application and holds the playback: what plays goes on while another
+                 tab is shown, and the player shown again takes up the track it plays. The volume comes before the
+                 playback, which is given it as it is taken up. -->
+            <audio:AudioPlayer Tracks="{Binding Tracks}" Volume="{Binding Volume}" Playback="{Binding Playback}"
+                               CurrentTrack="{Binding CurrentTrack}"
+                               Repeat="{Binding Repeat}" IsShuffled="{Binding IsShuffled}"
+                               View="{Binding View}" ShowsWaveform="{Binding ShowsWaveform}"
                                AutomationProperties.AutomationId="Player"/>
             <!-- Stations from the Radio Browser directory; "+" adds one to the player's list. -->
             <audio:StationCatalog Height="340" Stations="{Binding Stations}" Countries="{Binding Countries}"

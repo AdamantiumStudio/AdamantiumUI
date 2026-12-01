@@ -86,6 +86,9 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         containerRegistry.RegisterInstance<ViewModels.WindowDemoSettings>(new ViewModels.WindowDemoSettings());
         // The audio page's station catalog is filled from the Radio Browser directory, one client for the application.
         containerRegistry.RegisterSingleton<Radio.IRadioBrowserService, Radio.RadioBrowserService>();
+        // One audio page for the application: its playback goes on while another tab is shown, and ends with it.
+        containerRegistry.RegisterSingleton<ViewModels.AudioPlayerViewModel>();
+        ShuttingDown += (_, _) => Container.Resolve<ViewModels.AudioPlayerViewModel>().Dispose();
         // The brushes tab keeps ONE view-model behind a region: the stands are separate views navigated into it, and
         // every one of them binds to this same object. Resolved rather than constructed here so it still gets its own
         // dependencies, and a singleton so navigating between stands does not build a second copy of the tab's state.

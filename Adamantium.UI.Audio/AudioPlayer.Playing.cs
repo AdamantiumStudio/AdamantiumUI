@@ -337,14 +337,49 @@ public partial class AudioPlayer
             player.Listen(e.NewValue as AudioPlayback);
         }
 
-        // What it has open is not this player's: the track is opened again when played.
+        // What it has open is not this player's: the track is opened again when played - unless it is the current one,
+        // a playback of the application's that went on playing while no player showed it.
         player._waveformReading?.Cancel();
         player._played = null;
         player._open = null;
         player.Info = null;
         player.Peaks = null;
         player.StreamTitle = null;
+        if (e.NewValue is AudioPlayback playback && player.CurrentTrack is { } track && HasOpen(playback, track))
+        {
+            player.TakeOver(track, playback);
+            return;
+        }
+
         player.TellState();
+    }
+
+    // A station that went wrong is not taken up: it is connected to anew.
+    private static bool HasOpen(AudioPlayback playback, AudioTrack track) => track.IsLive
+        ? track.Address == playback.Address && playback.Problem == AudioPlaybackProblem.None
+        : ReferenceEquals(track.Storage, playback.Storage);
+
+    // The track the playback has open already: shown as it plays, not opened again from its beginning.
+    private void TakeOver(AudioTrack track, AudioPlayback playback)
+    {
+        _open = track;
+        _toldProblem = AudioPlaybackProblem.None;
+        _played = playback.State is AudioPlaybackState.Playing or AudioPlaybackState.Connecting ? track : null;
+        SetCurrentValue(HasFailedProperty, false);
+        if (track.IsLive)
+        {
+            StreamTitle = playback.StreamTitle;
+            TellStation();
+        }
+        else
+        {
+            Know(track, playback.Info);
+            Info = playback.Info;
+            ReadWaveform();
+        }
+
+        TellState();
+        Tick();
     }
 
     private void OnPlaybackStateChanged(object sender, EventArgs e)
@@ -571,6 +606,12 @@ public partial class AudioPlayer
             }
 
             return false;
+        }
+
+        if (HasOpen(playback, track))
+        {
+            TakeOver(track, playback);
+            return true;
         }
 
         if (track.IsLive)

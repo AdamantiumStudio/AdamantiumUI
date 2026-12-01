@@ -485,6 +485,52 @@ public class AudioPlayerTests
         Assert.That(player.TrackCount, Is.EqualTo(1));
     }
 
+    // A tab come back to: a new player over the application's playback, which went on playing, takes up its track where
+    // it is - given the playback first, or the track first and the playback after - and goes on along the list from it.
+    [Test]
+    public void APlayerShownAgain_TakesUpTheTrackPlaying([Values] bool isGivenThePlaybackFirst)
+    {
+        var tracks = Add(("one", 0.5), ("two", 0.2));
+        var gone = new DetachablePlayer { Playback = _playback, Tracks = _player.Tracks };
+        _player.Playback = null;
+        gone.Attach();
+        gone.PlayPauseCommand.Execute();
+        RenderUntil(() => _playback.Position > TimeSpan.FromSeconds(0.1));
+        gone.Detach();
+
+        using var other = new AudioPlayback(_engine);
+        var shown = new AudioPlayer { Tracks = gone.Tracks, Playback = isGivenThePlaybackFirst ? _playback : other };
+        shown.CurrentTrack = tracks[0];
+        shown.Playback = _playback;
+
+        Assert.That(shown.IsPlaying, Is.True);
+        Assert.That(shown.Position, Is.GreaterThan(TimeSpan.FromSeconds(0.1)));
+        Assert.That(shown.Info.Tags.Title, Is.EqualTo("one"));
+        Assert.That(shown.HasFailed, Is.False);
+        RenderUntil(() => shown.CurrentTrack == tracks[1] && shown.IsPlaying);
+        Assert.That(gone.CurrentTrack, Is.SameAs(tracks[0]));
+    }
+
+    // Paused while no player showed it, the track stays where it was paused, and plays on from there.
+    [Test]
+    public void APausedTrackTakenUp_PlaysOnFromWhereItWas()
+    {
+        var tracks = Add(("one", 1));
+        _player.PlayPauseCommand.Execute();
+        RenderUntil(() => _playback.Position > TimeSpan.FromSeconds(0.1));
+        _player.PlayPauseCommand.Execute();
+        var paused = _playback.Position;
+        _player.Playback = null;
+
+        var shown = new AudioPlayer { Tracks = _player.Tracks, Playback = _playback, CurrentTrack = tracks[0] };
+        Assert.That(shown.State, Is.EqualTo(AudioPlaybackState.Paused));
+        Assert.That(shown.Position, Is.EqualTo(paused));
+
+        shown.PlayPauseCommand.Execute();
+        Assert.That(shown.IsPlaying, Is.True);
+        Assert.That(_playback.Position, Is.GreaterThanOrEqualTo(paused));
+    }
+
     // The engine's voices taken: a seek says it could not, and the track is not called broken.
     [Test]
     public void ASeekWithNoVoiceToSpare_IsSaid()
