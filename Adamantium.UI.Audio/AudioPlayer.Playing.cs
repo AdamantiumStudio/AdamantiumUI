@@ -43,8 +43,10 @@ public partial class AudioPlayer
     private readonly SemaphoreSlim _stationReads = new(StationsReadAtOnce);
     // The station the list went on to as a track ended: one that turns out not to answer is passed by too.
     private AudioTrack _passedOnTo;
-    // Where the current track was in the list before it was taken off: it plays on, and the list goes on from there.
-    private int _currentWasAt = -1;
+    // The current track taken off the list plays on; the list goes on from its neighbours there, while they are listed.
+    private bool _isCurrentTakenOff;
+    private AudioTrack _takenOffBefore;
+    private AudioTrack _takenOffAfter;
     // The track whose end the playback may tell: the one played, while it is still the current one.
     private AudioTrack _played;
     // The track open in the playback. A station's info comes once it connected: this, not Info, says one is open.
@@ -117,6 +119,9 @@ public partial class AudioPlayer
             player.Listen(e.NewValue as TrackingCollection<AudioTrack>);
         }
 
+        var current = player.CurrentTrack;
+        player.KnowTakenOff(current != null && !player.IsListed(current) &&
+                            e.OldValue is TrackingCollection<AudioTrack> old && old.Contains(current), -1);
         player.Shuffle();
         player.TellList();
         player.ForgetUnlisted();
@@ -131,14 +136,14 @@ public partial class AudioPlayer
     // Numbered first: a track read is kept only while it is listed.
     private void OnTracksListChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Remove && CurrentTrack != null &&
-            e.OldItems.Contains(CurrentTrack) && !Tracks.Contains(CurrentTrack))
+        var current = CurrentTrack;
+        if (current == null || IsListed(current))
         {
-            _currentWasAt = e.OldStartingIndex;
+            KnowTakenOff(false, -1);
         }
-        else if (CurrentTrack == null || Tracks.Contains(CurrentTrack))
+        else if (e.OldItems?.Contains(current) == true)
         {
-            _currentWasAt = -1;
+            KnowTakenOff(true, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : -1);
         }
 
         Shuffle();
@@ -279,7 +284,7 @@ public partial class AudioPlayer
         player.TellTitles();
         player.IsLive = e.NewValue is AudioTrack { IsLive: true };
         player._passedOnTo = null;
-        player._currentWasAt = -1;
+        player.KnowTakenOff(false, -1);
         var plays = player._playsChosen || player.PlaybackPlays;
         player._playsChosen = false;
         if (player.Open(e.NewValue as AudioTrack) && plays)
@@ -487,8 +492,8 @@ public partial class AudioPlayer
             }
         }
 
-        // The list wrapped to the one that ended, or a single track: Repeat list plays it again.
-        if (Repeat == AudioRepeat.List && !CannotRead(ended) && (track == ended || Order.Count == 0))
+        // The list wrapped to the one that ended, or a single track: Repeat list plays it again. One taken off is not.
+        if (Repeat == AudioRepeat.List && !CannotRead(ended) && !_isCurrentTakenOff && (track == ended || Order.Count == 0))
         {
             Choose(ended, plays: true);
             return;
@@ -945,18 +950,37 @@ public partial class AudioPlayer
         }
 
         // The current one taken off the list: the next is the one that took its place.
-        var next = WasTakenOff(track) ? _currentWasAt : (track == null ? -1 : IndexOf(order, track)) + 1;
-        return next < order.Count ? order[next] : wraps ? order[0] : null;
+        if (WasTakenOff(track))
+        {
+            return IsListed(_takenOffAfter) ? _takenOffAfter : wraps ? order[0] : null;
+        }
+
+        var index = track == null ? -1 : IndexOf(order, track);
+        return index + 1 < order.Count ? order[index + 1] : wraps ? order[0] : null;
     }
 
     private AudioTrack TrackBefore(AudioTrack track)
     {
-        var index = WasTakenOff(track) ? _currentWasAt : track == null ? -1 : IndexOf(Order, track);
-        return index > 0 && index <= Order.Count ? Order[index - 1] : null;
+        if (WasTakenOff(track))
+        {
+            return IsListed(_takenOffBefore) ? _takenOffBefore : null;
+        }
+
+        var index = track == null ? -1 : IndexOf(Order, track);
+        return index > 0 ? Order[index - 1] : null;
     }
 
     // Shuffled, the list goes on by chance from its first, as from any track.
-    private bool WasTakenOff(AudioTrack track) => _currentWasAt >= 0 && track == CurrentTrack && !IsShuffled;
+    private bool WasTakenOff(AudioTrack track) => _isCurrentTakenOff && track == CurrentTrack && !IsShuffled;
+
+    // Its neighbours are those around the place it was taken off at; none where it went with the whole list.
+    private void KnowTakenOff(bool isTakenOff, int wasAt)
+    {
+        _isCurrentTakenOff = isTakenOff;
+        var tracks = Tracks;
+        _takenOffBefore = isTakenOff && tracks != null && wasAt > 0 && wasAt <= tracks.Count ? tracks[wasAt - 1] : null;
+        _takenOffAfter = isTakenOff && tracks != null && wasAt >= 0 && wasAt < tracks.Count ? tracks[wasAt] : null;
+    }
 
     private static int IndexOf(IReadOnlyList<AudioTrack> order, AudioTrack track)
     {
@@ -1014,6 +1038,7 @@ public partial class AudioPlayer
         PreviousCommand.RaiseCanExecuteChanged();
         NextCommand.RaiseCanExecuteChanged();
         RepeatCommand.RaiseCanExecuteChanged();
+        RemoveTrackCommand.RaiseCanExecuteChanged();
     }
 
     // The position, each frame while it plays; of a station paused, what it buffers meanwhile.

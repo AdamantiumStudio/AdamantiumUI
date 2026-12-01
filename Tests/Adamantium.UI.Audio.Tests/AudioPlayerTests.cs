@@ -228,6 +228,34 @@ public class AudioPlayerTests
         Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]), "after the last, the first");
     }
 
+    // Its neighbour is a track, not a place: the list changing before it does not move where the list goes on.
+    [Test]
+    public void TheListChangingAfterATrackIsTakenOff_GoesOnFromItsNeighbour()
+    {
+        var tracks = Add(("one", 5), ("two", 5), ("three", 5), ("four", 5));
+        _player.CurrentTrack = tracks[1];
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+        _player.Tracks.Remove(tracks[0]);
+
+        _player.NextCommand.Execute();
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[2]));
+    }
+
+    [Test]
+    public void TheOnlyTrackTakenOff_IsNotRepeated()
+    {
+        var tracks = Add(("one", 0.2));
+        _player.Repeat = AudioRepeat.List;
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+
+        _player.RemoveTrackCommand.Execute(tracks[0]);
+
+        RenderUntil(() => _player.State == AudioPlaybackState.Stopped);
+        Assert.That(_player.Tracks, Is.Empty);
+    }
+
     [Test]
     public void ATrackNotListed_CanNotBeTakenOff()
     {
