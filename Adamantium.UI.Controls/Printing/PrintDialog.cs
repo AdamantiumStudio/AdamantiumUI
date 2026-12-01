@@ -13,6 +13,7 @@ using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.UI.Controls.Printing;
 
@@ -594,6 +595,41 @@ public class PrintDialog : Control
     public int SheetNumber => GetValue<int>(SheetNumberProperty);
 
     public int SheetCount => GetValue<int>(SheetCountProperty);
+
+    public static readonly AdamantiumProperty SheetsPreviewTemplateProperty = AdamantiumProperty.Register(
+        nameof(SheetsPreviewTemplate), typeof(DataTemplate), typeof(PrintDialog),
+        new PropertyMetadata(null, static (d, _) => ((PrintDialog)d).ShowPreview()));
+
+    public static readonly AdamantiumProperty PreviewTemplateProperty = AdamantiumProperty.Register(
+        nameof(PreviewTemplate), typeof(DataTemplate), typeof(PrintDialog),
+        new PropertyMetadata(null, static (d, _) => ((PrintDialog)d).ShowPreview()));
+
+    public static readonly AdamantiumProperty ShownPreviewTemplateProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ShownPreviewTemplate), typeof(DataTemplate), typeof(PrintDialog), new PropertyMetadata(null));
+
+    /// <summary>The sheets as they will be printed, one at a time, with the way through them - the theme's.</summary>
+    public DataTemplate SheetsPreviewTemplate
+    {
+        get => GetValue<DataTemplate>(SheetsPreviewTemplateProperty);
+        set => SetValue(SheetsPreviewTemplateProperty, value);
+    }
+
+    /// <summary>The document's own preview in place of the sheets, made from <see cref="Document"/>; none shows the
+    /// sheets.</summary>
+    public DataTemplate PreviewTemplate
+    {
+        get => GetValue<DataTemplate>(PreviewTemplateProperty);
+        set => SetValue(PreviewTemplateProperty, value);
+    }
+
+    /// <summary>The preview shown: the document's own, else the sheets.</summary>
+    public DataTemplate ShownPreviewTemplate
+    {
+        get => GetValue<DataTemplate>(ShownPreviewTemplateProperty);
+        private set => SetReadOnlyValue(ShownPreviewTemplateProperty, value);
+    }
+
+    private void ShowPreview() => ShownPreviewTemplate = PreviewTemplate ?? SheetsPreviewTemplate;
 
     #endregion
 

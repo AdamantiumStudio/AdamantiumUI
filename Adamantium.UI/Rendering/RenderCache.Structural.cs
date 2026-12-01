@@ -557,6 +557,22 @@ public partial class RenderCache
         Core.Diagnostics.RuntimeStats.LastRecordPlanScans += into.Count;
     }
 
+    /// <summary>What shows of <paramref name="root"/>'s subtree, each element before its children, in the order the window
+    /// paints it - a child lowered by ZIndex under its siblings - for an overlay stage that records a flat list.</summary>
+    internal static void FlattenInPaintOrder(IUIComponent root, List<IUIComponent> into)
+    {
+        var pending = new Stack<(IUIComponent Node, bool Hidden)>();
+        pending.Push((root, false));
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop().Node;
+            if (node == null || node.Visibility != Visibility.Visible) continue;
+
+            into.Add(node);
+            PushChildrenInPaintOrder(pending, node.VisualChildren, false);
+        }
+    }
+
     /// <summary>The children in paint order, as <see cref="ChildrenInPaintOrder"/>, for a walk that is no record plan -
     /// one that prints - and so counts no scans.</summary>
     internal static void PaintOrderOf(IUIComponent parent, List<IUIComponent> into)
