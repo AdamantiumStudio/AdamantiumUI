@@ -13,9 +13,9 @@ public partial class WebView
     private WebViewScriptDialog scriptDialog;
     private WebViewScriptDialogRequest askedDialog;
 
-    // Whether the page waits for its script's dialog, or a sign-in, to be answered: what the user does goes to the
-    // dialog alone.
-    private bool PageWaits => askedDialog != null || askedSignIns.Count > 0;
+    // Whether the page waits for its script's dialog, or a sign-in, to be answered - or for its print page to close:
+    // what the user does goes to the dialog, or the print page, alone.
+    private bool PageWaits => askedDialog != null || askedSignIns.Count > 0 || IsPrintPageOpen;
 
     private void TakeScriptDialog(WebViewScriptDialog dialog)
     {

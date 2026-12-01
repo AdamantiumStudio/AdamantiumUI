@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -40,6 +41,7 @@ public class PrintDialog : Control
 
     private PrinterCapabilities _capabilities = PrinterCapabilities.Pdf;
     private CancellationTokenSource _asking;
+    private CancellationTokenSource _layingOut;
     private bool _composing;
     private WeakCanExecuteChangedRelay<PrintDialog> _commandRelay;
 
@@ -1314,6 +1316,11 @@ public class PrintDialog : Control
     /// <summary>The sheets laid out anew for the preview, which stays among them.</summary>
     private void LayOut(PrintSettings settings)
     {
+        // A layout still awaited is for a sheet no longer wanted: let go of before it is called off, as it may end at
+        // once, inside the call.
+        var stale = _layingOut;
+        _layingOut = null;
+        stale?.Cancel();
         _laidOut = settings;
         _laidOutFor = _capabilities;
         _laidOutDocument = Document;
@@ -1328,10 +1335,19 @@ public class PrintDialog : Control
         {
             // One copy: copies sent from here repeat what the preview shows.
             var sheets = new PrintSheets(document, settings with { Copies = 1 }, _capabilities, CurrentPage);
-            var count = sheets.Paginate(sheets.Sheet);
-            SetCurrentValue(SheetCountProperty, count);
-            SetCurrentValue(SheetsProperty, sheets);
-            Sheet = Math.Clamp(Sheet, 0, count - 1);
+            var layingOut = new CancellationTokenSource();
+            var laying = sheets.LayOutAsync(sheets.Sheet, layingOut.Token);
+            if (!laying.IsCompletedSuccessfully)
+            {
+                // The sheets shown stay until the document is laid out on the new sheet.
+                _layingOut = layingOut;
+                _ = ShowWhenLaidOutAsync(sheets, laying, layingOut);
+                return;
+            }
+
+            layingOut.Dispose();
+            Show(sheets);
+            return;
         }
         else
         {
@@ -1341,5 +1357,53 @@ public class PrintDialog : Control
         }
 
         SetCurrentValue(SheetNumberProperty, Sheet + 1);
+    }
+
+    private void Show(PrintSheets sheets)
+    {
+        var count = sheets.Paginate(sheets.Sheet);
+        SetCurrentValue(SheetCountProperty, count);
+        SetCurrentValue(SheetsProperty, sheets);
+        Sheet = Math.Clamp(Sheet, 0, count - 1);
+        SetCurrentValue(SheetNumberProperty, Sheet + 1);
+    }
+
+    // Laid out at last, the sheets are shown - unless laid out anew meanwhile; the margins and the range are put right
+    // for them. One the document could not lay out shows nothing, and is tried again once a setting changes.
+    private async Task ShowWhenLaidOutAsync(PrintSheets sheets, Task laying, CancellationTokenSource layingOut)
+    {
+        var laidOut = false;
+        try
+        {
+            await laying;
+            laidOut = true;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        {
+        }
+
+        if (!ReferenceEquals(layingOut, _layingOut))
+        {
+            layingOut.Dispose();
+            return;
+        }
+
+        _layingOut = null;
+        layingOut.Dispose();
+        if (laidOut)
+        {
+            Show(sheets);
+        }
+        else
+        {
+            // The settings stay laid out for: tried again once one of them changes, not at once over and over.
+            SetCurrentValue(SheetsProperty, null);
+            SetCurrentValue(SheetCountProperty, 1);
+        }
+
+        Compose();
     }
 }

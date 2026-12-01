@@ -235,7 +235,7 @@ public partial class WebView
             return;
         }
 
-        if (!keysKeptByWindow.Contains(e.Key) && !StaysWithTheWindow(e) && FindsByKey(e))
+        if (!keysKeptByWindow.Contains(e.Key) && !StaysWithTheWindow(e) && (FindsByKey(e) || PrintsByKey(e)))
         {
             e.Handled = true;
             return;

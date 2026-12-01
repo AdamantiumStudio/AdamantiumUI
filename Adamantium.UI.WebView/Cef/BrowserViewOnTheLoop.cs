@@ -113,6 +113,8 @@ internal sealed class BrowserViewOnTheLoop(IWebViewBrowserView view) : IWebViewB
     public void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final) =>
         Tell(() => View.FindResult(browser, count, activeMatch, final));
 
+    public void PrintAsked(WebViewBrowser browser) => Tell(() => View.PrintAsked(browser));
+
     /// <summary>Tells the loop <paramref name="told"/>, after what was told before; at once on the loop itself. Told
     /// between frames, where CEF's calls came while it ran on the loop: a panel's surface set there is drawn by the next
     /// frame recorded.</summary>

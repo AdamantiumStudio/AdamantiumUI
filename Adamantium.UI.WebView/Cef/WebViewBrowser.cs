@@ -4,6 +4,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media.Imaging;
+using Adamantium.UI.Core.Printing;
 using Adamantium.UI.WebView.Accessibility;
 using Adamantium.UI.WebView.Cef.Interop;
 
@@ -114,7 +115,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             OverlayHeard = RevealWaiting,
             HostCalled = (context, isMainFrame, origin, json) =>
                 this.view.HostCalled(this, new WebHostCall(this, context, isMainFrame, origin, json)),
-            ContextGone = context => this.view.HostContextGone(this, context)
+            ContextGone = context => this.view.HostContextGone(this, context),
+            PrintAsked = () => this.view.PrintAsked(this)
         };
         displayHandler = new WebViewDisplayHandler(this);
         contextMenuHandler = new WebViewContextMenuHandler(this);
@@ -2328,6 +2330,27 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// <summary>Shows <paramref name="html"/> as the page.</summary>
     public void LoadHtml(string html) =>
         Navigate("data:text/html;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(html)));
+
+    /// <summary>The page printed as a PDF document on <paramref name="page"/>'s sheet, as
+    /// <see cref="WebViewDevTools.PrintToPdfAsync"/> lays it out; an <see cref="IOException"/> when it is not there or
+    /// the browser would not print it.</summary>
+    public Task<byte[]> PrintToPdfAsync(PrintPage page) => engine.AskCef(() =>
+    {
+        var host = LiveHost();
+        if (host == null)
+        {
+            return Task.FromException<byte[]>(new IOException("The page is not there yet."));
+        }
+
+        try
+        {
+            return devTools.PrintToPdfAsync(host, page);
+        }
+        finally
+        {
+            CefRefCounting.ReleaseCef(host);
+        }
+    }).Unwrap();
 
     /// <summary>Runs <paramref name="script"/> in the page; its value as JSON.</summary>
     public Task<string> EvaluateAsync(string script) => engine.AskCef(() =>
