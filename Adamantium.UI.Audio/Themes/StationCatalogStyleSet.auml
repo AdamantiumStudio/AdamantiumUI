@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions"
+          xmlns:local="clr-namespace:Adamantium.UI.Audio">
+
+    <!-- The catalog as a card, as the player is: the search, the country and the formats in a row; the columns' names;
+         the stations, each with its genres, format, country and a button that adds it. A station the player does not
+         play is faded, and its button off. Found by its rows' names. -->
+    <Style Selector="StationCatalog">
+        <Setter Property="Background" Value="{ResourceReference CardBackgroundFillColorDefault}"/>
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
+        <Setter Property="BorderThickness" Value="{ResourceReference StrokeThin}"/>
+        <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusSurface}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Localize AudioPlayerStrings.Catalog}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:StationCatalog">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="12">
+                                <TextBox Placeholder="{Localize AudioPlayerStrings.CatalogSearch}" ShowsClearButton="True"
+                                         Text="{TemplateBinding SearchText, Mode=TwoWay}"
+                                         AutomationProperties.AutomationId="CatalogSearch"
+                                         AutomationProperties.Name="{Localize AudioPlayerStrings.CatalogSearch}"/>
+                                <TextBlock x:Name="CountryLabel" Grid.Column="1" VerticalAlignment="Center"
+                                           Text="{Localize AudioPlayerStrings.CatalogCountry}"
+                                           Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                <!-- Any - none chosen - says so in its box as in its list. -->
+                                <DropDown Grid.Column="2" Width="170" ItemsSource="{TemplateBinding CountryChoices}"
+                                          Placeholder="{Localize AudioPlayerStrings.CatalogAnyCountry}"
+                                          SelectedItem="{TemplateBinding Country, Mode=TwoWay}"
+                                          AutomationProperties.AutomationId="CatalogCountry"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=CountryLabel}">
+                                    <DropDown.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <TextBlock x:Name="Named" Text="{Binding}" TextTrimming="CharEllipses"/>
+                                                <TextBlock x:Name="Any" Text="{Localize AudioPlayerStrings.CatalogAnyCountry}"
+                                                           Visibility="Collapsed"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                                    <Setter TargetName="Named" Property="Visibility" Value="Collapsed"/>
+                                                    <Setter TargetName="Any" Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DropDown.ItemTemplate>
+                                </DropDown>
+                                <!-- Formats ticked in its list, applied by its body; its reset unticks all. -->
+                                <SplitButton Grid.Column="3" SelectionMode="Multiple"
+                                             ItemsSource="{TemplateBinding Codecs}"
+                                             SelectedItems="{TemplateBinding SelectedCodecs, Mode=TwoWay}"
+                                             AutomationProperties.AutomationId="CatalogFormats">
+                                    <!-- Its content, not an item: a split button is a list of items. -->
+                                    <SplitButton.Content>
+                                        <Grid>
+                                            <TextBlock x:Name="SomeFormats"
+                                                       Text="{Localize AudioPlayerStrings.CatalogFormats, formats={Ancestor local:StationCatalog, CodecsShown}}"/>
+                                            <TextBlock x:Name="AnyFormat" Text="{Localize AudioPlayerStrings.CatalogAnyFormat}"
+                                                       Visibility="Collapsed"/>
+                                        </Grid>
+                                    </SplitButton.Content>
+                                </SplitButton>
+                            </Grid>
+                            <Grid Grid.Row="1" ColumnDefinitions="*,140,80,60,34" Margin="12 0 12 4">
+                                <TextBlock FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                           Text="{Localize AudioPlayerStrings.CatalogStation}"/>
+                                <TextBlock Grid.Column="1" FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                           Text="{Localize AudioPlayerStrings.CatalogGenres}"/>
+                                <TextBlock Grid.Column="2" FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                           Text="{Localize AudioPlayerStrings.CatalogFormat}"/>
+                                <TextBlock Grid.Column="3" FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
+                                           Text="{Localize AudioPlayerStrings.CatalogCountry}"/>
+                            </Grid>
+                            <Grid Grid.Row="2">
+                                <ListBox BorderThickness="0" Background="Transparent" ItemsSource="{TemplateBinding Stations}"
+                                         AutomationProperties.AutomationId="CatalogStations"
+                                         AutomationProperties.Name="{Localize AudioPlayerStrings.Catalog}">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style Selector="ListBoxItem">
+                                            <Setter Property="Padding" Value="12 4"/>
+                                            <Setter Property="MinHeight" Value="0"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid x:Name="Row" ColumnDefinitions="*,140,80,60,34"
+                                                  AutomationProperties.Name="{Binding Name}">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharEllipses" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Genres}" TextTrimming="CharEllipses"
+                                                           VerticalAlignment="Center" MarginRight="8"
+                                                           Foreground="{ObservableResource TextFillColorTertiary}"/>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Codec}" TextTransform="Uppercase"
+                                                               Foreground="{ObservableResource TextFillColorTertiary}"/>
+                                                    <TextBlock x:Name="Kilobits" Text="{Binding Kilobits}"
+                                                               Foreground="{ObservableResource TextFillColorTertiary}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="3" Text="{Binding Country}" VerticalAlignment="Center"
+                                                           Foreground="{ObservableResource TextFillColorTertiary}"/>
+                                                <Button x:Name="Add" Grid.Column="4" Content="+" Width="26" Height="22" Padding="0"
+                                                        Command="{Ancestor local:StationCatalog, AddCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTipService.ToolTip="{Localize AudioPlayerStrings.CatalogAdd}"
+                                                        AutomationProperties.AutomationId="CatalogAdd"
+                                                        AutomationProperties.Name="{Localize AudioPlayerStrings.CatalogAdd}"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsPlayable}" Value="false">
+                                                    <Setter TargetName="Row" Property="Opacity" Value="0.45"/>
+                                                    <Setter TargetName="Add" Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kilobits}" Value="0">
+                                                    <Setter TargetName="Kilobits" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock x:Name="Nothing" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="Collapsed" Text="{Localize AudioPlayerStrings.CatalogNothing}"
+                                           Foreground="{ObservableResource TextFillColorTertiary}"
+                                           AutomationProperties.AutomationId="CatalogNothing"/>
+                                <StackPanel x:Name="Searching" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"
+                                            VerticalAlignment="Center" Visibility="Collapsed">
+                                    <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Localize AudioPlayerStrings.CatalogSearching}"
+                                               Foreground="{ObservableResource TextFillColorSecondary}"
+                                               AutomationProperties.AutomationId="CatalogSearching"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="CodecsShown" Value="{x:Null}">
+                            <Setter TargetName="SomeFormats" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="AnyFormat" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsEmpty" Value="true">
+                            <Setter TargetName="Nothing" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsSearching" Value="true">
+                            <Setter TargetName="Nothing" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Searching" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</StyleSet>

@@ -78,4 +78,11 @@
   <Select Target="id=AudioView/name=Full" />
   <Wait Target="id=Player/id=AudioTracks/name=Rising Tones" />
   <Expect Target="id=Player/id=AudioTitle" Name="Pink Rain" />
+
+  <!-- Under the player, the catalog of stations: what the player plays chosen to begin with, any country. What it finds
+       is the directory's, not asked here. -->
+  <Expect Target="id=Catalog/id=CatalogSearch" Name="Search stations" />
+  <Expect Target="id=Catalog/id=CatalogCountry" Name="Country" />
+  <Expect Target="id=Catalog/id=CatalogFormats" Name="Format: MP3, OGG" />
+  <Expect Target="id=Catalog/id=CatalogStations" Name="Station catalog" />
 </Scenario>

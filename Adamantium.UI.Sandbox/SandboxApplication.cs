@@ -84,6 +84,8 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         Container.Resolve<IWindowShellRegistry>().Register<ClickThroughWindow>("clickthrough");
         // Shared demo setting (single instance) so the title-bar command and the Navigation-tab toggle see the same flag.
         containerRegistry.RegisterInstance<ViewModels.WindowDemoSettings>(new ViewModels.WindowDemoSettings());
+        // The audio page's station catalog is filled from the Radio Browser directory, one client for the application.
+        containerRegistry.RegisterSingleton<Radio.IRadioBrowserService, Radio.RadioBrowserService>();
         // The brushes tab keeps ONE view-model behind a region: the stands are separate views navigated into it, and
         // every one of them binds to this same object. Resolved rather than constructed here so it still gets its own
         // dependencies, and a singleton so navigating between stands does not build a second copy of the tab's state.

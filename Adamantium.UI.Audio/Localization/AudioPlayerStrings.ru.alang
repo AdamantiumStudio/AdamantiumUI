@@ -48,4 +48,17 @@
     <Phrase Key="ProblemLostDetail" Text="{host} — не удалось переподключиться"/>
     <Phrase Key="ProblemFormatChanged" Text="Станция сменила формат"/>
     <Phrase Key="ProblemFormatChangedDetail" Text="После переподключения поток пришёл в другом формате"/>
+    <!-- Каталог станций. -->
+    <Phrase Key="Catalog" Text="Каталог станций"/>
+    <Phrase Key="CatalogSearch" Text="Поиск станций"/>
+    <Phrase Key="CatalogCountry" Text="Страна"/>
+    <Phrase Key="CatalogAnyCountry" Text="любая"/>
+    <Phrase Key="CatalogFormats" Text="Формат: {formats}"/>
+    <Phrase Key="CatalogAnyFormat" Text="Формат: любой"/>
+    <Phrase Key="CatalogStation" Text="Станция"/>
+    <Phrase Key="CatalogGenres" Text="Жанры"/>
+    <Phrase Key="CatalogFormat" Text="Формат"/>
+    <Phrase Key="CatalogAdd" Text="Добавить в список"/>
+    <Phrase Key="CatalogSearching" Text="Поиск…"/>
+    <Phrase Key="CatalogNothing" Text="Ничего не найдено"/>
 </Language>

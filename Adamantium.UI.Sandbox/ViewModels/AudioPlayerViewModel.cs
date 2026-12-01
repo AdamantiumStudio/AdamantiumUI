@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Adamantium.Core.Collections;
 using Adamantium.MVVM;
 using Adamantium.UI.Audio;
@@ -11,14 +14,23 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 
 /// <summary>AudioPlayer tab: the player with five sounds of the sandbox's, one of each format, and three internet radio
 /// stations - two of MP3, one of Ogg Opus -, and what one adds of one's own - files, or all the sounds of a folder - in
-/// the look chosen.</summary>
+/// the look chosen; under it a catalog of stations from the Radio Browser directory, whose "+" adds one to the list.
+/// </summary>
 [ViewModel]
 public partial class AudioPlayerViewModel : TabPageViewModel
 {
     private static readonly string[] SoundExtensions = ["wav", "flac", "mp3", "ogg", "oga", "opus"];
 
-    public AudioPlayerViewModel() : base("AudioPlayer")
+    private readonly Radio.IRadioBrowserService _radio;
+    // The countries' codes by the names the catalog shows.
+    private IReadOnlyDictionary<string, string> _countryCodes = new Dictionary<string, string>();
+    // The search on its way: a newer one ends it.
+    private CancellationTokenSource _searching;
+    private bool _isReadingCountries;
+
+    public AudioPlayerViewModel(Radio.IRadioBrowserService radio) : base("AudioPlayer")
     {
+        _radio = radio;
         foreach (var sound in new[]
                  {
                      "rising-tones.opus", "pink-rain.ogg", "glass-bells.flac", "low-drone.mp3", "chirps.wav",
@@ -42,6 +54,90 @@ public partial class AudioPlayerViewModel : TabPageViewModel
 
     /// <summary>Whether the system can ask for a file: without it, the buttons would do nothing.</summary>
     public bool CanAddFiles => FileDialog.IsAvailable;
+
+    // The catalog: what it found, the countries and formats to choose from, and what is chosen.
+    public TrackingCollection<RadioStation> Stations { get; } = [];
+
+    public TrackingCollection<string> Countries { get; } = [];
+
+    public TrackingCollection<string> Codecs { get; } = ["MP3", "OGG", "FLAC", "AAC", "AAC+"];
+
+    /// <summary>What the player plays, to begin with.</summary>
+    public TrackingCollection<object> SelectedCodecs { get; } = ["MP3", "OGG"];
+
+    [Bindable] private string _stationSearch;
+    [Bindable] private string _stationCountry;
+    [Bindable] private bool _isSearchingStations;
+
+    [Command]
+    private void AddStation(object station)
+    {
+        if (station is RadioStation { IsPlayable: true } found)
+        {
+            Tracks.Add(found.ToTrack());
+        }
+    }
+
+    [Command] private void SearchStations() => _ = SearchStationsAsync();
+
+    // The newest search wins: one on its way is ended. The countries are read once, on their own: without them stations
+    // are still searched. A directory not reached, or not understood, lists nothing.
+    private async Task SearchStationsAsync()
+    {
+        _searching?.Cancel();
+        var searching = _searching = new CancellationTokenSource();
+        IsSearchingStations = true;
+        if (Countries.Count == 0 && !_isReadingCountries)
+        {
+            _isReadingCountries = true;
+            _ = ReadCountriesAsync();
+        }
+
+        try
+        {
+            var code = StationCountry != null && _countryCodes.TryGetValue(StationCountry, out var found) ? found : null;
+            var stations = await _radio.SearchAsync(StationSearch, code, SelectedCodecs.Cast<string>().ToArray(),
+                searching.Token);
+            if (searching.IsCancellationRequested) return;
+
+            Stations.Clear();
+            foreach (var station in stations) Stations.Add(station);
+        }
+        catch (Exception) when (searching.IsCancellationRequested)
+        {
+        }
+        catch (Exception)
+        {
+            Stations.Clear();
+        }
+        finally
+        {
+            if (ReferenceEquals(_searching, searching))
+            {
+                IsSearchingStations = false;
+                _searching = null;
+            }
+
+            searching.Dispose();
+        }
+    }
+
+    // Countries not read are read again with the next search.
+    private async Task ReadCountriesAsync()
+    {
+        try
+        {
+            _countryCodes = await _radio.CountriesAsync(CancellationToken.None);
+            foreach (var name in _countryCodes.Keys) Countries.Add(name);
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _isReadingCountries = false;
+        }
+    }
 
     [Command]
     private void AddFile()
