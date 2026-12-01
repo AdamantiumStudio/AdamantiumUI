@@ -64,8 +64,12 @@ public partial class AudioPlayerControl
     private static void OnIsShuffledChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((AudioPlayerControl)component).Forward(player => player.IsShuffled = (bool)e.NewValue);
 
-    private static void OnHasFailedChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        ((AudioPlayerControl)component).Forward(player => player.HasFailed = (bool)e.NewValue);
+    private static void OnHasFailedChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        var control = (AudioPlayerControl)component;
+        control.Forward(player => player.HasFailed = (bool)e.NewValue);
+        control.DismissFailureCommand?.RaiseCanExecuteChanged();
+    }
 
     private static void OnShowsWaveformChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((AudioPlayerControl)component).ReadWaveform();

@@ -159,6 +159,9 @@ public partial class AudioPlayerControl : Control
     public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(RemoveTrackCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty DismissFailureCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(DismissFailureCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
     /// <summary>The least the list's grip leaves it: a row and a half.</summary>
     public const double MinListHeight = 56;
 
@@ -205,6 +208,8 @@ public partial class AudioPlayerControl : Control
             new AudioPlayerCommand(() => Player?.ChangeRepeat(), () => Player?.CanChangeRepeat == true));
         SetReadOnlyValue(RemoveTrackCommandProperty,
             new AudioPlayerCommand(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
+        SetReadOnlyValue(DismissFailureCommandProperty,
+            new AudioPlayerCommand(() => SetCurrentValue(HasFailedProperty, false), () => HasFailed));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -492,6 +497,10 @@ public partial class AudioPlayerControl : Control
 
     /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
     public AudioPlayerCommand RemoveTrackCommand => GetValue<AudioPlayerCommand>(RemoveTrackCommandProperty);
+
+    /// <summary>Clears <see cref="HasFailed"/>: what says the failure closes, and the display shows the track again.
+    /// </summary>
+    public AudioPlayerCommand DismissFailureCommand => GetValue<AudioPlayerCommand>(DismissFailureCommandProperty);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
 

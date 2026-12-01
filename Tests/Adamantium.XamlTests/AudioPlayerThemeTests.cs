@@ -6,6 +6,8 @@ using Adamantium.Mathematics;
 using Adamantium.Pulsar;
 using Adamantium.UI.Audio;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Resources;
@@ -36,16 +38,15 @@ public class AudioPlayerThemeTests
 
     public static IEnumerable<AudioPlayerView> Views() => Enum.GetValues<AudioPlayerView>();
 
+    // Said in the display, where the track's title is: a station's host in its detail; the smallest look says it in a
+    // word or two, its detail in the tooltip.
     [TestCaseSource(nameof(Views))]
     public void AStationThatDoesNotAnswer_IsSaidWithItsHost(AudioPlayerView view)
     {
         var player = Laid(new SayingPlayer { View = view }, sayer =>
             sayer.Fail(new AudioTrack(new Uri("http://radio.example.com/stream"), "Radio"), AudioPlaybackProblem.Unreachable));
 
-        var bar = Bar(player, "AudioFailed");
-        Assert.That(bar.IsOpen, Is.True);
-        Assert.That(bar.Title, Is.EqualTo("The station does not answer"));
-        Assert.That(bar.Message, Is.EqualTo("radio.example.com does not answer"));
+        AssertSaid(player, view, "The station does not answer", "No answer", "radio.example.com does not answer");
     }
 
     [TestCaseSource(nameof(Views))]
@@ -54,9 +55,8 @@ public class AudioPlayerThemeTests
         var player = Laid(new SayingPlayer { View = view }, sayer =>
             sayer.Fail(new AudioTrack(new Uri("http://radio.example.com/stream")), AudioPlaybackProblem.Aac));
 
-        var bar = Bar(player, "AudioFailed");
-        Assert.That(bar.Title, Is.EqualTo("This stream cannot be played"));
-        Assert.That(bar.Message, Does.StartWith("AAC is not supported yet"));
+        AssertSaid(player, view, "This stream cannot be played", "Not supported",
+            "AAC is not supported yet; the station may have an MP3 or Ogg stream");
     }
 
     // A file has no problem of a station's: what cannot be played is said by its title.
@@ -66,21 +66,91 @@ public class AudioPlayerThemeTests
         var player = Laid(new SayingPlayer { View = view }, sayer =>
             sayer.Fail(new AudioTrack(new SoundMemoryStorage([1, 2, 3]), "Broken song"), AudioPlaybackProblem.None));
 
-        var bar = Bar(player, "AudioFailed");
-        Assert.That(bar.Title, Is.EqualTo("This sound cannot be played"));
-        Assert.That(bar.Message, Is.EqualTo("Broken song"));
+        AssertSaid(player, view, "This sound cannot be played", "Cannot play", "Broken song");
     }
 
+    // A station connected to again says the try where its song is, in words that fit the look; nothing closes it.
     [TestCaseSource(nameof(Views))]
     public void AStationConnectedToAgain_IsSaidWithTheTry(AudioPlayerView view)
     {
-        var player = Laid(new SayingPlayer { View = view }, sayer => sayer.Reconnect(2, 5));
+        var player = Laid(new SayingPlayer { View = view }, sayer =>
+        {
+            sayer.Live();
+            sayer.Reconnect(2, 5);
+        });
 
-        var bar = Bar(player, "AudioReconnecting");
-        Assert.That(bar.IsOpen, Is.True);
-        Assert.That(bar.IsClosable, Is.False);
-        Assert.That(bar.Title, Is.EqualTo("The connection dropped — reconnecting (2 of 5)…"));
-        Assert.That(bar.Message, Is.EqualTo("what is buffered plays on"));
+        var said = Part(player, "AudioReconnecting");
+        Assert.That(IsShown(said), Is.True);
+        Assert.That(((TextBlock)said).Text, Is.EqualTo(view switch
+        {
+            AudioPlayerView.Full => "The connection dropped — reconnecting (2 of 5)…",
+            AudioPlayerView.Mini => "2 of 5",
+            _ => "Reconnecting (2 of 5)…",
+        }));
+        Assert.That(IsShown(Part(player, "AudioDismissFailure")), Is.False);
+    }
+
+    // What went wrong, and a station connected to again, take the place of what they replace: the player keeps its size,
+    // and the bar's display keeps its width.
+    [TestCaseSource(nameof(Views))]
+    public void TheSize_StaysWhileSomethingIsSaid(AudioPlayerView view)
+    {
+        Size<double> SizeOf(Action<SayingPlayer> say)
+        {
+            var player = Laid(new SayingPlayer { View = view }, sayer =>
+            {
+                sayer.Live();
+                sayer.Title("Radio");
+                sayer.Sing("Artist - Song");
+                say(sayer);
+            });
+            player.Measure(new Size<double>(760, 600));
+            return player.DesiredSize;
+        }
+
+        var playing = SizeOf(_ => { });
+        var failed = SizeOf(sayer =>
+            sayer.Fail(new AudioTrack(new Uri("http://radio.example.com/stream"), "Radio"), AudioPlaybackProblem.Aac));
+        var reconnecting = SizeOf(sayer => sayer.Reconnect(2, 5));
+
+        Assert.That(failed.Height, Is.EqualTo(playing.Height).Within(0.5), "failed");
+        Assert.That(reconnecting.Height, Is.EqualTo(playing.Height).Within(0.5), "reconnecting");
+        Assert.That(failed.Width, Is.EqualTo(playing.Width).Within(0.5), "failed");
+        Assert.That(reconnecting.Width, Is.EqualTo(playing.Width).Within(0.5), "reconnecting");
+    }
+
+    // The close button in the display clears the failure.
+    [TestCaseSource(nameof(Views))]
+    public void TheCloseButton_ClearsTheFailure(AudioPlayerView view)
+    {
+        var player = Laid(new SayingPlayer { View = view }, sayer =>
+            sayer.Fail(new AudioTrack(new SoundMemoryStorage([1, 2, 3]), "Broken song"), AudioPlaybackProblem.None));
+        var close = (Button)Part(player, "AudioDismissFailure");
+        Assert.That(IsShown(close), Is.True);
+
+        close.Command.Execute(close.CommandParameter);
+        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+
+        Assert.That(player.HasFailed, Is.False);
+        Assert.That(IsShown(Part(player, "AudioFailedTitle")), Is.False);
+    }
+
+    private static void AssertSaid(IUIComponent player, AudioPlayerView view, string title, string shortTitle,
+        string detail)
+    {
+        var said = Part(player, "AudioFailedTitle");
+        Assert.That(IsShown(said), Is.True);
+        if (view == AudioPlayerView.Mini)
+        {
+            Assert.That(((TextBlock)said).Text, Is.EqualTo(shortTitle));
+            Assert.That(ToolTipService.GetToolTip(said.VisualParent as AdamantiumComponent), Is.EqualTo(detail));
+            return;
+        }
+
+        Assert.That(((TextBlock)said).Text, Is.EqualTo(title));
+        var message = Part(player, "AudioFailedMessage");
+        Assert.That(IsShown(message), Is.True);
+        Assert.That(((TextBlock)message).Text, Is.EqualTo(detail));
     }
 
     // While a station connects, the look says so where its song or time is, and the play button ends the wait.
@@ -198,8 +268,6 @@ public class AudioPlayerThemeTests
         player.Arrange(new Rect(0, 0, 700, 600));
         return player;
     }
-
-    private static InfoBar Bar(IUIComponent player, string id) => (InfoBar)Part(player, id);
 
     // The one element of the player's look with this automation id.
     private static IUIComponent Part(IUIComponent player, string id)
