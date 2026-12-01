@@ -44,8 +44,13 @@
         <Setter Property="MarginBottom" Value="8"/>
     </Style>
 
-    <!-- A tile with one choice, or none to make yet, stays where it is, faded. -->
+    <!-- A tile with one choice, or none to make yet, stays where it is, faded; so do the copies of a file. -->
     <Style Selector="PrintDialog DropDown.Tile">
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter Property="Opacity" Value="0.5"/>
+        </PropertyTrigger>
+    </Style>
+    <Style Selector="PrintDialog NumericUpDown">
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter Property="Opacity" Value="0.5"/>
         </PropertyTrigger>
