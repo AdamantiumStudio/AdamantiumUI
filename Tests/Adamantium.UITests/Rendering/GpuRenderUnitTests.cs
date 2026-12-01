@@ -600,6 +600,46 @@ public class GpuRenderUnitTests
         finally { System.IO.File.Delete(path); }
     }
 
+    // An overlay - a popup's content, an adorner - draws its children in the window's paint order: a sheet added after
+    // the text on it, lowered by ZIndex, stays under the text instead of covering it.
+    [Test]
+    public void Overlay_AChildAddedLaterButLowered_IsDrawnUnderItsSiblings()
+    {
+        var factory = new RenderUnitFactory(_device, _resourceFactory);
+        using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Black };
+
+        var text = new Adamantium.UI.Controls.Shapes.Rectangle { Width = 20, Height = 20, Fill = Brushes.Red };
+        var sheet = new Adamantium.UI.Controls.Shapes.Rectangle { Width = 60, Height = 60, Fill = Brushes.White, ZIndex = -2 };
+        var overlay = new Adamantium.UI.Controls.Panels.Grid();
+        overlay.Children.Add(text);
+        overlay.Children.Add(sheet);
+        var root = new TestRoot(64, 64);
+        overlay.AttachToRoot(root, ownsLayout: true);   // as a popup's content joins its window
+        ((IMeasurableComponent)overlay).Measure(new Size<double>(64, 64), true);
+        ((IMeasurableComponent)overlay).Arrange(new Rect(0, 0, 64, 64), true);
+
+        var flat = new List<IUIComponent>();
+        RenderCache.FlattenInPaintOrder(overlay, flat);
+        renderer.Adorners = flat;
+
+        Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
+
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"overlayorder_{Guid.NewGuid():N}.bgra");
+        renderer.SaveRaw(path);
+        try
+        {
+            var bytes = System.IO.File.ReadAllBytes(path);   // B8G8R8A8, top-left origin
+            var onText = (10 * 64 + 10) * 4;    // both stand at the top left: the text 20 across, the sheet 60
+            var onSheet = (40 * 64 + 40) * 4;
+            Assert.Multiple(() =>
+            {
+                Assert.That(bytes[onText + 2] > 200 && bytes[onText + 1] < 60, Is.True, "the text over its sheet");
+                Assert.That(bytes[onSheet + 1] > 200, Is.True, "the sheet around it");
+            });
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
     private sealed class AdornerViewport : Adamantium.UI.Controls.Decorators.Border
     {
         public override bool ClipsAdorners => true;
