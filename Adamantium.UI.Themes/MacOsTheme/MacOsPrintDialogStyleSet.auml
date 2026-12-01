@@ -20,34 +20,46 @@
     </Style>
 
     <Style Selector="PrintDialog">
+        <!-- The sheet as it will be printed and the way through the sheets: the preview of a document without its own. -->
+        <Setter Property="SheetsPreviewTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Grid RowDefinitions="*,Auto">
+                        <PrintPreview x:Name="PART_Preview"
+                                      Sheets="{Ancestor PrintDialog, Sheets}"
+                                      Sheet="{Ancestor PrintDialog, Sheet}"
+                                      PaperBrush="#FFFFFFFF"
+                                      ShadowBrush="#33000000"
+                                      ShowsMargins="{Ancestor PrintDialog, ShowsCustomMargins}"
+                                      MarginsBrush="{ThemeResource AccentFillColorDefault}"
+                                      Margin="12"
+                                      AutomationProperties.Name="{Localize PrintStrings.Preview}"/>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="12">
+                            <Button Command="{Ancestor PrintDialog, PreviousSheetCommand}"
+                                    Content="‹" Width="32" Height="32" Padding="0"
+                                    AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"/>
+                            <TextBlock x:Name="PART_SheetNumber"
+                                       Text="{Localize PrintStrings.SheetOfCount, sheet={Ancestor PrintDialog, SheetNumber}, count={Ancestor PrintDialog, SheetCount}}"
+                                       VerticalAlignment="Center" MarginLeft="12" MarginRight="12"/>
+                            <Button Command="{Ancestor PrintDialog, NextSheetCommand}"
+                                    Content="›" Width="32" Height="32" Padding="0"
+                                    AutomationProperties.Name="{Localize PrintStrings.NextSheet}"/>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PrintDialog">
                     <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,400" Background="{TemplateBinding Background}">
 
-                        <!-- The sheet as it will be printed, and the way through the sheets. -->
-                        <Grid RowDefinitions="*,Auto" Background="{ResourceReference SolidBackgroundFillColorTertiary}">
-                            <PrintPreview x:Name="PART_Preview"
-                                          Sheets="{TemplateBinding Sheets}"
-                                          Sheet="{TemplateBinding Sheet}"
-                                          PaperBrush="#FFFFFFFF"
-                                          ShadowBrush="#33000000"
-                                          ShowsMargins="{TemplateBinding ShowsCustomMargins}"
-                                          MarginsBrush="{ThemeResource AccentFillColorDefault}"
-                                          Margin="12"
-                                          AutomationProperties.Name="{Localize PrintStrings.Preview}"/>
-                            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="12">
-                                <Button Command="{TemplateBinding PreviousSheetCommand}"
-                                        Content="‹" Width="32" Height="32" Padding="0"
-                                        AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"/>
-                                <TextBlock x:Name="PART_SheetNumber"
-                                           Text="{Localize PrintStrings.SheetOfCount, sheet={TemplateBinding SheetNumber}, count={TemplateBinding SheetCount}}"
-                                           VerticalAlignment="Center" MarginLeft="12" MarginRight="12"/>
-                                <Button Command="{TemplateBinding NextSheetCommand}"
-                                        Content="›" Width="32" Height="32" Padding="0"
-                                        AutomationProperties.Name="{Localize PrintStrings.NextSheet}"/>
-                            </StackPanel>
-                        </Grid>
+                        <!-- The preview: the document's own (PreviewTemplate), else the sheets - only the one shown made. -->
+                        <ContentControl x:Name="PART_PreviewArea"
+                                        Focusable="False"
+                                        Content="{TemplateBinding Document}"
+                                        ContentTemplate="{TemplateBinding ShownPreviewTemplate}"
+                                        Background="{ResourceReference SolidBackgroundFillColorTertiary}"/>
 
                         <!-- The options: the printer, then the platform's own, then the printer's. -->
                         <ScrollViewer x:Name="Options" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
