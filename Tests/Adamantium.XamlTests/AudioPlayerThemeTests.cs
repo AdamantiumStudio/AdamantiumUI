@@ -81,12 +81,8 @@ public class AudioPlayerThemeTests
 
         var said = Part(player, "AudioReconnecting");
         Assert.That(IsShown(said), Is.True);
-        Assert.That(((TextBlock)said).Text, Is.EqualTo(view switch
-        {
-            AudioPlayerView.Full => "The connection dropped — reconnecting (2 of 5)…",
-            AudioPlayerView.Mini => "2 of 5",
-            _ => "Reconnecting (2 of 5)…",
-        }));
+        Assert.That(((TextBlock)said).Text,
+            Is.EqualTo(view == AudioPlayerView.Mini ? "2 of 5" : "Reconnecting (2 of 5)…"));
         Assert.That(IsShown(Part(player, "AudioDismissFailure")), Is.False);
     }
 

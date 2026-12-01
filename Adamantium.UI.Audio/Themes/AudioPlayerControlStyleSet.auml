@@ -79,6 +79,7 @@
                                            VerticalAlignment="Center"
                                            Visibility="Collapsed"
                                            Text="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
+                                           ToolTipService.ToolTip="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
                                            AutomationProperties.AutomationId="AudioFailedMessage"/>
                                 <Grid x:Name="Reconnecting"
                                       Grid.Row="1"
@@ -96,7 +97,7 @@
                                                FontWeight="SemiBold"
                                                TextTrimming="CharEllipses"
                                                VerticalAlignment="Center"
-                                               Text="{Localize AudioPlayerStrings.Reconnecting, attempt={Ancestor local:AudioPlayerControl, ReconnectAttempt}, attempts={Ancestor local:AudioPlayerControl, ReconnectAttempts}}"
+                                               Text="{Localize AudioPlayerStrings.ReconnectingShort, attempt={Ancestor local:AudioPlayerControl, ReconnectAttempt}, attempts={Ancestor local:AudioPlayerControl, ReconnectAttempts}}"
                                                AutomationProperties.AutomationId="AudioReconnecting"/>
                                 </Grid>
                                 <TextBlock x:Name="FailedTrackName"
@@ -544,7 +545,9 @@
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}" BorderThickness="1"
                             CornerRadius="6" Padding="10 0" Height="40">
                         <Grid>
-                        <StackPanel x:Name="Shown" Orientation="Horizontal" Spacing="10">
+                        <!-- The time, the marks - a file's, or a station's -, and what is left: a file's spectrum, or a
+                             station's song, which takes the rest of the width. -->
+                        <Grid x:Name="Shown" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
                             <ToggleButton IsChecked="{Ancestor local:AudioPlayerControl, ShowsRemaining, Mode=TwoWay}"
                                           VerticalAlignment="Center"
                                           ToolTipService.ToolTip="{Localize AudioPlayerStrings.TimeLeft}"
@@ -567,13 +570,13 @@
                                                Text="{Ancestor local:AudioPlayerControl, Remaining, Converter={TimeSpanToClockTextConverter}, ConverterParameter=Remaining}"/>
                                 </Grid>
                             </ToggleButton>
-                            <local:AudioFormatBadges x:Name="FileMarks" VerticalAlignment="Center" Orientation="Vertical"
+                            <local:AudioFormatBadges x:Name="FileMarks" Grid.Column="1" VerticalAlignment="Center" Orientation="Vertical"
                                                      FontSize="9" Marks="Codec, Channels"
                                                      Info="{Ancestor local:AudioPlayerControl, Info}"
                                                      AutomationProperties.AutomationId="AudioFormat"/>
                             <!-- Of a station: "live" over its codec, and its song where the spectrum was - running, where
                                  it does not fit; while it connects, that it does. -->
-                            <StackPanel x:Name="LiveMarks" Spacing="2" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel x:Name="LiveMarks" Grid.Column="1" Spacing="2" VerticalAlignment="Center" Visibility="Collapsed">
                                 <Border Background="{ObservableResource SystemFillColorCriticalBackground}" CornerRadius="3"
                                         Padding="5 1">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -587,11 +590,12 @@
                                 </Border>
                                 <local:AudioFormatBadges FontSize="9" Marks="Codec" Info="{Ancestor local:AudioPlayerControl, Info}"/>
                             </StackPanel>
-                            <local:Spectrum x:Name="MiniSpectrum" Width="52" Height="26" Bands="13" BarSpacing="1"
+                            <local:Spectrum x:Name="MiniSpectrum" Grid.Column="2" Width="52" Height="26" Bands="13" BarSpacing="1"
+                                            HorizontalAlignment="Left"
                                             VerticalAlignment="Center" Playback="{Ancestor local:AudioPlayerControl, Playback}"/>
                             <!-- The song's place: connecting, and connecting again, are said in it. -->
-                            <Grid>
-                            <Marquee x:Name="Song" Width="180" VerticalAlignment="Center" Visibility="Collapsed"
+                            <Grid Grid.Column="2">
+                            <Marquee x:Name="Song" VerticalAlignment="Center" Visibility="Collapsed"
                                      Content="{Ancestor local:AudioPlayerControl, StreamTitle}"
                                      AutomationProperties.AutomationId="AudioSong">
                                 <Marquee.ContentTemplate>
@@ -629,7 +633,7 @@
                                            AutomationProperties.AutomationId="AudioReconnecting"/>
                             </Grid>
                             </Grid>
-                        </StackPanel>
+                        </Grid>
                         <Grid x:Name="Failure"
                               ColumnDefinitions="Auto,Auto,*,Auto"
                               ColumnSpacing="6"
@@ -652,6 +656,7 @@
                                        VerticalAlignment="Center"
                                        Foreground="{ObservableResource TextFillColorSecondary}"
                                        Text="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
+                                       ToolTipService.ToolTip="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
                                        AutomationProperties.AutomationId="AudioFailedMessage"/>
                             <Button Grid.Column="3"
                                     Width="{ResourceReference InfoBarCloseSize}"
@@ -993,15 +998,16 @@
                             <Border x:Name="Body"
                                     Grid.Column="1"
                                     Padding="{TemplateBinding Padding}">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Grid>
                                     <StackPanel x:Name="Shown" Spacing="2">
                                         <ContentPresenter ContentTemplate="{TemplateBinding DisplayTemplate}"/>
                                         <ContentPresenter ContentTemplate="{TemplateBinding PositionTemplate}"/>
                                     </StackPanel>
-                                    <StackPanel x:Name="Failure"
-                                                Spacing="2"
-                                                VerticalAlignment="Center"
-                                                Visibility="Collapsed">
+                                    <Grid x:Name="Failure"
+                                          ColumnDefinitions="*,Auto"
+                                          ColumnSpacing="8"
+                                          Visibility="Collapsed">
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <Image Source="{ResourceReference InfoBarErrorIcon}"
                                                    Width="14"
@@ -1020,6 +1026,7 @@
                                                        TextTrimming="CharEllipses"
                                                        Foreground="{ObservableResource TextFillColorSecondary}"
                                                        Text="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
+                                                       ToolTipService.ToolTip="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}Detail'}, title={Ancestor local:AudioPlayerControl, FailedTrackTitle}, host={Ancestor local:AudioPlayerControl, FailedTrack.Address.Host}}"
                                                        AutomationProperties.AutomationId="AudioFailedMessage"/>
                                             <TextBlock x:Name="FailedStation"
                                                        Grid.Column="1"
@@ -1030,15 +1037,13 @@
                                                        Text="{Ancestor local:AudioPlayerControl, FailedTrackTitle, StringFormat='· {0}'}"/>
                                         </Grid>
                                     </StackPanel>
-                                    <Button x:Name="Dismiss"
-                                            Grid.Column="1"
+                                    <Button Grid.Column="1"
                                             Width="{ResourceReference InfoBarCloseSize}"
                                             Height="{ResourceReference InfoBarCloseSize}"
                                             Padding="0"
                                             Background="Transparent"
                                             BorderThickness="0"
                                             VerticalAlignment="Center"
-                                            Visibility="Collapsed"
                                             Command="{TemplateBinding DismissFailureCommand}"
                                             ToolTipService.ToolTip="{Localize AudioPlayerStrings.DismissProblem}"
                                             AutomationProperties.AutomationId="AudioDismissFailure"
@@ -1047,6 +1052,7 @@
                                                Width="{ResourceReference InfoBarCloseGlyphSize}"
                                                Height="{ResourceReference InfoBarCloseGlyphSize}"/>
                                     </Button>
+                                    </Grid>
                                 </Grid>
                             </Border>
                         </Grid>
@@ -1059,7 +1065,6 @@
                             <Setter TargetName="Body" Property="Background" Value="{ObservableResource SystemFillColorCriticalBackground}"/>
                             <Setter TargetName="Shown" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="Failure" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Dismiss" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
