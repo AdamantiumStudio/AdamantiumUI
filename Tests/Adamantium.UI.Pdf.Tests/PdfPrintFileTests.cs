@@ -95,28 +95,12 @@ public class PdfPrintFileTests
         Assert.That(saved.Properties.Title, Is.EqualTo("Pages"));
     }
 
-    /// <summary>Pages of their own sizes, as a PDF's or a text document's sections.</summary>
-    private sealed class OwnSizes(params Size<double>[] sizes) : IPrintDocument
-    {
-        public string Title => "Own sizes";
-
-        public bool HasOwnMargins => true;
-
-        public int Paginate(PrintPage page) => sizes.Length;
-
-        public void DrawPage(int index, IDrawingSession session)
-        {
-        }
-
-        public Size<double>? PageSize(int index) => sizes[index];
-    }
-
     // A page lying across among pages standing up goes on a sheet lying across - its own size in the file - as Word saves
     // a section on its side.
     [Test]
     public void APageLyingAcross_IsASheetLyingAcross_AmongSheetsStandingUp()
     {
-        var sheets = new PrintSheets(new OwnSizes(new Size<double>(400, 600), new Size<double>(600, 400),
+        var sheets = new PrintSheets(new OwnSizesPrintDocument(new Size<double>(400, 600), new Size<double>(600, 400),
             new Size<double>(400, 600)), new PrintSettings { Paper = PaperSize.A4 }, PrinterCapabilities.Pdf);
         var saved = Save(sheets, sheets.Sheet);
 
