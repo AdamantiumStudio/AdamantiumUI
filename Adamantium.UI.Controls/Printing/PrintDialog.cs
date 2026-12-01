@@ -236,7 +236,8 @@ public class PrintDialog : Control
         GetValue<IReadOnlyList<PrintOrientation>>(OrientationChoicesProperty);
 
     /// <summary>Whether lengths are said in inches where the dialog runs - its margins, the paper's size; millimeters
-    /// and centimeters elsewhere. The region's, the same for every dialog, so a list's row can ask it too.</summary>
+    /// and centimeters elsewhere. The region's as the application starts, the same for every dialog, so a list's row -
+    /// shown apart from the dialog - can ask it too.</summary>
     public static bool MeasuresInInches { get; } = !RegionInfo.CurrentRegion.IsMetric;
 
     public PaperSize Paper
@@ -1186,7 +1187,13 @@ public class PrintDialog : Control
             var settings = (_wish with { Printer = Printer ?? Printer.Pdf, Range = range }).FitTo(_capabilities);
             if (Platform is { } platform && !settings.Printer.IsFile)
             {
+                // Copies a printer does not make are sent to it: what it says of them is about its own, one.
+                var fitted = settings;
                 settings = platform.Reconcile(_capabilities, settings) ?? settings;
+                if (!_capabilities.MakesCopies)
+                {
+                    settings = settings with { Copies = fitted.Copies, Collate = fitted.Collate };
+                }
             }
 
             var ownMargins = Document?.HasOwnMargins == true;

@@ -17,7 +17,9 @@ public sealed class PrintSheets : IPrintDocument
     private readonly int _current;
     private IReadOnlyList<int> _pages = [];
     private readonly int _copies;
+    private readonly int _sidesPerSheet;
     private int _sheetsOfACopy = 1;
+    private int _sentOfACopy = 1;
     private int _columns = 1;
     private int _rows = 1;
     private bool _ownSized;
@@ -37,7 +39,10 @@ public sealed class PrintSheets : IPrintDocument
         _settings = settings;
         _capabilities = capabilities;
         _current = current;
-        _copies = !settings.Printer.IsFile && !capabilities.MakesCopies ? Math.Max(1, settings.Copies) : 1;
+        _copies = !settings.Printer.IsFile && !capabilities.MakesCopies
+            ? Math.Clamp(settings.Copies, 1, PrintSettings.MostCopies)
+            : 1;
+        _sidesPerSheet = settings.Duplex == DuplexMode.OneSided ? 1 : 2;
         var printable = PrintableMarginsFor(settings.SheetOrientation);
         var sheet = new PrintPage(settings.Paper, settings.SheetOrientation, printable);
         Sheet = new PrintPage(settings.Paper, settings.SheetOrientation, printable)
@@ -48,8 +53,9 @@ public sealed class PrintSheets : IPrintDocument
     }
 
     /// <summary>Whether the copies are sent from here - each its sheets again, in order or each sheet together - for a
-    /// printer that makes none itself; it is then sent one copy's worth of settings.</summary>
-    public bool MakesCopies => _copies > 1;
+    /// printer that makes none itself; it is then asked for one copy. Printed on both sides, each copy starts on a
+    /// sheet of paper of its own.</summary>
+    public bool SendsCopies => _copies > 1;
 
     public string Title => _document.Title;
 
@@ -150,12 +156,38 @@ public sealed class PrintSheets : IPrintDocument
         _ownSized = first != null;
         (_columns, _rows) = Grid(perSheet, AreaOf(Sheet), first ?? Sheet.Size, first != null);
         _sheetsOfACopy = Math.Max(1, (_pages.Count + perSheet - 1) / perSheet);
-        return _sheetsOfACopy * _copies;
+        if (_copies <= 1)
+        {
+            return _sheetsOfACopy;
+        }
+
+        // Printed on both sides, a copy fills whole sheets of paper: one of an odd count ends on a blank back.
+        _sentOfACopy = (_sheetsOfACopy + _sidesPerSheet - 1) / _sidesPerSheet * _sidesPerSheet;
+        return _sentOfACopy * _copies;
     }
 
-    // Sheet index as sent - every copy from here, in order or each sheet together - as the sheet of one copy.
-    private int OfACopy(int index) =>
-        _copies <= 1 ? index : _settings.Collate ? index % _sheetsOfACopy : index / _copies;
+    // Sheet index as sent - every copy from here - as the sheet of one copy; -1 for a blank back. In order, copy after
+    // copy; each sheet together, the front and back of each sheet of paper repeated as a pair.
+    private int OfACopy(int index)
+    {
+        if (_copies <= 1)
+        {
+            return index;
+        }
+
+        int sheet;
+        if (_settings.Collate)
+        {
+            sheet = index % _sentOfACopy;
+        }
+        else
+        {
+            var paper = index / (_sidesPerSheet * _copies);
+            sheet = paper * _sidesPerSheet + index % _sidesPerSheet;
+        }
+
+        return sheet < _sheetsOfACopy ? sheet : -1;
+    }
 
     /// <summary>Draws sheet <paramref name="index"/> as sent - of whichever copy: each of its pages scaled into its
     /// place, cut to it.</summary>
@@ -165,6 +197,11 @@ public sealed class PrintSheets : IPrintDocument
         var perSheet = _columns * _rows;
         var sheet = SheetOf(index, Sheet);
         index = OfACopy(index);
+        if (index < 0)
+        {
+            return;
+        }
+
         for (var slot = 0; slot < perSheet; slot++)
         {
             var at = index * perSheet + slot;

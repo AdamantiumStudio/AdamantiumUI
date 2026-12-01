@@ -162,6 +162,21 @@ public class PrintDialogTests
         });
     }
 
+    // Copies a printer does not make are sent to it: the system putting its own copies back to one leaves them as asked.
+    [Test]
+    public void CopiesSentToAPrinter_StayAsAsked_WhateverItsSystemSaysOfItsOwn()
+    {
+        var dialog = new PrintDialog { Document = new Pages(3), Platform = new OneCopyPlatform() };
+        dialog.Copies = 5;
+        dialog.Collate = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dialog.Settings.Copies, Is.EqualTo(5));
+            Assert.That(dialog.Settings.Collate, Is.True);
+        });
+    }
+
     [Test]
     public void TheOrderOfCopies_IsChosen_OnceThereAreCopies()
     {

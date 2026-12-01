@@ -375,12 +375,19 @@ public class PrintSheetsTests
     }
 
     // Copies a printer does not make are sent: each copy its sheets again - in order, or each sheet's copies together.
-    [TestCase(true, new[] { 0, 1, 2, 0, 1, 2 })]
-    [TestCase(false, new[] { 0, 0, 1, 1, 2, 2 })]
-    public void CopiesAPrinterDoesNotMake_AreSent_InTheOrderChosen(bool collate, int[] drawn)
+    // On both sides each copy starts on a sheet of paper of its own - an odd one ends on a blank back - and each sheet's
+    // copies together repeat the front and the back of a sheet of paper as a pair. -1 is a blank side.
+    [TestCase(true, DuplexMode.OneSided, new[] { 0, 1, 2, 0, 1, 2 })]
+    [TestCase(false, DuplexMode.OneSided, new[] { 0, 0, 1, 1, 2, 2 })]
+    [TestCase(true, DuplexMode.LongEdge, new[] { 0, 1, 2, -1, 0, 1, 2, -1 })]
+    [TestCase(false, DuplexMode.LongEdge, new[] { 0, 1, 0, 1, 2, -1, 2, -1 })]
+    public void CopiesAPrinterDoesNotMake_AreSent_InTheOrderChosen(bool collate, DuplexMode sides, int[] drawn)
     {
         var document = new Pages(3);
-        var settings = new PrintSettings { Printer = new Printer("p", "P"), Copies = 2, Collate = collate };
+        var settings = new PrintSettings
+        {
+            Printer = new Printer("p", "P"), Copies = 2, Collate = collate, Duplex = sides,
+        };
         var sheets = new PrintSheets(document, settings, new PrinterCapabilities { MaxCopies = 1 });
         var count = sheets.Paginate(sheets.Sheet);
         var pages = new List<int>();
@@ -388,14 +395,24 @@ public class PrintSheetsTests
         {
             var session = new RecordingDrawingSession();
             sheets.DrawPage(sheet, session);
-            pages.Add(((SolidColorBrush)session.Geometries.Single().Brush).Color.R);
+            pages.Add(session.Geometries.Count == 0 ? -1 : ((SolidColorBrush)session.Geometries.Single().Brush).Color.R);
         }
 
         Assert.Multiple(() =>
         {
-            Assert.That(sheets.MakesCopies, Is.True);
+            Assert.That(sheets.SendsCopies, Is.True);
             Assert.That(pages, Is.EqualTo(drawn));
         });
+    }
+
+    // Copies sent are kept within the most sent, whoever asks.
+    [Test]
+    public void CopiesSent_AreKeptWithinTheMostSent()
+    {
+        var sheets = new PrintSheets(new Pages(1),
+            new PrintSettings { Printer = new Printer("p", "P"), Copies = 100_000 }, new PrinterCapabilities());
+
+        Assert.That(sheets.Paginate(sheets.Sheet), Is.EqualTo(PrintSettings.MostCopies));
     }
 
     // A printer that makes copies, and a file, are sent one copy's sheets.
@@ -410,7 +427,7 @@ public class PrintSheetsTests
         Assert.Multiple(() =>
         {
             Assert.That(sheets.Paginate(sheets.Sheet), Is.EqualTo(3));
-            Assert.That(sheets.MakesCopies, Is.False);
+            Assert.That(sheets.SendsCopies, Is.False);
         });
     }
 

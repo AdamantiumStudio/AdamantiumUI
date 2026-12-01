@@ -6,7 +6,9 @@
   printer's own (color, quality, paper source and type) show where it offers more than one; the printer tile says its
   state. One template for every theme (`Shared/PrintDialogStyleSet`), its pictures in `Shared/PrintIcons`.
 - Copies a printer does not make are sent to it, each copy its sheets again, in order or each sheet together
-  (`PrintSheets.MakesCopies`); the printer is then asked for one. A PDF file is one copy.
+  (`PrintSheets.SendsCopies`), no more than `PrintSettings.MostCopies`; the printer is then asked for one, and what its
+  system says of its own copies does not change them. On both sides each copy starts on a sheet of paper of its own.
+  A PDF file is one copy.
 - Orientation is `PrintOrientation`: as in the document (each page its own way up, the default for a document with
   pages of its own), or every sheet portrait or landscape. Only the print changes, never the document.
 - `PrintDialog.ShowsCopies`, `ShowsCollate` and `ShowsDuplex` are `CanChooseCopies`, `CanChooseCollate` and
