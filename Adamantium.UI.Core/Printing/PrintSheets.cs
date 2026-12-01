@@ -56,24 +56,26 @@ public sealed class PrintSheets : IPrintDocument
     /// of their own size, one to a sheet. The orientation chosen then decides nothing. Known once laid out.</summary>
     public bool FollowsPagesWayUp => _ownSized && _columns * _rows == 1;
 
-    /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, turned on its side where
-    /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - the paper and the margins chosen kept.</summary>
+    /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, or - where
+    /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - <see cref="Sheet"/> turned on its side, the
+    /// margins chosen kept within what the turned sheet allows, at <paramref name="page"/>'s raster resolution.</summary>
     public PrintPage SheetOf(int index, PrintPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
         if (!FollowsPagesWayUp || index < 0 || index >= _pages.Count || OwnSize(_pages[index]) is not { } own ||
-            own.Width.Equals(own.Height) || own.Width > own.Height == page.Size.Width > page.Size.Height)
+            own.Width.Equals(own.Height) || own.Width > own.Height == Sheet.Size.Width > Sheet.Size.Height)
         {
             return page;
         }
 
-        var orientation = page.Orientation == PageOrientation.Landscape
+        var orientation = Sheet.Orientation == PageOrientation.Landscape
             ? PageOrientation.Portrait
             : PageOrientation.Landscape;
-        return new PrintPage(page.Paper, orientation, PrintableMarginsFor(orientation))
+        var turned = new PrintPage(Sheet.Paper, orientation, PrintableMarginsFor(orientation));
+        return new PrintPage(Sheet.Paper, orientation, turned.PrintableMargins)
         {
             RasterDotsPerInch = page.RasterDotsPerInch,
-            Margins = page.Margins,
+            Margins = MarginsOf(_document, _settings, turned),
         };
     }
 

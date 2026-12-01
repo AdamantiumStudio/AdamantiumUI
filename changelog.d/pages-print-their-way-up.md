@@ -11,3 +11,4 @@
 
 - `IPrintDocument.SheetOf(int, PrintPage)`: the sheet a page is printed on; `PrintSheets.FollowsPagesWayUp` and
   `PrintDialog.ShowsOrientation`.
+- `PdfPrintFile.SaveAsync` takes an `IProgress<PrintProgress>`, told of each page once written.

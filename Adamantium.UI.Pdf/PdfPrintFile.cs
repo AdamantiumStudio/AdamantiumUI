@@ -18,10 +18,10 @@ public static class PdfPrintFile
     /// <summary>Lays <paramref name="document"/> out on <paramref name="page"/>, makes it ready, and writes every page of
     /// it, each made ready in turn, to <paramref name="output"/>, which is not closed; a document of no pages is one
     /// blank sheet, as a printer would give - a PDF of none is not opened by many readers. The pages are drawn on the
-    /// calling thread, as on the screen. Called off, it stops between pages; what was written is not a whole file.
-    /// </summary>
+    /// calling thread, as on the screen, each told of to <paramref name="progress"/> once written. Called off, it stops
+    /// between pages; what was written is not a whole file.</summary>
     public static async Task SaveAsync(IPrintDocument document, PrintPage page, Stream output,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default, IProgress<PrintProgress> progress = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(page);
@@ -48,6 +48,7 @@ public static class PdfPrintFile
             document.DrawPage(index, session);
             session.CloseGroups();
             writer.AddPage(new PdfRectangle(0, 0, size.Width * PointsPerDip, height), content);
+            progress?.Report(new PrintProgress(index + 1, count));
         }
 
         if (blank)

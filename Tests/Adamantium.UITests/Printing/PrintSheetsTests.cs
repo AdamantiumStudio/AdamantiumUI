@@ -324,6 +324,35 @@ public class PrintSheetsTests
         });
     }
 
+    // Margins chosen go with the paper turned, kept within what it allows: never where the printer cannot reach, and
+    // leaving room on the sheet lying across, lower than it is wide.
+    [Test]
+    public void MarginsChosen_OnThePaperTurned_StayWithinWhatItAllows()
+    {
+        var capabilities = new PrinterCapabilities
+        {
+            Margins = new Dictionary<string, Thickness> { [PaperSize.A4.Name] = new Thickness(10, 20, 30, 40) },
+        };
+        var settings = new PrintSettings
+        {
+            Paper = PaperSize.A4,
+            Margins = PrintMargins.Custom,
+            CustomMargins = new Thickness(10, 450, 30, 450),
+        };
+        var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(PaperSize.A4.Height, PaperSize.A4.Width)),
+            settings, capabilities);
+        sheets.Paginate(sheets.Sheet);
+
+        var turned = sheets.SheetOf(0, sheets.Sheet);
+        var margins = turned.Margins!.Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(margins.Left, Is.EqualTo(40), "the printer reaches no nearer the turned left edge");
+            Assert.That(margins.Top + margins.Bottom, Is.LessThan(turned.Size.Height - 1), "room left down the sheet");
+            Assert.That(turned.ContentArea.Height, Is.GreaterThan(1));
+        });
+    }
+
     // Pages of both ways, one to a sheet, each go on the paper its own way - as Word prints a section on its side; the
     // way chosen decides nothing then.
     [TestCase(PageOrientation.Portrait)]

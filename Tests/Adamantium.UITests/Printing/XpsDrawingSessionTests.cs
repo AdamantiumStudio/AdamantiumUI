@@ -116,7 +116,7 @@ public class XpsDrawingSessionTests
     {
         var turnedTicket = new XDocument(new XElement(PrintSchema.Framework + "PrintTicket", new XAttribute("version", "1")));
         var document = new OwnSizePrintDocument(new Mathematics.Size<double>(400, 600),
-            new Mathematics.Size<double>(600, 400));
+            new Mathematics.Size<double>(600, 400), new Mathematics.Size<double>(600, 400));
         using var zip = new ZipArchive(new MemoryStream(Package(document, null, turnedTicket)), ZipArchiveMode.Read);
         var pages = zip.Entries.Where(entry => entry.FullName.EndsWith(".fpage")).OrderBy(entry => entry.FullName)
             .Select(entry =>
@@ -137,9 +137,11 @@ public class XpsDrawingSessionTests
             Assert.That(pages, Is.EqualTo(new[]
             {
                 (PaperSize.A4.Width, PaperSize.A4.Height), (PaperSize.A4.Height, PaperSize.A4.Width),
+                (PaperSize.A4.Height, PaperSize.A4.Width),
             }).Using<(double, double)>((a, b) =>
                 Math.Abs(a.Item1 - b.Item1) < 0.01 && Math.Abs(a.Item2 - b.Item2) < 0.01), "standing up, then lying across");
-            Assert.That(ticketed, Is.EqualTo(new[] { "2.fpage.rels" }), "only the turned sheet carries a ticket");
+            Assert.That(ticketed.OrderBy(name => name), Is.EqualTo(new[] { "2.fpage.rels", "3.fpage.rels" }),
+                "each turned sheet carries the ticket, and only they");
         });
     }
 
