@@ -13,8 +13,12 @@ public sealed class PrinterCapabilities
 
     public PaperSize DefaultPaper { get; init; } = PaperSize.A4;
 
-    /// <summary>The most copies the printer makes of a job itself; 1 hides the copies.</summary>
+    /// <summary>The most copies the printer makes of a job itself; 1 for one that makes none - the sheets are then sent
+    /// again for each copy (<see cref="PrintSheets.SendsCopies"/>).</summary>
     public int MaxCopies { get; init; } = 1;
+
+    /// <summary>Whether the printer makes copies of a job itself.</summary>
+    public bool MakesCopies => MaxCopies > 1;
 
     /// <summary>Whether it puts copies in order - all of the first, then all of the second.</summary>
     public bool Collates { get; init; }

@@ -22,11 +22,19 @@ public sealed record PrintSettings
     /// takes four times the memory - a 1200 dpi printer gets 600 dpi pictures.</summary>
     public const int FinestPrinterRaster = 600;
 
+    /// <summary>The most copies sent of a job to a printer that makes none itself, each copy its sheets again.</summary>
+    public const int MostCopies = 999;
+
     public Printer Printer { get; init; } = Printer.Pdf;
 
     public PageRange Range { get; init; } = PageRange.All;
 
-    public PageOrientation Orientation { get; init; }
+    /// <summary>Which way up: the document's own, or every sheet one way.</summary>
+    public PrintOrientation Orientation { get; init; }
+
+    /// <summary>The way up of the sheet a document is laid out on: standing up unless every sheet lies across.</summary>
+    public PageOrientation SheetOrientation =>
+        Orientation == PrintOrientation.Landscape ? PageOrientation.Landscape : PageOrientation.Portrait;
 
     public PaperSize Paper { get; init; } = PaperSize.A4;
 
@@ -95,8 +103,11 @@ public sealed record PrintSettings
             ScalePercent = Math.Clamp(double.IsFinite(ScalePercent) ? ScalePercent : 100, 10, 400),
             PagesPerSheet = PagesPerSheetChoices.Contains(PagesPerSheet) ? PagesPerSheet : 1,
             RasterDotsPerInch = RasterChoices.Contains(RasterDotsPerInch) ? RasterDotsPerInch : DefaultRasterDotsPerInch,
-            Copies = Math.Clamp(Copies, 1, Math.Max(1, capabilities.MaxCopies)),
-            Collate = capabilities.Collates && Collate,
+            // A printer that makes copies makes as many as it can; for one that makes none they are sent - not to a file.
+            Copies = Math.Clamp(Copies, 1, Printer?.IsFile == true ? 1
+                : capabilities.MakesCopies ? capabilities.MaxCopies
+                : MostCopies),
+            Collate = (capabilities.Collates || !capabilities.MakesCopies) && Collate,
             Duplex = capabilities.Duplex.Contains(Duplex) ? Duplex : DuplexMode.OneSided,
             Color = capabilities.Colors.Count == 0 || capabilities.Colors.Contains(Color)
                 ? Color

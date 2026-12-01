@@ -26,6 +26,18 @@ public sealed record PaperSize(string Name, double Width, double Height)
     /// <summary>The sizes offered where no printer says what it takes - saving to PDF.</summary>
     public static IReadOnlyList<PaperSize> Standard { get; } = [A3, A4, A5, B5, Letter, Legal, Tabloid];
 
+    /// <summary>The width in centimeters, to a millimeter - what a print dialog says of it.</summary>
+    public double WidthCentimeters => Math.Round(Width / DipsPerMillimeter) / 10;
+
+    /// <summary>The height in centimeters, to a millimeter.</summary>
+    public double HeightCentimeters => Math.Round(Height / DipsPerMillimeter) / 10;
+
+    /// <summary>The width in inches, to a hundredth.</summary>
+    public double WidthInches => Math.Round(Width / 96 * 100) / 100;
+
+    /// <summary>The height in inches, to a hundredth.</summary>
+    public double HeightInches => Math.Round(Height / 96 * 100) / 100;
+
     public override string ToString() => Name;
 
     /// <summary>A sheet of <paramref name="width"/> by <paramref name="height"/> millimeters.</summary>

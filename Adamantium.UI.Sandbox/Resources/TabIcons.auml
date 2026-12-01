@@ -275,6 +275,17 @@
         </DrawingGroup>
     </DrawingImage>
 
+    <!-- The print page: a sheet beside the lines of its options, inside the window. -->
+    <DrawingImage x:Key="PrintPageTabIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M0.5,2.5 L15.5,2.5 L15.5,13.5 L0.5,13.5 Z" Stroke="CurrentColor" StrokeThickness="1"/>
+            <GeometryDrawing Geometry="M2.5,4.5 L7.5,4.5 L7.5,11.5 L2.5,11.5 Z" Stroke="CurrentColor" StrokeThickness="1"/>
+            <GeometryDrawing Geometry="M9.5,5.5 L13.5,5.5 M9.5,8 L13.5,8 M9.5,10.5 L12,10.5"
+                             Stroke="CurrentColor" StrokeThickness="1"/>
+        </DrawingGroup>
+    </DrawingImage>
+
     <!-- A solid circle under a clear one. -->
     <DrawingImage x:Key="OpacityTabIcon">
         <DrawingGroup>

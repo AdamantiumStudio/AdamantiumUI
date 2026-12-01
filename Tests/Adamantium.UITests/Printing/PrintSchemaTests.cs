@@ -121,7 +121,7 @@ public class PrintSchemaTests
         var settings = new PrintSettings
         {
             Paper = PaperSize.A4,
-            Orientation = PageOrientation.Landscape,
+            Orientation = PrintOrientation.Landscape,
             Copies = 3,
             Collate = false,
             Duplex = DuplexMode.LongEdge,

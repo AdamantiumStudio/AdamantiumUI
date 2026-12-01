@@ -63,6 +63,30 @@ public class ScrollViewer : ContentControl
         private set => SetReadOnlyValue(IsScrollBarCornerOccupiedProperty, value);
     }
 
+    // The visible window's size, for a template to bind to: content that fills the window down to a size of its own,
+    // and scrolls below it. Read-only, since the layout produces it.
+    public static readonly AdamantiumProperty ViewportWidthProperty =
+        AdamantiumProperty.RegisterReadOnly(nameof(ViewportWidth), typeof(double), typeof(ScrollViewer),
+            new PropertyMetadata(0.0));
+
+    public static readonly AdamantiumProperty ViewportHeightProperty =
+        AdamantiumProperty.RegisterReadOnly(nameof(ViewportHeight), typeof(double), typeof(ScrollViewer),
+            new PropertyMetadata(0.0));
+
+    /// <summary>The width of the visible window onto the content; zero before templating.</summary>
+    public double ViewportWidth
+    {
+        get => GetValue<double>(ViewportWidthProperty);
+        private set => SetReadOnlyValue(ViewportWidthProperty, value);
+    }
+
+    /// <summary>The height of the visible window onto the content; zero before templating.</summary>
+    public double ViewportHeight
+    {
+        get => GetValue<double>(ViewportHeightProperty);
+        private set => SetReadOnlyValue(ViewportHeightProperty, value);
+    }
+
     // Changing bar visibility at runtime (e.g. a TextBox toggling wrap) must re-push the CanScroll flags onto the
     // presenter - Disabled means "don't scroll this axis" (measure the content to the viewport so it wraps/fits), any
     // other value means "scrollable". Without this the presenter kept the flags captured once in OnApplyTemplate.
@@ -329,6 +353,8 @@ public class ScrollViewer : ContentControl
         if (_presenter != null) { _presenter.ScrollMetricsChanged -= OnScrollMetricsChanged; _presenter = null; }
         if (_verticalBar != null) { _verticalBar.ValueChanged -= OnBarValueChanged; _verticalBar = null; }
         if (_horizontalBar != null) { _horizontalBar.ValueChanged -= OnBarValueChanged; _horizontalBar = null; }
+        ViewportWidth = 0;
+        ViewportHeight = 0;
     }
 
     // Content metrics changed (resize, scroll): push them onto the bars (Maximum/ViewportSize/Value) and re-evaluate
@@ -345,6 +371,8 @@ public class ScrollViewer : ContentControl
         var viewport = _presenter.Viewport;
         var offset = _presenter.Offset;
         var stretch = _presenter.Stretch;
+        ViewportWidth = viewport.Width;
+        ViewportHeight = viewport.Height;
 
         // Coalesce sub-pixel scroll: skip pushing to the bars until the thumb would visibly move or extent/viewport change.
         // A stretch moving is never skipped: what follows the content sideways must follow it past the end too.

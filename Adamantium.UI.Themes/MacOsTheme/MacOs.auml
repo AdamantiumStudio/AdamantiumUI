@@ -17,6 +17,7 @@
     <!-- FIRST - see Fluent's. The canvas's pictures belong to no theme, so MacOsIcons can still override any of them.
          -->
     <ResourceLink Source="{x:Type shared:CanvasIcons}"/>
+    <ResourceLink Source="{x:Type shared:PrintIcons}"/>
     <!-- ...and what its inspector SHOWS - see the note in Fluent's: content, shared by all three. -->
     <ResourceLink Source="{x:Type shared:CanvasInspectorContent}"/>
     <ResourceLink Source="{x:Type fluent:Icons}"/>
@@ -100,7 +101,7 @@
         <StyleInclude Source="{x:Type mac:MacOsColorPickerStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsColorPickerButtonStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsColorWheelStyleSet}"/>
-        <StyleInclude Source="{x:Type mac:MacOsPrintDialogStyleSet}"/>
+        <StyleInclude Source="{x:Type shared:PrintDialogStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsRibbonStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsDataPagerStyleSet}"/>
         <!-- Last: its class styles of buttons and lists stand over the theme's own. -->

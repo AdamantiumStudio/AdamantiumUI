@@ -1,0 +1,257 @@
+<ResourceDictionary xmlns:x="http://adamantium/ui/xaml/extensions"
+        xmlns="http://adamantium/ui">
+
+    <!-- The print dialog's tiles, as Word's: a picture for each choice, shared by all themes (a theme overrides a key in
+         its own dictionary). Each stated on a 24x24 field by an empty frame first, stroked in the palette's secondary
+         text color, so it reads as the tile's own text does. -->
+
+    <!-- A printer: its paper tray up top, its body, the sheet coming out. -->
+    <DrawingImage x:Key="PrintPrinterIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M7,9 L7,3 L17,3 L17,9 M3,9 L21,9 L21,17 L3,17 Z M7,14 L17,14 L17,21 L7,21 Z"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The printer is ready: a green dot with a check, laid on the printer's corner. -->
+    <DrawingImage x:Key="PrintReadyIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Brush="{ResourceReference SystemFillColorSuccess}">
+                <GeometryDrawing.Geometry><EllipseGeometry Center="12,12" RadiusX="11" RadiusY="11"/></GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M7,12.5 L10.2,15.5 L17,9" Stroke="{ResourceReference SolidBackgroundFillColorBase}" StrokeThickness="2.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Saving to a PDF file: a page with its corner folded. -->
+    <DrawingImage x:Key="PrintPdfFileIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3 L14,3 L19,8 L19,21 L6,21 Z M14,3 L14,8 L19,8 M9,13 L16,13 M9,16.5 L14,16.5"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- All pages: a stack of them. -->
+    <DrawingImage x:Key="PrintAllPagesIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M8,3 L17,3 L20,6 L20,19 L8,19 Z M5,6 L5,21 L16,21 M11,9 L17,9 M11,12 L17,12 M11,15 L15,15"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The current page: one page, one line marked on it. -->
+    <DrawingImage x:Key="PrintCurrentPageIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3 L15,3 L18,6 L18,21 L6,21 Z M9,12 L15,12"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Chosen pages: a page with some lines picked out. -->
+    <DrawingImage x:Key="PrintChosenPagesIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3 L15,3 L18,6 L18,21 L6,21 Z M9,9 L11,9 M9,13 L15,13 M9,17 L12,17"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- One side: a single sheet with its lines. -->
+    <DrawingImage x:Key="PrintOneSidedIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3 L15,3 L18,6 L18,21 L6,21 Z M9,9 L15,9 M9,12 L15,12 M9,15 L13,15"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Both sides, turned over on the long edge: a sheet and its back, and an arrow along the long side. -->
+    <DrawingImage x:Key="PrintLongEdgeIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M4,5 L13,5 L13,20 L4,20 Z M13,8 L19,8 L19,17 L16,17 M17,12 C21,13 21,16 17,18 M16,16 L17,18 L19,17"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Both sides, turned over on the short edge: the arrow along the top. -->
+    <DrawingImage x:Key="PrintShortEdgeIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,9 L14,9 L14,21 L5,21 Z M8,9 L8,5 L17,5 L17,17 L14,17 M9,4 C11,1 15,1 16,3 M14,3 L16,3 L16,1"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Copies in order: three sets of sheets, each one set fanned. -->
+    <DrawingImage x:Key="PrintCollatedIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M2,7 L9,7 L9,17 L2,17 Z M6,5 L13,5 L13,15 L6,15 Z M11,9 L18,9 L18,19 L11,19 Z M15,7 L22,7 L22,17 L15,17 Z"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Copies each sheet together: sheets stacked straight, one pile and another. -->
+    <DrawingImage x:Key="PrintUncollatedIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M2,8 L10,8 L10,19 L2,19 Z M3.5,6 L11.5,6 M5,4 L13,4 M13,8 L21,8 L21,19 L13,19 Z M14.5,6 L22.5,6"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- As in the document: a sheet standing up and one lying across. -->
+    <DrawingImage x:Key="PrintOrientationDocumentIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3,4 L12,4 L12,17 L3,17 Z M11,10 L22,10 L22,18 L11,18 Z"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Portrait: a sheet standing up. -->
+    <DrawingImage x:Key="PrintPortraitIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3 L18,3 L18,21 L6,21 Z"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Landscape: a sheet lying across. -->
+    <DrawingImage x:Key="PrintLandscapeIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3,6 L21,6 L21,18 L3,18 Z"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The paper: a sheet and its height measured beside it. -->
+    <DrawingImage x:Key="PrintPaperIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M7,3 L19,3 L19,21 L7,21 Z M3,3 L3,21 M2,3 L4,3 M2,21 L4,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Margins: a sheet and the edge inside it. -->
+    <DrawingImage x:Key="PrintMarginsIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M4,3 L20,3 L20,21 L4,21 Z" Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+            <GeometryDrawing Geometry="M8,7 L9.5,7 M11,7 L13,7 M14.5,7 L16,7 L16,8.5 M16,10 L16,12 M16,13.5 L16,15.5 M16,17 L14.5,17 M13,17 L11,17 M9.5,17 L8,17 L8,15.5 M8,13.5 L8,11.5 M8,10 L8,7"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Pages per sheet: the sheet cut into as many cells. -->
+    <DrawingImage x:Key="PrintPerSheet1Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M8,7 L16,7 M8,10 L16,10 M8,13 L16,13 M8,16 L13,16"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintPerSheet2Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M5,12 L19,12"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintPerSheet4Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M5,12 L19,12 M12,3 L12,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintPerSheet6Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M5,9 L19,9 M5,15 L19,15 M12,3 L12,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintPerSheet9Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M5,9 L19,9 M5,15 L19,15 M9.7,3 L9.7,21 M14.3,3 L14.3,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintPerSheet16Icon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,21 L5,21 Z M5,7.5 L19,7.5 M5,12 L19,12 M5,16.5 L19,16.5 M8.5,3 L8.5,21 M12,3 L12,21 M15.5,3 L15.5,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Color: three drops overlapping. -->
+    <DrawingImage x:Key="PrintColorIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4">
+                <GeometryDrawing.Geometry><EllipseGeometry Center="12,8.5" RadiusX="5" RadiusY="5"/></GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4">
+                <GeometryDrawing.Geometry><EllipseGeometry Center="8.5,14.5" RadiusX="5" RadiusY="5"/></GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4">
+                <GeometryDrawing.Geometry><EllipseGeometry Center="15.5,14.5" RadiusX="5" RadiusY="5"/></GeometryDrawing.Geometry>
+            </GeometryDrawing>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Grayscale: a circle half dark. -->
+    <DrawingImage x:Key="PrintGrayscaleIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M12,4 A8,8 0 0 0 12,20 Z" Brush="{ResourceReference TextFillColorSecondary}"/>
+            <GeometryDrawing Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4">
+                <GeometryDrawing.Geometry><EllipseGeometry Center="12,12" RadiusX="8" RadiusY="8"/></GeometryDrawing.Geometry>
+            </GeometryDrawing>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- Quality and resolution: a fine grid of dots. -->
+    <DrawingImage x:Key="PrintQualityIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M4,4 L20,4 L20,20 L4,20 Z M8,8 L8.5,8 M12,8 L12.5,8 M16,8 L16.5,8 M8,12 L8.5,12 M12,12 L12.5,12 M16,12 L16.5,12 M8,16 L8.5,16 M12,16 L12.5,16 M16,16 L16.5,16"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The paper source: a tray with sheets in it. -->
+    <DrawingImage x:Key="PrintTrayIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3,13 L7,13 L9,16 L15,16 L17,13 L21,13 L21,20 L3,20 Z M6,10 L18,10 M7,7 L17,7"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The paper type: a sheet with its corner curling, as thick or glossy paper does. -->
+    <DrawingImage x:Key="PrintMediaTypeIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,24,24"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5,3 L19,3 L19,15 C19,18 16,21 13,21 L5,21 Z M19,15 C16,15 13,16 13,21"
+                             Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+</ResourceDictionary>

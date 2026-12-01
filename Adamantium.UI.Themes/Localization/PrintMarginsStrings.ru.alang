@@ -1,11 +1,17 @@
 <Language>
     <Phrase Key="Document" Text="Как в документе"/>
-    <Phrase Key="Normal" Text="Обычные · 20 мм"/>
-    <Phrase Key="Narrow" Text="Узкие · 12,7 мм"/>
-    <Phrase Key="Wide" Text="Широкие · 25,4 мм"/>
-    <Phrase Key="NormalInches" Text="Обычные · 0,79 дюйма"/>
-    <Phrase Key="NarrowInches" Text="Узкие · 0,5 дюйма"/>
-    <Phrase Key="WideInches" Text="Широкие · 1 дюйм"/>
+    <Phrase Key="DocumentHint" Text="Свои поля каждого раздела"/>
+    <Phrase Key="Normal" Text="Обычные"/>
+    <Phrase Key="NormalHint" Text="20 мм с каждой стороны"/>
+    <Phrase Key="NormalInchesHint" Text="0,79 дюйма с каждой стороны"/>
+    <Phrase Key="Narrow" Text="Узкие"/>
+    <Phrase Key="NarrowHint" Text="12,7 мм с каждой стороны"/>
+    <Phrase Key="NarrowInchesHint" Text="0,5 дюйма с каждой стороны"/>
+    <Phrase Key="Wide" Text="Широкие"/>
+    <Phrase Key="WideHint" Text="25,4 мм с каждой стороны"/>
+    <Phrase Key="WideInchesHint" Text="1 дюйм с каждой стороны"/>
     <Phrase Key="None" Text="Без полей"/>
+    <Phrase Key="NoneHint" Text="Только то, куда принтер не достаёт"/>
     <Phrase Key="Custom" Text="Свои…"/>
+    <Phrase Key="CustomHint" Text="Каждая сторона по-своему"/>
 </Language>

@@ -17,10 +17,11 @@ using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.UI.Controls.Printing;
 
-/// <summary>The print dialog: a preview of the sheets, and the options - the platform's own (which pages, which way up,
-/// the scale, pages to a sheet), which every printer and the PDF file have, and the printer's, each shown only when the
-/// printer chosen offers more than one choice of it, offering only those. Choices that cannot go together are put
-/// right by the system, and the dialog shows what it made of them.
+/// <summary>The print dialog, as Word's: a preview of the sheets, and the options as tiles - the copies, which pages,
+/// the sides, the order of copies, which way up, the paper, its margins, pages to a sheet and the scale - each always
+/// shown, off where the printer offers one choice of it; then the printer's own - color, quality, paper source and type -
+/// shown where it offers more than one. Copies a printer does not make are sent to it. Choices that cannot go together
+/// are put right by the system, and the dialog shows what it made of them.
 /// <para>It holds no printer itself: <see cref="Platform"/> - the system's - answers which printers there are and what
 /// they can do; without one, only the PDF file is offered. <see cref="Print"/> and <see cref="Canceled"/> say how it
 /// was left; who opened it does the printing.</para></summary>
@@ -28,9 +29,14 @@ public class PrintDialog : Control
 {
     private const double DipsPerInch = 96;
 
-    private readonly bool _metric = RegionInfo.CurrentRegion.IsMetric;
+    // The sides Duplexes holds when the printer names none: a tile always shows one.
+    private static readonly IReadOnlyList<DuplexMode> OneSidedOnly = [DuplexMode.OneSided];
+
+    private readonly bool _metric = !MeasuresInInches;
     private readonly PrintMarginsChoice _documentMargins;
     private readonly TrackingCollection<PrintMarginsChoice> _marginsChoices;
+    private readonly TrackingCollection<PrintOrientation> _orientationChoices =
+        [PrintOrientation.Portrait, PrintOrientation.Landscape];
 
     private PrinterCapabilities _capabilities = PrinterCapabilities.Pdf;
     private CancellationTokenSource _asking;
@@ -60,6 +66,7 @@ public class PrintDialog : Control
         _marginsChoices = [.. Enum.GetValues<PrintMargins>().Where(margins => margins != PrintMargins.Document)
             .Select(ChoiceOf)];
         MarginsChoices = _marginsChoices;
+        SetReadOnlyValue(OrientationChoicesProperty, _orientationChoices);
         SetCurrentValue(PrinterProperty, Printer.Pdf);
         Compose();
     }
@@ -158,7 +165,27 @@ public class PrintDialog : Control
         typeof(bool), typeof(PrintDialog), new PropertyMetadata(true));
 
     public static readonly AdamantiumProperty OrientationProperty = AdamantiumProperty.Register(nameof(Orientation),
-        typeof(PageOrientation), typeof(PrintDialog), new PropertyMetadata(PageOrientation.Portrait, OnOptionChanged));
+        typeof(PrintOrientation), typeof(PrintDialog), new PropertyMetadata(PrintOrientation.Document, OnOptionChanged));
+
+    public static readonly AdamantiumProperty OrientationChoicesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(OrientationChoices), typeof(IReadOnlyList<PrintOrientation>), typeof(PrintDialog),
+        new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty PagesPerSheetChoicesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(PagesPerSheetChoices), typeof(IReadOnlyList<int>), typeof(PrintDialog),
+        new PropertyMetadata(PrintSettings.PagesPerSheetChoices));
+
+    public static readonly AdamantiumProperty ScalingChoicesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ScalingChoices), typeof(IReadOnlyList<PrintScaling>), typeof(PrintDialog),
+        new PropertyMetadata(Enum.GetValues<PrintScaling>()));
+
+    public static readonly AdamantiumProperty RangeKindChoicesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(RangeKindChoices), typeof(IReadOnlyList<PageRangeKind>), typeof(PrintDialog),
+        new PropertyMetadata(Enum.GetValues<PageRangeKind>()));
+
+    public static readonly AdamantiumProperty CollateChoicesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(CollateChoices), typeof(IReadOnlyList<bool>), typeof(PrintDialog),
+        new PropertyMetadata(new[] { true, false }));
 
     public static readonly AdamantiumProperty PaperProperty = AdamantiumProperty.Register(nameof(Paper),
         typeof(PaperSize), typeof(PrintDialog), new PropertyMetadata(PaperSize.A4, OnOptionChanged));
@@ -196,11 +223,22 @@ public class PrintDialog : Control
     /// <summary>Whether <see cref="RangeText"/> writes out pages when it is chosen; printing waits until it does.</summary>
     public bool RangeIsValid => GetValue<bool>(RangeIsValidProperty);
 
-    public PageOrientation Orientation
+    /// <summary>The document's own way up, or every sheet one way.</summary>
+    public PrintOrientation Orientation
     {
-        get => GetValue<PageOrientation>(OrientationProperty);
+        get => GetValue<PrintOrientation>(OrientationProperty);
         set => SetValue(OrientationProperty, value);
     }
+
+    /// <summary>The choices of <see cref="Orientation"/>: the document's own first, for a document that has its own.
+    /// </summary>
+    public IReadOnlyList<PrintOrientation> OrientationChoices =>
+        GetValue<IReadOnlyList<PrintOrientation>>(OrientationChoicesProperty);
+
+    /// <summary>Whether lengths are said in inches where the dialog runs - its margins, the paper's size; millimeters
+    /// and centimeters elsewhere. The region's as the application starts, the same for every dialog, so a list's row -
+    /// shown apart from the dialog - can ask it too.</summary>
+    public static bool MeasuresInInches { get; } = !RegionInfo.CurrentRegion.IsMetric;
 
     public PaperSize Paper
     {
@@ -231,7 +269,17 @@ public class PrintDialog : Control
     }
 
     /// <summary>The choices of <see cref="PagesPerSheet"/>.</summary>
-    public IReadOnlyList<int> PagesPerSheetChoices => PrintSettings.PagesPerSheetChoices;
+    public IReadOnlyList<int> PagesPerSheetChoices => GetValue<IReadOnlyList<int>>(PagesPerSheetChoicesProperty);
+
+    /// <summary>The choices of <see cref="Scaling"/>.</summary>
+    public IReadOnlyList<PrintScaling> ScalingChoices => GetValue<IReadOnlyList<PrintScaling>>(ScalingChoicesProperty);
+
+    /// <summary>The choices of <see cref="RangeKind"/>.</summary>
+    public IReadOnlyList<PageRangeKind> RangeKindChoices =>
+        GetValue<IReadOnlyList<PageRangeKind>>(RangeKindChoicesProperty);
+
+    /// <summary>The choices of <see cref="Collate"/>: copies in order, then each sheet's copies together.</summary>
+    public IReadOnlyList<bool> CollateChoices => GetValue<IReadOnlyList<bool>>(CollateChoicesProperty);
 
     /// <summary>How fine pictures of what is not vector are made in the PDF file - shown for the file alone
     /// (<see cref="PrintsToFile"/>): a printer makes them at its own resolution.</summary>
@@ -501,19 +549,16 @@ public class PrintDialog : Control
 
     #region What the printer offers, for the template
 
-    public static readonly AdamantiumProperty ShowsCopiesProperty = Shows(nameof(ShowsCopies));
-    public static readonly AdamantiumProperty ShowsCollateProperty = Shows(nameof(ShowsCollate));
-    public static readonly AdamantiumProperty ShowsDuplexProperty = Shows(nameof(ShowsDuplex));
+    public static readonly AdamantiumProperty CanChooseCopiesProperty = Shows(nameof(CanChooseCopies));
+    public static readonly AdamantiumProperty CanChooseCollateProperty = Shows(nameof(CanChooseCollate));
+    public static readonly AdamantiumProperty CanChooseDuplexProperty = Shows(nameof(CanChooseDuplex));
     public static readonly AdamantiumProperty ShowsColorProperty = Shows(nameof(ShowsColor));
     public static readonly AdamantiumProperty ShowsQualityProperty = Shows(nameof(ShowsQuality));
     public static readonly AdamantiumProperty ShowsTrayProperty = Shows(nameof(ShowsTray));
     public static readonly AdamantiumProperty ShowsMediaTypeProperty = Shows(nameof(ShowsMediaType));
-    public static readonly AdamantiumProperty ShowsOrientationProperty = AdamantiumProperty.Register(
-        nameof(ShowsOrientation), typeof(bool), typeof(PrintDialog), new PropertyMetadata(true));
     public static readonly AdamantiumProperty ShowsScaleProperty = Shows(nameof(ShowsScale));
     public static readonly AdamantiumProperty ShowsCustomMarginsProperty = Shows(nameof(ShowsCustomMargins));
     public static readonly AdamantiumProperty PrintsToFileProperty = Shows(nameof(PrintsToFile));
-    public static readonly AdamantiumProperty ShowsPrinterStateProperty = Shows(nameof(ShowsPrinterState));
     public static readonly AdamantiumProperty ShowsDriverSettingsProperty = Shows(nameof(ShowsDriverSettings));
 
     public static readonly AdamantiumProperty PrinterStateProperty = AdamantiumProperty.Register(nameof(PrinterState),
@@ -525,13 +570,16 @@ public class PrintDialog : Control
     private static AdamantiumProperty Shows(string name) =>
         AdamantiumProperty.Register(name, typeof(bool), typeof(PrintDialog), new PropertyMetadata(false));
 
-    /// <summary>The printer makes copies itself.</summary>
-    public bool ShowsCopies => GetValue<bool>(ShowsCopiesProperty);
+    /// <summary>Copies can be asked for: of a printer - made by it, or sent to it each again; a file is one copy.
+    /// </summary>
+    public bool CanChooseCopies => GetValue<bool>(CanChooseCopiesProperty);
 
-    /// <summary>It makes copies and puts them in order.</summary>
-    public bool ShowsCollate => GetValue<bool>(ShowsCollateProperty);
+    /// <summary>Copies are asked for, and they can come in order or each sheet together - put so by the printer, or
+    /// sent so.</summary>
+    public bool CanChooseCollate => GetValue<bool>(CanChooseCollateProperty);
 
-    public bool ShowsDuplex => GetValue<bool>(ShowsDuplexProperty);
+    /// <summary>The printer offers more than one side.</summary>
+    public bool CanChooseDuplex => GetValue<bool>(CanChooseDuplexProperty);
 
     public bool ShowsColor => GetValue<bool>(ShowsColorProperty);
 
@@ -540,10 +588,6 @@ public class PrintDialog : Control
     public bool ShowsTray => GetValue<bool>(ShowsTrayProperty);
 
     public bool ShowsMediaType => GetValue<bool>(ShowsMediaTypeProperty);
-
-    /// <summary>The way up decides something: not where each sheet is turned the way its page lies
-    /// (<see cref="PrintSheets.FollowsPagesWayUp"/>).</summary>
-    public bool ShowsOrientation => GetValue<bool>(ShowsOrientationProperty);
 
     /// <summary>The scale is asked for: <see cref="PrintScaling.Custom"/>.</summary>
     public bool ShowsScale => GetValue<bool>(ShowsScaleProperty);
@@ -556,9 +600,6 @@ public class PrintDialog : Control
 
     /// <summary>The printer's driver has a window of its own for what the dialog does not offer.</summary>
     public bool ShowsDriverSettings => GetValue<bool>(ShowsDriverSettingsProperty);
-
-    /// <summary>The printer is held up or busy - its <see cref="PrinterState"/> is worth saying.</summary>
-    public bool ShowsPrinterState => GetValue<bool>(ShowsPrinterStateProperty);
 
     public PrinterState PrinterState => GetValue<PrinterState>(PrinterStateProperty);
 
@@ -579,7 +620,8 @@ public class PrintDialog : Control
         typeof(int), typeof(PrintDialog), new PropertyMetadata(1));
 
     public static readonly AdamantiumProperty SheetNumberProperty = AdamantiumProperty.Register(nameof(SheetNumber),
-        typeof(int), typeof(PrintDialog), new PropertyMetadata(1));
+        typeof(int), typeof(PrintDialog),
+        new PropertyMetadata(1, PropertyMetadataOptions.BindsTwoWayByDefault, OnSheetNumberChanged));
 
     /// <summary>The document laid out as chosen - what the preview shows and the printer gets.</summary>
     public PrintSheets Sheets => GetValue<PrintSheets>(SheetsProperty);
@@ -591,8 +633,13 @@ public class PrintDialog : Control
         set => SetValue(SheetProperty, value);
     }
 
-    /// <summary><see cref="Sheet"/> counted from 1, as people count.</summary>
-    public int SheetNumber => GetValue<int>(SheetNumberProperty);
+    /// <summary><see cref="Sheet"/> counted from 1, as people count; a number typed goes to that sheet, kept among
+    /// them.</summary>
+    public int SheetNumber
+    {
+        get => GetValue<int>(SheetNumberProperty);
+        set => SetValue(SheetNumberProperty, value);
+    }
 
     public int SheetCount => GetValue<int>(SheetCountProperty);
 
@@ -851,7 +898,7 @@ public class PrintDialog : Control
         {
             _wish = _wish with { Paper = paper };
         }
-        else if (property == OrientationProperty && value is PageOrientation orientation)
+        else if (property == OrientationProperty && value is PrintOrientation orientation)
         {
             _wish = _wish with { Orientation = orientation };
         }
@@ -896,6 +943,20 @@ public class PrintDialog : Control
         else if (!offered && listed)
         {
             _marginsChoices.RemoveAt(0);
+        }
+    }
+
+    /// <summary>The document's own way up in the list or out of it, as <see cref="OfferDocumentMargins"/> does.</summary>
+    private void OfferDocumentOrientation(bool offered)
+    {
+        var listed = _orientationChoices.Count > 0 && _orientationChoices[0] == PrintOrientation.Document;
+        if (offered && !listed)
+        {
+            _orientationChoices.Insert(0, PrintOrientation.Document);
+        }
+        else if (!offered && listed)
+        {
+            _orientationChoices.RemoveAt(0);
         }
     }
 
@@ -948,6 +1009,14 @@ public class PrintDialog : Control
         dialog.SetCurrentValue(SheetNumberProperty, clamped + 1);
         dialog.PreviousSheetCommand.RaiseCanExecuteChanged();
         dialog.NextSheetCommand.RaiseCanExecuteChanged();
+    }
+
+    private static void OnSheetNumberChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is PrintDialog dialog && dialog.Sheet != (int)e.NewValue - 1)
+        {
+            dialog.Sheet = (int)e.NewValue - 1;
+        }
     }
 
     private static void OnPlatformChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
@@ -1080,8 +1149,11 @@ public class PrintDialog : Control
         try
         {
             SetCurrentValue(PapersProperty, capabilities.Papers.Count > 0 ? capabilities.Papers : PaperSize.Standard);
-            SetCurrentValue(MaxCopiesProperty, (double)Math.Max(1, capabilities.MaxCopies));
-            SetCurrentValue(DuplexesProperty, capabilities.Duplex);
+            // A printer that makes no copies is sent them; a file is one copy.
+            SetCurrentValue(MaxCopiesProperty, file ? 1.0
+                : capabilities.MakesCopies ? capabilities.MaxCopies
+                : PrintSettings.MostCopies);
+            SetCurrentValue(DuplexesProperty, capabilities.Duplex.Count > 0 ? capabilities.Duplex : OneSidedOnly);
             SetCurrentValue(ColorsProperty, capabilities.Colors);
             SetCurrentValue(QualitiesProperty, capabilities.Qualities);
             SetCurrentValue(TraysProperty, capabilities.Trays);
@@ -1092,8 +1164,8 @@ public class PrintDialog : Control
             _composing = false;
         }
 
-        SetCurrentValue(ShowsCopiesProperty, capabilities.MaxCopies > 1);
-        SetCurrentValue(ShowsDuplexProperty, capabilities.Duplex.Count > 1);
+        SetCurrentValue(CanChooseCopiesProperty, !file);
+        SetCurrentValue(CanChooseDuplexProperty, capabilities.Duplex.Count > 1);
         SetCurrentValue(ShowsColorProperty, capabilities.Colors.Count > 1);
         SetCurrentValue(ShowsQualityProperty, capabilities.Qualities.Count > 1);
         SetCurrentValue(ShowsTrayProperty, capabilities.Trays.Count > 1);
@@ -1101,7 +1173,6 @@ public class PrintDialog : Control
         SetCurrentValue(PrintsToFileProperty, file);
         SetCurrentValue(ShowsDriverSettingsProperty, !file && capabilities.HasDriverSettings);
         SetCurrentValue(PrinterStateProperty, printer.State);
-        SetCurrentValue(ShowsPrinterStateProperty, !file && printer.State != PrinterState.Ready);
         Compose();
     }
 
@@ -1130,7 +1201,13 @@ public class PrintDialog : Control
             var settings = (_wish with { Printer = Printer ?? Printer.Pdf, Range = range }).FitTo(_capabilities);
             if (Platform is { } platform && !settings.Printer.IsFile)
             {
+                // Copies a printer does not make are sent to it: what it says of them is about its own, one.
+                var fitted = settings;
                 settings = platform.Reconcile(_capabilities, settings) ?? settings;
+                if (!_capabilities.MakesCopies)
+                {
+                    settings = settings with { Copies = fitted.Copies, Collate = fitted.Collate };
+                }
             }
 
             var ownMargins = Document?.HasOwnMargins == true;
@@ -1139,19 +1216,26 @@ public class PrintDialog : Control
                 settings = settings with { Margins = PrintMargins.Normal };
             }
 
+            if (settings.Orientation == PrintOrientation.Document && !ownMargins)
+            {
+                settings = settings with { Orientation = PrintOrientation.Portrait };
+            }
+
             Settings = settings;
             if (ownMargins)
             {
                 OfferDocumentMargins(true);
+                OfferDocumentOrientation(true);
             }
 
             SetCurrentValue(MarginsProperty, settings.Margins);
+            SetCurrentValue(OrientationProperty, settings.Orientation);
             if (!ownMargins)
             {
                 OfferDocumentMargins(false);
+                OfferDocumentOrientation(false);
             }
             SetCurrentValue(ShowsCustomMarginsProperty, settings.Margins == PrintMargins.Custom);
-            SetCurrentValue(OrientationProperty, settings.Orientation);
             SetCurrentValue(PaperProperty, settings.Paper);
             SetCurrentValue(ScalingProperty, settings.Scaling);
             SetCurrentValue(ScalePercentProperty, settings.ScalePercent);
@@ -1164,7 +1248,8 @@ public class PrintDialog : Control
             SetCurrentValue(QualityProperty, settings.Quality);
             SetCurrentValue(TrayProperty, settings.Tray);
             SetCurrentValue(MediaTypeProperty, settings.MediaType);
-            SetCurrentValue(ShowsCollateProperty, _capabilities.Collates && settings.Copies > 1);
+            SetCurrentValue(CanChooseCollateProperty, settings.Copies > 1 &&
+                                                      (_capabilities.Collates || !_capabilities.MakesCopies));
             SetCurrentValue(ShowsScaleProperty, settings.Scaling == PrintScaling.Custom);
 
             if (MovesPages(settings))
@@ -1241,7 +1326,8 @@ public class PrintDialog : Control
         }
         else if (Document is { } document)
         {
-            var sheets = new PrintSheets(document, settings, _capabilities, CurrentPage);
+            // One copy: copies sent from here repeat what the preview shows.
+            var sheets = new PrintSheets(document, settings with { Copies = 1 }, _capabilities, CurrentPage);
             var count = sheets.Paginate(sheets.Sheet);
             SetCurrentValue(SheetCountProperty, count);
             SetCurrentValue(SheetsProperty, sheets);
@@ -1255,6 +1341,5 @@ public class PrintDialog : Control
         }
 
         SetCurrentValue(SheetNumberProperty, Sheet + 1);
-        SetCurrentValue(ShowsOrientationProperty, Sheets is not { FollowsPagesWayUp: true });
     }
 }

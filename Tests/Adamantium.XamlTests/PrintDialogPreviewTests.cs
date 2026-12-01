@@ -5,6 +5,7 @@ using Adamantium.UI.Controls.Printing;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Themes.FluentTheme;
@@ -49,11 +50,46 @@ public class PrintDialogPreviewTests(string themeName)
         themes.SetTheme(theme);
     }
 
-    private static Window Shown(PrintDialog dialog)
+    private static Window Shown(PrintDialog dialog, double width = 1000, double height = 700)
     {
-        var window = new Window { Width = 1000, Height = 700, ClientWidth = 1000, ClientHeight = 700, Content = dialog };
+        var window = new Window
+        {
+            Width = width, Height = height, ClientWidth = width, ClientHeight = height, Content = dialog,
+        };
         Settle(window);
         return window;
+    }
+
+    private static ScrollViewer Page(Window window) =>
+        window.GetVisualDescendants().OfType<ScrollViewer>().Single(viewer => viewer.Name == "PART_Page");
+
+    // In place or in its own window, the page fills the room it is given; given less than its least size, it keeps
+    // that size and scrolls whole - its options and its sheets never crowd over each other.
+    [TestCase(true, 1000, 700, false)]
+    [TestCase(true, 560, 400, true)]
+    [TestCase(false, 1000, 700, false)]
+    [TestCase(false, 560, 400, true)]
+    public void ThePage_FillsItsRoom_AndScrollsWholeBelowItsLeastSize(bool inline, double width, double height,
+        bool scrolls)
+    {
+        var dialog = new PrintDialog { IsInline = inline, Document = new PrintPagesDocument(3) };
+        var window = Shown(dialog, width, height);
+        var page = Page(window);
+        var viewport = page.ViewportSize;
+        var extent = page.ExtentSize;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(page.ViewportWidth, Is.EqualTo(viewport.Width));
+            Assert.That(page.ViewportHeight, Is.EqualTo(viewport.Height));
+            Assert.That(extent.Width > viewport.Width + 1, Is.EqualTo(scrolls), "scrolls across");
+            Assert.That(extent.Height > viewport.Height + 1, Is.EqualTo(scrolls), "scrolls down");
+            if (!scrolls)
+            {
+                Assert.That(extent.Width, Is.EqualTo(viewport.Width).Within(1), "fills its room across");
+                Assert.That(extent.Height, Is.EqualTo(viewport.Height).Within(1), "fills its room down");
+            }
+        });
     }
 
     private static void Settle(Window window)
@@ -71,8 +107,11 @@ public class PrintDialogPreviewTests(string themeName)
         RootComponent = new TextBlock { Name = "OwnPreview" },
     });
 
-    private static TextBlock SheetNumber(Window window) =>
-        window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_SheetNumber");
+    private static NumericUpDown SheetNumber(Window window) =>
+        window.GetVisualDescendants().OfType<NumericUpDown>().Single(box => box.Name == "PART_SheetNumber");
+
+    private static TextBlock SheetCount(Window window) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_SheetCount");
 
     // The sheets' preview is the dialog's: its sheets, its number, its way on.
     [Test]
@@ -81,7 +120,7 @@ public class PrintDialogPreviewTests(string themeName)
         var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3) };
         var window = Shown(dialog);
         var preview = window.GetVisualDescendants().OfType<PrintPreview>().Single();
-        var first = SheetNumber(window).Text;
+        var first = SheetNumber(window).Value;
 
         dialog.NextSheetCommand.Execute(null);
         Settle(window);
@@ -89,9 +128,57 @@ public class PrintDialogPreviewTests(string themeName)
         Assert.Multiple(() =>
         {
             Assert.That(preview.Sheets, Is.SameAs(dialog.Sheets).And.Not.Null);
-            Assert.That(first, Does.Contain("1").And.Contain("3"));
-            Assert.That(SheetNumber(window).Text, Does.Contain("2"));
+            Assert.That(first, Is.EqualTo(1));
+            Assert.That(SheetCount(window).Text, Does.Contain("3"));
+            Assert.That(SheetNumber(window).Value, Is.EqualTo(2));
+            Assert.That(SheetNumber(window).Maximum, Is.EqualTo(3));
             Assert.That(preview.Sheet, Is.EqualTo(1));
+        });
+    }
+
+    // A page taken out of its window - a tab hidden - and changed meanwhile comes back at the sheet it was at.
+    [Test]
+    public void APageTakenOut_AndChanged_ComesBackAtItsSheet()
+    {
+        var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3) };
+        var window = Shown(dialog);
+        dialog.SheetNumber = 3;
+        Settle(window);
+
+        window.Content = null;
+        Settle(window);
+        dialog.Margins = PrintMargins.Narrow;
+        Settle(window);
+        window.Content = dialog;
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dialog.Sheet, Is.EqualTo(2));
+            Assert.That(SheetNumber(window).Value, Is.EqualTo(3));
+        });
+    }
+
+    // A number typed goes straight to that sheet; one past the last goes to the last.
+    [Test]
+    public void ASheetNumberTyped_GoesToThatSheet()
+    {
+        var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3) };
+        var window = Shown(dialog);
+        var preview = window.GetVisualDescendants().OfType<PrintPreview>().Single();
+
+        SheetNumber(window).Value = 3;
+        Settle(window);
+        var typed = preview.Sheet;
+        dialog.SheetNumber = 9;
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(typed, Is.EqualTo(2));
+            Assert.That(dialog.Sheet, Is.EqualTo(2), "one past the last goes to the last");
+            Assert.That(dialog.SheetNumber, Is.EqualTo(3));
+            Assert.That(dialog.NextSheetCommand.CanExecute(null), Is.False);
         });
     }
 

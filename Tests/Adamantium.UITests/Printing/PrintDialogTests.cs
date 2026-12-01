@@ -76,8 +76,9 @@ public class PrintDialogTests
             Assert.That(dialog.Printers, Is.EqualTo(new[] { Printer.Pdf }));
             Assert.That(dialog.Printer, Is.SameAs(Printer.Pdf));
             Assert.That(dialog.PrintsToFile, Is.True);
-            Assert.That(dialog.ShowsCopies, Is.False);
-            Assert.That(dialog.ShowsDuplex, Is.False);
+            Assert.That(dialog.CanChooseCopies, Is.False, "a file is one copy");
+            Assert.That(dialog.CanChooseDuplex, Is.False);
+            Assert.That(dialog.Duplexes, Is.EqualTo(new[] { DuplexMode.OneSided }), "the sides tile still says one side");
             Assert.That(dialog.ShowsColor, Is.False);
             Assert.That(dialog.SheetCount, Is.EqualTo(3));
         });
@@ -92,30 +93,33 @@ public class PrintDialogTests
         {
             Assert.That(dialog.Printers, Is.EqualTo(new[] { Printer.Pdf, Platform.Laser, Platform.Photo }));
             Assert.That(dialog.Printer, Is.SameAs(Platform.Laser));
-            Assert.That(dialog.ShowsCopies, Is.True);
-            Assert.That(dialog.ShowsDuplex, Is.True);
+            Assert.That(dialog.CanChooseCopies, Is.True);
+            Assert.That(dialog.CanChooseDuplex, Is.True);
             Assert.That(dialog.ShowsColor, Is.False, "gray only: nothing to choose");
             Assert.That(dialog.Color, Is.EqualTo(PrintColorMode.Grayscale));
             Assert.That(dialog.PrintsToFile, Is.False);
-            Assert.That(dialog.ShowsPrinterState, Is.False);
+            Assert.That(dialog.PrinterState, Is.EqualTo(PrinterState.Ready));
         });
     }
 
-    // Pages of their own size, one to a sheet, each print their own way up: the way chosen would decide nothing, and is
-    // not offered. Several to a sheet, or pages laid out on the sheet, take it.
+    // A document with its own pages is printed as it has them unless every sheet is asked one way; one laid out on the
+    // sheet has no way of its own to offer, and stands up.
     [Test]
-    public void TheWayUp_IsOffered_OnlyWhereItDecidesSomething()
+    public void TheDocumentsOwnWayUp_IsOfferedFirst_ForADocumentThatHasIt()
     {
         var page = new Mathematics.Size<double>(600, 400);
         var own = new PrintDialog { Document = new OwnSizePrintDocument(page, page) };
-        var ownShown = own.ShowsOrientation;
-        own.PagesPerSheet = 2;
+        var laidOut = new PrintDialog { Document = new Pages(3) };
 
         Assert.Multiple(() =>
         {
-            Assert.That(ownShown, Is.False, "each page its own way");
-            Assert.That(own.ShowsOrientation, Is.True, "two to a sheet");
-            Assert.That(new PrintDialog { Document = new Pages(3) }.ShowsOrientation, Is.True, "laid out on the sheet");
+            Assert.That(own.OrientationChoices, Is.EqualTo(new[]
+            {
+                PrintOrientation.Document, PrintOrientation.Portrait, PrintOrientation.Landscape,
+            }));
+            Assert.That(own.Orientation, Is.EqualTo(PrintOrientation.Document));
+            Assert.That(laidOut.OrientationChoices, Is.EqualTo(new[] { PrintOrientation.Portrait, PrintOrientation.Landscape }));
+            Assert.That(laidOut.Orientation, Is.EqualTo(PrintOrientation.Portrait));
         });
     }
 
@@ -149,23 +153,38 @@ public class PrintDialogTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(dialog.ShowsCopies, Is.False);
-            Assert.That(dialog.Copies, Is.EqualTo(1), "it makes no copies itself");
+            Assert.That(dialog.CanChooseCopies, Is.True, "it makes none itself: they are sent to it");
+            Assert.That(dialog.Copies, Is.EqualTo(5));
+            Assert.That(dialog.MaxCopies, Is.EqualTo(PrintSettings.MostCopies));
             Assert.That(dialog.ShowsColor, Is.True);
             Assert.That(dialog.ShowsMediaType, Is.True);
-            Assert.That(dialog.ShowsPrinterState, Is.True);
             Assert.That(dialog.PrinterState, Is.EqualTo(PrinterState.OutOfPaper));
         });
     }
 
+    // Copies a printer does not make are sent to it: the system putting its own copies back to one leaves them as asked.
     [Test]
-    public void CopiesAndTheirOrder_ShowTogether()
+    public void CopiesSentToAPrinter_StayAsAsked_WhateverItsSystemSaysOfItsOwn()
+    {
+        var dialog = new PrintDialog { Document = new Pages(3), Platform = new OneCopyPlatform() };
+        dialog.Copies = 5;
+        dialog.Collate = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dialog.Settings.Copies, Is.EqualTo(5));
+            Assert.That(dialog.Settings.Collate, Is.True);
+        });
+    }
+
+    [Test]
+    public void TheOrderOfCopies_IsChosen_OnceThereAreCopies()
     {
         var dialog = new PrintDialog { Document = new Pages(3), Platform = new Platform() };
-        Assert.That(dialog.ShowsCollate, Is.False, "one copy has no order");
+        Assert.That(dialog.CanChooseCollate, Is.False, "one copy has no order");
 
         dialog.Copies = 3;
-        Assert.That(dialog.ShowsCollate, Is.True);
+        Assert.That(dialog.CanChooseCollate, Is.True);
         Assert.That(dialog.Settings.Copies, Is.EqualTo(3));
     }
 
@@ -210,9 +229,8 @@ public class PrintDialogTests
         Assert.That(dialog.Collate, Is.True, "copies in order, as asked by default");
 
         dialog.Copies = 5;
-        dialog.Printer = Platform.Photo;
-        Assert.That(dialog.Copies, Is.EqualTo(1));
-        Assert.That(dialog.Collate, Is.False, "it does not collate");
+        dialog.Printer = Printer.Pdf;
+        Assert.That(dialog.Copies, Is.EqualTo(1), "a file is one copy");
 
         dialog.Printer = Platform.Laser;
         Assert.That(dialog.Copies, Is.EqualTo(5));
@@ -388,7 +406,7 @@ public class PrintDialogTests
         dialog.Duplex = DuplexMode.LongEdge;
         Assert.That(dialog.Sheets, Is.SameAs(sheets));
 
-        dialog.Orientation = PageOrientation.Landscape;
+        dialog.Orientation = PrintOrientation.Landscape;
         Assert.That(dialog.Sheets, Is.Not.SameAs(sheets));
     }
 

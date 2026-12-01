@@ -50,7 +50,10 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
             try
             {
                 var capabilities = await platform.CapabilitiesAsync(settings.Printer, cancellation);
-                await platform.PrintAsync(new PrintSheets(document, settings, capabilities, currentPage), settings,
+                var printed = new PrintSheets(document, settings, capabilities, currentPage);
+
+                // Copies sent from here: the printer is asked for one.
+                await platform.PrintAsync(printed, printed.SendsCopies ? settings with { Copies = 1 } : settings,
                     Unwatched.Instance, cancellation);
                 return PrintResult.Printed;
             }
@@ -65,7 +68,8 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
             }
         }
 
-        var sheets = new PrintSheets(document, settings, PrinterCapabilities.Pdf, currentPage);
+        // A file is one copy, whichever printer was asked for.
+        var sheets = new PrintSheets(document, settings with { Copies = 1 }, PrinterCapabilities.Pdf, currentPage);
 
         var path = FileDialog.Save(new SaveFileRequest
         {
