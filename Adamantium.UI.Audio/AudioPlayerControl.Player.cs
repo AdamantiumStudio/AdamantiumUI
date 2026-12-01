@@ -27,8 +27,9 @@ public partial class AudioPlayerControl
         Tick();
     }
 
-    /// <summary>Out of the tree it listens to its player no more: one given outlives it, and holds nothing of it; what is
-    /// set on the control still goes to it. Its own player is let go, and the device with it.</summary>
+    /// <summary>Out of the tree it neither listens to its player nor drives it: one given outlives it, holds nothing of it,
+    /// and is not changed by what is left of a view no longer shown. Its own player is let go, and the device with it.
+    /// </summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
@@ -138,8 +139,8 @@ public partial class AudioPlayerControl
 
     private void Forward(Action<AudioPlayer> change)
     {
-        if (!_isMirroring && Player is { } player)
-            change(player);
+        if (!_isMirroring && _watched != null)
+            change(_watched);
     }
 
     private void OnPlayerPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -276,10 +277,12 @@ public partial class AudioPlayerControl
 
     private void TellPosition()
     {
-        var player = _watched;
-        Buffered = player?.Buffered ?? TimeSpan.Zero;
-        Remaining = player?.Remaining ?? TimeSpan.Zero;
-        SetMirrored(PositionProperty, player?.Position ?? TimeSpan.Zero);
+        if (_watched is not { } player)
+            return;
+
+        Buffered = player.Buffered;
+        Remaining = player.Remaining;
+        SetMirrored(PositionProperty, player.Position);
     }
 
     private void ReadWaveform()

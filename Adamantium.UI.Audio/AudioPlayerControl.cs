@@ -216,7 +216,8 @@ public partial class AudioPlayerControl : Control
 
     /// <summary>What it shows and gives what is pressed. One given - of a view model that outlives the view - plays on
     /// while the control is not shown, and is not disposed by it; its list, track and settings are what the control shows
-    /// while it is shown, and it holds nothing of a control out of the tree. With none given, the control makes its own as
+    /// while it is shown. Out of the tree the control neither listens to it nor drives it. With none given, the control
+    /// makes its own as
     /// it is shown, from its own <see cref="Tracks"/>, <see cref="CurrentTrack"/> and settings, and lets it go as it
     /// leaves the tree.</summary>
     public AudioPlayer Player

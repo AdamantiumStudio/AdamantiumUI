@@ -240,23 +240,30 @@ public class AudioPlayerControlTests
         Assert.That(control.Peaks, Is.Not.Null.And.Not.SameAs(peaks));
     }
 
-    // Given a player while out of the tree, the control is told nothing by it; what is set on the control still goes to
-    // the player, and is what the control shows once shown.
+    // A view left behind - its list choosing nothing as a track it chose is taken off - does not stop the player that
+    // went on without it; given a player while out of the tree, a control neither hears nor drives it until shown.
     [Test]
-    public void AControlNotShown_IsToldNothing_ButStillGivesThePlayerItsSettings()
+    public void AControlNotShown_NeitherHearsNorDrivesThePlayer()
     {
+        var tracks = Add(("one", 5), ("two", 5));
+        _control.CurrentTrack = tracks[0];
+        _control.Detach();
+        _player.CurrentTrack = tracks[1];
+        _player.PlayOrPause();
+        _player.Remove(tracks[0]);
+
+        _control.CurrentTrack = null;
+        _control.Volume = 0.2;
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[1]));
+        Assert.That(_player.IsPlaying, Is.True);
+        Assert.That(_player.Volume, Is.EqualTo(0.5f));
         var control = new DetachableControl { Player = _player };
-        Add(("one", 1));
-
-        _player.Volume = 0.2f;
-        control.Repeat = AudioRepeat.List;
-
-        Assert.That(control.Volume, Is.EqualTo(0.5));
-        Assert.That(control.TrackCount, Is.EqualTo(0));
-        Assert.That(_player.Repeat, Is.EqualTo(AudioRepeat.List));
+        _player.Repeat = AudioRepeat.List;
+        Assert.That(control.Repeat, Is.EqualTo(AudioRepeat.Off));
         control.Attach();
-        Assert.That(control.TrackCount, Is.EqualTo(1));
         Assert.That(control.Repeat, Is.EqualTo(AudioRepeat.List));
+        Assert.That(control.CurrentTrack, Is.SameAs(tracks[1]));
     }
 
     [Test]
