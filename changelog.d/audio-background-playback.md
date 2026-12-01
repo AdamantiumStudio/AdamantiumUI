@@ -1,3 +1,10 @@
+### Added
+
+- `DropDown.DropDownWidth`: the popup list's width, never less than the box's. Unset, the list fits the rows it shows,
+  as before.
+- `AudioPlayer.RemoveTrackCommand` takes a track off the list. Each row has a "−" button, shown on the row pointed at
+  and the one chosen; Delete on a row does the same.
+
 ### Changed
 
 - `AudioPlayer` given a `Playback` that already has its `CurrentTrack` open - the application's, which went on playing
@@ -6,3 +13,9 @@
 - The sandbox's AudioPlayer page is one for the application and holds the playback: the track or station playing goes
   on while another tab is shown, and the player shown again shows it. The list goes on to the next track once the page
   is shown again, not while it is away.
+
+### Fixed
+
+- `StationCatalog`: the country list has a set width, so it no longer changes as it scrolls; a rule parts the columns'
+  names from the stations.
+- Sandbox: a station already in the player's list can not be added again; its "+" is off until it is taken off.
