@@ -59,6 +59,7 @@
     <Phrase Key="CatalogGenres" Text="Жанры"/>
     <Phrase Key="CatalogFormat" Text="Формат"/>
     <Phrase Key="CatalogAdd" Text="Добавить в список"/>
+    <Phrase Key="RemoveTrack" Text="Убрать из списка"/>
     <Phrase Key="CatalogSearching" Text="Поиск…"/>
     <Phrase Key="CatalogNothing" Text="Ничего не найдено"/>
 </Language>

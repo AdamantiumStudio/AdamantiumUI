@@ -92,7 +92,8 @@
                                             BorderThickness="{ResourceReference StrokeThin}"
                                             CornerRadius="{ResourceReference CornerRadiusSmall}"
                                             Padding="{ResourceReference MenuCardPadding}"
-                                            MinWidth="{Binding ActualWidth}">
+                                            MinWidth="{Binding ActualWidth}"
+                                            Width="{Binding DropDownWidth}">
                                         <!-- CanContentScroll: the list makes the rows it shows, not one for each item. -->
                                         <ScrollViewer CanContentScroll="True"
                                                 MaxHeight="{Binding MaxDropDownHeight}"

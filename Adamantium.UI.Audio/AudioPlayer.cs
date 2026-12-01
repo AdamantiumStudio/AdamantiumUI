@@ -4,6 +4,7 @@ using Adamantium.UI.Audio.Themes;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Audio;
 
@@ -146,6 +147,9 @@ public partial class AudioPlayer : Control
     public static readonly AdamantiumProperty RepeatCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(RepeatCommand), typeof(AudioPlayerCommand), typeof(AudioPlayer), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(RemoveTrackCommand), typeof(AudioPlayerCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+
     static AudioPlayer()
     {
         AddStyleSetToThemes<AudioPlayerStyleSet>();
@@ -162,6 +166,7 @@ public partial class AudioPlayer : Control
         SetReadOnlyValue(NextCommandProperty,
             new AudioPlayerCommand(PlayNext, () => TrackAfter(CurrentTrack, wraps: true) != null));
         SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(RepeatOther, () => !IsLive));
+        SetReadOnlyValue(RemoveTrackCommandProperty, new AudioPlayerCommand(RemoveTrack, IsListed));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -430,5 +435,39 @@ public partial class AudioPlayer : Control
     /// <summary>Repeat: off, then the list, then the track.</summary>
     public AudioPlayerCommand RepeatCommand => GetValue<AudioPlayerCommand>(RepeatCommandProperty);
 
+    /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
+    public AudioPlayerCommand RemoveTrackCommand => GetValue<AudioPlayerCommand>(RemoveTrackCommandProperty);
+
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
+
+    // Delete on a row of the list takes its track off, as players do.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        const InputModifiers held = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftShift |
+                                    InputModifiers.RightShift | InputModifiers.LeftAlt | InputModifiers.RightAlt;
+        if (e.Handled || e.Key != Key.Delete || (e.Modifiers & held) != 0)
+        {
+            return;
+        }
+
+        if (TrackOfRow(e.OriginalSource as IUIComponent) is { } track && RemoveTrackCommand.CanExecute(track))
+        {
+            RemoveTrackCommand.Execute(track);
+            e.Handled = true;
+        }
+    }
+
+    private AudioTrack TrackOfRow(IUIComponent source)
+    {
+        for (var at = source; at != null && at != this; at = at.VisualParent)
+        {
+            if (at is ListBoxItem { Content: AudioTrack track })
+            {
+                return track;
+            }
+        }
+
+        return null;
+    }
 }

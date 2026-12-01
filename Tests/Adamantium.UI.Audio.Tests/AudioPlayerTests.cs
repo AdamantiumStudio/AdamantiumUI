@@ -195,6 +195,49 @@ public class AudioPlayerTests
         Assert.That(_player.Position, Is.EqualTo(TimeSpan.Zero));
     }
 
+    // As players do: the track playing, taken off, plays on to its end, and the list goes on from where it was.
+    [Test]
+    public void ThePlayingTrackTakenOff_PlaysOn_ThenTheOneInItsPlace()
+    {
+        var tracks = Add(("one", 0.2), ("two", 0.4), ("three", 0.2));
+        _player.CurrentTrack = tracks[1];
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+
+        Assert.That(_player.Tracks, Is.EqualTo(new[] { tracks[0], tracks[2] }));
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[1]));
+        Assert.That(_player.IsPlaying, Is.True);
+        RenderUntil(() => _player.CurrentTrack == tracks[2] && _player.IsPlaying);
+    }
+
+    [Test]
+    public void NextAndPrevious_OfATrackTakenOff_AreAroundWhereItWas()
+    {
+        var tracks = Add(("one", 5), ("two", 5), ("three", 5));
+        _player.CurrentTrack = tracks[1];
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+
+        _player.PreviousCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]));
+
+        _player.CurrentTrack = tracks[2];
+        _player.RemoveTrackCommand.Execute(tracks[2]);
+        _player.NextCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]), "after the last, the first");
+    }
+
+    [Test]
+    public void ATrackNotListed_CanNotBeTakenOff()
+    {
+        var tracks = Add(("one", 1));
+
+        Assert.That(_player.RemoveTrackCommand.CanExecute(tracks[0]), Is.True);
+        Assert.That(_player.RemoveTrackCommand.CanExecute(new AudioTrack("elsewhere.wav")), Is.False);
+        Assert.That(_player.RemoveTrackCommand.CanExecute(null), Is.False);
+    }
+
     [Test]
     public void RepeatingTheList_GoesBackToTheFirst()
     {

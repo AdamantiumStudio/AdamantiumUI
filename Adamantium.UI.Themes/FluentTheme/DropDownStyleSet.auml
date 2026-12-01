@@ -4,8 +4,8 @@
 
     <!-- DropDown: a header (PART_Header, shows DisplayContent = selected item or placeholder, plus a chevron) over a
          Popup list (PART_Popup -> Border -> ScrollViewer -> PART_ItemsPresenter). The control opens/closes and positions
-         the popup in code; the popup is edge-aware (FlipToFit) and its width tracks the header. Per the small-styles
-         convention: properties, then template, then triggers. -->
+         the popup in code; the popup is edge-aware (FlipToFit) and its width tracks the header, or is DropDownWidth
+         where set. Per the small-styles convention: properties, then template, then triggers. -->
 
     <Style Selector="DropDown" BasedOn="ItemsControl">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
@@ -88,7 +88,8 @@
                                             BorderThickness="1"
                                             CornerRadius="4"
                                             Padding="2"
-                                            MinWidth="{Binding ActualWidth}">
+                                            MinWidth="{Binding ActualWidth}"
+                                            Width="{Binding DropDownWidth}">
                                         <!-- CanContentScroll: the list makes the rows it shows, not one for each item. -->
                                         <ScrollViewer CanContentScroll="True"
                                                 MaxHeight="{Binding MaxDropDownHeight}"
