@@ -402,9 +402,9 @@ public abstract class DataGridColumn : FundamentalUIComponent
     {
         if (type == null || string.IsNullOrEmpty(path)) return null;
 
-        foreach (var name in path.Split('.'))
+        foreach (var name in PathSegments.Split(path))
         {
-            type = Adamantium.MVVM.PropertyAccessors.Find(type, name)?.ValueType;
+            type = PathSegments.Find(type, name)?.ValueType;
             if (type == null)
             {
                 return null;

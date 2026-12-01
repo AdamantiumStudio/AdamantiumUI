@@ -53,9 +53,11 @@ public class MarkupExtensionParser
 
         var result = new AumlAstMarkupExtensionNode(info, extensionTypeRef);
         var position = 0;
-        while (NextPart(body, ref position, out var start, out var end))
+        var unnamed = 0;
+        var pathArgument = MarkupArguments.PathArgument(typeName);
+        while (NextPart(body, unnamed, pathArgument, ref position, out var start, out var end))
         {
-            int eq = body.IndexOf('=', start, end - start);
+            int eq = MarkupArguments.FindNameEnd(body, start, end);
             if (eq >= 0)
             {
                 string key = Trimmed(body, start, eq);
@@ -67,6 +69,7 @@ public class MarkupExtensionParser
             {
                 var res = ParseValue(context, body.Substring(start, end - start), info, namespaceMappings);
                 result.Arguments.Add(new MarkupArgument(info, string.Empty, res));
+                unnamed++;
             }
         }
 
@@ -126,10 +129,11 @@ public class MarkupExtensionParser
             : value;
     }
 
-    // The next argument of the body from position: its bounds with the white space around it left out. Arguments are
-    // parted by the commas outside braces and quotes; inside quotes nothing is punctuation, a comma there belongs to the
-    // text, which is the whole reason for quoting an argument in the first place.
-    private static bool NextPart(string input, ref int position, out int start, out int end)
+    // The next argument of the body from position: its bounds with the white space around it left out, parted as
+    // MarkupArguments says. Inside quotes nothing is punctuation: a comma there belongs to the text, which is the whole
+    // reason for quoting an argument in the first place.
+    private static bool NextPart(string input, int unnamedBefore, int pathArgument, ref int position, out int start,
+        out int end)
     {
         start = end = 0;
         if (position > input.Length)
@@ -137,32 +141,7 @@ public class MarkupExtensionParser
             return false;
         }
 
-        var depth = 0;
-        var quote = '\0';
-        var i = position;
-        for (; i < input.Length; i++)
-        {
-            var c = input[i];
-            if (quote != '\0')
-            {
-                if (c == quote) quote = '\0';
-                continue;
-            }
-
-            if (c is '\'' or '"')
-            {
-                quote = c;
-                continue;
-            }
-
-            if (c == '{') depth++;
-            if (c == '}') depth--;
-            if (c == ',' && depth == 0)
-            {
-                break;
-            }
-        }
-
+        var i = MarkupArguments.FindArgumentEnd(input, position, unnamedBefore, pathArgument);
         start = position;
         end = i;
         while (start < end && char.IsWhiteSpace(input[start])) start++;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using Adamantium.MVVM;
@@ -88,11 +89,14 @@ public class BindingExpression : BindingExpressionBase
       return (component, component.GetProperty(SourcePropertyName));
    }
 
+   private static readonly PropertyChangedEventArgs ItemsChangedArgs = new(PathSegments.ItemsChanged);
+
    private PropertyAccessor _source;
    private bool _bindToSource;   // empty path ({Binding}, {Binding ElementName=x}) -> the value IS the resolved source object
    private INotifyPropertyChanged _observed;
+   private INotifyCollectionChanged _observedItems;   // a path ending in an index: the collection it indexes
    private AdamantiumComponent _observedComponent;   // element source ({ElementName}) - observed via AdamantiumProperty changes, not INPC
-   private string[] _segments;   // cached Binding.Path split on '.', computed once (path is fixed per expression)
+   private string[] _segments;   // cached Binding.Path split into its steps, computed once (path is fixed per expression)
    private List<(object Owner, string Segment)> _passed;
    private bool _reconnectPending;
    private bool _writingTarget;
@@ -220,6 +224,13 @@ public class BindingExpression : BindingExpressionBase
       {
          _observed = newObserved;
          SharedSourceRegistry.Subscribe(newObserved, this);   // one shared subscription per source, O(1) add (see SharedSourceRegistry)
+      }
+      // A path ending in an index ({Binding Hours[0]}) changes when the collection's items do; most collections say so
+      // only through CollectionChanged.
+      if (ResolvedSource is INotifyCollectionChanged items && PathSegments.IsIndex(SourcePropertyName))
+      {
+         _observedItems = items;
+         SharedSourceRegistry.SubscribeItems(items, this);
       }
       // Element source ({ElementName}): a UI element does not implement INotifyPropertyChanged - its properties change
       // through the AdamantiumProperty system. Observe THAT so source->target updates flow (a wheel-zoom moving a slider
@@ -367,6 +378,11 @@ public class BindingExpression : BindingExpressionBase
          SharedSourceRegistry.Unsubscribe(_observed, this);   // O(1) remove - the reason a shrunk window can release cheaply
          _observed = null;
       }
+      if (_observedItems != null)
+      {
+         SharedSourceRegistry.UnsubscribeItems(_observedItems, this);
+         _observedItems = null;
+      }
       if (_observedComponent != null)
       {
          _observedComponent.PropertyChanged -= OnSourceComponentChanged;
@@ -385,7 +401,7 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      foreach (var (owner, _) in _passed)
+      foreach (var (owner, segment) in _passed)
       {
          if (owner is AdamantiumComponent component)
          {
@@ -395,6 +411,11 @@ public class BindingExpression : BindingExpressionBase
          if (owner is INotifyPropertyChanged notifying && !ReferenceEquals(owner, _observed))
          {
             SharedSourceRegistry.Subscribe(notifying, this);
+         }
+
+         if (owner is INotifyCollectionChanged items && PathSegments.IsIndex(segment) && !ReferenceEquals(owner, _observedItems))
+         {
+            SharedSourceRegistry.SubscribeItems(items, this);
          }
       }
    }
@@ -406,7 +427,7 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      foreach (var (owner, _) in _passed)
+      foreach (var (owner, segment) in _passed)
       {
          if (owner is AdamantiumComponent component)
          {
@@ -417,8 +438,19 @@ public class BindingExpression : BindingExpressionBase
          {
             SharedSourceRegistry.Unsubscribe(notifying, this);
          }
+
+         if (owner is INotifyCollectionChanged items && PathSegments.IsIndex(segment) && !ReferenceEquals(owner, _observedItems))
+         {
+            SharedSourceRegistry.UnsubscribeItems(items, this);
+         }
       }
    }
+
+   // Called by SharedSourceRegistry: the items of a collection on the path changed, the same as the collection saying
+   // "Item[]" itself. Any change, as in WPF: whether it reaches the index depends on what kind of index it is - a
+   // position moves with an insert before it, a dictionary's key does not - and the binding cannot tell which.
+   // On any thread through the same door as a source's own change, with its guards against the echo of our own write.
+   internal void OnItemsChanged(object sender, NotifyCollectionChangedEventArgs e) => OnSourcePropertyChanged(sender, ItemsChangedArgs);
 
    private void OnPassedComponentChanged(object sender, AdamantiumPropertyChangedEventArgs e)
    {
@@ -440,7 +472,7 @@ public class BindingExpression : BindingExpressionBase
 
       foreach (var (owner, segment) in _passed)
       {
-         if (ReferenceEquals(owner, sender) && (string.IsNullOrEmpty(propertyName) || propertyName == segment))
+         if (ReferenceEquals(owner, sender) && PathSegments.IsChangedBy(segment, propertyName))
          {
             return true;
          }
@@ -509,16 +541,17 @@ public class BindingExpression : BindingExpressionBase
       // Split ONCE per expression, not per resolve: the path is fixed for the binding's life, but ResolveSource runs on
       // every DataContext change (every rebind of every recycled tile) - a fresh string[] alloc per call was steady GC
       // churn on the scroll hot path.
-      var segments = _segments ??= path.Split('.');
+      var segments = _segments ??= PathSegments.Split(path);
       object current = root;
       for (var i = 0; i < segments.Length - 1 && current != null; i++)
       {
-         if (current is INotifyPropertyChanged or AdamantiumComponent)
+         if (current is INotifyPropertyChanged or AdamantiumComponent
+             || (current is INotifyCollectionChanged && PathSegments.IsIndex(segments[i])))
          {
             (_passed ??= []).Add((current, segments[i]));
          }
 
-         if (PropertyAccessors.Find(current.GetType(), segments[i]) is not { } accessor)
+         if (PathSegments.Find(current.GetType(), segments[i]) is not { } accessor)
          {
             ReportMissing(current.GetType(), segments[i]);
             return;
@@ -532,7 +565,7 @@ public class BindingExpression : BindingExpressionBase
 
       if (current.GetType().IsValueType)
       {
-         _leaf = PropertyAccessors.Find(current.GetType(), segments[^1]);
+         _leaf = PathSegments.Find(current.GetType(), segments[^1]);
          if (_leaf == null)
          {
             ReportMissing(current.GetType(), segments[^1]);
@@ -552,7 +585,7 @@ public class BindingExpression : BindingExpressionBase
 
       ResolvedSource = current;
       SourcePropertyName = segments[^1];
-      _source = PropertyAccessors.Find(current.GetType(), SourcePropertyName);
+      _source = PathSegments.Find(current.GetType(), SourcePropertyName);
       if (_source == null)
       {
          ReportMissing(current.GetType(), SourcePropertyName);
@@ -680,7 +713,9 @@ public class BindingExpression : BindingExpressionBase
    // Called by SharedSourceRegistry (the source's single fan-out handler), not subscribed directly.
    internal void OnSourcePropertyChanged(object sender, PropertyChangedEventArgs e)
    {
-      var ours = string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == SourcePropertyName;
+      // Said by the object the value is read off: a collection further up a path of indexes (Rows[0][1]) says "Item[]"
+      // too, and that one moves the path, not the value.
+      var ours = ReferenceEquals(sender, ResolvedSource) && PathSegments.IsChangedBy(SourcePropertyName, e.PropertyName);
 
       if (_writingSource)   // our own TwoWay write-back - don't echo it back to the target
       {
@@ -730,7 +765,7 @@ public class BindingExpression : BindingExpressionBase
    private void TellChangedElsewhere()
    {
       // Let go of its source on the UI's thread meanwhile: a closed binding is not queued again.
-      if (_observed == null)
+      if (_observed == null && _observedItems == null)
          return;
 
       _changedElsewhere = true;
@@ -1144,7 +1179,7 @@ public class BindingExpression : BindingExpressionBase
          boxes[i] = current;
          if (i < segments.Length - 1)
          {
-            current = PropertyAccessors.GetValue(current, segments[i]);
+            current = PathSegments.GetValue(current, segments[i]);
          }
       }
 
@@ -1163,7 +1198,7 @@ public class BindingExpression : BindingExpressionBase
          if (!boxes[i].GetType().IsValueType)
             return;
 
-         var into = PropertyAccessors.Find(boxes[i - 1].GetType(), segments[i - 1]);
+         var into = PathSegments.Find(boxes[i - 1].GetType(), segments[i - 1]);
          if (into is not { CanWrite: true })
             return;
 
@@ -1253,7 +1288,7 @@ public class BindingExpression : BindingExpressionBase
       _readBeforeWrite = false;
 
       // Still listening to the object written: a binding closed, or pointed elsewhere, has let go of it.
-      if ((!took || readBefore) && ReferenceEquals(_observed, write.Root))
+      if ((!took || readBefore) && (ReferenceEquals(_observed, write.Root) || ReferenceEquals(_observedItems, write.Root)))
          TellChangedElsewhere();
    }
 
