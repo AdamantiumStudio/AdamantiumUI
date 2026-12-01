@@ -16,8 +16,8 @@ using Adamantium.UI.Core.Templates;
 namespace Adamantium.UI.Controls.DataGrid;
 
 /// <summary>A table whose rows may have children. A flat table is the degenerate case - no child path, every row at
-/// depth 0 - which is why this is one control and not two. Rows come from <see cref="TreeFlattener"/>: expanding a
-/// branch splices its children in as one range edit.</summary>
+/// depth 0 - which is why this is one control and not two. Expanding a branch puts its children in as one range edit.
+/// </summary>
 public partial class TreeDataGrid : Selector
 {
     private DataGridColumn _editedColumn;
