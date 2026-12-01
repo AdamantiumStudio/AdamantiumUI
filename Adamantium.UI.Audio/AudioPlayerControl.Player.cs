@@ -18,28 +18,29 @@ public partial class AudioPlayerControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _isShown = true;
         if (Player == null)
             MakeOwnPlayer();
-        else if (_watched == null)
+        else
             Watch(Player);
 
         Tick();
     }
 
-    /// <summary>Out of the tree it listens to its player no more: one given outlives it, and holds nothing of it. Its own
-    /// player is let go, and the device with it.</summary>
+    /// <summary>Out of the tree it listens to its player no more: one given outlives it, and holds nothing of it; what is
+    /// set on the control still goes to it. Its own player is let go, and the device with it.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _isShown = false;
         _waveformReading?.Cancel();
+        StopWatching();
         if (_own != null && Player == _own)
             SetCurrentValue(PlayerProperty, null);
-        else
-            StopWatching();
     }
 
     private static void OnPlayerChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        ((AudioPlayerControl)component).Watch(e.NewValue as AudioPlayer);
+        ((AudioPlayerControl)component).UsePlayer(e.NewValue as AudioPlayer);
 
     private static void OnTracksChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((AudioPlayerControl)component).Forward(player => player.Tracks = e.NewValue as TrackingCollection<AudioTrack>);
@@ -93,7 +94,7 @@ public partial class AudioPlayerControl
         SetCurrentValue(PlayerProperty, own);
     }
 
-    private void Watch(AudioPlayer player)
+    private void UsePlayer(AudioPlayer player)
     {
         StopWatching();
         if (_own != null && _own != player)
@@ -102,15 +103,19 @@ public partial class AudioPlayerControl
             _own = null;
         }
 
-        _watched = player;
-        if (player == null)
-        {
-            if (IsAttachedToVisualTree)
-                MakeOwnPlayer();
-
+        if (!_isShown)
             return;
-        }
 
+        if (player == null)
+            MakeOwnPlayer();
+        else
+            Watch(player);
+    }
+
+    private void Watch(AudioPlayer player)
+    {
+        StopWatching();
+        _watched = player;
         player.PropertyChanged += OnPlayerPropertyChanged;
         player.TrackInfoChanged += OnTrackInfoChanged;
         foreach (var property in PlayerProperties)
@@ -133,8 +138,8 @@ public partial class AudioPlayerControl
 
     private void Forward(Action<AudioPlayer> change)
     {
-        if (!_isMirroring && _watched != null)
-            change(_watched);
+        if (!_isMirroring && Player is { } player)
+            change(player);
     }
 
     private void OnPlayerPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -306,6 +311,6 @@ public partial class AudioPlayerControl
         });
     }
 
-    private bool IsTickNeeded() => IsAttachedToVisualTree &&
+    private bool IsTickNeeded() => _isShown &&
         (State == AudioPlaybackState.Playing || IsLive && State == AudioPlaybackState.Paused);
 }

@@ -17,7 +17,7 @@ public class AudioPlayerControlTests
     private AudioEngine _engine;
     private AudioPlayback _playback;
     private AudioPlayer _player;
-    private AudioPlayerControl _control;
+    private DetachableControl _control;
 
     [SetUp]
     public void SetUp()
@@ -28,7 +28,7 @@ public class AudioPlayerControlTests
         _engine = new AudioEngine();
         _playback = new AudioPlayback(_engine);
         _player = new AudioPlayer(_playback);
-        _control = new AudioPlayerControl { Player = _player };
+        _control = Show(_player);
     }
 
     [TearDown]
@@ -53,7 +53,7 @@ public class AudioPlayerControlTests
 
         player.CurrentTrack = tracks[1];
 
-        var control = new AudioPlayerControl { Player = player };
+        var control = Show(player);
 
         Assert.That(control.Tracks, Is.SameAs(player.Tracks));
         Assert.That(control.CurrentTrack, Is.SameAs(tracks[1]));
@@ -94,7 +94,7 @@ public class AudioPlayerControlTests
     public void APlayerThatWentOnWhileNotShown_IsShownWhereItIs()
     {
         var tracks = MakeTracks(("one", 0.2), ("two", 3));
-        _control.Player = null;
+        _control.Detach();
         foreach (var track in tracks)
         {
             _player.Tracks.Add(track);
@@ -103,7 +103,7 @@ public class AudioPlayerControlTests
         _player.PlayOrPause();
         RenderUntil(() => _player.CurrentTrack == tracks[1] && _player.IsPlaying);
 
-        var shown = new AudioPlayerControl { Player = _player };
+        var shown = Show(_player);
 
         Assert.That(shown.CurrentTrack, Is.SameAs(tracks[1]));
         Assert.That(shown.TrackTitle, Is.EqualTo("two"));
@@ -219,7 +219,8 @@ public class AudioPlayerControlTests
     [Test]
     public void AControlOutOfTheTree_ListensNoMore_AndBackShowsThePlayerAsItIs()
     {
-        var control = new DetachableControl { Player = _player, ShowsWaveform = true };
+        var control = Show(_player);
+        control.ShowsWaveform = true;
         var tracks = Add(("one", 1), ("two", 1));
         _player.CurrentTrack = tracks[0];
         var peaks = control.Peaks;
@@ -237,6 +238,25 @@ public class AudioPlayerControlTests
         Assert.That(control.Volume, Is.EqualTo(0.2).Within(1e-6));
         Assert.That(control.TrackTitle, Is.EqualTo("two"));
         Assert.That(control.Peaks, Is.Not.Null.And.Not.SameAs(peaks));
+    }
+
+    // Given a player while out of the tree, the control is told nothing by it; what is set on the control still goes to
+    // the player, and is what the control shows once shown.
+    [Test]
+    public void AControlNotShown_IsToldNothing_ButStillGivesThePlayerItsSettings()
+    {
+        var control = new DetachableControl { Player = _player };
+        Add(("one", 1));
+
+        _player.Volume = 0.2f;
+        control.Repeat = AudioRepeat.List;
+
+        Assert.That(control.Volume, Is.EqualTo(0.5));
+        Assert.That(control.TrackCount, Is.EqualTo(0));
+        Assert.That(_player.Repeat, Is.EqualTo(AudioRepeat.List));
+        control.Attach();
+        Assert.That(control.TrackCount, Is.EqualTo(1));
+        Assert.That(control.Repeat, Is.EqualTo(AudioRepeat.List));
     }
 
     [Test]
@@ -306,6 +326,13 @@ public class AudioPlayerControlTests
         choice.Position = TimeSpan.FromSeconds(2);
         BindingUpdateQueue.Flush();
         Assert.That(_playback.Position, Is.EqualTo(TimeSpan.FromSeconds(2)));
+    }
+
+    private static DetachableControl Show(AudioPlayer player)
+    {
+        var control = new DetachableControl { Player = player };
+        control.Attach();
+        return control;
     }
 
     private static AudioTrack[] MakeTracks(params (string Title, double Seconds)[] sounds) => sounds

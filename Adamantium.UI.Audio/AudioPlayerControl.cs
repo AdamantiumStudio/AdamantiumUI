@@ -183,6 +183,7 @@ public partial class AudioPlayerControl : Control
     private AudioPlayer _watched;
     private AudioPlayer _own;
     private CancellationTokenSource _waveformReading;
+    private bool _isShown;
     private bool _isMirroring;
     private bool _isTicking;
 
@@ -215,8 +216,9 @@ public partial class AudioPlayerControl : Control
 
     /// <summary>What it shows and gives what is pressed. One given - of a view model that outlives the view - plays on
     /// while the control is not shown, and is not disposed by it; its list, track and settings are what the control shows
-    /// from then on. With none given, the control makes its own as it is shown, from its own <see cref="Tracks"/>,
-    /// <see cref="CurrentTrack"/> and settings, and lets it go as it leaves the tree.</summary>
+    /// while it is shown, and it holds nothing of a control out of the tree. With none given, the control makes its own as
+    /// it is shown, from its own <see cref="Tracks"/>, <see cref="CurrentTrack"/> and settings, and lets it go as it
+    /// leaves the tree.</summary>
     public AudioPlayer Player
     {
         get => GetValue<AudioPlayer>(PlayerProperty);
