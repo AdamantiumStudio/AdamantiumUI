@@ -12,4 +12,10 @@ public abstract class TabPageViewModel
 
     /// <summary>The key of the page's tab icon among the application's resources: its title's key and "TabIcon".</summary>
     public string Icon => Header + "TabIcon";
+
+    /// <summary>Told when its tab is closed for good - not when it is torn off into a window: what it holds that outlives
+    /// its view is let go here.</summary>
+    public virtual void OnTabClosed()
+    {
+    }
 }

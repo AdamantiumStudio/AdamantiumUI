@@ -31,6 +31,9 @@ public class DropDown : Selector
     public static readonly AdamantiumProperty MaxDropDownHeightProperty = AdamantiumProperty.Register(nameof(MaxDropDownHeight),
         typeof(double), typeof(DropDown), new PropertyMetadata(320.0));
 
+    public static readonly AdamantiumProperty DropDownWidthProperty = AdamantiumProperty.Register(nameof(DropDownWidth),
+        typeof(double), typeof(DropDown), new PropertyMetadata(double.NaN));
+
     public static readonly AdamantiumProperty PlaceholderProperty = AdamantiumProperty.Register(nameof(Placeholder),
         typeof(object), typeof(DropDown), new PropertyMetadata(null, OnPlaceholderChanged));
 
@@ -280,6 +283,13 @@ public class DropDown : Selector
     {
         get => GetValue<double>(MaxDropDownHeightProperty);
         set => SetValue(MaxDropDownHeightProperty, value);
+    }
+
+    /// <summary>The popup list's width, never less than the box's. Unset (NaN), it fits the rows it shows.</summary>
+    public double DropDownWidth
+    {
+        get => GetValue<double>(DropDownWidthProperty);
+        set => SetValue(DropDownWidthProperty, value);
     }
 
     /// <summary>Shown in the header when nothing is selected (a hint like "Select...").</summary>

@@ -19,7 +19,7 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
-                        <Grid RowDefinitions="Auto,Auto,*">
+                        <Grid RowDefinitions="Auto,Auto,Auto,*">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="12">
                                 <TextBox Placeholder="{Localize AudioPlayerStrings.CatalogSearch}" ShowsClearButton="True"
                                          Text="{TemplateBinding SearchText, Mode=TwoWay}"
@@ -29,7 +29,8 @@
                                            Text="{Localize AudioPlayerStrings.CatalogCountry}"
                                            Foreground="{ObservableResource TextFillColorSecondary}"/>
                                 <!-- Any - none chosen - says so in its box as in its list. -->
-                                <DropDown Grid.Column="2" Width="170" ItemsSource="{TemplateBinding CountryChoices}"
+                                <!-- The list a set width: of the rows it shows, it would change as it scrolls. -->
+                                <DropDown Grid.Column="2" Width="170" DropDownWidth="260" ItemsSource="{TemplateBinding CountryChoices}"
                                           Placeholder="{Localize AudioPlayerStrings.CatalogAnyCountry}"
                                           SelectedItem="{TemplateBinding Country, Mode=TwoWay}"
                                           AutomationProperties.AutomationId="CatalogCountry"
@@ -76,7 +77,10 @@
                                 <TextBlock Grid.Column="3" FontSize="11" Foreground="{ObservableResource TextFillColorTertiary}"
                                            Text="{Localize AudioPlayerStrings.CatalogCountry}"/>
                             </Grid>
-                            <Grid Grid.Row="2">
+                            <!-- A rule under the columns' names parts them from the stations; as thick as the card's edge. -->
+                            <Border Grid.Row="2" Height="{ResourceReference StrokeThinValue}"
+                                    Background="{TemplateBinding BorderBrush}"/>
+                            <Grid Grid.Row="3">
                                 <ListBox BorderThickness="0" Background="Transparent" ItemsSource="{TemplateBinding Stations}"
                                          AutomationProperties.AutomationId="CatalogStations"
                                          AutomationProperties.Name="{Localize AudioPlayerStrings.Catalog}">

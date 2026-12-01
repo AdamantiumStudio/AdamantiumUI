@@ -195,6 +195,95 @@ public class AudioPlayerTests
         Assert.That(_player.Position, Is.EqualTo(TimeSpan.Zero));
     }
 
+    // As players do: the track playing, taken off, plays on to its end, and the list goes on from where it was.
+    [Test]
+    public void ThePlayingTrackTakenOff_PlaysOn_ThenTheOneInItsPlace()
+    {
+        var tracks = Add(("one", 0.2), ("two", 0.4), ("three", 0.2));
+        _player.CurrentTrack = tracks[1];
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+
+        Assert.That(_player.Tracks, Is.EqualTo(new[] { tracks[0], tracks[2] }));
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[1]));
+        Assert.That(_player.IsPlaying, Is.True);
+        RenderUntil(() => _player.CurrentTrack == tracks[2] && _player.IsPlaying);
+    }
+
+    // As the list in the template does when its chosen row goes: it chooses nothing, and that does not stop the track.
+    [Test]
+    public void NothingChosenForATrackJustTakenOff_DoesNotStopIt()
+    {
+        var tracks = Add(("one", 5), ("two", 5));
+        _player.CurrentTrack = tracks[0];
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+        _player.Tracks.Remove(tracks[0]);
+
+        _player.CurrentTrack = null;
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]));
+        Assert.That(_player.IsPlaying, Is.True);
+        _player.NextCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[1]));
+    }
+
+    [Test]
+    public void NextAndPrevious_OfATrackTakenOff_AreAroundWhereItWas()
+    {
+        var tracks = Add(("one", 5), ("two", 5), ("three", 5));
+        _player.CurrentTrack = tracks[1];
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+
+        _player.PreviousCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]));
+
+        _player.CurrentTrack = tracks[2];
+        _player.RemoveTrackCommand.Execute(tracks[2]);
+        _player.NextCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]), "after the last, the first");
+    }
+
+    // Its neighbour is a track, not a place: the list changing before it does not move where the list goes on.
+    [Test]
+    public void TheListChangingAfterATrackIsTakenOff_GoesOnFromItsNeighbour()
+    {
+        var tracks = Add(("one", 5), ("two", 5), ("three", 5), ("four", 5));
+        _player.CurrentTrack = tracks[1];
+        _player.RemoveTrackCommand.Execute(tracks[1]);
+        _player.Tracks.Remove(tracks[0]);
+
+        _player.NextCommand.Execute();
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[2]));
+    }
+
+    [Test]
+    public void TheOnlyTrackTakenOff_IsNotRepeated()
+    {
+        var tracks = Add(("one", 0.2));
+        _player.Repeat = AudioRepeat.List;
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+
+        _player.RemoveTrackCommand.Execute(tracks[0]);
+
+        RenderUntil(() => _player.State == AudioPlaybackState.Stopped);
+        Assert.That(_player.Tracks, Is.Empty);
+    }
+
+    [Test]
+    public void ATrackNotListed_CanNotBeTakenOff()
+    {
+        var tracks = Add(("one", 1));
+
+        Assert.That(_player.RemoveTrackCommand.CanExecute(tracks[0]), Is.True);
+        Assert.That(_player.RemoveTrackCommand.CanExecute(new AudioTrack("elsewhere.wav")), Is.False);
+        Assert.That(_player.RemoveTrackCommand.CanExecute(null), Is.False);
+    }
+
     [Test]
     public void RepeatingTheList_GoesBackToTheFirst()
     {
@@ -294,6 +383,13 @@ public class AudioPlayerTests
 
         Assert.That(_playback.Position, Is.EqualTo(TimeSpan.FromSeconds(2)));
         Assert.That(_player.Remaining, Is.EqualTo(TimeSpan.FromSeconds(1)));
+    }
+
+    [Test]
+    public void TheVolume_IsHalfToBeginWith()
+    {
+        Assert.That(new AudioPlayer().Volume, Is.EqualTo(0.5));
+        Assert.That(_playback.Volume, Is.EqualTo(0.5f));
     }
 
     [Test]
@@ -483,6 +579,52 @@ public class AudioPlayerTests
         player.Attach();
         RunUntil(() => player.InfoOf(player.Tracks[0]) != null);
         Assert.That(player.TrackCount, Is.EqualTo(1));
+    }
+
+    // A tab come back to: a new player over the application's playback, which went on playing, takes up its track where
+    // it is - given the playback first, or the track first and the playback after - and goes on along the list from it.
+    [Test]
+    public void APlayerShownAgain_TakesUpTheTrackPlaying([Values] bool isGivenThePlaybackFirst)
+    {
+        var tracks = Add(("one", 0.5), ("two", 0.2));
+        var gone = new DetachablePlayer { Playback = _playback, Tracks = _player.Tracks };
+        _player.Playback = null;
+        gone.Attach();
+        gone.PlayPauseCommand.Execute();
+        RenderUntil(() => _playback.Position > TimeSpan.FromSeconds(0.1));
+        gone.Detach();
+
+        using var other = new AudioPlayback(_engine);
+        var shown = new AudioPlayer { Tracks = gone.Tracks, Playback = isGivenThePlaybackFirst ? _playback : other };
+        shown.CurrentTrack = tracks[0];
+        shown.Playback = _playback;
+
+        Assert.That(shown.IsPlaying, Is.True);
+        Assert.That(shown.Position, Is.GreaterThan(TimeSpan.FromSeconds(0.1)));
+        Assert.That(shown.Info.Tags.Title, Is.EqualTo("one"));
+        Assert.That(shown.HasFailed, Is.False);
+        RenderUntil(() => shown.CurrentTrack == tracks[1] && shown.IsPlaying);
+        Assert.That(gone.CurrentTrack, Is.SameAs(tracks[0]));
+    }
+
+    // Paused while no player showed it, the track stays where it was paused, and plays on from there.
+    [Test]
+    public void APausedTrackTakenUp_PlaysOnFromWhereItWas()
+    {
+        var tracks = Add(("one", 1));
+        _player.PlayPauseCommand.Execute();
+        RenderUntil(() => _playback.Position > TimeSpan.FromSeconds(0.1));
+        _player.PlayPauseCommand.Execute();
+        var paused = _playback.Position;
+        _player.Playback = null;
+
+        var shown = new AudioPlayer { Tracks = _player.Tracks, Playback = _playback, CurrentTrack = tracks[0] };
+        Assert.That(shown.State, Is.EqualTo(AudioPlaybackState.Paused));
+        Assert.That(shown.Position, Is.EqualTo(paused));
+
+        shown.PlayPauseCommand.Execute();
+        Assert.That(shown.IsPlaying, Is.True);
+        Assert.That(_playback.Position, Is.GreaterThanOrEqualTo(paused));
     }
 
     // The engine's voices taken: a seek says it could not, and the track is not called broken.

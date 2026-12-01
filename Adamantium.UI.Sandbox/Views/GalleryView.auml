@@ -66,6 +66,7 @@
                     ContentTransition="{Binding SlideMode}"
                     DeferContent="True"
                     ShowCloseButton="True"
+                    CloseTabCommand="{Binding TellTabClosedCommand}"
                     IsVirtualizing="True"
                     TabWidth="152"
                     IconMemberPath="Icon">

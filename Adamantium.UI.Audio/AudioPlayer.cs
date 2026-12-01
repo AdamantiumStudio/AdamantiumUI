@@ -3,7 +3,9 @@ using Adamantium.Pulsar;
 using Adamantium.UI.Audio.Themes;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Audio;
 
@@ -47,7 +49,7 @@ public partial class AudioPlayer : Control
 
     public static readonly AdamantiumProperty VolumeProperty = AdamantiumProperty.Register(nameof(Volume),
         typeof(double), typeof(AudioPlayer),
-        new PropertyMetadata(1.0, PropertyMetadataOptions.BindsTwoWayByDefault, OnVolumeChanged));
+        new PropertyMetadata(0.5, PropertyMetadataOptions.BindsTwoWayByDefault, OnVolumeChanged));
 
     public static readonly AdamantiumProperty RepeatProperty = AdamantiumProperty.Register(nameof(Repeat),
         typeof(AudioRepeat), typeof(AudioPlayer),
@@ -62,6 +64,10 @@ public partial class AudioPlayer : Control
 
     public static readonly AdamantiumProperty WaveformHeightProperty = AdamantiumProperty.Register(
         nameof(WaveformHeight), typeof(double), typeof(AudioPlayer), new PropertyMetadata(48.0));
+
+    public static readonly AdamantiumProperty ListHeightProperty = AdamantiumProperty.Register(nameof(ListHeight),
+        typeof(double), typeof(AudioPlayer),
+        new PropertyMetadata(240.0, PropertyMetadataOptions.BindsTwoWayByDefault));
 
     public static readonly AdamantiumProperty ShowsRemainingProperty = AdamantiumProperty.Register(nameof(ShowsRemaining),
         typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault));
@@ -146,6 +152,16 @@ public partial class AudioPlayer : Control
     public static readonly AdamantiumProperty RepeatCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(RepeatCommand), typeof(AudioPlayerCommand), typeof(AudioPlayer), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(RemoveTrackCommand), typeof(AudioPlayerCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+
+    /// <summary>The least the list's grip leaves it: a row and a half.</summary>
+    public const double MinListHeight = 56;
+
+    // The list's grip, and the list's height as its drag began.
+    private Thumb _listGrip;
+    private double _listHeightAtGrip;
+
     static AudioPlayer()
     {
         AddStyleSetToThemes<AudioPlayerStyleSet>();
@@ -162,6 +178,7 @@ public partial class AudioPlayer : Control
         SetReadOnlyValue(NextCommandProperty,
             new AudioPlayerCommand(PlayNext, () => TrackAfter(CurrentTrack, wraps: true) != null));
         SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(RepeatOther, () => !IsLive));
+        SetReadOnlyValue(RemoveTrackCommandProperty, new AudioPlayerCommand(RemoveTrack, IsListed));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -224,7 +241,7 @@ public partial class AudioPlayer : Control
         private set => SetReadOnlyValue(RemainingProperty, value);
     }
 
-    /// <summary>0 is silence, 1 as it is.</summary>
+    /// <summary>0 is silence, 1 as it is; half to begin with.</summary>
     public double Volume
     {
         get => GetValue<double>(VolumeProperty);
@@ -258,6 +275,14 @@ public partial class AudioPlayer : Control
         set => SetValue(WaveformHeightProperty, value);
     }
 
+    /// <summary>How high the list is; a longer one scrolls. Its grip, dragged, changes it, no less than
+    /// <see cref="MinListHeight"/>. Default 240.</summary>
+    public double ListHeight
+    {
+        get => GetValue<double>(ListHeightProperty);
+        set => SetValue(ListHeightProperty, value);
+    }
+
     /// <summary>The display's time is what is left, not what was played.</summary>
     public bool ShowsRemaining
     {
@@ -266,7 +291,9 @@ public partial class AudioPlayer : Control
     }
 
     /// <summary>What it plays through: its own while shown, to the default device, unless the application gives one,
-    /// which it then does not dispose.</summary>
+    /// which it then does not dispose. One given goes on playing while the player is not shown - a tab left -, and a
+    /// player shown over it with the track it has open takes that track up where it is, not from its beginning.
+    /// </summary>
     public AudioPlayback Playback
     {
         get => GetValue<AudioPlayback>(PlaybackProperty);
@@ -428,5 +455,73 @@ public partial class AudioPlayer : Control
     /// <summary>Repeat: off, then the list, then the track.</summary>
     public AudioPlayerCommand RepeatCommand => GetValue<AudioPlayerCommand>(RepeatCommandProperty);
 
+    /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
+    public AudioPlayerCommand RemoveTrackCommand => GetValue<AudioPlayerCommand>(RemoveTrackCommandProperty);
+
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
+
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (_listGrip != null)
+        {
+            _listGrip.DragStarted -= OnListGripStarted;
+            _listGrip.DragDelta -= OnListGripMoved;
+        }
+
+        _listGrip = GetTemplateChild("PART_ListGrip") as Thumb;
+        if (_listGrip != null)
+        {
+            _listGrip.DragStarted += OnListGripStarted;
+            _listGrip.DragDelta += OnListGripMoved;
+        }
+    }
+
+    private void OnListGripStarted(object sender, DragStartedEventArgs e) => _listHeightAtGrip = ListHeight;
+
+    // The change is from where the drag began.
+    private void OnListGripMoved(object sender, DragEventArgs e) =>
+        SetCurrentValue(ListHeightProperty, Math.Max(MinListHeight, _listHeightAtGrip + e.Change.Y));
+
+    // Delete on a row of the list takes its track off, as players do.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        const InputModifiers held = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftShift |
+                                    InputModifiers.RightShift | InputModifiers.LeftAlt | InputModifiers.RightAlt;
+        if (e.Handled || e.Key != Key.Delete || (e.Modifiers & held) != 0)
+        {
+            return;
+        }
+
+        if (TrackOfRow(e.OriginalSource as IUIComponent) is { } track && RemoveTrackCommand.CanExecute(track))
+        {
+            RemoveTrackCommand.Execute(track);
+            e.Handled = true;
+        }
+    }
+
+    // A double click on a row plays its track, from its beginning, as players do. Seen before the row takes the press.
+    protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPreviewPointerPressed(e);
+        if (e.ClickCount == 2 && e.ChangedButton == MouseButtons.Left &&
+            TrackOfRow(e.OriginalSource as IUIComponent) is { } track && !CannotRead(track))
+        {
+            Choose(track, plays: true);
+        }
+    }
+
+    private AudioTrack TrackOfRow(IUIComponent source)
+    {
+        for (var at = source; at != null && at != this; at = at.VisualParent)
+        {
+            if (at is ListBoxItem { Content: AudioTrack track })
+            {
+                return track;
+            }
+        }
+
+        return null;
+    }
 }

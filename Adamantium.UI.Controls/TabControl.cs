@@ -1607,6 +1607,9 @@ public class TabControl : Selector
     public static readonly AdamantiumProperty ShowCloseButtonProperty = AdamantiumProperty.Register(
         nameof(ShowCloseButton), typeof(bool), typeof(TabControl), new PropertyMetadata(false));
 
+    public static readonly AdamantiumProperty CloseTabCommandProperty = AdamantiumProperty.Register(
+        nameof(CloseTabCommand), typeof(ICommand), typeof(TabControl), new PropertyMetadata(null));
+
     /// <summary>Whether the strip builds only the headers on screen. Off by default; it makes the tabs uniform
     /// (<see cref="TabWidth"/>/<see cref="TabHeight"/>) and pays off past a few hundred tabs.</summary>
     public static readonly AdamantiumProperty IsVirtualizingProperty = AdamantiumProperty.Register(
@@ -1655,6 +1658,14 @@ public class TabControl : Selector
     {
         get => GetValue<bool>(ShowCloseButtonProperty);
         set => SetValue(ShowCloseButtonProperty, value);
+    }
+
+    /// <summary>Run with a tab's item once the tab is closed - after <see cref="TabCloseRequested"/>, unless canceled, and
+    /// after the strip took it out. A tab torn off into a window is not closed.</summary>
+    public ICommand CloseTabCommand
+    {
+        get => GetValue<ICommand>(CloseTabCommandProperty);
+        set => SetValue(CloseTabCommandProperty, value);
     }
 
     /// <summary>Template for the tab close button; a click raises <see cref="TabCloseRequested"/>.</summary>
@@ -1905,8 +1916,17 @@ public class TabControl : Selector
             // Hidden by the view's filter, it has no container.
             var args = new TabCloseRequestedEventArgs(null, item);
             TabCloseRequested?.Invoke(this, args);
-            if (!args.Cancel && RemoveOnClose(null, -1)) RemoveFromSource(item);
+            if (args.Cancel) return;
+
+            if (RemoveOnClose(null, -1)) RemoveFromSource(item);
+            TellClosed(item);
         }
+    }
+
+    // After it is taken out: the one told sees it closed.
+    private void TellClosed(object item)
+    {
+        if (CloseTabCommand is { } command && command.CanExecute(item)) command.Execute(item);
     }
 
     // The very item, if it is still there: a handler may have closed it itself, or filtered the strip anew.
@@ -1933,15 +1953,21 @@ public class TabControl : Selector
         TabCloseRequested?.Invoke(this, args);
         if (args.Cancel) return;
 
+        TakeOutClosed(tab, index, args.Item);
+        TellClosed(args.Item);
+    }
+
+    private void TakeOutClosed(TabItem tab, int index, object item)
+    {
         if (!RemoveOnClose(tab, index)) return;
 
         if (ViewedSource != null)
         {
             // The one clicked, of several the same, where the strip still shows it there.
-            if (EditableSource is { } viewed && IsSame(ItemAt(index), args.Item))
+            if (EditableSource is { } viewed && IsSame(ItemAt(index), item))
                 viewed.RemoveAt(View.SourceIndexOf(index));
             else
-                RemoveFromSource(args.Item);
+                RemoveFromSource(item);
             return;
         }
 

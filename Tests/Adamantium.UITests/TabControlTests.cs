@@ -329,6 +329,47 @@ public class TabControlTests
         Assert.That(tabs.Items, Is.EqualTo(list));
     }
 
+    // The one told sees it closed: out of the list already.
+    [Test]
+    public void ATabClosed_RunsCloseTabCommandWithItsItem_OnceTakenOut()
+    {
+        var list = new TrackingCollection<string>(["A", "B", "C"]);
+        var told = new System.Collections.Generic.List<string>();
+        var tabs = new TabControl
+        {
+            ItemsSource = new CollectionView(list),
+            CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(item =>
+            {
+                told.Add(item);
+                Assert.That(list, Does.Not.Contain(item));
+            }),
+        };
+
+        tabs.RequestCloseItem("B");
+        LoopSignal.Drain();
+
+        Assert.That(told, Is.EqualTo(new[] { "B" }));
+    }
+
+    [Test]
+    public void ATabWhoseCloseIsCanceled_DoesNotRunCloseTabCommand()
+    {
+        var list = new TrackingCollection<string>(["A", "B"]);
+        var told = new System.Collections.Generic.List<string>();
+        var tabs = new TabControl
+        {
+            ItemsSource = new CollectionView(list),
+            CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(told.Add),
+        };
+        tabs.TabCloseRequested += (_, e) => e.Cancel = true;
+
+        tabs.RequestCloseItem("B");
+        LoopSignal.Drain();
+
+        Assert.That(told, Is.Empty);
+        Assert.That(list, Is.EqualTo(new[] { "A", "B" }));
+    }
+
     [Test]
     public void ATabTheCapClosesAsAnotherCloses_IsTheOldest()
     {

@@ -35,16 +35,20 @@
                                 <TextBlock x:Name="Nothing" Text="{Localize AudioPlayerStrings.NothingOpen}"
                                            FontSize="14" Visibility="Collapsed"
                                            Foreground="{ObservableResource TextFillColorTertiary}"/>
-                                <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayer, StreamTitle}" FontSize="12"
-                                           TextTrimming="CharEllipses" Visibility="Collapsed"
-                                           Foreground="{ObservableResource TextFillColorSecondary}"
-                                           AutomationProperties.AutomationId="AudioSong"/>
-                                <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                                    <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
-                                    <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
-                                               Text="{Localize AudioPlayerStrings.Connecting}"
-                                               AutomationProperties.AutomationId="AudioConnecting"/>
-                                </StackPanel>
+                                <!-- A station's song, or that it connects: its line always kept, empty until said, so the
+                                     display never changes height. The hidden "connecting" holds the line's height. -->
+                                <Grid x:Name="SongLine">
+                                    <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Hidden">
+                                        <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
+                                        <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                                   Text="{Localize AudioPlayerStrings.Connecting}"
+                                                   AutomationProperties.AutomationId="AudioConnecting"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayer, StreamTitle}" FontSize="12"
+                                               TextTrimming="CharEllipses" VerticalAlignment="Center"
+                                               Foreground="{ObservableResource TextFillColorSecondary}"
+                                               AutomationProperties.AutomationId="AudioSong"/>
+                                </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <Border x:Name="OnAir" Background="{ObservableResource SystemFillColorCriticalBackground}"
                                             CornerRadius="3" Padding="6 1" Visibility="Collapsed" VerticalAlignment="Center">
@@ -122,12 +126,11 @@
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
                             <Setter TargetName="Played" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="Left" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="OnAir" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="FileTimes" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="LiveTimes" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <!-- No line for a song the station has not said. -->
+                        <!-- A song the station has not said: its line empty, its place kept. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
@@ -317,7 +320,7 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
-                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                             <!-- Why a track did not play, in the words of its Problem; a station that dropped, while it is
                                  connected to again. -->
                             <StackPanel>
@@ -357,7 +360,9 @@
                                                AutomationProperties.AutomationId="AudioStationCount"/>
                                 </StackPanel>
                             </Border>
-                            <ListBox Grid.Row="5" MinHeight="56" BorderThickness="0" Background="Transparent"
+                            <!-- As high as ListHeight, which the grip under it changes: a longer list scrolls. -->
+                            <ListBox Grid.Row="5" Height="{TemplateBinding ListHeight}" BorderThickness="0"
+                                     Background="Transparent"
                                      ItemsSource="{TemplateBinding Tracks}"
                                      SelectedItem="{TemplateBinding CurrentTrack, Mode=TwoWay}"
                                      ItemTemplate="{TemplateBinding TrackTemplate}"
@@ -371,6 +376,19 @@
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                             </ListBox>
+                            <!-- Dragged, the player grows or shrinks by its list alone. -->
+                            <Thumb x:Name="PART_ListGrip" Grid.Row="6" Height="8" Cursor="SizeNS"
+                                   AutomationProperties.AutomationId="AudioListGrip">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border Width="32" Height="3" CornerRadius="1.5"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    Background="{ResourceReference ControlStrokeColorDefault}"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
