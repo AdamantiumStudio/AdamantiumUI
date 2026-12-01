@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
@@ -23,6 +24,8 @@ public class ZoomBox : ContentControl
     private readonly EasedValue _zoom;
     private Vector2<double> _zoomAnchorViewport;
     private Vector2<double> _zoomAnchorContent;
+    private bool _fitting;                       // the scale set to fit the content, which leaves FitsContent on
+    private bool _followingScale;                // Zoom taking up the scale, not asking for a zoom of its own
 
     public static readonly AdamantiumProperty ScaleXProperty = AdamantiumProperty.Register(nameof(ScaleX),
         typeof(double), typeof(ZoomBox),
@@ -33,10 +36,24 @@ public class ZoomBox : ContentControl
         new PropertyMetadata(1.0, PropertyMetadataOptions.BindsTwoWayByDefault, OnScaleChanged));
 
     public static readonly AdamantiumProperty MinScaleProperty = AdamantiumProperty.Register(nameof(MinScale),
-        typeof(double), typeof(ZoomBox), new PropertyMetadata(0.1));
+        typeof(double), typeof(ZoomBox), new PropertyMetadata(0.1, OnScaleLimitChanged));
 
     public static readonly AdamantiumProperty MaxScaleProperty = AdamantiumProperty.Register(nameof(MaxScale),
-        typeof(double), typeof(ZoomBox), new PropertyMetadata(10.0));
+        typeof(double), typeof(ZoomBox), new PropertyMetadata(10.0, OnScaleLimitChanged));
+
+    public static readonly AdamantiumProperty ZoomProperty = AdamantiumProperty.Register(nameof(Zoom),
+        typeof(double), typeof(ZoomBox),
+        new PropertyMetadata(1.0, PropertyMetadataOptions.BindsTwoWayByDefault, OnZoomChanged));
+
+    public static readonly AdamantiumProperty FitsContentProperty = AdamantiumProperty.Register(nameof(FitsContent),
+        typeof(bool), typeof(ZoomBox),
+        new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnFitsContentChanged));
+
+    public static readonly AdamantiumProperty ZoomInCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ZoomInCommand), typeof(ZoomBoxCommand), typeof(ZoomBox), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty ZoomOutCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ZoomOutCommand), typeof(ZoomBoxCommand), typeof(ZoomBox), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty ZoomStepProperty = AdamantiumProperty.Register(nameof(ZoomStep),
         typeof(double), typeof(ZoomBox), new PropertyMetadata(1.2));
@@ -89,6 +106,29 @@ public class ZoomBox : ContentControl
     /// <summary>Which axes a content drag pans. Default <see cref="PanningMode.Both"/>.</summary>
     public PanningMode PanningMode { get => GetValue<PanningMode>(PanningModeProperty); set => SetValue(PanningModeProperty, value); }
 
+    /// <summary>The zoom of both axes as one (1 = 100%): set, it zooms both as <see cref="ZoomTo"/> does, holding the
+    /// middle of the view; it follows <see cref="ScaleX"/> however that changes. Bindable two-way - a percent field or
+    /// a slider for a zoom that keeps the content's proportions.</summary>
+    public double Zoom { get => GetValue<double>(ZoomProperty); set => SetValue(ZoomProperty, value); }
+
+    /// <summary>Whether the content is shown whole, as large as the view lets it be, and kept so as the view or the
+    /// content changes size; zooming any other way turns it off. Bindable two-way.</summary>
+    public bool FitsContent { get => GetValue<bool>(FitsContentProperty); set => SetValue(FitsContentProperty, value); }
+
+    /// <summary>Zooms in a <see cref="ZoomStep"/>, up to <see cref="MaxScale"/>.</summary>
+    public ZoomBoxCommand ZoomInCommand
+    {
+        get => GetValue<ZoomBoxCommand>(ZoomInCommandProperty);
+        private set => SetReadOnlyValue(ZoomInCommandProperty, value);
+    }
+
+    /// <summary>Zooms out a <see cref="ZoomStep"/>, down to <see cref="MinScale"/>.</summary>
+    public ZoomBoxCommand ZoomOutCommand
+    {
+        get => GetValue<ZoomBoxCommand>(ZoomOutCommandProperty);
+        private set => SetReadOnlyValue(ZoomOutCommandProperty, value);
+    }
+
     static ZoomBox()
     {
         Gestures.IsManipulationEnabledProperty.OverrideMetadata(typeof(ZoomBox), new PropertyMetadata(true));
@@ -102,6 +142,8 @@ public class ZoomBox : ContentControl
     public ZoomBox()
     {
         _zoom = new EasedValue(() => Math.Log(Math.Clamp(ScaleX, MinScale, MaxScale)), ApplyZoomLevel);
+        ZoomInCommand = new ZoomBoxCommand(() => ZoomTo(ScaleX * ZoomStep), () => ScaleX < MaxScale);
+        ZoomOutCommand = new ZoomBoxCommand(() => ZoomTo(ScaleX / ZoomStep), () => ScaleX > MinScale);
     }
 
     public override void OnApplyTemplate()
@@ -160,7 +202,118 @@ public class ZoomBox : ContentControl
         SetCurrentValue(ScaleYProperty, next);
     }
 
-    private static void OnScaleChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) => (d as ZoomBox)?.ApplyScale();
+    // A zoom other than the fit's turns the fit off.
+    private static void OnScaleChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not ZoomBox box)
+        {
+            return;
+        }
+
+        if (!box._fitting && box.FitsContent)
+        {
+            box.SetCurrentValue(FitsContentProperty, false);
+        }
+
+        box.ApplyScale();
+        box._followingScale = true;
+        box.SetCurrentValue(ZoomProperty, box.ScaleX);
+        box._followingScale = false;
+        box.ZoomInCommand.RaiseCanExecuteChanged();
+        box.ZoomOutCommand.RaiseCanExecuteChanged();
+    }
+
+    private static void OnZoomChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not ZoomBox { _followingScale: false } box || e.NewValue is not double zoom)
+        {
+            return;
+        }
+
+        if (double.IsFinite(zoom))
+        {
+            box.ZoomTo(zoom);
+        }
+
+        // A zoom past the limits, or one the scale already was, leaves the scale where it is: so does Zoom.
+        if (box.Zoom != box.ScaleX)
+        {
+            box._followingScale = true;
+            box.SetCurrentValue(ZoomProperty, box.ScaleX);
+            box._followingScale = false;
+        }
+    }
+
+    private static void OnScaleLimitChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is ZoomBox box)
+        {
+            box.ZoomInCommand.RaiseCanExecuteChanged();
+            box.ZoomOutCommand.RaiseCanExecuteChanged();
+            box.InvalidateMeasure();
+        }
+    }
+
+    private static void OnFitsContentChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
+        (d as ZoomBox)?.InvalidateMeasure();
+
+    // The fit is worked out before the content is laid out in the scale it gives, not from the scroll viewer's report
+    // in the middle of its own layout; and again in the view the scroll viewer is left with once arranged, which a
+    // theme's frame round it or a smaller final room can make less than the room the box was measured in.
+    protected override Size<double> MeasureOverride(Size<double> availableSize)
+    {
+        Fit(RoomInside(availableSize));
+        return base.MeasureOverride(availableSize);
+    }
+
+    protected override Size<double> ArrangeOverride(Size<double> finalSize)
+    {
+        var arranged = base.ArrangeOverride(finalSize);
+        if (_scroll != null)
+        {
+            Fit(_scroll.ViewportSize);
+        }
+
+        return arranged;
+    }
+
+    private Size<double> RoomInside(Size<double> size) => new(
+        size.Width - Padding.Left - Padding.Right - BorderThickness.Left - BorderThickness.Right,
+        size.Height - Padding.Top - Padding.Bottom - BorderThickness.Top - BorderThickness.Bottom);
+
+    // While FitsContent says so: the scale that shows the content whole in the room the box has, from the content's own
+    // size. The view scrolls back by itself, as the content is no larger than it then.
+    private void Fit(Size<double> room)
+    {
+        // What is shown: the content itself, or what its template made of it.
+        var shown = Content as IMeasurableComponent ?? _surface?.VisualChildren.FirstOrDefault() as IMeasurableComponent;
+        if (!FitsContent || shown is not { } content || !double.IsFinite(room.Width) || !double.IsFinite(room.Height) ||
+            room.Width <= 0 || room.Height <= 0)
+        {
+            return;
+        }
+
+        content.Measure(new Size<double>(double.PositiveInfinity, double.PositiveInfinity));
+        var own = content.DesiredSize;
+        if (own.Width <= 0 || own.Height <= 0)
+        {
+            return;
+        }
+
+        var fit = Math.Clamp(Math.Min(room.Width / own.Width, room.Height / own.Height), MinScale, MaxScale);
+        // A change this small would only bring the same fit back on the next measure.
+        if (Math.Abs(fit - ScaleX) <= ScaleX * 1e-4 && Math.Abs(fit - ScaleY) <= ScaleY * 1e-4)
+        {
+            return;
+        }
+
+        _zoom.Stop();
+        _pendingOffset = null;
+        _fitting = true;
+        SetCurrentValue(ScaleXProperty, fit);
+        SetCurrentValue(ScaleYProperty, fit);
+        _fitting = false;
+    }
 
     // Mirror ScaleX/ScaleY onto the surface's LayoutTransform; being a layout transform, this re-measures the surface and
     // grows (or shrinks) the scrollable extent.
@@ -236,6 +389,12 @@ public class ZoomBox : ContentControl
             _pendingOffset = null;
             _scroll.SetScrollOffset(target);
             return;   // that set re-raises ScrollChanged; the offset sync runs then
+        }
+
+        // The view or the content took another size: the fit follows, in the box's next measure.
+        if (FitsContent)
+        {
+            InvalidateMeasure();
         }
 
         _syncingOffset = true;

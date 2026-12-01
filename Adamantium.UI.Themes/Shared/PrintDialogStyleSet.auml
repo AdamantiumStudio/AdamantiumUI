@@ -81,21 +81,26 @@
     </Style>
 
     <Style Selector="PrintDialog">
-        <!-- The sheet as it will be printed and the way through the sheets: the preview of a document without its own. -->
+        <!-- The sheet as it will be printed, the way through the sheets and the zoom: the preview of a document without
+             its own. The sheet shows whole until it is zoomed - the wheel, a pinch, the buttons, the slider or the field;
+             100% is the sheet as large as it prints, and "Whole sheet" fits it again. -->
         <Setter Property="SheetsPreviewTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Grid RowDefinitions="*,Auto">
-                        <PrintPreview x:Name="PART_Preview"
-                                      Sheets="{Ancestor PrintDialog, Sheets}"
-                                      Sheet="{Ancestor PrintDialog, Sheet}"
-                                      PaperBrush="#FFFFFFFF"
-                                      ShadowBrush="#33000000"
-                                      ShowsMargins="{Ancestor PrintDialog, ShowsCustomMargins}"
-                                      MarginsBrush="{ThemeResource AccentFillColorDefault}"
-                                      Margin="12"
-                                      AutomationProperties.Name="{Localize PrintStrings.Preview}"/>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="12">
+                    <Grid RowDefinitions="*,Auto,Auto">
+                        <ZoomBox x:Name="PART_Zoom" FitsContent="True" MinScale="0.125" MaxScale="4" Margin="12"
+                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                            <PrintPreview x:Name="PART_Preview"
+                                          Sheets="{Ancestor PrintDialog, Sheets}"
+                                          Sheet="{Ancestor PrintDialog, Sheet}"
+                                          Zoom="{Ancestor ZoomBox, Zoom}"
+                                          PaperBrush="#FFFFFFFF"
+                                          ShadowBrush="#33000000"
+                                          ShowsMargins="{Ancestor PrintDialog, ShowsCustomMargins}"
+                                          MarginsBrush="{ThemeResource AccentFillColorDefault}"
+                                          AutomationProperties.Name="{Localize PrintStrings.Preview}"/>
+                        </ZoomBox>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="6">
                             <Button Command="{Ancestor PrintDialog, PreviousSheetCommand}"
                                     Content="‹" Width="32" Height="32" Padding="0"
                                     AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"/>
@@ -112,6 +117,30 @@
                             <Button Command="{Ancestor PrintDialog, NextSheetCommand}"
                                     Content="›" Width="32" Height="32" Padding="0"
                                     AutomationProperties.Name="{Localize PrintStrings.NextSheet}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="12">
+                            <Button Command="{Binding ZoomOutCommand, ElementName=PART_Zoom}"
+                                    Content="−" Width="32" Height="32" Padding="0"
+                                    ToolTipService.ToolTip="{Localize PrintStrings.ZoomOut}"
+                                    AutomationProperties.Name="{Localize PrintStrings.ZoomOut}"/>
+                            <Slider x:Name="PART_ZoomSlider" Width="96" MarginLeft="4" MarginRight="4"
+                                    VerticalAlignment="Center" Minimum="-3" Maximum="2"
+                                    Value="{Binding Zoom, ElementName=PART_Zoom, Mode=TwoWay, Converter={FactorToLogarithmConverter}}"
+                                    AutomationProperties.Name="{Localize PrintStrings.Zoom}"/>
+                            <Button Command="{Binding ZoomInCommand, ElementName=PART_Zoom}"
+                                    Content="+" Width="32" Height="32" Padding="0"
+                                    ToolTipService.ToolTip="{Localize PrintStrings.ZoomIn}"
+                                    AutomationProperties.Name="{Localize PrintStrings.ZoomIn}"/>
+                            <NumericUpDown x:Name="PART_ZoomPercent" Width="80" MarginLeft="8" MarginRight="8"
+                                           AreButtonsVisible="False" Minimum="12.5" Maximum="400" Unit="%" StringFormat="0"
+                                           Value="{Binding Zoom, ElementName=PART_Zoom, Mode=TwoWay, Converter={FactorToPercentConverter}}"
+                                           AutomationProperties.Name="{Localize PrintStrings.Zoom}"/>
+                            <ToggleButton x:Name="PART_WholeSheet" Width="32" Height="32" Padding="0"
+                                          IsChecked="{Binding FitsContent, ElementName=PART_Zoom, Mode=TwoWay}"
+                                          ToolTipService.ToolTip="{Localize PrintStrings.WholeSheet}"
+                                          AutomationProperties.Name="{Localize PrintStrings.WholeSheet}">
+                                <IconPresenter Icon="{ResourceReference PrintWholeSheetIcon}" Width="20" Height="20"/>
+                            </ToggleButton>
                         </StackPanel>
                     </Grid>
                 </DataTemplate>

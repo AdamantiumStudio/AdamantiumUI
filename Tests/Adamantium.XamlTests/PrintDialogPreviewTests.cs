@@ -21,7 +21,7 @@ namespace Adamantium.XamlTests;
 [TestFixture("Fluent")]
 [TestFixture("Graphite")]
 [TestFixture("MacOs")]
-public class PrintDialogPreviewTests(string themeName)
+public partial class PrintDialogPreviewTests(string themeName)
 {
     private FakeApp _app;
 

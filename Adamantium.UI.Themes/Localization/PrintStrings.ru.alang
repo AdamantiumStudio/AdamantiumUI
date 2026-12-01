@@ -77,6 +77,10 @@
     <Phrase Key="OfSheets" Text="из {count}"/>
     <Phrase Key="PreviousSheet" Text="Предыдущий лист"/>
     <Phrase Key="NextSheet" Text="Следующий лист"/>
+    <Phrase Key="ZoomOut" Text="Уменьшить"/>
+    <Phrase Key="ZoomIn" Text="Увеличить"/>
+    <Phrase Key="Zoom" Text="Масштаб"/>
+    <Phrase Key="WholeSheet" Text="Целый лист"/>
     <Phrase Key="Preview" Text="Предпросмотр"/>
     <Phrase Key="Ready" Text="Готов"/>
     <Phrase Key="Printing" Text="Печатает другие задания"/>
