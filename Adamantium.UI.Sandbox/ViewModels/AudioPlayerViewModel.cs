@@ -83,6 +83,7 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     [Bindable] private double _volume = 1;
     [Bindable] private AudioRepeat _repeat;
     [Bindable] private bool _isShuffled;
+    [Bindable] private double _listHeight = 240;
 
     public void Dispose() => _playback?.Dispose();
 

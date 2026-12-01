@@ -5,6 +5,9 @@
   ends its music.
 - `DropDown.DropDownWidth`: the popup list's width, never less than the box's. Unset, the list fits the rows it shows,
   as before.
+- `AudioPlayer.ListHeight` (default 240): the list no longer grows with its tracks; a longer one scrolls. A grip under
+  the list, dragged, changes it - the player grows or shrinks by its list alone - no less than `MinListHeight`.
+- A double click on a row of the player's list plays its track from its beginning.
 - `AudioPlayer.RemoveTrackCommand` takes a track off the list. Each row has a "−" button, shown on the row pointed at
   and the one chosen; Delete on a row does the same.
 

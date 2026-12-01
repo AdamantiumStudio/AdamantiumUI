@@ -22,6 +22,7 @@
             <audio:AudioPlayer Tracks="{Binding Tracks}" Volume="{Binding Volume}" Playback="{Binding Playback}"
                                CurrentTrack="{Binding CurrentTrack}"
                                Repeat="{Binding Repeat}" IsShuffled="{Binding IsShuffled}"
+                               ListHeight="{Binding ListHeight}"
                                View="{Binding View}" ShowsWaveform="{Binding ShowsWaveform}"
                                AutomationProperties.AutomationId="Player"/>
             <!-- Stations from the Radio Browser directory; "+" adds one to the player's list. -->

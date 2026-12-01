@@ -317,7 +317,7 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
-                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                             <!-- Why a track did not play, in the words of its Problem; a station that dropped, while it is
                                  connected to again. -->
                             <StackPanel>
@@ -357,7 +357,9 @@
                                                AutomationProperties.AutomationId="AudioStationCount"/>
                                 </StackPanel>
                             </Border>
-                            <ListBox Grid.Row="5" MinHeight="56" BorderThickness="0" Background="Transparent"
+                            <!-- As high as ListHeight, which the grip under it changes: a longer list scrolls. -->
+                            <ListBox Grid.Row="5" Height="{TemplateBinding ListHeight}" BorderThickness="0"
+                                     Background="Transparent"
                                      ItemsSource="{TemplateBinding Tracks}"
                                      SelectedItem="{TemplateBinding CurrentTrack, Mode=TwoWay}"
                                      ItemTemplate="{TemplateBinding TrackTemplate}"
@@ -371,6 +373,19 @@
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                             </ListBox>
+                            <!-- Dragged, the player grows or shrinks by its list alone. -->
+                            <Thumb x:Name="PART_ListGrip" Grid.Row="6" Height="8" Cursor="SizeNS"
+                                   AutomationProperties.AutomationId="AudioListGrip">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border Width="32" Height="3" CornerRadius="1.5"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    Background="{ResourceReference ControlStrokeColorDefault}"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>

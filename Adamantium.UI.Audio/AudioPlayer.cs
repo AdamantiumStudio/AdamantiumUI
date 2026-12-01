@@ -3,6 +3,7 @@ using Adamantium.Pulsar;
 using Adamantium.UI.Audio.Themes;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 
@@ -63,6 +64,10 @@ public partial class AudioPlayer : Control
 
     public static readonly AdamantiumProperty WaveformHeightProperty = AdamantiumProperty.Register(
         nameof(WaveformHeight), typeof(double), typeof(AudioPlayer), new PropertyMetadata(48.0));
+
+    public static readonly AdamantiumProperty ListHeightProperty = AdamantiumProperty.Register(nameof(ListHeight),
+        typeof(double), typeof(AudioPlayer),
+        new PropertyMetadata(240.0, PropertyMetadataOptions.BindsTwoWayByDefault));
 
     public static readonly AdamantiumProperty ShowsRemainingProperty = AdamantiumProperty.Register(nameof(ShowsRemaining),
         typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault));
@@ -149,6 +154,13 @@ public partial class AudioPlayer : Control
 
     public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(RemoveTrackCommand), typeof(AudioPlayerCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+
+    /// <summary>The least the list's grip leaves it: a row and a half.</summary>
+    public const double MinListHeight = 56;
+
+    // The list's grip, and the list's height as its drag began.
+    private Thumb _listGrip;
+    private double _listHeightAtGrip;
 
     static AudioPlayer()
     {
@@ -261,6 +273,14 @@ public partial class AudioPlayer : Control
     {
         get => GetValue<double>(WaveformHeightProperty);
         set => SetValue(WaveformHeightProperty, value);
+    }
+
+    /// <summary>How high the list is; a longer one scrolls. Its grip, dragged, changes it, no less than
+    /// <see cref="MinListHeight"/>. Default 240.</summary>
+    public double ListHeight
+    {
+        get => GetValue<double>(ListHeightProperty);
+        set => SetValue(ListHeightProperty, value);
     }
 
     /// <summary>The display's time is what is left, not what was played.</summary>
@@ -440,6 +460,29 @@ public partial class AudioPlayer : Control
 
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
 
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (_listGrip != null)
+        {
+            _listGrip.DragStarted -= OnListGripStarted;
+            _listGrip.DragDelta -= OnListGripMoved;
+        }
+
+        _listGrip = GetTemplateChild("PART_ListGrip") as Thumb;
+        if (_listGrip != null)
+        {
+            _listGrip.DragStarted += OnListGripStarted;
+            _listGrip.DragDelta += OnListGripMoved;
+        }
+    }
+
+    private void OnListGripStarted(object sender, DragStartedEventArgs e) => _listHeightAtGrip = ListHeight;
+
+    // The change is from where the drag began.
+    private void OnListGripMoved(object sender, DragEventArgs e) =>
+        SetCurrentValue(ListHeightProperty, Math.Max(MinListHeight, _listHeightAtGrip + e.Change.Y));
+
     // Delete on a row of the list takes its track off, as players do.
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -455,6 +498,17 @@ public partial class AudioPlayer : Control
         {
             RemoveTrackCommand.Execute(track);
             e.Handled = true;
+        }
+    }
+
+    // A double click on a row plays its track, from its beginning, as players do. Seen before the row takes the press.
+    protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPreviewPointerPressed(e);
+        if (e.ClickCount == 2 && e.ChangedButton == MouseButtons.Left &&
+            TrackOfRow(e.OriginalSource as IUIComponent) is { } track && !CannotRead(track))
+        {
+            Choose(track, plays: true);
         }
     }
 
