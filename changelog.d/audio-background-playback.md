@@ -1,5 +1,8 @@
 ### Added
 
+- `TabControl.CloseTabCommand`: run with a tab's item once the tab is closed - after `TabCloseRequested`, unless
+  canceled. A tab torn off into a window is not closed. The sandbox's gallery binds it: the audio page, its tab closed,
+  ends its music.
 - `DropDown.DropDownWidth`: the popup list's width, never less than the box's. Unset, the list fits the rows it shows,
   as before.
 - `AudioPlayer.RemoveTrackCommand` takes a track off the list. Each row has a "−" button, shown on the row pointed at

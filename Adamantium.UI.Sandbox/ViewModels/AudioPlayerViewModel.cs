@@ -86,6 +86,13 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
 
     public void Dispose() => _playback?.Dispose();
 
+    // Its tab closed, the music ends; shown again, it is played through a playback made anew.
+    public override void OnTabClosed()
+    {
+        _playback?.Dispose();
+        _playback = null;
+    }
+
     /// <summary>Whether the system can ask for a file: without it, the buttons would do nothing.</summary>
     public bool CanAddFiles => FileDialog.IsAvailable;
 

@@ -77,6 +77,10 @@ public partial class GalleryViewModel
     // one thing that differs between them.
     [Bindable] private TabIndicatorPlacement _indicatorPlacement = TabIndicatorPlacement.Inner;
 
+    // The strip's CloseTabCommand: a page whose tab is closed is told so.
+    [Command]
+    private void TellTabClosed(object page) => (page as TabPageViewModel)?.OnTabClosed();
+
     public GalleryViewModel(IDependencyResolver resolver)
     {
         // The Navigation tab owns a region and needs INavigationService - resolve it through DI (which injects the service)
