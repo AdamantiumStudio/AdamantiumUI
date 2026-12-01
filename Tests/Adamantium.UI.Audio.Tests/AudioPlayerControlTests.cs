@@ -214,6 +214,31 @@ public class AudioPlayerControlTests
         Assert.That(_player.Playback, Is.SameAs(_playback));
     }
 
+    // Out of the tree - a tab left -, the control is told nothing by the player, which holds nothing of it; back, it
+    // shows the player as it is now, its waveform read again.
+    [Test]
+    public void AControlOutOfTheTree_ListensNoMore_AndBackShowsThePlayerAsItIs()
+    {
+        var control = new DetachableControl { Player = _player, ShowsWaveform = true };
+        var tracks = Add(("one", 1), ("two", 1));
+        _player.CurrentTrack = tracks[0];
+        var peaks = control.Peaks;
+        Assert.That(peaks, Is.Not.Null);
+
+        control.Detach();
+        _player.Volume = 0.2f;
+        _player.CurrentTrack = tracks[1];
+
+        Assert.That(control.Volume, Is.EqualTo(0.5));
+        Assert.That(control.TrackTitle, Is.EqualTo("one"));
+
+        control.Attach();
+
+        Assert.That(control.Volume, Is.EqualTo(0.2).Within(1e-6));
+        Assert.That(control.TrackTitle, Is.EqualTo("two"));
+        Assert.That(control.Peaks, Is.Not.Null.And.Not.SameAs(peaks));
+    }
+
     [Test]
     public void TheWaveform_IsReadWhereItIsShown()
     {

@@ -13,24 +13,29 @@ public partial class AudioPlayerControl
 
     internal void Unfollow(AudioTrackItem item) => _items.Remove(item);
 
-    /// <summary>Shown, it makes its own player where it was given none.</summary>
+    /// <summary>Shown, it shows its player as it is now - one given went on while it was away -, or makes its own where it
+    /// was given none.</summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         if (Player == null)
             MakeOwnPlayer();
+        else if (_watched == null)
+            Watch(Player);
 
         Tick();
     }
 
-    /// <summary>Its own player is let go - and the device with it -: a player not shown plays only where it was given
-    /// one.</summary>
+    /// <summary>Out of the tree it listens to its player no more: one given outlives it, and holds nothing of it. Its own
+    /// player is let go, and the device with it.</summary>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         _waveformReading?.Cancel();
         if (_own != null && Player == _own)
             SetCurrentValue(PlayerProperty, null);
+        else
+            StopWatching();
     }
 
     private static void OnPlayerChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
@@ -90,12 +95,7 @@ public partial class AudioPlayerControl
 
     private void Watch(AudioPlayer player)
     {
-        if (_watched != null)
-        {
-            _watched.PropertyChanged -= OnPlayerPropertyChanged;
-            _watched.TrackInfoChanged -= OnTrackInfoChanged;
-        }
-
+        StopWatching();
         if (_own != null && _own != player)
         {
             _own.Dispose();
@@ -119,6 +119,16 @@ public partial class AudioPlayerControl
         }
 
         TellItems(null);
+    }
+
+    private void StopWatching()
+    {
+        if (_watched == null)
+            return;
+
+        _watched.PropertyChanged -= OnPlayerPropertyChanged;
+        _watched.TrackInfoChanged -= OnTrackInfoChanged;
+        _watched = null;
     }
 
     private void Forward(Action<AudioPlayer> change)
@@ -172,7 +182,7 @@ public partial class AudioPlayerControl
             case nameof(AudioPlayer.Duration):
                 Duration = player.Duration;
                 break;
-            case nameof(AudioPlayer.Position) or nameof(AudioPlayer.Remaining) or nameof(AudioPlayer.Buffered):
+            case nameof(AudioPlayer.Position):
                 TellPosition();
                 break;
             case nameof(AudioPlayer.TrackCount):
