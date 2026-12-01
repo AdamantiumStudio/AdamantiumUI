@@ -212,6 +212,24 @@ public class AudioPlayerTests
         RenderUntil(() => _player.CurrentTrack == tracks[2] && _player.IsPlaying);
     }
 
+    // As the list in the template does when its chosen row goes: it chooses nothing, and that does not stop the track.
+    [Test]
+    public void NothingChosenForATrackJustTakenOff_DoesNotStopIt()
+    {
+        var tracks = Add(("one", 5), ("two", 5));
+        _player.CurrentTrack = tracks[0];
+        _player.PlayPauseCommand.Execute();
+        _context.Run();
+        _player.Tracks.Remove(tracks[0]);
+
+        _player.CurrentTrack = null;
+
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[0]));
+        Assert.That(_player.IsPlaying, Is.True);
+        _player.NextCommand.Execute();
+        Assert.That(_player.CurrentTrack, Is.SameAs(tracks[1]));
+    }
+
     [Test]
     public void NextAndPrevious_OfATrackTakenOff_AreAroundWhereItWas()
     {

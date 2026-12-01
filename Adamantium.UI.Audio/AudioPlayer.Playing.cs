@@ -269,12 +269,29 @@ public partial class AudioPlayer
         _unreadable.RemoveWhere(IsForgotten);
     }
 
+    // Off the list now, and on it until now: numbered still, where the list is told after whoever dropped it.
+    private bool WasJustTakenOff(AudioTrack track) =>
+        !IsListed(track) && (_isCurrentTakenOff || _numbers.ContainsKey(track));
+
     private bool IsForgotten(AudioTrack track) =>
         !_numbers.ContainsKey(track) && track != CurrentTrack && track != FailedTrack;
 
     private static void OnCurrentTrackChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var player = (AudioPlayer)component;
+        // The list dropping its choice of the track just taken off chooses nothing: that track plays on.
+        if (e.NewValue == null && e.OldValue is AudioTrack dropped && player.WasJustTakenOff(dropped))
+        {
+            // Chosen back, it is the same track: where the list goes on from stays.
+            var before = player._takenOffBefore;
+            var after = player._takenOffAfter;
+            player.SetCurrentValue(CurrentTrackProperty, dropped);
+            player._isCurrentTakenOff = true;
+            player._takenOffBefore = before;
+            player._takenOffAfter = after;
+            return;
+        }
+
         if (e.OldValue is AudioTrack old && player.IsForgotten(old))
         {
             player._infos.Remove(old);
