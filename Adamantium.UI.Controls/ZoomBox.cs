@@ -216,9 +216,7 @@ public class ZoomBox : ContentControl
         }
 
         box.ApplyScale();
-        box._followingScale = true;
-        box.SetCurrentValue(ZoomProperty, box.ScaleX);
-        box._followingScale = false;
+        box.FollowScale();
         box.ZoomInCommand.RaiseCanExecuteChanged();
         box.ZoomOutCommand.RaiseCanExecuteChanged();
     }
@@ -236,12 +234,15 @@ public class ZoomBox : ContentControl
         }
 
         // A zoom past the limits, or one the scale already was, leaves the scale where it is: so does Zoom.
-        if (box.Zoom != box.ScaleX)
-        {
-            box._followingScale = true;
-            box.SetCurrentValue(ZoomProperty, box.ScaleX);
-            box._followingScale = false;
-        }
+        box.FollowScale();
+    }
+
+    // Zoom takes up the scale as it is, without asking for a zoom of its own.
+    private void FollowScale()
+    {
+        _followingScale = true;
+        SetCurrentValue(ZoomProperty, ScaleX);
+        _followingScale = false;
     }
 
     private static void OnScaleLimitChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
