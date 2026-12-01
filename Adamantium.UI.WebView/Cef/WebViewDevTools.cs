@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text.Json;
+using Adamantium.UI.Core.Printing;
 using Adamantium.UI.WebView.Cef.Interop;
 
 namespace Adamantium.UI.WebView.Cef;
@@ -14,6 +15,10 @@ internal sealed class WebViewDevTools
 {
     private const string Binding = "__adamantiumPost";
     private const string HostBinding = "__adamantiumHost";
+    private const string PrintBinding = "__adamantiumPrint";
+
+    // The protocol measures paper in inches.
+    private const double DipsPerInch = 96;
 
     /// <summary>What a function a page hands an object of the application's stands as in the call's arguments.
     /// </summary>
@@ -23,8 +28,12 @@ internal sealed class WebViewDevTools
     // page under a number - until the call is refused, the method does not take it, or the application lets go of
     // it - and the object an answer may be stands for one of the application's until it, and every method taken from
     // it, is let go of.
+    // window.print() asks the view for its own print page instead of the system's dialog; a view that does not print
+    // has the browser's own print run after all (__print).
     private const string PageScript =
         "(()=>{if(window.adamantium)return;" +
+        "const ownPrint=window.print.bind(window);" +
+        "window.print=function print(){" + PrintBinding + "('')};" +
         "const listeners=[],calls=new Map(),fns=new Map();let next=0,nextFn=0;" +
         "const host=m=>" + HostBinding + "(JSON.stringify(m));" +
         "const gone=new FinalizationRegistry(h=>{try{host({release:h})}catch(e){}});" +
@@ -47,7 +56,7 @@ internal sealed class WebViewDevTools
         "if('object' in r){const p=object(r.object);gone.register(p,r.object);c.resolve(p)}" +
         "else c.resolve(r.value)}," +
         "__call:(f,a)=>{const g=fns.get(f);if(!g)throw new Error('The function was let go of.');return g(...a)}," +
-        "__letGo:f=>{fns.delete(f)}};})()";
+        "__letGo:f=>{fns.delete(f)},__print:()=>ownPrint()};})()";
 
     private readonly Action<string> messageReceived;
 
@@ -149,6 +158,53 @@ internal sealed class WebViewDevTools
     {
         Send(host, "Runtime.addBinding", writer => writer.WriteString("name", Binding));
         Send(host, "Runtime.addBinding", writer => writer.WriteString("name", HostBinding));
+        Send(host, "Runtime.addBinding", writer => writer.WriteString("name", PrintBinding));
+    }
+
+    /// <summary>Raised on the UI loop when the page's script asks for it to be printed - <c>window.print()</c> in its main
+    /// frame; <c>window.adamantium.__print()</c> then runs the browser's own print instead.</summary>
+    public Action PrintAsked { get; set; }
+
+    /// <summary>The page printed as a PDF document by the browser - laid out anew in its print style on
+    /// <paramref name="page"/>'s sheet, inside its margins, the browser's own where it keeps its own - its backgrounds
+    /// printed; an <see cref="IOException"/> when the browser would not print it.</summary>
+    public unsafe Task<byte[]> PrintToPdfAsync(CefBrowserHost* host, PrintPage page)
+    {
+        var size = page.Size;
+        var margins = page.Margins;
+        return PdfOf(Call(host, "Page.printToPDF", writer =>
+        {
+            writer.WriteBoolean("printBackground", true);
+            writer.WriteNumber("paperWidth", size.Width / DipsPerInch);
+            writer.WriteNumber("paperHeight", size.Height / DipsPerInch);
+            if (margins is { } chosen)
+            {
+                writer.WriteNumber("marginTop", chosen.Top / DipsPerInch);
+                writer.WriteNumber("marginBottom", chosen.Bottom / DipsPerInch);
+                writer.WriteNumber("marginLeft", chosen.Left / DipsPerInch);
+                writer.WriteNumber("marginRight", chosen.Right / DipsPerInch);
+            }
+        }));
+    }
+
+    private static async Task<byte[]> PdfOf(Task<JsonElement> call)
+    {
+        JsonElement answer;
+        try
+        {
+            answer = await call;
+        }
+        catch (WebViewScriptException refused)
+        {
+            throw new IOException(refused.Message, refused);
+        }
+
+        if (answer.ValueKind != JsonValueKind.Object || !answer.TryGetProperty("data", out var data))
+        {
+            throw new IOException("The browser would not print the page.");
+        }
+
+        return data.GetBytesFromBase64();
     }
 
     // The main frame is the root of the page's frame tree; a frame navigated without a parent is it too.
@@ -600,6 +656,13 @@ internal sealed class WebViewDevTools
         if (bindingName == Binding)
         {
             messageReceived(payload.GetString());
+        }
+        else if (bindingName == PrintBinding && parameters.TryGetProperty("executionContextId", out var printing) &&
+                 contexts.TryGetValue(printing.GetInt32(), out var printed) && printed.Frame != null &&
+                 printed.Frame == mainFrame)
+        {
+            // The page prints whole: asked by the page itself, not by a frame inside it.
+            PrintAsked?.Invoke();
         }
         else if (bindingName == HostBinding && parameters.TryGetProperty("executionContextId", out var contextId) &&
                  contexts.TryGetValue(contextId.GetInt32(), out var world) && world.Unique != null)

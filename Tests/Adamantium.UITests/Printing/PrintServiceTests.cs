@@ -73,6 +73,38 @@ public class PrintServiceTests
         }
     }
 
+    // A document laid out by waiting - a web page its browser prints - is laid out on the job's sheet before the
+    // printer gets it: the printer is handed nothing until then, and then the pages of that sheet.
+    [Test]
+    public async Task ADocumentLaidOutByWaiting_IsLaidOutOnTheSheet_BeforeThePrinterGetsIt()
+    {
+        var before = SystemPrinting.Platform;
+        var printer = new TakingPlatform();
+        SystemPrinting.Platform = printer;
+        try
+        {
+            var document = new WaitedLayoutDocument();
+            var service = new PrintService(new PrintPressed(new Printer("laser", "Laser")));
+            var printing = service.PrintAsync(new PrintRequest(document,
+                new PrintSettings { Printer = new Printer("laser", "Laser"), Orientation = PrintOrientation.Landscape }));
+            var handedBefore = printer.Sheets.Count;
+            document.Asked[0].Done.SetResult();
+
+            Assert.Multiple(async () =>
+            {
+                Assert.That(await printing, Is.EqualTo(PrintResult.Printed));
+                Assert.That(handedBefore, Is.Zero, "nothing handed while it is laid out");
+                Assert.That(document.Asked, Has.Count.EqualTo(1));
+                Assert.That(document.Asked[0].Sheet.Orientation, Is.EqualTo(PageOrientation.Landscape));
+                Assert.That(printer.Sheets, Is.EqualTo(new[] { 2 }), "the pages of that sheet");
+            });
+        }
+        finally
+        {
+            SystemPrinting.Platform = before;
+        }
+    }
+
     [TestCase("Report v1.2", "Report v1.2.pdf")]
     [TestCase("notes.txt", "notes.txt.pdf")]
     [TestCase("Plan.PDF", "Plan.PDF")]

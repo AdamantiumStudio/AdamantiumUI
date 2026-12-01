@@ -160,6 +160,7 @@ public partial class WebView
         ZoomOutCommand = new WebViewCommand(() => StepZoom(false), () => ZoomFactor > MinZoom + 1e-3);
         ResetZoomCommand = new WebViewCommand(() => SetCurrentValue(ZoomFactorProperty, 1d), () => true);
         MakeFindCommands();
+        MakePrintCommands();
     }
 
     private void RaiseCommandsChanged()

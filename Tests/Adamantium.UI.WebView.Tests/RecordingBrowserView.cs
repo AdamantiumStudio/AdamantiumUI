@@ -234,6 +234,11 @@ internal sealed class RecordingBrowserView : IWebViewBrowserView
         FindFinal = final;
     }
 
+    /// <summary>How many times the page's script asked to be printed.</summary>
+    public int PrintsAsked { get; private set; }
+
+    public void PrintAsked(WebViewBrowser browser) => PrintsAsked++;
+
     public void AddressChanged(WebViewBrowser browser, string address) => Address = address;
 
     public void TitleChanged(WebViewBrowser browser, string title) => Title = title;

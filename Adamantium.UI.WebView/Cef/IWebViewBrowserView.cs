@@ -152,4 +152,10 @@ internal interface IWebViewBrowserView
     /// current one counted from 1 (0 for none yet); <paramref name="final"/> once Chromium has counted them all.
     /// </summary>
     void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final);
+
+    /// <summary>The page's script asked for it to be printed - <c>window.print()</c>: the view opens its print page. A
+    /// page nobody sees yet is not printed: nothing by default.</summary>
+    void PrintAsked(WebViewBrowser browser)
+    {
+    }
 }
