@@ -15,6 +15,7 @@
     <!-- FIRST, so any theme can still override a key of its own: the canvas's pictures belong to the canvas and not to
          this theme, so they live outside all three. -->
     <ResourceLink Source="{x:Type shared:CanvasIcons}"/>
+    <ResourceLink Source="{x:Type shared:PrintIcons}"/>
     <!-- ...and what its inspector SHOWS, which is content and not a look: the list of what a canvas can hold belongs to
          the canvas and changes when the canvas gains a kind, not when a theme changes its mind. A theme wanting a
          different panel declares these keys of its own. -->
@@ -107,7 +108,7 @@
         <StyleInclude Source="{x:Type fluent:ColorPickerStyleSet}"/>
         <StyleInclude Source="{x:Type fluent:ColorPickerButtonStyleSet}"/>
         <StyleInclude Source="{x:Type fluent:ColorWheelStyleSet}"/>
-        <StyleInclude Source="{x:Type fluent:PrintDialogStyleSet}"/>
+        <StyleInclude Source="{x:Type shared:PrintDialogStyleSet}"/>
         <!-- Last: its class styles of buttons and lists stand over the theme's own. -->
         <StyleInclude Source="{x:Type shared:DateTimeFieldStyleSet}"/>
         <StyleInclude Source="{x:Type shared:ClockStyleSet}"/>

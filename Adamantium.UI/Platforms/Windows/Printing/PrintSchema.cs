@@ -197,7 +197,7 @@ internal sealed class PrintSchema
         }
 
         Choose(root, OrientationName,
-            Keywords + (settings.Orientation == PageOrientation.Landscape ? "Landscape" : "Portrait"), null);
+            Keywords + (settings.SheetOrientation == PageOrientation.Landscape ? "Landscape" : "Portrait"), null);
         if (_copies != null)
         {
             SetParameter(root, _copies, Math.Max(1, settings.Copies));

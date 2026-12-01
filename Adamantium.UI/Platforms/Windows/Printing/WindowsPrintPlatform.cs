@@ -99,7 +99,7 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
             try
             {
                 // Asked upright: margins are kept for the paper standing up, and turned with it when laid out.
-                var upright = described.Schema.Write(valid, result with { Orientation = PageOrientation.Portrait });
+                var upright = described.Schema.Write(valid, result with { Orientation = PrintOrientation.Portrait });
                 if (PrintSchema.MarginsIn(provider.Capabilities(upright), result.Paper) is { } margins)
                 {
                     described.Margins[result.Paper.Name] = margins;
@@ -194,8 +194,8 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
             var turned = settings with
             {
                 Orientation = laid.Sheet.Orientation == PageOrientation.Landscape
-                    ? PageOrientation.Portrait
-                    : PageOrientation.Landscape,
+                    ? PrintOrientation.Portrait
+                    : PrintOrientation.Landscape,
             };
             turnedTicket = described.Schema.Write(BaseTicket(described, turned), turned);
             turnedTicket = provider.Validate(turnedTicket) ?? turnedTicket;

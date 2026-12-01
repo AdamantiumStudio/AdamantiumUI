@@ -6,11 +6,12 @@
     <Expect Target="id=PART_SheetNumber" Name="Sheet 1 of 6" />
 
     <!-- A document without margins of its own: the normal ones, and no boxes for the sides. -->
-    <Expect Target="id=PART_Margins" Value="Normal · 20 mm" />
+    <Expect Target="id=PART_Margins" Value="Normal" />
     <Expect Target="id=PART_MarginTop" Offscreen="True" />
 
     <!-- Custom: a box for each side; a side set stays custom. -->
     <Select Target="id=PART_Margins/name=Custom" />
+    <Wheel Target="id=PART_Options" Notches="-30" At="6,300" />
     <Wait Target="id=PART_MarginTop" Offscreen="False" />
     <Expect Target="id=PART_MarginBottom" Offscreen="False" />
     <Expect Target="id=PART_MarginLeft" Offscreen="False" />
@@ -21,5 +22,5 @@
     <!-- Named margins again: the boxes go. -->
     <Select Target="id=PART_Margins/name=Wide" />
     <Expect Target="id=PART_MarginTop" Offscreen="True" />
-    <Expect Target="id=PART_Margins" Value="Wide · 25.4 mm" />
+    <Expect Target="id=PART_Margins" Value="Wide" />
 </Scenario>

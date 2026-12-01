@@ -1,11 +1,17 @@
 <Language>
     <Phrase Key="Document" Text="As in the document"/>
-    <Phrase Key="Normal" Text="Normal · 20 mm"/>
-    <Phrase Key="Narrow" Text="Narrow · 12.7 mm"/>
-    <Phrase Key="Wide" Text="Wide · 25.4 mm"/>
-    <Phrase Key="NormalInches" Text="Normal · 0.79 in"/>
-    <Phrase Key="NarrowInches" Text="Narrow · 0.5 in"/>
-    <Phrase Key="WideInches" Text="Wide · 1 in"/>
+    <Phrase Key="DocumentHint" Text="Each section's own margins"/>
+    <Phrase Key="Normal" Text="Normal"/>
+    <Phrase Key="NormalHint" Text="20 mm on each side"/>
+    <Phrase Key="NormalInchesHint" Text="0.79 in on each side"/>
+    <Phrase Key="Narrow" Text="Narrow"/>
+    <Phrase Key="NarrowHint" Text="12.7 mm on each side"/>
+    <Phrase Key="NarrowInchesHint" Text="0.5 in on each side"/>
+    <Phrase Key="Wide" Text="Wide"/>
+    <Phrase Key="WideHint" Text="25.4 mm on each side"/>
+    <Phrase Key="WideInchesHint" Text="1 in on each side"/>
     <Phrase Key="None" Text="None"/>
+    <Phrase Key="NoneHint" Text="Only what the printer cannot reach"/>
     <Phrase Key="Custom" Text="Custom…"/>
+    <Phrase Key="CustomHint" Text="Each side as you set it"/>
 </Language>

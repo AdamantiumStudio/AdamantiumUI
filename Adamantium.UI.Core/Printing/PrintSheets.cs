@@ -16,6 +16,8 @@ public sealed class PrintSheets : IPrintDocument
     private readonly PrinterCapabilities _capabilities;
     private readonly int _current;
     private IReadOnlyList<int> _pages = [];
+    private readonly int _copies;
+    private int _sheetsOfACopy = 1;
     private int _columns = 1;
     private int _rows = 1;
     private bool _ownSized;
@@ -35,14 +37,19 @@ public sealed class PrintSheets : IPrintDocument
         _settings = settings;
         _capabilities = capabilities;
         _current = current;
-        var printable = PrintableMarginsFor(settings.Orientation);
-        var sheet = new PrintPage(settings.Paper, settings.Orientation, printable);
-        Sheet = new PrintPage(settings.Paper, settings.Orientation, printable)
+        _copies = !settings.Printer.IsFile && !capabilities.MakesCopies ? Math.Max(1, settings.Copies) : 1;
+        var printable = PrintableMarginsFor(settings.SheetOrientation);
+        var sheet = new PrintPage(settings.Paper, settings.SheetOrientation, printable);
+        Sheet = new PrintPage(settings.Paper, settings.SheetOrientation, printable)
         {
             RasterDotsPerInch = RasterOf(settings, capabilities),
             Margins = MarginsOf(document, settings, sheet),
         };
     }
+
+    /// <summary>Whether the copies are sent from here - each its sheets again, in order or each sheet together - for a
+    /// printer that makes none itself; it is then sent one copy's worth of settings.</summary>
+    public bool MakesCopies => _copies > 1;
 
     public string Title => _document.Title;
 
@@ -53,8 +60,9 @@ public sealed class PrintSheets : IPrintDocument
     public PrintPage Sheet { get; }
 
     /// <summary>Whether each sheet is turned the way its page lies, as Word prints a section on its side: so for pages
-    /// of their own size, one to a sheet. The orientation chosen then decides nothing. Known once laid out.</summary>
-    public bool FollowsPagesWayUp => _ownSized && _columns * _rows == 1;
+    /// of their own size, one to a sheet, printed <see cref="PrintOrientation.Document"/>. Known once laid out.</summary>
+    public bool FollowsPagesWayUp =>
+        _settings.Orientation == PrintOrientation.Document && _ownSized && _columns * _rows == 1;
 
     /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, or - where
     /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - <see cref="Sheet"/> turned on its side, the
@@ -62,6 +70,7 @@ public sealed class PrintSheets : IPrintDocument
     public PrintPage SheetOf(int index, PrintPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
+        index = OfACopy(index);
         if (!FollowsPagesWayUp || index < 0 || index >= _pages.Count || OwnSize(_pages[index]) is not { } own ||
             own.Width.Equals(own.Height) || own.Width > own.Height == Sheet.Size.Width > Sheet.Size.Height)
         {
@@ -93,8 +102,9 @@ public sealed class PrintSheets : IPrintDocument
         ArgumentNullException.ThrowIfNull(pages);
         var perSheet = _columns * _rows;
         var held = new List<int>(pages.Count * perSheet);
-        foreach (var sheet in pages)
+        foreach (var sent in pages)
         {
+            var sheet = OfACopy(sent);
             for (var slot = 0; slot < perSheet; slot++)
             {
                 var at = sheet * perSheet + slot;
@@ -127,7 +137,8 @@ public sealed class PrintSheets : IPrintDocument
     public IReadOnlyList<int> Pages => _pages;
 
     /// <summary>Lays the document out on the sheet - always on <see cref="Sheet"/>, whatever <paramref name="page"/>
-    /// says: its options decide the sheet - and returns how many sheets it fills; one at least.</summary>
+    /// says: its options decide the sheet - and returns how many sheets are sent, every copy sent from here; one at
+    /// least.</summary>
     public int Paginate(PrintPage page)
     {
         DocumentPages = Math.Max(0, _document.Paginate(Sheet));
@@ -138,15 +149,22 @@ public sealed class PrintSheets : IPrintDocument
         var perSheet = Math.Max(1, _settings.PagesPerSheet);
         _ownSized = first != null;
         (_columns, _rows) = Grid(perSheet, AreaOf(Sheet), first ?? Sheet.Size, first != null);
-        return Math.Max(1, (_pages.Count + perSheet - 1) / perSheet);
+        _sheetsOfACopy = Math.Max(1, (_pages.Count + perSheet - 1) / perSheet);
+        return _sheetsOfACopy * _copies;
     }
 
-    /// <summary>Draws sheet <paramref name="index"/>: each of its pages scaled into its place, cut to it.</summary>
+    // Sheet index as sent - every copy from here, in order or each sheet together - as the sheet of one copy.
+    private int OfACopy(int index) =>
+        _copies <= 1 ? index : _settings.Collate ? index % _sheetsOfACopy : index / _copies;
+
+    /// <summary>Draws sheet <paramref name="index"/> as sent - of whichever copy: each of its pages scaled into its
+    /// place, cut to it.</summary>
     public void DrawPage(int index, IDrawingSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         var perSheet = _columns * _rows;
         var sheet = SheetOf(index, Sheet);
+        index = OfACopy(index);
         for (var slot = 0; slot < perSheet; slot++)
         {
             var at = index * perSheet + slot;

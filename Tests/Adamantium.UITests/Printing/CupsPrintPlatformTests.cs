@@ -61,7 +61,7 @@ public class CupsPrintPlatformTests
         {
             Printer = printer, Copies = 2, Duplex = DuplexMode.LongEdge, Color = PrintColorMode.Grayscale,
             Tray = offered.Trays.LastOrDefault(), MediaType = offered.MediaTypes.LastOrDefault(),
-            Orientation = PageOrientation.Landscape,
+            Orientation = PrintOrientation.Landscape,
         }.FitTo(offered);
         var told = 0;
 

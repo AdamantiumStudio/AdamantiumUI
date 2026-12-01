@@ -95,6 +95,7 @@ public class PrintSheetsTests
         };
         var asked = new PrintSettings
         {
+            Printer = new Printer("laser", "Laser"),
             Paper = PaperSize.A4,
             Copies = 500,
             Duplex = DuplexMode.ShortEdge,
@@ -218,7 +219,7 @@ public class PrintSheetsTests
         {
             Range = range,
             Paper = PaperSize.Letter,
-            Orientation = PageOrientation.Landscape,
+            Orientation = PrintOrientation.Landscape,
         }, PrinterCapabilities.Pdf);
 
         Assert.That(sheets.Paginate(sheets.Sheet), Is.EqualTo(2));
@@ -353,11 +354,13 @@ public class PrintSheetsTests
         });
     }
 
-    // Pages of both ways, one to a sheet, each go on the paper its own way - as Word prints a section on its side; the
-    // way chosen decides nothing then.
-    [TestCase(PageOrientation.Portrait)]
-    [TestCase(PageOrientation.Landscape)]
-    public void PagesOfBothWays_EachGoOnThePaperTheirOwnWay(PageOrientation chosen)
+    // Pages of both ways, one to a sheet, printed as in the document: each goes on the paper its own way, as Word prints
+    // a section on its side. Every sheet one way puts them all so, a page lying the other way turned to fit.
+    [TestCase(PrintOrientation.Document, PageOrientation.Portrait, PageOrientation.Landscape, true)]
+    [TestCase(PrintOrientation.Portrait, PageOrientation.Portrait, PageOrientation.Portrait, false)]
+    [TestCase(PrintOrientation.Landscape, PageOrientation.Landscape, PageOrientation.Landscape, false)]
+    public void PagesOfBothWays_GoOnThePaperAsTheWayChosenSays(PrintOrientation chosen, PageOrientation first,
+        PageOrientation second, bool follows)
     {
         var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(400, 600), new Size<double>(600, 400)),
             new PrintSettings { Paper = PaperSize.A4, Orientation = chosen }, PrinterCapabilities.Pdf);
@@ -365,9 +368,49 @@ public class PrintSheetsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(sheets.FollowsPagesWayUp, Is.True);
+            Assert.That(sheets.FollowsPagesWayUp, Is.EqualTo(follows));
             Assert.That(new[] { sheets.SheetOf(0, sheets.Sheet), sheets.SheetOf(1, sheets.Sheet) }
-                .Select(sheet => sheet.Orientation), Is.EqualTo(new[] { PageOrientation.Portrait, PageOrientation.Landscape }));
+                .Select(sheet => sheet.Orientation), Is.EqualTo(new[] { first, second }));
+        });
+    }
+
+    // Copies a printer does not make are sent: each copy its sheets again - in order, or each sheet's copies together.
+    [TestCase(true, new[] { 0, 1, 2, 0, 1, 2 })]
+    [TestCase(false, new[] { 0, 0, 1, 1, 2, 2 })]
+    public void CopiesAPrinterDoesNotMake_AreSent_InTheOrderChosen(bool collate, int[] drawn)
+    {
+        var document = new Pages(3);
+        var settings = new PrintSettings { Printer = new Printer("p", "P"), Copies = 2, Collate = collate };
+        var sheets = new PrintSheets(document, settings, new PrinterCapabilities { MaxCopies = 1 });
+        var count = sheets.Paginate(sheets.Sheet);
+        var pages = new List<int>();
+        for (var sheet = 0; sheet < count; sheet++)
+        {
+            var session = new RecordingDrawingSession();
+            sheets.DrawPage(sheet, session);
+            pages.Add(((SolidColorBrush)session.Geometries.Single().Brush).Color.R);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.MakesCopies, Is.True);
+            Assert.That(pages, Is.EqualTo(drawn));
+        });
+    }
+
+    // A printer that makes copies, and a file, are sent one copy's sheets.
+    [TestCase(5)]
+    [TestCase(1)]
+    public void CopiesThePrinterMakes_OrAFile_AreNotSent(int maxCopies)
+    {
+        var printer = maxCopies > 1 ? new Printer("p", "P") : Printer.Pdf;
+        var sheets = new PrintSheets(new Pages(3), new PrintSettings { Printer = printer, Copies = 2 },
+            new PrinterCapabilities { MaxCopies = maxCopies });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.Paginate(sheets.Sheet), Is.EqualTo(3));
+            Assert.That(sheets.MakesCopies, Is.False);
         });
     }
 

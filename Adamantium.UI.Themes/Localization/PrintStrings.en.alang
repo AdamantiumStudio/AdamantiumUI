@@ -3,19 +3,30 @@
     <Phrase Key="Save" Text="Save"/>
     <Phrase Key="Cancel" Text="Cancel"/>
     <Phrase Key="Printer" Text="Printer"/>
+    <Phrase Key="Settings" Text="Settings"/>
     <Phrase Key="SaveAsPdf" Text="Save as PDF"/>
+    <Phrase Key="SaveAsPdfHint" Text="A PDF file of the pages"/>
     <Phrase Key="LookingForPrinters" Text="Asking the printer…"/>
     <Phrase Key="Pages" Text="Pages"/>
-    <Phrase Key="All" Text="All"/>
-    <Phrase Key="CurrentPage" Text="Current"/>
-    <Phrase Key="Chosen" Text="Chosen"/>
+    <Phrase Key="All" Text="All pages"/>
+    <Phrase Key="AllHint" Text="The whole document"/>
+    <Phrase Key="CurrentPage" Text="Current page"/>
+    <Phrase Key="CurrentPageHint" Text="Only the page shown"/>
+    <Phrase Key="Chosen" Text="Chosen pages"/>
+    <Phrase Key="ChosenHint" Text="Type them in Pages: 1–3, 5"/>
     <Phrase Key="ChosenPages" Text="Pages to print"/>
     <Phrase Key="ChosenPagesHint" Text="1–3, 5"/>
     <Phrase Key="NoSuchPages" Text="Write page numbers, as 1–3, 5"/>
     <Phrase Key="Orientation" Text="Orientation"/>
+    <Phrase Key="Document" Text="As in the document"/>
+    <Phrase Key="DocumentHint" Text="Each page its own way up"/>
     <Phrase Key="Portrait" Text="Portrait"/>
+    <Phrase Key="PortraitHint" Text="Every sheet standing up"/>
     <Phrase Key="Landscape" Text="Landscape"/>
+    <Phrase Key="LandscapeHint" Text="Every sheet lying across"/>
     <Phrase Key="Paper" Text="Paper"/>
+    <Phrase Key="PaperCentimeters" Text="{width} × {height} cm"/>
+    <Phrase Key="PaperInches" Text="{width} × {height} in"/>
     <Phrase Key="Margins" Text="Margins"/>
     <Phrase Key="MarginTop" Text="Top"/>
     <Phrase Key="MarginBottom" Text="Bottom"/>
@@ -24,21 +35,40 @@
     <Phrase Key="Millimeters" Text="mm"/>
     <Phrase Key="Inches" Text="in"/>
     <Phrase Key="Scale" Text="Scale"/>
-    <Phrase Key="FitToSheet" Text="Fit to sheet"/>
+    <Phrase Key="FitToSheet" Text="Fitted to the sheet"/>
+    <Phrase Key="FitToSheetHint" Text="Each page as large as fits"/>
     <Phrase Key="ActualSize" Text="Actual size"/>
-    <Phrase Key="Custom" Text="Custom"/>
+    <Phrase Key="ActualSizeHint" Text="As the document sets it"/>
+    <Phrase Key="Custom" Text="Custom scale…"/>
+    <Phrase Key="CustomHint" Text="A percent of your own"/>
     <Phrase Key="ScalePercent" Text="Scale, percent"/>
     <Phrase Key="PagesPerSheet" Text="Pages per sheet"/>
+    <Phrase Key="PerSheet1" Text="1 page per sheet"/>
+    <Phrase Key="PerSheet2" Text="2 pages per sheet"/>
+    <Phrase Key="PerSheet4" Text="4 pages per sheet"/>
+    <Phrase Key="PerSheet6" Text="6 pages per sheet"/>
+    <Phrase Key="PerSheet9" Text="9 pages per sheet"/>
+    <Phrase Key="PerSheet16" Text="16 pages per sheet"/>
     <Phrase Key="RasterResolution" Text="Raster resolution"/>
+    <Phrase Key="RasterHint" Text="Pictures of shadows and effects"/>
     <Phrase Key="Copies" Text="Copies"/>
     <Phrase Key="Collate" Text="Collate copies"/>
+    <Phrase Key="Collated" Text="Collated"/>
+    <Phrase Key="CollatedHint" Text="1, 2, 3   1, 2, 3   1, 2, 3"/>
+    <Phrase Key="Uncollated" Text="Uncollated"/>
+    <Phrase Key="UncollatedHint" Text="1, 1, 1   2, 2, 2   3, 3, 3"/>
     <Phrase Key="TwoSided" Text="Two-sided"/>
-    <Phrase Key="OneSided" Text="One side"/>
-    <Phrase Key="LongEdge" Text="Flip on long edge"/>
-    <Phrase Key="ShortEdge" Text="Flip on short edge"/>
+    <Phrase Key="OneSided" Text="One-sided"/>
+    <Phrase Key="OneSidedHint" Text="Prints on one side of the page"/>
+    <Phrase Key="LongEdge" Text="Both sides, long edge"/>
+    <Phrase Key="LongEdgeHint" Text="Pages turn over on the long edge"/>
+    <Phrase Key="ShortEdge" Text="Both sides, short edge"/>
+    <Phrase Key="ShortEdgeHint" Text="Pages turn over on the short edge"/>
     <Phrase Key="ColorMode" Text="Color"/>
     <Phrase Key="Color" Text="Color"/>
+    <Phrase Key="ColorHint" Text="Printed in color"/>
     <Phrase Key="Grayscale" Text="Grayscale"/>
+    <Phrase Key="GrayscaleHint" Text="Printed in shades of gray"/>
     <Phrase Key="Quality" Text="Quality"/>
     <Phrase Key="Tray" Text="Paper source"/>
     <Phrase Key="MediaType" Text="Paper type"/>
