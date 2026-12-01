@@ -35,7 +35,7 @@ public sealed class PrintSheets : IPrintDocument
         _settings = settings;
         _capabilities = capabilities;
         _current = current;
-        var printable = Turned(capabilities.MarginsOf(settings.Paper));
+        var printable = PrintableMarginsFor(settings.Orientation);
         var sheet = new PrintPage(settings.Paper, settings.Orientation, printable);
         Sheet = new PrintPage(settings.Paper, settings.Orientation, printable)
         {
@@ -51,6 +51,31 @@ public sealed class PrintSheets : IPrintDocument
     /// <summary>The sheet printed on: the chosen paper, its way up, the printer's margins and the paper's, the raster
     /// resolution.</summary>
     public PrintPage Sheet { get; }
+
+    /// <summary>Whether each sheet is turned the way its page lies, as Word prints a section on its side: so for pages
+    /// of their own size, one to a sheet. The orientation chosen then decides nothing. Known once laid out.</summary>
+    public bool FollowsPagesWayUp => _ownSized && _columns * _rows == 1;
+
+    /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, turned on its side where
+    /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - the paper and the margins chosen kept.</summary>
+    public PrintPage SheetOf(int index, PrintPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (!FollowsPagesWayUp || index < 0 || index >= _pages.Count || OwnSize(_pages[index]) is not { } own ||
+            own.Width.Equals(own.Height) || own.Width > own.Height == page.Size.Width > page.Size.Height)
+        {
+            return page;
+        }
+
+        var orientation = page.Orientation == PageOrientation.Landscape
+            ? PageOrientation.Portrait
+            : PageOrientation.Landscape;
+        return new PrintPage(page.Paper, orientation, PrintableMarginsFor(orientation))
+        {
+            RasterDotsPerInch = page.RasterDotsPerInch,
+            Margins = page.Margins,
+        };
+    }
 
     /// <summary>Makes the document ready for <see cref="Sheet"/> - its options decide the sheet, as for
     /// <see cref="Paginate"/> - at <paramref name="page"/>'s raster resolution where one is given (a preview's, as fine
@@ -110,7 +135,7 @@ public sealed class PrintSheets : IPrintDocument
         var first = _pages.Count > 0 ? OwnSize(_pages[0]) : null;
         var perSheet = Math.Max(1, _settings.PagesPerSheet);
         _ownSized = first != null;
-        (_columns, _rows) = Grid(perSheet, Area, first ?? Sheet.Size, first != null);
+        (_columns, _rows) = Grid(perSheet, AreaOf(Sheet), first ?? Sheet.Size, first != null);
         return Math.Max(1, (_pages.Count + perSheet - 1) / perSheet);
     }
 
@@ -119,6 +144,7 @@ public sealed class PrintSheets : IPrintDocument
     {
         ArgumentNullException.ThrowIfNull(session);
         var perSheet = _columns * _rows;
+        var sheet = SheetOf(index, Sheet);
         for (var slot = 0; slot < perSheet; slot++)
         {
             var at = index * perSheet + slot;
@@ -127,18 +153,19 @@ public sealed class PrintSheets : IPrintDocument
                 break;
             }
 
-            var cell = CellOf(slot, perSheet);
-            var place = Place(cell, perSheet == 1, OwnSize(_pages[at]));
+            var cell = CellOf(slot, perSheet, sheet);
+            var place = Place(cell, perSheet == 1, OwnSize(_pages[at]), sheet);
             session.PushGroup(new DrawingGroupOptions { Clip = new RectangleGeometry(cell) });
             _document.DrawPage(_pages[at], new TransformedDrawingSession(session, place));
             session.PopGroup();
         }
     }
 
-    /// <summary>Where page <paramref name="slot"/> of a sheet goes: the <see cref="Area"/>, or its cell of it.</summary>
-    private Rect CellOf(int slot, int perSheet)
+    /// <summary>Where page <paramref name="slot"/> of <paramref name="sheet"/> goes: its <see cref="AreaOf"/>, or its
+    /// cell of it.</summary>
+    private Rect CellOf(int slot, int perSheet, PrintPage sheet)
     {
-        var area = Area;
+        var area = AreaOf(sheet);
         if (perSheet == 1)
         {
             return area;
@@ -153,25 +180,22 @@ public sealed class PrintSheets : IPrintDocument
     /// sheet keep the margins inside themselves: alone, inside margins chosen - never narrower than the printer reaches -
     /// one goes on the sheet as it is; with its own margins, or several to a sheet, they are fitted to what the printer
     /// reaches.</summary>
-    private Rect Area
+    private Rect AreaOf(PrintPage sheet)
     {
-        get
+        var size = sheet.Size;
+        if (_ownSized)
         {
-            var size = Sheet.Size;
-            if (_ownSized)
-            {
-                return Sheet.ContentArea;
-            }
-
-            if (Sheet.Margins != null && Math.Max(1, _settings.PagesPerSheet) == 1)
-            {
-                return new Rect(0, 0, size.Width, size.Height);
-            }
-
-            var margins = Sheet.PrintableMargins;
-            return new Rect(margins.Left, margins.Top, Math.Max(1, size.Width - margins.Left - margins.Right),
-                Math.Max(1, size.Height - margins.Top - margins.Bottom));
+            return sheet.ContentArea;
         }
+
+        if (sheet.Margins != null && Math.Max(1, _settings.PagesPerSheet) == 1)
+        {
+            return new Rect(0, 0, size.Width, size.Height);
+        }
+
+        var margins = sheet.PrintableMargins;
+        return new Rect(margins.Left, margins.Top, Math.Max(1, size.Width - margins.Left - margins.Right),
+            Math.Max(1, size.Height - margins.Top - margins.Bottom));
     }
 
     // The page's own size, for a document whose pages keep theirs; null for one laid out on the sheet.
@@ -182,9 +206,9 @@ public sealed class PrintSheets : IPrintDocument
     /// for. A page laid out on the sheet, alone at its own size or a scale of its own, keeps its place on the sheet; a page
     /// of its <paramref name="own"/> size is centred, and turned a quarter - its top to the left - where it fits larger
     /// so, or at a scale asked for fits only so or shows more so.</summary>
-    private Matrix4x4F Place(Rect cell, bool alone, Size<double>? own)
+    private Matrix4x4F Place(Rect cell, bool alone, Size<double>? own, PrintPage sheet)
     {
-        var size = own ?? Sheet.Size;
+        var size = own ?? sheet.Size;
         var straight = Math.Min(cell.Width / size.Width, cell.Height / size.Height);
         var across = Math.Min(cell.Width / size.Height, cell.Height / size.Width);
         var asked = alone && _settings.Scaling != PrintScaling.FitToSheet;
@@ -252,10 +276,15 @@ public sealed class PrintSheets : IPrintDocument
         return best;
     }
 
-    /// <summary>The margins of the paper standing upright, turned with the sheet.</summary>
-    private Thickness Turned(Thickness upright) => _settings.Orientation == PageOrientation.Landscape
-        ? new Thickness(upright.Bottom, upright.Left, upright.Top, upright.Right)
-        : upright;
+    /// <summary>The margins the printer cannot reach on the paper standing upright, turned with a sheet on its side.
+    /// </summary>
+    private Thickness PrintableMarginsFor(PageOrientation orientation)
+    {
+        var upright = _capabilities.MarginsOf(_settings.Paper);
+        return orientation == PageOrientation.Landscape
+            ? new Thickness(upright.Bottom, upright.Left, upright.Top, upright.Right)
+            : upright;
+    }
 
     /// <summary>The sheet as the document is told of it, at the resolution its pages are shown at.</summary>
     private PrintPage DocumentPageOf(PrintPage page)
@@ -264,7 +293,8 @@ public sealed class PrintSheets : IPrintDocument
         if (_pages.Count > 0)
         {
             var perSheet = _columns * _rows;
-            var place = Place(CellOf(0, perSheet), perSheet == 1, OwnSize(_pages[0]));
+            var sheet = SheetOf(0, Sheet);
+            var place = Place(CellOf(0, perSheet, sheet), perSheet == 1, OwnSize(_pages[0]), sheet);
             var scale = Math.Sqrt(Math.Abs(place.M11 * place.M22 - place.M12 * place.M21));
             dotsPerInch = Math.Max(1, (int)Math.Round(dotsPerInch * scale));
         }

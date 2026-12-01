@@ -100,6 +100,45 @@ public class PrintDialogTests
         });
     }
 
+    // Pages of their own size, one to a sheet, each print their own way up: the way chosen would decide nothing, and is
+    // not offered. Several to a sheet, or pages laid out on the sheet, take it.
+    [Test]
+    public void TheWayUp_IsOffered_OnlyWhereItDecidesSomething()
+    {
+        var page = new Mathematics.Size<double>(600, 400);
+        var own = new PrintDialog { Document = new OwnSizePrintDocument(page, page) };
+        var ownShown = own.ShowsOrientation;
+        own.PagesPerSheet = 2;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ownShown, Is.False, "each page its own way");
+            Assert.That(own.ShowsOrientation, Is.True, "two to a sheet");
+            Assert.That(new PrintDialog { Document = new Pages(3) }.ShowsOrientation, Is.True, "laid out on the sheet");
+        });
+    }
+
+    // The preview shows a sheet the way it prints: a page lying across on the paper turned.
+    [Test]
+    public void ThePreview_ShowsASheetTheWayItPrints()
+    {
+        var sheets = new PrintSheets(new OwnSizePrintDocument(new Mathematics.Size<double>(400, 600),
+            new Mathematics.Size<double>(600, 400)), new PrintSettings { Paper = PaperSize.A4 }, PrinterCapabilities.Pdf);
+        sheets.Paginate(sheets.Sheet);
+        var preview = new PrintPreview { Sheets = sheets };
+        preview.Measure(new Mathematics.Size<double>(500, 500));
+        preview.Arrange(new Adamantium.UI.Core.Rect(0, 0, 500, 500));
+        var first = preview.Paper;
+        preview.Sheet = 1;
+        var second = preview.Paper;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Width < first.Height, Is.True, "the first standing up");
+            Assert.That(second.Width > second.Height, Is.True, "the second lying across");
+        });
+    }
+
     [Test]
     public void AnotherPrinter_ShowsWhatItOffers_AndWhatItsStateIs()
     {

@@ -26,6 +26,11 @@ public interface IPrintDocument
     /// to fit it are worked out from this.</summary>
     Size<double>? PageSize(int index) => null;
 
+    /// <summary>The sheet page <paramref name="index"/> is printed on: <paramref name="page"/>, the one it was laid out
+    /// on, unless its sheets are turned each the way its page lies - see <see cref="PrintSheets.FollowsPagesWayUp"/>.
+    /// What prints - a file, a printer - takes each page's size and way up from this.</summary>
+    PrintPage SheetOf(int index, PrintPage page) => page;
+
     /// <summary>Makes ready, after <see cref="Paginate"/> and before the first <see cref="DrawPage"/>, what drawing the
     /// pages takes and cannot be made while drawing - pictures of what is not vector, made by the GPU at
     /// <see cref="PrintPage.RasterDotsPerInch"/>. Called on the thread that draws; nothing to make ready by default.

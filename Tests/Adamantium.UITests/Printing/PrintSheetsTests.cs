@@ -288,32 +288,91 @@ public class PrintSheetsTests
         });
     }
 
-    // At its own size a page lying across stays as it is where it fits so; it is turned only where it fits turned alone.
-    [TestCase(600, 400, false)]
-    [TestCase(1000, 700, true)]
-    public void APageLyingAcross_AtItsOwnSize_IsTurnedOnlyToFit(double width, double height, bool turned)
+    // At its own size a page lying across goes on the paper turned its way, as it is - small or the paper's size.
+    [TestCase(600, 400)]
+    [TestCase(1000, 700)]
+    public void APageLyingAcross_AtItsOwnSize_GoesAsItIs_OnThePaperTurnedItsWay(double width, double height)
     {
         var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(width, height)),
             new PrintSettings { Paper = PaperSize.A4, Scaling = PrintScaling.ActualSize }, PrinterCapabilities.Pdf);
         var box = Printed(sheets);
 
-        Assert.That(box.Width, Is.EqualTo(turned ? height : width).Within(1e-2), turned ? "not turned" : "turned");
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.SheetOf(0, sheets.Sheet).Orientation, Is.EqualTo(PageOrientation.Landscape));
+            Assert.That(box.Width, Is.EqualTo(width).Within(1e-2), "turned");
+        });
     }
 
-    // A page the paper's size lying across, at its own size, on a printer with margins: it fits neither way up, and is
-    // turned, which loses only the margins - upright it would lose a third of each side.
+    // The paper turned keeps what the printer cannot reach where it is on the paper: its edges go round with it.
     [Test]
-    public void APageLyingAcross_FittingNeitherWay_IsTurnedToShowMore()
+    public void ThePaperTurned_TakesThePrintersMargins_RoundWithIt()
     {
         var capabilities = new PrinterCapabilities
         {
-            Margins = new Dictionary<string, Thickness> { [PaperSize.A4.Name] = new Thickness(15) },
+            Margins = new Dictionary<string, Thickness> { [PaperSize.A4.Name] = new Thickness(10, 20, 30, 40) },
         };
         var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(PaperSize.A4.Height, PaperSize.A4.Width)),
-            new PrintSettings { Paper = PaperSize.A4, Scaling = PrintScaling.ActualSize }, capabilities);
-        var box = Printed(sheets);
+            new PrintSettings { Paper = PaperSize.A4 }, capabilities);
+        sheets.Paginate(sheets.Sheet);
 
-        Assert.That(box.Width, Is.EqualTo(PaperSize.A4.Width).Within(1e-2), "not turned");
+        var turned = sheets.SheetOf(0, sheets.Sheet);
+        Assert.Multiple(() =>
+        {
+            Assert.That(turned.Size.Width, Is.EqualTo(PaperSize.A4.Height));
+            Assert.That(turned.PrintableMargins, Is.EqualTo(new Thickness(40, 10, 20, 30)), "the bottom edge to the left");
+        });
+    }
+
+    // Pages of both ways, one to a sheet, each go on the paper its own way - as Word prints a section on its side; the
+    // way chosen decides nothing then.
+    [TestCase(PageOrientation.Portrait)]
+    [TestCase(PageOrientation.Landscape)]
+    public void PagesOfBothWays_EachGoOnThePaperTheirOwnWay(PageOrientation chosen)
+    {
+        var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(400, 600), new Size<double>(600, 400)),
+            new PrintSettings { Paper = PaperSize.A4, Orientation = chosen }, PrinterCapabilities.Pdf);
+        sheets.Paginate(sheets.Sheet);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.FollowsPagesWayUp, Is.True);
+            Assert.That(new[] { sheets.SheetOf(0, sheets.Sheet), sheets.SheetOf(1, sheets.Sheet) }
+                .Select(sheet => sheet.Orientation), Is.EqualTo(new[] { PageOrientation.Portrait, PageOrientation.Landscape }));
+        });
+    }
+
+    // Several to a sheet keep the way chosen, and a page lying across is turned in its cell to show it larger.
+    [Test]
+    public void SeveralToASheet_KeepTheWayChosen_TurningAPageLyingAcrossInItsCell()
+    {
+        var page = new Size<double>(PaperSize.A4.Height, PaperSize.A4.Width);
+        var sheets = new PrintSheets(new OwnSizePrintDocument(page, page, page, page),
+            new PrintSettings { Paper = PaperSize.A4, PagesPerSheet = 4 }, PrinterCapabilities.Pdf);
+        sheets.Paginate(sheets.Sheet);
+        var session = new RecordingDrawingSession();
+        sheets.DrawPage(0, session);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.FollowsPagesWayUp, Is.False);
+            Assert.That(sheets.SheetOf(0, sheets.Sheet), Is.SameAs(sheets.Sheet));
+            Assert.That(session.Geometries.Select(drawn => drawn.Transform.M12), Is.All.Not.EqualTo(0f), "not turned");
+        });
+    }
+
+    // Laid out on the sheet - a text document laid out anew - pages take the sheet's way: nothing to follow.
+    [Test]
+    public void PagesLaidOutOnTheSheet_KeepTheWayChosen()
+    {
+        var sheets = new PrintSheets(new Pages(2), new PrintSettings { Paper = PaperSize.A4 }, PrinterCapabilities.Pdf);
+        sheets.Paginate(sheets.Sheet);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sheets.FollowsPagesWayUp, Is.False);
+            Assert.That(sheets.SheetOf(1, sheets.Sheet), Is.SameAs(sheets.Sheet));
+        });
     }
 
     // Laid out on the sheet - a text document - pages are never turned, even several to a sheet in cells lying across.
@@ -329,9 +388,9 @@ public class PrintSheetsTests
         Assert.That(session.Geometries.Select(drawn => drawn.Transform.M12), Is.All.EqualTo(0f), "turned");
     }
 
-    // A page lying across, on a sheet standing up: turned a quarter, its top to the left, to fill the sheet's height.
+    // A page lying across, the paper chosen standing up: the paper is turned its way and the page fills it, upright.
     [Test]
-    public void APageLyingAcross_IsTurned_OnASheetStandingUp()
+    public void APageLyingAcross_FillsThePaperTurnedItsWay_Upright()
     {
         var page = new Size<double>(800, 400);
         var sheets = new PrintSheets(new OwnSizePrintDocument(page), new PrintSettings { Paper = PaperSize.A4 }, PrinterCapabilities.Pdf);
@@ -340,14 +399,14 @@ public class PrintSheetsTests
         sheets.DrawPage(0, session);
 
         var (box, topLeft) = Corners(session.Geometries.Single());
-        var scale = Math.Min(PaperSize.A4.Width / page.Height, PaperSize.A4.Height / page.Width);
+        var scale = Math.Min(PaperSize.A4.Height / page.Width, PaperSize.A4.Width / page.Height);
         Assert.Multiple(() =>
         {
-            Assert.That(box.Width, Is.EqualTo(page.Height * scale).Within(1e-2), "not turned: as wide as it is high");
-            Assert.That(box.Height, Is.EqualTo(page.Width * scale).Within(1e-2), "not turned: as high as it is wide");
-            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Width / 2).Within(1e-2), "not centred across");
-            Assert.That(topLeft.X, Is.EqualTo(box.X).Within(1e-2), "its top does not run up the left");
-            Assert.That(topLeft.Y, Is.EqualTo(box.Bottom).Within(1e-2), "its top does not run up the left");
+            Assert.That(box.Width, Is.EqualTo(page.Width * scale).Within(1e-2), "turned: not as wide as it is");
+            Assert.That(box.Height, Is.EqualTo(page.Height * scale).Within(1e-2), "turned: not as high as it is");
+            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "not centred across");
+            Assert.That(topLeft.X, Is.EqualTo(box.X).Within(1e-2), "its top left corner is elsewhere");
+            Assert.That(topLeft.Y, Is.EqualTo(box.Y).Within(1e-2), "its top left corner is elsewhere");
         });
     }
 
