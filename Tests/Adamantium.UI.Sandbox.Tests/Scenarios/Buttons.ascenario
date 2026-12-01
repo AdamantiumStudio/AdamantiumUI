@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The Buttons page: a command counts its clicks, a switch and a toggle say where they stand, the plan follows the radio buttons and every drop-down says what was picked.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The Buttons page: a command counts its clicks, a switch and a toggle say where they stand, the plan follows the radio buttons, every drop-down says what was picked, and a split button whose rows tick applies them by its body and resets them by its list's reset.">
   <Select Target="id=GalleryTabs/id=Buttons" />
   <Wait Target="id=ButtonsView/id=ClickCount" Timeout="20s" />
   <Click Target="id=ButtonsView/name=Add" />
@@ -26,4 +26,23 @@
   <Expand Target="id=Priority" />
   <Select Target="id=Priority/name=Normal priority" />
   <Expect Target="id=PriorityChoice" Name="Priority: normal" />
+
+  <!-- A split button whose rows tick: a tick keeps the list open, the body applies what is ticked, the list's reset
+       unticks all and applies it. -->
+  <Expand Target="id=Formats" />
+  <Expect Target="id=Formats/name=MP3" Toggle="On" />
+  <Toggle Target="id=Formats/name=FLAC" />
+  <Expect Target="id=Formats/name=FLAC" Toggle="On" />
+  <Expect Target="id=Formats" Expanded="Expanded" Name="Formats: MP3, Ogg" />
+  <Invoke Target="id=Formats" />
+  <Expect Target="id=Formats" Expanded="Collapsed" Name="Formats: MP3, Ogg, FLAC" />
+  <Expand Target="id=Formats" />
+  <Invoke Target="id=Formats/name=Reset" />
+  <Expect Target="id=Formats" Expanded="Collapsed" Name="Formats: —" />
+  <!-- Back as the page opens. -->
+  <Expand Target="id=Formats" />
+  <Toggle Target="id=Formats/name=MP3" />
+  <Toggle Target="id=Formats/name=Ogg" />
+  <Invoke Target="id=Formats" />
+  <Expect Target="id=Formats" Name="Formats: MP3, Ogg" />
 </Scenario>

@@ -67,6 +67,7 @@
     <Phrase Key="PasteText" Text="Только текст"/>
     <Phrase Key="BulletDisc" Text="Кружки"/>
     <Phrase Key="BulletNumber" Text="Номера"/>
+    <Phrase Key="FormatsName" Text="Форматы: {formats}"/>
     <Phrase Key="LastAction" Select="action" None="Пока ничего" Pdf="Выгружено в PDF" Png="Выгружено в PNG"
             Svg="Выгружено в SVG" Paste="Вставлено" PasteKeep="Вставлено с оформлением" PasteText="Вставлено как текст"
             BulletDiscOn="Включены маркеры-кружки" BulletNumberOn="Включён нумерованный список"

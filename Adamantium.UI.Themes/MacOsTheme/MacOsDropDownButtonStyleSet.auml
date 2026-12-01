@@ -142,12 +142,31 @@
                                             CornerRadius="6"
                                             Padding="4"
                                             MinWidth="{Binding ActualWidth}">
-                                        <ScrollViewer MaxHeight="{Binding MaxDropDownHeight}"
-                                                HorizontalScrollBarVisibility="Disabled"
-                                                VerticalScrollBarVisibility="Auto">
-                                            <ItemsPresenter x:Name="PART_ItemsPresenter"/>
-                                        </ScrollViewer>
+                                        <!-- Rows that tick end with a reset: every row unticked, and applied. -->
+                                        <Grid RowDefinitions="*,Auto,Auto">
+                                            <ScrollViewer MaxHeight="{Binding MaxDropDownHeight}"
+                                                    HorizontalScrollBarVisibility="Disabled"
+                                                    VerticalScrollBarVisibility="Auto">
+                                                <ItemsPresenter x:Name="PART_ItemsPresenter"/>
+                                            </ScrollViewer>
+                                            <Border x:Name="ResetRule" Grid.Row="1" Height="1" Margin="2 4"
+                                                    Visibility="Collapsed"
+                                                    Background="{ResourceReference ControlStrokeColorDefault}"/>
+                                            <!-- Takes no focus: the focus leaving the button closes the list. -->
+                                            <Button x:Name="PART_Reset" Grid.Row="2" Visibility="Collapsed" Focusable="False"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Background="Transparent" BackgroundDisabled="Transparent" BorderThickness="0"
+                                                    Foreground="{ThemeResource AccentFillColorDefault}"
+                                                    Content="{Localize SplitButtonStrings.Reset}"
+                                                    Command="{Binding ClearSelectionCommand}"/>
+                                        </Grid>
                                     </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding SelectionMode}" Value="Multiple">
+                                            <Setter TargetName="ResetRule" Property="Visibility" Value="Visible"/>
+                                            <Setter TargetName="PART_Reset" Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Popup.ChildTemplate>
                         </Popup>
@@ -231,14 +250,25 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="PART_ContentPresenter"
-                                TextTrimming="CharEllipses"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                Foreground="{TemplateBinding Foreground}"
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"/>
+                        <!-- A row that selects - a split button's that ticks - shows a check box before it. -->
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border x:Name="Tick" Width="14" Height="14" CornerRadius="3" MarginRight="8"
+                                    VerticalAlignment="Center" Visibility="Collapsed"
+                                    Background="{ResourceReference ControlFillColorDefault}"
+                                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" BorderThickness="1">
+                                <Path x:Name="TickGlyph" Data="M0,3.5 L2.75,6.25 L8,0" StrokeThickness="1.6"
+                                      Stroke="{ThemeResource AccentForegroundColor}" StrokeLineJoin="Round" Opacity="0"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1"
+                                    TextTrimming="CharEllipses"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"/>
+                        </Grid>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
@@ -259,6 +289,14 @@
         </PropertyTrigger>
         <PropertyTrigger Property="IsAvailable" Value="false">
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundDisabled}"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="IsSelectable" Value="true">
+            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="IsSelected" Value="true">
+            <Setter TargetName="Tick" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
+            <Setter TargetName="Tick" Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
+            <Setter TargetName="TickGlyph" Property="Opacity" Value="1"/>
         </PropertyTrigger>
     </Style>
 

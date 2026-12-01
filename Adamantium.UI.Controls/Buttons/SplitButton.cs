@@ -1,3 +1,7 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
 using Adamantium.Core.Commands;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
@@ -32,11 +36,54 @@ public class SplitButton : DropDownButton
     public static readonly AdamantiumProperty IsPointerOverDropDownProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(IsPointerOverDropDown), typeof(bool), typeof(SplitButton), new PropertyMetadata(false));
 
+    public static readonly AdamantiumProperty SelectionModeProperty = AdamantiumProperty.Register(nameof(SelectionMode),
+        typeof(SplitButtonSelectionMode), typeof(SplitButton),
+        new PropertyMetadata(SplitButtonSelectionMode.None, OnSelectionModeChanged));
+
+    public static readonly AdamantiumProperty SelectedItemsProperty = AdamantiumProperty.Register(nameof(SelectedItems),
+        typeof(IList), typeof(SplitButton),
+        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedItemsChanged));
+
+    public static readonly AdamantiumProperty ClearSelectionCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ClearSelectionCommand), typeof(ICommand), typeof(SplitButton), new PropertyMetadata(null));
+
     public static readonly RoutedEvent ClickEvent = EventManager.RegisterRoutedEvent(nameof(Click),
         RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(SplitButton));
 
     private CommandSourceListener<SplitButton> _commandListener;
     private InputUIComponent _dropDownArea;
+    // The rows ticked, applied or not: kept between openings, applied as SelectedItems when the body is pressed.
+    private readonly HashSet<object> _ticked = [];
+    private bool _isApplying;
+
+    public SplitButton()
+    {
+        SetReadOnlyValue(ClearSelectionCommandProperty, new ClearSplitButtonSelection(this));
+    }
+
+    /// <summary>What picking a row does: acting, or ticking it among those the body applies.</summary>
+    public SplitButtonSelectionMode SelectionMode
+    {
+        get => GetValue<SplitButtonSelectionMode>(SelectionModeProperty);
+        set => SetValue(SelectionModeProperty, value);
+    }
+
+    /// <summary>The rows' items applied by the body, in the list's order, where it is
+    /// <see cref="SplitButtonSelectionMode.Multiple"/>. Settable and two-way: a view-model's own collection is written
+    /// in place, and what it holds is ticked. Left null, the button makes a collection of objects of its own, which a
+    /// binding gives back to a property that takes one.</summary>
+    public IList SelectedItems
+    {
+        get => GetValue<IList>(SelectedItemsProperty);
+        set => SetValue(SelectedItemsProperty, value);
+    }
+
+    /// <summary>Unticks every row and applies that, as the theme's reset in the list does.</summary>
+    public ICommand ClearSelectionCommand => GetValue<ICommand>(ClearSelectionCommandProperty);
+
+    /// <summary>The list's reset (the template's <c>PART_Reset</c>) while the list is open: automation reaches it.</summary>
+    internal IUIComponent ResetPart =>
+        IsDropDownOpen && GetTemplateChild("PART_Popup") is Popup popup ? popup.FindContentChild("PART_Reset") as IUIComponent : null;
 
     /// <summary>What the body runs.</summary>
     public ICommand Command
@@ -105,8 +152,21 @@ public class SplitButton : DropDownButton
         _dropDownArea = null;
     }
 
-    /// <summary>The body was clicked: runs <see cref="Command"/> and raises <see cref="Click"/>.</summary>
+    /// <summary>The body was clicked: applies what is ticked, where rows select, runs <see cref="Command"/> and raises
+    /// <see cref="Click"/>.</summary>
     protected virtual void OnClick()
+    {
+        if (SelectsItems)
+        {
+            Open(false);
+            Apply();
+        }
+
+        RunBody();
+    }
+
+    // What the body does once what is ticked is applied: Command, Click, and automation told.
+    private void RunBody()
     {
         CommandManager.ExecuteFrom(Command, CommandParameter, this, CommandTarget);
         RaiseEvent(new RoutedEventArgs(ClickEvent, this) { RoutedEvent = ClickEvent });
@@ -185,6 +245,15 @@ public class SplitButton : DropDownButton
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        // Rows that select: Space ticks the one the arrows are on, Enter is the body - what is ticked is applied. A body
+        // that cannot run leaves Enter to the list.
+        if (SelectsItems && IsDropDownOpen && e.Key == Key.Enter && !e.Handled && IsEnabled && IsBodyEnabled)
+        {
+            if (!e.IsRepeated) OnClick();
+            e.Handled = true;
+            return;
+        }
+
         base.OnKeyDown(e);
         if (e.Handled || !IsEnabled || !IsBodyEnabled || IsDropDownOpen || e.IsRepeated)
         {
@@ -236,6 +305,172 @@ public class SplitButton : DropDownButton
 
     protected override AutomationPeer OnCreateAutomationPeer() => new SplitButtonAutomationPeer(this);
 
+    protected override bool SelectsItems => SelectionMode == SplitButtonSelectionMode.Multiple;
+
+    protected override bool IsItemSelected(object item) => _ticked.Contains(item);
+
+    // A row picked where rows select: ticked or unticked, applied when the body is pressed. Rows are told apart by their
+    // items' equality.
+    protected override void OnItemPicked(object item)
+    {
+        if (!SelectsItems) return;
+
+        if (!_ticked.Remove(item)) _ticked.Add(item);
+        RefreshSelection();
+    }
+
+    /// <summary>Every row unticked, and that applied as the body applies it: the list closes, <see cref="Command"/>
+    /// runs. Only where rows select and the body can be pressed.</summary>
+    internal void ClearSelection()
+    {
+        if (!CanClearSelection) return;
+
+        _ticked.Clear();
+        RefreshSelection();
+        Open(false);
+        Apply();
+        RunBody();
+    }
+
+    internal bool CanClearSelection => IsEnabled && IsBodyEnabled && SelectsItems;
+
+    // What is ticked written into SelectedItems - the list's rows in its order, then what is ticked and not among them
+    // now, as a list being filled anew has not - into the view-model's own collection where one is bound, by the fewest
+    // changes, without telling the button back. With none, the button makes its own; one that cannot take it is said.
+    private void Apply()
+    {
+        var applied = new List<object>();
+        foreach (var item in Items)
+        {
+            if (_ticked.Contains(item)) applied.Add(item);
+        }
+
+        foreach (var item in _ticked)
+        {
+            if (!applied.Contains(item)) applied.Add(item);
+        }
+
+        _isApplying = true;
+        try
+        {
+            switch (SelectedItems)
+            {
+                case null:
+                    SetCurrentValue(SelectedItemsProperty, new Adamantium.Core.Collections.TrackingCollection<object>(applied));
+                    break;
+                case { IsReadOnly: false, IsFixedSize: false } list when Takes(list, applied):
+                    Reconcile(list, applied);
+                    break;
+                default:
+                    Core.Diagnostics.PropertyTrace.Log(
+                        $"{nameof(SplitButton)}.{nameof(SelectedItems)} cannot take what is ticked; it was not applied.");
+                    break;
+            }
+        }
+        finally
+        {
+            _isApplying = false;
+        }
+    }
+
+    // Whether a typed list takes every item: checked before anything of it changes.
+    private static bool Takes(IList list, List<object> items)
+    {
+        var type = Array.Find(list.GetType().GetInterfaces(),
+            face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IList<>))?.GetGenericArguments()[0];
+        return type == null ||
+               items.TrueForAll(item => item == null ? !type.IsValueType || Nullable.GetUnderlyingType(type) != null : type.IsInstanceOfType(item));
+    }
+
+    // The list made to hold exactly what is applied, in its order, by the fewest removals and insertions: others
+    // listening to it see what changed, not a list emptied and filled.
+    private static void Reconcile(IList list, List<object> applied)
+    {
+        for (var index = list.Count - 1; index >= 0; index--)
+        {
+            if (!applied.Contains(list[index])) list.RemoveAt(index);
+        }
+
+        for (var index = 0; index < applied.Count; index++)
+        {
+            if (index < list.Count && Equals(list[index], applied[index])) continue;
+
+            var at = list.IndexOf(applied[index]);
+            if (at >= 0) list.RemoveAt(at);
+            list.Insert(index, applied[index]);
+        }
+
+        // Copies the view-model held twice, left past the end.
+        while (list.Count > applied.Count) list.RemoveAt(list.Count - 1);
+    }
+
+    // The ticks taken from what is applied: a collection given, or changed by the view-model.
+    private void TickApplied()
+    {
+        _ticked.Clear();
+        foreach (var item in SelectedItems ?? Array.Empty<object>())
+        {
+            _ticked.Add(item);
+        }
+
+        RefreshSelection();
+    }
+
+    private static void OnSelectionModeChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        var button = (SplitButton)a;
+        button.RefreshSelection();
+        button.RefreshRows();
+        (button.ClearSelectionCommand as ClearSplitButtonSelection)?.RaiseCanExecuteChanged();
+    }
+
+    // Followed until the button is discarded: a view-model's collection outlives its view.
+    private static void OnSelectedItemsChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        var button = (SplitButton)a;
+        button.Follow(SelectedItemsProperty, e.NewValue as INotifyCollectionChanged, button.OnAppliedChanged);
+        if (!button._isApplying) button.TickApplied();
+    }
+
+    // A change made by another - the view-model, another button - is merged into the ticks: what the user ticked and did
+    // not apply yet stays.
+    private void OnAppliedChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_isApplying) return;
+
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            TickApplied();
+            return;
+        }
+
+        foreach (var item in e.OldItems ?? Array.Empty<object>()) _ticked.Remove(item);
+        foreach (var item in e.NewItems ?? Array.Empty<object>()) _ticked.Add(item);
+        RefreshSelection();
+    }
+
+    // A row taken out of the list loses a tick not applied yet; what is applied is the view-model's, kept as it is - a
+    // list emptied to be filled anew tells removals too.
+    protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
+    {
+        base.OnItemsChanged(e);
+        if (e.Action is not (NotifyCollectionChangedAction.Remove or NotifyCollectionChangedAction.Replace)) return;
+
+        foreach (var item in e.OldItems ?? Array.Empty<object>())
+        {
+            if (SelectedItems?.Contains(item) != true) _ticked.Remove(item);
+        }
+    }
+
+    protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == IsEnabledProperty)
+        {
+            (ClearSelectionCommand as ClearSplitButtonSelection)?.RaiseCanExecuteChanged();
+        }
+    }
+
     private static void OnCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         var button = (SplitButton)a;
@@ -252,6 +487,7 @@ public class SplitButton : DropDownButton
         var state = CommandManager.QueryFrom(Command, CommandParameter, this, CommandTarget);
         IsBodyEnabled = state.CanExecute;
         if (!state.CanExecute) IsPressed = false;
+        (ClearSelectionCommand as ClearSplitButtonSelection)?.RaiseCanExecuteChanged();
         OnCommandState(state);
     }
 

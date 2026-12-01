@@ -67,6 +67,7 @@
     <Phrase Key="PasteText" Text="Text only"/>
     <Phrase Key="BulletDisc" Text="Discs"/>
     <Phrase Key="BulletNumber" Text="Numbers"/>
+    <Phrase Key="FormatsName" Text="Formats: {formats}"/>
     <Phrase Key="LastAction" Select="action" None="Nothing run yet" Pdf="Exported as PDF" Png="Exported as PNG"
             Svg="Exported as SVG" Paste="Pasted" PasteKeep="Pasted keeping formatting" PasteText="Pasted as text"
             BulletDiscOn="Disc bullets on" BulletNumberOn="Numbered list on" BulletsOff="Bullets off"/>
