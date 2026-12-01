@@ -39,7 +39,8 @@
                                      display never changes height. The hidden "connecting" holds the line's height. -->
                                 <Grid x:Name="SongLine">
                                     <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Hidden">
-                                        <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
+                                        <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="14" Height="14"
+                                                       IsActive="False" VerticalAlignment="Center"/>
                                         <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
                                                    Text="{Localize AudioPlayerStrings.Connecting}"
                                                    AutomationProperties.AutomationId="AudioConnecting"/>
@@ -49,21 +50,28 @@
                                                Foreground="{ObservableResource TextFillColorSecondary}"
                                                AutomationProperties.AutomationId="AudioSong"/>
                                 </Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <Border x:Name="OnAir" Background="{ObservableResource SystemFillColorCriticalBackground}"
-                                            CornerRadius="3" Padding="6 1" Visibility="Collapsed" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                     Fill="{ObservableResource SystemFillColorCritical}"/>
-                                            <TextBlock Text="{Localize AudioPlayerStrings.OnAir}" TextTransform="Uppercase"
-                                                       FontSize="10" FontWeight="Bold"
-                                                       Foreground="{ObservableResource SystemFillColorCritical}"
-                                                       AutomationProperties.AutomationId="AudioLive"/>
-                                        </StackPanel>
+                                <!-- The marks' row is as high with none - nothing open, the format not read yet - as with
+                                     them: a hidden mark holds it. -->
+                                <Grid>
+                                    <Border CornerRadius="3" Padding="6 1" Visibility="Hidden">
+                                        <TextBlock Text="Ag" FontSize="10" FontWeight="Bold"/>
                                     </Border>
-                                    <local:AudioFormatBadges Info="{Ancestor local:AudioPlayer, Info}" VerticalAlignment="Center"
-                                                             AutomationProperties.AutomationId="AudioFormat"/>
-                                </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <Border x:Name="OnAir" Background="{ObservableResource SystemFillColorCriticalBackground}"
+                                                CornerRadius="3" Padding="6 1" Visibility="Collapsed" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                                         Fill="{ObservableResource SystemFillColorCritical}"/>
+                                                <TextBlock Text="{Localize AudioPlayerStrings.OnAir}" TextTransform="Uppercase"
+                                                           FontSize="10" FontWeight="Bold"
+                                                           Foreground="{ObservableResource SystemFillColorCritical}"
+                                                           AutomationProperties.AutomationId="AudioLive"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <local:AudioFormatBadges Info="{Ancestor local:AudioPlayer, Info}" VerticalAlignment="Center"
+                                                                 AutomationProperties.AutomationId="AudioFormat"/>
+                                    </StackPanel>
+                                </Grid>
                                 <ToggleButton IsChecked="{Ancestor local:AudioPlayer, ShowsRemaining, Mode=TwoWay}"
                                               HorizontalAlignment="Left" MarginTop="1"
                                               ToolTipService.ToolTip="{Localize AudioPlayerStrings.TimeLeft}"
@@ -134,9 +142,11 @@
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
+                        <!-- The arc turns only while it connects: turning unseen, it would draw every frame. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -178,8 +188,10 @@
                         </Grid>
                     </Grid>
                     <DataTemplate.Triggers>
+                        <!-- Hidden, not collapsed: the bar takes the slider's place and its height, so the player
+                             keeps its own. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
-                            <Setter TargetName="Seekable" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Seekable" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="LiveBar" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
@@ -477,7 +489,8 @@
                             </Marquee>
                             <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
                                         Visibility="Collapsed">
-                                <BusyIndicator Classes="Arc" Width="12" Height="12" IsActive="True" VerticalAlignment="Center"/>
+                                <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="12" Height="12"
+                                               IsActive="False" VerticalAlignment="Center"/>
                                 <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
                                            Text="{Localize AudioPlayerStrings.Connecting}"
                                            AutomationProperties.AutomationId="AudioConnecting"/>
@@ -503,6 +516,7 @@
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -635,6 +649,17 @@
                     <!-- The title takes the room; of a station, its name at most a part of it, its song in grey after it -
                          running, where it does not fit -, "live", the codec, how long it is listened to. -->
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                        <!-- The row as high whatever plays, a title or none, marks or none: a hidden title, "live" and
+                             mark hold it, behind the title, whose column gives up no width for them. -->
+                        <StackPanel Orientation="Horizontal" Spacing="4" Visibility="Hidden">
+                            <TextBlock Text="Ag" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Border CornerRadius="3" Padding="5 2">
+                                <TextBlock Text="Ag" FontSize="9" FontWeight="Bold"/>
+                            </Border>
+                            <Border CornerRadius="3" Padding="4 1" VerticalAlignment="Center">
+                                <TextBlock Text="Ag" FontSize="9" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
                         <TextBlock x:Name="Titles" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
                                    TextTrimming="CharEllipses" Text="{Ancestor local:AudioPlayer, TrackTitle}"
                                    AutomationProperties.AutomationId="AudioTitle"/>
@@ -656,7 +681,8 @@
                             </Marquee>
                             <StackPanel x:Name="Connecting" Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                         VerticalAlignment="Center" Visibility="Collapsed">
-                                <BusyIndicator Classes="Arc" Width="12" Height="12" IsActive="True" VerticalAlignment="Center"/>
+                                <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="12" Height="12"
+                                               IsActive="False" VerticalAlignment="Center"/>
                                 <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
                                            Text="{Localize AudioPlayerStrings.ConnectingShort}"
                                            AutomationProperties.AutomationId="AudioConnecting"/>
@@ -705,6 +731,7 @@
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                             <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Marks" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Times" Property="Visibility" Value="Collapsed"/>
@@ -796,7 +823,7 @@
                                    Foreground="{ThemeResource AccentFillColorDefault}"
                                    Text="{Ancestor local:AudioPlayer, Position, Converter={TimeSpanToClockTextConverter}}"
                                    AutomationProperties.AutomationId="AudioTime"/>
-                        <BusyIndicator x:Name="Connecting" Classes="Arc" Width="12" Height="12" IsActive="True"
+                        <BusyIndicator x:Name="Connecting" Classes="Arc" Width="12" Height="12" IsActive="False"
                                        VerticalAlignment="Center" Visibility="Collapsed"/>
                         <Border x:Name="Live" Background="{ObservableResource SystemFillColorCriticalBackground}" CornerRadius="3"
                                 Padding="5 2" VerticalAlignment="Center" Visibility="Collapsed">
@@ -818,6 +845,7 @@
                             <Setter TargetName="Time" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Connecting" Property="IsActive" Value="True"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
