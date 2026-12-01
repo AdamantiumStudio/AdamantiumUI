@@ -130,8 +130,8 @@
 
                                 <!-- "Print", large, and the copies beside it. -->
                                 <Grid ColumnDefinitions="Auto,*" MarginBottom="6">
+                                    <!-- A tile as the others, as Word's: lit only under the pointer and pressed. -->
                                     <Button x:Name="PART_InlinePrint"
-                                            Classes="Accent"
                                             Width="92"
                                             Height="92"
                                             MarginRight="16"
