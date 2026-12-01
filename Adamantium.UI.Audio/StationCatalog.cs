@@ -47,7 +47,7 @@ public class StationCatalog : Control
         typeof(Adamantium.Core.Commands.ICommand), typeof(StationCatalog), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty SearchCommandProperty = AdamantiumProperty.Register(nameof(SearchCommand),
-        typeof(Adamantium.Core.Commands.ICommand), typeof(StationCatalog), new PropertyMetadata(null));
+        typeof(Adamantium.Core.Commands.ICommand), typeof(StationCatalog), new PropertyMetadata(null, OnSearchCommandChanged));
 
     public static readonly AdamantiumProperty IsSearchingProperty = AdamantiumProperty.Register(nameof(IsSearching),
         typeof(bool), typeof(StationCatalog), new PropertyMetadata(false));
@@ -59,7 +59,11 @@ public class StationCatalog : Control
     private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(400);
 
     private DispatcherTimer _typing;
-    private bool _hasSearched;
+    // A search is owed - from the start, for the first showing - until the command runs; asked for once a loop turn,
+    // after the bindings have written what changed back.
+    private bool _searchOwed = true;
+    private bool _searchPosted;
+    private Action _runOwedSearch;
 
     static StationCatalog()
     {
@@ -158,19 +162,20 @@ public class StationCatalog : Control
 
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
 
-    // Shown the first time, it asks for what to list.
+    // Shown, it asks for what it owes: the first list, or what was typed before it was taken away.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        if (!_hasSearched) Search();
+        PostOwedSearch();
     }
 
-    // Out of the tree it waits for no typing.
+    // Out of the tree it waits for no typing; what was typed is searched once it is back.
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (_typing == null) return;
 
+        _searchOwed |= _typing.IsEnabled;
         _typing.Tick -= OnTypingPaused;
         _typing.Dispose();
         _typing = null;
@@ -178,19 +183,44 @@ public class StationCatalog : Control
 
     private void Search()
     {
-        if (!IsAttachedToVisualTree) return;
-
-        _hasSearched = true;
-        if (SearchCommand is { } command && command.CanExecute(null))
-        {
-            command.Execute(null);
-        }
+        _searchOwed = true;
+        PostOwedSearch();
     }
+
+    // One search a loop turn, however many changes asked: a format list applied by several changes is searched once,
+    // and with the values the bindings wrote back.
+    private void PostOwedSearch()
+    {
+        if (!_searchOwed || _searchPosted || !IsAttachedToVisualTree) return;
+
+        _searchPosted = true;
+        LoopSignal.Post(_runOwedSearch ??= RunOwedSearch);
+    }
+
+    // Owed still while there is no command to run: one bound later runs it.
+    private void RunOwedSearch()
+    {
+        _searchPosted = false;
+        if (!_searchOwed || !IsAttachedToVisualTree || SearchCommand is not { } command || !command.CanExecute(null)) return;
+
+        // What is typed is read by this search: no other is owed for it.
+        _typing?.Stop();
+        _searchOwed = false;
+        command.Execute(null);
+    }
+
+    private static void OnSearchCommandChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+        ((StationCatalog)component).PostOwedSearch();
 
     private static void OnSearchTextChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var catalog = (StationCatalog)component;
-        if (!catalog.IsAttachedToVisualTree) return;
+        if (!catalog.IsAttachedToVisualTree)
+        {
+            // Out of the tree there is no typing: what was put in is searched once it is back.
+            catalog._searchOwed = true;
+            return;
+        }
 
         if (catalog._typing == null)
         {
@@ -231,28 +261,43 @@ public class StationCatalog : Control
 
     private void OnCountriesListChanged(object sender, NotifyCollectionChangedEventArgs e) => TellCountryChoices();
 
-    // Any first, then the countries; the one chosen stays where it is still offered.
+    // Any first, then the countries. Only what differs is moved, put in or taken out: a country still offered stays
+    // chosen in the list. Whether the one chosen is still offered is the application's to say.
     private void TellCountryChoices()
     {
         var choices = CountryChoices;
-        choices.Clear();
-        choices.Add(null);
-        foreach (var country in Countries ?? [])
+        var countries = Countries ?? [];
+        for (var index = 0; index < countries.Count; index++)
         {
-            choices.Add(country);
+            var at = index + 1;
+            if (at < choices.Count && choices[at] == countries[index]) continue;
+
+            var found = at + 1;
+            while (found < choices.Count && choices[found] != countries[index]) found++;
+
+            if (found < choices.Count)
+            {
+                choices.Move(found, at);
+            }
+            else
+            {
+                choices.Insert(at, countries[index]);
+            }
         }
 
-        if (Country != null && !choices.Contains(Country))
+        while (choices.Count > countries.Count + 1)
         {
-            SetCurrentValue(CountryProperty, null);
+            choices.RemoveAt(choices.Count - 1);
         }
     }
 
+    // Formats given anew - a list of the button's own, or one the application puts in - are searched for too.
     private static void OnSelectedCodecsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var catalog = (StationCatalog)component;
         catalog.Follow(SelectedCodecsProperty, e.NewValue as INotifyCollectionChanged, catalog.OnSelectedCodecsListChanged);
         catalog.TellCodecsShown();
+        catalog.Search();
     }
 
     // Formats applied - by the button's body or its reset - are searched for.

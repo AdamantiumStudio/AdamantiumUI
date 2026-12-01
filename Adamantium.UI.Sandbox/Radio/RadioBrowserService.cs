@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -8,13 +9,11 @@ using Adamantium.UI.Audio;
 
 namespace Adamantium.UI.Sandbox.Radio;
 
-/// <summary>Radio Browser over its JSON API, through one of its mirrors. Formats are filtered here: the API takes one
-/// codec a search, and a catalog asks for several.</summary>
+/// <summary>Radio Browser over its JSON API, through one of its mirrors. The API takes one codec a search, and a catalog
+/// asks for several: each is searched, and the stations merged.</summary>
 internal sealed class RadioBrowserService : IRadioBrowserService, IDisposable
 {
     private const string Api = "https://de1.api.radio-browser.info/json/";
-    // Asked of the API before formats are filtered, and kept after.
-    private const int Asked = 300;
     private const int Listed = 100;
     private const int CountriesListed = 60;
 
@@ -26,22 +25,33 @@ internal sealed class RadioBrowserService : IRadioBrowserService, IDisposable
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("AdamantiumSandbox/1.0");
     }
 
+    // One search a format - the API takes one codec a search -, merged by how much each is listened to.
     public async Task<IReadOnlyList<RadioStation>> SearchAsync(string name, string countryCode,
         IReadOnlyCollection<string> codecs, CancellationToken cancellation)
     {
-        var query = $"stations/search?hidebroken=true&order=clickcount&reverse=true&limit={Asked}" +
+        var query = $"stations/search?hidebroken=true&order=clickcount&reverse=true&limit={Listed}" +
                     $"&name={Uri.EscapeDataString(name ?? string.Empty)}" +
                     (string.IsNullOrEmpty(countryCode) ? string.Empty : $"&countrycode={Uri.EscapeDataString(countryCode)}");
+        var searches = codecs is { Count: > 0 }
+            ? codecs.Select(codec => FoundAsync($"{query}&codec={Uri.EscapeDataString(codec)}", cancellation)).ToArray()
+            : [FoundAsync(query, cancellation)];
+        var found = await Task.WhenAll(searches).ConfigureAwait(false);
+
+        return found.SelectMany(stations => stations)
+            .OrderByDescending(listened => listened.Clicks)
+            .Take(Listed)
+            .Select(listened => listened.Station)
+            .ToList();
+    }
+
+    private async Task<List<ListenedStation>> FoundAsync(string query, CancellationToken cancellation)
+    {
         await using var stream = await _http.GetStreamAsync(query, cancellation).ConfigureAwait(false);
         using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation).ConfigureAwait(false);
 
-        var wanted = codecs is { Count: > 0 } ? new HashSet<string>(codecs, StringComparer.OrdinalIgnoreCase) : null;
-        var stations = new List<RadioStation>();
+        var stations = new List<ListenedStation>();
         foreach (var entry in json.RootElement.EnumerateArray())
         {
-            var codec = Text(entry, "codec");
-            if (wanted != null && (codec == null || !wanted.Contains(codec))) continue;
-
             var address = Text(entry, "url_resolved") ?? Text(entry, "url");
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
                 uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
@@ -49,15 +59,15 @@ internal sealed class RadioBrowserService : IRadioBrowserService, IDisposable
                 continue;
             }
 
-            stations.Add(new RadioStation(Text(entry, "name")?.Trim(), uri)
+            var station = new RadioStation(Text(entry, "name")?.Trim(), uri)
             {
-                Codec = codec,
-                Kilobits = entry.TryGetProperty("bitrate", out var bitrate) && bitrate.TryGetInt32(out var kilobits) ? kilobits : 0,
+                Codec = Text(entry, "codec"),
+                Kilobits = Number(entry, "bitrate"),
                 Country = Text(entry, "countrycode"),
                 Genres = string.Join(", ", (Text(entry, "tags") ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)),
-            });
-            if (stations.Count == Listed) break;
+            };
+            stations.Add(new ListenedStation(station, Number(entry, "clickcount")));
         }
 
         return stations;
@@ -89,4 +99,10 @@ internal sealed class RadioBrowserService : IRadioBrowserService, IDisposable
         value.GetString() is { Length: > 0 } text
             ? text
             : null;
+
+    private static int Number(JsonElement entry, string property) =>
+        entry.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt32(out var number)
+            ? number
+            : 0;
 }

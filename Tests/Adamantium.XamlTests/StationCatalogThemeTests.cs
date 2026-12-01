@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -150,20 +151,135 @@ public class StationCatalogThemeTests
             SearchCommand = new AdamantiumCommand(() => searches++),
         };
         catalog.Country = "Germany";
+        LoopSignal.Drain();
         Assert.That(searches, Is.Zero, "nothing asked before it is shown");
 
         Shown(catalog);
+        LoopSignal.Drain();
         Assert.That(searches, Is.EqualTo(1), "shown");
 
         catalog.Country = null;
+        LoopSignal.Drain();
         Assert.That(searches, Is.EqualTo(2), "the country");
 
         codecs.Add("OGG");
+        LoopSignal.Drain();
         Assert.That(searches, Is.EqualTo(3), "the formats applied");
+
+        catalog.SelectedCodecs = new TrackingCollection<object> { "MP3" };
+        LoopSignal.Drain();
+        Assert.That(searches, Is.EqualTo(4), "formats given anew");
 
         catalog.SearchText = "j";
         catalog.SearchText = "ja";
-        Assert.That(searches, Is.EqualTo(3), "typing is not searched a key");
+        LoopSignal.Drain();
+        Assert.That(searches, Is.EqualTo(4), "typing is not searched a key");
+    }
+
+    // The search is asked once the binding has written the country back: the application reads the one chosen.
+    [Test]
+    public void ACountryChosen_IsWhatTheApplicationSearches()
+    {
+        Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
+        var choices = new CatalogChoices();
+        var catalog = new StationCatalog { Countries = ["Germany", "Japan"], DataContext = choices };
+        catalog.SetBinding(StationCatalog.CountryProperty, new Binding(nameof(CatalogChoices.Country)) { Mode = BindingMode.TwoWay });
+        catalog.SetBinding(StationCatalog.SearchCommandProperty, new Binding(nameof(CatalogChoices.Search)));
+        Shown(catalog);
+        LoopSignal.Drain();
+
+        catalog.Country = "Germany";
+        Settle();
+        LoopSignal.Drain();
+        catalog.Country = "Japan";
+        Settle();
+        LoopSignal.Drain();
+
+        Assert.That(choices.Searched, Is.EqualTo(new[] { null, "Germany", "Japan" }));
+    }
+
+    // Applied by several changes - a reset unticks each -, the formats are searched once.
+    [Test]
+    public void FormatsApplied_AreSearchedOnce()
+    {
+        Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
+        var searches = 0;
+        var codecs = new TrackingCollection<object> { "MP3", "OGG" };
+        var catalog = Shown(new StationCatalog
+        {
+            Codecs = ["MP3", "OGG", "AAC"], SelectedCodecs = codecs, SearchCommand = new AdamantiumCommand(() => searches++),
+        });
+        LoopSignal.Drain();
+
+        ((SplitButton)Part(catalog, "CatalogFormats")).ClearSelectionCommand.Execute(null);
+        LoopSignal.Drain();
+
+        Assert.That(codecs, Is.Empty);
+        Assert.That(searches, Is.EqualTo(2));
+    }
+
+    // Shown before its command is bound, the catalog asks for its first list once it is.
+    [Test]
+    public void ACommandBoundLate_IsAskedTheFirstList()
+    {
+        Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
+        var searches = 0;
+        var catalog = Shown(new StationCatalog());
+        LoopSignal.Drain();
+
+        catalog.SearchCommand = new AdamantiumCommand(() => searches++);
+        LoopSignal.Drain();
+
+        Assert.That(searches, Is.EqualTo(1));
+    }
+
+    // Text put in while the catalog is out of the tree is searched once it is back.
+    [Test]
+    public void TextPutInWhileAway_IsSearchedOnceBack()
+    {
+        Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
+        var searches = 0;
+        var catalog = Shown(new StationCatalog { SearchCommand = new AdamantiumCommand(() => searches++) });
+        LoopSignal.Drain();
+        _window.Content = null;
+        Settle();
+
+        catalog.SearchText = "jazz";
+        LoopSignal.Drain();
+        Assert.That(searches, Is.EqualTo(1), "not while away");
+
+        Shown(catalog);
+        LoopSignal.Drain();
+        Assert.That(searches, Is.EqualTo(2));
+    }
+
+    // The countries given anew keep the one chosen where they still have it; the list lets go of one gone.
+    [Test]
+    public void CountriesGivenAnew_KeepTheOneChosen()
+    {
+        Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
+        var countries = new TrackingCollection<string> { "Germany", "Japan" };
+        var catalog = Shown(new StationCatalog { Countries = countries });
+        catalog.Country = "Japan";
+        Settle();
+
+        countries.Insert(0, "Austria");
+        countries.Add("Norway");
+        countries.Remove("Germany");
+        Settle();
+        Assert.That(catalog.CountryChoices, Is.EqualTo(new[] { null, "Austria", "Japan", "Norway" }));
+        Assert.That(catalog.Country, Is.EqualTo("Japan"));
+
+        catalog.Countries = ["Norway", "Japan"];
+        Settle();
+        Assert.That(catalog.CountryChoices, Is.EqualTo(new[] { null, "Norway", "Japan" }));
+        Assert.That(catalog.Country, Is.EqualTo("Japan"));
+
+        countries.Clear();
+        catalog.Countries = countries;
+        Settle();
+        Assert.That(catalog.CountryChoices, Is.EqualTo(new string[] { null }));
+        Assert.That(catalog.Country, Is.Null);
     }
 
     [TestCaseSource(nameof(Themes))]
@@ -191,6 +307,7 @@ public class StationCatalogThemeTests
         var track = Station("Jazz24", "MP3").ToTrack();
         Assert.That(track.IsLive, Is.True);
         Assert.That(track.Name, Is.EqualTo("Jazz24"));
+        Assert.That(new RadioStation("  ", new Uri("http://radio.example.com/x")).Name, Is.EqualTo("radio.example.com"));
         Assert.Throws<ArgumentException>(() => _ = new RadioStation("x", new Uri("ftp://example.com/x")));
     }
 }

@@ -5,7 +5,7 @@ namespace Adamantium.UI.Audio;
 /// stations come from - a directory service, a file - is the application's.</summary>
 public sealed class RadioStation
 {
-    /// <param name="name">As the catalog names it.</param>
+    /// <param name="name">As the catalog names it; its address's host where it names it not.</param>
     /// <param name="address">Its stream, over http or https.</param>
     /// <exception cref="ArgumentException">It is no http or https address.</exception>
     public RadioStation(string name, Uri address)
@@ -16,7 +16,7 @@ public sealed class RadioStation
             throw new ArgumentException("A station is at an http or https address.", nameof(address));
         }
 
-        Name = name ?? address.Host;
+        Name = string.IsNullOrWhiteSpace(name) ? address.Host : name;
         Address = address;
     }
 

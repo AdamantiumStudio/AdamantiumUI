@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Core.Collections;
@@ -27,6 +26,7 @@ public partial class AudioPlayerViewModel : TabPageViewModel
     private IReadOnlyDictionary<string, string> _countryCodes = new Dictionary<string, string>();
     // The search on its way: a newer one ends it.
     private CancellationTokenSource _searching;
+    private bool _isReadingCountries;
 
     public AudioPlayerViewModel(Radio.IRadioBrowserService radio) : base("AudioPlayer")
     {
@@ -80,22 +80,21 @@ public partial class AudioPlayerViewModel : TabPageViewModel
 
     [Command] private void SearchStations() => _ = SearchStationsAsync();
 
-    // The newest search wins: one on its way is ended. The countries are read with the first. A directory not reached
-    // lists nothing.
+    // The newest search wins: one on its way is ended. The countries are read once, on their own: without them stations
+    // are still searched. A directory not reached, or not understood, lists nothing.
     private async Task SearchStationsAsync()
     {
         _searching?.Cancel();
         var searching = _searching = new CancellationTokenSource();
         IsSearchingStations = true;
+        if (Countries.Count == 0 && !_isReadingCountries)
+        {
+            _isReadingCountries = true;
+            _ = ReadCountriesAsync();
+        }
+
         try
         {
-            if (Countries.Count == 0)
-            {
-                _countryCodes = await _radio.CountriesAsync(searching.Token);
-                Countries.Clear();
-                foreach (var name in _countryCodes.Keys) Countries.Add(name);
-            }
-
             var code = StationCountry != null && _countryCodes.TryGetValue(StationCountry, out var found) ? found : null;
             var stations = await _radio.SearchAsync(StationSearch, code, SelectedCodecs.Cast<string>().ToArray(),
                 searching.Token);
@@ -104,11 +103,10 @@ public partial class AudioPlayerViewModel : TabPageViewModel
             Stations.Clear();
             foreach (var station in stations) Stations.Add(station);
         }
-        catch (OperationCanceledException) when (searching.IsCancellationRequested)
+        catch (Exception) when (searching.IsCancellationRequested)
         {
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException
-                                              or System.Text.Json.JsonException or IOException)
+        catch (Exception)
         {
             Stations.Clear();
         }
@@ -121,6 +119,23 @@ public partial class AudioPlayerViewModel : TabPageViewModel
             }
 
             searching.Dispose();
+        }
+    }
+
+    // Countries not read are read again with the next search.
+    private async Task ReadCountriesAsync()
+    {
+        try
+        {
+            _countryCodes = await _radio.CountriesAsync(CancellationToken.None);
+            foreach (var name in _countryCodes.Keys) Countries.Add(name);
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _isReadingCountries = false;
         }
     }
 
