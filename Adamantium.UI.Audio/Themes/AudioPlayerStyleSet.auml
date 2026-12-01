@@ -35,16 +35,20 @@
                                 <TextBlock x:Name="Nothing" Text="{Localize AudioPlayerStrings.NothingOpen}"
                                            FontSize="14" Visibility="Collapsed"
                                            Foreground="{ObservableResource TextFillColorTertiary}"/>
-                                <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayer, StreamTitle}" FontSize="12"
-                                           TextTrimming="CharEllipses" Visibility="Collapsed"
-                                           Foreground="{ObservableResource TextFillColorSecondary}"
-                                           AutomationProperties.AutomationId="AudioSong"/>
-                                <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                                    <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
-                                    <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
-                                               Text="{Localize AudioPlayerStrings.Connecting}"
-                                               AutomationProperties.AutomationId="AudioConnecting"/>
-                                </StackPanel>
+                                <!-- A station's song, or that it connects: its line always kept, empty until said, so the
+                                     display never changes height. The hidden "connecting" holds the line's height. -->
+                                <Grid x:Name="SongLine">
+                                    <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Hidden">
+                                        <BusyIndicator Classes="Arc" Width="14" Height="14" IsActive="True" VerticalAlignment="Center"/>
+                                        <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                                   Text="{Localize AudioPlayerStrings.Connecting}"
+                                                   AutomationProperties.AutomationId="AudioConnecting"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayer, StreamTitle}" FontSize="12"
+                                               TextTrimming="CharEllipses" VerticalAlignment="Center"
+                                               Foreground="{ObservableResource TextFillColorSecondary}"
+                                               AutomationProperties.AutomationId="AudioSong"/>
+                                </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <Border x:Name="OnAir" Background="{ObservableResource SystemFillColorCriticalBackground}"
                                             CornerRadius="3" Padding="6 1" Visibility="Collapsed" VerticalAlignment="Center">
@@ -122,12 +126,11 @@
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, IsLive}" Value="true">
                             <Setter TargetName="Played" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="Left" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="OnAir" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="FileTimes" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="LiveTimes" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <!-- No line for a song the station has not said. -->
+                        <!-- A song the station has not said: its line empty, its place kept. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayer, StreamTitle}" Value="{x:Null}">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
