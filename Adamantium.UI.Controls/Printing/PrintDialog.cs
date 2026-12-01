@@ -620,7 +620,8 @@ public class PrintDialog : Control
         typeof(int), typeof(PrintDialog), new PropertyMetadata(1));
 
     public static readonly AdamantiumProperty SheetNumberProperty = AdamantiumProperty.Register(nameof(SheetNumber),
-        typeof(int), typeof(PrintDialog), new PropertyMetadata(1));
+        typeof(int), typeof(PrintDialog),
+        new PropertyMetadata(1, PropertyMetadataOptions.BindsTwoWayByDefault, OnSheetNumberChanged));
 
     /// <summary>The document laid out as chosen - what the preview shows and the printer gets.</summary>
     public PrintSheets Sheets => GetValue<PrintSheets>(SheetsProperty);
@@ -632,8 +633,13 @@ public class PrintDialog : Control
         set => SetValue(SheetProperty, value);
     }
 
-    /// <summary><see cref="Sheet"/> counted from 1, as people count.</summary>
-    public int SheetNumber => GetValue<int>(SheetNumberProperty);
+    /// <summary><see cref="Sheet"/> counted from 1, as people count; a number typed goes to that sheet, kept among
+    /// them.</summary>
+    public int SheetNumber
+    {
+        get => GetValue<int>(SheetNumberProperty);
+        set => SetValue(SheetNumberProperty, value);
+    }
 
     public int SheetCount => GetValue<int>(SheetCountProperty);
 
@@ -1003,6 +1009,14 @@ public class PrintDialog : Control
         dialog.SetCurrentValue(SheetNumberProperty, clamped + 1);
         dialog.PreviousSheetCommand.RaiseCanExecuteChanged();
         dialog.NextSheetCommand.RaiseCanExecuteChanged();
+    }
+
+    private static void OnSheetNumberChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is PrintDialog dialog && dialog.Sheet != (int)e.NewValue - 1)
+        {
+            dialog.Sheet = (int)e.NewValue - 1;
+        }
     }
 
     private static void OnPlatformChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>

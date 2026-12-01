@@ -13,9 +13,14 @@
   pages of its own), or every sheet portrait or landscape. Only the print changes, never the document.
 - `PrintDialog.ShowsCopies`, `ShowsCollate` and `ShowsDuplex` are `CanChooseCopies`, `CanChooseCollate` and
   `CanChooseDuplex`; `ShowsPrinterState` and `ShowsOrientation` are gone.
+- The sheets' preview goes to a sheet by its number: a box between the arrows takes the number typed, one past the last
+  going to the last (`PrintDialog.SheetNumber` can be set).
+- In place, the print page fills the room it is given down to a least size of its own, and below it scrolls whole
+  instead of crowding its options over its sheets.
 
 ### Added
 
 - `PrintOrientation`, `PrintSettings.SheetOrientation`, `PrintSettings.MostCopies`, `PrinterCapabilities.MakesCopies`,
   `PaperSize.WidthCentimeters`/`HeightCentimeters`/`WidthInches`/`HeightInches`, `PrintDialog.MeasuresInInches` and the
   dialog's choice lists for its tiles.
+- `ScrollViewer.ViewportWidth` and `ViewportHeight`: the visible window's size, for a template to bind to.

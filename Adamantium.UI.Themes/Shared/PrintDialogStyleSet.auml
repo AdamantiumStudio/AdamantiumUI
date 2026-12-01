@@ -101,9 +101,16 @@
                             <Button Command="{Ancestor PrintDialog, PreviousSheetCommand}"
                                     Content="‹" Width="32" Height="32" Padding="0"
                                     AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"/>
-                            <TextBlock x:Name="PART_SheetNumber"
-                                       Text="{Localize PrintStrings.SheetOfCount, sheet={Ancestor PrintDialog, SheetNumber}, count={Ancestor PrintDialog, SheetCount}}"
-                                       VerticalAlignment="Center" MarginLeft="12" MarginRight="12"/>
+                            <TextBlock Text="{Localize PrintStrings.SheetNumber}"
+                                       VerticalAlignment="Center" MarginLeft="12"/>
+                            <NumericUpDown x:Name="PART_SheetNumber" Width="72" MarginLeft="8" MarginRight="8"
+                                           AreButtonsVisible="False" Minimum="1" InputMode="Integers"
+                                           Maximum="{Ancestor PrintDialog, SheetCount}"
+                                           Value="{Ancestor PrintDialog, SheetNumber, Mode=TwoWay}"
+                                           AutomationProperties.Name="{Localize PrintStrings.SheetNumber}"/>
+                            <TextBlock x:Name="PART_SheetCount"
+                                       Text="{Localize PrintStrings.OfSheets, count={Ancestor PrintDialog, SheetCount}}"
+                                       VerticalAlignment="Center" MarginRight="12"/>
                             <Button Command="{Ancestor PrintDialog, NextSheetCommand}"
                                     Content="›" Width="32" Height="32" Padding="0"
                                     AutomationProperties.Name="{Localize PrintStrings.NextSheet}"/>
@@ -115,7 +122,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PrintDialog">
-                    <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,400" Background="{TemplateBinding Background}">
+                    <!-- The page fills the room it is given, down to its least size; smaller, it scrolls whole. -->
+                    <ScrollViewer x:Name="PART_Page" Focusable="False"
+                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.AutomationId="PART_Page">
+                    <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,400" Background="{TemplateBinding Background}"
+                          Width="{Ancestor ScrollViewer, ViewportWidth}" Height="{Ancestor ScrollViewer, ViewportHeight}"
+                          MinWidth="720" MinHeight="480">
 
                         <!-- The preview: the document's own (PreviewTemplate), else the sheets - only the one shown made. -->
                         <ContentControl x:Name="PART_PreviewArea"
@@ -152,7 +165,7 @@
                                                        Width="96"
                                                        AutomationProperties.LabeledBy="{Binding ElementName=CopiesLabel}"
                                                        IsEnabled="{TemplateBinding CanChooseCopies}"
-                                                       Minimum="1"
+                                                       Minimum="1" InputMode="Integers"
                                                        Maximum="{TemplateBinding MaxCopies}"
                                                        Value="{TemplateBinding Copies, Mode=TwoWay}"/>
                                     </StackPanel>
@@ -679,13 +692,17 @@
                             </StackPanel>
                         </Border>
                     </Grid>
+                    </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
     <Style Selector="PrintDialog">
+        <!-- In place, the page fills the room it is given down to its own least size, and scrolls whole below it. -->
         <PropertyTrigger Property="IsInline" Value="true">
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
             <Setter TargetName="PART_InlinePrint" Property="Visibility" Value="Visible"/>
             <Setter TargetName="ButtonBar" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
