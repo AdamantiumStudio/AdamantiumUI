@@ -41,7 +41,6 @@ public partial class GalleryViewModel
         new LoadersViewModel(),
         new InfoBarViewModel(),
         new MarqueeViewModel(),
-        new AudioPlayerViewModel(),
         new AnimationsViewModel(),
         new SlidePanelViewModel(),
         new ImageViewModel(),
@@ -97,6 +96,8 @@ public partial class GalleryViewModel
         // Printing shows its dialog through the print service: from DI too, right after the PDF page.
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is PdfPageViewModel)) + 1, resolver.Resolve<PrintingViewModel>());
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is PrintingViewModel)) + 1, resolver.Resolve<PrintPageViewModel>());
+        // The audio player's station catalog searches the Radio Browser service: from DI, where it stood, after Marquee.
+        Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is MarqueeViewModel)) + 1, resolver.Resolve<AudioPlayerViewModel>());
         Tabs.Add(resolver.Resolve<WebPageViewModel>());
         Tabs.Add(resolver.Resolve<SceneViewModel>());
         SelectedTab = Tabs[2];

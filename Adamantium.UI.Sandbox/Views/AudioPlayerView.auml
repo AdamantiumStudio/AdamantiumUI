@@ -18,6 +18,15 @@
             </StackPanel>
             <audio:AudioPlayer Tracks="{Binding Tracks}" View="{Binding View}" ShowsWaveform="{Binding ShowsWaveform}"
                                AutomationProperties.AutomationId="Player"/>
+            <!-- Stations from the Radio Browser directory; "+" adds one to the player's list. -->
+            <audio:StationCatalog Height="340" Stations="{Binding Stations}" Countries="{Binding Countries}"
+                                  Codecs="{Binding Codecs}" SelectedCodecs="{Binding SelectedCodecs}"
+                                  SearchText="{Binding StationSearch, Mode=TwoWay}"
+                                  Country="{Binding StationCountry, Mode=TwoWay}"
+                                  IsSearching="{Binding IsSearchingStations}"
+                                  SearchCommand="{Binding SearchStationsCommand}"
+                                  AddCommand="{Binding AddStationCommand}"
+                                  AutomationProperties.AutomationId="Catalog"/>
         </StackPanel>
     </ScrollViewer>
 </View>

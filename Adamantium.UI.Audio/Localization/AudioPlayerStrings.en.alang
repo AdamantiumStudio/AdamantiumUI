@@ -48,4 +48,17 @@
     <Phrase Key="ProblemLostDetail" Text="{host} did not come back"/>
     <Phrase Key="ProblemFormatChanged" Text="The station changed its format"/>
     <Phrase Key="ProblemFormatChangedDetail" Text="After reconnecting, the stream came in another format"/>
+    <!-- The station catalog. -->
+    <Phrase Key="Catalog" Text="Station catalog"/>
+    <Phrase Key="CatalogSearch" Text="Search stations"/>
+    <Phrase Key="CatalogCountry" Text="Country"/>
+    <Phrase Key="CatalogAnyCountry" Text="any"/>
+    <Phrase Key="CatalogFormats" Text="Format: {formats}"/>
+    <Phrase Key="CatalogAnyFormat" Text="Format: any"/>
+    <Phrase Key="CatalogStation" Text="Station"/>
+    <Phrase Key="CatalogGenres" Text="Genres"/>
+    <Phrase Key="CatalogFormat" Text="Format"/>
+    <Phrase Key="CatalogAdd" Text="Add to the list"/>
+    <Phrase Key="CatalogSearching" Text="Searching…"/>
+    <Phrase Key="CatalogNothing" Text="Nothing found"/>
 </Language>
