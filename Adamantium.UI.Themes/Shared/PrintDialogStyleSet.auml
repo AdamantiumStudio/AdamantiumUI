@@ -12,8 +12,6 @@
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeBody}"/>
-        <Setter Property="MinWidth" Value="860"/>
-        <Setter Property="MinHeight" Value="600"/>
     </Style>
 
     <Style Selector="PrintDialog TextBlock.Label">
@@ -699,10 +697,7 @@
     </Style>
 
     <Style Selector="PrintDialog">
-        <!-- In place, the page fills the room it is given down to its own least size, and scrolls whole below it. -->
         <PropertyTrigger Property="IsInline" Value="true">
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
             <Setter TargetName="PART_InlinePrint" Property="Visibility" Value="Visible"/>
             <Setter TargetName="ButtonBar" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>

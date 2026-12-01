@@ -63,14 +63,16 @@ public class PrintDialogPreviewTests(string themeName)
     private static ScrollViewer Page(Window window) =>
         window.GetVisualDescendants().OfType<ScrollViewer>().Single(viewer => viewer.Name == "PART_Page");
 
-    // In place, the page fills the room it is given; given less than its least size, it keeps that size and scrolls
-    // whole - its options and its sheets never crowd over each other.
-    [TestCase(1000, 700, false)]
-    [TestCase(560, 400, true)]
-    public void InPlace_ThePage_FillsItsRoom_AndScrollsWholeBelowItsLeastSize(double width, double height,
+    // In place or in its own window, the page fills the room it is given; given less than its least size, it keeps
+    // that size and scrolls whole - its options and its sheets never crowd over each other.
+    [TestCase(true, 1000, 700, false)]
+    [TestCase(true, 560, 400, true)]
+    [TestCase(false, 1000, 700, false)]
+    [TestCase(false, 560, 400, true)]
+    public void ThePage_FillsItsRoom_AndScrollsWholeBelowItsLeastSize(bool inline, double width, double height,
         bool scrolls)
     {
-        var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3) };
+        var dialog = new PrintDialog { IsInline = inline, Document = new PrintPagesDocument(3) };
         var window = Shown(dialog, width, height);
         var page = Page(window);
         var viewport = page.ViewportSize;
