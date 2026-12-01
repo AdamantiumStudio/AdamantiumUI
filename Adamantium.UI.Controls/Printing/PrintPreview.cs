@@ -222,7 +222,7 @@ public class PrintPreview : MeasurableUIComponent
                 return default;
             }
 
-            var sheet = sheets.Sheet.Size;
+            var sheet = ShownSheet(sheets).Size;
             var scale = Math.Min((size.Width - Room * 2) / sheet.Width, (size.Height - Room * 2) / sheet.Height);
             var width = sheet.Width * scale;
             var height = sheet.Height * scale;
@@ -245,7 +245,8 @@ public class PrintPreview : MeasurableUIComponent
         }
 
         session.DrawRectangle(PaperBrush ?? new SolidColorBrush(Colors.White), paper);
-        var scale = paper.Width / sheets.Sheet.Size.Width;
+        var shown = ShownSheet(sheets);
+        var scale = paper.Width / shown.Size.Width;
         session.PushGroup(new DrawingGroupOptions { Clip = new RectangleGeometry(paper) });
         sheets.DrawPage(Math.Max(0, Sheet), new TransformedDrawingSession(session,
             Matrix4x4.CreateScale((float)scale, (float)scale, 1f) *
@@ -254,9 +255,12 @@ public class PrintPreview : MeasurableUIComponent
 
         if (ShowsMargins && MarginsBrush is { } margins)
         {
-            var area = sheets.Sheet.ContentArea;
+            var area = shown.ContentArea;
             session.DrawRectangle(null, new Rect(paper.X + area.X * scale, paper.Y + area.Y * scale,
                 area.Width * scale, area.Height * scale), new Pen(margins, 1, dashStrokeArray: MarginsDashes));
         }
     }
+
+    // The sheet shown, the way it prints: a page lying across on the paper turned.
+    private PrintPage ShownSheet(PrintSheets sheets) => sheets.SheetOf(Math.Max(0, Sheet), sheets.Sheet);
 }

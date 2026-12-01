@@ -95,6 +95,20 @@ public class PdfPrintFileTests
         Assert.That(saved.Properties.Title, Is.EqualTo("Pages"));
     }
 
+    // A page lying across among pages standing up goes on a sheet lying across - its own size in the file - as Word saves
+    // a section on its side.
+    [Test]
+    public void APageLyingAcross_IsASheetLyingAcross_AmongSheetsStandingUp()
+    {
+        var sheets = new PrintSheets(new OwnSizesPrintDocument(new Size<double>(400, 600), new Size<double>(600, 400),
+            new Size<double>(400, 600)), new PrintSettings { Paper = PaperSize.A4 }, PrinterCapabilities.Pdf);
+        var saved = Save(sheets, sheets.Sheet);
+
+        Assert.That(saved.Pages.Select(page => page.MediaBox.Width > page.MediaBox.Height),
+            Is.EqualTo(new[] { false, true, false }));
+        Assert.That(saved.Pages[1].MediaBox.Width, Is.EqualTo(841.89).Within(0.01));
+    }
+
     [Test]
     public void ARectangle_ComesBackWhereItWasDrawn_InTheSheetsPoints()
     {

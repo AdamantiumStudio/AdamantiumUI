@@ -157,7 +157,7 @@
                                                Text="{Localize PrintStrings.NoSuchPages}"/>
                                 </Grid>
 
-                                <Grid ColumnDefinitions="140,*" MarginBottom="8">
+                                <Grid x:Name="OrientationRow" ColumnDefinitions="140,*" MarginBottom="8" Visibility="Collapsed">
                                     <TextBlock x:Name="OrientationLabel" Classes="Label" Text="{Localize PrintStrings.Orientation}"/>
                                     <SegmentedControl x:Name="PART_Orientation" Grid.Column="1"
                                                       AutomationProperties.LabeledBy="{Binding ElementName=OrientationLabel}"
@@ -402,6 +402,9 @@
         </PropertyTrigger>
         <PropertyTrigger Property="ShowsCollate" Value="true">
             <Setter TargetName="CollateRow" Property="Visibility" Value="Visible"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="ShowsOrientation" Value="true">
+            <Setter TargetName="OrientationRow" Property="Visibility" Value="Visible"/>
         </PropertyTrigger>
         <PropertyTrigger Property="ShowsScale" Value="true">
             <Setter TargetName="ScaleRow" Property="Visibility" Value="Visible"/>

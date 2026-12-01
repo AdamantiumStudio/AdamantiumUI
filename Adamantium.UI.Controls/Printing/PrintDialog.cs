@@ -508,6 +508,8 @@ public class PrintDialog : Control
     public static readonly AdamantiumProperty ShowsQualityProperty = Shows(nameof(ShowsQuality));
     public static readonly AdamantiumProperty ShowsTrayProperty = Shows(nameof(ShowsTray));
     public static readonly AdamantiumProperty ShowsMediaTypeProperty = Shows(nameof(ShowsMediaType));
+    public static readonly AdamantiumProperty ShowsOrientationProperty = AdamantiumProperty.Register(
+        nameof(ShowsOrientation), typeof(bool), typeof(PrintDialog), new PropertyMetadata(true));
     public static readonly AdamantiumProperty ShowsScaleProperty = Shows(nameof(ShowsScale));
     public static readonly AdamantiumProperty ShowsCustomMarginsProperty = Shows(nameof(ShowsCustomMargins));
     public static readonly AdamantiumProperty PrintsToFileProperty = Shows(nameof(PrintsToFile));
@@ -538,6 +540,10 @@ public class PrintDialog : Control
     public bool ShowsTray => GetValue<bool>(ShowsTrayProperty);
 
     public bool ShowsMediaType => GetValue<bool>(ShowsMediaTypeProperty);
+
+    /// <summary>The way up decides something: not where each sheet is turned the way its page lies
+    /// (<see cref="PrintSheets.FollowsPagesWayUp"/>).</summary>
+    public bool ShowsOrientation => GetValue<bool>(ShowsOrientationProperty);
 
     /// <summary>The scale is asked for: <see cref="PrintScaling.Custom"/>.</summary>
     public bool ShowsScale => GetValue<bool>(ShowsScaleProperty);
@@ -1249,5 +1255,6 @@ public class PrintDialog : Control
         }
 
         SetCurrentValue(SheetNumberProperty, Sheet + 1);
+        SetCurrentValue(ShowsOrientationProperty, Sheets is not { FollowsPagesWayUp: true });
     }
 }

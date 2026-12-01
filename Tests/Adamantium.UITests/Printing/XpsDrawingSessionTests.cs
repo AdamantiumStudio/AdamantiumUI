@@ -24,9 +24,9 @@ public class XpsDrawingSessionTests
     private static readonly XNamespace Xps = "http://schemas.microsoft.com/xps/2005/06";
 
     /// <summary>The probe document written as an XPS package; its first page's markup and the package's parts.</summary>
-    private static (XElement Page, string[] Parts) Written(IPrintDocument document = null)
+    private static (XElement Page, string[] Parts) Written(IPrintDocument document = null, PrintSettings settings = null)
     {
-        using var zip = new ZipArchive(new MemoryStream(Package(document)), ZipArchiveMode.Read);
+        using var zip = new ZipArchive(new MemoryStream(Package(document, settings)), ZipArchiveMode.Read);
         var page = zip.Entries.Single(entry => entry.FullName.EndsWith(".fpage"));
         using var reader = page.Open();
         return (XDocument.Load(reader).Root, zip.Entries.Select(entry => entry.FullName).ToArray());
@@ -85,11 +85,12 @@ public class XpsDrawingSessionTests
     }
 
     // A clip is written where it lies on the sheet, not as a shape with a transform of its own: Microsoft Print to PDF
-    // drops that transform, and a landscape page turned on an upright sheet came out cut to the sheet's width.
+    // drops that transform, and a landscape page turned on an upright sheet came out cut to the sheet's width. Four to a
+    // sheet, a page lying across is still turned in its cell.
     [Test]
     public void ATurnedPage_IsCutWhereItLiesOnTheSheet()
     {
-        var page = Written(new TurnedPageDocument()).Page;
+        var page = Written(new TurnedPageDocument(), new PrintSettings { PagesPerSheet = 4 }).Page;
         var clips = page.Descendants(Xps + "Canvas").Select(canvas => (string)canvas.Attribute("Clip"))
             .Where(clip => clip != null).ToArray();
         var heights = clips.Select(clip =>
@@ -104,11 +105,47 @@ public class XpsDrawingSessionTests
         {
             Assert.That(page.Descendants(Xps + "Canvas.Clip"), Is.Empty, "no clip shape with a transform of its own");
             Assert.That(clips, Has.Length.GreaterThanOrEqualTo(2), "the sheet's clip and the page's");
-            Assert.That(heights, Has.All.GreaterThan(PaperSize.A4.Height - 1), "each clip spans the upright sheet");
+            Assert.That(heights, Has.All.EqualTo(PaperSize.A4.Height / 2).Within(1), "each clip spans the upright cell");
         });
     }
 
-    private static byte[] Package(IPrintDocument document)
+    // Pages of both ways, one to a sheet: each sheet is written at its own size, the one turned with the ticket of the
+    // paper turned, so the driver feeds it so.
+    [Test]
+    public void PagesOfBothWays_AreWrittenEachAtItsSize_TheTurnedOneWithItsTicket()
+    {
+        var turnedTicket = new XDocument(new XElement(PrintSchema.Framework + "PrintTicket", new XAttribute("version", "1")));
+        var document = new OwnSizePrintDocument(new Mathematics.Size<double>(400, 600),
+            new Mathematics.Size<double>(600, 400), new Mathematics.Size<double>(600, 400));
+        using var zip = new ZipArchive(new MemoryStream(Package(document, null, turnedTicket)), ZipArchiveMode.Read);
+        var pages = zip.Entries.Where(entry => entry.FullName.EndsWith(".fpage")).OrderBy(entry => entry.FullName)
+            .Select(entry =>
+            {
+                using var reader = entry.Open();
+                var root = XDocument.Load(reader).Root!;
+                return (Width: (double)root.Attribute("Width"), Height: (double)root.Attribute("Height"));
+            }).ToArray();
+        var ticketed = zip.Entries.Where(entry => entry.FullName.EndsWith(".fpage.rels")).Where(entry =>
+            {
+                using var reader = entry.Open();
+                return XDocument.Load(reader).Descendants().Any(relationship =>
+                    ((string)relationship.Attribute("Type"))?.EndsWith("/printticket") == true);
+            }).Select(entry => entry.Name).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pages, Is.EqualTo(new[]
+            {
+                (PaperSize.A4.Width, PaperSize.A4.Height), (PaperSize.A4.Height, PaperSize.A4.Width),
+                (PaperSize.A4.Height, PaperSize.A4.Width),
+            }).Using<(double, double)>((a, b) =>
+                Math.Abs(a.Item1 - b.Item1) < 0.01 && Math.Abs(a.Item2 - b.Item2) < 0.01), "standing up, then lying across");
+            Assert.That(ticketed.OrderBy(name => name), Is.EqualTo(new[] { "2.fpage.rels", "3.fpage.rels" }),
+                "each turned sheet carries the ticket, and only they");
+        });
+    }
+
+    private static byte[] Package(IPrintDocument document, PrintSettings settings = null, XDocument turnedTicket = null)
     {
         var factoryClass = PrintDocumentPackage.XpsObjectFactoryClass;
         var factoryInterface = typeof(IXpsOMObjectFactory).GUID;
@@ -121,9 +158,10 @@ public class XpsDrawingSessionTests
             Marshal.ThrowExceptionForHR(factory.CreatePartUri("/FixedDocumentSequence.fdseq", out var sequence));
             Marshal.ThrowExceptionForHR(factory.CreatePackageWriterOnStream(new ComStream(package), 0,
                 XpsInterleaving.Off, sequence, IntPtr.Zero, IntPtr.Zero, null, IntPtr.Zero, out var writer));
-            var sheets = new PrintSheets(document ?? new XpsProbeDocument(), new PrintSettings(), PrinterCapabilities.Pdf);
+            var sheets = new PrintSheets(document ?? new XpsProbeDocument(), settings ?? new PrintSettings(),
+                PrinterCapabilities.Pdf);
             sheets.Paginate(sheets.Sheet);
-            XpsPrintJob.WriteAsync(factory, writer, sheets, sheets.Sheet, null, CancellationToken.None)
+            XpsPrintJob.WriteAsync(factory, writer, sheets, sheets.Sheet, turnedTicket, null, CancellationToken.None)
                 .GetAwaiter().GetResult();
             Marshal.ReleaseComObject(writer);
         }

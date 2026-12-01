@@ -183,9 +183,26 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
         laid.Paginate(laid.Sheet);
         await laid.PrepareAsync(laid.Sheet, cancellation);
 
+        var provider = ReconcilingProvider(settings.Printer.Id);
         var ticket = described.Schema.Write(BaseTicket(described, settings), settings);
-        ticket = ReconcilingProvider(settings.Printer.Id).Validate(ticket) ?? ticket;
-        await XpsPrintJob.PrintAsync(settings.Printer.Id, laid, laid.Sheet, ticket, null, progress, cancellation);
+        ticket = provider.Validate(ticket) ?? ticket;
+
+        // Sheets turned the way their pages lie - as Word prints a section on its side - tell the driver so, page by page.
+        XDocument turnedTicket = null;
+        if (laid.FollowsPagesWayUp)
+        {
+            var turned = settings with
+            {
+                Orientation = laid.Sheet.Orientation == PageOrientation.Landscape
+                    ? PageOrientation.Portrait
+                    : PageOrientation.Landscape,
+            };
+            turnedTicket = described.Schema.Write(BaseTicket(described, turned), turned);
+            turnedTicket = provider.Validate(turnedTicket) ?? turnedTicket;
+        }
+
+        await XpsPrintJob.PrintAsync(settings.Printer.Id, laid, laid.Sheet, ticket, turnedTicket, null, progress,
+            cancellation);
     }
 
     private Described DescribedOf(Printer printer)

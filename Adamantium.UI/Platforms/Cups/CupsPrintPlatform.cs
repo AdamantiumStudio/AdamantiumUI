@@ -69,7 +69,7 @@ internal sealed class CupsPrintPlatform : IPrintPlatform
         // may be slow.
         var laid = sheets as PrintSheets ?? new PrintSheets(sheets, settings, choices.Capabilities);
         using var pdf = new MemoryStream();
-        await PdfPrintFile.SaveAsync(new Watched(laid, progress), laid.Sheet, pdf, cancellation);
+        await PdfPrintFile.SaveAsync(laid, laid.Sheet, pdf, cancellation, progress);
         var data = pdf.GetBuffer().AsMemory(0, (int)pdf.Length);
         var options = choices.Write(settings);
 
@@ -111,29 +111,5 @@ internal sealed class CupsPrintPlatform : IPrintPlatform
         }
 
         return choices;
-    }
-
-    /// <summary>The sheets, each told of as it is drawn.</summary>
-    private sealed class Watched(IPrintDocument sheets, IProgress<PrintProgress> progress) : IPrintDocument
-    {
-        private int _count;
-
-        public string Title => sheets.Title;
-
-        public int Paginate(PrintPage page) => _count = sheets.Paginate(page);
-
-        public Task PrepareAsync(PrintPage page, CancellationToken cancellation) =>
-            sheets.PrepareAsync(page, cancellation);
-
-        public Task PreparePagesAsync(IReadOnlyList<int> pages, PrintPage page, CancellationToken cancellation) =>
-            sheets.PreparePagesAsync(pages, page, cancellation);
-
-        public bool HasOwnMargins => sheets.HasOwnMargins;
-
-        public void DrawPage(int index, IDrawingSession session)
-        {
-            sheets.DrawPage(index, session);
-            progress?.Report(new PrintProgress(index + 1, _count));
-        }
     }
 }
