@@ -45,7 +45,8 @@ internal sealed class VectorProbe : IDrawingContext, IDrawingSession
     {
         foreach (var brush in brushes)
         {
-            if (brush is VisualBrush || brush is TileBrush { ContentSource: { } source } && !PicturePixels.IsPrintable(source, -1))
+            if (brush is VisualBrush || IsDrawnFill(brush) ||
+                brush is TileBrush { ContentSource: { } source } && !PicturePixels.IsPrintable(source, -1))
             {
                 _isVector = false;
             }
@@ -53,6 +54,12 @@ internal sealed class VectorProbe : IDrawingContext, IDrawingSession
 
         return this;
     }
+
+    // A fill the GPU draws and a print has no vector for - a pattern, noise, a fractal, a conic or mesh gradient: left to
+    // the print, it was left out, so it is printed as a picture. Ink and arrows the print draws itself; the canvas grid
+    // and backdrop materials are of the screen, not of the page.
+    private static bool IsDrawnFill(Brush brush) =>
+        brush is PatternBrush or NoiseBrush or FractalBrush or ConicGradientBrush or MeshGradientBrush;
 
     private IDrawingSession Shows(ImageSource image, int frame, Brush filter)
     {
