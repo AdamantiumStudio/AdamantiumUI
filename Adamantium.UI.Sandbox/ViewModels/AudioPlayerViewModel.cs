@@ -43,6 +43,8 @@ public partial class AudioPlayerViewModel : TabPageViewModel
         Tracks.Add(new AudioTrack(new Uri("https://stream.radioparadise.com/mp3-320"), "Radio Paradise — Main Mix"));
         Tracks.Add(new AudioTrack(new Uri("https://stream.radioparadise.com/mellow-192"), "Radio Paradise — Mellow Mix"));
         Tracks.Add(new AudioTrack(new Uri("http://icecast.err.ee/klassikaraadio.opus"), "Klassikaraadio"));
+        // A station taken off the list can be added again; one added, not.
+        Tracks.CollectionChanged += (_, _) => AddStationCommand.RaiseCanExecuteChanged();
     }
 
     public TrackingCollection<AudioTrack> Tracks { get; } = [];
@@ -69,14 +71,18 @@ public partial class AudioPlayerViewModel : TabPageViewModel
     [Bindable] private string _stationCountry;
     [Bindable] private bool _isSearchingStations;
 
-    [Command]
+    [Command(CanExecute = nameof(CanAddStation))]
     private void AddStation(object station)
     {
-        if (station is RadioStation { IsPlayable: true } found)
+        if (CanAddStation(station))
         {
-            Tracks.Add(found.ToTrack());
+            Tracks.Add(((RadioStation)station).ToTrack());
         }
     }
+
+    // A station already listed is not added again: its "+" is off.
+    private bool CanAddStation(object station) =>
+        station is RadioStation { IsPlayable: true } found && !Tracks.Any(track => track.Address == found.Address);
 
     [Command] private void SearchStations() => _ = SearchStationsAsync();
 

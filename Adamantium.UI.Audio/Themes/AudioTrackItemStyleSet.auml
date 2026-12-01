@@ -10,7 +10,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:AudioTrackItem">
-                    <Grid x:Name="Row" ColumnDefinitions="28,*,120,64" AutomationProperties.Name="{TemplateBinding Title}">
+                    <Grid x:Name="Row" ColumnDefinitions="28,*,120,64,34" AutomationProperties.Name="{TemplateBinding Title}">
                         <TextBlock Text="{Ancestor local:AudioTrackItem, Number}" Foreground="{ObservableResource TextFillColorTertiary}"/>
                         <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
@@ -28,6 +28,19 @@
                                    Text="{Localize AudioPlayerStrings.Live}" TextTransform="Uppercase" FontSize="10"
                                    FontWeight="SemiBold" VerticalAlignment="Center"
                                    Foreground="{ObservableResource SystemFillColorCritical}"/>
+                        <!-- Takes it off the list, as the catalog's "+" puts a station on it; shown on the row pointed
+                             at and the one chosen, as players do, its column kept so the row does not move. -->
+                        <!-- A line, not the minus sign: a glyph sits low in its box. -->
+                        <Button x:Name="Remove" Grid.Column="4" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"
+                                HorizontalAlignment="Right" Visibility="Collapsed"
+                                Command="{Ancestor local:AudioPlayer, RemoveTrackCommand}"
+                                CommandParameter="{TemplateBinding Track}"
+                                ToolTipService.ToolTip="{Localize AudioPlayerStrings.RemoveTrack}"
+                                AutomationProperties.AutomationId="AudioRemoveTrack"
+                                AutomationProperties.Name="{Localize AudioPlayerStrings.RemoveTrack}">
+                            <Path Data="M0,0 L8,0" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Stroke="{Ancestor Button, Foreground}"/>
+                        </Button>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="IsLive" Value="true">
@@ -41,6 +54,12 @@
                             <Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Bitrate" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>
+                        <DataTrigger Binding="{Ancestor ListBoxItem, IsPointerOver}" Value="true">
+                            <Setter TargetName="Remove" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor ListBoxItem, IsSelected}" Value="true">
+                            <Setter TargetName="Remove" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                         <PropertyTrigger Property="CannotBeRead" Value="true">
                             <Setter TargetName="Row" Property="Opacity" Value="0.45"/>
                         </PropertyTrigger>
