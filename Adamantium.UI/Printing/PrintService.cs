@@ -51,6 +51,7 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
             {
                 var capabilities = await platform.CapabilitiesAsync(settings.Printer, cancellation);
                 var printed = new PrintSheets(document, settings, capabilities, currentPage);
+                await printed.LayOutAsync(printed.Sheet, cancellation);
 
                 // Copies sent from here: the printer is asked for one.
                 await platform.PrintAsync(printed, printed.SendsCopies ? settings with { Copies = 1 } : settings,
@@ -87,12 +88,18 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
         // On the thread the dialog was asked from: a document draws its pages there, as it does on screen.
         try
         {
+            await sheets.LayOutAsync(sheets.Sheet, cancellation);
             return await WritePdfAsync(sheets, path, cancellation) ? PrintResult.Saved : PrintResult.Failed;
         }
         catch (OperationCanceledException)
         {
             // Called off while its pictures were made or its pages written: nothing is left behind.
             return PrintResult.Canceled;
+        }
+        catch (IOException)
+        {
+            // The document could not be laid out on the sheet - a web page its browser would not print.
+            return PrintResult.Failed;
         }
     }
 

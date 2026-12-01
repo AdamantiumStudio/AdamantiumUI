@@ -1,5 +1,7 @@
 using System;
+using System.Threading.Tasks;
 using Adamantium.MVVM;
+using Adamantium.UI.Core.Printing;
 using Adamantium.UI.WebView;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
@@ -9,13 +11,30 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 [ViewModel]
 public partial class WebPageViewModel : TabPageViewModel
 {
-    public WebPageViewModel(WebViewEngine engine) : base("Web")
+    private readonly IPrintService _printing;
+
+    public WebPageViewModel(WebViewEngine engine, IPrintService printing) : base("Web")
     {
+        _printing = printing;
+        PrintPlatform = printing.Platform;
         Engine = engine;
         Source = AddressToUri(_address);
         Bridge.FileDialogRequested += (_, e) => e.AnswerFromFileDialog();
         Bridge.PermissionRequested += OnPermissionRequested;
         Bridge.DownloadRequested += (_, e) => e.SaveFromFileDialog();
+    }
+
+    /// <summary>The system's printers, as the print service offers them, for the page's print page.</summary>
+    public IPrintPlatform PrintPlatform { get; }
+
+    /// <summary>Prints the page as its print page was set.</summary>
+    [Command]
+    private async Task Print(object request)
+    {
+        if (request is PrintRequest asked)
+        {
+            await _printing.PrintAsync(asked);
+        }
     }
 
     /// <summary>The files the pages downloaded, coming in and done, under the page.</summary>

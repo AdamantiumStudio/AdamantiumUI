@@ -66,6 +66,39 @@ public class PrintDialogTests
             CancellationToken cancellation) => Task.CompletedTask;
     }
 
+    // A document laid out by waiting - a web page its browser prints - shows its sheets once laid out; meanwhile the
+    // sheets shown stay, and a layout no longer wanted is called off and never shown.
+    [Test]
+    public void ADocumentLaidOutByWaiting_ShowsItsSheets_OnceLaidOut()
+    {
+        var document = new WaitedLayoutDocument();
+        var dialog = new PrintDialog { Document = document };
+        var shownWhileWaiting = dialog.Sheets;
+        document.Asked[^1].Done.SetResult();
+        var upright = dialog.SheetCount;
+
+        dialog.Orientation = PrintOrientation.Landscape;
+        var keptWhileWaiting = dialog.SheetCount;
+        var sideways = document.Asked[^1];
+        dialog.Orientation = PrintOrientation.Portrait;
+        var calledOff = sideways.Cancellation.IsCancellationRequested;
+        sideways.Done.TrySetResult();
+        var afterCalledOff = dialog.SheetCount;
+        document.Asked[^1].Done.SetResult();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shownWhileWaiting, Is.Null, "nothing shown before it is laid out");
+            Assert.That(upright, Is.EqualTo(3));
+            Assert.That(keptWhileWaiting, Is.EqualTo(3), "the sheets shown stay meanwhile");
+            Assert.That(calledOff, Is.True, "the layout no longer wanted is called off");
+            Assert.That(afterCalledOff, Is.EqualTo(3), "and never shown");
+            Assert.That(dialog.SheetCount, Is.EqualTo(3));
+            Assert.That(dialog.Sheets, Is.Not.Null);
+            Assert.That(dialog.Sheets.Sheet.Orientation, Is.EqualTo(PageOrientation.Portrait));
+        });
+    }
+
     [Test]
     public void WithoutPrinters_ThePdfFileAlone_IsOffered_WithItsOwnOptionsOnly()
     {

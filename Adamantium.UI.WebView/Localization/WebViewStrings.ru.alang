@@ -33,4 +33,6 @@
     <Phrase Key="Password" Text="Пароль"/>
     <Phrase Key="RememberSignIn" Text="Запомнить"/>
     <Phrase Key="SignIn" Text="Войти"/>
+    <Phrase Key="Print" Text="Печать"/>
+    <Phrase Key="PrintBack" Text="Назад"/>
 </Language>

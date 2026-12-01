@@ -13,6 +13,11 @@ public interface IPrintDocument
     /// <summary>The name a print job and a saved file take.</summary>
     string Title { get; }
 
+    /// <summary>Lays the document out on <paramref name="page"/> where that takes waiting - a web page printed by its
+    /// browser - before <see cref="Paginate"/> is called with the same sheet; awaited again whenever the sheet changes.
+    /// Called on the UI thread; nothing to wait for by default.</summary>
+    Task LayOutAsync(PrintPage page, CancellationToken cancellation) => Task.CompletedTask;
+
     /// <summary>Lays the document out on <paramref name="page"/>, and returns how many pages it makes. Called again
     /// whenever the sheet changes; <see cref="DrawPage"/> draws the pages of the last call.</summary>
     int Paginate(PrintPage page);

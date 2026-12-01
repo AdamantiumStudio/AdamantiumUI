@@ -152,4 +152,8 @@ internal sealed class WebViewUnseenView : IWebViewBrowserView
     public void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final)
     {
     }
+
+    public void PrintAsked(WebViewBrowser browser)
+    {
+    }
 }

@@ -33,4 +33,6 @@
     <Phrase Key="Password" Text="Password"/>
     <Phrase Key="RememberSignIn" Text="Remember"/>
     <Phrase Key="SignIn" Text="Sign in"/>
+    <Phrase Key="Print" Text="Print"/>
+    <Phrase Key="PrintBack" Text="Back"/>
 </Language>

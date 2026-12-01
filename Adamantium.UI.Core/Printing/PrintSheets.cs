@@ -142,6 +142,11 @@ public sealed class PrintSheets : IPrintDocument
     /// <summary>The document's pages printed, numbered from 0, in order.</summary>
     public IReadOnlyList<int> Pages => _pages;
 
+    /// <summary>Lets the document lay itself out on the sheet where that takes waiting - always on <see cref="Sheet"/>,
+    /// as <see cref="Paginate"/> - before <see cref="Paginate"/> is called.</summary>
+    public Task LayOutAsync(PrintPage page, CancellationToken cancellation) =>
+        _document.LayOutAsync(Sheet, cancellation);
+
     /// <summary>Lays the document out on the sheet - always on <see cref="Sheet"/>, whatever <paramref name="page"/>
     /// says: its options decide the sheet - and returns how many sheets are sent, every copy sent from here; one at
     /// least.</summary>

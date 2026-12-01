@@ -227,4 +227,9 @@ internal sealed class WebViewWaitingView : IWebViewBrowserView
     public void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final)
     {
     }
+
+    // Nor prints one.
+    public void PrintAsked(WebViewBrowser browser)
+    {
+    }
 }

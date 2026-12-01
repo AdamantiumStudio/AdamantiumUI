@@ -64,6 +64,8 @@
                          IsFindOpen="{Binding FindOpen, Mode=TwoWay}"
                          FindText="{Binding FindText, Mode=TwoWay}"
                          FindMatchCase="{Binding FindMatchCase, Mode=TwoWay}"
+                         PrintCommand="{Binding PrintCommand}"
+                         PrintPlatform="{Binding PrintPlatform}"
                          AutomationProperties.AutomationId="WebPage"/>
         </Grid>
         <!-- The files the pages downloaded, where the user said to save them: how far each has come, paused, gone on,
