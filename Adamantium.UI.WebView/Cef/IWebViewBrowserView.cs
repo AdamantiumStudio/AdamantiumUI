@@ -153,7 +153,9 @@ internal interface IWebViewBrowserView
     /// </summary>
     void FindResult(WebViewBrowser browser, int count, int activeMatch, bool final);
 
-    /// <summary>The page's script asked for it to be printed - <c>window.print()</c>: the view opens its print page.
-    /// </summary>
-    void PrintAsked(WebViewBrowser browser);
+    /// <summary>The page's script asked for it to be printed - <c>window.print()</c>: the view opens its print page. A
+    /// page nobody sees yet is not printed: nothing by default.</summary>
+    void PrintAsked(WebViewBrowser browser)
+    {
+    }
 }
