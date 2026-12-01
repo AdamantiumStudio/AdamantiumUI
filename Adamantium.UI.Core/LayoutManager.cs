@@ -251,7 +251,14 @@ public sealed class LayoutManager
     /// Runs one layout pass: drain style (themes can change templates, so it precedes measure), then measure, then arrange,
     /// ancestors-first within each. Re-dirtying during the pass loops until all queues drain.
     /// </summary>
-    public void ExecuteLayoutPass()
+    public void ExecuteLayoutPass() => ExecuteLayoutPass(appliesBindings: true);
+
+    /// <summary>A pass run while the window's frame is being recorded - an adorner laid out by the stage that draws it.
+    /// The bindings waiting are left for the next frame's pass: the queue is every window's, and what they would move
+    /// now is marked after its window recorded, and lost when the frame's marks are cleared.</summary>
+    public void ExecuteLayoutPassWhileRecording() => ExecuteLayoutPass(appliesBindings: false);
+
+    private void ExecuteLayoutPass(bool appliesBindings)
     {
         // WHO owns these queues: whoever runs the pass. Stamped here rather than configured, because that is the one
         // place the answer is a fact. Everything off this thread routes aside - see InvalidateMeasure.
@@ -266,7 +273,10 @@ public sealed class LayoutManager
 
         // Apply this frame's batched (coalesced) binding updates BEFORE laying out, so their target writes and the
         // invalidations they trigger drain in this same pass. The global queue flushes once/frame (first root empties it).
-        BindingUpdateQueue.Flush();
+        if (appliesBindings)
+        {
+            BindingUpdateQueue.Flush();
+        }
 
         // Promote nodes that deferred to this pass. Snapshot+clear first: a promoted node may re-defer for the NEXT pass,
         // which must land in the now-empty set. InvalidateMeasure (not a bare enqueue) so the validity flag is cleared.
