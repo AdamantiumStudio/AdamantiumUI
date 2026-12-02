@@ -29,7 +29,7 @@ public sealed class TabOverflowItem
         CanClose = tab != null ? tab.ShowCloseButton : owner is { ShowCloseButton: true };
         // By ITEM: a row usually has no container to hand over, and asking for one made the × a no-op - the click then
         // fell through to the row and SELECTED the tab.
-        Close = new AdamantiumCommand(() => _owner?.RequestCloseItem(_item), () => CanClose);
+        Close = new AdamantiumCommand(() => _owner?.CloseTab(_item), () => CanClose);
     }
 
     /// <summary>What names the tab: its header for an authored tab, the bound item itself for a data-bound one.</summary>
