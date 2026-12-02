@@ -272,21 +272,6 @@
         </DrawingGroup>
     </DrawingImage>
 
-    <!-- A step out and a step in. -->
-    <DrawingImage x:Key="PrintZoomOutIcon">
-        <DrawingGroup>
-            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
-            <GeometryDrawing Geometry="M3,8 L13,8" Stroke="CurrentColor" StrokeThickness="1.4"/>
-        </DrawingGroup>
-    </DrawingImage>
-
-    <DrawingImage x:Key="PrintZoomInIcon">
-        <DrawingGroup>
-            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
-            <GeometryDrawing Geometry="M3,8 L13,8 M8,3 L8,13" Stroke="CurrentColor" StrokeThickness="1.4"/>
-        </DrawingGroup>
-    </DrawingImage>
-
     <!-- 100%: one to one. -->
     <DrawingImage x:Key="PrintActualSizeIcon">
         <DrawingGroup>

@@ -163,7 +163,7 @@
                                           ToolTip="{Localize PrintStrings.ZoomIn}"
                                           AutomationProperties.Name="{Localize PrintStrings.ZoomIn}"
                                           Command="{Binding ZoomInCommand, ElementName=PART_Zoom}">
-                                <IconPresenter Icon="{ResourceReference PrintZoomInIcon}" Width="12" Height="12"/>
+                                <IconPresenter Icon="{ResourceReference ZoomInIcon}" Width="12" Height="12"/>
                             </RepeatButton>
                             <Slider x:Name="PART_ZoomSlider"
                                     DockPanel.Dock="Right"
@@ -181,7 +181,7 @@
                                           ToolTip="{Localize PrintStrings.ZoomOut}"
                                           AutomationProperties.Name="{Localize PrintStrings.ZoomOut}"
                                           Command="{Binding ZoomOutCommand, ElementName=PART_Zoom}">
-                                <IconPresenter Icon="{ResourceReference PrintZoomOutIcon}" Width="12" Height="12"/>
+                                <IconPresenter Icon="{ResourceReference ZoomOutIcon}" Width="12" Height="12"/>
                             </RepeatButton>
                         </StatusBar>
                         <!-- The percent's card: 100%, the whole sheet, and a percent of one's own. -->

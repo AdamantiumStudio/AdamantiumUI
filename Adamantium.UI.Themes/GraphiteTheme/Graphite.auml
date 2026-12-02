@@ -22,6 +22,7 @@
     <!-- FIRST - see Fluent's. The canvas's pictures belong to no theme. -->
     <ResourceLink Source="{x:Type shared:CanvasIcons}"/>
     <ResourceLink Source="{x:Type shared:PrintIcons}"/>
+    <ResourceLink Source="{x:Type shared:ZoomIcons}"/>
     <!-- ...and what its inspector SHOWS - see the note in Fluent's: content, shared by all three. -->
     <ResourceLink Source="{x:Type shared:CanvasInspectorContent}"/>
     <ResourceLink Source="{x:Type fluent:Icons}"/>
