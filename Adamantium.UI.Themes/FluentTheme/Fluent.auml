@@ -16,6 +16,7 @@
          this theme, so they live outside all three. -->
     <ResourceLink Source="{x:Type shared:CanvasIcons}"/>
     <ResourceLink Source="{x:Type shared:PrintIcons}"/>
+    <ResourceLink Source="{x:Type shared:ZoomIcons}"/>
     <!-- ...and what its inspector SHOWS, which is content and not a look: the list of what a canvas can hold belongs to
          the canvas and changes when the canvas gains a kind, not when a theme changes its mind. A theme wanting a
          different panel declares these keys of its own. -->
