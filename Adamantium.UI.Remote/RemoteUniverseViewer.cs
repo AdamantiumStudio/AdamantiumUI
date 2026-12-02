@@ -1,3 +1,5 @@
+using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Remote;
 
 namespace Adamantium.UI.Remote;
@@ -22,4 +24,8 @@ internal sealed class RemoteUniverseViewer : IUniverseViewer
     public void ShowFrame(ulong frame) => _universe.ShowFrame(frame);
 
     public void EndUniverse() => _universe.EndUniverse();
+
+    public void ShowCursor(OutputCursor cursor) => _universe.ShowCursor(cursor);
+
+    public void HoldPointer(bool hold, Vector2<float> origin) => _universe.HoldPointer(hold, origin);
 }

@@ -1,9 +1,12 @@
 using System.Collections.Concurrent;
 using Adamantium.Graphics.Core;
+using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 using Adamantium.Multiverse.Remote;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -330,6 +333,94 @@ public class RemoteUniverseTests
     }
 
     [Test]
+    public void TheCursorTheGameAsksFor_IsShownOverThePanel_AndThePanelsOwnIsBackOnceTheUniverseEnds()
+    {
+        _panel.Cursor = Cursors.Hand;
+        _served.Viewer.ShowCursor(OutputCursor.CrossHair);
+        var shown = SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.Crosshair), Patience);
+
+        _served.Viewer.EndUniverse();
+        _universe.Ended.Wait(Patience);
+        var putBack = SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.Hand), Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.True, "a crosshair over the panel");
+            Assert.That(putBack, Is.True, "the panel's own cursor again");
+        });
+    }
+
+    // The host tells a cursor once: a panel the universe moves to shows it too, and the one left has its own back.
+    [Test]
+    public void TheCursorTheGameAsksFor_GoesWithTheUniverse_ToAnotherPanel()
+    {
+        _served.Viewer.ShowCursor(OutputCursor.IBeam);
+        SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.IBeam), Patience);
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+
+        _universe.ShowIn(panel);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(panel.Cursor, Is.SameAs(Cursors.IBeam), "shown over the new panel");
+            Assert.That(_panel.Cursor, Is.SameAs(Cursor.Default), "the one left has its own again");
+        });
+    }
+
+    [Test]
+    public void ThePointerTheGameHolds_IsHeldByTheWindow_AndLetGoOfWhereItWasTaken()
+    {
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        var scale = window.DpiScale.X;
+        var taken = panel.PointToScreen(new Vector2<double>(40, 30));
+
+        _served.Viewer.HoldPointer(true, new Vector2<float>((float)(40 * scale), (float)(30 * scale)));
+        var held = Take(window.MouseModes, "held");
+        // Let go of where it was taken, wherever the host says the pointer has got to meanwhile.
+        _served.Viewer.HoldPointer(false, new Vector2<float>(0, 0));
+        var letGo = Take(window.MouseModes, "let go");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo("held"));
+            Assert.That(letGo, Is.EqualTo($"let go at {taken.X},{taken.Y}"));
+        });
+    }
+
+    [Test]
+    public void APointerHeldAsThePanelIsLeft_IsLetGo()
+    {
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        _served.Viewer.HoldPointer(true, new Vector2<float>(10, 10));
+        Take(window.MouseModes, "held");
+
+        _universe.ShowIn(null);
+
+        Assert.That(Take(window.MouseModes, "let go"), Does.StartWith("let go at"));
+    }
+
+    // Its tab hidden, the panel leaves the window: the window holds the pointer no more.
+    [Test]
+    public void APointerHeldAsThePanelLeavesTheWindow_IsLetGoByThatWindow()
+    {
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        _served.Viewer.HoldPointer(true, new Vector2<float>(10, 10));
+        Take(window.MouseModes, "held");
+
+        window.Content = null;
+        WindowExtension.UpdateTree(window);
+
+        Assert.That(Take(window.MouseModes, "let go"), Does.StartWith("let go at"));
+    }
+
+    [Test]
     public void Disposed_ItLetsGoOfTheConnection()
     {
         _universe.Dispose();
@@ -347,6 +438,20 @@ public class RemoteUniverseTests
         Buffers = [new RemoteSurfaceBuffer(0, 64, 0, 0, 4096, 64)],
         MemoryPath = path
     };
+
+    // A panel filling a window that writes down how it holds the mouse.
+    private static RecordingWindow PanelInRecordingWindow()
+    {
+        var panel = new RenderTargetPanel { Background = Brushes.Gray };
+        var window = new RecordingWindow { Width = 400, Height = 300, Content = panel };
+        window.AttachContextAndInitialize(null);
+        for (var i = 0; i < 5; i++)
+        {
+            WindowExtension.UpdateTree(window);
+        }
+
+        return window;
+    }
 
     private uint Pixels(double points) => (uint)Math.Round(points * _window.DpiScale.X);
 

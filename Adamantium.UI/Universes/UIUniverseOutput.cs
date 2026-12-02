@@ -175,54 +175,7 @@ namespace Adamantium.UI.Universes
             set
             {
                 cursor = value;
-                switch (value)
-                {
-                    case OutputCursor.Arrow:
-                        InputComponent.Cursor = Cursors.Arrow;
-                        break;
-                    case OutputCursor.AppStarting:
-                        InputComponent.Cursor = Cursors.AppStarting;
-                        break;
-                    case OutputCursor.CrossHair:
-                        InputComponent.Cursor = Cursors.Crosshair;
-                        break;
-                    case OutputCursor.Hand:
-                        InputComponent.Cursor = Cursors.Hand;
-                        break;
-                    case OutputCursor.Help:
-                        InputComponent.Cursor = Cursors.Help;
-                        break;
-                    case OutputCursor.IBeam:
-                        InputComponent.Cursor = Cursors.IBeam;
-                        break;
-                    case OutputCursor.No:
-                        InputComponent.Cursor = Cursors.No;
-                        break;
-                    case OutputCursor.None:
-                        InputComponent.Cursor = Cursors.None;
-                        break;
-                    case OutputCursor.SizeAll:
-                        InputComponent.Cursor = Cursors.SizeAll;
-                        break;
-                    case OutputCursor.SizeNWSE:
-                        InputComponent.Cursor = Cursors.SizeNWSE;
-                        break;
-                    case OutputCursor.SizeWE:
-                        InputComponent.Cursor = Cursors.SizeWE;
-                        break;
-                    case OutputCursor.SizeNESW:
-                        InputComponent.Cursor = Cursors.SizeNESW;
-                        break;
-                    case OutputCursor.SizeNS:
-                        InputComponent.Cursor = Cursors.SizeNS;
-                        break;
-                    case OutputCursor.UpArrow:
-                        InputComponent.Cursor = Cursors.UpArrow;
-                        break;
-                    case OutputCursor.Wait:
-                        InputComponent.Cursor = Cursors.Wait;
-                        break;
-                }
+                InputComponent.Cursor = value.ToCursor();
             }
         }
 
