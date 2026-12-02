@@ -11,5 +11,8 @@ public sealed class CurrentColorBrush : Brush
     /// <summary><paramref name="brush"/>, or <paramref name="currentColor"/> where it is this marker.</summary>
     public static Brush Resolve(Brush brush, Brush currentColor) => brush is CurrentColorBrush ? currentColor : brush;
 
+    /// <summary>Resolved inside a drawing before it is drawn; anywhere else it paints nothing.</summary>
+    public override PrintForm PrintForm => PrintForm.None;
+
     protected override Brush CreateClone() => new CurrentColorBrush();
 }

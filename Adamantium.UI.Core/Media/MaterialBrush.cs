@@ -272,6 +272,9 @@ public sealed class MaterialBrush : Brush
         }
     }
 
+    /// <summary>A backdrop material shows what lies behind the window, which a page does not have.</summary>
+    public override PrintForm PrintForm => PrintForm.None;
+
     protected override Brush CreateClone()
     {
         var clone = new MaterialBrush

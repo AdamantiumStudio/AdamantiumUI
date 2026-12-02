@@ -124,6 +124,9 @@ public sealed class CanvasGridBrush : Brush
         set => SetValue(MarkSizeProperty, value);
     }
 
+    /// <summary>The canvas's grid helps place things on the screen; it is not part of the page.</summary>
+    public override PrintForm PrintForm => PrintForm.None;
+
     protected override Brush CreateClone() => new CanvasGridBrush
     {
         Marks = Marks,

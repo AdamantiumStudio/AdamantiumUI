@@ -82,6 +82,9 @@ public sealed class VisualBrush : TileBrush
         }
     }
 
+    /// <summary>A live element drawn by the GPU, not a picture or a drawing a print can lay as tiles.</summary>
+    public override PrintForm PrintForm => PrintForm.Picture;
+
     protected override Brush CreateClone()
     {
         var clone = new VisualBrush { _origin = Origin, Visual = Visual };

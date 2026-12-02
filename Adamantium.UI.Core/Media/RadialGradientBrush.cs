@@ -66,6 +66,8 @@ public sealed class RadialGradientBrush : GradientBrush
         set { if (IsFrozen) return; SetValue(GradientOriginRadiusProperty, value); }
     }
 
+    public override PrintForm PrintForm => PrintForm.Vector;
+
     protected override Brush CreateClone() =>
         new RadialGradientBrush(CopyStops())
         {

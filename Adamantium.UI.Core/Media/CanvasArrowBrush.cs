@@ -114,6 +114,9 @@ public sealed class CanvasArrowBrush : Brush
         set => SetValue(RevisionProperty, value);
     }
 
+    /// <summary>A print writes the arrow's line and head itself, drawn as a rectangle, as a canvas draws it.</summary>
+    public override PrintForm PrintForm => PrintForm.Vector;
+
     protected override Brush CreateClone() => new CanvasArrowBrush
     {
         From = From,

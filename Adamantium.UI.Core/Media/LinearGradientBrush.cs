@@ -30,6 +30,8 @@ public sealed class LinearGradientBrush : GradientBrush
         set { if (IsFrozen) return; SetValue(EndPointProperty, value); }
     }
 
+    public override PrintForm PrintForm => PrintForm.Vector;
+
     protected override Brush CreateClone() =>
         new LinearGradientBrush(CopyStops())
         {
