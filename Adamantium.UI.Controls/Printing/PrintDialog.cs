@@ -63,7 +63,6 @@ public class PrintDialog : Control
         DriverSettingsCommand = new AdamantiumCommand(OnDriverSettings, () => !IsAsking);
         PreviousSheetCommand = new AdamantiumCommand(() => Sheet--, () => Sheet > 0);
         NextSheetCommand = new AdamantiumCommand(() => Sheet++, () => Sheet < SheetCount - 1);
-        ToggleGoToCardCommand = new AdamantiumCommand(() => SetCurrentValue(IsGoToCardOpenProperty, !IsGoToCardOpen));
         ToggleZoomCardCommand = new AdamantiumCommand(() => SetCurrentValue(IsZoomCardOpenProperty, !IsZoomCardOpen));
         MarginsUnit = _metric ? "Millimeters" : "Inches";
         MarginsStep = _metric ? 1 : 0.1;
@@ -648,18 +647,8 @@ public class PrintDialog : Control
 
     public int SheetCount => GetValue<int>(SheetCountProperty);
 
-    public static readonly AdamantiumProperty IsGoToCardOpenProperty = AdamantiumProperty.Register(
-        nameof(IsGoToCardOpen), typeof(bool), typeof(PrintDialog), new PropertyMetadata(false));
-
     public static readonly AdamantiumProperty IsZoomCardOpenProperty = AdamantiumProperty.Register(
         nameof(IsZoomCardOpen), typeof(bool), typeof(PrintDialog), new PropertyMetadata(false));
-
-    /// <summary>Whether the card that goes to a sheet by its number is open, over the preview's sheet field.</summary>
-    public bool IsGoToCardOpen
-    {
-        get => GetValue<bool>(IsGoToCardOpenProperty);
-        set => SetValue(IsGoToCardOpenProperty, value);
-    }
 
     /// <summary>Whether the zoom's card - 100%, the whole sheet, a percent - is open, over the preview's percent.</summary>
     public bool IsZoomCardOpen
@@ -713,7 +702,6 @@ public class PrintDialog : Control
     public static readonly AdamantiumProperty DriverSettingsCommandProperty = CommandOf(nameof(DriverSettingsCommand));
     public static readonly AdamantiumProperty PreviousSheetCommandProperty = CommandOf(nameof(PreviousSheetCommand));
     public static readonly AdamantiumProperty NextSheetCommandProperty = CommandOf(nameof(NextSheetCommand));
-    public static readonly AdamantiumProperty ToggleGoToCardCommandProperty = CommandOf(nameof(ToggleGoToCardCommand));
     public static readonly AdamantiumProperty ToggleZoomCardCommandProperty = CommandOf(nameof(ToggleZoomCardCommand));
 
     private static AdamantiumProperty CommandOf(string name) =>
@@ -750,12 +738,6 @@ public class PrintDialog : Control
     {
         get => GetValue<AdamantiumCommand>(NextSheetCommandProperty);
         private set => SetReadOnlyValue(NextSheetCommandProperty, value);
-    }
-
-    public AdamantiumCommand ToggleGoToCardCommand
-    {
-        get => GetValue<AdamantiumCommand>(ToggleGoToCardCommandProperty);
-        private set => SetReadOnlyValue(ToggleGoToCardCommandProperty, value);
     }
 
     public AdamantiumCommand ToggleZoomCardCommand

@@ -75,8 +75,7 @@
     <Phrase Key="PrinterSettings" Text="Настройки принтера…"/>
     <Phrase Key="StatusBar" Text="Строка состояния"/>
     <Phrase Key="SheetNumber" Text="Лист"/>
-    <Phrase Key="StatusSheet" Text="Лист {sheet} из {sheets}"/>
-    <Phrase Key="GoToSheetTip" Text="Перейти к листу"/>
+    <Phrase Key="OfSheets" Text="из {count}"/>
     <Phrase Key="PreviousSheet" Text="Предыдущий лист"/>
     <Phrase Key="NextSheet" Text="Следующий лист"/>
     <Phrase Key="StatusZoom" Text="{zoom:0%}"/>

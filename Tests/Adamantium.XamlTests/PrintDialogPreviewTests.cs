@@ -107,16 +107,11 @@ public partial class PrintDialogPreviewTests(string themeName)
         RootComponent = new TextBlock { Name = "OwnPreview" },
     });
 
-    // The sheet's number in the card the status bar's sheet opens.
-    private static NumericUpDown SheetNumber(Window window)
-    {
-        var dialog = window.GetVisualDescendants().OfType<PrintDialog>().Single();
-        dialog.IsGoToCardOpen = true;
-        Settle(window);
-        var card = window.GetVisualDescendants().OfType<Popup>().Single(popup => popup.Name == "PART_GoToCard");
-        return ((IUIComponent)card.Child).GetVisualDescendants().OfType<NumericUpDown>()
-            .Single(box => box.Name == "PART_SheetNumber");
-    }
+    private static NumericUpDown SheetNumber(Window window) =>
+        window.GetVisualDescendants().OfType<NumericUpDown>().Single(box => box.Name == "PART_SheetNumber");
+
+    private static TextBlock SheetCount(Window window) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_SheetCount");
 
     // The sheets' preview is the dialog's: its sheets, its number, its way on.
     [Test]
@@ -134,7 +129,7 @@ public partial class PrintDialogPreviewTests(string themeName)
         {
             Assert.That(preview.Sheets, Is.SameAs(dialog.Sheets).And.Not.Null);
             Assert.That(first, Is.EqualTo(1));
-            Assert.That(StatusSheet(window).Content, Is.EqualTo("Sheet 2 of 3"));
+            Assert.That(SheetCount(window).Text, Is.EqualTo("of 3"));
             Assert.That(SheetNumber(window).Value, Is.EqualTo(2));
             Assert.That(SheetNumber(window).Maximum, Is.EqualTo(3));
             Assert.That(preview.Sheet, Is.EqualTo(1));

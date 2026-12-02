@@ -75,8 +75,7 @@
     <Phrase Key="PrinterSettings" Text="Printer settings…"/>
     <Phrase Key="StatusBar" Text="Status bar"/>
     <Phrase Key="SheetNumber" Text="Sheet"/>
-    <Phrase Key="StatusSheet" Text="Sheet {sheet} of {sheets}"/>
-    <Phrase Key="GoToSheetTip" Text="Go to a sheet"/>
+    <Phrase Key="OfSheets" Text="of {count}"/>
     <Phrase Key="PreviousSheet" Text="Previous sheet"/>
     <Phrase Key="NextSheet" Text="Next sheet"/>
     <Phrase Key="StatusZoom" Text="{zoom:0%}"/>

@@ -21,8 +21,6 @@ public partial class PrintDialogPreviewTests
     private static StatusBarItem StatusZoom(Window window) =>
         window.GetVisualDescendants().OfType<StatusBarItem>().Single(item => item.Name == "PART_StatusZoom");
 
-    private static StatusBarItem StatusSheet(Window window) =>
-        window.GetVisualDescendants().OfType<StatusBarItem>().Single(item => item.Name == "PART_StatusSheet");
 
     // Whole: the sheet as large as the room lets it be on one side, no larger on the other - and so again in a larger
     // window; the status bar says the zoom that is, and saying it does not take the sheet out of whole.
@@ -123,9 +121,11 @@ public partial class PrintDialogPreviewTests
         zoom.ZoomTo(zoom.MinScale);
         Settle(window);
         var atLeast = slider.Value;
+        var thumb = slider.GetVisualDescendants().OfType<Adamantium.UI.Controls.Primitives.Thumb>().Single();
 
         Assert.Multiple(() =>
         {
+            Assert.That(thumb.Bounds.Height, Is.LessThanOrEqualTo(14), "the bar's small slider");
             Assert.That(middle, Is.EqualTo(1).Within(1e-9));
             Assert.That(middleY, Is.EqualTo(1).Within(1e-9), "both ways alike");
             Assert.That(atMost, Is.EqualTo(1).Within(1e-9));
@@ -190,24 +190,6 @@ public partial class PrintDialogPreviewTests
             Assert.That(percent.Maximum, Is.EqualTo(zoom.MaxScale * 100).Within(1e-9));
             Assert.That(actualSize.Command, Is.SameAs(zoom.ResetZoomCommand));
             Assert.That(wholeSheet.Command, Is.SameAs(zoom.FitContentCommand));
-        });
-    }
-
-    // The status bar says the sheet shown among them, and its arrows go through them.
-    [Test]
-    public void TheStatusBar_SaysTheSheetShown_AndItsArrowsGoThroughThem()
-    {
-        var dialog = new PrintDialog { IsInline = true, Document = new PrintPagesDocument(3), Paper = PaperSize.A4 };
-        var window = Shown(dialog);
-        var first = StatusSheet(window).Content;
-
-        dialog.NextSheetCommand.Execute();
-        Settle(window);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(first, Is.EqualTo("Sheet 1 of 3"));
-            Assert.That(StatusSheet(window).Content, Is.EqualTo("Sheet 2 of 3"));
         });
     }
 
