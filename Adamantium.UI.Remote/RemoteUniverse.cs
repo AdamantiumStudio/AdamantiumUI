@@ -1,7 +1,10 @@
 using Adamantium.Graphics.Core;
+using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 using Adamantium.Multiverse.Remote;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -30,6 +33,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _descriptorBound;
     private uint _width;
     private uint _height;
+    private bool _setsCursor;
+    private bool _holdsPointer;
+    private Vector2<double> _heldAt;
     private bool _disposed;
 
     public RemoteUniverse(Guid deviceUuid)
@@ -205,6 +211,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             return;
         }
 
+        LetGoOfPointer();
+        ClearCursor();
         _input.Dispose();
         _input = null;
         panel.SizeChanged -= OnSizeChanged;
@@ -262,6 +270,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             LetGoOfSurface();
         }
 
+        GiveBackPointer();
         _ended.TrySetResult();
     }
 
@@ -316,7 +325,97 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             LetGoOfSurface();
         }
 
+        GiveBackPointer();
         _ended.TrySetResult();
+    }
+
+    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own.
+    internal void ShowCursor(OutputCursor cursor)
+    {
+        lock (_sync)
+        {
+            if (_panel != null)
+            {
+                _panel.Cursor = cursor.ToCursor();
+                _setsCursor = true;
+            }
+        }
+    }
+
+    internal void HoldPointer(bool hold, Vector2<float> origin)
+    {
+        if (hold)
+        {
+            TakePointer(origin);
+        }
+        else
+        {
+            LetGoOfPointer();
+        }
+    }
+
+    // Hidden and pinned, its motion going on to the host as raw moves of the focused panel; let go of where it was taken.
+    // The window is asked outside the lock: a platform may wait on its main thread for it.
+    private void TakePointer(Vector2<float> origin)
+    {
+        WindowBase window;
+        lock (_sync)
+        {
+            if (_holdsPointer || _panel?.RootVisual?.Window is not WindowBase panelsWindow)
+            {
+                return;
+            }
+
+            window = panelsWindow;
+            var scale = PixelsPerPoint;
+            _heldAt = new Vector2<double>(origin.X / scale, origin.Y / scale);
+            _holdsPointer = true;
+        }
+
+        window.SetRelativeMouseMode(true, default);
+    }
+
+    private void LetGoOfPointer()
+    {
+        WindowBase window;
+        PixelPoint restore;
+        lock (_sync)
+        {
+            if (!_holdsPointer)
+            {
+                return;
+            }
+
+            _holdsPointer = false;
+            if (_panel?.RootVisual?.Window is not WindowBase panelsWindow)
+            {
+                return;
+            }
+
+            window = panelsWindow;
+            restore = _panel.PointToScreen(_heldAt);
+        }
+
+        window.SetRelativeMouseMode(false, restore);
+    }
+
+    private void ClearCursor()
+    {
+        lock (_sync)
+        {
+            if (_setsCursor && _panel != null)
+            {
+                _setsCursor = false;
+                _panel.ClearValue(UIComponent.CursorProperty);
+            }
+        }
+    }
+
+    // The universe gone: nothing it asked for over the panel stays.
+    private void GiveBackPointer()
+    {
+        LetGoOfPointer();
+        ClearCursor();
     }
 
     // Each time the panel takes a frame of the surface, the host is asked for the next: one drawn per frame shown.
