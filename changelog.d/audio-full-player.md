@@ -2,7 +2,7 @@
 
 - The audio player is now two parts. The engine's `Adamantium.Pulsar.AudioPlayer` plays the list and holds all of the
   player's logic. The control is renamed `AudioPlayerControl`: it shows the `AudioPlayer` it is given in its new `Player`
-  property and passes it what is pressed. A view model that keeps the `AudioPlayer` keeps the music going while the
+  property and passes it what is pressed; its transport buttons follow the `AudioPlayer`'s commands. A view model that keeps the `AudioPlayer` keeps the music going while the
   control is not shown, and the list goes on to the next track while the control is away. With no `Player` given, the
   control makes its own while it is shown, as before. `AudioTrack` and `AudioRepeat` moved to `Adamantium.Pulsar`.
 - `AudioPlayerControl.Playback` is read-only: it is the playback of the control's `Player`.
