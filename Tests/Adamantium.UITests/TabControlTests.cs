@@ -170,7 +170,7 @@ public class TabControlTests
     {
         var (tabs, vm, _) = Filtered();
 
-        tabs.RequestCloseItem("F");
+        tabs.CloseTab("F");
 
         Assert.That(vm.Tabs, Is.EqualTo(new[] { "A", "B", "C", "D", "E" }));
         Assert.That(tabs.Items, Is.EqualTo(new[] { "B", "D" }));
@@ -311,10 +311,33 @@ public class TabControlTests
         var list = new TrackingCollection<string>(["A", "B", "C"]);
         var tabs = new TabControl { ItemsSource = list };
 
-        tabs.RequestCloseItem("B");
+        tabs.CloseTab("B");
         tabs.MoveItem(0, 1);
 
         Assert.That(list, Is.EqualTo(new[] { "C", "A" }));
+    }
+
+    // Closed from code - a key, a page that closes itself - the tab shown gives way to the one after it, or the one
+    // before when it was the last, as a click on its × does.
+    [Test]
+    public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbour()
+    {
+        var list = new TrackingCollection<string>(["A", "B", "C"]);
+        var tabs = new TabControl { ItemsSource = list, SelectedItem = "B" };
+        var asked = new System.Collections.Generic.List<object>();
+        tabs.TabCloseRequested += (_, e) => asked.Add(e.Item);
+
+        tabs.CloseTab("B");
+        var afterMiddle = tabs.SelectedItem;
+        tabs.CloseTab("C");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked, Is.EqualTo(new[] { "B", "C" }), "asked first, as the × asks");
+            Assert.That(afterMiddle, Is.EqualTo("C"), "the one after it");
+            Assert.That(tabs.SelectedItem, Is.EqualTo("A"), "the last gives way to the one before");
+            Assert.That(list, Is.EqualTo(new[] { "A" }));
+        });
     }
 
     [Test]
@@ -345,7 +368,7 @@ public class TabControlTests
             }),
         };
 
-        tabs.RequestCloseItem("B");
+        tabs.CloseTab("B");
         LoopSignal.Drain();
 
         Assert.That(told, Is.EqualTo(new[] { "B" }));
@@ -363,7 +386,7 @@ public class TabControlTests
         };
         tabs.TabCloseRequested += (_, e) => e.Cancel = true;
 
-        tabs.RequestCloseItem("B");
+        tabs.CloseTab("B");
         LoopSignal.Drain();
 
         Assert.That(told, Is.Empty);
@@ -381,7 +404,7 @@ public class TabControlTests
         tabs.MaxOpenedTabs = 2;
         keep = false;
 
-        tabs.RequestCloseItem("A");
+        tabs.CloseTab("A");
         LoopSignal.Drain();
 
         Assert.That(vm.Tabs, Is.EqualTo(new[] { "C", "D" }));

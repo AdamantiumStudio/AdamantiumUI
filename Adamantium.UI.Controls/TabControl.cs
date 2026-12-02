@@ -296,7 +296,7 @@ public class TabControl : Selector
                                                             && !Equals(i, SelectedItem));
                 if (victim == null) break;
 
-                RequestCloseItem(victim);
+                CloseTab(victim);
                 if (OpenTabs().Contains(victim)) break;   // vetoed: do not spin on it
             }
         }
@@ -1901,10 +1901,14 @@ public class TabControl : Selector
         (_overflow.VisualParent as IMeasurableComponent)?.InvalidateMeasure();
     }
 
-    /// <summary>Raised when a tab's close button is clicked. Cancelable; if not canceled the tab is removed by default.</summary>
+    /// <summary>Raised when a tab is to be closed - its close button clicked, or <see cref="CloseTab"/> called. Cancelable;
+    /// if not canceled the tab is removed by default.</summary>
     public event EventHandler<TabCloseRequestedEventArgs> TabCloseRequested;
 
-    internal void RequestCloseItem(object item)
+    /// <summary>Closes the tab of <paramref name="item"/> the way its close button does: <see cref="TabCloseRequested"/>,
+    /// which may cancel; then the tab is taken out, the selection going to its neighbour, and
+    /// <see cref="CloseTabCommand"/> is told. For a key that closes a tab, or a page that closes itself.</summary>
+    public void CloseTab(object item)
     {
         var index = IndexOfItem(item);
         if (index >= 0)
