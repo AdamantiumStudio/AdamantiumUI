@@ -1,0 +1,330 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions">
+    <!-- Part of the printing page; DataContext is its PrintingViewModel. How each paint is printed: a sheet of samples
+         on the left, and beside it the same sheet as the PDF writer put it, read back and drawn - what is missing on the
+         right is what a print leaves out. -->
+    <StackPanel Orientation="Vertical">
+        <TextBlock Text="{Localize PrintingStrings.FormsTitle}"
+                   FontSize="20"
+                   MarginBottom="8"/>
+        <TextBlock Text="{Localize PrintingStrings.FormsAbout}"
+                   TextWrapping="WrapByWords"
+                   MaxWidth="904"
+                   HorizontalAlignment="Left"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="12"/>
+        <Button x:Name="ShowPrinted"
+                Content="{Localize PrintingStrings.ShowPrinted}"
+                Command="{Binding ShowPrintedCommand}"
+                CommandParameter="{Binding ElementName=PrintForms}"
+                HorizontalAlignment="Left"
+                MinWidth="120"
+                MarginBottom="16"/>
+        <Grid ColumnDefinitions="Auto,24,Auto"
+              RowDefinitions="Auto,Auto"
+              HorizontalAlignment="Left">
+            <TextBlock Text="{Localize PrintingStrings.OnScreen}"
+                       FontSize="15"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="8"/>
+            <TextBlock Grid.Column="2"
+                       Text="{Localize PrintingStrings.AsPrinted}"
+                       FontSize="15"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="8"/>
+            <!-- A sheet of its own colors, so its words read the same on the screen and on paper. -->
+            <Border x:Name="PrintForms"
+                    Grid.Row="1"
+                    Width="440"
+                    Padding="18"
+                    Background="White">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="{Localize PrintingStrings.VectorGroup}"
+                               FontSize="16"
+                               Foreground="#1F2937"
+                               MarginBottom="6"/>
+                    <UniformGrid Columns="3"
+                                 MarginBottom="16">
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6"
+                                       Fill="#3B82F6"/>
+                            <TextBlock Text="{Localize PrintingStrings.Solid}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0"
+                                                         EndPoint="1,0">
+                                        <GradientStop Color="#3B82F6"
+                                                      Offset="0"/>
+                                        <GradientStop Color="#EC4899"
+                                                      Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Linear}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Color="#FDE68A"
+                                                      Offset="0"/>
+                                        <GradientStop Color="#F97316"
+                                                      Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Radial}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <ImageBrush Source="Content/SandboxContent/Textures/nine-slice-frame.png"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Image}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <DrawingBrush>
+                                        <GeometryDrawing Geometry="M0,0 L10,0 L5,10 Z"
+                                                         Brush="#22C55E"/>
+                                    </DrawingBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Drawing}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <TextBlock Text="{Localize PrintingStrings.PictureGroup}"
+                               FontSize="16"
+                               Foreground="#1F2937"
+                               MarginBottom="6"/>
+                    <UniformGrid Columns="3"
+                                 MarginBottom="16">
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <PatternBrush Pattern="Stripes"
+                                                  CellSize="14"
+                                                  Color1="#3B82F6"
+                                                  Color2="#BFDBFE"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Pattern}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <NoiseBrush NoiseType="Perlin"
+                                                Scale="24"
+                                                Octaves="4"
+                                                Color1="#0B1220"
+                                                Color2="#86EFAC"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Noise}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <FractalBrush Fractal="Julia"
+                                                  C="-0.8,0.156"
+                                                  Zoom="1.1"
+                                                  Iterations="120"
+                                                  Color1="#0B122B"
+                                                  Color2="#22D3EE"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Fractal}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <ConicGradientBrush Center="0.5,0.5">
+                                        <GradientStop Color="#EF4444"
+                                                      Offset="0"/>
+                                        <GradientStop Color="#22C55E"
+                                                      Offset="0.5"/>
+                                        <GradientStop Color="#EF4444"
+                                                      Offset="1"/>
+                                    </ConicGradientBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Conic}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle x:Name="MeshSample"
+                                       Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <MeshGradientBrush TopLeft="#F472B6"
+                                                       TopRight="#FDE68A"
+                                                       BottomLeft="#22D3EE"
+                                                       BottomRight="#A78BFA"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Mesh}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <NineSliceBrush Source="Content/SandboxContent/Textures/nine-slice-frame.png"
+                                                    Slice="0.25"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.NineSlice}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <VisualBrush Visual="{Binding ElementName=MeshSample}"
+                                                 Stretch="Fill"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Visual}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <DrawingBrush>
+                                        <GeometryDrawing Geometry="M0,0 L10,0 L10,10 L0,10 Z">
+                                            <GeometryDrawing.Brush>
+                                                <PatternBrush Pattern="Stripes"
+                                                              CellSize="4"
+                                                              Color1="#16A34A"
+                                                              Color2="#BBF7D0"/>
+                                            </GeometryDrawing.Brush>
+                                        </GeometryDrawing>
+                                    </DrawingBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.DrawingOfPattern}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       TextWrapping="WrapByWords"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6"
+                                       StrokeThickness="8"
+                                       StrokeBrushMapping="Along">
+                                <Rectangle.Stroke>
+                                    <LinearGradientBrush StartPoint="0,0"
+                                                         EndPoint="1,0">
+                                        <GradientStop Color="#3B82F6"
+                                                      Offset="0"/>
+                                        <GradientStop Color="#EC4899"
+                                                      Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Rectangle.Stroke>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.StrokeAlong}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       TextWrapping="WrapByWords"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <TextBlock Text="{Localize PrintingStrings.NoneGroup}"
+                               FontSize="16"
+                               Foreground="#1F2937"
+                               MarginBottom="6"/>
+                    <UniformGrid Columns="3">
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <CanvasGridBrush/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.CanvasGrid}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="5">
+                            <Rectangle Height="64"
+                                       CornerRadius="6">
+                                <Rectangle.Fill>
+                                    <MaterialBrush Material="Acrylic"
+                                                   TintColor="#FF7DD3FC"
+                                                   TintOpacity="0.4"
+                                                   BlurAmount="18"/>
+                                </Rectangle.Fill>
+                            </Rectangle>
+                            <TextBlock Text="{Localize PrintingStrings.Material}"
+                                       FontSize="13"
+                                       Foreground="#374151"
+                                       MarginTop="4"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+            <!-- The same sheet as the PDF writer put it, read back and drawn on paper of its size. -->
+            <Border Grid.Row="1"
+                    Grid.Column="2"
+                    Width="440"
+                    Background="White"
+                    BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                    BorderThickness="1">
+                <Image x:Name="PrintedForms"
+                       Source="{Binding Printed}"
+                       Stretch="Uniform"
+                       VerticalAlignment="Top"/>
+            </Border>
+        </Grid>
+    </StackPanel>
+</View>
