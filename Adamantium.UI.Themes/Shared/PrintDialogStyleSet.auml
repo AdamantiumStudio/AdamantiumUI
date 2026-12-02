@@ -103,6 +103,7 @@
                         </ZoomBox>
                         <StatusBar x:Name="PART_StatusBar"
                                    Grid.Row="1"
+                                   Padding="4,2"
                                    FocusManager.IsFocusScope="True"
                                    FocusManager.ReturnsFocus="True"
                                    FontFamily="{ThemeResource FontFamily}"
@@ -126,7 +127,7 @@
                                        VerticalAlignment="Center"/>
                             <NumericUpDown x:Name="PART_SheetNumber"
                                            StatusBar.Priority="1"
-                                           Width="56" Height="22" MinWidth="0" MinHeight="0" Margin="6,0"
+                                           Width="56" Height="20" MinWidth="0" MinHeight="0" Margin="6,0"
                                            FontSize="{ResourceReference FontSizeCaption}"
                                            AreButtonsVisible="False" Minimum="1" InputMode="Integers"
                                            Maximum="{Ancestor PrintDialog, SheetCount}"
