@@ -11,9 +11,9 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests.Printing;
 
-/// <summary>An element printed as it shows: each element drawn by its own rendering where it lies in the element, laid on
-/// the sheet inside what the printer reaches, cut, faded and hidden as on the screen, and run on over the sheets it needs.
-/// </summary>
+/// <summary>An element printed as it shows: each element drawn by its own rendering where it lies in the element, cut,
+/// faded and hidden as on the screen; on a page of its own size, which the print scales to the sheet, where it takes one
+/// sheet, or laid on the sheets inside what the printer reaches and run on over them.</summary>
 public class ElementPrintDocumentTests
 {
     // A sheet of 400 by 300 the printer reaches 360 by 240 of, from (20, 30).
@@ -49,7 +49,7 @@ public class ElementPrintDocumentTests
     }
 
     [Test]
-    public void EachElement_IsDrawnWhereItLiesInTheElement_InsideWhatThePrinterReaches()
+    public void AnElementTakingOneSheet_IsAPageOfItsOwnSize_EachElementWhereItLiesInIt()
     {
         var card = Card(200, 100, out _);
         var document = new ElementPrintDocument(card, "Card");
@@ -61,17 +61,17 @@ public class ElementPrintDocumentTests
         var drawn = session.Geometries.Select(entry => OriginOf(entry.Transform)).ToArray();
         Assert.Multiple(() =>
         {
+            Assert.That(document.PageSize(0), Is.EqualTo(new Size<double>(200, 100)));
             Assert.That(drawn, Has.Length.EqualTo(2), "the card and the box in it");
-            Assert.That(drawn[0], Is.EqualTo(new Vector2<double>(20, 30)), "the card at the corner the printer reaches");
-            Assert.That(drawn[1], Is.EqualTo(new Vector2<double>(50, 40)), "the box at its margin inside the card");
+            Assert.That(drawn[0], Is.EqualTo(new Vector2<double>(0, 0)), "the card at the page's corner");
+            Assert.That(drawn[1], Is.EqualTo(new Vector2<double>(30, 10)), "the box at its margin inside the card");
             Assert.That(session.GroupsOpen, Is.Zero);
         });
     }
 
-    // A part of an element - a page of an editor showing several - is printed alone, its corner where the element's
-    // would be.
+    // A part of an element - a page of an editor showing several - is printed alone, its corner at the page's.
     [Test]
-    public void ARegionOfAnElement_IsPrintedAlone_FromTheCornerThePrinterReaches()
+    public void ARegionOfAnElement_IsPrintedAlone_OnAPageOfItsSize()
     {
         var card = Card(200, 100, out _);
         var document = new ElementPrintDocument(card) { Region = new Rect(30, 10, 50, 20) };
@@ -82,9 +82,10 @@ public class ElementPrintDocumentTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(OriginOf(session.Geometries[1].Transform), Is.EqualTo(new Vector2<double>(20, 30)),
-                "the box filling the region at the corner the printer reaches");
-            Assert.That(OriginOf(session.Geometries[0].Transform), Is.EqualTo(new Vector2<double>(-10, 20)),
+            Assert.That(document.PageSize(0), Is.EqualTo(new Size<double>(50, 20)));
+            Assert.That(OriginOf(session.Geometries[1].Transform), Is.EqualTo(new Vector2<double>(0, 0)),
+                "the box filling the region at the page's corner");
+            Assert.That(OriginOf(session.Geometries[0].Transform), Is.EqualTo(new Vector2<double>(-30, -10)),
                 "the card moved with it");
         });
     }
@@ -99,8 +100,66 @@ public class ElementPrintDocumentTests
         Assert.That(document.Paginate(Sheet), Is.EqualTo(3), "500 over 240 a sheet");
         document.DrawPage(1, session);
 
-        Assert.That(OriginOf(session.Geometries[0].Transform), Is.EqualTo(new Vector2<double>(20, 30 - 240)),
-            "the second sheet starts 240 down the card");
+        Assert.Multiple(() =>
+        {
+            Assert.That(document.PageSize(1), Is.Null, "laid on the sheet, not a page of its own size");
+            Assert.That(OriginOf(session.Geometries[0].Transform), Is.EqualTo(new Vector2<double>(20, 30 - 240)),
+                "the second sheet starts 240 down the card");
+        });
+    }
+
+    // Fitted to the sheet - the print's default - a small element is stretched to the sheet's width or height, whichever
+    // it reaches first, turned a quarter where it is larger so. The sheet stands up, as the print dialog has it for a
+    // document with no way up of its own.
+    [TestCase(100, 200, false)]
+    [TestCase(200, 100, true)]
+    public void ASmallElement_IsStretchedToTheSheet_TurnedWhereItIsLargerSo(double width, double height, bool turned)
+    {
+        var document = new ElementPrintDocument(Card(width, height, out _));
+        var sheets = new PrintSheets(document,
+            new PrintSettings { Paper = PaperSize.A4, Orientation = PrintOrientation.Portrait }, PrinterCapabilities.Pdf);
+        var session = new RecordingDrawingSession();
+
+        sheets.Paginate(sheets.Sheet);
+        sheets.DrawPage(0, session);
+
+        var area = sheets.Sheet.ContentArea;
+        var drawn = turned ? new Size<double>(height, width) : new Size<double>(width, height);
+        var scale = System.Math.Min(area.Width / drawn.Width, area.Height / drawn.Height);
+        var card = session.Geometries[0].Transform;
+        var along = Vector3F.TransformCoordinate(new Vector3F(1, 0, 0), card) -
+                    Vector3F.TransformCoordinate(Vector3F.Zero, card);
+        Assert.Multiple(() =>
+        {
+            Assert.That(scale, Is.GreaterThan(1), "larger than it shows");
+            Assert.That(along.Length(), Is.EqualTo(scale).Within(1e-4), "as large as the sheet takes");
+            Assert.That(System.Math.Abs(along.Y) > System.Math.Abs(along.X), Is.EqualTo(turned));
+        });
+    }
+
+    [Test]
+    public void AsItIs_ASmallElementKeepsItsSize_InTheMiddleOfTheSheet()
+    {
+        var document = new ElementPrintDocument(Card(200, 100, out _));
+        var sheets = new PrintSheets(document, new PrintSettings
+        {
+            Paper = PaperSize.A4,
+            Orientation = PrintOrientation.Portrait,
+            Scaling = PrintScaling.ActualSize,
+        }, PrinterCapabilities.Pdf);
+        var session = new RecordingDrawingSession();
+
+        sheets.Paginate(sheets.Sheet);
+        sheets.DrawPage(0, session);
+
+        var area = sheets.Sheet.ContentArea;
+        var card = session.Geometries[0].Transform;
+        Assert.Multiple(() =>
+        {
+            Assert.That(Scaled(card).X, Is.EqualTo(1).Within(1e-6));
+            Assert.That(OriginOf(card).X, Is.EqualTo(area.X + (area.Width - 200) / 2).Within(1e-3));
+            Assert.That(OriginOf(card).Y, Is.EqualTo(area.Y + (area.Height - 100) / 2).Within(1e-3));
+        });
     }
 
     [Test]
@@ -125,7 +184,7 @@ public class ElementPrintDocumentTests
     }
 
     [Test]
-    public void AWideElement_IsShrunkToTheWidth_OrAtItsOwnSizeRunsOnAcross()
+    public void AWideElement_ShrunkToTheWidthTakesOneSheet_OrAtItsOwnSizeRunsOnAcross()
     {
         var card = Card(720, 100, out _);
         var fitted = new ElementPrintDocument(card);
@@ -138,12 +197,13 @@ public class ElementPrintDocumentTests
             Assert.That(own.Paginate(Sheet), Is.EqualTo(2), "720 over 360 a sheet, across");
         });
 
-        fitted.DrawPage(0, session);
         own.DrawPage(1, session);
         Assert.Multiple(() =>
         {
-            Assert.That(Scaled(session.Geometries[0].Transform).X, Is.EqualTo(0.5).Within(1e-6), "half its size");
-            Assert.That(OriginOf(session.Geometries[2].Transform), Is.EqualTo(new Vector2<double>(20 - 360, 30)),
+            Assert.That(fitted.PageSize(0), Is.EqualTo(new Size<double>(720, 100)),
+                "a page of its own size, which the print scales to the sheet");
+            Assert.That(own.PageSize(0), Is.Null);
+            Assert.That(OriginOf(session.Geometries[0].Transform), Is.EqualTo(new Vector2<double>(20 - 360, 30)),
                 "the second sheet across starts 360 into the card");
         });
     }
@@ -165,7 +225,7 @@ public class ElementPrintDocumentTests
         {
             Assert.That(session.Groups.Count(group => group.Opacity == 0.5), Is.EqualTo(1), "faded once, as a whole");
             Assert.That(session.Groups.Count(group => group.Clip is RectangleGeometry), Is.EqualTo(2),
-                "cut to what the printer reaches, and to the card");
+                "cut to the page, and to the card");
             Assert.That(session.Geometries, Has.Count.EqualTo(1), "the hidden box draws nothing");
             Assert.That(session.GroupsOpen, Is.Zero);
         });
