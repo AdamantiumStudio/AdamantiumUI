@@ -28,8 +28,10 @@
     <Phrase Key="BufferedFor" Text="buffer {seconds:F1} s"/>
     <Phrase Key="Connecting" Text="Connecting to the station…"/>
     <Phrase Key="ConnectingShort" Text="Connecting…"/>
-    <Phrase Key="Reconnecting" Text="The connection dropped — reconnecting ({attempt} of {attempts})…"/>
     <Phrase Key="PlaysBuffered" Text="what is buffered plays on"/>
+    <Phrase Key="ReconnectingShort" Text="Reconnecting ({attempt} of {attempts})…"/>
+    <Phrase Key="ReconnectingCount" Text="{attempt} of {attempts}"/>
+    <Phrase Key="DismissProblem" Text="Close"/>
     <Phrase Key="StationsOf" Text="{count} of them live"/>
     <!-- Why a track did not play, by the player's Problem: a title, and a detail under it. -->
     <Phrase Key="ProblemNone" Text="This sound cannot be played"/>
@@ -48,6 +50,15 @@
     <Phrase Key="ProblemLostDetail" Text="{host} did not come back"/>
     <Phrase Key="ProblemFormatChanged" Text="The station changed its format"/>
     <Phrase Key="ProblemFormatChangedDetail" Text="After reconnecting, the stream came in another format"/>
+    <!-- The same, in a word or two, for the smallest look. -->
+    <Phrase Key="ProblemNoneShort" Text="Cannot play"/>
+    <Phrase Key="ProblemNoVoiceShort" Text="Cannot play"/>
+    <Phrase Key="ProblemUnreachableShort" Text="No answer"/>
+    <Phrase Key="ProblemAacShort" Text="Not supported"/>
+    <Phrase Key="ProblemPlaylistShort" Text="Not a stream"/>
+    <Phrase Key="ProblemNotSoundShort" Text="No sound"/>
+    <Phrase Key="ProblemLostShort" Text="Connection lost"/>
+    <Phrase Key="ProblemFormatChangedShort" Text="Format changed"/>
     <!-- The station catalog. -->
     <Phrase Key="Catalog" Text="Station catalog"/>
     <Phrase Key="CatalogSearch" Text="Search stations"/>

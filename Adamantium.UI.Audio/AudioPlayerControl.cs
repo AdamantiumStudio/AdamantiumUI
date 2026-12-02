@@ -161,6 +161,9 @@ public partial class AudioPlayerControl : Control
         nameof(RemoveTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayerControl),
         new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty DismissFailureCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(DismissFailureCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
     /// <summary>The least the list's grip leaves it: a row and a half.</summary>
     public const double MinListHeight = 56;
 
@@ -207,6 +210,8 @@ public partial class AudioPlayerControl : Control
             () => Player?.ChangeRepeatCommand.CanExecute() == true));
         SetReadOnlyValue(RemoveTrackCommandProperty,
             new AdamantiumCommand<AudioTrack>(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
+        SetReadOnlyValue(DismissFailureCommandProperty,
+            new AdamantiumCommand(() => SetCurrentValue(HasFailedProperty, false), () => HasFailed));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -495,6 +500,10 @@ public partial class AudioPlayerControl : Control
     /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
     public AdamantiumCommand<AudioTrack> RemoveTrackCommand =>
         GetValue<AdamantiumCommand<AudioTrack>>(RemoveTrackCommandProperty);
+
+    /// <summary>Clears <see cref="HasFailed"/>: what says the failure closes, and the display shows the track again.
+    /// </summary>
+    public AdamantiumCommand DismissFailureCommand => GetValue<AdamantiumCommand>(DismissFailureCommandProperty);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
 

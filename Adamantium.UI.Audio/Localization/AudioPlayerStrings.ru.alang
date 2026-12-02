@@ -28,8 +28,10 @@
     <Phrase Key="BufferedFor" Text="буфер {seconds:F1} с"/>
     <Phrase Key="Connecting" Text="Подключение к станции…"/>
     <Phrase Key="ConnectingShort" Text="Подключение…"/>
-    <Phrase Key="Reconnecting" Text="Связь прервалась — переподключение ({attempt} из {attempts})…"/>
     <Phrase Key="PlaysBuffered" Text="играет то, что в буфере"/>
+    <Phrase Key="ReconnectingShort" Text="Переподключение ({attempt} из {attempts})…"/>
+    <Phrase Key="ReconnectingCount" Text="{attempt} из {attempts}"/>
+    <Phrase Key="DismissProblem" Text="Закрыть"/>
     <Phrase Key="StationsOf" Text="из них {count} в эфире"/>
     <!-- Почему трек не играет, по Problem плеера: заголовок и подробность под ним. -->
     <Phrase Key="ProblemNone" Text="Этот звук не воспроизводится"/>
@@ -48,6 +50,15 @@
     <Phrase Key="ProblemLostDetail" Text="{host} — не удалось переподключиться"/>
     <Phrase Key="ProblemFormatChanged" Text="Станция сменила формат"/>
     <Phrase Key="ProblemFormatChangedDetail" Text="После переподключения поток пришёл в другом формате"/>
+    <!-- То же в слово-два, для самого маленького вида. -->
+    <Phrase Key="ProblemNoneShort" Text="Не играет"/>
+    <Phrase Key="ProblemNoVoiceShort" Text="Не играет"/>
+    <Phrase Key="ProblemUnreachableShort" Text="Нет ответа"/>
+    <Phrase Key="ProblemAacShort" Text="Нет поддержки"/>
+    <Phrase Key="ProblemPlaylistShort" Text="Не поток"/>
+    <Phrase Key="ProblemNotSoundShort" Text="Нет звука"/>
+    <Phrase Key="ProblemLostShort" Text="Связь потеряна"/>
+    <Phrase Key="ProblemFormatChangedShort" Text="Новый формат"/>
     <!-- Каталог станций. -->
     <Phrase Key="Catalog" Text="Каталог станций"/>
     <Phrase Key="CatalogSearch" Text="Поиск станций"/>
