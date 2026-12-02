@@ -1,0 +1,102 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Visual"; the DataContext is the tab's view-model. A
+         visual brush paints with a live element: the card under the knobs, its words and color edited here. -->
+    <Grid ColumnDefinitions="280,24,Auto,24,Auto"
+          RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.RowSpan="3"
+                    Orientation="Vertical">
+            <TextBlock Text="{Localize PrintingStrings.PictureHint}"
+                       TextWrapping="WrapByWords"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="16"/>
+            <TextBlock x:Name="WordsLabel"
+                       Text="{Localize PrintingStrings.VisualWords}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <TextBox AutomationProperties.LabeledBy="{Binding ElementName=WordsLabel}"
+                     Text="{Binding VisualText, Mode=TwoWay}"
+                     Width="280"
+                     HorizontalAlignment="Left"
+                     MarginBottom="12"/>
+            <TextBlock x:Name="ColorLabel"
+                       Text="{Localize PrintingStrings.Color}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <ColorPickerButton AutomationProperties.LabeledBy="{Binding ElementName=ColorLabel}"
+                               SelectedColor="{Binding VisualColor, Mode=TwoWay}"
+                               Width="48"
+                               Height="32"
+                               HorizontalAlignment="Left"
+                               MarginBottom="12"/>
+            <!-- What the brush paints with: a live element of its own. -->
+            <TextBlock Text="{Localize PrintingStrings.VisualSource}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <Border x:Name="VisualSource"
+                    Width="200"
+                    Height="80"
+                    CornerRadius="10"
+                    Padding="12"
+                    HorizontalAlignment="Left"
+                    MarginBottom="24">
+                <Border.Background>
+                    <SolidColorBrush Color="{Binding VisualColor}"/>
+                </Border.Background>
+                <TextBlock Text="{Binding VisualText}"
+                           FontSize="22"
+                           Foreground="White"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"/>
+            </Border>
+            <Button Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintSample}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    MarginBottom="8"/>
+            <TextBlock Text="{Binding Outcome}"
+                       TextWrapping="WrapByWords"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="4"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Padding="24"
+                Background="White">
+            <Rectangle CornerRadius="12">
+                <Rectangle.Fill>
+                    <VisualBrush Visual="{Binding ElementName=VisualSource}"
+                                 TileMode="Tile"
+                                 Viewport="0,0,0.5,0.5"/>
+                </Rectangle.Fill>
+            </Rectangle>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="4"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"/>
+        </Border>
+    </Grid>
+</View>

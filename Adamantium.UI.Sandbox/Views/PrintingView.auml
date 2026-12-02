@@ -1,54 +1,63 @@
 <View xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:views="clr-namespace:Adamantium.UI.Sandbox.Views">
-    <!-- DataContext is PrintingViewModel. -->
+      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
+      xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
+      xmlns:local="clr-namespace:Adamantium.UI.Sandbox">
+    <!-- DataContext is the PrintingViewModel. This file is the tab's FRAME, as the brushes tab's is: a title, the
+         selector, and the region the stands are navigated into. Each stand lives in its own view beside this one. -->
     <ScrollViewer x:Name="PrintingScroll"
-                  VerticalScrollBarVisibility="Auto">
-        <StackPanel Orientation="Vertical" Margin="24">
-            <StackPanel Orientation="Vertical" MaxWidth="560" HorizontalAlignment="Left">
-                <TextBlock Text="{Localize PrintingStrings.About}" TextWrapping="WrapByWords" MarginBottom="16"/>
-                <StackPanel Orientation="Horizontal" MarginBottom="12">
-                    <TextBlock x:Name="PagesLabel" Text="{Localize PrintingStrings.Pages}" VerticalAlignment="Center" MarginRight="12"/>
-                    <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=PagesLabel}"
-                                   Minimum="1" Maximum="40" Width="120" Value="{Binding Pages, Mode=TwoWay}"/>
-                </StackPanel>
-                <CheckBox Content="{Localize PrintingStrings.SystemPrinters}" IsChecked="{Binding SystemPrinters, Mode=TwoWay}"
-                          MarginBottom="8"/>
-                <CheckBox Content="{Localize PrintingStrings.SamplePrinters}" IsChecked="{Binding SamplePrinters, Mode=TwoWay}"
-                          MarginBottom="16"/>
-                <Button x:Name="PrintSample" Classes="Accent" Content="{Localize PrintingStrings.Print}"
-                        Command="{Binding PrintCommand}" HorizontalAlignment="Left" MinWidth="120" MarginBottom="12"/>
-                <TextBlock x:Name="PrintOutcome" Text="{Binding Outcome}" TextWrapping="WrapByWords" MarginBottom="24"/>
-                <!-- An element printed as it shows: its rounded corners, its text faded, its shadow - a picture at the print's
-                     resolution, with the text over it still vector. Room is left for the shadow, which layout does not give. -->
-                <Border x:Name="SampleCard" Width="360" CornerRadius="14" Padding="20"
-                        HorizontalAlignment="Left" MarginBottom="28">
-                    <Border.Shadow>
-                        <Shadow BlurRadius="16" OffsetY="6" Opacity="0.45"/>
-                    </Border.Shadow>
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#3B82F6" Offset="0"/>
-                            <GradientStop Color="#8B5CF6" Offset="0.5"/>
-                            <GradientStop Color="#EC4899" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <StackPanel Orientation="Vertical">
-                        <!-- Letters with a shadow: the shadow is a picture, the letters over it stay vector. -->
-                        <TextBlock Text="{Localize PrintingStrings.CardTitle}" FontSize="22" Foreground="White" MarginBottom="8">
-                            <TextBlock.TextShadow>
-                                <TextShadow Blur="3" OffsetX="0" OffsetY="2"/>
-                            </TextBlock.TextShadow>
-                        </TextBlock>
-                        <TextBlock Text="{Localize PrintingStrings.CardText}" TextWrapping="WrapByWords" Foreground="White"
-                                   Opacity="0.8"/>
-                    </StackPanel>
-                </Border>
-                <Button x:Name="PrintCard" Content="{Localize PrintingStrings.PrintCard}" Command="{Binding PrintCardCommand}"
-                        CommandParameter="{Binding ElementName=SampleCard}" HorizontalAlignment="Left" MinWidth="120"
-                        MarginBottom="40"/>
-            </StackPanel>
-            <views:PrintFormsView/>
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Vertical"
+                    Margin="24">
+            <TextBlock Text="{Localize PrintingStrings.Title}"
+                       FontSize="20"
+                       MarginBottom="10"/>
+            <TextBlock Text="{Localize PrintingStrings.TitleHint}"
+                       TextWrapping="WrapByWords"
+                       MaxWidth="900"
+                       HorizontalAlignment="Left"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="12"/>
+
+            <!-- Radio buttons styled as toggles, one per stand, all bound to one property via EnumToBoolConverter. -->
+            <WrapPanel Orientation="Horizontal"
+                       MarginBottom="16">
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Document}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Document, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Card}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Card, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Solid}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Solid, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Gradient}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Gradient, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Mesh}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Mesh, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Pattern}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Pattern, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Noise}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Noise, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Fractal}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fractal, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Image}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Image, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.NineSlice}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=NineSlice, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Drawing}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Drawing, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Visual}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Visual, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Stroke}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Stroke, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Material}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Material, Mode=TwoWay}"/>
+            </WrapPanel>
+
+            <!-- THE STAND ITSELF, navigated in by key: leaving a stand drops its markup, and what it was set to lives on
+                 in the view-model behind it. -->
+            <ContentControl AutomationProperties.AutomationId="PrintStand"
+                            nav:RegionManager.RegionName="{x:Static local:RegionNames.PrintStand}"
+                            ContentTransition="SlideLeft"/>
         </StackPanel>
     </ScrollViewer>
 </View>

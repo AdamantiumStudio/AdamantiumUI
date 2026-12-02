@@ -1,0 +1,19 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions">
+    <!-- Navigated into the printing tab's region under the key "Document"; the DataContext is the tab's view-model. -->
+    <StackPanel Orientation="Vertical" MaxWidth="560" HorizontalAlignment="Left">
+        <TextBlock Text="{Localize PrintingStrings.About}" TextWrapping="WrapByWords" MarginBottom="16"/>
+        <StackPanel Orientation="Horizontal" MarginBottom="12">
+            <TextBlock x:Name="PagesLabel" Text="{Localize PrintingStrings.Pages}" VerticalAlignment="Center" MarginRight="12"/>
+            <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=PagesLabel}"
+                           Minimum="1" Maximum="40" Width="120" Value="{Binding Pages, Mode=TwoWay}"/>
+        </StackPanel>
+        <CheckBox Content="{Localize PrintingStrings.SystemPrinters}" IsChecked="{Binding SystemPrinters, Mode=TwoWay}"
+                  MarginBottom="8"/>
+        <CheckBox Content="{Localize PrintingStrings.SamplePrinters}" IsChecked="{Binding SamplePrinters, Mode=TwoWay}"
+                  MarginBottom="16"/>
+        <Button x:Name="PrintSample" Classes="Accent" Content="{Localize PrintingStrings.Print}"
+                Command="{Binding PrintCommand}" HorizontalAlignment="Left" MinWidth="120" MarginBottom="12"/>
+        <TextBlock x:Name="PrintOutcome" Text="{Binding Outcome}" TextWrapping="WrapByWords"/>
+    </StackPanel>
+</View>

@@ -1,0 +1,113 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Gradient"; the DataContext is the tab's view-model, the
+         paint the brushes tab's live gradient. -->
+    <ResourceContext.Resources>
+        <DataTemplate x:Key="BrushWord">
+            <TextBlock Text="{Localize BrushesStrings, Key={Binding}}"/>
+        </DataTemplate>
+    </ResourceContext.Resources>
+    <Grid ColumnDefinitions="280,24,Auto,24,Auto"
+          RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.RowSpan="3"
+                    Orientation="Vertical">
+            <TextBlock Text="{Localize PrintingStrings.GradientHint}"
+                       TextWrapping="WrapByWords"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="16"/>
+            <TextBlock x:Name="GeometryLabel"
+                       Text="{Localize BrushesStrings.Geometry}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <DropDown AutomationProperties.LabeledBy="{Binding ElementName=GeometryLabel}"
+                      ItemsSource="{Binding Brushes.GradientKinds}"
+                      SelectedItem="{Binding Brushes.GradientKind, Mode=TwoWay}"
+                      ItemTemplate="{ResourceReference BrushWord}"
+                      Width="280"
+                      MarginBottom="12"/>
+            <StackPanel Orientation="Vertical"
+                        Visibility="{Binding Brushes.GradientKind, Converter={conv:EnumVisibilityConverter}, ConverterParameter=Linear}">
+                <TextBlock x:Name="DirectionLabel"
+                           Text="{Localize BrushesStrings.DirectionDegrees}"
+                           Foreground="{ResourceReference TextFillColorSecondary}"
+                           MarginBottom="2"/>
+                <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=DirectionLabel}"
+                               Value="{Binding Brushes.GradientAngle, Mode=TwoWay}"
+                               Minimum="0"
+                               Maximum="360"
+                               SmallChange="1"
+                               IsDragScrubEnabled="true"
+                               TracksMouseWheelWhenOver="true"
+                               Width="140"
+                               HorizontalAlignment="Left"
+                               MarginBottom="12"/>
+            </StackPanel>
+            <TextBlock x:Name="StopsLabel"
+                       Text="{Localize BrushesStrings.Stops}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <StackPanel AutomationProperties.LabeledBy="{Binding ElementName=StopsLabel}"
+                        Orientation="Horizontal"
+                        MarginBottom="24">
+                <ColorPickerButton AutomationProperties.Name="1"
+                                   SelectedColor="{Binding Brushes.GradientColor1, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"
+                                   MarginRight="8"/>
+                <ColorPickerButton AutomationProperties.Name="2"
+                                   SelectedColor="{Binding Brushes.GradientColor3, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"
+                                   MarginRight="8"/>
+                <ColorPickerButton AutomationProperties.Name="3"
+                                   SelectedColor="{Binding Brushes.GradientColor2, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"/>
+            </StackPanel>
+            <Button Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintSample}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    MarginBottom="8"/>
+            <TextBlock Text="{Binding Outcome}"
+                       TextWrapping="WrapByWords"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="4"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Padding="24"
+                Background="White">
+            <Rectangle CornerRadius="12"
+                       Fill="{Binding Brushes.LiveGradient}"/>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="4"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"/>
+        </Border>
+    </Grid>
+</View>

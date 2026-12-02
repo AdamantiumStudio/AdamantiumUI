@@ -1,4 +1,20 @@
 <Language>
+    <Phrase Key="Title" Text="Printing"/>
+    <Phrase Key="TitleHint" Text="A document, a card, and each paint live beside the same sample as the PDF writer put it - printed again as you edit it. Print a sample through the print dialog to send it to a printer or save it as a PDF file."/>
+    <Phrase Key="Document" Text="Document"/>
+    <Phrase Key="Card" Text="Card"/>
+    <Phrase Key="Solid" Text="Solid"/>
+    <Phrase Key="Gradient" Text="Gradient"/>
+    <Phrase Key="Mesh" Text="Mesh"/>
+    <Phrase Key="Pattern" Text="Pattern"/>
+    <Phrase Key="Noise" Text="Noise"/>
+    <Phrase Key="Fractal" Text="Fractal"/>
+    <Phrase Key="Image" Text="Image"/>
+    <Phrase Key="NineSlice" Text="Nine-slice"/>
+    <Phrase Key="Drawing" Text="Drawing"/>
+    <Phrase Key="Visual" Text="Visual"/>
+    <Phrase Key="Stroke" Text="Stroke"/>
+    <Phrase Key="Material" Text="Material"/>
     <Phrase Key="About" Text="A sample document printed through the print service: to the system's printers, to a PDF file, or - with the sample printers on - to made-up printers that each offer different things."/>
     <Phrase Key="Pages" Text="Pages"/>
     <Phrase Key="SystemPrinters" Text="The system's printers"/>
@@ -8,32 +24,23 @@
     <Phrase Key="PrintedBySystem" Text="Sent to the printer."/>
     <Phrase Key="Saved" Text="Saved as PDF."/>
     <Phrase Key="Canceled" Text="Not printed."/>
+    <Phrase Key="Failed" Text="Not printed: the printer, or the place to save it, would not take it."/>
     <Phrase Key="CardTitle" Text="A card, printed as it shows"/>
     <Phrase Key="CardText" Text="Each element of it is drawn on the sheet as on the screen: the gradient, the rounded corners, this faded text - and its shadow, made a picture at the print's resolution."/>
     <Phrase Key="PrintCard" Text="Print the card…"/>
-    <Phrase Key="Failed" Text="Not printed: the printer, or the place to save it, would not take it."/>
-    <Phrase Key="FormsTitle" Text="How each paint is printed"/>
-    <Phrase Key="FormsAbout" Text="A sheet with a sample of each paint, and beside it the same sheet as the PDF writer put it, read back and drawn. Vector paints are written as shapes, paints only the GPU draws as a picture of what they paint, and what belongs to the screen is left off the page."/>
-    <Phrase Key="ShowPrinted" Text="Print it beside"/>
+    <Phrase Key="PrintSample" Text="Print the sample…"/>
     <Phrase Key="OnScreen" Text="On the screen"/>
     <Phrase Key="AsPrinted" Text="As printed to PDF"/>
-    <Phrase Key="VectorGroup" Text="Vector - written as shapes"/>
-    <Phrase Key="PictureGroup" Text="Picture - only the GPU draws them"/>
-    <Phrase Key="NoneGroup" Text="Not printed - they belong to the screen"/>
-    <Phrase Key="Solid" Text="Solid"/>
-    <Phrase Key="Linear" Text="Linear"/>
-    <Phrase Key="Radial" Text="Radial"/>
-    <Phrase Key="Image" Text="Image"/>
-    <Phrase Key="Drawing" Text="Drawing"/>
-    <Phrase Key="Pattern" Text="Pattern"/>
-    <Phrase Key="Noise" Text="Noise"/>
-    <Phrase Key="Fractal" Text="Fractal"/>
-    <Phrase Key="Conic" Text="Conic"/>
-    <Phrase Key="Mesh" Text="Mesh"/>
-    <Phrase Key="NineSlice" Text="Nine-slice"/>
-    <Phrase Key="Visual" Text="Visual"/>
-    <Phrase Key="DrawingOfPattern" Text="Drawing of a pattern"/>
-    <Phrase Key="StrokeAlong" Text="Gradient along a line"/>
-    <Phrase Key="CanvasGrid" Text="Canvas grid"/>
-    <Phrase Key="Material" Text="Material"/>
+    <Phrase Key="Color" Text="Color"/>
+    <Phrase Key="SolidHint" Text="A solid color is written as a shape of that color."/>
+    <Phrase Key="GradientHint" Text="Linear and radial gradients are written as vector gradients; a conic one only the GPU draws, so it is printed as a picture of what it paints."/>
+    <Phrase Key="VectorHint" Text="Written as vector: the picture or the drawing laid as tiles."/>
+    <Phrase Key="PictureHint" Text="Only the GPU draws this paint, so it is printed as a picture of what it paints - never left out."/>
+    <Phrase Key="StrokeHint" Text="A gradient over the stroke's bounds is written as vector; laid along its line, only the GPU draws it, and it is printed as a picture."/>
+    <Phrase Key="StrokeAlongLine" Text="The gradient along the line"/>
+    <Phrase Key="StrokeThickness" Text="Width"/>
+    <Phrase Key="StrokeColors" Text="Colors"/>
+    <Phrase Key="VisualWords" Text="Words on the card"/>
+    <Phrase Key="VisualSource" Text="The element the brush paints with"/>
+    <Phrase Key="MaterialHint" Text="A backdrop material shows what lies behind the window, which a page does not have: it is left off the page."/>
 </Language>

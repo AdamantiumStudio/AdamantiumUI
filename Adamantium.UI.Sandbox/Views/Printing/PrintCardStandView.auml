@@ -1,0 +1,73 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Card"; the DataContext is the tab's view-model. An
+         element printed as it shows: its rounded corners, its text faded, its shadow - a picture at the print's
+         resolution, with the text over it still vector. -->
+    <Grid ColumnDefinitions="Auto,32,Auto"
+          RowDefinitions="Auto,Auto,Auto">
+        <TextBlock Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <!-- Room is left round the card for its shadow, which layout does not give. -->
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Width="440"
+                Padding="32"
+                Background="White">
+            <Border CornerRadius="14"
+                    Padding="20">
+                <Border.Shadow>
+                    <Shadow BlurRadius="16" OffsetY="6" Opacity="0.45"/>
+                </Border.Shadow>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#3B82F6" Offset="0"/>
+                        <GradientStop Color="#8B5CF6" Offset="0.5"/>
+                        <GradientStop Color="#EC4899" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel Orientation="Vertical">
+                    <!-- Letters with a shadow: the shadow is a picture, the letters over it stay vector. -->
+                    <TextBlock Text="{Localize PrintingStrings.CardTitle}" FontSize="22" Foreground="White" MarginBottom="8">
+                        <TextBlock.TextShadow>
+                            <TextShadow Blur="3" OffsetX="0" OffsetY="2"/>
+                        </TextBlock.TextShadow>
+                    </TextBlock>
+                    <TextBlock Text="{Localize PrintingStrings.CardText}" TextWrapping="WrapByWords" Foreground="White"
+                               Opacity="0.8"/>
+                </StackPanel>
+            </Border>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="2"
+                Width="440"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"
+                             VerticalAlignment="Top"/>
+        </Border>
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    MarginTop="16">
+            <Button x:Name="PrintCard"
+                    Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintCard}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    MinWidth="120"/>
+            <TextBlock Text="{Binding Outcome}"
+                       VerticalAlignment="Center"
+                       MarginLeft="12"/>
+        </StackPanel>
+    </Grid>
+</View>

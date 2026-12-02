@@ -12,4 +12,7 @@ public static class RegionNames
 
     /// <summary>The layout tab's stand host: one stand at a time, navigated in by view key.</summary>
     public const string LayoutStand = "LayoutStand";
+
+    /// <summary>The printing tab's stand host: one stand at a time, navigated in by view key.</summary>
+    public const string PrintStand = "PrintStand";
 }
