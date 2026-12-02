@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
@@ -25,7 +24,7 @@ public class CollectionViewCrossThreadTests
     public void AnItemAddedOnAnotherThread_ArrivesOnTheUIThread()
     {
         LoopSignal.Drain();
-        var source = new ObservableCollection<string> { "a" };
+        var source = new TrackingCollection<string> { "a" };
         var view = new CollectionView(source);
         var raisedOn = -1;
         view.CollectionChanged += (_, _) => raisedOn = Environment.CurrentManagedThreadId;
@@ -45,7 +44,7 @@ public class CollectionViewCrossThreadTests
     public void ManyChangesOnAnotherThread_AreTakenInTheirOrder_ThroughTheFilter()
     {
         LoopSignal.Drain();
-        var source = new ObservableCollection<int>();
+        var source = new TrackingCollection<int>();
         var view = new CollectionView(source) { Filter = item => (int)item % 3 != 0 };
 
         OnAnotherThread(() =>
@@ -95,7 +94,7 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AViewMadeOffTheLoop_TakesTheLoopsChangesAtOnce()
     {
-        var source = new ObservableCollection<string> { "a" };
+        var source = new TrackingCollection<string> { "a" };
         CollectionView view = null;
         OnAnotherThread(() => view = new CollectionView(source));
         LoopSignal.Drain();
@@ -110,7 +109,7 @@ public class CollectionViewCrossThreadTests
     public void AChangeWaitingWhenTheSourceIsReplaced_IsDropped()
     {
         LoopSignal.Drain();
-        var first = new ObservableCollection<string> { "a" };
+        var first = new TrackingCollection<string> { "a" };
         var view = new CollectionView(first);
 
         OnAnotherThread(() => first.Add("b"));
@@ -125,7 +124,7 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void ASourceWithALock_IsReadUnderIt()
     {
-        var source = new Locked { "a", "b" };
+        var source = new CollectionWithALock { "a", "b" };
 
         var view = new CollectionView(source) { Filter = item => (string)item != "a" };
 
@@ -137,7 +136,7 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AViewGivenASourceWithALock_TellsItsItemsAfterLettingItGo()
     {
-        var source = new Locked { "a" };
+        var source = new CollectionWithALock { "a" };
         var view = new CollectionView();
         var toldUnderTheLock = false;
         view.CollectionChanged += (_, _) => toldUnderTheLock |= Monitor.IsEntered(source.SyncRoot);
@@ -166,42 +165,5 @@ public class CollectionViewCrossThreadTests
 
         Assert.That(list.SelectedItem, Is.EqualTo("b"));
         Assert.That(list.SelectedIndex, Is.EqualTo(1));
-    }
-
-    private sealed class Locked : ICollection, INotifyCollectionChanged
-    {
-        private readonly List<object> _items = [];
-
-        public bool ReadOutsideTheLock { get; private set; }
-
-        public object SyncRoot { get; } = new();
-
-        public bool IsSynchronized => true;
-
-        public int Count => _items.Count;
-
-        public void Add(object item)
-        {
-            lock (SyncRoot)
-            {
-                _items.Add(item);
-                CollectionChanged?.Invoke(this,
-                    new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item, _items.Count - 1));
-            }
-        }
-
-        public IEnumerator GetEnumerator()
-        {
-            ReadOutsideTheLock |= !Monitor.IsEntered(SyncRoot);
-            return _items.GetEnumerator();
-        }
-
-        public void CopyTo(Array array, int index)
-        {
-            ReadOutsideTheLock |= !Monitor.IsEntered(SyncRoot);
-            ((ICollection)_items).CopyTo(array, index);
-        }
-
-        public event NotifyCollectionChangedEventHandler CollectionChanged;
     }
 }

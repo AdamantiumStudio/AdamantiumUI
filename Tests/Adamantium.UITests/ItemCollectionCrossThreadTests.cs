@@ -146,7 +146,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void ASourceWithALock_IsReadUnderIt()
     {
-        var source = new Locked { "a", "b" };
+        var source = new CollectionWithALock { "a", "b" };
 
         var list = new ItemsControl { ItemsSource = source };
 
@@ -159,7 +159,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void ATreeOverASourceWithALock_BuildsItsRowsAfterLettingItGo()
     {
-        var source = new Locked { "a", "b" };
+        var source = new CollectionWithALock { "a", "b" };
         var builtUnderTheLock = false;
         var flattener = new TreeFlattener(_ =>
         {
@@ -172,43 +172,6 @@ public class ItemCollectionCrossThreadTests
         Assert.That(flattener.Rows, Has.Count.EqualTo(2));
         Assert.That(source.ReadOutsideTheLock, Is.False, "the copy is taken under the lock");
         Assert.That(builtUnderTheLock, Is.False);
-    }
-
-    private sealed class Locked : ICollection, INotifyCollectionChanged
-    {
-        private readonly List<object> _items = [];
-
-        public bool ReadOutsideTheLock { get; private set; }
-
-        public object SyncRoot { get; } = new();
-
-        public bool IsSynchronized => true;
-
-        public int Count => _items.Count;
-
-        public void Add(object item)
-        {
-            lock (SyncRoot)
-            {
-                _items.Add(item);
-                CollectionChanged?.Invoke(this,
-                    new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item, _items.Count - 1));
-            }
-        }
-
-        public IEnumerator GetEnumerator()
-        {
-            ReadOutsideTheLock |= !Monitor.IsEntered(SyncRoot);
-            return _items.GetEnumerator();
-        }
-
-        public void CopyTo(Array array, int index)
-        {
-            ReadOutsideTheLock |= !Monitor.IsEntered(SyncRoot);
-            ((ICollection)_items).CopyTo(array, index);
-        }
-
-        public event NotifyCollectionChangedEventHandler CollectionChanged;
     }
 
     // A change that came in a different order than the items show - here made by hand - reads the source again

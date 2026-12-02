@@ -1,8 +1,7 @@
 using System;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.Linq;
 using System.Threading.Tasks;
+using Adamantium.Core.Collections;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
@@ -17,55 +16,31 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeViewFilterTests
 {
-    private sealed class Node
+    private static Predicate<object> NamedWith(params string[] names) =>
+        node => names.Contains(((SearchedNode)node).Name);
+
+    private static TreeFlattener Flattener(Predicate<object> filter, params SearchedNode[] roots)
     {
-        public Node(string name, Node parent = null)
-        {
-            Name = name;
-            parent?.Children.Add(this);
-        }
-
-        public string Name { get; }
-        public Counted Children { get; } = [];
-        public override string ToString() => Name;
-    }
-
-    // Children telling how many follow them.
-    private sealed class Counted : ObservableCollection<Node>
-    {
-        public int Followers { get; private set; }
-
-        public override event NotifyCollectionChangedEventHandler CollectionChanged
-        {
-            add { base.CollectionChanged += value; Followers++; }
-            remove { base.CollectionChanged -= value; Followers--; }
-        }
-    }
-
-    private static Predicate<object> NamedWith(params string[] names) => node => names.Contains(((Node)node).Name);
-
-    private static TreeFlattener Flattener(Predicate<object> filter, params Node[] roots)
-    {
-        var flattener = new TreeFlattener(node => ((Node)node).Children, filter: filter);
+        var flattener = new TreeFlattener(node => ((SearchedNode)node).Children, filter: filter);
         flattener.SetRoots(roots);
         return flattener;
     }
 
     private static string[] Shown(TreeFlattener flattener) =>
-        flattener.Rows.Select(row => ((Node)row.Node).Name).ToArray();
+        flattener.Rows.Select(row => ((SearchedNode)row.Node).Name).ToArray();
 
     [Test]
     public void ATreeWithAFilter_ShowsOnlyTheRootsItPasses_AndAllWithoutIt()
     {
-        var day = new Node("day");
-        var night = new Node("night");
+        var day = new SearchedNode("day");
+        var night = new SearchedNode("night");
         var tree = new TreeView
         {
             ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
             {
-                ItemsSource = new Binding(nameof(Node.Children))
+                ItemsSource = new Binding(nameof(SearchedNode.Children))
             },
-            ItemsSource = new ObservableCollection<Node> { day, night },
+            ItemsSource = new TrackingCollection<SearchedNode> { day, night },
             Filter = NamedWith("night")
         };
 
@@ -82,9 +57,9 @@ public class TreeViewFilterTests
     [Test]
     public void AnOpenBranch_ShowsTheChildrenTheFilterPasses()
     {
-        var scene = new Node("scene");
-        new Node("light", scene);
-        new Node("sky", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("light", scene);
+        new SearchedNode("sky", scene);
         var flattener = Flattener(NamedWith("scene", "sky"), scene);
 
         flattener.Expand(flattener.Rows[0]);
@@ -96,8 +71,8 @@ public class TreeViewFilterTests
     [Test]
     public void ANodeWithNoChildPassed_HasNoExpander()
     {
-        var scene = new Node("scene");
-        new Node("light", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("light", scene);
         var flattener = Flattener(NamedWith("scene"), scene);
 
         Assert.That(flattener.Rows[0].HasChildren, Is.False);
@@ -106,13 +81,13 @@ public class TreeViewFilterTests
     [Test]
     public void AChildAddedToAnOpenBranch_IsShownWhenTheFilterPassesIt()
     {
-        var scene = new Node("scene");
-        new Node("sky", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("sky", scene);
         var flattener = Flattener(NamedWith("scene", "sky", "night"), scene);
         flattener.Expand(flattener.Rows[0]);
 
-        new Node("light", scene);
-        new Node("night", scene);
+        new SearchedNode("light", scene);
+        new SearchedNode("night", scene);
 
         Assert.That(Shown(flattener), Is.EqualTo(new[] { "scene", "sky", "night" }));
     }
@@ -121,8 +96,8 @@ public class TreeViewFilterTests
     [Test]
     public void ABranchClosed_LeavesItsChildrenUnfollowed()
     {
-        var scene = new Node("scene");
-        new Node("sky", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("sky", scene);
         var flattener = Flattener(NamedWith("scene", "sky"), scene);
         var row = flattener.Rows[0];
 
@@ -141,9 +116,9 @@ public class TreeViewFilterTests
     [Test]
     public void AnotherFilter_KeepsTheOpenBranchesOpen()
     {
-        var scene = new Node("scene");
-        new Node("sky", scene);
-        new Node("light", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("sky", scene);
+        new SearchedNode("light", scene);
         var flattener = Flattener(null, scene);
         flattener.Expand(flattener.Rows[0]);
 
@@ -162,15 +137,15 @@ public class TreeViewFilterTests
     [Test]
     public void AChosenNodeTheFilterHides_StaysChosen()
     {
-        var day = new Node("day");
-        var night = new Node("night");
+        var day = new SearchedNode("day");
+        var night = new SearchedNode("night");
         var tree = new TreeView
         {
             ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
             {
-                ItemsSource = new Binding(nameof(Node.Children))
+                ItemsSource = new Binding(nameof(SearchedNode.Children))
             },
-            ItemsSource = new ObservableCollection<Node> { day, night }
+            ItemsSource = new TrackingCollection<SearchedNode> { day, night }
         };
         tree.SelectedItem = day;
 
@@ -190,8 +165,8 @@ public class TreeViewFilterTests
     [Test]
     public void AnOpenBranchLosingItsLastChild_LosesItsExpander_AndGainingOne_GetsItBack()
     {
-        var scene = new Node("scene");
-        var sky = new Node("sky", scene);
+        var scene = new SearchedNode("scene");
+        var sky = new SearchedNode("sky", scene);
         var flattener = Flattener(null, scene);
         var row = flattener.Rows[0];
         flattener.Expand(row);
@@ -213,15 +188,15 @@ public class TreeViewFilterTests
     public void AChildAddedOnAnotherThread_ComesThroughTheFilterOnTheUIThread()
     {
         LoopSignal.Drain();
-        var scene = new Node("scene");
-        new Node("sky", scene);
+        var scene = new SearchedNode("scene");
+        new SearchedNode("sky", scene);
         var flattener = Flattener(NamedWith("scene", "sky"), scene);
         flattener.Expand(flattener.Rows[0]);
 
         Task.Run(() =>
         {
-            new Node("light", scene);
-            new Node("sky", scene);
+            new SearchedNode("light", scene);
+            new SearchedNode("sky", scene);
         }).Wait();
         var beforeTheFrame = Shown(flattener);
         LoopSignal.Drain();
