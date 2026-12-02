@@ -814,4 +814,31 @@ public class DropDownButtonTests
         peer.Invoke();
         Assert.That(body, Is.EqualTo(1));
     }
+
+    // A row collapsed - before the list first drops, or while it is closed after - takes no room in it: the next row
+    // stands right under the one before.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ACollapsedRow_LeavesNoGap(bool droppedBefore)
+    {
+        var rows = new[] { new DropDownButtonItem { Content = "A" }, new DropDownButtonItem { Content = "B" },
+            new DropDownButtonItem { Content = "C" } };
+        var button = Shown(new DropDownButton { Content = "Add" });
+        foreach (var row in rows) button.Items.Add(row);
+        Settle();
+        if (droppedBefore)
+        {
+            button.IsDropDownOpen = true;
+            Settle();
+            button.IsDropDownOpen = false;
+            Settle();
+        }
+
+        rows[1].Visibility = Visibility.Collapsed;
+        button.IsDropDownOpen = true;
+        Settle();
+
+        Assert.That(rows[2].Bounds.Y, Is.EqualTo(rows[0].Bounds.Y + rows[0].Bounds.Height).Within(0.5),
+            $"A {rows[0].Bounds}, C {rows[2].Bounds}");
+    }
 }

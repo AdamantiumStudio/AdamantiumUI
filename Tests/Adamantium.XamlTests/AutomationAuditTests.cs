@@ -184,7 +184,7 @@ public class AutomationAuditTests
         [typeof(WebViewScriptDialog)] = (null, "shows the theme's card for a page's dialog, which answers for itself, its text and its buttons"),
         [typeof(WebViewFindBar)] = (null, "shows the theme's search card, which answers for itself, its field and its buttons"),
         [typeof(WebViewSignInDialog)] = (null, "shows the theme's sign-in card, which answers for itself, its fields and its buttons"),
-        [typeof(AudioPlayer)] = (T.Group, null),
+        [typeof(AudioPlayerControl)] = (T.Group, null),
         [typeof(StationCatalog)] = (T.Group, null),
         [typeof(AudioFormatBadges)] = (null, "marks beside the title, read as their texts; the player answers for what plays"),
         [typeof(Spectrum)] = (null, "a picture of what is heard; the player answers for what plays"),
@@ -240,7 +240,7 @@ public class AutomationAuditTests
     }
 
     private static IEnumerable<Type> Elements() =>
-        new[] { typeof(Control).Assembly, typeof(VirtualWindow).Assembly, typeof(WebView).Assembly, typeof(AudioPlayer).Assembly }
+        new[] { typeof(Control).Assembly, typeof(VirtualWindow).Assembly, typeof(WebView).Assembly, typeof(AudioPlayerControl).Assembly }
             .SelectMany(assembly => assembly.GetExportedTypes())
             .Where(type => !type.IsAbstract && !type.ContainsGenericParameters && typeof(UIComponent).IsAssignableFrom(type))
             .OrderBy(type => type.FullName);

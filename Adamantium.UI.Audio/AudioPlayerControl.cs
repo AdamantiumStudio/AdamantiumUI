@@ -10,176 +10,203 @@ using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Audio;
 
-/// <summary>Plays sound files - WAV, FLAC, MP3, Ogg Vorbis, Opus - and internet radio stations one after another from its
-/// <see cref="Tracks"/>: play and pause, stop, the previous and the next, repeat and shuffle, the position and the volume;
-/// what plays - title, format, time - with its spectrum, and its waveform where <see cref="ShowsWaveform"/>; of a station,
-/// its song, how long it is listened to and what is buffered. The theme draws it in one of four
-/// looks (<see cref="View"/>), each of its parts a template property an application may set: the display, the buttons,
-/// the position, a row of the list. It plays through its own <see cref="AudioPlayback"/> while it is shown, to the
-/// default device, unless it is given one.</summary>
-public partial class AudioPlayer : Control
+/// <summary>Shows an <see cref="AudioPlayer"/> of the Pulsar engine, which plays sound files - WAV, FLAC, MP3, Ogg Vorbis,
+/// Opus - and internet radio stations one after another from its <see cref="Tracks"/>, and gives it what is pressed:
+/// play and pause, stop, the previous and the next, repeat and shuffle, the position and the volume; what plays - title,
+/// format, time - with its spectrum, and its waveform where <see cref="ShowsWaveform"/>; of a station, its song, how long
+/// it is listened to and what is buffered. The theme draws it in one of four looks (<see cref="View"/>), each of its parts
+/// a template property an application may set: the display, the buttons, the position, a row of the list. It shows the
+/// <see cref="Player"/> it is given - one that outlives it plays on while it is not shown -, or else one of its own,
+/// made while it is shown.</summary>
+public partial class AudioPlayerControl : Control
 {
     public static readonly AdamantiumProperty ViewProperty = AdamantiumProperty.Register(nameof(View),
-        typeof(AudioPlayerView), typeof(AudioPlayer), new PropertyMetadata(AudioPlayerView.Full));
+        typeof(AudioPlayerView), typeof(AudioPlayerControl), new PropertyMetadata(AudioPlayerView.Full));
+
+    public static readonly AdamantiumProperty PlayerProperty = AdamantiumProperty.Register(nameof(Player),
+        typeof(AudioPlayer), typeof(AudioPlayerControl), new PropertyMetadata(null, OnPlayerChanged));
 
     public static readonly AdamantiumProperty TracksProperty = AdamantiumProperty.Register(nameof(Tracks),
-        typeof(TrackingCollection<AudioTrack>), typeof(AudioPlayer), new PropertyMetadata(null, OnTracksChanged));
+        typeof(TrackingCollection<AudioTrack>), typeof(AudioPlayerControl), new PropertyMetadata(null, OnTracksChanged));
 
     public static readonly AdamantiumProperty CurrentTrackProperty = AdamantiumProperty.Register(nameof(CurrentTrack),
-        typeof(AudioTrack), typeof(AudioPlayer),
+        typeof(AudioTrack), typeof(AudioPlayerControl),
         new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnCurrentTrackChanged));
 
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
-        typeof(string), typeof(AudioPlayer), new PropertyMetadata(null, OnSourceChanged));
+        typeof(string), typeof(AudioPlayerControl), new PropertyMetadata(null, OnSourceChanged));
 
     public static readonly AdamantiumProperty StateProperty = AdamantiumProperty.RegisterReadOnly(nameof(State),
-        typeof(AudioPlaybackState), typeof(AudioPlayer), new PropertyMetadata(AudioPlaybackState.Stopped));
+        typeof(AudioPlaybackState), typeof(AudioPlayerControl), new PropertyMetadata(AudioPlaybackState.Stopped));
 
     public static readonly AdamantiumProperty IsPlayingProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsPlaying),
-        typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false));
+        typeof(bool), typeof(AudioPlayerControl), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty PositionProperty = AdamantiumProperty.Register(nameof(Position),
-        typeof(TimeSpan), typeof(AudioPlayer),
+        typeof(TimeSpan), typeof(AudioPlayerControl),
         new PropertyMetadata(TimeSpan.Zero, PropertyMetadataOptions.BindsTwoWayByDefault, OnPositionChanged));
 
     public static readonly AdamantiumProperty DurationProperty = AdamantiumProperty.RegisterReadOnly(nameof(Duration),
-        typeof(TimeSpan), typeof(AudioPlayer), new PropertyMetadata(TimeSpan.Zero));
+        typeof(TimeSpan), typeof(AudioPlayerControl), new PropertyMetadata(TimeSpan.Zero));
 
     public static readonly AdamantiumProperty RemainingProperty = AdamantiumProperty.RegisterReadOnly(nameof(Remaining),
-        typeof(TimeSpan), typeof(AudioPlayer), new PropertyMetadata(TimeSpan.Zero));
+        typeof(TimeSpan), typeof(AudioPlayerControl), new PropertyMetadata(TimeSpan.Zero));
 
     public static readonly AdamantiumProperty VolumeProperty = AdamantiumProperty.Register(nameof(Volume),
-        typeof(double), typeof(AudioPlayer),
+        typeof(double), typeof(AudioPlayerControl),
         new PropertyMetadata(0.5, PropertyMetadataOptions.BindsTwoWayByDefault, OnVolumeChanged));
 
     public static readonly AdamantiumProperty RepeatProperty = AdamantiumProperty.Register(nameof(Repeat),
-        typeof(AudioRepeat), typeof(AudioPlayer),
-        new PropertyMetadata(AudioRepeat.Off, PropertyMetadataOptions.BindsTwoWayByDefault));
+        typeof(AudioRepeat), typeof(AudioPlayerControl),
+        new PropertyMetadata(AudioRepeat.Off, PropertyMetadataOptions.BindsTwoWayByDefault, OnRepeatChanged));
 
     public static readonly AdamantiumProperty IsShuffledProperty = AdamantiumProperty.Register(nameof(IsShuffled),
-        typeof(bool), typeof(AudioPlayer),
+        typeof(bool), typeof(AudioPlayerControl),
         new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnIsShuffledChanged));
 
     public static readonly AdamantiumProperty ShowsWaveformProperty = AdamantiumProperty.Register(nameof(ShowsWaveform),
-        typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false, OnShowsWaveformChanged));
+        typeof(bool), typeof(AudioPlayerControl), new PropertyMetadata(false, OnShowsWaveformChanged));
 
     public static readonly AdamantiumProperty WaveformHeightProperty = AdamantiumProperty.Register(
-        nameof(WaveformHeight), typeof(double), typeof(AudioPlayer), new PropertyMetadata(48.0));
+        nameof(WaveformHeight), typeof(double), typeof(AudioPlayerControl), new PropertyMetadata(48.0));
 
     public static readonly AdamantiumProperty ListHeightProperty = AdamantiumProperty.Register(nameof(ListHeight),
-        typeof(double), typeof(AudioPlayer),
+        typeof(double), typeof(AudioPlayerControl),
         new PropertyMetadata(240.0, PropertyMetadataOptions.BindsTwoWayByDefault));
 
     public static readonly AdamantiumProperty ShowsRemainingProperty = AdamantiumProperty.Register(nameof(ShowsRemaining),
-        typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault));
-
-    public static readonly AdamantiumProperty PlaybackProperty = AdamantiumProperty.Register(nameof(Playback),
-        typeof(AudioPlayback), typeof(AudioPlayer), new PropertyMetadata(null, OnPlaybackChanged));
-
-    public static readonly AdamantiumProperty TrackCountProperty = AdamantiumProperty.RegisterReadOnly(nameof(TrackCount),
-        typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
-
-    public static readonly AdamantiumProperty TotalDurationProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(TotalDuration), typeof(TimeSpan), typeof(AudioPlayer), new PropertyMetadata(TimeSpan.Zero));
-
-    public static readonly AdamantiumProperty InfoProperty = AdamantiumProperty.RegisterReadOnly(nameof(Info),
-        typeof(SoundInfo), typeof(AudioPlayer), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty PeaksProperty = AdamantiumProperty.RegisterReadOnly(nameof(Peaks),
-        typeof(SoundWaveform), typeof(AudioPlayer), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty FailedTrackProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(FailedTrack), typeof(AudioTrack), typeof(AudioPlayer), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty TrackTitleProperty = AdamantiumProperty.RegisterReadOnly(nameof(TrackTitle),
-        typeof(string), typeof(AudioPlayer), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty FailedTrackTitleProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(FailedTrackTitle), typeof(string), typeof(AudioPlayer), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty HasFailedProperty = AdamantiumProperty.Register(nameof(HasFailed),
-        typeof(bool), typeof(AudioPlayer),
+        typeof(bool), typeof(AudioPlayerControl),
         new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault));
 
+    public static readonly AdamantiumProperty PlaybackProperty = AdamantiumProperty.RegisterReadOnly(nameof(Playback),
+        typeof(AudioPlayback), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty TrackCountProperty = AdamantiumProperty.RegisterReadOnly(nameof(TrackCount),
+        typeof(int), typeof(AudioPlayerControl), new PropertyMetadata(0));
+
+    public static readonly AdamantiumProperty TotalDurationProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(TotalDuration), typeof(TimeSpan), typeof(AudioPlayerControl), new PropertyMetadata(TimeSpan.Zero));
+
+    public static readonly AdamantiumProperty InfoProperty = AdamantiumProperty.RegisterReadOnly(nameof(Info),
+        typeof(SoundInfo), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty PeaksProperty = AdamantiumProperty.RegisterReadOnly(nameof(Peaks),
+        typeof(SoundWaveform), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty FailedTrackProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(FailedTrack), typeof(AudioTrack), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty TrackTitleProperty = AdamantiumProperty.RegisterReadOnly(nameof(TrackTitle),
+        typeof(string), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty FailedTrackTitleProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(FailedTrackTitle), typeof(string), typeof(AudioPlayerControl), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty HasFailedProperty = AdamantiumProperty.Register(nameof(HasFailed),
+        typeof(bool), typeof(AudioPlayerControl),
+        new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnHasFailedChanged));
+
     public static readonly AdamantiumProperty ProblemProperty = AdamantiumProperty.RegisterReadOnly(nameof(Problem),
-        typeof(AudioPlaybackProblem), typeof(AudioPlayer), new PropertyMetadata(AudioPlaybackProblem.None));
+        typeof(AudioPlaybackProblem), typeof(AudioPlayerControl), new PropertyMetadata(AudioPlaybackProblem.None));
 
     public static readonly AdamantiumProperty IsLiveProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsLive),
-        typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false));
+        typeof(bool), typeof(AudioPlayerControl), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty StreamTitleProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(StreamTitle), typeof(string), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(StreamTitle), typeof(string), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty BufferedProperty = AdamantiumProperty.RegisterReadOnly(nameof(Buffered),
-        typeof(TimeSpan), typeof(AudioPlayer), new PropertyMetadata(TimeSpan.Zero));
+        typeof(TimeSpan), typeof(AudioPlayerControl), new PropertyMetadata(TimeSpan.Zero));
 
     public static readonly AdamantiumProperty IsReconnectingProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(IsReconnecting), typeof(bool), typeof(AudioPlayer), new PropertyMetadata(false));
+        nameof(IsReconnecting), typeof(bool), typeof(AudioPlayerControl), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty ReconnectAttemptProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(ReconnectAttempt), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+        nameof(ReconnectAttempt), typeof(int), typeof(AudioPlayerControl), new PropertyMetadata(0));
 
     public static readonly AdamantiumProperty ReconnectAttemptsProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(ReconnectAttempts), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+        nameof(ReconnectAttempts), typeof(int), typeof(AudioPlayerControl), new PropertyMetadata(0));
 
     public static readonly AdamantiumProperty StationCountProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(StationCount), typeof(int), typeof(AudioPlayer), new PropertyMetadata(0));
+        nameof(StationCount), typeof(int), typeof(AudioPlayerControl), new PropertyMetadata(0));
 
     public static readonly AdamantiumProperty DisplayTemplateProperty = AdamantiumProperty.Register(
-        nameof(DisplayTemplate), typeof(DataTemplate), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(DisplayTemplate), typeof(DataTemplate), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty TransportTemplateProperty = AdamantiumProperty.Register(
-        nameof(TransportTemplate), typeof(DataTemplate), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(TransportTemplate), typeof(DataTemplate), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty PositionTemplateProperty = AdamantiumProperty.Register(
-        nameof(PositionTemplate), typeof(DataTemplate), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(PositionTemplate), typeof(DataTemplate), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty TrackTemplateProperty = AdamantiumProperty.Register(
-        nameof(TrackTemplate), typeof(DataTemplate), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(TrackTemplate), typeof(DataTemplate), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
-    // The buttons' commands: properties of the player, as its template binds them.
     public static readonly AdamantiumProperty PlayPauseCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PlayPauseCommand), typeof(AdamantiumCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(PlayPauseCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty StopCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(StopCommand), typeof(AdamantiumCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(StopCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty PreviousCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PreviousCommand), typeof(AdamantiumCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(PreviousCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty NextCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(NextCommand), typeof(AdamantiumCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(NextCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty RepeatCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(RepeatCommand), typeof(AdamantiumCommand), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(RepeatCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(RemoveTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayer), new PropertyMetadata(null));
+        nameof(RemoveTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayerControl),
+        new PropertyMetadata(null));
 
     /// <summary>The least the list's grip leaves it: a row and a half.</summary>
     public const double MinListHeight = 56;
 
-    // The list's grip, and the list's height as its drag began.
+    private const int WaveformParts = 2048;
+
+    private static readonly string[] PlayerProperties =
+    [
+        nameof(AudioPlayer.Tracks), nameof(AudioPlayer.CurrentTrack), nameof(AudioPlayer.Volume),
+        nameof(AudioPlayer.Repeat), nameof(AudioPlayer.IsShuffled), nameof(AudioPlayer.HasFailed),
+        nameof(AudioPlayer.Playback), nameof(AudioPlayer.IsLive), nameof(AudioPlayer.State),
+        nameof(AudioPlayer.IsPlaying), nameof(AudioPlayer.Duration), nameof(AudioPlayer.Position),
+        nameof(AudioPlayer.TrackCount), nameof(AudioPlayer.StationCount), nameof(AudioPlayer.TotalDuration),
+        nameof(AudioPlayer.Info), nameof(AudioPlayer.FailedTrack), nameof(AudioPlayer.TrackTitle),
+        nameof(AudioPlayer.FailedTrackTitle), nameof(AudioPlayer.Problem), nameof(AudioPlayer.StreamTitle),
+        nameof(AudioPlayer.IsReconnecting), nameof(AudioPlayer.ReconnectAttempt), nameof(AudioPlayer.ReconnectAttempts),
+    ];
+
+    private readonly HashSet<AudioTrackItem> _items = [];
     private Thumb _listGrip;
     private double _listHeightAtGrip;
+    private AudioPlayer _watched;
+    private AudioPlayer _own;
+    private CancellationTokenSource _waveformReading;
+    private bool _isShown;
+    private bool _isMirroring;
+    private bool _isTicking;
 
-    static AudioPlayer()
+    static AudioPlayerControl()
     {
-        AddStyleSetToThemes<AudioPlayerStyleSet>();
+        AddStyleSetToThemes<AudioPlayerControlStyleSet>();
     }
 
-    public AudioPlayer()
+    public AudioPlayerControl()
     {
-        SetReadOnlyValue(PlayPauseCommandProperty,
-            new AdamantiumCommand(PlayOrPause, () => CurrentTrack != null || Tracks is { Count: > 0 }));
-        SetReadOnlyValue(StopCommandProperty, new AdamantiumCommand(Stop, () => State != AudioPlaybackState.Stopped));
-        // A station has no beginning to go back to: with none before it, previous does nothing.
-        SetReadOnlyValue(PreviousCommandProperty, new AdamantiumCommand(PlayPrevious,
-            () => CurrentTrack != null && (!IsLive || TrackBefore(CurrentTrack) != null)));
-        SetReadOnlyValue(NextCommandProperty,
-            new AdamantiumCommand(PlayNext, () => TrackAfter(CurrentTrack, wraps: true) != null));
-        SetReadOnlyValue(RepeatCommandProperty, new AdamantiumCommand(RepeatOther, () => !IsLive));
-        SetReadOnlyValue(RemoveTrackCommandProperty, new AdamantiumCommand<AudioTrack>(RemoveTrack, IsListed));
+        SetReadOnlyValue(PlayPauseCommandProperty, new AdamantiumCommand(() => Player?.PlayOrPauseCommand.Execute(),
+            () => Player?.PlayOrPauseCommand.CanExecute() == true));
+        SetReadOnlyValue(StopCommandProperty, new AdamantiumCommand(() => Player?.StopCommand.Execute(),
+            () => Player?.StopCommand.CanExecute() == true));
+        SetReadOnlyValue(PreviousCommandProperty, new AdamantiumCommand(() => Player?.PlayPreviousCommand.Execute(),
+            () => Player?.PlayPreviousCommand.CanExecute() == true));
+        SetReadOnlyValue(NextCommandProperty, new AdamantiumCommand(() => Player?.PlayNextCommand.Execute(),
+            () => Player?.PlayNextCommand.CanExecute() == true));
+        SetReadOnlyValue(RepeatCommandProperty, new AdamantiumCommand(() => Player?.ChangeRepeatCommand.Execute(),
+            () => Player?.ChangeRepeatCommand.CanExecute() == true));
+        SetReadOnlyValue(RemoveTrackCommandProperty,
+            new AdamantiumCommand<AudioTrack>(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -189,14 +216,26 @@ public partial class AudioPlayer : Control
         set => SetValue(ViewProperty, value);
     }
 
-    /// <summary>The list, played in its order unless <see cref="IsShuffled"/>; what each is is read once listed.</summary>
+    /// <summary>What it shows and gives what is pressed. One given - of a view model that outlives the view - plays on
+    /// while the control is not shown, and is not disposed by it; its list, track and settings are what the control shows
+    /// while it is shown. Out of the tree the control neither listens to it nor drives it. With none given, the control
+    /// makes its own as
+    /// it is shown, from its own <see cref="Tracks"/>, <see cref="CurrentTrack"/> and settings, and lets it go as it
+    /// leaves the tree.</summary>
+    public AudioPlayer Player
+    {
+        get => GetValue<AudioPlayer>(PlayerProperty);
+        set => SetValue(PlayerProperty, value);
+    }
+
+    /// <summary>The <see cref="Player"/>'s list, played in its order unless <see cref="IsShuffled"/>.</summary>
     public TrackingCollection<AudioTrack> Tracks
     {
         get => GetValue<TrackingCollection<AudioTrack>>(TracksProperty);
         set => SetValue(TracksProperty, value);
     }
 
-    /// <summary>What plays, or will once played; choosing another plays it, if one was playing.</summary>
+    /// <inheritdoc cref="AudioPlayer.CurrentTrack"/>
     public AudioTrack CurrentTrack
     {
         get => GetValue<AudioTrack>(CurrentTrackProperty);
@@ -223,7 +262,7 @@ public partial class AudioPlayer : Control
         private set => SetReadOnlyValue(IsPlayingProperty, value);
     }
 
-    /// <summary>Where in the track it is; set, it goes there.</summary>
+    /// <summary>Where in the track it is, told each frame while it plays; set, it goes there.</summary>
     public TimeSpan Position
     {
         get => GetValue<TimeSpan>(PositionProperty);
@@ -291,14 +330,11 @@ public partial class AudioPlayer : Control
         set => SetValue(ShowsRemainingProperty, value);
     }
 
-    /// <summary>What it plays through: its own while shown, to the default device, unless the application gives one,
-    /// which it then does not dispose. One given goes on playing while the player is not shown - a tab left -, and a
-    /// player shown over it with the track it has open takes that track up where it is, not from its beginning.
-    /// </summary>
+    /// <summary>What the <see cref="Player"/> plays through; its spectrum is drawn.</summary>
     public AudioPlayback Playback
     {
         get => GetValue<AudioPlayback>(PlaybackProperty);
-        set => SetValue(PlaybackProperty, value);
+        private set => SetReadOnlyValue(PlaybackProperty, value);
     }
 
     /// <summary>How many tracks the list has.</summary>
@@ -479,22 +515,14 @@ public partial class AudioPlayer : Control
         }
     }
 
-    private void OnListGripStarted(object sender, DragStartedEventArgs e) => _listHeightAtGrip = ListHeight;
-
-    // The change is from where the drag began.
-    private void OnListGripMoved(object sender, DragEventArgs e) =>
-        SetCurrentValue(ListHeightProperty, Math.Max(MinListHeight, _listHeightAtGrip + e.Change.Y));
-
-    // Delete on a row of the list takes its track off, as players do.
+    /// <summary>Delete on a row of the list takes its track off, as players do.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         const InputModifiers held = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftShift |
                                     InputModifiers.RightShift | InputModifiers.LeftAlt | InputModifiers.RightAlt;
         if (e.Handled || e.Key != Key.Delete || (e.Modifiers & held) != 0)
-        {
             return;
-        }
 
         if (TrackOfRow(e.OriginalSource as IUIComponent) is { } track && RemoveTrackCommand.CanExecute(track))
         {
@@ -503,25 +531,27 @@ public partial class AudioPlayer : Control
         }
     }
 
-    // A double click on a row plays its track, from its beginning, as players do. Seen before the row takes the press.
+    /// <summary>A double click on a row plays its track from its beginning, as players do; seen before the row takes the
+    /// press.</summary>
     protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPreviewPointerPressed(e);
         if (e.ClickCount == 2 && e.ChangedButton == MouseButtons.Left &&
-            TrackOfRow(e.OriginalSource as IUIComponent) is { } track && !CannotRead(track))
-        {
-            Choose(track, plays: true);
-        }
+            TrackOfRow(e.OriginalSource as IUIComponent) is { } track)
+            Player?.Play(track);
     }
+
+    private void OnListGripStarted(object sender, DragStartedEventArgs e) => _listHeightAtGrip = ListHeight;
+
+    private void OnListGripMoved(object sender, DragEventArgs e) =>
+        SetCurrentValue(ListHeightProperty, Math.Max(MinListHeight, _listHeightAtGrip + e.Change.Y));
 
     private AudioTrack TrackOfRow(IUIComponent source)
     {
         for (var at = source; at != null && at != this; at = at.VisualParent)
         {
             if (at is ListBoxItem { Content: AudioTrack track })
-            {
                 return track;
-            }
         }
 
         return null;

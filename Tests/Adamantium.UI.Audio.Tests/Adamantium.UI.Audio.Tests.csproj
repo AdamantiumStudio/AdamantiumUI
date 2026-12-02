@@ -19,10 +19,4 @@
         <ProjectReference Include="..\..\Adamantium.UI.Audio\Adamantium.UI.Audio.csproj" />
     </ItemGroup>
 
-    <!-- What the test station sends: the sandbox's MP3. -->
-    <ItemGroup>
-        <None Include="..\..\Adamantium.UI.Sandbox\Sounds\low-drone.mp3" Link="Sounds\low-drone.mp3"
-              CopyToOutputDirectory="PreserveNewest" />
-    </ItemGroup>
-
 </Project>
