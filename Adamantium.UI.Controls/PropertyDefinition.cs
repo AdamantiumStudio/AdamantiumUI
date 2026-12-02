@@ -6,6 +6,7 @@ using System.Linq;
 using Adamantium.Core.Commands;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
@@ -1179,7 +1180,8 @@ public class ImageSourceProperty : PropertyDefinition
         // The row's own button, at DEFAULT priority so an application that wants to ask for a file its own way can
         // still bind one over it. A path is something a person points at rather than types.
         SetValue(ShowActionButtonProperty, true, ValuePriority.Default);
-        SetValue(ActionCommandProperty, new PickCommand(this), ValuePriority.Default);
+        SetValue(ActionCommandProperty, new AdamantiumCommand(AskForPicture, () => FileDialog.IsAvailable),
+            ValuePriority.Default);
 
         // THE PATH IS ITS OWN TIP: a file two folders deep does not fit the cell, and which file this is is the one
         // question asked of this row.
@@ -1261,55 +1263,40 @@ public class ImageSourceProperty : PropertyDefinition
 
     // The "..." this row is born with: ask, and write the answer the same way a typed path is written - through the
     // row, so the grid's own before/after report (which is what undo is made of) happens once and in one place.
-    private sealed class PickCommand : ICommand
+    private void AskForPicture()
     {
-        private readonly ImageSourceProperty _line;
-
-        public PickCommand(ImageSourceProperty line) => _line = line;
-
-        public event EventHandler CanExecuteChanged;
-
-        public bool CanExecute(object parameter = null) => FileDialog.IsAvailable;
-
-        public void Execute(object parameter = null)
+        var path = FileDialog.Open(new OpenFileRequest
         {
-            if (!FileDialog.IsAvailable) return;
+            Title = DialogTitle,
+            FileTypes =
+            [
+                new FileType(PicturesName, "png", "jpg", "jpeg", "bmp", "gif", "tga", "tiff", "ico", "dds"),
+                new FileType(AllFilesName, "*")
+            ],
 
-            var path = FileDialog.Open(new OpenFileRequest
-            {
-                Title = _line.DialogTitle,
-                FileTypes =
-                [
-                    new FileType(_line.PicturesName, "png", "jpg", "jpeg", "bmp", "gif", "tga", "tiff", "ico", "dds"),
-                    new FileType(_line.AllFilesName, "*")
-                ],
+            // ITS OWN MEMORY - the size it was left at and the folder pictures were last taken from, kept apart
+            // from every other dialog this application opens - and the window it belongs to, which is what decides
+            // the screen it appears on.
+            Key = "inspector.picture",
+            Owner = OwnerWindow()
+        });
 
-                // ITS OWN MEMORY - the size it was left at and the folder pictures were last taken from, kept apart
-                // from every other dialog this application opens - and the window it belongs to, which is what decides
-                // the screen it appears on.
-                Key = "inspector.picture",
-                Owner = Owner(_line)
-            });
+        if (path == null) return;   // canceled is an answer, and nothing is written
 
-            if (path == null) return;   // canceled is an answer, and nothing is written
+        Pick(path);
+    }
 
-            _line.Pick(path);
+    // THE WINDOW THIS LINE IS SHOWN IN, walked up the tree it stands in: a definition is not an element itself, so
+    // the first one above it that is answers. Nothing when it is not in a tree at all - a dialog with no owner
+    // still opens, on the main screen.
+    private IntPtr OwnerWindow()
+    {
+        for (IFundamentalUIComponent at = this; at != null; at = at.LogicalParent)
+        {
+            if (at is Base.InputUIComponent element) return element.GetWindow()?.Handle ?? IntPtr.Zero;
         }
 
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-
-        // THE WINDOW THIS LINE IS SHOWN IN, walked up the tree it stands in: a definition is not an element itself, so
-        // the first one above it that is answers. Nothing when it is not in a tree at all - a dialog with no owner
-        // still opens, on the main screen.
-        private static IntPtr Owner(PropertyDefinition line)
-        {
-            for (IFundamentalUIComponent at = line; at != null; at = at.LogicalParent)
-            {
-                if (at is Base.InputUIComponent element) return element.GetWindow()?.Handle ?? IntPtr.Zero;
-            }
-
-            return IntPtr.Zero;
-        }
+        return IntPtr.Zero;
     }
 
     /// <summary>A file was chosen for this line. The GRID listens, so the write goes through the same path a typed one

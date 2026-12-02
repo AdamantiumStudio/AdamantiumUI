@@ -1,4 +1,5 @@
 using System.Linq;
+using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Canvases;
@@ -139,12 +140,12 @@ public class CanvasCommandTests
         var was = canvas.Scale;
 
         // A zoom EASES to where it was sent, so the camera is read once it has got there.
-        canvas.ZoomInCommand.Execute();
+        canvas.ZoomInCommand.Execute(null);
         Settle();
 
         Assert.That(canvas.Scale, Is.GreaterThan(was), "zooming in did nothing");
 
-        canvas.ZoomOutCommand.Execute();
+        canvas.ZoomOutCommand.Execute(null);
         Settle();
 
         Assert.That(canvas.Scale, Is.EqualTo(was).Within(1e-6), "a step in and a step out is where it started");
@@ -312,7 +313,7 @@ public class CanvasCommandTests
 
         var told = new System.Collections.Generic.List<string>();
 
-        void Watch(string name, CanvasCommand command) =>
+        void Watch(string name, ICommand command) =>
             command.CanExecuteChanged += (_, _) => told.Add(name);
 
         Watch("align", canvas.AlignCommand);
@@ -341,7 +342,7 @@ public class CanvasCommandTests
             // ...and what they answer NOW is what the state says.
             Assert.That(canvas.AlignCommand.CanExecute("Left"), Is.True);
             Assert.That(canvas.SpreadCommand.CanExecute("Vertical"), Is.True);
-            Assert.That(canvas.FrameCommand.CanExecute(), Is.True);
+            Assert.That(canvas.FrameCommand.CanExecute(null), Is.True);
             Assert.That(canvas.ClearCommand.CanExecute(), Is.True);
         });
     }
@@ -395,7 +396,7 @@ public class CanvasCommandTests
         scene.Add(item);
         canvas.SelectMany(new ICanvasItem[] { item }, false);
 
-        Assert.That(canvas.FrameCommand.CanExecute(), Is.True);
+        Assert.That(canvas.FrameCommand.CanExecute(null), Is.True);
         canvas.FrameCommand.Execute("Notes");
 
         var frame = scene.Items.OfType<CanvasFrameItem>().SingleOrDefault();

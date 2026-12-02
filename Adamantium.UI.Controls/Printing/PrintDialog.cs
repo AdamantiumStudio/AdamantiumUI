@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Adamantium.Core.Collections;
 using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core.Automation;
@@ -57,11 +58,11 @@ public class PrintDialog : Control
 
     public PrintDialog()
     {
-        PrintCommand = new PrintDialogCommand(OnPrint, () => RangeIsValid && !IsAsking && !IsPrinting && CommandCanPrint());
-        CancelCommand = new PrintDialogCommand(OnCancel);
-        DriverSettingsCommand = new PrintDialogCommand(OnDriverSettings, () => !IsAsking);
-        PreviousSheetCommand = new PrintDialogCommand(() => Sheet--, () => Sheet > 0);
-        NextSheetCommand = new PrintDialogCommand(() => Sheet++, () => Sheet < SheetCount - 1);
+        PrintCommand = new AdamantiumCommand(OnPrint, () => RangeIsValid && !IsAsking && !IsPrinting && CommandCanPrint());
+        CancelCommand = new AdamantiumCommand(OnCancel);
+        DriverSettingsCommand = new AdamantiumCommand(OnDriverSettings, () => !IsAsking);
+        PreviousSheetCommand = new AdamantiumCommand(() => Sheet--, () => Sheet > 0);
+        NextSheetCommand = new AdamantiumCommand(() => Sheet++, () => Sheet < SheetCount - 1);
         MarginsUnit = _metric ? "Millimeters" : "Inches";
         MarginsStep = _metric ? 1 : 0.1;
         _documentMargins = ChoiceOf(PrintMargins.Document);
@@ -692,38 +693,38 @@ public class PrintDialog : Control
     public static readonly AdamantiumProperty NextSheetCommandProperty = CommandOf(nameof(NextSheetCommand));
 
     private static AdamantiumProperty CommandOf(string name) =>
-        AdamantiumProperty.RegisterReadOnly(name, typeof(PrintDialogCommand), typeof(PrintDialog),
+        AdamantiumProperty.RegisterReadOnly(name, typeof(AdamantiumCommand), typeof(PrintDialog),
             new PropertyMetadata(null));
 
     /// <summary>Prints - or saves, for the PDF file - as chosen.</summary>
-    public PrintDialogCommand PrintCommand
+    public AdamantiumCommand PrintCommand
     {
-        get => GetValue<PrintDialogCommand>(PrintCommandProperty);
+        get => GetValue<AdamantiumCommand>(PrintCommandProperty);
         private set => SetReadOnlyValue(PrintCommandProperty, value);
     }
 
-    public PrintDialogCommand CancelCommand
+    public AdamantiumCommand CancelCommand
     {
-        get => GetValue<PrintDialogCommand>(CancelCommandProperty);
+        get => GetValue<AdamantiumCommand>(CancelCommandProperty);
         private set => SetReadOnlyValue(CancelCommandProperty, value);
     }
 
     /// <summary>Opens the printer driver's own settings window.</summary>
-    public PrintDialogCommand DriverSettingsCommand
+    public AdamantiumCommand DriverSettingsCommand
     {
-        get => GetValue<PrintDialogCommand>(DriverSettingsCommandProperty);
+        get => GetValue<AdamantiumCommand>(DriverSettingsCommandProperty);
         private set => SetReadOnlyValue(DriverSettingsCommandProperty, value);
     }
 
-    public PrintDialogCommand PreviousSheetCommand
+    public AdamantiumCommand PreviousSheetCommand
     {
-        get => GetValue<PrintDialogCommand>(PreviousSheetCommandProperty);
+        get => GetValue<AdamantiumCommand>(PreviousSheetCommandProperty);
         private set => SetReadOnlyValue(PreviousSheetCommandProperty, value);
     }
 
-    public PrintDialogCommand NextSheetCommand
+    public AdamantiumCommand NextSheetCommand
     {
-        get => GetValue<PrintDialogCommand>(NextSheetCommandProperty);
+        get => GetValue<AdamantiumCommand>(NextSheetCommandProperty);
         private set => SetReadOnlyValue(NextSheetCommandProperty, value);
     }
 

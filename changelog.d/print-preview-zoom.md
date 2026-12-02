@@ -13,6 +13,14 @@
   pictures finer zoomed in.
 - `FactorToPercentConverter` and `FactorToLogarithmConverter`, to bind a percent field and a slider two-way to a zoom.
 
+### Changed
+
+- The controls' commands are MVVM's own `AdamantiumCommand`, and `AdamantiumCommand<T>` where a command is given
+  something: `WebViewCommand`, `PrintDialogCommand`, `CanvasCommand` and `AudioPlayerCommand` are gone - each was the
+  same class again. A canvas command that takes nothing is an `AdamantiumCommand`; `ZoomToCommand` takes an
+  `ICanvasItem`, `NodeGraph.FrameCommand` a title, `AudioPlayer.RemoveTrackCommand` an `AudioTrack`, and
+  `ZoomInCommand`, `ZoomOutCommand`, `AlignCommand`, `SpreadCommand` and the inspector's socket commands an `object`.
+
 ### Fixed
 
 - A window's adorners laid out while its frame was recorded no longer apply the bindings waiting for the next frame:

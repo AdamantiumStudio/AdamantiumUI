@@ -1,5 +1,6 @@
 using System;
 using Adamantium.Core.Commands;
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Templates;
 
@@ -26,7 +27,9 @@ public sealed class TabOverflowItem
         // Falls back to the CONTROL when there is no container: most rows here stand for tabs that are off screen, and
         // asking the missing container left every one of them without a close button.
         CanClose = tab != null ? tab.ShowCloseButton : owner is { ShowCloseButton: true };
-        Close = new CloseTabCommand(this);
+        // By ITEM: a row usually has no container to hand over, and asking for one made the × a no-op - the click then
+        // fell through to the row and SELECTED the tab.
+        Close = new AdamantiumCommand(() => _owner?.RequestCloseItem(_item), () => CanClose);
     }
 
     /// <summary>What names the tab: its header for an authored tab, the bound item itself for a data-bound one.</summary>
@@ -56,23 +59,4 @@ public sealed class TabOverflowItem
     /// <summary>Closes the tab this row stands for, through the same path a click on the tab's own × takes - so a
     /// <see cref="TabControl.TabCloseRequested"/> handler can veto it exactly as it would there.</summary>
     public ICommand Close { get; }
-
-    private sealed class CloseTabCommand : ICommand
-    {
-        private readonly TabOverflowItem _row;
-
-        public CloseTabCommand(TabOverflowItem row) => _row = row;
-
-        public bool CanExecute(object parameter = null) => _row.CanClose;
-
-        // By ITEM: a row usually has no container to hand over, and asking for one made the × a no-op - the click then
-        // fell through to the row and SELECTED the tab.
-        public void Execute(object parameter = null) => _row._owner?.RequestCloseItem(_row._item);
-
-        public event EventHandler CanExecuteChanged;
-
-        // A row is built fresh every time the flyout opens and lives only while it is up, so what it may do cannot change
-        // underneath it. Kept on the contract, raised by nobody.
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
 }

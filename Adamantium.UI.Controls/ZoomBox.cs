@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Adamantium.Mathematics;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -50,10 +51,10 @@ public class ZoomBox : ContentControl
         new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnFitsContentChanged));
 
     public static readonly AdamantiumProperty ZoomInCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(ZoomInCommand), typeof(ZoomBoxCommand), typeof(ZoomBox), new PropertyMetadata(null));
+        nameof(ZoomInCommand), typeof(AdamantiumCommand), typeof(ZoomBox), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty ZoomOutCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(ZoomOutCommand), typeof(ZoomBoxCommand), typeof(ZoomBox), new PropertyMetadata(null));
+        nameof(ZoomOutCommand), typeof(AdamantiumCommand), typeof(ZoomBox), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty ZoomStepProperty = AdamantiumProperty.Register(nameof(ZoomStep),
         typeof(double), typeof(ZoomBox), new PropertyMetadata(1.2));
@@ -116,16 +117,16 @@ public class ZoomBox : ContentControl
     public bool FitsContent { get => GetValue<bool>(FitsContentProperty); set => SetValue(FitsContentProperty, value); }
 
     /// <summary>Zooms in a <see cref="ZoomStep"/>, up to <see cref="MaxScale"/>.</summary>
-    public ZoomBoxCommand ZoomInCommand
+    public AdamantiumCommand ZoomInCommand
     {
-        get => GetValue<ZoomBoxCommand>(ZoomInCommandProperty);
+        get => GetValue<AdamantiumCommand>(ZoomInCommandProperty);
         private set => SetReadOnlyValue(ZoomInCommandProperty, value);
     }
 
     /// <summary>Zooms out a <see cref="ZoomStep"/>, down to <see cref="MinScale"/>.</summary>
-    public ZoomBoxCommand ZoomOutCommand
+    public AdamantiumCommand ZoomOutCommand
     {
-        get => GetValue<ZoomBoxCommand>(ZoomOutCommandProperty);
+        get => GetValue<AdamantiumCommand>(ZoomOutCommandProperty);
         private set => SetReadOnlyValue(ZoomOutCommandProperty, value);
     }
 
@@ -142,8 +143,8 @@ public class ZoomBox : ContentControl
     public ZoomBox()
     {
         _zoom = new EasedValue(() => Math.Log(Math.Clamp(ScaleX, MinScale, MaxScale)), ApplyZoomLevel);
-        ZoomInCommand = new ZoomBoxCommand(() => ZoomTo(ScaleX * ZoomStep), () => ScaleX < MaxScale);
-        ZoomOutCommand = new ZoomBoxCommand(() => ZoomTo(ScaleX / ZoomStep), () => ScaleX > MinScale);
+        ZoomInCommand = new AdamantiumCommand(() => ZoomTo(ScaleX * ZoomStep), () => ScaleX < MaxScale);
+        ZoomOutCommand = new AdamantiumCommand(() => ZoomTo(ScaleX / ZoomStep), () => ScaleX > MinScale);
     }
 
     public override void OnApplyTemplate()

@@ -1,3 +1,4 @@
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.WebView.Cef;
@@ -24,9 +25,9 @@ public partial class WebView
         if (scriptDialog != null)
         {
             scriptDialog.SetCurrentValue(WebViewScriptDialog.AcceptCommandProperty,
-                new WebViewCommand(() => AnswerScriptDialog(true), () => askedDialog != null));
+                new AdamantiumCommand(() => AnswerScriptDialog(true), () => askedDialog != null));
             scriptDialog.SetCurrentValue(WebViewScriptDialog.CancelCommandProperty,
-                new WebViewCommand(() => AnswerScriptDialog(false), () => askedDialog != null));
+                new AdamantiumCommand(() => AnswerScriptDialog(false), () => askedDialog != null));
         }
     }
 
@@ -115,7 +116,7 @@ public partial class WebView
 
     private void RaiseScriptDialogCommands()
     {
-        (scriptDialog?.AcceptCommand as WebViewCommand)?.RaiseCanExecuteChanged();
-        (scriptDialog?.CancelCommand as WebViewCommand)?.RaiseCanExecuteChanged();
+        (scriptDialog?.AcceptCommand as AdamantiumCommand)?.RaiseCanExecuteChanged();
+        (scriptDialog?.CancelCommand as AdamantiumCommand)?.RaiseCanExecuteChanged();
     }
 }

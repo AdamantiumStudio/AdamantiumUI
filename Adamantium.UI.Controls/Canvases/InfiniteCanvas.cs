@@ -2,6 +2,7 @@
 using System.Collections.Specialized;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Localization;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core.Automation;
@@ -200,9 +201,9 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     /// <summary>Puts <c>Home</c> back to the world's origin at one to one - what takes back a view that was kept.
     /// </summary>
-    public CanvasCommand ForgetViewCommand => _forgetView ??= new CanvasCommand(_ => ForgetView());
+    public AdamantiumCommand ForgetViewCommand => _forgetView ??= new AdamantiumCommand(ForgetView);
 
-    private CanvasCommand _forgetView;
+    private AdamantiumCommand _forgetView;
 
     public void ForgetView()
     {
@@ -294,9 +295,9 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     }
 
     /// <summary>Takes THIS view as the one <c>Home</c> goes back to.</summary>
-    public CanvasCommand RememberViewCommand => _rememberView ??= new CanvasCommand(_ => RememberView());
+    public AdamantiumCommand RememberViewCommand => _rememberView ??= new AdamantiumCommand(RememberView);
 
-    private CanvasCommand _rememberView;
+    private AdamantiumCommand _rememberView;
 
     public void RememberView()
     {
@@ -1136,33 +1137,33 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     // ------------------------------------------------------------------ what it can do, as commands
     // Buttons bind straight to these; each reports when it can run.
-    private CanvasCommand _undo;
-    private CanvasCommand _redo;
-    private CanvasCommand _zoomIn;
-    private CanvasCommand _zoomOut;
-    private CanvasCommand _home;
-    private CanvasCommand _fitAll;
-    private CanvasCommand _fitSelection;
-    private CanvasCommand _zoomTo;
-    private CanvasCommand _delete;
-    private CanvasCommand _group;
-    private CanvasCommand _ungroup;
-    private CanvasCommand _toFront;
-    private CanvasCommand _toBack;
-    private CanvasCommand _forward;
-    private CanvasCommand _backward;
-    private CanvasCommand _align;
-    private CanvasCommand _spread;
-    private CanvasCommand _fitView;
-    private CanvasCommand _clear;
+    private AdamantiumCommand _undo;
+    private AdamantiumCommand _redo;
+    private AdamantiumCommand<object> _zoomIn;
+    private AdamantiumCommand<object> _zoomOut;
+    private AdamantiumCommand _home;
+    private AdamantiumCommand _fitAll;
+    private AdamantiumCommand _fitSelection;
+    private AdamantiumCommand<ICanvasItem> _zoomTo;
+    private AdamantiumCommand _delete;
+    private AdamantiumCommand _group;
+    private AdamantiumCommand _ungroup;
+    private AdamantiumCommand _toFront;
+    private AdamantiumCommand _toBack;
+    private AdamantiumCommand _forward;
+    private AdamantiumCommand _backward;
+    private AdamantiumCommand<object> _align;
+    private AdamantiumCommand<object> _spread;
+    private AdamantiumCommand _fitView;
+    private AdamantiumCommand _clear;
 
     /// <summary>Takes the last step back. Off when there is nothing behind it.</summary>
-    public CanvasCommand UndoCommand => _undo ??= new CanvasCommand(_ => Undo(),
-        _ => History is { CanUndo: true } history && (!IsReadOnly || AllowsUndoWhileReadOnly(history.StepToUndo)));
+    public AdamantiumCommand UndoCommand => _undo ??= new AdamantiumCommand(() => Undo(),
+        () => History is { CanUndo: true } history && (!IsReadOnly || AllowsUndoWhileReadOnly(history.StepToUndo)));
 
     /// <summary>...and forward again. Off when nothing has been taken back.</summary>
-    public CanvasCommand RedoCommand => _redo ??= new CanvasCommand(_ => Redo(),
-        _ => History is { CanRedo: true } history && (!IsReadOnly || AllowsUndoWhileReadOnly(history.StepToRedo)));
+    public AdamantiumCommand RedoCommand => _redo ??= new AdamantiumCommand(() => Redo(),
+        () => History is { CanRedo: true } history && (!IsReadOnly || AllowsUndoWhileReadOnly(history.StepToRedo)));
 
     /// <summary>Whether a step is taken back or put again on a plane only looked at: none by default, as nothing on
     /// such a plane is changed by the user. A derived canvas allows its own steps that change no item, such as a turn of
@@ -1171,54 +1172,53 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     /// <summary>Closer in. The parameter is the factor, and one step of <see cref="ZoomStep"/> when nothing is
     /// given.</summary>
-    public CanvasCommand ZoomInCommand => _zoomIn ??= new CanvasCommand(by => ZoomBy(Factor(by, ZoomStep)));
+    public AdamantiumCommand<object> ZoomInCommand => _zoomIn ??= new AdamantiumCommand<object>(by => ZoomBy(Factor(by, ZoomStep)));
 
     /// <summary>...and further out.</summary>
-    public CanvasCommand ZoomOutCommand => _zoomOut ??= new CanvasCommand(by => ZoomBy(1 / Factor(by, ZoomStep)));
+    public AdamantiumCommand<object> ZoomOutCommand => _zoomOut ??= new AdamantiumCommand<object>(by => ZoomBy(1 / Factor(by, ZoomStep)));
 
     /// <summary>Back to the origin at one to one - the one place a plane with no edges can always be found.</summary>
-    public CanvasCommand HomeCommand => _home ??= new CanvasCommand(_ => ResetCamera());
+    public AdamantiumCommand HomeCommand => _home ??= new AdamantiumCommand(ResetCamera);
 
     /// <summary>Puts everything on the plane in view.</summary>
-    public CanvasCommand FitAllCommand => _fitAll ??= new CanvasCommand(_ => FitAll());
+    public AdamantiumCommand FitAllCommand => _fitAll ??= new AdamantiumCommand(() => FitAll());
 
     /// <summary>...and this puts what is selected in view. Off with nothing selected.</summary>
-    public CanvasCommand FitSelectionCommand =>
-        _fitSelection ??= new CanvasCommand(_ => FitSelection(), _ => _selection.Count > 0);
+    public AdamantiumCommand FitSelectionCommand =>
+        _fitSelection ??= new AdamantiumCommand(() => FitSelection(), () => _selection.Count > 0);
 
     /// <summary>Puts ONE thing in view - the parameter, which is the item to show. What a list of everything on the
     /// plane answers a double click with.</summary>
-    public CanvasCommand ZoomToCommand => _zoomTo ??= new CanvasCommand(
-        item => ZoomTo(item as ICanvasItem),
-        item => item is ICanvasItem);
+    public AdamantiumCommand<ICanvasItem> ZoomToCommand =>
+        _zoomTo ??= new AdamantiumCommand<ICanvasItem>(item => ZoomTo(item), item => item != null);
 
     /// <summary>Takes the selection out - asking first when the canvas was told to ask. Off with nothing
     /// selected.</summary>
-    public CanvasCommand DeleteCommand =>
-        _delete ??= new CanvasCommand(_ => RequestDeleteSelection(), _ => !IsReadOnly && _selection.Count > 0);
+    public AdamantiumCommand DeleteCommand =>
+        _delete ??= new AdamantiumCommand(() => RequestDeleteSelection(), () => !IsReadOnly && _selection.Count > 0);
 
     /// <summary>Makes one thing of what is selected, and breaks one open again.</summary>
-    public CanvasCommand GroupCommand =>
-        _group ??= new CanvasCommand(_ => GroupSelection(), _ => !IsReadOnly && _selection.Count > 1);
+    public AdamantiumCommand GroupCommand =>
+        _group ??= new AdamantiumCommand(() => GroupSelection(), () => !IsReadOnly && _selection.Count > 1);
 
-    public CanvasCommand UngroupCommand =>
-        _ungroup ??= new CanvasCommand(_ => UngroupSelection(), _ => !IsReadOnly && _selection.Count > 0);
+    public AdamantiumCommand UngroupCommand =>
+        _ungroup ??= new AdamantiumCommand(() => UngroupSelection(), () => !IsReadOnly && _selection.Count > 0);
 
     /// <summary>Raises what is selected to the front of paint order, and lowers it to the back. Off with nothing
     /// selected.</summary>
-    public CanvasCommand BringToFrontCommand =>
-        _toFront ??= new CanvasCommand(_ => Reorder(true), _ => !IsReadOnly && _selection.Count > 0 && Scene != null);
+    public AdamantiumCommand BringToFrontCommand =>
+        _toFront ??= new AdamantiumCommand(() => Reorder(true), () => !IsReadOnly && _selection.Count > 0 && Scene != null);
 
-    public CanvasCommand SendToBackCommand =>
-        _toBack ??= new CanvasCommand(_ => Reorder(false), _ => !IsReadOnly && _selection.Count > 0 && Scene != null);
+    public AdamantiumCommand SendToBackCommand =>
+        _toBack ??= new AdamantiumCommand(() => Reorder(false), () => !IsReadOnly && _selection.Count > 0 && Scene != null);
 
     /// <summary>Moves the selection forward past the next item in paint order whose box overlaps it; disabled when nothing in
     /// front overlaps.</summary>
-    public CanvasCommand BringForwardCommand =>
-        _forward ??= new CanvasCommand(_ => Step(true), _ => !IsReadOnly && Steppable(true));
+    public AdamantiumCommand BringForwardCommand =>
+        _forward ??= new AdamantiumCommand(() => Step(true), () => !IsReadOnly && Steppable(true));
 
-    public CanvasCommand SendBackwardCommand =>
-        _backward ??= new CanvasCommand(_ => Step(false), _ => !IsReadOnly && Steppable(false));
+    public AdamantiumCommand SendBackwardCommand =>
+        _backward ??= new AdamantiumCommand(() => Step(false), () => !IsReadOnly && Steppable(false));
 
     // FROM THE END IT IS HEADING FOR, so a selection of several keeps its own order: moving the front one first would
     // walk it into the one behind it and the two would swap places instead of both moving.
@@ -1326,27 +1326,27 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     /// <summary>Lines the selection up on one edge - the parameter is which, a <see cref="CanvasAlignment"/> or its
     /// word. ONE command taking a word rather than four: a button says which edge it means, and four properties saying
     /// the same thing four times is a surface nobody can keep in step.</summary>
-    public CanvasCommand AlignCommand => _align ??= new CanvasCommand(
+    public AdamantiumCommand<object> AlignCommand => _align ??= new AdamantiumCommand<object>(
         edge => { if (Edge(edge) is { } wanted) Align(wanted); },
         edge => !IsReadOnly && Edge(edge) != null && _selection.Count > 1);
 
     /// <summary>...and this opens equal gaps between them, down a column or across a row - the parameter is a
     /// <see cref="CanvasSpread"/> or its word.</summary>
-    public CanvasCommand SpreadCommand => _spread ??= new CanvasCommand(
+    public AdamantiumCommand<object> SpreadCommand => _spread ??= new AdamantiumCommand<object>(
         way => { if (Way(way) is { } wanted) Spread(wanted); },
         way => !IsReadOnly && Way(way) != null && _selection.Count > 2);
 
     /// <summary>Brings the WORK into view: what is selected, and the whole plane when nothing is. One button rather
     /// than two, because that is the one question a person asks of a plane with no edges.</summary>
-    public CanvasCommand FitViewCommand => _fitView ??= new CanvasCommand(_ =>
+    public AdamantiumCommand FitViewCommand => _fitView ??= new AdamantiumCommand(() =>
     {
         if (!FitSelection()) FitAll();
     });
 
     /// <summary>Empties the plane - asking first when the canvas was told to ask, exactly as deleting a selection
     /// does. Off when there is nothing on it.</summary>
-    public CanvasCommand ClearCommand =>
-        _clear ??= new CanvasCommand(_ => RequestClear(), _ => !IsReadOnly && Anything());
+    public AdamantiumCommand ClearCommand =>
+        _clear ??= new AdamantiumCommand(() => RequestClear(), () => !IsReadOnly && Anything());
 
     /// <summary>Puts a new item on top of the one paint order, controls included; tools call it when a gesture finishes.</summary>
     public void Place(ICanvasItem item)
