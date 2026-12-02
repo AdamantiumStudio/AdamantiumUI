@@ -8,7 +8,7 @@ using Adamantium.UI.Printing;
 
 namespace Adamantium.UITests.Printing;
 
-/// <summary>A landscape page of its own size - turned on an upright sheet - its text an element printed cut to the page,
+/// <summary>A landscape page of its own size - on an upright sheet, or on one turned its way - its text an element printed cut to the page,
 /// as an editor's page is.</summary>
 internal sealed class TurnedPageDocument : IPrintDocument
 {

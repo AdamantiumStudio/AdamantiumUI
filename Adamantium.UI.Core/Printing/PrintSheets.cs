@@ -159,7 +159,7 @@ public sealed class PrintSheets : IPrintDocument
         var first = _pages.Count > 0 ? OwnSize(_pages[0]) : null;
         var perSheet = Math.Max(1, _settings.PagesPerSheet);
         _ownSized = first != null;
-        (_columns, _rows) = Grid(perSheet, AreaOf(Sheet), first ?? Sheet.Size, first != null);
+        (_columns, _rows) = Grid(perSheet, AreaOf(Sheet), first ?? Sheet.Size);
         _sheetsOfACopy = Math.Max(1, (_pages.Count + perSheet - 1) / perSheet);
         if (_copies <= 1)
         {
@@ -265,22 +265,15 @@ public sealed class PrintSheets : IPrintDocument
         _document.PageSize(index) is { Width: > 0, Height: > 0 } own ? own : null;
 
     /// <summary>The matrix that puts a page into <paramref name="cell"/>: fitted, at its own size, or by the scale asked
-    /// for. A page laid out on the sheet, alone at its own size or a scale of its own, keeps its place on the sheet; a page
-    /// of its <paramref name="own"/> size is centred, and turned a quarter - its top to the left - where it fits larger
-    /// so, or at a scale asked for fits only so or shows more so.</summary>
+    /// for, always upright - a page is never turned on the sheet; the sheet's way up is chosen. A page laid out on the
+    /// sheet, alone at its own size or a scale of its own, keeps its place on the sheet; a page of its
+    /// <paramref name="own"/> size is centred.</summary>
     private Matrix4x4F Place(Rect cell, bool alone, Size<double>? own, PrintPage sheet)
     {
         var size = own ?? sheet.Size;
-        var straight = Math.Min(cell.Width / size.Width, cell.Height / size.Height);
-        var across = Math.Min(cell.Width / size.Height, cell.Height / size.Width);
+        var fit = Math.Min(cell.Width / size.Width, cell.Height / size.Height);
         var asked = alone && _settings.Scaling != PrintScaling.FitToSheet;
         var requested = _settings.Scaling == PrintScaling.Custom ? Math.Clamp(_settings.ScalePercent, 10, 400) / 100 : 1;
-        // At a scale asked for: turned where only so it fits, or - fitting neither way - where so more of it shows.
-        var turned = own != null && (asked
-            ? straight < requested && (across >= requested || across > straight)
-            : across > straight * (1 + 1e-9));
-        var drawn = turned ? new Size<double>(size.Height, size.Width) : size;
-        var fit = turned ? across : straight;
         var scale = _settings.Scaling switch
         {
             PrintScaling.ActualSize => alone ? 1 : fit,
@@ -296,21 +289,16 @@ public sealed class PrintSheets : IPrintDocument
         }
         else
         {
-            x = cell.X + (cell.Width - drawn.Width * scale) / 2;
-            y = cell.Y + (cell.Height - drawn.Height * scale) / 2;
+            x = cell.X + (cell.Width - size.Width * scale) / 2;
+            y = cell.Y + (cell.Height - size.Height * scale) / 2;
         }
 
-        // Turned, the page's top edge runs up its left: (x, y) goes to (y, width - x).
-        Matrix4x4F turn = turned
-            ? new Matrix4x4F(0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, (float)size.Width, 0, 1)
-            : Matrix4x4F.Identity;
-        return turn * Matrix4x4.CreateScale((float)scale, (float)scale, 1f) *
+        return Matrix4x4.CreateScale((float)scale, (float)scale, 1f) *
                Matrix4x4.CreateTranslation((float)x, (float)y, 0f);
     }
 
-    /// <summary>The columns and rows <paramref name="count"/> pages are laid in, whichever shows them largest - turned
-    /// where they <paramref name="turn"/>, as pages of their own size do.</summary>
-    private static (int Columns, int Rows) Grid(int count, Rect area, Size<double> page, bool turn)
+    /// <summary>The columns and rows <paramref name="count"/> pages are laid in, whichever shows them largest.</summary>
+    private static (int Columns, int Rows) Grid(int count, Rect area, Size<double> page)
     {
         var best = (Columns: count, Rows: 1);
         var largest = 0.0;
@@ -323,11 +311,6 @@ public sealed class PrintSheets : IPrintDocument
 
             var rows = count / columns;
             var scale = Math.Min(area.Width / columns / page.Width, area.Height / rows / page.Height);
-            if (turn)
-            {
-                scale = Math.Max(scale, Math.Min(area.Width / columns / page.Height, area.Height / rows / page.Width));
-            }
-
             if (scale > largest + 1e-12)
             {
                 largest = scale;

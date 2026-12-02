@@ -85,11 +85,13 @@ public class XpsDrawingSessionTests
     }
 
     // A clip is written where it lies on the sheet, not as a shape with a transform of its own: Microsoft Print to PDF
-    // drops that transform, and a landscape page turned on an upright sheet came out cut to the sheet's width. Four to a
-    // sheet, a page lying across is still turned in its cell.
+    // drops that transform, and a page placed on the sheet came out cut wrongly. Four to a sheet, a page lying across is
+    // scaled into its cell, upright.
     [Test]
-    public void ATurnedPage_IsCutWhereItLiesOnTheSheet()
+    public void APagePlacedOnTheSheet_IsCutWhereItLies()
     {
+        var lyingAcross = new Adamantium.Mathematics.Size<double>(PaperSize.A4.Height, PaperSize.A4.Width);
+        var scale = System.Math.Min(PaperSize.A4.Width / 2 / lyingAcross.Width, PaperSize.A4.Height / 2 / lyingAcross.Height);
         var page = Written(new TurnedPageDocument(), new PrintSettings { PagesPerSheet = 4 }).Page;
         var clips = page.Descendants(Xps + "Canvas").Select(canvas => (string)canvas.Attribute("Clip"))
             .Where(clip => clip != null).ToArray();
@@ -105,7 +107,7 @@ public class XpsDrawingSessionTests
         {
             Assert.That(page.Descendants(Xps + "Canvas.Clip"), Is.Empty, "no clip shape with a transform of its own");
             Assert.That(clips, Has.Length.GreaterThanOrEqualTo(2), "the sheet's clip and the page's");
-            Assert.That(heights, Has.All.EqualTo(PaperSize.A4.Height / 2).Within(1), "each clip spans the upright cell");
+            Assert.That(heights, Has.All.EqualTo(lyingAcross.Height * scale).Within(1), "each clip spans the page as placed");
         });
     }
 

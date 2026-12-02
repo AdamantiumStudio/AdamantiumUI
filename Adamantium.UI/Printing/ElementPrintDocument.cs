@@ -12,9 +12,11 @@ using Adamantium.UI.Core.Rendering;
 namespace Adamantium.UI.Printing;
 
 /// <summary>An element printed as it shows now: each element of it drawn by its own rendering, as on the screen - scrolled
-/// from where it is scrolled to, a virtual list with the rows it has made. Laid on the sheet by <see cref="ElementFit"/>,
-/// and cut where it runs on over the next sheet. It is printed upright at its laid-out size, whatever turns or scales it
-/// on the screen, and whether or not what holds it is showing.
+/// from where it is scrolled to, a virtual list with the rows it has made. Laid on the sheet by <see cref="ElementFit"/>:
+/// one that takes a single sheet so is a page of its own size, which the print scales as
+/// <see cref="PrintSettings.Scaling"/> asks - stretched to the sheet's width or height, upright, by default; one that
+/// runs on over more is cut where it runs on over the next sheet. It is printed at its laid-out size, whatever turns or
+/// scales it on the screen, and whether or not what holds it is showing.
 /// <para>What is not vector - a shadow, a glow, a soft edge, a reflection, a live 3D view, a visual brush - is printed
 /// as pictures the GPU makes in <see cref="PrepareAsync"/> at the sheet's raster resolution; dispose the document once
 /// printed to free them.</para></summary>
@@ -28,6 +30,7 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
     private double _scale = 1;
     private int _columns = 1;
     private int _pages;
+    private Size<double>? _pageSize;
 
     // The pictures drawn now, and the ones being made: one making at a time, for the last layout and scale asked, the one
     // before called off. The pictures drawn now stay until the next are made.
@@ -168,6 +171,7 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
         ArgumentNullException.ThrowIfNull(page);
         StopMaking();
         _area = page.ContentArea;
+        _pageSize = null;
 
         var own = Region is { } region ? new Size<double>(region.Width, region.Height) : _element.RenderSize;
         if (!(own.Width > 0) || !(own.Height > 0))
@@ -179,12 +183,26 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
 
         _scale = _fit == ElementFit.Width ? Math.Min(1, _area.Width / own.Width) : 1;
         _columns = _fit == ElementFit.Width ? 1 : PiecesOf(own.Width * _scale, _area.Width);
-        return _pages = _columns * PiecesOf(own.Height * _scale, _area.Height);
+        _pages = _columns * PiecesOf(own.Height * _scale, _area.Height);
+        if (_pages == 1)
+        {
+            // One sheet's worth is a page of its own size: the print fits it to the sheet, or prints it as it is or
+            // at a scale, as asked.
+            _pageSize = own;
+            _scale = 1;
+            _area = new Rect(0, 0, own.Width, own.Height);
+        }
+
+        return _pages;
     }
 
+    /// <summary>The element's own size where it takes one sheet - see <see cref="Paginate"/>; null where it runs on
+    /// over several, laid on the sheet.</summary>
+    public Size<double>? PageSize(int index) => _pageSize;
+
     /// <summary>Draws the part of the element sheet <paramref name="index"/> holds - counted along the first row of sheets,
-    /// then the next - cut to the sheet's <see cref="PrintPage.ContentArea"/>. The sheets are those of the last
-    /// <see cref="Paginate"/>.</summary>
+    /// then the next - cut to the sheet's <see cref="PrintPage.ContentArea"/>; an element on a page of its own size, from
+    /// the page's top left corner, cut to it. The sheets are those of the last <see cref="Paginate"/>.</summary>
     public void DrawPage(int index, IDrawingSession session)
     {
         ArgumentNullException.ThrowIfNull(session);

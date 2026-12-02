@@ -266,11 +266,15 @@ public class ElementRasterPrintTests
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(card);
         var gpu = new SnapshotRecorder();
         using var document = new ElementPrintDocument(card, null, ElementFit.Width, gpu);
+        var sheets = new PrintSheets(document,
+            new PrintSettings { RasterDotsPerInch = 192, Scaling = PrintScaling.Custom, ScalePercent = 50 },
+            PrinterCapabilities.Pdf);
 
-        await PrintAsync(document);
+        sheets.Paginate(sheets.Sheet);
+        await sheets.PrepareAsync(sheets.Sheet, CancellationToken.None);
 
         Assert.That(gpu.Asked.Single().Scale, Is.EqualTo(1).Within(1e-9),
-            "192 dpi, but the card shrunk to half its width: one pixel to its DIP is all the paper shows");
+            "192 dpi, but the card printed at half its size: one pixel to its DIP is all the paper shows");
     }
 
     [Test]
