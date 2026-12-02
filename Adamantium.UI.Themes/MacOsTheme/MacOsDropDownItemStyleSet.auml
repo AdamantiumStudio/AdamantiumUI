@@ -90,6 +90,10 @@
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="ItemBorder" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
         </PropertyTrigger>
+        <!-- A row that cannot be chosen now: grayed, as the other themes show it. -->
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ObservableResource TextFillColorDisabled}"/>
+        </PropertyTrigger>
     </Style>
 
 </StyleSet>
