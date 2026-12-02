@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.Text;
 using Adamantium.Core.Commands;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Canvases;
@@ -30,8 +31,8 @@ public partial class TreeDataGrid : Selector
 
     public TreeDataGrid()
     {
-        FindCommand = new CanvasCommand(text => Find(text as string));
-        FindPreviousCommand = new CanvasCommand(text => FindPrevious(text as string));
+        FindCommand = new AdamantiumCommand<string>(Find);
+        FindPreviousCommand = new AdamantiumCommand<string>(FindPrevious);
         Columns.CollectionChanged += OnColumnsChanged;
         GroupDescriptions.CollectionChanged += OnGroupDescriptionsChanged;
         SortDescriptions.CollectionChanged += OnSortDescriptionsChanged;

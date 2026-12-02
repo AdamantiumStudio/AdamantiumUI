@@ -14,7 +14,8 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls.Printing;
 
 /// <summary>One sheet as it will be printed: the paper, fitted into the control's room, and what is printed on it drawn
-/// by the same layout that goes to the printer or the file.</summary>
+/// by the same layout that goes to the printer or the file. It asks for the paper's own size, so in a
+/// <see cref="ZoomBox"/> 100% is the sheet as large as it prints.</summary>
 public class PrintPreview : MeasurableUIComponent
 {
     /// <summary>The room left round the paper, in DIPs.</summary>
@@ -31,10 +32,16 @@ public class PrintPreview : MeasurableUIComponent
 
     public static readonly AdamantiumProperty SheetsProperty = AdamantiumProperty.Register(nameof(Sheets),
         typeof(PrintSheets), typeof(PrintPreview),
-        new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender, OnSheetsChanged));
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender,
+            OnSheetsChanged));
 
     public static readonly AdamantiumProperty SheetProperty = AdamantiumProperty.Register(nameof(Sheet),
-        typeof(int), typeof(PrintPreview), new PropertyMetadata(0, PropertyMetadataOptions.AffectsRender, OnSheetChanged));
+        typeof(int), typeof(PrintPreview),
+        new PropertyMetadata(0, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender,
+            OnSheetChanged));
+
+    public static readonly AdamantiumProperty ZoomProperty = AdamantiumProperty.Register(nameof(Zoom),
+        typeof(double), typeof(PrintPreview), new PropertyMetadata(1.0, OnZoomChanged));
 
     public static readonly AdamantiumProperty ShowsMarginsProperty = AdamantiumProperty.Register(nameof(ShowsMargins),
         typeof(bool), typeof(PrintPreview), new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
@@ -60,6 +67,14 @@ public class PrintPreview : MeasurableUIComponent
     {
         get => GetValue<int>(SheetProperty);
         set => SetValue(SheetProperty, value);
+    }
+
+    /// <summary>How much larger than its own size the preview is shown - the zoom of the box it is in: zoomed in, what
+    /// is not vector is made finer, twice as fine a step, up to what a printer is sent.</summary>
+    public double Zoom
+    {
+        get => GetValue<double>(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
     }
 
     /// <summary>What the paper is drawn in - white, as paper is, in any theme.</summary>
@@ -112,10 +127,40 @@ public class PrintPreview : MeasurableUIComponent
     private static void OnSheetChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
         ((PrintPreview)d).PrepareSheet();
 
+    // Made ready again only when the pictures are to be made a step finer or coarser, not on every step of a zoom.
+    private static void OnZoomChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        var preview = (PrintPreview)d;
+        if (preview._screen != null && preview._screen.RasterDotsPerInch != preview.PicturesDotsPerInch())
+        {
+            preview.Prepare();
+        }
+    }
+
+    // The screen's own resolution at 100%, doubled for each doubling of the zoom past it, no finer than a printer's.
+    private int PicturesDotsPerInch()
+    {
+        var screen = Math.Max(1, (int)Math.Round(96 * (RootVisual?.Window?.DpiScale.X ?? 1)));
+        var zoom = Zoom > 1 && double.IsFinite(Zoom) ? Math.Pow(2, Math.Ceiling(Math.Log2(Zoom) - 1e-9)) : 1;
+        return Math.Max(screen, Math.Min(PrintSettings.FinestPrinterRaster,(int)(screen * zoom)));
+    }
+
+    // The paper as large as it prints, the shown sheet's way up, with the room round it.
+    protected override Size<double> MeasureOverride(Size<double> availableSize)
+    {
+        if (Sheets is not { } sheets)
+        {
+            return default;
+        }
+
+        var sheet = ShownSheet(sheets).Size;
+        return new Size<double>(sheet.Width + Room * 2, sheet.Height + Room * 2);
+    }
+
     // New sheets are shown as soon as they are laid out and drawn again once they are ready: pictures of what is not
     // vector come from the GPU, and until they do, those parts are drawn from their shapes; the pages of the sheet shown
     // are made ready next, and again for each sheet turned to. They are made as fine as the screen shows a sheet at its
-    // own size - the preview shows it smaller - not as fine as the printer prints.
+    // own size, finer as the preview is zoomed in past that - not as fine as the printer prints until it is.
     private void Prepare()
     {
         StopPreparing();
@@ -127,7 +172,7 @@ public class PrintPreview : MeasurableUIComponent
         var sheet = sheets.Sheet;
         _screen = new PrintPage(sheet.Paper, sheet.Orientation, sheet.PrintableMargins)
         {
-            RasterDotsPerInch = Math.Max(1, (int)Math.Round(96 * (RootVisual?.Window?.DpiScale.X ?? 1))),
+            RasterDotsPerInch = PicturesDotsPerInch(),
         };
         _preparing = new CancellationTokenSource();
         _ready = MakeReadyAsync(sheets, _screen, _preparing.Token);

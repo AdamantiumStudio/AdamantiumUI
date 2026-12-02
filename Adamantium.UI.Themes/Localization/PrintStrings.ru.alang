@@ -73,10 +73,19 @@
     <Phrase Key="Tray" Text="Лоток"/>
     <Phrase Key="MediaType" Text="Тип бумаги"/>
     <Phrase Key="PrinterSettings" Text="Настройки принтера…"/>
+    <Phrase Key="StatusBar" Text="Строка состояния"/>
     <Phrase Key="SheetNumber" Text="Лист"/>
     <Phrase Key="OfSheets" Text="из {count}"/>
     <Phrase Key="PreviousSheet" Text="Предыдущий лист"/>
     <Phrase Key="NextSheet" Text="Следующий лист"/>
+    <Phrase Key="StatusZoom" Text="{zoom:0%}"/>
+    <Phrase Key="ZoomTip" Text="Масштаб"/>
+    <Phrase Key="ZoomOut" Text="Уменьшить"/>
+    <Phrase Key="ZoomIn" Text="Увеличить"/>
+    <Phrase Key="Zoom" Text="Масштаб"/>
+    <Phrase Key="ResetZoom" Text="100%"/>
+    <Phrase Key="WholeSheet" Text="Целый лист"/>
+    <Phrase Key="ZoomPercent" Text="Процент"/>
     <Phrase Key="Preview" Text="Предпросмотр"/>
     <Phrase Key="Ready" Text="Готов"/>
     <Phrase Key="Printing" Text="Печатает другие задания"/>

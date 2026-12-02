@@ -60,6 +60,47 @@
         </Setter>
     </Style>
 
+    <!-- Small (Classes="Small"), as a status bar has it: a 12 handle on the same rail, in the compact row. -->
+    <Style Selector="Slider.Small">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Border x:Name="Rail" Height="4" CornerRadius="2"
+                                Background="{ResourceReference ControlFillColorTertiary}"
+                                VerticalAlignment="Center"/>
+                        <Border x:Name="PART_SelectionRange" Height="4" CornerRadius="2"
+                                Background="{ThemeResource AccentFillColorDefault}"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
+                        <Track x:Name="PART_Track"
+                                Orientation="{TemplateBinding Orientation}"
+                                Minimum="{TemplateBinding Minimum}"
+                                Maximum="{TemplateBinding Maximum}"
+                                Value="{TemplateBinding Value}"
+                                ViewportSize="0">
+                            <Track.DecreaseRepeatButton>
+                                <ScrollBarPageButton Focusable="false"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="12" Height="12">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border CornerRadius="6"
+                                                    Background="{ThemeResource AccentFillColorDefault}"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <ScrollBarPageButton Focusable="false"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Vertical orientation: the base template lays the rail + fill out horizontally; flip them to vertical (the Track
          already gets Orientation via TemplateBinding, so the thumb moves correctly - only the rail chrome needs swapping).
          Height="Auto" (the parser maps it to NaN) clears the horizontal 4px height so VerticalAlignment=Stretch spans full height. -->

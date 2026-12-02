@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -13,8 +14,8 @@ namespace Adamantium.UI.Controls.Canvases;
 public class DrawingBoard : InfiniteCanvas
 {
     private readonly CanvasDrawingHost _drawing = new();
-    private CanvasCommand _toSvg;
-    private CanvasCommand _fromSvg;
+    private AdamantiumCommand _toSvg;
+    private AdamantiumCommand _fromSvg;
 
     private static readonly IReadOnlyList<CanvasArrowHead> Heads =
         [CanvasArrowHead.None, CanvasArrowHead.Barbs, CanvasArrowHead.Triangle];
@@ -156,13 +157,13 @@ public class DrawingBoard : InfiniteCanvas
     /// which is the same rule the fit button follows.
     /// <para>SVG because a drawing is the kind of work other people's tools have a claim on. A graph means something
     /// only here and is kept as JSON; see <see cref="CanvasSvg"/>.</para></summary>
-    public CanvasCommand ExportSvgCommand => _toSvg ??= new CanvasCommand(_ => ExportSvg(), _ => Drawn());
+    public AdamantiumCommand ExportSvgCommand => _toSvg ??= new AdamantiumCommand(() => ExportSvg(), Drawn);
 
     /// <summary>...and reads one in, adding what it holds to the plane rather than replacing it: a drawing opened on
     /// top of nothing is the same thing as opening it, and one opened onto work already there is a person bringing a
     /// piece in from elsewhere.</summary>
-    public CanvasCommand ImportSvgCommand =>
-        _fromSvg ??= new CanvasCommand(_ => ImportSvg(), _ => !IsReadOnly && Scene != null);
+    public AdamantiumCommand ImportSvgCommand =>
+        _fromSvg ??= new AdamantiumCommand(() => ImportSvg(), () => !IsReadOnly && Scene != null);
 
     /// <summary>Raised when a drawing was read but something in it could not be - an arc, a gradient, a foreign
     /// element. The board says nothing on its own: what to tell the user, and how, is the application's.</summary>

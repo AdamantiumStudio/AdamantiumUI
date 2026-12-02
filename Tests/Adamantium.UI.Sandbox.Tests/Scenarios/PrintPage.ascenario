@@ -1,11 +1,22 @@
 <Scenario xmlns="http://adamantium/automation/scenario"
-          Description="The print page shown inside the window: Print heads the options and nothing runs along the bottom; a sheet number typed goes to that sheet; the margins are chosen by name, and Custom shows a box for each side.">
+          Description="The print page shown inside the window: Print heads the options and nothing runs along the bottom; the status bar under the sheet: the zoom's card sets 100%, a percent and Whole sheet; a sheet number typed in the bar goes to that sheet; the margins are chosen by name, and Custom shows a box for each side.">
     <Select Target="id=GalleryTabs/name=Print page" />
     <Wait Target="id=PART_InlinePrint" Offscreen="False" />
     <Expect Target="id=PART_Cancel" Offscreen="True" />
     <Expect Target="id=PART_SheetNumber" Value="1" />
     <Expect Target="id=PART_SheetCount" Name="of 6" />
-    <!-- A sheet's number typed goes straight to it; the arrows go on from there. -->
+
+    <!-- The zoom from its card: 100% is the sheet as large as it prints, a percent typed zooms to it, and Whole
+         sheet fits it again. The page is narrow: the slider has gone from the bar, the percent stays. -->
+    <Invoke Target="id=PART_StatusZoom" />
+    <Invoke Target="id=PART_ZoomActualSize" />
+    <Wait Target="id=PART_StatusZoom" Name="100%" />
+    <Invoke Target="id=PART_StatusZoom" />
+    <Set Target="id=PART_ZoomPercent" Value="150" />
+    <Wait Target="id=PART_StatusZoom" Name="150%" />
+    <Invoke Target="id=PART_WholeSheet" />
+    <Absent Target="id=PART_WholeSheet" />
+    <!-- A sheet's number typed in the bar goes straight to it; the arrows go on from there. -->
     <Set Target="id=PART_SheetNumber" Value="5" />
     <Wait Target="id=PART_SheetNumber" Value="5" />
     <Invoke Target="name=Next sheet" />
