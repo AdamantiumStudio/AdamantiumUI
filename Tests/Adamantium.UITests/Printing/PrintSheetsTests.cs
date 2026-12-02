@@ -355,7 +355,7 @@ public class PrintSheetsTests
     }
 
     // Pages of both ways, one to a sheet, printed as in the document: each goes on the paper its own way, as Word prints
-    // a section on its side. Every sheet one way puts them all so, a page lying the other way turned to fit.
+    // a section on its side. Every sheet one way puts them all so, a page lying the other way upright, shrunk to fit.
     [TestCase(PrintOrientation.Document, PageOrientation.Portrait, PageOrientation.Landscape, true)]
     [TestCase(PrintOrientation.Portrait, PageOrientation.Portrait, PageOrientation.Portrait, false)]
     [TestCase(PrintOrientation.Landscape, PageOrientation.Landscape, PageOrientation.Landscape, false)]
@@ -431,9 +431,9 @@ public class PrintSheetsTests
         });
     }
 
-    // Several to a sheet keep the way chosen, and a page lying across is turned in its cell to show it larger.
+    // Several to a sheet keep the way chosen, and a page lying across lies across in its cell: never turned.
     [Test]
-    public void SeveralToASheet_KeepTheWayChosen_TurningAPageLyingAcrossInItsCell()
+    public void SeveralToASheet_KeepTheWayChosen_APageLyingAcrossUprightInItsCell()
     {
         var page = new Size<double>(PaperSize.A4.Height, PaperSize.A4.Width);
         var sheets = new PrintSheets(new OwnSizePrintDocument(page, page, page, page),
@@ -446,7 +446,7 @@ public class PrintSheetsTests
         {
             Assert.That(sheets.FollowsPagesWayUp, Is.False);
             Assert.That(sheets.SheetOf(0, sheets.Sheet), Is.SameAs(sheets.Sheet));
-            Assert.That(session.Geometries.Select(drawn => drawn.Transform.M12), Is.All.Not.EqualTo(0f), "not turned");
+            Assert.That(session.Geometries.Select(drawn => drawn.Transform.M12), Is.All.EqualTo(0f), "turned");
         });
     }
 

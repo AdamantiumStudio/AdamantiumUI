@@ -109,11 +109,11 @@ public class ElementPrintDocumentTests
     }
 
     // Fitted to the sheet - the print's default - a small element is stretched to the sheet's width or height, whichever
-    // it reaches first, turned a quarter where it is larger so. The sheet stands up, as the print dialog has it for a
-    // document with no way up of its own.
-    [TestCase(100, 200, false)]
-    [TestCase(200, 100, true)]
-    public void ASmallElement_IsStretchedToTheSheet_TurnedWhereItIsLargerSo(double width, double height, bool turned)
+    // it reaches first, upright: never turned, the sheet's way up is chosen. The sheet stands up, as the print dialog has
+    // it for a document with no way up of its own.
+    [TestCase(100, 200)]
+    [TestCase(200, 100)]
+    public void ASmallElement_IsStretchedToTheSheet_Upright(double width, double height)
     {
         var document = new ElementPrintDocument(Card(width, height, out _));
         var sheets = new PrintSheets(document,
@@ -124,8 +124,7 @@ public class ElementPrintDocumentTests
         sheets.DrawPage(0, session);
 
         var area = sheets.Sheet.ContentArea;
-        var drawn = turned ? new Size<double>(height, width) : new Size<double>(width, height);
-        var scale = System.Math.Min(area.Width / drawn.Width, area.Height / drawn.Height);
+        var scale = System.Math.Min(area.Width / width, area.Height / height);
         var card = session.Geometries[0].Transform;
         var along = Vector3F.TransformCoordinate(new Vector3F(1, 0, 0), card) -
                     Vector3F.TransformCoordinate(Vector3F.Zero, card);
@@ -133,7 +132,7 @@ public class ElementPrintDocumentTests
         {
             Assert.That(scale, Is.GreaterThan(1), "larger than it shows");
             Assert.That(along.Length(), Is.EqualTo(scale).Within(1e-4), "as large as the sheet takes");
-            Assert.That(System.Math.Abs(along.Y) > System.Math.Abs(along.X), Is.EqualTo(turned));
+            Assert.That(along.Y, Is.EqualTo(0).Within(1e-6), "upright");
         });
     }
 

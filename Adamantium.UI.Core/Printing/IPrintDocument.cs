@@ -27,8 +27,8 @@ public interface IPrintDocument
     void DrawPage(int index, IDrawingSession session);
 
     /// <summary>The size page <paramref name="index"/> is drawn at, in DIPs, for a document whose pages keep their own
-    /// sizes - a PDF's; null for one laid out on the sheet, drawn at its size. The sheet's scale, its place and a turn
-    /// to fit it are worked out from this.</summary>
+    /// sizes - a PDF's; null for one laid out on the sheet, drawn at its size. The sheet's scale and its place are
+    /// worked out from this.</summary>
     Size<double>? PageSize(int index) => null;
 
     /// <summary>The sheet page <paramref name="index"/> is printed on: <paramref name="page"/>, the one it was laid out

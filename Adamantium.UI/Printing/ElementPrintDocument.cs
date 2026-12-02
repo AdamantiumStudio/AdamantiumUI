@@ -14,7 +14,7 @@ namespace Adamantium.UI.Printing;
 /// <summary>An element printed as it shows now: each element of it drawn by its own rendering, as on the screen - scrolled
 /// from where it is scrolled to, a virtual list with the rows it has made. Laid on the sheet by <see cref="ElementFit"/>:
 /// one that takes a single sheet so is a page of its own size, which the print scales as
-/// <see cref="PrintSettings.Scaling"/> asks - stretched to the sheet by its width or its height, by default; one that
+/// <see cref="PrintSettings.Scaling"/> asks - stretched to the sheet's width or height, upright, by default; one that
 /// runs on over more is cut where it runs on over the next sheet. It is printed at its laid-out size, whatever turns or
 /// scales it on the screen, and whether or not what holds it is showing.
 /// <para>What is not vector - a shadow, a glow, a soft edge, a reflection, a live 3D view, a visual brush - is printed
@@ -187,7 +187,7 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
         if (_pages == 1)
         {
             // One sheet's worth is a page of its own size: the print fits it to the sheet, or prints it as it is or
-            // at a scale, as asked, turned where it fits larger so.
+            // at a scale, as asked.
             _pageSize = own;
             _scale = 1;
             _area = new Rect(0, 0, own.Width, own.Height);
