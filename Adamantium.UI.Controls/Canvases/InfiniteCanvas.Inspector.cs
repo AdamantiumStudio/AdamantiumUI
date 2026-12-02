@@ -1,3 +1,4 @@
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
@@ -45,7 +46,7 @@ public partial class InfiniteCanvas
 
     private ColumnDefinition _inspectorColumn;
     private GridSplitter _inspectorSplitter;
-    private CanvasCommand _foldInspector;
+    private AdamantiumCommand _foldInspector;
     private bool _placingInspector;
     private InputUIComponent _inspectorPart;
 
@@ -106,7 +107,7 @@ public partial class InfiniteCanvas
     public Boolean IsInspectorUnfolded => GetValue<Boolean>(IsInspectorUnfoldedProperty);
 
     /// <summary>Folds the panel, or opens it again.</summary>
-    public CanvasCommand FoldInspectorCommand => _foldInspector ??= new CanvasCommand(_ => FoldInspector());
+    public AdamantiumCommand FoldInspectorCommand => _foldInspector ??= new AdamantiumCommand(FoldInspector);
 
     private void FoldInspector()
     {

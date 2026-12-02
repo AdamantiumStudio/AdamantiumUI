@@ -153,7 +153,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
             measurable.Arrange(a.PlaceIn(measurable.DesiredSize));
         }
 
-        LayoutManager.GetOrCreate(a).ExecuteLayoutPass();
+        LayoutManager.GetOrCreate(a).ExecuteLayoutPassWhileRecording();
     }
 
     /// <summary>Draws the overlay with the device and a full-window scissor; the device-less <c>Render()</c> skips

@@ -1,4 +1,5 @@
 using Adamantium.Core.Collections;
+using Adamantium.MVVM;
 using Adamantium.Pulsar;
 using Adamantium.UI.Audio.Themes;
 using Adamantium.UI.Controls;
@@ -142,22 +143,23 @@ public partial class AudioPlayerControl : Control
         nameof(TrackTemplate), typeof(DataTemplate), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty PlayPauseCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PlayPauseCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(PlayPauseCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty StopCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(StopCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(StopCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty PreviousCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PreviousCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(PreviousCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty NextCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(NextCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(NextCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty RepeatCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(RepeatCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(RepeatCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty RemoveTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(RemoveTrackCommand), typeof(AudioPlayerCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
+        nameof(RemoveTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayerControl),
+        new PropertyMetadata(null));
 
     /// <summary>The least the list's grip leaves it: a row and a half.</summary>
     public const double MinListHeight = 56;
@@ -193,18 +195,18 @@ public partial class AudioPlayerControl : Control
 
     public AudioPlayerControl()
     {
-        SetReadOnlyValue(PlayPauseCommandProperty, new AudioPlayerCommand(() => Player?.PlayOrPauseCommand.Execute(),
+        SetReadOnlyValue(PlayPauseCommandProperty, new AdamantiumCommand(() => Player?.PlayOrPauseCommand.Execute(),
             () => Player?.PlayOrPauseCommand.CanExecute() == true));
-        SetReadOnlyValue(StopCommandProperty, new AudioPlayerCommand(() => Player?.StopCommand.Execute(),
+        SetReadOnlyValue(StopCommandProperty, new AdamantiumCommand(() => Player?.StopCommand.Execute(),
             () => Player?.StopCommand.CanExecute() == true));
-        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(() => Player?.PlayPreviousCommand.Execute(),
+        SetReadOnlyValue(PreviousCommandProperty, new AdamantiumCommand(() => Player?.PlayPreviousCommand.Execute(),
             () => Player?.PlayPreviousCommand.CanExecute() == true));
-        SetReadOnlyValue(NextCommandProperty, new AudioPlayerCommand(() => Player?.PlayNextCommand.Execute(),
+        SetReadOnlyValue(NextCommandProperty, new AdamantiumCommand(() => Player?.PlayNextCommand.Execute(),
             () => Player?.PlayNextCommand.CanExecute() == true));
-        SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(() => Player?.ChangeRepeatCommand.Execute(),
+        SetReadOnlyValue(RepeatCommandProperty, new AdamantiumCommand(() => Player?.ChangeRepeatCommand.Execute(),
             () => Player?.ChangeRepeatCommand.CanExecute() == true));
         SetReadOnlyValue(RemoveTrackCommandProperty,
-            new AudioPlayerCommand(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
+            new AdamantiumCommand<AudioTrack>(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
     }
 
@@ -478,20 +480,21 @@ public partial class AudioPlayerControl : Control
     }
 
     /// <summary>Plays, or pauses what plays; with nothing chosen, the first of the list.</summary>
-    public AudioPlayerCommand PlayPauseCommand => GetValue<AudioPlayerCommand>(PlayPauseCommandProperty);
+    public AdamantiumCommand PlayPauseCommand => GetValue<AdamantiumCommand>(PlayPauseCommandProperty);
 
-    public AudioPlayerCommand StopCommand => GetValue<AudioPlayerCommand>(StopCommandProperty);
+    public AdamantiumCommand StopCommand => GetValue<AdamantiumCommand>(StopCommandProperty);
 
     /// <summary>The previous track; within the first seconds of one, the same from its beginning.</summary>
-    public AudioPlayerCommand PreviousCommand => GetValue<AudioPlayerCommand>(PreviousCommandProperty);
+    public AdamantiumCommand PreviousCommand => GetValue<AdamantiumCommand>(PreviousCommandProperty);
 
-    public AudioPlayerCommand NextCommand => GetValue<AudioPlayerCommand>(NextCommandProperty);
+    public AdamantiumCommand NextCommand => GetValue<AdamantiumCommand>(NextCommandProperty);
 
     /// <summary>Repeat: off, then the list, then the track.</summary>
-    public AudioPlayerCommand RepeatCommand => GetValue<AudioPlayerCommand>(RepeatCommandProperty);
+    public AdamantiumCommand RepeatCommand => GetValue<AdamantiumCommand>(RepeatCommandProperty);
 
     /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
-    public AudioPlayerCommand RemoveTrackCommand => GetValue<AudioPlayerCommand>(RemoveTrackCommandProperty);
+    public AdamantiumCommand<AudioTrack> RemoveTrackCommand =>
+        GetValue<AdamantiumCommand<AudioTrack>>(RemoveTrackCommandProperty);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this);
 

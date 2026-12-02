@@ -21,7 +21,7 @@ namespace Adamantium.XamlTests;
 [TestFixture("Fluent")]
 [TestFixture("Graphite")]
 [TestFixture("MacOs")]
-public class PrintDialogPreviewTests(string themeName)
+public partial class PrintDialogPreviewTests(string themeName)
 {
     private FakeApp _app;
 
@@ -129,7 +129,7 @@ public class PrintDialogPreviewTests(string themeName)
         {
             Assert.That(preview.Sheets, Is.SameAs(dialog.Sheets).And.Not.Null);
             Assert.That(first, Is.EqualTo(1));
-            Assert.That(SheetCount(window).Text, Does.Contain("3"));
+            Assert.That(SheetCount(window).Text, Is.EqualTo("of 3"));
             Assert.That(SheetNumber(window).Value, Is.EqualTo(2));
             Assert.That(SheetNumber(window).Maximum, Is.EqualTo(3));
             Assert.That(preview.Sheet, Is.EqualTo(1));

@@ -254,4 +254,52 @@
                              Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4"/>
         </DrawingGroup>
     </DrawingImage>
+
+    <!-- The preview's status bar and its zoom card: drawn on a 16x16 field in the color of the button they are on. -->
+
+    <!-- The sheet before and the sheet after. -->
+    <DrawingImage x:Key="PrintPreviousSheetIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M10,3.5 L5.5,8 L10,12.5" Stroke="CurrentColor" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintNextSheetIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M6,3.5 L10.5,8 L6,12.5" Stroke="CurrentColor" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- A step out and a step in. -->
+    <DrawingImage x:Key="PrintZoomOutIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3,8 L13,8" Stroke="CurrentColor" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="PrintZoomInIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3,8 L13,8 M8,3 L8,13" Stroke="CurrentColor" StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- 100%: one to one. -->
+    <DrawingImage x:Key="PrintActualSizeIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M2.5,4.5 L4.5,2.5 L4.5,13.5 M11.5,4.5 L13.5,2.5 L13.5,13.5 M7.5,5.5 L8.5,5.5 M7.5,10.5 L8.5,10.5" Stroke="CurrentColor" StrokeThickness="1"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <!-- The whole sheet in view: a sheet inside the view's four corners. -->
+    <DrawingImage x:Key="PrintWholeSheetIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M5.5,3.5 L10.5,3.5 L10.5,12.5 L5.5,12.5 Z M0.5,4 L0.5,0.5 L4,0.5 M12,0.5 L15.5,0.5 L15.5,4 M15.5,12 L15.5,15.5 L12,15.5 M4,15.5 L0.5,15.5 L0.5,12" Stroke="CurrentColor" StrokeThickness="1"/>
+        </DrawingGroup>
+    </DrawingImage>
 </ResourceDictionary>

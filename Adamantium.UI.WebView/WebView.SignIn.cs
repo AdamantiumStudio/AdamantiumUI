@@ -1,3 +1,4 @@
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.WebView.Cef;
@@ -33,9 +34,9 @@ public partial class WebView
         if (signInDialog != null)
         {
             signInDialog.SetCurrentValue(WebViewSignInDialog.AcceptCommandProperty,
-                new WebViewCommand(() => AnswerSignIn(true), () => askedSignIns.Count > 0));
+                new AdamantiumCommand(() => AnswerSignIn(true), () => askedSignIns.Count > 0));
             signInDialog.SetCurrentValue(WebViewSignInDialog.CancelCommandProperty,
-                new WebViewCommand(() => AnswerSignIn(false), () => askedSignIns.Count > 0));
+                new AdamantiumCommand(() => AnswerSignIn(false), () => askedSignIns.Count > 0));
         }
     }
 
@@ -335,7 +336,7 @@ public partial class WebView
 
     private void RaiseSignInCommands()
     {
-        (signInDialog?.AcceptCommand as WebViewCommand)?.RaiseCanExecuteChanged();
-        (signInDialog?.CancelCommand as WebViewCommand)?.RaiseCanExecuteChanged();
+        (signInDialog?.AcceptCommand as AdamantiumCommand)?.RaiseCanExecuteChanged();
+        (signInDialog?.CancelCommand as AdamantiumCommand)?.RaiseCanExecuteChanged();
     }
 }

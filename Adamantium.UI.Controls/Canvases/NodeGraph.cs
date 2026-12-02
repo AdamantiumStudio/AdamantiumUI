@@ -1,4 +1,5 @@
 using System.Collections;
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -12,7 +13,7 @@ public class NodeGraph : InfiniteCanvas
 {
     private readonly CanvasGraphHost _graph;
     private CanvasPane _palette;
-    private CanvasCommand _comment;
+    private AdamantiumCommand<string> _comment;
 
     private ElementItem _askedFrom;
     private CanvasNodePin _askedPin;
@@ -303,8 +304,8 @@ public class NodeGraph : InfiniteCanvas
 
     /// <summary>Draws a titled frame round what is selected - the parameter is the title, "Comment" when there is
     /// none.</summary>
-    public CanvasCommand FrameCommand => _comment ??= new CanvasCommand(
-        title => FrameSelection(title as String),
+    public AdamantiumCommand<string> FrameCommand => _comment ??= new AdamantiumCommand<string>(
+        title => FrameSelection(title),
         _ => !IsReadOnly && Selection.Count > 0 && Scene != null);
 
     /// <summary>Draws a titled frame round what is selected and selects IT - the comment every graph editor has; with no

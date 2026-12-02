@@ -1,3 +1,4 @@
+using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
@@ -65,23 +66,23 @@ public partial class WebView
     }
 
     /// <summary>Starts searching the page: <see cref="IsFindOpen"/> set.</summary>
-    public WebViewCommand OpenFindCommand { get; private set; }
+    public AdamantiumCommand OpenFindCommand { get; private set; }
 
     /// <summary>Ends the search: <see cref="IsFindOpen"/> cleared.</summary>
-    public WebViewCommand CloseFindCommand { get; private set; }
+    public AdamantiumCommand CloseFindCommand { get; private set; }
 
     /// <summary>Makes the next match current, after the last the first; disabled while nothing is found.</summary>
-    public WebViewCommand FindNextCommand { get; private set; }
+    public AdamantiumCommand FindNextCommand { get; private set; }
 
     /// <summary>Makes the previous match current, before the first the last; disabled while nothing is found.</summary>
-    public WebViewCommand FindPreviousCommand { get; private set; }
+    public AdamantiumCommand FindPreviousCommand { get; private set; }
 
     private void MakeFindCommands()
     {
-        OpenFindCommand = new WebViewCommand(OpenFind, () => true);
-        CloseFindCommand = new WebViewCommand(() => SetCurrentValue(IsFindOpenProperty, false), () => IsFindOpen);
-        FindNextCommand = new WebViewCommand(() => StepFind(true), CanStepFind);
-        FindPreviousCommand = new WebViewCommand(() => StepFind(false), CanStepFind);
+        OpenFindCommand = new AdamantiumCommand(OpenFind, () => true);
+        CloseFindCommand = new AdamantiumCommand(() => SetCurrentValue(IsFindOpenProperty, false), () => IsFindOpen);
+        FindNextCommand = new AdamantiumCommand(() => StepFind(true), CanStepFind);
+        FindPreviousCommand = new AdamantiumCommand(() => StepFind(false), CanStepFind);
     }
 
     private bool CanStepFind() => browser != null && IsFindOpen && FindMatchCount > 0;

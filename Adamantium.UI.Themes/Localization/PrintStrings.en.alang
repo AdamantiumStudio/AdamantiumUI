@@ -73,10 +73,19 @@
     <Phrase Key="Tray" Text="Paper source"/>
     <Phrase Key="MediaType" Text="Paper type"/>
     <Phrase Key="PrinterSettings" Text="Printer settings…"/>
+    <Phrase Key="StatusBar" Text="Status bar"/>
     <Phrase Key="SheetNumber" Text="Sheet"/>
     <Phrase Key="OfSheets" Text="of {count}"/>
     <Phrase Key="PreviousSheet" Text="Previous sheet"/>
     <Phrase Key="NextSheet" Text="Next sheet"/>
+    <Phrase Key="StatusZoom" Text="{zoom:0%}"/>
+    <Phrase Key="ZoomTip" Text="Zoom level"/>
+    <Phrase Key="ZoomOut" Text="Zoom out"/>
+    <Phrase Key="ZoomIn" Text="Zoom in"/>
+    <Phrase Key="Zoom" Text="Zoom"/>
+    <Phrase Key="ResetZoom" Text="100%"/>
+    <Phrase Key="WholeSheet" Text="Whole sheet"/>
+    <Phrase Key="ZoomPercent" Text="Percent"/>
     <Phrase Key="Preview" Text="Preview"/>
     <Phrase Key="Ready" Text="Ready"/>
     <Phrase Key="Printing" Text="Printing other jobs"/>

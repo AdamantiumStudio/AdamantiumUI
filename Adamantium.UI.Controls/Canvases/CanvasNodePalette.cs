@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
@@ -56,10 +57,10 @@ public class CanvasNodePalette : Control, ICanvasPart
         private set => SetCurrentValue(GroupsProperty, value);
     }
 
-    private CanvasCommand _close;
+    private AdamantiumCommand _close;
 
     /// <summary>Puts the list away without choosing anything.</summary>
-    public CanvasCommand CloseCommand => _close ??= new CanvasCommand(_ => Close());
+    public AdamantiumCommand CloseCommand => _close ??= new AdamantiumCommand(Close);
 
     // A CURRENT value and not a Local one: what a person types lives in the field's own two-way binding, and a command
     // answering in the Local slot would mask that binding - and any trigger a theme puts here - from then on.

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using NUnit.Framework;
 
@@ -217,5 +218,27 @@ public class BindingBatchingTests
         Assert.That(first.UpperValue, Is.EqualTo(40), "the first slider clamped its end to the new ceiling");
         Assert.That(second.UpperValue, Is.EqualTo(40),
             "and the second must not be laid out a frame behind the value that clamp published");
+    }
+
+    // A pass run while a frame is recorded - an adorner's - leaves the waiting bindings for the next frame's pass: what
+    // they move then would be marked after its window recorded, and lost when the frame's marks are cleared.
+    [Test]
+    public void APassWhileRecording_LeavesTheWaitingBindings_ToTheNextPass()
+    {
+        var vm = new Vm { Name = "A" };
+        var target = new TextBlock { DataContext = vm };
+        target.SetBinding("Text", new Binding("Name"));
+        var adorner = new TextBlock();
+
+        vm.Name = "B";
+        LayoutManager.GetOrCreate(adorner).ExecuteLayoutPassWhileRecording();
+        var whileRecording = target.Text;
+        LayoutManager.GetOrCreate(adorner).ExecuteLayoutPass();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileRecording, Is.EqualTo("A"), "left waiting while the frame is recorded");
+            Assert.That(target.Text, Is.EqualTo("B"), "applied by the next frame's pass");
+        });
     }
 }

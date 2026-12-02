@@ -1,4 +1,5 @@
 using System.Collections;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls.Automation;
@@ -288,11 +289,11 @@ public class CanvasInspector : Control, ICanvasPart
         // At DEFAULT priority, which is the whole point: written the ordinary way these would sit in the Local slot,
         // and Local outranks Binding for good - an application that wanted to answer the plus itself could never get
         // a {Binding} through.
-        SetValue(AddSocketCommandProperty, new CanvasCommand(side => Socketed(side, true), _ => Changes()),
+        SetValue(AddSocketCommandProperty, new AdamantiumCommand<object>(side => Socketed(side, true), _ => Changes()),
             ValuePriority.Default);
-        SetValue(RemoveSocketCommandProperty, new CanvasCommand(socket => Socketed(socket, false), _ => Changes()),
+        SetValue(RemoveSocketCommandProperty, new AdamantiumCommand<object>(socket => Socketed(socket, false), _ => Changes()),
             ValuePriority.Default);
-        SetValue(ActualSizeCommandProperty, new CanvasCommand(_ => Actual(), _ => Changes()), ValuePriority.Default);
+        SetValue(ActualSizeCommandProperty, new AdamantiumCommand(() => Actual(), Changes), ValuePriority.Default);
     }
 
     // A plane only looked at is changed from here no more than from the plane itself.
@@ -300,9 +301,9 @@ public class CanvasInspector : Control, ICanvasPart
 
     private void OnReadOnlyChanged(object sender, EventArgs e)
     {
-        (GetValue<ICommand>(AddSocketCommandProperty) as CanvasCommand)?.RaiseCanExecuteChanged();
-        (GetValue<ICommand>(RemoveSocketCommandProperty) as CanvasCommand)?.RaiseCanExecuteChanged();
-        (GetValue<ICommand>(ActualSizeCommandProperty) as CanvasCommand)?.RaiseCanExecuteChanged();
+        (GetValue<ICommand>(AddSocketCommandProperty) as AdamantiumCommand<object>)?.RaiseCanExecuteChanged();
+        (GetValue<ICommand>(RemoveSocketCommandProperty) as AdamantiumCommand<object>)?.RaiseCanExecuteChanged();
+        (GetValue<ICommand>(ActualSizeCommandProperty) as AdamantiumCommand)?.RaiseCanExecuteChanged();
     }
 
     // EVERY selected picture at once, and each at its OWN size: "the picture's own size" is a different number for

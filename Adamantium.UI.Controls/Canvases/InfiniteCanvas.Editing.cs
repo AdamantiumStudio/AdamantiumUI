@@ -1,4 +1,5 @@
 using Adamantium.Graphics.Fonts;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Panels;
@@ -1262,7 +1263,7 @@ public partial class InfiniteCanvas
     }
 
     // A busy tool takes the key and nothing happens; with nothing to take, it goes on up - an outer canvas, the app.
-    private static void BindHistory(RoutedCommand command, Func<InfiniteCanvas, CanvasCommand> step) =>
+    private static void BindHistory(RoutedCommand command, Func<InfiniteCanvas, AdamantiumCommand> step) =>
         CommandManager.RegisterClassCommandBinding(typeof(InfiniteCanvas), new CommandBinding(command,
             (sender, _) => step((InfiniteCanvas)sender).Execute(null),
             (sender, e) =>
