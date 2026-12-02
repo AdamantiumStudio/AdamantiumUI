@@ -5,8 +5,7 @@
 
     <Invoke Target="id=PrintCard" />
     <Wait Target="id=PART_Printer" Value="Office laser (sample)" />
-    <Expect Target="id=PART_SheetNumber" Value="1" />
-    <Expect Target="id=PART_SheetCount" Name="of 1" />
+    <Expect Target="id=PART_StatusSheet" Name="Sheet 1 of 1" />
 
     <!-- The job ends once the card's pictures - its shadow, its heading's shadow - are made on the GPU. -->
     <Invoke Target="id=PART_Print" />

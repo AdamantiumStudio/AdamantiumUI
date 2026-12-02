@@ -63,6 +63,8 @@ public class PrintDialog : Control
         DriverSettingsCommand = new AdamantiumCommand(OnDriverSettings, () => !IsAsking);
         PreviousSheetCommand = new AdamantiumCommand(() => Sheet--, () => Sheet > 0);
         NextSheetCommand = new AdamantiumCommand(() => Sheet++, () => Sheet < SheetCount - 1);
+        ToggleGoToCardCommand = new AdamantiumCommand(() => SetCurrentValue(IsGoToCardOpenProperty, !IsGoToCardOpen));
+        ToggleZoomCardCommand = new AdamantiumCommand(() => SetCurrentValue(IsZoomCardOpenProperty, !IsZoomCardOpen));
         MarginsUnit = _metric ? "Millimeters" : "Inches";
         MarginsStep = _metric ? 1 : 0.1;
         _documentMargins = ChoiceOf(PrintMargins.Document);
@@ -646,6 +648,26 @@ public class PrintDialog : Control
 
     public int SheetCount => GetValue<int>(SheetCountProperty);
 
+    public static readonly AdamantiumProperty IsGoToCardOpenProperty = AdamantiumProperty.Register(
+        nameof(IsGoToCardOpen), typeof(bool), typeof(PrintDialog), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty IsZoomCardOpenProperty = AdamantiumProperty.Register(
+        nameof(IsZoomCardOpen), typeof(bool), typeof(PrintDialog), new PropertyMetadata(false));
+
+    /// <summary>Whether the card that goes to a sheet by its number is open, over the preview's sheet field.</summary>
+    public bool IsGoToCardOpen
+    {
+        get => GetValue<bool>(IsGoToCardOpenProperty);
+        set => SetValue(IsGoToCardOpenProperty, value);
+    }
+
+    /// <summary>Whether the zoom's card - 100%, the whole sheet, a percent - is open, over the preview's percent.</summary>
+    public bool IsZoomCardOpen
+    {
+        get => GetValue<bool>(IsZoomCardOpenProperty);
+        set => SetValue(IsZoomCardOpenProperty, value);
+    }
+
     public static readonly AdamantiumProperty SheetsPreviewTemplateProperty = AdamantiumProperty.Register(
         nameof(SheetsPreviewTemplate), typeof(DataTemplate), typeof(PrintDialog),
         new PropertyMetadata(null, static (d, _) => ((PrintDialog)d).ShowPreview()));
@@ -691,6 +713,8 @@ public class PrintDialog : Control
     public static readonly AdamantiumProperty DriverSettingsCommandProperty = CommandOf(nameof(DriverSettingsCommand));
     public static readonly AdamantiumProperty PreviousSheetCommandProperty = CommandOf(nameof(PreviousSheetCommand));
     public static readonly AdamantiumProperty NextSheetCommandProperty = CommandOf(nameof(NextSheetCommand));
+    public static readonly AdamantiumProperty ToggleGoToCardCommandProperty = CommandOf(nameof(ToggleGoToCardCommand));
+    public static readonly AdamantiumProperty ToggleZoomCardCommandProperty = CommandOf(nameof(ToggleZoomCardCommand));
 
     private static AdamantiumProperty CommandOf(string name) =>
         AdamantiumProperty.RegisterReadOnly(name, typeof(AdamantiumCommand), typeof(PrintDialog),
@@ -726,6 +750,18 @@ public class PrintDialog : Control
     {
         get => GetValue<AdamantiumCommand>(NextSheetCommandProperty);
         private set => SetReadOnlyValue(NextSheetCommandProperty, value);
+    }
+
+    public AdamantiumCommand ToggleGoToCardCommand
+    {
+        get => GetValue<AdamantiumCommand>(ToggleGoToCardCommandProperty);
+        private set => SetReadOnlyValue(ToggleGoToCardCommandProperty, value);
+    }
+
+    public AdamantiumCommand ToggleZoomCardCommand
+    {
+        get => GetValue<AdamantiumCommand>(ToggleZoomCardCommandProperty);
+        private set => SetReadOnlyValue(ToggleZoomCardCommandProperty, value);
     }
 
     /// <summary>"Print" was pressed: print <see cref="Settings"/>.</summary>
@@ -1326,11 +1362,12 @@ public class PrintDialog : Control
         _laidOutFor = _capabilities;
         _laidOutDocument = Document;
         _laidOutCurrentPage = CurrentPage;
+        // Out of its window the page lays nothing out, and is laid out anew once back; the count stays as the sheet it
+        // keeps is counted among, so nothing bound to the two is put out of step meanwhile.
         if (IsInline && !IsAttachedToVisualTree)
         {
             _laidOut = null;
             SetCurrentValue(SheetsProperty, null);
-            SetCurrentValue(SheetCountProperty, 1);
         }
         else if (Document is { } document)
         {

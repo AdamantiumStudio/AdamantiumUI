@@ -56,6 +56,16 @@ public class ZoomBox : ContentControl
     public static readonly AdamantiumProperty ZoomOutCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(ZoomOutCommand), typeof(AdamantiumCommand), typeof(ZoomBox), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty ResetZoomCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ResetZoomCommand), typeof(AdamantiumCommand), typeof(ZoomBox), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty FitContentCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(FitContentCommand), typeof(AdamantiumCommand), typeof(ZoomBox), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty ZoomPositionProperty = AdamantiumProperty.Register(nameof(ZoomPosition),
+        typeof(double), typeof(ZoomBox),
+        new PropertyMetadata(0.5, PropertyMetadataOptions.BindsTwoWayByDefault, OnZoomPositionChanged));
+
     public static readonly AdamantiumProperty ZoomStepProperty = AdamantiumProperty.Register(nameof(ZoomStep),
         typeof(double), typeof(ZoomBox), new PropertyMetadata(1.2));
 
@@ -130,6 +140,28 @@ public class ZoomBox : ContentControl
         private set => SetReadOnlyValue(ZoomOutCommandProperty, value);
     }
 
+    /// <summary>Back to 100%.</summary>
+    public AdamantiumCommand ResetZoomCommand
+    {
+        get => GetValue<AdamantiumCommand>(ResetZoomCommandProperty);
+        private set => SetReadOnlyValue(ResetZoomCommandProperty, value);
+    }
+
+    /// <summary>Shows the content whole: turns <see cref="FitsContent"/> on.</summary>
+    public AdamantiumCommand FitContentCommand
+    {
+        get => GetValue<AdamantiumCommand>(FitContentCommandProperty);
+        private set => SetReadOnlyValue(FitContentCommandProperty, value);
+    }
+
+    /// <summary>The zoom as a place from 0 to 1 for a slider: <see cref="MinScale"/> to 100% over the first half, 100%
+    /// to <see cref="MaxScale"/> over the second, each by ratio. Bindable two-way.</summary>
+    public double ZoomPosition
+    {
+        get => GetValue<double>(ZoomPositionProperty);
+        set => SetValue(ZoomPositionProperty, value);
+    }
+
     static ZoomBox()
     {
         Gestures.IsManipulationEnabledProperty.OverrideMetadata(typeof(ZoomBox), new PropertyMetadata(true));
@@ -145,6 +177,12 @@ public class ZoomBox : ContentControl
         _zoom = new EasedValue(() => Math.Log(Math.Clamp(ScaleX, MinScale, MaxScale)), ApplyZoomLevel);
         ZoomInCommand = new AdamantiumCommand(() => ZoomTo(ScaleX * ZoomStep), () => ScaleX < MaxScale);
         ZoomOutCommand = new AdamantiumCommand(() => ZoomTo(ScaleX / ZoomStep), () => ScaleX > MinScale);
+        ResetZoomCommand = new AdamantiumCommand(() =>
+        {
+            SetCurrentValue(FitsContentProperty, false);
+            ZoomTo(1);
+        });
+        FitContentCommand = new AdamantiumCommand(() => SetCurrentValue(FitsContentProperty, true));
     }
 
     public override void OnApplyTemplate()
@@ -222,6 +260,21 @@ public class ZoomBox : ContentControl
         box.ZoomOutCommand.RaiseCanExecuteChanged();
     }
 
+    private static void OnZoomPositionChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not ZoomBox { _followingScale: false } box || e.NewValue is not double position)
+        {
+            return;
+        }
+
+        if (double.IsFinite(position))
+        {
+            box.ZoomTo(box.ZoomAt(position));
+        }
+
+        box.FollowScale();
+    }
+
     private static void OnZoomChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
     {
         if (d is not ZoomBox { _followingScale: false } box || e.NewValue is not double zoom)
@@ -238,12 +291,46 @@ public class ZoomBox : ContentControl
         box.FollowScale();
     }
 
-    // Zoom takes up the scale as it is, without asking for a zoom of its own.
+    // Zoom and the slider's place take up the scale as it is, without asking for a zoom of their own.
     private void FollowScale()
     {
         _followingScale = true;
         SetCurrentValue(ZoomProperty, ScaleX);
+        SetCurrentValue(ZoomPositionProperty, PositionOf(ScaleX));
         _followingScale = false;
+    }
+
+    // MinScale to 100% over the left half and 100% to MaxScale over the right, each by ratio: every step zooms by the
+    // same factor on its side, and 100% stands in the middle. Limits that leave 100% out are spread over the whole way.
+    private double PositionOf(double zoom)
+    {
+        var least = MinScale;
+        var most = MaxScale;
+        zoom = Math.Clamp(zoom, least, most);
+        if (least >= 1 || most <= 1)
+        {
+            return Math.Log(zoom / least) / Math.Log(most / least);
+        }
+
+        return zoom <= 1
+            ? Math.Log(zoom / least) / Math.Log(1 / least) / 2
+            : 0.5 + Math.Log(zoom) / Math.Log(most) / 2;
+    }
+
+    private double ZoomAt(double position)
+    {
+        var least = MinScale;
+        var most = MaxScale;
+        position = Math.Clamp(position, 0, 1);
+        if (least >= 1 || most <= 1)
+        {
+            return least * Math.Pow(most / least, position);
+        }
+
+        var zoom = position <= 0.5
+            ? least * Math.Pow(1 / least, position * 2)
+            : Math.Pow(most, (position - 0.5) * 2);
+        return Math.Round(zoom, 2);
     }
 
     private static void OnScaleLimitChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
@@ -252,6 +339,7 @@ public class ZoomBox : ContentControl
         {
             box.ZoomInCommand.RaiseCanExecuteChanged();
             box.ZoomOutCommand.RaiseCanExecuteChanged();
+            box.FollowScale();
             box.InvalidateMeasure();
         }
     }

@@ -9,7 +9,7 @@
   <!-- Ctrl+P: the print page, the page on two sheets of A4; Back closes it. -->
   <Key Keys="Ctrl+P" Into="id=WebPage" />
   <Wait Target="id=WebPrintPage" Visibility="Visible" />
-  <Wait Target="id=WebPrintPage/id=PART_SheetCount" Name="of 2" Timeout="15s" />
+  <Wait Target="id=WebPrintPage/id=PART_StatusSheet" Name="Sheet 1 of 2" Timeout="15s" />
   <Expect Target="id=WebPrintPage/id=PART_InlinePrint" Offscreen="False" />
   <Invoke Target="id=WebPrintPage/id=PART_PrintBack" />
   <Wait Target="id=WebPrintPage" Visibility="Collapsed" />
@@ -17,7 +17,7 @@
   <!-- The page's own button calls window.print(): the print page again; Esc closes it. -->
   <Invoke Target="id=WebPage/type=Document/id=print" />
   <Wait Target="id=WebPrintPage" Visibility="Visible" Timeout="10s" />
-  <Wait Target="id=WebPrintPage/id=PART_SheetCount" Name="of 2" Timeout="15s" />
+  <Wait Target="id=WebPrintPage/id=PART_StatusSheet" Name="Sheet 1 of 2" Timeout="15s" />
   <Key Keys="Escape" />
   <Wait Target="id=WebPrintPage" Visibility="Collapsed" />
 </Scenario>

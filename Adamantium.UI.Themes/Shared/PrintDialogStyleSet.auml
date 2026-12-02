@@ -81,13 +81,14 @@
     </Style>
 
     <Style Selector="PrintDialog">
-        <!-- The sheet as it will be printed, the way through the sheets and the zoom: the preview of a document without
-             its own. The sheet shows whole until it is zoomed - the wheel, a pinch, the buttons, the slider or the field;
-             100% is the sheet as large as it prints, and "Whole sheet" fits it again. -->
+        <!-- The sheet as it will be printed, with a status bar under it as the document viewers have: the sheet between
+             its arrows on the left, the zoom on the right. The sheet shows whole until it is zoomed - the wheel, a pinch,
+             the buttons, the slider or the zoom's card; 100% is the sheet as large as it prints, and "Whole sheet" fits
+             it again. -->
         <Setter Property="SheetsPreviewTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Grid RowDefinitions="*,Auto,Auto">
+                    <Grid RowDefinitions="*,Auto">
                         <ZoomBox x:Name="PART_Zoom" FitsContent="True" MinScale="0.125" MaxScale="4" Margin="12"
                                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
                             <PrintPreview x:Name="PART_Preview"
@@ -100,48 +101,156 @@
                                           MarginsBrush="{ThemeResource AccentFillColorDefault}"
                                           AutomationProperties.Name="{Localize PrintStrings.Preview}"/>
                         </ZoomBox>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="6">
-                            <Button Command="{Ancestor PrintDialog, PreviousSheetCommand}"
-                                    Content="‹" Width="32" Height="32" Padding="0"
-                                    AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"/>
-                            <TextBlock Text="{Localize PrintStrings.SheetNumber}"
-                                       VerticalAlignment="Center" MarginLeft="12"/>
-                            <NumericUpDown x:Name="PART_SheetNumber" Width="72" MarginLeft="8" MarginRight="8"
-                                           AreButtonsVisible="False" Minimum="1" InputMode="Integers"
-                                           Maximum="{Ancestor PrintDialog, SheetCount}"
-                                           Value="{Ancestor PrintDialog, SheetNumber, Mode=TwoWay}"
-                                           AutomationProperties.Name="{Localize PrintStrings.SheetNumber}"/>
-                            <TextBlock x:Name="PART_SheetCount"
-                                       Text="{Localize PrintStrings.OfSheets, count={Ancestor PrintDialog, SheetCount}}"
-                                       VerticalAlignment="Center" MarginRight="12"/>
-                            <Button Command="{Ancestor PrintDialog, NextSheetCommand}"
-                                    Content="›" Width="32" Height="32" Padding="0"
-                                    AutomationProperties.Name="{Localize PrintStrings.NextSheet}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" MarginBottom="12">
-                            <Button Command="{Binding ZoomOutCommand, ElementName=PART_Zoom}"
-                                    Content="−" Width="32" Height="32" Padding="0"
-                                    ToolTipService.ToolTip="{Localize PrintStrings.ZoomOut}"
-                                    AutomationProperties.Name="{Localize PrintStrings.ZoomOut}"/>
-                            <Slider x:Name="PART_ZoomSlider" Width="96" MarginLeft="4" MarginRight="4"
-                                    VerticalAlignment="Center" Minimum="-3" Maximum="2"
-                                    Value="{Binding Zoom, ElementName=PART_Zoom, Mode=TwoWay, Converter={FactorToLogarithmConverter}}"
-                                    AutomationProperties.Name="{Localize PrintStrings.Zoom}"/>
-                            <Button Command="{Binding ZoomInCommand, ElementName=PART_Zoom}"
-                                    Content="+" Width="32" Height="32" Padding="0"
-                                    ToolTipService.ToolTip="{Localize PrintStrings.ZoomIn}"
-                                    AutomationProperties.Name="{Localize PrintStrings.ZoomIn}"/>
-                            <NumericUpDown x:Name="PART_ZoomPercent" Width="80" MarginLeft="8" MarginRight="8"
-                                           AreButtonsVisible="False" Minimum="12.5" Maximum="400" Unit="%" StringFormat="0"
-                                           Value="{Binding Zoom, ElementName=PART_Zoom, Mode=TwoWay, Converter={FactorToPercentConverter}}"
-                                           AutomationProperties.Name="{Localize PrintStrings.Zoom}"/>
-                            <ToggleButton x:Name="PART_WholeSheet" Width="32" Height="32" Padding="0"
-                                          IsChecked="{Binding FitsContent, ElementName=PART_Zoom, Mode=TwoWay}"
-                                          ToolTipService.ToolTip="{Localize PrintStrings.WholeSheet}"
-                                          AutomationProperties.Name="{Localize PrintStrings.WholeSheet}">
-                                <IconPresenter Icon="{ResourceReference PrintWholeSheetIcon}" Width="20" Height="20"/>
-                            </ToggleButton>
-                        </StackPanel>
+                        <StatusBar x:Name="PART_StatusBar"
+                                   Grid.Row="1"
+                                   FocusManager.IsFocusScope="True"
+                                   FocusManager.ReturnsFocus="True"
+                                   FontFamily="{ThemeResource FontFamily}"
+                                   FontSize="{ResourceReference FontSizeCaption}"
+                                   Foreground="{ObservableResource TextFillColorSecondary}"
+                                   AutomationProperties.Name="{Localize PrintStrings.StatusBar}">
+                            <!-- The sheet between its two arrows, which repeat while held. -->
+                            <RepeatButton x:Name="PART_PreviousSheet"
+                                          Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0"
+                                          VerticalAlignment="Center" Delay="400" Interval="120"
+                                          ToolTip="{Localize PrintStrings.PreviousSheet}"
+                                          AutomationProperties.Name="{Localize PrintStrings.PreviousSheet}"
+                                          Command="{Ancestor PrintDialog, PreviousSheetCommand}">
+                                <IconPresenter Icon="{ResourceReference PrintPreviousSheetIcon}" Width="12" Height="12"/>
+                            </RepeatButton>
+                            <StatusBarItem x:Name="PART_StatusSheet"
+                                           Command="{Ancestor PrintDialog, ToggleGoToCardCommand}"
+                                           ToolTip="{Localize PrintStrings.GoToSheetTip}"
+                                           AutomationProperties.Name="{Localize PrintStrings.StatusSheet, sheet={Ancestor PrintDialog, SheetNumber}, sheets={Ancestor PrintDialog, SheetCount}}"
+                                           Content="{Localize PrintStrings.StatusSheet, sheet={Ancestor PrintDialog, SheetNumber}, sheets={Ancestor PrintDialog, SheetCount}}"/>
+                            <RepeatButton x:Name="PART_NextSheet"
+                                          Width="20" Height="20" MinWidth="0" MinHeight="0" Padding="0"
+                                          VerticalAlignment="Center" Delay="400" Interval="120"
+                                          ToolTip="{Localize PrintStrings.NextSheet}"
+                                          AutomationProperties.Name="{Localize PrintStrings.NextSheet}"
+                                          Command="{Ancestor PrintDialog, NextSheetCommand}">
+                                <IconPresenter Icon="{ResourceReference PrintNextSheetIcon}" Width="12" Height="12"/>
+                            </RepeatButton>
+                            <StatusBarItem x:Name="PART_StatusZoom"
+                                           DockPanel.Dock="Right"
+                                           Command="{Ancestor PrintDialog, ToggleZoomCardCommand}"
+                                           ToolTip="{Localize PrintStrings.ZoomTip}"
+                                           AutomationProperties.Name="{Localize PrintStrings.StatusZoom, zoom={Binding Zoom, ElementName=PART_Zoom}}"
+                                           Content="{Localize PrintStrings.StatusZoom, zoom={Binding Zoom, ElementName=PART_Zoom}}"/>
+                            <StackPanel x:Name="PART_StatusZoomSlider"
+                                        DockPanel.Dock="Right"
+                                        Orientation="Horizontal"
+                                        Margin="6,0"
+                                        VerticalAlignment="Center">
+                                <RepeatButton x:Name="PART_ZoomOut"
+                                              Width="18" Height="18" MinWidth="0" MinHeight="0" Padding="0"
+                                              FontSize="{ResourceReference FontSizeCaption}"
+                                              Delay="400" Interval="150"
+                                              Content="−"
+                                              ToolTip="{Localize PrintStrings.ZoomOut}"
+                                              AutomationProperties.Name="{Localize PrintStrings.ZoomOut}"
+                                              Command="{Binding ZoomOutCommand, ElementName=PART_Zoom}"/>
+                                <Slider x:Name="PART_ZoomSlider"
+                                        Width="120" Height="20" MinHeight="0" Margin="6,0"
+                                        VerticalAlignment="Center"
+                                        Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1"
+                                        IsMoveToPointEnabled="True"
+                                        AutomationProperties.Name="{Localize PrintStrings.Zoom}"
+                                        Value="{Binding ZoomPosition, ElementName=PART_Zoom, Mode=TwoWay}"/>
+                                <RepeatButton x:Name="PART_ZoomIn"
+                                              Width="18" Height="18" MinWidth="0" MinHeight="0" Padding="0"
+                                              FontSize="{ResourceReference FontSizeCaption}"
+                                              Delay="400" Interval="150"
+                                              Content="+"
+                                              ToolTip="{Localize PrintStrings.ZoomIn}"
+                                              AutomationProperties.Name="{Localize PrintStrings.ZoomIn}"
+                                              Command="{Binding ZoomInCommand, ElementName=PART_Zoom}"/>
+                            </StackPanel>
+                        </StatusBar>
+                        <Popup x:Name="PART_GoToCard"
+                               PlacementTarget="{Binding ElementName=PART_StatusSheet}"
+                               Placement="Top"
+                               PlacementAlignment="Start"
+                               FlipToFit="True"
+                               VerticalOffset="-4"
+                               KeepOpen="False"
+                               IgnoreTargetPress="True"
+                               IsOpen="{Ancestor PrintDialog, IsGoToCardOpen, Mode=TwoWay}">
+                            <Border Background="{ResourceReference FlyoutSurfaceFill}"
+                                    BorderBrush="{ResourceReference ControlStrokeColorDefault}"
+                                    BorderThickness="{ResourceReference StrokeThin}"
+                                    CornerRadius="{ResourceReference CornerRadiusSurface}"
+                                    Foreground="{ObservableResource TextFillColorPrimary}"
+                                    FontSize="{ResourceReference FontSizeBody}"
+                                    Padding="10,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Localize PrintStrings.SheetNumber}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,8,0"/>
+                                    <NumericUpDown x:Name="PART_SheetNumber"
+                                                   Width="100"
+                                                   Minimum="1"
+                                                   InputMode="Integers"
+                                                   Maximum="{Ancestor PrintDialog, SheetCount, Logical=True}"
+                                                   AutomationProperties.Name="{Localize PrintStrings.SheetNumber}"
+                                                   Value="{Ancestor PrintDialog, SheetNumber, Mode=TwoWay, Logical=True}"/>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                        <!-- The percent's card: 100%, the whole sheet, and a percent of one's own. -->
+                        <Popup x:Name="PART_ZoomCard"
+                               PlacementTarget="{Binding ElementName=PART_StatusZoom}"
+                               Placement="Top"
+                               PlacementAlignment="End"
+                               FlipToFit="True"
+                               VerticalOffset="-4"
+                               KeepOpen="False"
+                               IgnoreTargetPress="True"
+                               IsOpen="{Ancestor PrintDialog, IsZoomCardOpen, Mode=TwoWay}"
+                               DataContext="{Binding ElementName=PART_Zoom}">
+                            <Border Background="{ResourceReference FlyoutSurfaceFill}"
+                                    BorderBrush="{ResourceReference ControlStrokeColorDefault}"
+                                    BorderThickness="{ResourceReference StrokeThin}"
+                                    CornerRadius="{ResourceReference CornerRadiusSurface}"
+                                    Foreground="{ObservableResource TextFillColorPrimary}"
+                                    FontSize="{ResourceReference FontSizeBody}"
+                                    Padding="10,8">
+                                <StackPanel Width="220">
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,0,0,8">
+                                        <Button x:Name="PART_ZoomActualSize"
+                                                Width="36" Height="30" MinWidth="0" MinHeight="0" Padding="0"
+                                                Margin="0,0,4,0"
+                                                Popup.ClosesOnClick="True"
+                                                ToolTip="{Localize PrintStrings.ResetZoom}"
+                                                AutomationProperties.Name="{Localize PrintStrings.ResetZoom}"
+                                                Command="{Binding ResetZoomCommand}">
+                                            <IconPresenter Icon="{ResourceReference PrintActualSizeIcon}" Width="16" Height="16"/>
+                                        </Button>
+                                        <Button x:Name="PART_WholeSheet"
+                                                Width="36" Height="30" MinWidth="0" MinHeight="0" Padding="0"
+                                                Popup.ClosesOnClick="True"
+                                                ToolTip="{Localize PrintStrings.WholeSheet}"
+                                                AutomationProperties.Name="{Localize PrintStrings.WholeSheet}"
+                                                Command="{Binding FitContentCommand}">
+                                            <IconPresenter Icon="{ResourceReference PrintWholeSheetIcon}" Width="16" Height="16"/>
+                                        </Button>
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="{Localize PrintStrings.ZoomPercent}"
+                                                   VerticalAlignment="Center"/>
+                                        <NumericUpDown x:Name="PART_ZoomPercent"
+                                                       Grid.Column="1"
+                                                       Width="90"
+                                                       Minimum="{Binding MinScale, Converter={FactorToPercentConverter}}"
+                                                       Maximum="{Binding MaxScale, Converter={FactorToPercentConverter}}"
+                                                       StringFormat="0"
+                                                       AutomationProperties.Name="{Localize PrintStrings.ZoomPercent}"
+                                                       Value="{Binding Zoom, Mode=TwoWay, Converter={FactorToPercentConverter}}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
                     </Grid>
                 </DataTemplate>
             </Setter.Value>
