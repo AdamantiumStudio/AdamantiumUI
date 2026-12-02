@@ -20,7 +20,8 @@
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Vertical"/>
+                    <!-- Few rows, some collapsed by the author: not virtualized, so a collapsed row takes no slot. -->
+                    <StackPanel Orientation="Vertical" IsVirtualizing="False"/>
                 </ItemsPanelTemplate>
             </Setter.Value>
         </Setter>
