@@ -15,6 +15,7 @@ internal sealed class TreeFlattener
 {
     private Predicate<object> _filter;
     private HashSet<object> _keptOpen;   // while the tree is shown through another filter: the branches open before
+    private HashSet<object> _openWithoutFilter;   // while filtered: the branches open before the filter came
     private readonly Func<object, IEnumerable> _childrenOf;
     private readonly Func<object, bool> _isExpanded;
     private readonly Func<object, bool> _isSelected;
@@ -78,8 +79,8 @@ internal sealed class TreeFlattener
         Rows.ResetTo(FollowAndBuild(null, roots, 0));
     }
 
-    /// <summary>Shows the tree again through another filter, or none: a branch open now stays open, the others open as
-    /// their nodes say.</summary>
+    /// <summary>Shows the tree again through another filter, or none. Filtered, every branch with a child to show is open,
+    /// so what the filter passes is in sight; the filter taken off, the branches open before it are open again.</summary>
     public void SetFilter(Predicate<object> filter)
     {
         var open = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -89,6 +90,16 @@ internal sealed class TreeFlattener
             {
                 open.Add(row.Node);
             }
+        }
+
+        if (_filter == null && filter != null)
+        {
+            _openWithoutFilter = open;
+        }
+        else if (filter == null && _openWithoutFilter != null)
+        {
+            open = _openWithoutFilter;
+            _openWithoutFilter = null;
         }
 
         _filter = filter;
@@ -523,7 +534,7 @@ internal sealed class TreeFlattener
             // the same record said at length - not a step further into the tree.
             if (_detailsOf(item) is { } details) list.Add(new TreeRow(details, depth, false) { IsDetails = true });
 
-            if (hasChildren && (_isExpanded(item) || _keptOpen?.Contains(item) == true))
+            if (hasChildren && (_filter != null || _isExpanded(item) || _keptOpen?.Contains(item) == true))
             {
                 row.IsExpanded = true;
                 FollowAndAppend(list, row, _childrenOf(item), depth + 1);

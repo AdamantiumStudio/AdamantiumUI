@@ -112,24 +112,29 @@ public class TreeViewFilterTests
         });
     }
 
-    // A search typed letter by letter: a branch opened by hand stays open through each filter, and through none.
+    // A search finds what lies in closed branches: they open while it lasts, and close again when it is cleared, the
+    // branches opened by hand before it staying open.
     [Test]
-    public void AnotherFilter_KeepsTheOpenBranchesOpen()
+    public void AFilter_OpensTheBranchesToWhatItPasses_AndTakenOff_ClosesThemAgain()
     {
         var scene = new SearchedNode("scene");
-        new SearchedNode("sky", scene);
+        var group = new SearchedNode("group", scene);
+        new SearchedNode("sky", group);
         new SearchedNode("light", scene);
         var flattener = Flattener(null, scene);
         flattener.Expand(flattener.Rows[0]);
 
-        flattener.SetFilter(NamedWith("scene", "sky"));
+        flattener.SetFilter(NamedWith("scene", "group", "sky"));
         var searched = Shown(flattener);
+        flattener.SetFilter(NamedWith("scene", "group"));
+        var narrowed = Shown(flattener);
         flattener.SetFilter(null);
 
         Assert.Multiple(() =>
         {
-            Assert.That(searched, Is.EqualTo(new[] { "scene", "sky" }));
-            Assert.That(Shown(flattener), Is.EqualTo(new[] { "scene", "sky", "light" }));
+            Assert.That(searched, Is.EqualTo(new[] { "scene", "group", "sky" }));
+            Assert.That(narrowed, Is.EqualTo(new[] { "scene", "group" }));
+            Assert.That(Shown(flattener), Is.EqualTo(new[] { "scene", "group", "light" }), "as before the search");
         });
     }
 

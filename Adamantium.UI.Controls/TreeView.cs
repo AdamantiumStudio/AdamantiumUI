@@ -55,8 +55,9 @@ public class TreeView : ItemsControl
     /// <see cref="Adamantium.UI.Core.Collections.CollectionView.Filter"/> says it for its items; null shows all. A node the
     /// filter leaves out is not shown with its branch, so a search passes the parents of what it finds too. A node is
     /// asked as its row is made: one that changes is asked again when another filter is given, which shows the tree
-    /// again through it - the branches open stay open, the selection is kept. With <see cref="HasChildrenPath"/>, a node
-    /// says itself whether it has children to show.</summary>
+    /// again through it, keeping the selection. Filtered, every branch with a child to show is open, so what the filter
+    /// passes is in sight; the filter taken off, the branches open before it are open again. With
+    /// <see cref="HasChildrenPath"/>, a node says itself whether it has children to show.</summary>
     public static readonly AdamantiumProperty FilterProperty = AdamantiumProperty.Register(nameof(Filter),
         typeof(Predicate<object>), typeof(TreeView), new PropertyMetadata(null, OnFilterChanged));
 
