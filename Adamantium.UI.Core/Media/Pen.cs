@@ -27,6 +27,17 @@ public class Pen : IEquatable<Pen>
    /// <summary>How <see cref="Brush"/> is laid onto the stroke: over the shape's bounds, or along the line.</summary>
    public PenBrushMapping BrushMapping { get; init; }
 
+   /// <summary>How a print puts this pen's stroke on paper: as its brush says, but a brush laid along the line, other than
+   /// a solid color or one not printed, has no vector a print can go by and is a picture.</summary>
+   public PrintForm PrintForm => Brush switch
+   {
+      null => PrintForm.None,
+      SolidColorBrush solid => solid.PrintForm,
+      { PrintForm: PrintForm.None } => PrintForm.None,
+      { } when BrushMapping == PenBrushMapping.Along => PrintForm.Picture,
+      { } brush => brush.PrintForm,
+   };
+
    /// <summary>How the stroke paints where it crosses itself: in one pass, or in two that paint each pixel once.</summary>
    public PenOverlap Overlap { get; init; }
 

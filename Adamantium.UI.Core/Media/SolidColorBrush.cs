@@ -34,6 +34,8 @@ public sealed class SolidColorBrush: Brush
       set { if (IsFrozen) return; SetValue(ColorProperty, value); }
    }
 
+   public override PrintForm PrintForm => PrintForm.Vector;
+
    protected override Brush CreateClone() => new SolidColorBrush(Color, Opacity);
 
    private Color GetColorFromString(string color)

@@ -24,6 +24,8 @@
       <ProjectReference Include="..\..\Adamantium.UI\Adamantium.UI.csproj" />
       <!-- The themes themselves, so a style set can be measured as SHIPPED rather than as a hand-copied lookalike. -->
       <ProjectReference Include="..\..\Adamantium.UI.Themes\Adamantium.UI.Themes.csproj" />
+      <!-- The PDF writer, so one set of brushes is checked against both prints. -->
+      <ProjectReference Include="..\..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
     </ItemGroup>
 
     <ItemGroup>

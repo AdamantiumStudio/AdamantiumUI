@@ -1,0 +1,92 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Fractal"; the DataContext is the tab's view-model, the
+         paint the brushes tab's live fractal. -->
+    <Grid ColumnDefinitions="280,24,Auto,24,Auto"
+          RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.RowSpan="3"
+                    Orientation="Vertical">
+            <TextBlock Text="{Localize PrintingStrings.PictureHint}"
+                       TextWrapping="WrapByWords"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="16"/>
+            <TextBlock x:Name="IterationsLabel"
+                       Text="{Localize BrushesStrings.Iterations}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=IterationsLabel}"
+                           Value="{Binding Brushes.FractalIterations, Mode=TwoWay}"
+                           Minimum="20"
+                           Maximum="2000"
+                           SmallChange="10"
+                           IsDragScrubEnabled="true"
+                           TracksMouseWheelWhenOver="true"
+                           Width="140"
+                           HorizontalAlignment="Left"
+                           MarginBottom="12"/>
+            <TextBlock x:Name="ColorInsideLabel"
+                       Text="{Localize BrushesStrings.ColorInside}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <ColorPickerButton AutomationProperties.LabeledBy="{Binding ElementName=ColorInsideLabel}"
+                               SelectedColor="{Binding Brushes.FractalColor1, Mode=TwoWay}"
+                               Width="48"
+                               Height="32"
+                               HorizontalAlignment="Left"
+                               MarginBottom="12"/>
+            <TextBlock x:Name="ColorOutsideLabel"
+                       Text="{Localize BrushesStrings.ColorOutside}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <ColorPickerButton AutomationProperties.LabeledBy="{Binding ElementName=ColorOutsideLabel}"
+                               SelectedColor="{Binding Brushes.FractalColor2, Mode=TwoWay}"
+                               Width="48"
+                               Height="32"
+                               HorizontalAlignment="Left"
+                               MarginBottom="24"/>
+            <Button Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintSample}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    MarginBottom="8"/>
+            <TextBlock Text="{Binding Outcome}"
+                       TextWrapping="WrapByWords"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="4"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Padding="24"
+                Background="White">
+            <Rectangle CornerRadius="12"
+                       Fill="{Binding Brushes.LiveFractal}"/>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="4"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"/>
+        </Border>
+    </Grid>
+</View>

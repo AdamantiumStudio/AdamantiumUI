@@ -110,6 +110,37 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         views.RegisterView<ViewModels.BrushesViewModel, Views.Brushes.MaterialStandView>(nameof(ViewModels.LiveStand.Material));
         views.RegisterView<ViewModels.BrushesViewModel, Views.Brushes.AuraStandView>(nameof(ViewModels.LiveStand.Aura));
 
+        // The printing tab the same way: one view-model, a view per stand. Its paints are the brushes tab's.
+        containerRegistry.RegisterSingleton<ViewModels.PrintingViewModel>();
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintDocumentStandView>(
+            nameof(ViewModels.PrintStand.Document));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintCardStandView>(
+            nameof(ViewModels.PrintStand.Card));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintSolidStandView>(
+            nameof(ViewModels.PrintStand.Solid));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintGradientStandView>(
+            nameof(ViewModels.PrintStand.Gradient));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintMeshStandView>(
+            nameof(ViewModels.PrintStand.Mesh));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintPatternStandView>(
+            nameof(ViewModels.PrintStand.Pattern));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintNoiseStandView>(
+            nameof(ViewModels.PrintStand.Noise));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintFractalStandView>(
+            nameof(ViewModels.PrintStand.Fractal));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintImageStandView>(
+            nameof(ViewModels.PrintStand.Image));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintNineSliceStandView>(
+            nameof(ViewModels.PrintStand.NineSlice));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintDrawingStandView>(
+            nameof(ViewModels.PrintStand.Drawing));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintVisualStandView>(
+            nameof(ViewModels.PrintStand.Visual));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintStrokeStandView>(
+            nameof(ViewModels.PrintStand.Stroke));
+        views.RegisterView<ViewModels.PrintingViewModel, Views.Printing.PrintMaterialStandView>(
+            nameof(ViewModels.PrintStand.Material));
+
         // The text tab the same way: one view-model, a view per topic.
         containerRegistry.RegisterSingleton<ViewModels.TextViewModel>();
         views.RegisterView<ViewModels.TextViewModel, Views.Text.BasicsStandView>(nameof(ViewModels.TextStand.Basics));

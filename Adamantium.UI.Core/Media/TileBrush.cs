@@ -236,6 +236,10 @@ public abstract class TileBrush : Brush
         }
     }
 
+    /// <summary>A print lays its content as tiles of a picture or a drawing; whether that content can be printed is the
+    /// print's to ask of the content.</summary>
+    public override PrintForm PrintForm => PrintForm.Vector;
+
     /// <summary>What this brush paints with, as the render path wants it. Every tile brush has content and the paths
     /// that sample it care only THAT there is some - so they ask here rather than testing for each brush in turn, which
     /// is how a new one would silently draw nothing.</summary>

@@ -81,6 +81,9 @@ public sealed class InkBrush : Brush
         set => SetValue(RevisionProperty, value);
     }
 
+    /// <summary>A print writes the stroke through its points itself, drawn as a rectangle, as a canvas draws it.</summary>
+    public override PrintForm PrintForm => PrintForm.Vector;
+
     protected override Brush CreateClone() => new InkBrush
     {
         Points = Points,

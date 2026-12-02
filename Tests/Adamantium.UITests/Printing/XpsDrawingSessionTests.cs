@@ -224,6 +224,22 @@ public class XpsDrawingSessionTests
                 }, 4, dashStrokeArray: [10, 5]));
     }
 
+    // Each brush that says it prints as vector is written - a shape or a picture of the package - not left out.
+    [Test]
+    public void EveryBrushThatSaysVector_IsWritten()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var brush in PrintFormSamples.Vector())
+            {
+                var page = Written(new OneBrushDocument(brush)).Page;
+
+                Assert.That(page.Descendants(Xps + "Path").Count() + page.Descendants(Xps + "ImageBrush").Count(),
+                    Is.GreaterThan(0), brush.GetType().Name);
+            }
+        });
+    }
+
     // A pen in runs is drawn opaque in a canvas faded by the brush's opacity: the stop's own alpha stays in its color.
     [Test]
     public void AGradientOfOneStop_IsItsColor_ItsOwnAlphaKept()

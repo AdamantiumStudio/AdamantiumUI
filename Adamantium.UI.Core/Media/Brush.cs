@@ -70,6 +70,10 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    public bool IsFrozen => _isFrozen;
 
+   /// <summary>How a print puts this brush on paper: a picture unless the brush says otherwise, so a brush no print knows
+   /// is printed as what it paints and never left out.</summary>
+   public virtual PrintForm PrintForm => PrintForm.Picture;
+
    /// <summary>Whether a theme's palette owns this brush. Only the theme may recolor it in place; an editor must put a
    /// new brush on the object instead.</summary>
    public bool IsShared { get; internal set; }

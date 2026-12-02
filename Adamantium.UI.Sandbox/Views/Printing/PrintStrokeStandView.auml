@@ -1,0 +1,93 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Stroke"; the DataContext is the tab's view-model. A
+         gradient over the stroke's bounds is written as vector; laid along its line, it is printed as a picture. -->
+    <Grid ColumnDefinitions="280,24,Auto,24,Auto"
+          RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.RowSpan="3"
+                    Orientation="Vertical">
+            <TextBlock Text="{Localize PrintingStrings.StrokeHint}"
+                       TextWrapping="WrapByWords"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="16"/>
+            <CheckBox Content="{Localize PrintingStrings.StrokeAlongLine}"
+                      IsChecked="{Binding StrokeAlong, Mode=TwoWay}"
+                      MarginBottom="12"/>
+            <TextBlock x:Name="ThicknessLabel"
+                       Text="{Localize PrintingStrings.StrokeThickness}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=ThicknessLabel}"
+                           Value="{Binding StrokeThickness, Mode=TwoWay}"
+                           Minimum="1"
+                           Maximum="60"
+                           SmallChange="1"
+                           IsDragScrubEnabled="true"
+                           TracksMouseWheelWhenOver="true"
+                           Width="140"
+                           HorizontalAlignment="Left"
+                           MarginBottom="12"/>
+            <TextBlock x:Name="StrokeColorsLabel"
+                       Text="{Localize PrintingStrings.StrokeColors}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <StackPanel AutomationProperties.LabeledBy="{Binding ElementName=StrokeColorsLabel}"
+                        Orientation="Horizontal"
+                        MarginBottom="24">
+                <ColorPickerButton AutomationProperties.Name="1"
+                                   SelectedColor="{Binding StrokeStart, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"
+                                   MarginRight="8"/>
+                <ColorPickerButton AutomationProperties.Name="2"
+                                   SelectedColor="{Binding StrokeEnd, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"/>
+            </StackPanel>
+            <Button Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintSample}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    MarginBottom="8"/>
+            <TextBlock Text="{Binding Outcome}"
+                       TextWrapping="WrapByWords"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="4"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Padding="32"
+                Background="White">
+            <Ellipse Stroke="{Binding StrokeBrush}"
+                     StrokeThickness="{Binding StrokeThickness}"
+                     StrokeBrushMapping="{Binding StrokeMapping}"/>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="4"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"/>
+        </Border>
+    </Grid>
+</View>

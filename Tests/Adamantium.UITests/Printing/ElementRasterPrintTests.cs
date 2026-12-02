@@ -337,14 +337,17 @@ public class ElementRasterPrintTests
         });
     }
 
-    // A fill a print cannot put down as vector - a pattern - is printed as a picture of the element's own drawing, not
-    // left out; what it holds stays vector.
-    [Test]
-    public async Task AnElementFilledWithAPattern_HasItsOwnDrawingPrintedAsAPicture()
+    // A fill a print cannot put down as vector - a pattern, a nine-slice frame - is printed as a picture of the
+    // element's own drawing, not left out; what it holds stays vector.
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AnElementFilledWithAPictureFill_HasItsOwnDrawingPrintedAsAPicture(bool isNineSlice)
     {
         var card = Card(out _);
         card.Shadow = null;
-        card.Background = new PatternBrush { Pattern = PatternType.Stripes, CellSize = 10 };
+        card.Background = isNineSlice
+            ? new NineSliceBrush(PrintFormSamples.Picture())
+            : new PatternBrush { Pattern = PatternType.Stripes, CellSize = 10 };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(card);
         var gpu = new SnapshotRecorder();
         using var document = new ElementPrintDocument(card, null, ElementFit.Width, gpu);
@@ -354,7 +357,7 @@ public class ElementRasterPrintTests
         Assert.Multiple(() =>
         {
             Assert.That(gpu.Asked.Single().Content, Is.EqualTo(SnapshotContent.Own));
-            Assert.That(session.PlacedImages, Has.Count.EqualTo(1), "the striped card, as its picture");
+            Assert.That(session.PlacedImages, Has.Count.EqualTo(1), "the card, as its picture");
             Assert.That(session.Geometries.Select(entry => (entry.Brush as SolidColorBrush)?.Color),
                 Is.EqualTo(new Color?[] { Colors.Blue }), "the box it holds, from its shape");
         });

@@ -1,0 +1,92 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:ctl="clr-namespace:Adamantium.UI.Sandbox.Controls">
+    <!-- Navigated into the printing tab's region under the key "Mesh"; the DataContext is the tab's view-model, the
+         paint the brushes tab's live mesh gradient. -->
+    <Grid ColumnDefinitions="280,24,Auto,24,Auto"
+          RowDefinitions="Auto,Auto,*">
+        <StackPanel Grid.RowSpan="3"
+                    Orientation="Vertical">
+            <TextBlock Text="{Localize PrintingStrings.PictureHint}"
+                       TextWrapping="WrapByWords"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="16"/>
+            <TextBlock x:Name="MeshTopLabel"
+                       Text="{Localize BrushesStrings.MeshTop}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <StackPanel AutomationProperties.LabeledBy="{Binding ElementName=MeshTopLabel}"
+                        Orientation="Horizontal"
+                        MarginBottom="12">
+                <ColorPickerButton AutomationProperties.Name="1"
+                                   SelectedColor="{Binding Brushes.MeshTopLeft, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"
+                                   MarginRight="8"/>
+                <ColorPickerButton AutomationProperties.Name="2"
+                                   SelectedColor="{Binding Brushes.MeshTopRight, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"/>
+            </StackPanel>
+            <TextBlock x:Name="MeshBottomLabel"
+                       Text="{Localize BrushesStrings.MeshBottom}"
+                       Foreground="{ResourceReference TextFillColorSecondary}"
+                       MarginBottom="2"/>
+            <StackPanel AutomationProperties.LabeledBy="{Binding ElementName=MeshBottomLabel}"
+                        Orientation="Horizontal"
+                        MarginBottom="24">
+                <ColorPickerButton AutomationProperties.Name="1"
+                                   SelectedColor="{Binding Brushes.MeshBottomLeft, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"
+                                   MarginRight="8"/>
+                <ColorPickerButton AutomationProperties.Name="2"
+                                   SelectedColor="{Binding Brushes.MeshBottomRight, Mode=TwoWay}"
+                                   Width="48"
+                                   Height="32"/>
+            </StackPanel>
+            <Button Classes="Accent"
+                    Content="{Localize PrintingStrings.PrintSample}"
+                    Command="{Binding PrintElementCommand}"
+                    CommandParameter="{Binding ElementName=Sample}"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    MarginBottom="8"/>
+            <TextBlock Text="{Binding Outcome}"
+                       TextWrapping="WrapByWords"/>
+        </StackPanel>
+        <TextBlock Grid.Column="2"
+                   Text="{Localize PrintingStrings.OnScreen}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <TextBlock Grid.Column="4"
+                   Text="{Localize PrintingStrings.AsPrinted}"
+                   FontSize="15"
+                   Foreground="{ResourceReference TextFillColorSecondary}"
+                   MarginBottom="8"/>
+        <Border x:Name="Sample"
+                Grid.Row="1"
+                Grid.Column="2"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Padding="24"
+                Background="White">
+            <Rectangle CornerRadius="12"
+                       Fill="{Binding Brushes.LiveMesh}"/>
+        </Border>
+        <Border Grid.Row="1"
+                Grid.Column="4"
+                Width="340"
+                Height="220"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{ResourceReference CardStrokeColorDefault}"
+                BorderThickness="1">
+            <ctl:PrintedCopy Element="{Binding ElementName=Sample}"
+                             Version="{Binding SampleVersion}"
+                             Stretch="Uniform"/>
+        </Border>
+    </Grid>
+</View>

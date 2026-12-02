@@ -30,9 +30,8 @@ public sealed partial class PdfContentSession
         }
 
         var fills = Paints(brush);
-        // A gradient laid along the line has no PDF paint to go by; it waits for the raster of what has none.
-        var strokes = pen != null && pen.Thickness > 0 && Paints(pen.Brush) &&
-                      (pen.Brush is SolidColorBrush || pen.BrushMapping != PenBrushMapping.Along);
+        // A stroke that is a picture - a gradient laid along the line - waits for the raster of what has none.
+        var strokes = pen != null && pen.Thickness > 0 && Paints(pen.Brush) && pen.PrintForm == PrintForm.Vector;
         var place = Through(transform);
         if ((!fills && !strokes) || !Invertible(place))
         {

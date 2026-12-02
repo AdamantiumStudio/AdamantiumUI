@@ -1,4 +1,20 @@
 <Language>
+    <Phrase Key="Title" Text="Печать"/>
+    <Phrase Key="TitleHint" Text="Документ, карточка и каждая заливка вживую рядом с тем же образцом, каким его записал модуль PDF, - он печатается заново, пока вы его меняете. Напечатайте образец через окно печати, чтобы отправить его на принтер или сохранить в файл PDF."/>
+    <Phrase Key="Document" Text="Документ"/>
+    <Phrase Key="Card" Text="Карточка"/>
+    <Phrase Key="Solid" Text="Сплошная"/>
+    <Phrase Key="Gradient" Text="Градиент"/>
+    <Phrase Key="Mesh" Text="Mesh"/>
+    <Phrase Key="Pattern" Text="Узор"/>
+    <Phrase Key="Noise" Text="Шум"/>
+    <Phrase Key="Fractal" Text="Фрактал"/>
+    <Phrase Key="Image" Text="Картинка"/>
+    <Phrase Key="NineSlice" Text="Nine-slice"/>
+    <Phrase Key="Drawing" Text="Рисунок"/>
+    <Phrase Key="Visual" Text="Визуальная"/>
+    <Phrase Key="Stroke" Text="Обводка"/>
+    <Phrase Key="Material" Text="Материал"/>
     <Phrase Key="About" Text="Образец документа печатается через сервис печати: на принтеры системы, в файл PDF или - с примерами принтеров - на выдуманные принтеры, у каждого свои возможности."/>
     <Phrase Key="Pages" Text="Страниц"/>
     <Phrase Key="SystemPrinters" Text="Принтеры системы"/>
@@ -8,8 +24,23 @@
     <Phrase Key="PrintedBySystem" Text="Отправлено на принтер."/>
     <Phrase Key="Saved" Text="Сохранено в PDF."/>
     <Phrase Key="Canceled" Text="Не напечатано."/>
+    <Phrase Key="Failed" Text="Не напечатано: принтер или место сохранения не приняли."/>
     <Phrase Key="CardTitle" Text="Карточка, напечатанная как на экране"/>
     <Phrase Key="CardText" Text="Каждый её элемент ложится на лист так же, как на экран: градиент, скруглённые углы, этот полупрозрачный текст - и тень, снятая картинкой в разрешении печати."/>
     <Phrase Key="PrintCard" Text="Напечатать карточку…"/>
-    <Phrase Key="Failed" Text="Не напечатано: принтер или место сохранения не приняли."/>
+    <Phrase Key="PrintSample" Text="Напечатать образец…"/>
+    <Phrase Key="OnScreen" Text="На экране"/>
+    <Phrase Key="AsPrinted" Text="Напечатано в PDF"/>
+    <Phrase Key="Color" Text="Цвет"/>
+    <Phrase Key="SolidHint" Text="Сплошной цвет записывается фигурой этого цвета."/>
+    <Phrase Key="GradientHint" Text="Линейный и радиальный градиенты записываются векторными градиентами; конический рисует только GPU, поэтому он печатается картинкой того, что рисует."/>
+    <Phrase Key="VectorHint" Text="Записывается вектором: картинка или рисунок, уложенные плиткой."/>
+    <Phrase Key="PictureHint" Text="Эту заливку рисует только GPU, поэтому она печатается картинкой того, что рисует, - и никогда не пропадает."/>
+    <Phrase Key="StrokeHint" Text="Градиент по рамке обводки записывается вектором; вдоль её линии его рисует только GPU, и он печатается картинкой."/>
+    <Phrase Key="StrokeAlongLine" Text="Градиент вдоль линии"/>
+    <Phrase Key="StrokeThickness" Text="Толщина"/>
+    <Phrase Key="StrokeColors" Text="Цвета"/>
+    <Phrase Key="VisualWords" Text="Надпись на карточке"/>
+    <Phrase Key="VisualSource" Text="Элемент, которым рисует кисть"/>
+    <Phrase Key="MaterialHint" Text="Вельвет, металл и дерево - самостоятельные поверхности, они печатаются картинкой. Акрил, Mica и жидкое стекло показывают то, что за окном, а у страницы этого нет: на лист они не попадают."/>
 </Language>
