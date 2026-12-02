@@ -192,6 +192,8 @@ public partial class PrintDialogPreviewTests
             Assert.That(percent.Height, Is.EqualTo(22), "...and its field");
             Assert.That(percent.MinWidth, Is.EqualTo(0), "...no wider than it is told");
             Assert.That(((Adamantium.UI.Controls.Decorators.Border)card.Child).Classes, Does.Contain("StatusBarCard"));
+            Assert.That((((Adamantium.UI.Controls.Decorators.Border)card.Child).Background as Adamantium.UI.Core.Media.SolidColorBrush)?.Color.A,
+                Is.EqualTo(255), "solid, as a floating pane is - not glass over one");
             Assert.That(actualSize.Command, Is.SameAs(zoom.ResetZoomCommand));
             Assert.That(wholeSheet.Command, Is.SameAs(zoom.FitContentCommand));
         });
