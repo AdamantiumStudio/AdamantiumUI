@@ -306,17 +306,19 @@ public class StackPanel : VirtualizingPanel
          foreach (var c in Owner.ItemContainerGenerator.SetWindow(0, count - 1)) ParkContainer(c);   // realize all
          _itemStarts.Clear();
          double runningMain = 0, crossMaxAll = 0;
+         var stacked = 0;   // rows that take a slot - a collapsed one takes neither slot nor gap
          for (var i = 0; i < count; i++)
          {
             var container = (IMeasurableComponent)RealizeInWindow(i);
-            if (container is MeasurableUIComponent placedRow)
+            var collapsed = container is UIComponent { Visibility: Visibility.Collapsed };
+            if (container is MeasurableUIComponent placedRow && !collapsed)
             {
-               placedRow.PlaceAt(vertical ? runningMain + (i > 0 ? Math.Max(0, Spacing) : 0) : 0,
+               placedRow.PlaceAt(vertical ? runningMain + (stacked > 0 ? Math.Max(0, Spacing) : 0) : 0,
                   vertical ? placedRow.DesiredSize.Height : double.NaN);
             }
 
             container.Measure(childConstraint);
-            if (i > 0) runningMain += Math.Max(0, Spacing);   // between rows only
+            if (!collapsed && stacked++ > 0) runningMain += Math.Max(0, Spacing);   // between shown rows only
             _itemStarts.Add(runningMain);
             runningMain += vertical ? container.DesiredSize.Height : container.DesiredSize.Width;
             crossMaxAll = Math.Max(crossMaxAll, vertical ? container.DesiredSize.Width : container.DesiredSize.Height);
