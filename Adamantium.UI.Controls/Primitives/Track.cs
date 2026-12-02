@@ -161,14 +161,18 @@ public class Track : Panel
         else if (viewport > 0)
         {
             thumbAlong = trackLength * viewport / (range + viewport);
+            thumbAlong = Math.Max(thumbAlong, Math.Min(MinThumbLength, trackLength));
             thumbCross = thickness;
         }
         else
         {
-            thumbAlong = vertical ? thumbDesired.Height : thumbDesired.Width;
+            // A slider's handle is as long as the theme drew it - a bar narrower than MinThumbLength too, or its travel
+            // and the fill ending at its center fall out of line with it. One with no size of its own takes the minimum.
+            var drawn = vertical ? thumbDesired.Height : thumbDesired.Width;
+            thumbAlong = drawn > 0 ? drawn : MinThumbLength;
             thumbCross = Math.Min(vertical ? thumbDesired.Width : thumbDesired.Height, thickness);
         }
-        thumbAlong = Math.Clamp(thumbAlong, Math.Min(MinThumbLength, trackLength), trackLength);
+        thumbAlong = Math.Min(thumbAlong, trackLength);
 
         var remaining = trackLength - thumbAlong;
         var offset = range > 0 ? (Value - Minimum) / range * remaining : 0;
