@@ -188,6 +188,10 @@ public partial class PrintDialogPreviewTests
             Assert.That(zoom.ScaleY, Is.EqualTo(1.5).Within(1e-9));
             Assert.That(percent.Minimum, Is.EqualTo(zoom.MinScale * 100).Within(1e-9));
             Assert.That(percent.Maximum, Is.EqualTo(zoom.MaxScale * 100).Within(1e-9));
+            Assert.That(actualSize.Height, Is.EqualTo(22), "the bar's card: buttons as tall as the bar's");
+            Assert.That(percent.Height, Is.EqualTo(22), "...and its field");
+            Assert.That(percent.MinWidth, Is.EqualTo(0), "...no wider than it is told");
+            Assert.That(((Adamantium.UI.Controls.Decorators.Border)card.Child).Classes, Does.Contain("StatusBarCard"));
             Assert.That(actualSize.Command, Is.SameAs(zoom.ResetZoomCommand));
             Assert.That(wholeSheet.Command, Is.SameAs(zoom.FitContentCommand));
         });
