@@ -195,17 +195,12 @@
                                IgnoreTargetPress="True"
                                IsOpen="{Ancestor PrintDialog, IsZoomCardOpen, Mode=TwoWay}"
                                DataContext="{Binding ElementName=PART_Zoom}">
-                            <Border Background="{ResourceReference FlyoutSurfaceFill}"
-                                    BorderBrush="{ResourceReference ControlStrokeColorDefault}"
-                                    BorderThickness="{ResourceReference StrokeThin}"
-                                    CornerRadius="{ResourceReference CornerRadiusSurface}"
-                                    Foreground="{ObservableResource TextFillColorPrimary}"
-                                    FontSize="{ResourceReference FontSizeCaption}"
-                                    Padding="6,4">
-                                <!-- In the bar's own sizes: its type, buttons as small as its arrows, a field as tall. -->
+                            <!-- The bar's own card: its sizes come with the classes. -->
+                            <Border Classes="StatusBarCard">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="PART_ZoomActualSize"
-                                            Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0"
+                                            Classes="StatusBarCardPart"
+                                            Width="22" Padding="0"
                                             Margin="0,0,2,0"
                                             Popup.ClosesOnClick="True"
                                             ToolTip="{Localize PrintStrings.ResetZoom}"
@@ -214,7 +209,8 @@
                                         <IconPresenter Icon="{ResourceReference PrintActualSizeIcon}" Width="14" Height="14"/>
                                     </Button>
                                     <Button x:Name="PART_WholeSheet"
-                                            Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0"
+                                            Classes="StatusBarCardPart"
+                                            Width="22" Padding="0"
                                             Margin="0,0,6,0"
                                             Popup.ClosesOnClick="True"
                                             ToolTip="{Localize PrintStrings.WholeSheet}"
@@ -223,7 +219,8 @@
                                         <IconPresenter Icon="{ResourceReference PrintWholeSheetIcon}" Width="14" Height="14"/>
                                     </Button>
                                     <NumericUpDown x:Name="PART_ZoomPercent"
-                                                       Width="64" Height="22" MinWidth="0" MinHeight="0"
+                                                       Classes="StatusBarCardPart"
+                                                       Width="64"
                                                        AreButtonsVisible="False" Unit="%"
                                                        Minimum="{Binding MinScale, Converter={FactorToPercentConverter}}"
                                                        Maximum="{Binding MaxScale, Converter={FactorToPercentConverter}}"
@@ -704,6 +701,8 @@
                                        FlipToFit="True"
                                        VerticalOffset="2"
                                        PlacementTarget="{Binding ElementName=PART_PagesPerSheetTile}"
+                                       KeepOpen="False"
+                                       IgnoreTargetPress="True"
                                        IsOpen="{Binding IsChecked, ElementName=PART_PagesPerSheetTile, Mode=TwoWay}">
                                     <Border Background="{ResourceReference FlyoutSurfaceFill}"
                                             BorderBrush="{ResourceReference ControlStrokeColorDefault}"

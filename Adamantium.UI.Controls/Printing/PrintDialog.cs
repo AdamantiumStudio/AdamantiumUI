@@ -56,6 +56,10 @@ public class PrintDialog : Control
     private IPrintDocument _laidOutDocument;
     private int _laidOutCurrentPage;
 
+    // The pages-per-sheet tile, whose card closes once a choice is made in either of its lists.
+    private Primitives.ToggleButton _perSheetTile;
+    private readonly List<ListBox> _perSheetLists = [];
+
     public PrintDialog()
     {
         PrintCommand = new AdamantiumCommand(OnPrint, () => RangeIsValid && !IsAsking && !IsPrinting && CommandCanPrint());
@@ -764,6 +768,35 @@ public class PrintDialog : Control
         }
     }
 
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        _perSheetTile = GetTemplateChild("PART_PagesPerSheetTile") as Primitives.ToggleButton;
+        foreach (var name in new[] { "PART_PagesPerSheet", "PART_Scaling" })
+        {
+            if (GetTemplateChild(name) is not ListBox list) continue;
+
+            list.AddHandler(Core.Input.PointerEvents.PointerReleasedEvent,
+                new Core.Input.PointerReleasedEventHandler(OnPerSheetChoiceReleased), handledEventsToo: true);
+            list.ItemActivated += OnPerSheetChoiceActivated;
+            _perSheetLists.Add(list);
+        }
+    }
+
+    public override void OnRemoveTemplate()
+    {
+        foreach (var list in _perSheetLists)
+        {
+            list.RemoveHandler(Core.Input.PointerEvents.PointerReleasedEvent,
+                new Core.Input.PointerReleasedEventHandler(OnPerSheetChoiceReleased));
+            list.ItemActivated -= OnPerSheetChoiceActivated;
+        }
+
+        _perSheetLists.Clear();
+        _perSheetTile = null;
+        base.OnRemoveTemplate();
+    }
+
     /// <summary>A pane: the preview and the options on it say what they are.</summary>
     protected override AutomationPeer OnCreateAutomationPeer() => new PaneAutomationPeer(this);
 
@@ -1426,4 +1459,22 @@ public class PrintDialog : Control
 
         Compose();
     }
+
+    // A row of the pages-per-sheet card let go of, or Enter on one: the choice is made, and the card closes as a list's
+    // does. A press on the card's room between the rows chooses nothing and leaves it open.
+    private void OnPerSheetChoiceReleased(object sender, Core.Input.PointerReleasedEventArgs e)
+    {
+        for (var at = e.OriginalSource as IUIComponent; at != null && !ReferenceEquals(at, sender); at = at.VisualParent as IUIComponent)
+        {
+            if (at is ListBoxItem)
+            {
+                ClosePerSheetCard();
+                return;
+            }
+        }
+    }
+
+    private void OnPerSheetChoiceActivated(object sender, ItemActivatedEventArgs e) => ClosePerSheetCard();
+
+    private void ClosePerSheetCard() => _perSheetTile?.SetCurrentValue(Primitives.ToggleButton.IsCheckedProperty, false);
 }

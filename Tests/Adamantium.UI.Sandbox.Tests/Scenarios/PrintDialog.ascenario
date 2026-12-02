@@ -41,10 +41,17 @@
     <Expect Target="id=PART_Collate" Enabled="True" Value="Collated" />
     <Set Target="id=PART_Copies" Value="1" />
 
-    <!-- Four pages to a landscape sheet, from the pages-per-sheet card: six pages fill two sheets. -->
+    <!-- The pages-per-sheet card closes on a press outside it, as a list does... -->
     <Toggle Target="id=PART_PagesPerSheetTile" />
-    <Select Target="id=PART_PagesPerSheet/name=4 pages per sheet" />
+    <Wait Target="id=PART_PagesPerSheet" Offscreen="False" />
+    <Click Target="id=PART_SheetCount" />
+    <Wait Target="id=PART_PagesPerSheetTile" Toggle="Off" />
+    <Absent Target="id=PART_PagesPerSheet" />
+    <!-- ...and once a row is chosen in it: four pages to a landscape sheet, six pages on two sheets. -->
     <Toggle Target="id=PART_PagesPerSheetTile" />
+    <Click Target="id=PART_PagesPerSheet/name=4 pages per sheet" />
+    <Wait Target="id=PART_PagesPerSheetTile" Toggle="Off" />
+    <Absent Target="id=PART_PagesPerSheet" />
     <Select Target="id=PART_Orientation/name=Landscape" />
     <Expect Target="id=PART_SheetNumber" Value="1" />
     <Expect Target="id=PART_SheetCount" Name="of 2" />

@@ -86,4 +86,32 @@
         </MultiTrigger>
     </Style>
 
+    <!-- A card over the bar (Classes="StatusBarCard" on a popup's Border) - a zoom's choices, a page to go to: in the
+         bar's own sizes, its type and a frame no heavier than a field's, so it reads as the bar's and not as a dialog.
+         Solid, in the fill a floating pane has: a bar is often one, and a see-through card over it reads as glass. -->
+    <Style Selector="Border.StatusBarCard">
+        <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
+        <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="FontSize" Value="{ResourceReference FontSizeCaption}"/>
+        <Setter Property="Padding" Value="6 4"/>
+    </Style>
+
+    <!-- What stands in such a card (Classes="StatusBarCardPart") is as tall as what stands in the bar, in its type. A
+         selector has no "inside": each part says it is one. -->
+    <Style Selector="Button.StatusBarCardPart, RepeatButton.StatusBarCardPart, ToggleButton.StatusBarCardPart, NumericUpDown.StatusBarCardPart, TextBox.StatusBarCardPart">
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="FontSize" Value="{ResourceReference FontSizeCaption}"/>
+    </Style>
+
+    <!-- A button's own room above and below is for its full height: in 22 it pushes the words down. -->
+    <Style Selector="Button.StatusBarCardPart, RepeatButton.StatusBarCardPart, ToggleButton.StatusBarCardPart">
+        <Setter Property="Padding" Value="8 0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+
 </StyleSet>
