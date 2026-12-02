@@ -5,6 +5,8 @@
   mesh gradients, nine-slice frames, visual brushes) or `None` (the canvas grid, backdrop materials, `CurrentColor`
   outside a drawing). It is `Picture` unless a brush says otherwise, so a brush no print knows is printed as what it
   paints, never left out. A brush of one's own overrides it.
+- The sandbox's Printing page shows how each paint is printed: a sheet with a sample of each, and beside it the same
+  sheet as the PDF writer put it, read back and drawn.
 - `Pen.PrintForm` says the same of a stroke: as its brush says, but a brush other than a solid color laid along the line
   is a `Picture`.
 
