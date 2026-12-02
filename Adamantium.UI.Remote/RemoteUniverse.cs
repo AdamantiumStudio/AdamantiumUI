@@ -33,9 +33,10 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _descriptorBound;
     private uint _width;
     private uint _height;
-    private bool _setsCursor;
-    private bool _holdsPointer;
-    private Vector2<double> _heldAt;
+    private OutputCursor? _cursor;
+    private Cursor _panelsCursor;
+    private WindowBase _heldBy;
+    private PixelPoint _heldFrom;
     private bool _disposed;
 
     public RemoteUniverse(Guid deviceUuid)
@@ -108,6 +109,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             {
                 BindSurface();
             }
+
+            PutCursor();
         }
 
         _input = new UniverseInputListener(panel, this);
@@ -119,6 +122,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         panel.GotKeyboardFocus += OnKeyboardFocusChanged;
         panel.LostKeyboardFocus += OnKeyboardFocusChanged;
         panel.AttachedToVisualTreeEvent += OnAttachedToVisualTree;
+        panel.DetachedFromVisualTreeEvent += OnDetachedFromVisualTree;
         WatchWindow();
         Resize();
         TellFocus();
@@ -212,7 +216,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         LetGoOfPointer();
-        ClearCursor();
+        PutBackPanelsCursor();
         _input.Dispose();
         _input = null;
         panel.SizeChanged -= OnSizeChanged;
@@ -221,6 +225,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         panel.GotKeyboardFocus -= OnKeyboardFocusChanged;
         panel.LostKeyboardFocus -= OnKeyboardFocusChanged;
         panel.AttachedToVisualTreeEvent -= OnAttachedToVisualTree;
+        panel.DetachedFromVisualTreeEvent -= OnDetachedFromVisualTree;
         UnwatchWindow();
         lock (_sync)
         {
@@ -329,16 +334,14 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         _ended.TrySetResult();
     }
 
-    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own.
+    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own. Kept
+    // for a panel shown later too: the host tells a cursor once.
     internal void ShowCursor(OutputCursor cursor)
     {
         lock (_sync)
         {
-            if (_panel != null)
-            {
-                _panel.Cursor = cursor.ToCursor();
-                _setsCursor = true;
-            }
+            _cursor = cursor;
+            PutCursor();
         }
     }
 
@@ -354,69 +357,101 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    // Hidden and pinned, its motion going on to the host as raw moves of the focused panel; let go of where it was taken.
-    // The window is asked outside the lock: a platform may wait on its main thread for it.
+    // Under the lock: the cursor asked for over the panel, the panel's own kept to be put back.
+    private void PutCursor()
+    {
+        if (_panel == null || _cursor is not { } cursor)
+        {
+            return;
+        }
+
+        if (_panelsCursor == null)
+        {
+            _panelsCursor = _panel.Cursor;
+        }
+
+        _panel.SetCurrentValue(UIComponent.CursorProperty, cursor.ToCursor());
+    }
+
+    private void PutBackPanelsCursor()
+    {
+        lock (_sync)
+        {
+            if (_panelsCursor != null && _panel != null)
+            {
+                _panel.SetCurrentValue(UIComponent.CursorProperty, _panelsCursor);
+            }
+
+            _panelsCursor = null;
+        }
+    }
+
+    // Hidden and pinned, its motion going on to the host as raw moves of the focused panel; let go of by the same window,
+    // where it was taken. The window is asked outside the lock: a platform may wait on its main thread for it - and a
+    // let-go made meanwhile, sent before this, is sent again after it.
     private void TakePointer(Vector2<float> origin)
     {
         WindowBase window;
         lock (_sync)
         {
-            if (_holdsPointer || _panel?.RootVisual?.Window is not WindowBase panelsWindow)
+            if (_heldBy != null || _panel?.RootVisual?.Window is not WindowBase panelsWindow)
             {
                 return;
             }
 
-            window = panelsWindow;
             var scale = PixelsPerPoint;
-            _heldAt = new Vector2<double>(origin.X / scale, origin.Y / scale);
-            _holdsPointer = true;
+            window = panelsWindow;
+            _heldBy = window;
+            _heldFrom = _panel.PointToScreen(new Vector2<double>(origin.X / scale, origin.Y / scale));
         }
 
         window.SetRelativeMouseMode(true, default);
+        PixelPoint heldFrom;
+        lock (_sync)
+        {
+            if (ReferenceEquals(_heldBy, window))
+            {
+                return;
+            }
+
+            heldFrom = _heldFrom;
+        }
+
+        window.SetRelativeMouseMode(false, heldFrom);
     }
 
     private void LetGoOfPointer()
     {
         WindowBase window;
-        PixelPoint restore;
+        PixelPoint heldFrom;
         lock (_sync)
         {
-            if (!_holdsPointer)
+            if (_heldBy == null)
             {
                 return;
             }
 
-            _holdsPointer = false;
-            if (_panel?.RootVisual?.Window is not WindowBase panelsWindow)
-            {
-                return;
-            }
-
-            window = panelsWindow;
-            restore = _panel.PointToScreen(_heldAt);
+            window = _heldBy;
+            heldFrom = _heldFrom;
+            _heldBy = null;
         }
 
-        window.SetRelativeMouseMode(false, restore);
-    }
-
-    private void ClearCursor()
-    {
-        lock (_sync)
-        {
-            if (_setsCursor && _panel != null)
-            {
-                _setsCursor = false;
-                _panel.ClearValue(UIComponent.CursorProperty);
-            }
-        }
+        window.SetRelativeMouseMode(false, heldFrom);
     }
 
     // The universe gone: nothing it asked for over the panel stays.
     private void GiveBackPointer()
     {
         LetGoOfPointer();
-        ClearCursor();
+        PutBackPanelsCursor();
+        lock (_sync)
+        {
+            _cursor = null;
+        }
     }
+
+    // A panel taken out of the window - its tab hidden, say - holds the pointer no more, as its own mouse-look does not.
+    private void OnDetachedFromVisualTree(object sender, VisualTreeAttachmentEventArgs e) => LetGoOfPointer();
 
     // Each time the panel takes a frame of the surface, the host is asked for the next: one drawn per frame shown.
     private void AskFrameOnceShown(SharedSurfaceDescriptor descriptor)

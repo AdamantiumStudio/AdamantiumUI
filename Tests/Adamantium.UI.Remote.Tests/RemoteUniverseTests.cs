@@ -333,19 +333,38 @@ public class RemoteUniverseTests
     }
 
     [Test]
-    public void TheCursorTheGameAsksFor_IsShownOverThePanel_AndClearedOnceTheUniverseEnds()
+    public void TheCursorTheGameAsksFor_IsShownOverThePanel_AndThePanelsOwnIsBackOnceTheUniverseEnds()
     {
+        _panel.Cursor = Cursors.Hand;
         _served.Viewer.ShowCursor(OutputCursor.CrossHair);
         var shown = SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.Crosshair), Patience);
 
         _served.Viewer.EndUniverse();
         _universe.Ended.Wait(Patience);
-        var cleared = SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursor.Default), Patience);
+        var putBack = SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.Hand), Patience);
 
         Assert.Multiple(() =>
         {
             Assert.That(shown, Is.True, "a crosshair over the panel");
-            Assert.That(cleared, Is.True, "the panel's own cursor again");
+            Assert.That(putBack, Is.True, "the panel's own cursor again");
+        });
+    }
+
+    // The host tells a cursor once: a panel the universe moves to shows it too, and the one left has its own back.
+    [Test]
+    public void TheCursorTheGameAsksFor_GoesWithTheUniverse_ToAnotherPanel()
+    {
+        _served.Viewer.ShowCursor(OutputCursor.IBeam);
+        SpinWait.SpinUntil(() => ReferenceEquals(_panel.Cursor, Cursors.IBeam), Patience);
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+
+        _universe.ShowIn(panel);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(panel.Cursor, Is.SameAs(Cursors.IBeam), "shown over the new panel");
+            Assert.That(_panel.Cursor, Is.SameAs(Cursor.Default), "the one left has its own again");
         });
     }
 
@@ -381,6 +400,22 @@ public class RemoteUniverseTests
         Take(window.MouseModes, "held");
 
         _universe.ShowIn(null);
+
+        Assert.That(Take(window.MouseModes, "let go"), Does.StartWith("let go at"));
+    }
+
+    // Its tab hidden, the panel leaves the window: the window holds the pointer no more.
+    [Test]
+    public void APointerHeldAsThePanelLeavesTheWindow_IsLetGoByThatWindow()
+    {
+        var window = PanelInRecordingWindow();
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        _served.Viewer.HoldPointer(true, new Vector2<float>(10, 10));
+        Take(window.MouseModes, "held");
+
+        window.Content = null;
+        WindowExtension.UpdateTree(window);
 
         Assert.That(Take(window.MouseModes, "let go"), Does.StartWith("let go at"));
     }
