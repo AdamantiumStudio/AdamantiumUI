@@ -3,14 +3,18 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Collections;
 
 namespace Adamantium.UI.Controls;
 
 // Projects a tree into the flat, display-ordered Rows list a virtualizing panel consumes. Expand and collapse splice as
 // one range edit; expanded children collections are observed, and so is the member each row's node gives its children
-// by: a node that gives another collection is read again - a leaf that gained children gets its expander.
+// by: a node that gives another collection is read again - a leaf that gained children gets its expander. With a filter,
+// the roots and each open branch's children are shown through a view of their own that filters them.
 internal sealed class TreeFlattener
 {
+    private Predicate<object> _filter;
+    private HashSet<object> _keptOpen;   // while the tree is shown through another filter: the branches open before
     private readonly Func<object, IEnumerable> _childrenOf;
     private readonly Func<object, bool> _isExpanded;
     private readonly Func<object, bool> _isSelected;
@@ -27,11 +31,12 @@ internal sealed class TreeFlattener
     // after a node; childrenMember names the node's member childrenOf reads, whose change reads the row again;
     // hasChildren says whether a node has children without reading them - children loaded as the branch opens - null
     // from it meaning they are to be read; hasChildrenMember names the member it reads, whose change reads the row
-    // again. Null means none.
+    // again; filter says which nodes are shown, at every level. Null means none.
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
-        Func<object, bool?> hasChildren = null, string hasChildrenMember = null)
+        Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null)
     {
+        _filter = filter;
         _childrenOf = childrenOf;
         _isExpanded = isExpanded ?? (static _ => false);
         _isSelected = isSelected ?? (static _ => false);
@@ -71,6 +76,31 @@ internal sealed class TreeFlattener
         _rereads.TakeThisThread();
         _roots = roots;
         Rows.ResetTo(FollowAndBuild(null, roots, 0));
+    }
+
+    /// <summary>Shows the tree again through another filter, or none: a branch open now stays open, the others open as
+    /// their nodes say.</summary>
+    public void SetFilter(Predicate<object> filter)
+    {
+        var open = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        foreach (var row in Rows)
+        {
+            if (row.IsExpanded)
+            {
+                open.Add(row.Node);
+            }
+        }
+
+        _filter = filter;
+        _keptOpen = open;
+        try
+        {
+            RebuildChildrenRegion(null);
+        }
+        finally
+        {
+            _keptOpen = null;
+        }
     }
 
     /// <summary>Detach every subscription (roots + expanded nodes) - called before this flattener is discarded so its
@@ -294,6 +324,11 @@ internal sealed class TreeFlattener
                 var rows = new List<TreeRow>(e.NewItems.Count);
                 AppendRows(rows, e.NewItems, baseDepth);
                 Rows.InsertRange(pos, rows);
+                if (parent is { HasChildren: false })
+                {
+                    RecheckChildren(parent);
+                }
+
                 break;
             }
             case NotifyCollectionChangedAction.Remove:
@@ -309,6 +344,11 @@ internal sealed class TreeFlattener
                     var end = SubtreeEnd(idx, Rows[idx].Depth);
                     UnsubscribeRange(idx, end);
                     Rows.RemoveRange(idx, end - idx);
+                }
+
+                if (parent is { HasChildren: true })
+                {
+                    RecheckChildren(parent);
                 }
 
                 break;
@@ -441,18 +481,20 @@ internal sealed class TreeFlattener
     // replaces is not applied. Only the copy is taken under the lock; the rows are built after it is let go.
     private void FollowAndAppend(List<TreeRow> list, TreeRow parent, IEnumerable children, int depth)
     {
+        var shown = FilteredView(children);
+        var followed = (IEnumerable)shown ?? children;
         object[] copy;
         int count;
-        using (var gate = SourceGate.Hold(children))
+        using (var gate = SourceGate.Hold(followed))
         {
             Unsubscribe(parent);
-            Subscribe(parent, children);
-            copy = gate.Copy(children, out count);
+            Subscribe(parent, followed, shown);
+            copy = gate.Copy(followed, out count);
         }
 
         try
         {
-            AppendRows(list, copy == null ? children : new ArraySegment<object>(copy, 0, count), depth);
+            AppendRows(list, copy == null ? followed : new ArraySegment<object>(copy, 0, count), depth);
         }
         finally
         {
@@ -481,7 +523,7 @@ internal sealed class TreeFlattener
             // the same record said at length - not a step further into the tree.
             if (_detailsOf(item) is { } details) list.Add(new TreeRow(details, depth, false) { IsDetails = true });
 
-            if (hasChildren && _isExpanded(item))
+            if (hasChildren && (_isExpanded(item) || _keptOpen?.Contains(item) == true))
             {
                 row.IsExpanded = true;
                 FollowAndAppend(list, row, _childrenOf(item), depth + 1);
@@ -491,31 +533,66 @@ internal sealed class TreeFlattener
 
     private bool HasChildren(object node) => _hasChildren(node) ?? HasAny(_childrenOf(node));
 
-    private static bool HasAny(IEnumerable children)
+    // Whether any child is shown - one the filter passes; looked at under the children's lock, as they are read.
+    private bool HasAny(IEnumerable children)
     {
         if (children == null)
         {
             return false;
         }
 
-        foreach (var _ in children)
+        using (SourceGate.Hold(children))
         {
-            return true;   // any child?
+            foreach (var child in children)
+            {
+                if (_filter == null || _filter(child))
+                {
+                    return true;
+                }
+            }
         }
 
         return false;
     }
 
+    // An open branch gained its first shown child or lost its last: its expander comes or goes.
+    private void RecheckChildren(TreeRow parent)
+    {
+        var hasChildren = _hasChildren(parent.Node) ?? HasAny(_childrenOf(parent.Node));
+        if (hasChildren == parent.HasChildren)
+        {
+            return;
+        }
+
+        parent.HasChildren = hasChildren;
+        RowReread?.Invoke(parent);
+    }
+
+    // A view filtering the children, followed and let go of with them; null without a filter. The filter is given before
+    // the source, so the source is read once.
+    private CollectionView FilteredView(IEnumerable children)
+    {
+        if (_filter == null || children == null)
+        {
+            return null;
+        }
+
+        var view = new CollectionView { Filter = _filter };
+        view.Source = children;
+        return view;
+    }
+
     // ---- Subscriptions ------------------------------------------------------------------------------------------
 
-    private void Subscribe(TreeRow parent, IEnumerable children)
+    // madeHere: the view the children are shown through, let go of with the subscription.
+    private void Subscribe(TreeRow parent, IEnumerable children, CollectionView madeHere)
     {
         if (children is not INotifyCollectionChanged incc)
         {
             return;
         }
 
-        var sub = new Subscription(this, parent, incc);
+        var sub = new Subscription(this, parent, incc, madeHere);
         if (parent == null)
         {
             _rootsSub = sub;
@@ -567,18 +644,25 @@ internal sealed class TreeFlattener
     {
         private readonly TreeFlattener _owner;
         private readonly INotifyCollectionChanged _collection;
+        private readonly CollectionView _madeHere;
 
-        public Subscription(TreeFlattener owner, TreeRow parent, INotifyCollectionChanged collection)
+        public Subscription(TreeFlattener owner, TreeRow parent, INotifyCollectionChanged collection,
+            CollectionView madeHere)
         {
             _owner = owner;
             _collection = collection;
+            _madeHere = madeHere;
             Parent = parent;
             collection.CollectionChanged += OnChanged;
         }
 
         public TreeRow Parent { get; }
 
-        public void Detach() => _collection.CollectionChanged -= OnChanged;
+        public void Detach()
+        {
+            _collection.CollectionChanged -= OnChanged;
+            _madeHere?.LetGoOfSource();
+        }
 
         private void OnChanged(object sender, NotifyCollectionChangedEventArgs e) => _owner.OnChildrenChanged(this, e);
     }
