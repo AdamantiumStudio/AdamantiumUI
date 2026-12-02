@@ -123,12 +123,18 @@ public partial class AudioPlayerControl
         _watched = player;
         player.PropertyChanged += OnPlayerPropertyChanged;
         player.TrackInfoChanged += OnTrackInfoChanged;
+        player.PlayOrPauseCommand.CanExecuteChanged += OnPlayOrPauseCanChange;
+        player.StopCommand.CanExecuteChanged += OnStopCanChange;
+        player.PlayPreviousCommand.CanExecuteChanged += OnPreviousCanChange;
+        player.PlayNextCommand.CanExecuteChanged += OnNextCanChange;
+        player.ChangeRepeatCommand.CanExecuteChanged += OnRepeatCanChange;
         foreach (var property in PlayerProperties)
         {
             Show(property);
         }
 
         TellItems(null);
+        TellCommands();
     }
 
     private void StopWatching()
@@ -138,8 +144,23 @@ public partial class AudioPlayerControl
 
         _watched.PropertyChanged -= OnPlayerPropertyChanged;
         _watched.TrackInfoChanged -= OnTrackInfoChanged;
+        _watched.PlayOrPauseCommand.CanExecuteChanged -= OnPlayOrPauseCanChange;
+        _watched.StopCommand.CanExecuteChanged -= OnStopCanChange;
+        _watched.PlayPreviousCommand.CanExecuteChanged -= OnPreviousCanChange;
+        _watched.PlayNextCommand.CanExecuteChanged -= OnNextCanChange;
+        _watched.ChangeRepeatCommand.CanExecuteChanged -= OnRepeatCanChange;
         _watched = null;
     }
+
+    private void OnPlayOrPauseCanChange(object sender, EventArgs e) => PlayPauseCommand.RaiseCanExecuteChanged();
+
+    private void OnStopCanChange(object sender, EventArgs e) => StopCommand.RaiseCanExecuteChanged();
+
+    private void OnPreviousCanChange(object sender, EventArgs e) => PreviousCommand.RaiseCanExecuteChanged();
+
+    private void OnNextCanChange(object sender, EventArgs e) => NextCommand.RaiseCanExecuteChanged();
+
+    private void OnRepeatCanChange(object sender, EventArgs e) => RepeatCommand.RaiseCanExecuteChanged();
 
     private void Forward(Action<AudioPlayer> change)
     {
@@ -231,10 +252,6 @@ public partial class AudioPlayerControl
                 break;
             case nameof(AudioPlayer.ReconnectAttempts):
                 ReconnectAttempts = player.ReconnectAttempts;
-                break;
-            case nameof(AudioPlayer.CanPlay) or nameof(AudioPlayer.CanStop) or nameof(AudioPlayer.CanPlayPrevious)
-                or nameof(AudioPlayer.CanPlayNext) or nameof(AudioPlayer.CanChangeRepeat):
-                TellCommands();
                 break;
         }
     }

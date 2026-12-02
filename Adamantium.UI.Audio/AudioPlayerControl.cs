@@ -177,7 +177,6 @@ public partial class AudioPlayerControl : Control
         nameof(AudioPlayer.Info), nameof(AudioPlayer.FailedTrack), nameof(AudioPlayer.TrackTitle),
         nameof(AudioPlayer.FailedTrackTitle), nameof(AudioPlayer.Problem), nameof(AudioPlayer.StreamTitle),
         nameof(AudioPlayer.IsReconnecting), nameof(AudioPlayer.ReconnectAttempt), nameof(AudioPlayer.ReconnectAttempts),
-        nameof(AudioPlayer.CanPlay),
     ];
 
     private readonly HashSet<AudioTrackItem> _items = [];
@@ -197,15 +196,16 @@ public partial class AudioPlayerControl : Control
 
     public AudioPlayerControl()
     {
-        SetReadOnlyValue(PlayPauseCommandProperty,
-            new AudioPlayerCommand(() => Player?.PlayOrPause(), () => Player?.CanPlay == true));
-        SetReadOnlyValue(StopCommandProperty, new AudioPlayerCommand(() => Player?.Stop(), () => Player?.CanStop == true));
-        SetReadOnlyValue(PreviousCommandProperty,
-            new AudioPlayerCommand(() => Player?.PlayPrevious(), () => Player?.CanPlayPrevious == true));
-        SetReadOnlyValue(NextCommandProperty,
-            new AudioPlayerCommand(() => Player?.PlayNext(), () => Player?.CanPlayNext == true));
-        SetReadOnlyValue(RepeatCommandProperty,
-            new AudioPlayerCommand(() => Player?.ChangeRepeat(), () => Player?.CanChangeRepeat == true));
+        SetReadOnlyValue(PlayPauseCommandProperty, new AudioPlayerCommand(() => Player?.PlayOrPauseCommand.Execute(),
+            () => Player?.PlayOrPauseCommand.CanExecute() == true));
+        SetReadOnlyValue(StopCommandProperty, new AudioPlayerCommand(() => Player?.StopCommand.Execute(),
+            () => Player?.StopCommand.CanExecute() == true));
+        SetReadOnlyValue(PreviousCommandProperty, new AudioPlayerCommand(() => Player?.PlayPreviousCommand.Execute(),
+            () => Player?.PlayPreviousCommand.CanExecute() == true));
+        SetReadOnlyValue(NextCommandProperty, new AudioPlayerCommand(() => Player?.PlayNextCommand.Execute(),
+            () => Player?.PlayNextCommand.CanExecute() == true));
+        SetReadOnlyValue(RepeatCommandProperty, new AudioPlayerCommand(() => Player?.ChangeRepeatCommand.Execute(),
+            () => Player?.ChangeRepeatCommand.CanExecute() == true));
         SetReadOnlyValue(RemoveTrackCommandProperty,
             new AudioPlayerCommand(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
         SetReadOnlyValue(DismissFailureCommandProperty,
