@@ -12,4 +12,28 @@
     <Phrase Key="CardText" Text="Каждый её элемент ложится на лист так же, как на экран: градиент, скруглённые углы, этот полупрозрачный текст - и тень, снятая картинкой в разрешении печати."/>
     <Phrase Key="PrintCard" Text="Напечатать карточку…"/>
     <Phrase Key="Failed" Text="Не напечатано: принтер или место сохранения не приняли."/>
+    <Phrase Key="FormsTitle" Text="Как печатается каждая заливка"/>
+    <Phrase Key="FormsAbout" Text="Лист с образцом каждой заливки, а рядом тот же лист, каким его записал модуль PDF, - прочитанный обратно и нарисованный. Векторные заливки записываются фигурами, те, что рисует только GPU, - картинкой того, что они рисуют, а то, что относится к экрану, на лист не попадает."/>
+    <Phrase Key="ShowPrinted" Text="Напечатать рядом"/>
+    <Phrase Key="OnScreen" Text="На экране"/>
+    <Phrase Key="AsPrinted" Text="Напечатано в PDF"/>
+    <Phrase Key="VectorGroup" Text="Вектор - записываются фигурами"/>
+    <Phrase Key="PictureGroup" Text="Картинка - их рисует только GPU"/>
+    <Phrase Key="NoneGroup" Text="Не печатаются - относятся к экрану"/>
+    <Phrase Key="Solid" Text="Сплошная"/>
+    <Phrase Key="Linear" Text="Линейная"/>
+    <Phrase Key="Radial" Text="Радиальная"/>
+    <Phrase Key="Image" Text="Картинка"/>
+    <Phrase Key="Drawing" Text="Рисунок"/>
+    <Phrase Key="Pattern" Text="Узор"/>
+    <Phrase Key="Noise" Text="Шум"/>
+    <Phrase Key="Fractal" Text="Фрактал"/>
+    <Phrase Key="Conic" Text="Коническая"/>
+    <Phrase Key="Mesh" Text="Mesh"/>
+    <Phrase Key="NineSlice" Text="Nine-slice"/>
+    <Phrase Key="Visual" Text="Визуальная"/>
+    <Phrase Key="DrawingOfPattern" Text="Рисунок с узором"/>
+    <Phrase Key="StrokeAlong" Text="Градиент вдоль линии"/>
+    <Phrase Key="CanvasGrid" Text="Сетка холста"/>
+    <Phrase Key="Material" Text="Материал"/>
 </Language>

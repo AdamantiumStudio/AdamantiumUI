@@ -12,4 +12,28 @@
     <Phrase Key="CardText" Text="Each element of it is drawn on the sheet as on the screen: the gradient, the rounded corners, this faded text - and its shadow, made a picture at the print's resolution."/>
     <Phrase Key="PrintCard" Text="Print the card…"/>
     <Phrase Key="Failed" Text="Not printed: the printer, or the place to save it, would not take it."/>
+    <Phrase Key="FormsTitle" Text="How each paint is printed"/>
+    <Phrase Key="FormsAbout" Text="A sheet with a sample of each paint, and beside it the same sheet as the PDF writer put it, read back and drawn. Vector paints are written as shapes, paints only the GPU draws as a picture of what they paint, and what belongs to the screen is left off the page."/>
+    <Phrase Key="ShowPrinted" Text="Print it beside"/>
+    <Phrase Key="OnScreen" Text="On the screen"/>
+    <Phrase Key="AsPrinted" Text="As printed to PDF"/>
+    <Phrase Key="VectorGroup" Text="Vector - written as shapes"/>
+    <Phrase Key="PictureGroup" Text="Picture - only the GPU draws them"/>
+    <Phrase Key="NoneGroup" Text="Not printed - they belong to the screen"/>
+    <Phrase Key="Solid" Text="Solid"/>
+    <Phrase Key="Linear" Text="Linear"/>
+    <Phrase Key="Radial" Text="Radial"/>
+    <Phrase Key="Image" Text="Image"/>
+    <Phrase Key="Drawing" Text="Drawing"/>
+    <Phrase Key="Pattern" Text="Pattern"/>
+    <Phrase Key="Noise" Text="Noise"/>
+    <Phrase Key="Fractal" Text="Fractal"/>
+    <Phrase Key="Conic" Text="Conic"/>
+    <Phrase Key="Mesh" Text="Mesh"/>
+    <Phrase Key="NineSlice" Text="Nine-slice"/>
+    <Phrase Key="Visual" Text="Visual"/>
+    <Phrase Key="DrawingOfPattern" Text="Drawing of a pattern"/>
+    <Phrase Key="StrokeAlong" Text="Gradient along a line"/>
+    <Phrase Key="CanvasGrid" Text="Canvas grid"/>
+    <Phrase Key="Material" Text="Material"/>
 </Language>

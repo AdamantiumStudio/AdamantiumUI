@@ -1,7 +1,13 @@
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using Adamantium.Mathematics;
 using Adamantium.MVVM;
+using Adamantium.Pdf.Document;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Printing;
+using Adamantium.UI.Pdf;
 using Adamantium.UI.Printing;
 using Adamantium.UI.Sandbox.Localization;
 using Adamantium.UI.Sandbox.Printing;
@@ -37,6 +43,9 @@ public partial class PrintingViewModel : TabPageViewModel
     /// <summary>How the last print ended.</summary>
     [Bindable] private string _outcome = string.Empty;
 
+    /// <summary>The sheet of paints as the PDF writer put it, read back; null until printed.</summary>
+    [Bindable] private DrawingImage _printed;
+
     partial void OnSystemPrintersChanged(bool value) => Offer();
 
     partial void OnSamplePrintersChanged(bool value) => Offer();
@@ -56,6 +65,28 @@ public partial class PrintingViewModel : TabPageViewModel
             using var document = new ElementPrintDocument(element, PrintingStrings.CardTitle);
             Tell(await _printing.PrintAsync(document));
         }
+    }
+
+    /// <summary>Prints the element the button names to a PDF in memory, on paper of its own size, and reads it back to
+    /// show beside it - no printer, no file.</summary>
+    [Command]
+    private async Task ShowPrinted(object sheet)
+    {
+        if (sheet is not IUIComponent element || element.RenderSize.Width <= 0 || element.RenderSize.Height <= 0)
+        {
+            return;
+        }
+
+        var page = new PrintPage(new PaperSize("Sheet", element.RenderSize.Width, element.RenderSize.Height))
+        {
+            Margins = default(Thickness),
+        };
+        using var document = new ElementPrintDocument(element);
+        await document.PrepareAsync(page, CancellationToken.None);
+        using var output = new MemoryStream();
+        await PdfPrintFile.SaveAsync(document, page, output);
+        var pdf = PdfDocument.Open(output.ToArray());
+        Printed = new DrawingImage { Drawing = PdfPageDrawing.Build(pdf, pdf.Pages[0]) };
     }
 
     private void Tell(PrintResult result)
