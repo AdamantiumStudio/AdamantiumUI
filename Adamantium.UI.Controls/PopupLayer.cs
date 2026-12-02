@@ -350,7 +350,8 @@ public class PopupLayer
             case PlacementMode.Left:     x = Side(tx - size.Width + dx, tx + tw - dx); y = cy + dy; break;
             case PlacementMode.Right:    x = Side(tx + tw + dx, tx - size.Width - dx); y = cy + dy; break;
             case PlacementMode.Center:   x = tx + (tw - size.Width) / 2 + dx; y = ty + (th - size.Height) / 2 + dy; break;
-            case PlacementMode.Relative: (x, y) = AtCorner(dx, dy); break;
+            case PlacementMode.Relative:
+            case PlacementMode.Pointer:  (x, y) = AtCorner(dx, dy); break;
             default:                     x = cx + dx; y = Pick(ty + th + dy, ty - size.Height - dy, size.Height, windowSize.Height, out _); break;   // Bottom
         }
 

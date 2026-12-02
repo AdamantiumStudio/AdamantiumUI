@@ -27,6 +27,8 @@
              back height the container never handed down. -->
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <!-- A row is as wide as its list: its tip stands under the pointer, not under its far edge. -->
+        <Setter Property="ToolTipService.Placement" Value="Pointer"/>
     </Style>
 
     <Style Selector="ListBoxItem">

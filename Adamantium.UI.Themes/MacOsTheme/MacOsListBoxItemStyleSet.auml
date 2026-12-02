@@ -26,6 +26,8 @@
              about itself, while content that wants the whole slot cannot get back height never handed to it. -->
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <!-- A row is as wide as its list: its tip stands under the pointer, not under its far edge. -->
+        <Setter Property="ToolTipService.Placement" Value="Pointer"/>
     </Style>
 
     <Style Selector="ListBoxItem">

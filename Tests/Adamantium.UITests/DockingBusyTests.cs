@@ -140,6 +140,30 @@ public class DockingBusyTests
         Assert.That(area.IsEnabled, Is.False);
     }
 
+    // Busy no more, every pane is usable again - the tabs that were there, and one opened and chosen while it was busy,
+    // as a debugger's panel opens beside the console.
+    [Test]
+    public void NoLongerBusy_EveryPaneIsUsableAgain_OnesOpenedMeanwhileToo()
+    {
+        var area = Area();
+        area.AddPane(new Pane { Header = "console", Id = "console" }, DockZone.Bottom);
+        area.AddPane(new Pane { Header = "problems", Id = "problems" }, DockZone.Bottom);
+        Lay(area);
+
+        area.IsBusy = true;
+        Lay(area);
+        var debugger = new Pane { Header = "debugger", Id = "debugger" };
+        area.AddPane(debugger, DockZone.Bottom);
+        debugger.IsSelected = true;
+        Lay(area);
+        area.IsBusy = false;
+        Lay(area);
+
+        var refused = area.GetVisualDescendants().OfType<Pane>().Where(pane => !pane.IsEnabled)
+            .Select(pane => pane.Id).ToList();
+        Assert.That(refused, Is.Empty);
+    }
+
     [Test]
     public void AnAreaNeverBusy_MakesNoOverlay()
     {

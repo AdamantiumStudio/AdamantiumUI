@@ -22,5 +22,10 @@ public enum PlacementMode
     Center,
 
     /// <summary>At the target's top-left corner (then offset) - the "exact position" mode.</summary>
-    Relative
+    Relative,
+
+    /// <summary>A tooltip's card just under the point the pointer rested on over its element - for a wide element, a list
+    /// row, whose edge is far from the pointer. A popup itself has no pointer to go by: placed so, it stands as
+    /// <see cref="Relative"/> does.</summary>
+    Pointer
 }
