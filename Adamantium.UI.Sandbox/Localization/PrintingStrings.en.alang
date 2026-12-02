@@ -42,5 +42,5 @@
     <Phrase Key="StrokeColors" Text="Colors"/>
     <Phrase Key="VisualWords" Text="Words on the card"/>
     <Phrase Key="VisualSource" Text="The element the brush paints with"/>
-    <Phrase Key="MaterialHint" Text="A backdrop material shows what lies behind the window, which a page does not have: it is left off the page."/>
+    <Phrase Key="MaterialHint" Text="Velvet, metal and wood are surfaces of their own, printed as pictures. Acrylic, mica and liquid glass show what lies behind the window, which a page does not have: they are left off the page."/>
 </Language>

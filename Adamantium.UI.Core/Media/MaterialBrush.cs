@@ -272,8 +272,11 @@ public sealed class MaterialBrush : Brush
         }
     }
 
-    /// <summary>A backdrop material shows what lies behind the window, which a page does not have.</summary>
-    public override PrintForm PrintForm => PrintForm.None;
+    /// <summary>Velvet, metal and wood are surfaces of their own, which only the GPU draws: printed as pictures. Acrylic,
+    /// mica and liquid glass show what lies behind the window, which a page does not have: left off it.</summary>
+    public override PrintForm PrintForm => Material is MaterialType.Velvet or MaterialType.Metal or MaterialType.Wood
+        ? PrintForm.Picture
+        : PrintForm.None;
 
     protected override Brush CreateClone()
     {

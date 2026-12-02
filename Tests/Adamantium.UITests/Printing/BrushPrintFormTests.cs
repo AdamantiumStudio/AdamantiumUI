@@ -54,6 +54,22 @@ public class BrushPrintFormTests
         Assert.That(VectorProbe.Of(border).DrawsVector, Is.False);
     }
 
+    // A surface of its own is a picture; one showing what lies behind the window is left off the page.
+    [TestCase(MaterialType.Velvet, false)]
+    [TestCase(MaterialType.Metal, false)]
+    [TestCase(MaterialType.Wood, false)]
+    [TestCase(MaterialType.Acrylic, true)]
+    [TestCase(MaterialType.Mica, true)]
+    [TestCase(MaterialType.LiquidGlass, true)]
+    public void AnElementPaintedWithAMaterial_IsAPictureOnlyWhenTheMaterialIsASurface(MaterialType material,
+        bool staysVector)
+    {
+        var border = new Border { Width = 40, Height = 20, Background = new MaterialBrush { Material = material } };
+        WindowExtension.UpdateTree(border);
+
+        Assert.That(VectorProbe.Of(border).DrawsVector, Is.EqualTo(staysVector));
+    }
+
     [Test]
     public void AnElementPaintedWithADrawingThatHoldsAPictureFill_IsPrintedAsAPicture()
     {

@@ -2,8 +2,9 @@
 
 - `Brush.PrintForm` says how a print puts a brush on paper: `Vector` (solid colors, linear and radial gradients, image
   and drawing brushes, ink and canvas arrows), `Picture` (drawn by the GPU alone: patterns, noise, fractals, conic and
-  mesh gradients, nine-slice frames, visual brushes) or `None` (the canvas grid, backdrop materials, `CurrentColor`
-  outside a drawing). It is `Picture` unless a brush says otherwise, so a brush no print knows is printed as what it
+  mesh gradients, nine-slice frames, visual brushes, and the velvet, metal and wood materials) or `None` (the canvas
+  grid, the acrylic, mica and liquid glass materials that show what lies behind the window, `CurrentColor` outside a
+  drawing). It is `Picture` unless a brush says otherwise, so a brush no print knows is printed as what it
   paints, never left out. A brush of one's own overrides it.
 - The sandbox's Printing tab has a stand per subject, as the Brushes tab has: the document, the card, and each paint.
   A paint's stand edits the Brushes tab's own live brush and shows, beside it, the sample as the PDF writer put it,
