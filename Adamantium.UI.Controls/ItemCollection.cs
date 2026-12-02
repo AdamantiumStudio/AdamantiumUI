@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Collections;
 
 namespace Adamantium.UI.Controls;
@@ -42,7 +43,7 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
 
     /// <summary>Whether the source has changed on another thread and those changes wait to come here: an item just put
     /// into the source may not be among these yet.</summary>
-    internal bool IsCatchingUp => _changes.IsWaiting;
+    internal bool IsCatchingUp => _changes.IsWaiting || _source is CollectionView { IsCatchingUp: true };
 
     private IList<object> Active => _sourceSnapshot ?? (IList<object>)_direct;
 
