@@ -75,6 +75,8 @@ public static class ToolTipService
     private static Rect _region;
     private static IInputComponent _regionsUnder;
     private static Vector2<double> _regionsPoint;
+    // Where the pointer rests on the element whose tip waits - for a tip placed at the pointer.
+    private static Vector2<double> _pointerPoint;
     private static IInputComponent _quietOwner;
     private static Rect _quietRegion;
 
@@ -229,11 +231,13 @@ public static class ToolTipService
         // Idempotent: (re)wire hover only while a tooltip is set. Unsubscribe first so re-setting doesn't double-hook.
         input.PointerEntered -= OnPointerEntered;
         input.PointerExited -= OnPointerExited;
+        input.RemoveHandler(PointerEvents.PointerMovedEvent, PointerMovedOver);
         if (e.NewValue != null)
         {
             WatchPresses();
             input.PointerEntered += OnPointerEntered;
             input.PointerExited += OnPointerExited;
+            input.AddHandler(PointerEvents.PointerMovedEvent, PointerMovedOver, handledEventsToo: true);
         }
         else if (ReferenceEquals(_pending, input))
         {
@@ -248,9 +252,21 @@ public static class ToolTipService
         if (_inRegion) Hide();
         _pending = input;
         _inRegion = false;
+        _pointerPoint = e.GetPosition(input);
         EnsureBuilt();
         _timer.Stop();
         _timer.Start(TimeSpan.FromMilliseconds(GetInitialShowDelay((AdamantiumComponent)input)));
+    }
+
+    private static readonly PointerEventHandler PointerMovedOver = OnPointerMovedOver;
+
+    // Until its card shows, the point the pointer rests on: a card placed at the pointer opens there, and stays.
+    private static void OnPointerMovedOver(object sender, PointerEventArgs e)
+    {
+        if (ReferenceEquals(sender, _pending) && !_inRegion && _popup is not { IsOpen: true })
+        {
+            _pointerPoint = e.GetPosition((IInputComponent)sender);
+        }
     }
 
     private static void OnPointerExited(object sender, PointerEventArgs e)
@@ -340,15 +356,18 @@ public static class ToolTipService
         // The themed ToolTip control renders both a string (via its template's ContentPresenter) and a UI element as-is.
         _toolTip.Content = tip;
 
-        var placement = regional ? PlacementMode.Relative : GetPlacement((AdamantiumComponent)owner);
+        // A part's tip and one placed at the pointer both stand just under the point the pointer rests on.
+        var atPointer = regional || GetPlacement((AdamantiumComponent)owner) == PlacementMode.Pointer;
+        var point = regional ? _regionsPoint : _pointerPoint;
+        var placement = atPointer ? PlacementMode.Relative : GetPlacement((AdamantiumComponent)owner);
         if (_popup.IsOpen && (_popup.Placement != placement || !ReferenceEquals(_popup.PlacementTarget, owner)))
         {
             _popup.IsOpen = false;
         }
 
         _popup.PlacementTarget = owner as UIComponent;
-        _popup.HorizontalOffset = regional ? _regionsPoint.X : 0;
-        _popup.VerticalOffset = regional ? _regionsPoint.Y + UnderPointer / VerticalScaleOf(owner) : CardGap;
+        _popup.HorizontalOffset = atPointer ? point.X : 0;
+        _popup.VerticalOffset = atPointer ? point.Y + UnderPointer / VerticalScaleOf(owner) : CardGap;
         _popup.Placement = placement;
         _popup.DataContext = (owner as UIComponent)?.DataContext;   // so bindings in a content tooltip resolve
         _popup.IsOpen = true;

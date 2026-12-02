@@ -44,9 +44,16 @@
                      AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"/>
         </StackPanel>
 
+        <!-- Each row says itself in its tip, which stands under the pointer: the row is as wide as the list. -->
         <ListBox Width="720" Height="300" ItemsSource="{Binding Large}" HorizontalAlignment="Left"
                  AutomationProperties.AutomationId="LargeList"
-                 AutomationProperties.LabeledBy="{Binding ElementName=LargeLabel}"/>
+                 AutomationProperties.LabeledBy="{Binding ElementName=LargeLabel}">
+            <ListBox.ItemContainerStyle>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="ToolTipService.ToolTip" Value="{Binding}"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
 
         <!-- The same width as the list it belongs to, so the row of buttons centers over the rows it is turning. -->
         <DataPager AutomationProperties.AutomationId="LargePager" Width="720" HorizontalAlignment="Left" Margin="0,8,0,0"
