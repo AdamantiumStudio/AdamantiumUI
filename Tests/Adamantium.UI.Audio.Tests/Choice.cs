@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Adamantium.Pulsar;
 
 namespace Adamantium.UI.Audio.Tests;
 

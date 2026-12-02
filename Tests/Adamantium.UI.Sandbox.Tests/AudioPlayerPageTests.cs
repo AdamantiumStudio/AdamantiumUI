@@ -3,22 +3,24 @@ using NUnit.Framework;
 
 namespace Adamantium.UI.Sandbox.Tests;
 
-/// <summary>The audio page's playback, which outlives its view: let go when its tab is closed.</summary>
+/// <summary>The audio page's player, which outlives its view: closed when its tab is closed, its list kept.</summary>
 [TestFixture]
 public class AudioPlayerPageTests
 {
     [Test]
-    public void ItsTabClosed_ThePlaybackIsLetGo_AndMadeAnewWhenShownAgain()
+    public void ItsTabClosed_TheDeviceIsLetGo_AndTheListStays()
     {
         var page = new AudioPlayerViewModel(new NoRadioDirectory());
         try
         {
-            var first = page.Playback;
-            Assume.That(first, Is.Not.Null, "this system has no device output");
+            var player = page.Player;
+            Assume.That(player.Playback, Is.Not.Null, "this system has no device output");
 
             page.OnTabClosed();
 
-            Assert.That(page.Playback, Is.Not.Null.And.Not.SameAs(first));
+            Assert.That(page.Player, Is.SameAs(player));
+            Assert.That(player.Playback, Is.Null);
+            Assert.That(player.Tracks, Is.SameAs(page.Tracks).And.Not.Empty);
         }
         finally
         {

@@ -5,7 +5,7 @@ namespace Adamantium.XamlTests;
 
 /// <summary>An audio player told what plays and what went wrong, as playing would tell it, for its theme to show.
 /// </summary>
-internal sealed class SayingPlayer : AudioPlayer
+internal sealed class SayingPlayer : AudioPlayerControl
 {
     public void Fail(AudioTrack track, AudioPlaybackProblem problem)
     {
