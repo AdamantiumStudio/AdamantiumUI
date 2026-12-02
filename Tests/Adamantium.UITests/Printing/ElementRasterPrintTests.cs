@@ -259,6 +259,53 @@ public class ElementRasterPrintTests
     }
 
     [Test]
+    public void TwoAskingAtOnceAtDifferentResolutions_BothEnd_AndTheFinerPicturesStay()
+    {
+        // On the loop, as in the application: the print dialog's preview at the screen's resolution and the job at the
+        // printer's, at once. Calling each other's making off, neither would ever end - the loop with them.
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
+        LoopSignal.Claim();
+        try
+        {
+            var card = Card(out _);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(card);
+            var gpu = new SnapshotRecorder { AnswersLater = true };
+            using var document = new ElementPrintDocument(card, null, ElementFit.Width, gpu);
+            var screen = new PrintPage(Sheet.Paper) { RasterDotsPerInch = 96 };
+            document.Paginate(Sheet);
+
+            var preview = document.PrepareAsync(screen, CancellationToken.None);
+            var job = document.PrepareAsync(Sheet, CancellationToken.None);
+            for (var frame = 0; frame < 100 && !(preview.IsCompleted && job.IsCompleted); frame++)
+            {
+                gpu.AnswerWaiting();
+                LoopSignal.Drain();
+            }
+
+            // The preview asks again, as each time it is shown: the job's finer pictures serve it.
+            var jobs = gpu.Given[^1];
+            var again = document.PrepareAsync(screen, CancellationToken.None);
+            LoopSignal.Drain();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(preview.IsCompletedSuccessfully, Is.True, "the preview got its pictures");
+                Assert.That(job.IsCompletedSuccessfully, Is.True, "the job got its pictures");
+                Assert.That(again.IsCompletedSuccessfully, Is.True, "asked again, the preview has them at once");
+                Assert.That(gpu.Asked.Select(asked => asked.Scale), Is.EqualTo(new[] { 1.0, 2.0 }),
+                    "the preview's let finish, then the job's; none made again for the preview");
+                Assert.That(jobs.IsDisposed, Is.False, "the job's pictures are not freed under it");
+            });
+        }
+        finally
+        {
+            LoopSignal.Unclaim();
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+    }
+
+    [Test]
     public async Task APicture_IsNoFinerThanTheSheetShowsTheElement()
     {
         var card = Card(out _);

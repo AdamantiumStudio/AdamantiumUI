@@ -32,8 +32,9 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
     private int _pages;
     private Size<double>? _pageSize;
 
-    // The pictures drawn now, and the ones being made: one making at a time, for the last layout and scale asked, the one
-    // before called off. The pictures drawn now stay until the next are made.
+    // The pictures drawn now, and the ones being made: one making at a time, for the last layout asked, the one before
+    // called off, at the finest scale asked - a coarser one under way is let finish first. The pictures drawn now stay
+    // until the next are made.
     private ElementRasters _rasters;
     private Task _making;
     private double _makingScale;
@@ -64,17 +65,26 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
     public Rect? Region { get; init; }
 
     /// <summary>Makes the pictures of what is not vector at <paramref name="page"/>'s raster resolution, at the scale the
-    /// element is laid on the sheet at: once for each layout - the element as <see cref="Paginate"/> found it - and
-    /// resolution. Called off, only the wait stops. Without a renderer - no application - everything is printed from its
-    /// shapes.</summary>
+    /// element is laid on the sheet at: once for each layout - the element as <see cref="Paginate"/> found it - at the
+    /// finest resolution asked, as pictures made finer serve a coarser print as well. Called off, only the wait stops.
+    /// Without a renderer - no application - everything is printed from its shapes.</summary>
     public async Task PrepareAsync(PrintPage page, CancellationToken cancellation)
     {
-        ObjectDisposedException.ThrowIf(_disposal.IsCancellationRequested, this);
         var scale = (page?.RasterDotsPerInch ?? PrintSettings.DefaultRasterDotsPerInch) / 96.0 * _scale;
         while (true)
         {
-            // A making that was called off is made again.
-            if (_making is null or { IsCanceled: true } || _makingScale != scale)
+            ObjectDisposedException.ThrowIf(_disposal.IsCancellationRequested, this);
+
+            // A coarser making under way - a preview's while the job prepares - is let finish first: called off, its
+            // caller would make it again and call this one's off in turn, and neither would ever end.
+            if (_making is { IsCompleted: false } coarser && _makingScale < scale)
+            {
+                await Task.WhenAny(coarser).WaitAsync(cancellation);
+                continue;
+            }
+
+            // Made again when called off or too coarse; pictures as fine or finer serve as they are.
+            if (_making is null or { IsCanceled: true } || _makingScale < scale)
             {
                 StopMaking();
                 _makingScale = scale;
@@ -90,7 +100,7 @@ public sealed class ElementPrintDocument : IPrintDocument, IDisposable
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested &&
                                                      !_disposal.IsCancellationRequested)
             {
-                // Called off by another's layout or resolution, not by this caller: made again for this one.
+                // Called off by another's layout, not by this caller: made again for this one.
             }
         }
     }

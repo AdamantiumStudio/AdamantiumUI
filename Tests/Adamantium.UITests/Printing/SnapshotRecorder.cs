@@ -22,22 +22,50 @@ internal sealed class SnapshotRecorder : IVisualRenderer
     /// <summary>From which snapshot on, counted from 0, they fail - the GPU running out partway.</summary>
     public int FailsFrom { get; init; } = int.MaxValue;
 
+    /// <summary>Whether the snapshots wait for <see cref="AnswerWaiting"/>, as the GPU makes them a frame later.</summary>
+    public bool AnswersLater { get; init; }
+
+    private readonly List<Action> _waiting = [];
+
     public void RequestSnapshot(IUIComponent visual, Rect region, double scale, SnapshotContent content,
         Action<ImageSource> onReady)
     {
-        Asked.Add((visual, region, scale, content));
-        if (Fails || Asked.Count > FailsFrom)
+        ImageSource image = null;
+        lock (_waiting)
         {
-            onReady(null);
-            return;
+            Asked.Add((visual, region, scale, content));
+            if (!Fails && Asked.Count <= FailsFrom)
+            {
+                var width = (uint)Math.Ceiling(region.Width * scale);
+                var height = (uint)Math.Ceiling(region.Height * scale);
+                image = new BitmapSource(width, height, 1 / scale, 1 / scale, SurfaceFormat.B8G8R8A8.UNorm,
+                    new byte[width * height * 4]);
+                Given.Add(image);
+                if (AnswersLater)
+                {
+                    _waiting.Add(() => onReady(image));
+                    return;
+                }
+            }
         }
 
-        var width = (uint)Math.Ceiling(region.Width * scale);
-        var height = (uint)Math.Ceiling(region.Height * scale);
-        var image = new BitmapSource(width, height, 1 / scale, 1 / scale, SurfaceFormat.B8G8R8A8.UNorm,
-            new byte[width * height * 4]);
-        Given.Add(image);
         onReady(image);
+    }
+
+    /// <summary>Answers the snapshots asked for so far, as a frame drawn.</summary>
+    public void AnswerWaiting()
+    {
+        Action[] answers;
+        lock (_waiting)
+        {
+            answers = [.. _waiting];
+            _waiting.Clear();
+        }
+
+        foreach (var answer in answers)
+        {
+            answer();
+        }
     }
 
     public ImageSource Render(IUIComponent visual, Size<double> size, double scale = 1, Color? clearColor = null) =>
