@@ -46,7 +46,9 @@ public class Style : AdamantiumComponent
 
     /// <summary>Explicit style inheritance - the antidote to type matching being EXACT. The bases' setters and triggers
     /// apply FIRST, so this style overrides them; several compose like mixins, left to right. Found by exact type in the
-    /// theme, recursively. Same type syntax as <see cref="Selector"/>.</summary>
+    /// theme, recursively. Same type syntax as <see cref="Selector"/>. Under a selector that tests the element's
+    /// properties ("TabControl[TabStripPlacement=Left]") the bases' triggers are in force only while the test holds, as
+    /// this style's own are; the bases' setters apply as the bases' own, whatever the test says.</summary>
     public StyleSelector BasedOn { get; set; }
 
     public SetterCollection Setters { get; }
@@ -180,11 +182,18 @@ public class Style : AdamantiumComponent
         }
 
         // Its triggers too are in force only while the selector's conditions hold, as its setters are: one watch of them
-        // for all its triggers on this host, made before them.
-        SelectorConditionActivator selectorConditions = null;
-        if (Selector.HasConditions && Triggers.Count > 0)
+        // for all its triggers on this host, made before them. A base's triggers follow the conditions of the style it
+        // is a base of as well; a base's setters do not - they apply as the base's, whatever that style's selector says.
+        var conditions = Selector.Conditions;
+        if (!ReferenceEquals(owner, this) && owner.Selector.HasConditions)
         {
-            selectorConditions = new SelectorConditionActivator(component, Selector.Conditions);
+            conditions = [.. conditions, .. owner.Selector.Conditions];
+        }
+
+        SelectorConditionActivator selectorConditions = null;
+        if (conditions.Count > 0 && Triggers.Count > 0)
+        {
+            selectorConditions = new SelectorConditionActivator(component, conditions);
             selectorConditions.Activate();
             owner.RecordActivator(component, selectorConditions);
         }
