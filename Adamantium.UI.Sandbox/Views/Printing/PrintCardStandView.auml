@@ -65,7 +65,8 @@
                     Command="{Binding PrintElementCommand}"
                     CommandParameter="{Binding ElementName=Sample}"
                     MinWidth="120"/>
-            <TextBlock Text="{Binding Outcome}"
+            <TextBlock x:Name="CardPrintOutcome"
+                       Text="{Binding Outcome}"
                        VerticalAlignment="Center"
                        MarginLeft="12"/>
         </StackPanel>

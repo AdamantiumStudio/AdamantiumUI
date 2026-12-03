@@ -2,6 +2,7 @@
           Description="An element printed as it shows: the sample card fills one sheet in the print dialog and reaches the printer.">
     <Select Target="id=GalleryTabs/name=Printing" />
     <Toggle Target="name=Sample printers" />
+    <Select Target="id=PrintingScroll/name=Card" />
 
     <Invoke Target="id=PrintCard" />
     <Wait Target="id=PART_Printer" Value="Office laser (sample)" />
@@ -11,6 +12,7 @@
     <!-- The job ends once the card's pictures - its shadow, its heading's shadow - are made on the GPU. -->
     <Invoke Target="id=PART_Print" />
     <Absent Target="id=PART_Printer" />
-    <Wait Target="id=PrintOutcome" Name="Sent to Office laser (sample): 1 × 1" Timeout="10s" />
+    <Wait Target="id=CardPrintOutcome" Name="Sent to Office laser (sample): 1 × 1" Timeout="10s" />
+    <Select Target="id=PrintingScroll/name=Document" />
     <Toggle Target="name=Sample printers" />
 </Scenario>
