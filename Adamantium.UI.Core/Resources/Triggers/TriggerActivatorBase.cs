@@ -21,6 +21,10 @@ public abstract class TriggerActivatorBase : ITriggerActivator
     // return the NEW part and leave the old one dirty and still subscribed (a leak).
     private readonly Dictionary<ISetter, (IAdamantiumComponent Target, Action Teardown)> _applied = new();
     private bool _conditionMet;
+    // Of a style whose selector tests the host's properties: the trigger is in force only while they hold. What its own
+    // condition last said is kept, to be applied again as the selector's come to hold or stop.
+    private readonly SelectorConditionActivator _selectorConditions;
+    private bool _ownConditionMet;
 
     protected TriggerActivatorBase(ITriggerExecutionContext context, TriggerBase trigger)
     {
@@ -28,11 +32,13 @@ public abstract class TriggerActivatorBase : ITriggerActivator
         _trigger = trigger;
 
         TargetsTemplateParts = ReachesTemplateParts(trigger);
+        _selectorConditions = (context as StyleTriggerExecutionContext)?.SelectorConditions;
+        _selectorConditions?.Follow(this);
     }
 
     // Whether the trigger reaches template parts through a setter or an action; such triggers are re-pointed on a
     // template rebuild.
-    internal static bool ReachesTemplateParts(TriggerBase trigger)
+    private static bool ReachesTemplateParts(TriggerBase trigger)
     {
         // A trigger that READS a part reaches the template just as surely as one that writes to it: the part it listens
         // to is discarded by a swap, and an activator still subscribed to the old one hears nothing ever again.
@@ -68,6 +74,17 @@ public abstract class TriggerActivatorBase : ITriggerActivator
     /// holds; Enter/Exit actions fire only on the EDGE - when the condition crosses, not on every change.</summary>
     protected void ApplyState(bool conditionMet)
     {
+        _ownConditionMet = conditionMet;
+        ApplyInForce();
+    }
+
+    /// <summary>Applies what its own condition last said, as far as its style's selector lets it - called again when the
+    /// selector's conditions come to hold or stop.</summary>
+    internal void ApplyInForce() =>
+        ApplyCondition(_ownConditionMet && (_selectorConditions == null || _selectorConditions.Hold));
+
+    private void ApplyCondition(bool conditionMet)
+    {
         TriggerProbe.Note(_trigger, Context?.HostComponent, conditionMet, _conditionMet);
 
         if (_trigger.Setters != null)
@@ -94,6 +111,7 @@ public abstract class TriggerActivatorBase : ITriggerActivator
         var wasConditionMet = _conditionMet;
         _applied.Clear();
         _conditionMet = false;
+        _ownConditionMet = false;
         foreach (var applied in teardowns)
             applied.Teardown();
 

@@ -65,6 +65,43 @@ public class StyleSelectorConditionTriggerTests
         Assert.That(border.Opacity, Is.EqualTo(1));
     }
 
+    // The trigger watches the very property the selector tests: the change that ends the test reaches both.
+    [Test]
+    public void ATriggerOnTheSelectorsOwnProperty_StopsWithTheTest()
+    {
+        var trigger = new PropertyTrigger { Property = nameof(Border.Width), Value = "100" };
+        trigger.Add(new Setter(nameof(Border.Opacity), "0.5"));
+        var border = new Border { Width = 100 };
+        WidthStyle(trigger).Attach(border);
+        Assert.That(border.Opacity, Is.EqualTo(0.5));
+
+        border.Width = 200;
+        Assert.That(border.Opacity, Is.EqualTo(1));
+        border.Width = 100;
+
+        Assert.That(border.Opacity, Is.EqualTo(0.5));
+    }
+
+    [Test]
+    public void TwoTriggersOfTheStyle_BothFollowTheTest()
+    {
+        var style = WidthStyle(HalfSeenAtHeight50());
+        var second = new PropertyTrigger { Property = nameof(Border.Height), Value = "50" };
+        second.Add(new Setter(nameof(Border.Tag), "seen"));
+        style.Triggers.Add(second);
+        var border = new Border { Width = 100, Height = 50 };
+        style.Attach(border);
+        Assert.That(border.Tag, Is.EqualTo("seen"));
+
+        border.Width = 200;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(border.Opacity, Is.EqualTo(1));
+            Assert.That(border.Tag, Is.Null);
+        });
+    }
+
     [Test]
     public void AMultiTriggerOfTheStyle_FollowsTheSelectorsTestToo()
     {

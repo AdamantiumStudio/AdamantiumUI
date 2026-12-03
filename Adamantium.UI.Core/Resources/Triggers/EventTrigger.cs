@@ -68,6 +68,12 @@ internal sealed class EventTriggerActivator : ITriggerActivator
 
     private void OnEvent(object sender, RoutedEventArgs e)
     {
+        // Of a style whose selector tests the host's properties: only while they hold.
+        if ((_context as StyleTriggerExecutionContext)?.SelectorConditions is { Hold: false })
+        {
+            return;
+        }
+
         foreach (var action in _trigger.EnterActions)
             action.Invoke(_context);
     }

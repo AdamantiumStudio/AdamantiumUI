@@ -4,26 +4,23 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Resources.Triggers;
 
-/// <summary>A trigger of a style whose selector tests the host's properties ("TabControl[TabStripPlacement=Left]"): live only while
-/// the selector's conditions hold, as the style's setters are. It is applied when they come to hold, and taken down -
-/// its setters with it - when they stop.</summary>
+/// <summary>The conditions of a style's selector that tests the host's properties ("TabControl[TabStripPlacement=Left]"),
+/// for the style's triggers on one host: one watch of the host for all of them. A trigger stays live - subscribed to
+/// what it watches - and is in force only while the conditions <see cref="Hold"/>; as they come to hold or stop, each
+/// applies what its own condition says again, its setters taken back when they stop.</summary>
 internal sealed class SelectorConditionActivator : ITriggerActivator
 {
-    private readonly ITriggerExecutionContext _context;
-    private readonly ITrigger _trigger;
+    private readonly IFundamentalUIComponent _host;
     private readonly (AdamantiumProperty Property, object TypedValue)[] _conditions;
-    // The trigger's own activator, while the conditions hold.
-    private ITriggerActivator _applied;
+    // The triggers of the style on this host, made after this and in force through it.
+    private readonly List<TriggerActivatorBase> _followers = [];
     private bool _isActive;
 
-    public SelectorConditionActivator(ITriggerExecutionContext context, ITrigger trigger, List<Condition> conditions)
+    public SelectorConditionActivator(IFundamentalUIComponent host, List<Condition> conditions)
     {
-        _context = context;
-        _trigger = trigger;
-        TargetsTemplateParts = trigger is TriggerBase triggerBase && TriggerActivatorBase.ReachesTemplateParts(triggerBase);
+        _host = host;
 
         // A condition on a property this host has not - the selector names another kind of control too - never holds.
-        var host = context.HostComponent;
         List<(AdamantiumProperty, object)> resolved = [];
         foreach (var condition in conditions)
         {
@@ -39,7 +36,14 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
         _conditions = resolved.ToArray();
     }
 
-    public bool TargetsTemplateParts { get; }
+    /// <summary>Whether the selector's conditions hold now.</summary>
+    public bool Hold { get; private set; }
+
+    // It reads the host alone: a template rebuild leaves it be.
+    public bool TargetsTemplateParts => false;
+
+    /// <summary>A trigger of the style takes its conditions into account.</summary>
+    public void Follow(TriggerActivatorBase trigger) => _followers.Add(trigger);
 
     public void Activate()
     {
@@ -49,10 +53,11 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
         }
 
         _isActive = true;
-        _context.HostComponent.PropertyChanged += OnPropertyChanged;
-        Evaluate();
+        _host.PropertyChanged += OnPropertyChanged;
+        Hold = AllHold();
     }
 
+    // The triggers are let go beside it, with the style: they take their own setters back.
     public void Deactivate()
     {
         if (!_isActive)
@@ -61,45 +66,52 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
         }
 
         _isActive = false;
-        _context.HostComponent.PropertyChanged -= OnPropertyChanged;
-        TakeDown();
+        _host.PropertyChanged -= OnPropertyChanged;
+        Hold = false;
     }
 
-    public void SuspendActions() => _applied?.SuspendActions();
+    public void SuspendActions()
+    {
+    }
 
-    public void ResumeActions() => _applied?.ResumeActions();
+    public void ResumeActions()
+    {
+    }
 
     private void OnPropertyChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
         foreach (var condition in _conditions)
         {
-            if (e.Property == condition.Property)
+            if (e.Property != condition.Property)
             {
-                Evaluate();
-                return;
+                continue;
             }
+
+            var hold = AllHold();
+            if (hold != Hold)
+            {
+                Hold = hold;
+                // By index: a setter of one may restyle the host and let this style go meanwhile.
+                for (var index = 0; index < _followers.Count && _isActive; index++)
+                {
+                    _followers[index].ApplyInForce();
+                }
+            }
+
+            return;
         }
     }
 
-    private void Evaluate()
+    private bool AllHold()
     {
-        var host = _context.HostComponent;
         foreach (var condition in _conditions)
         {
-            if (!Equals(host.GetValue(condition.Property), condition.TypedValue))
+            if (!Equals(_host.GetValue(condition.Property), condition.TypedValue))
             {
-                TakeDown();
-                return;
+                return false;
             }
         }
 
-        _applied ??= _trigger.Apply(_context);
-    }
-
-    private void TakeDown()
-    {
-        var applied = _applied;
-        _applied = null;
-        applied?.Deactivate();
+        return true;
     }
 }
