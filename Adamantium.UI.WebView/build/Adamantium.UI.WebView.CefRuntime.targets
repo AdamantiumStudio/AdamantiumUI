@@ -6,12 +6,16 @@
        The build machine's platform decides the copy, as these applications run where they are built. -->
   <PropertyGroup>
     <AdamantiumCefRuntime>$(MSBuildThisFileDirectory)..\runtimes\</AdamantiumCefRuntime>
+    <AdamantiumStagedCefRid Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</AdamantiumStagedCefRid>
+    <AdamantiumStagedCefRid Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</AdamantiumStagedCefRid>
+    <AdamantiumStagedCefRid Condition="$([MSBuild]::IsOSPlatform('OSX'))">osx-arm64</AdamantiumStagedCefRid>
   </PropertyGroup>
 
-  <ItemGroup>
-    <None Include="$(AdamantiumCefRuntime)win-x64\native\cef\**" Condition="$([MSBuild]::IsOSPlatform('Windows'))" Link="cef\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(AdamantiumCefRuntime)linux-x64\native\cef\**" Condition="$([MSBuild]::IsOSPlatform('Linux'))" Link="cef\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
-    <None Include="$(AdamantiumCefRuntime)osx-arm64\native\cef\**" Condition="$([MSBuild]::IsOSPlatform('OSX'))" Link="cef\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  <!-- A copy of another CEF release than the repository's stops the build. -->
+  <Import Project="Adamantium.UI.WebView.CefRelease.targets" />
+
+  <ItemGroup Condition="'$(AdamantiumStagedCefRid)' != ''">
+    <None Include="$(AdamantiumCefRuntime)$(AdamantiumStagedCefRid)\native\cef\**" Link="cef\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <!-- The helper CEF starts its processes on goes beside CEF, built as it is - published ahead of time it is the same

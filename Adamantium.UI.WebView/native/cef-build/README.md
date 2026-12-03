@@ -48,8 +48,9 @@ with 12 cores and 32 GB took about 2 hours, with 150 GB free.
    a minute or two.
 5. `CEF_ROOT=<checkout root> pack.sh <windows64|linux64|macosarm64> cef-<CEF version>-<build number> <output folder>`
    (Git Bash for Windows, e.g. `CEF_ROOT=/d/cef`) - the release archive with the FFmpeg without codecs and its
-   SHA-256. Upload it to a release of that name, and write its name and SHA-256 into `native/fetch-cef.ps1` and
-   `native/fetch-cef.sh`. A new build of the same CEF takes the next build number.
+   SHA-256. Upload it to a release of that name, write its name into `native/cef-release.txt` and its SHA-256 into
+   `native/fetch-cef.ps1` and `native/fetch-cef.sh`. A new build of the same CEF takes the next build number. The
+   build then refuses a CEF staged from another release until `fetch-cef` is run again.
 
 The FFmpeg with codecs is `out/Release_GN_x64/ffmpeg.dll` or `libffmpeg.so`, on a Mac
 `out/Release_GN_arm64/libffmpeg.dylib`. It carries software H.264 and AAC decoders, which need a patent license to be

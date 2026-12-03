@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- The CEF release this repository builds against (native/cef-release.txt, which native/fetch-cef downloads too), and
+       the check that the CEF staged under runtimes\<rid>\native\cef is that release: fetch-cef marks what it stages in
+       runtimes\<rid>\native\cef-release.txt. A CEF of another release, or one staged before the mark, would run
+       silently. The importer names the platform in AdamantiumStagedCefRid; nothing staged is left to the importer. -->
+  <PropertyGroup>
+    <AdamantiumCefRelease>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\native\cef-release.txt').Trim())</AdamantiumCefRelease>
+  </PropertyGroup>
+
+  <Target Name="RequireCurrentCef" BeforeTargets="BeforeBuild" Condition="'$(AdamantiumStagedCefRid)' != ''">
+    <PropertyGroup>
+      <_StagedCefNative>$(MSBuildThisFileDirectory)..\runtimes\$(AdamantiumStagedCefRid)\native\</_StagedCefNative>
+      <_StagedCefRelease>unmarked</_StagedCefRelease>
+      <_StagedCefRelease Condition="Exists('$(_StagedCefNative)cef-release.txt')">$([System.IO.File]::ReadAllText('$(_StagedCefNative)cef-release.txt').Trim())</_StagedCefRelease>
+    </PropertyGroup>
+    <Error Condition="Exists('$(_StagedCefNative)cef') and '$(_StagedCefRelease)' != '$(AdamantiumCefRelease)'"
+           Text="The CEF staged for $(AdamantiumStagedCefRid) is $(_StagedCefRelease), this repository builds against $(AdamantiumCefRelease): run native/fetch-cef for $(AdamantiumStagedCefRid) again." />
+  </Target>
+
+</Project>
