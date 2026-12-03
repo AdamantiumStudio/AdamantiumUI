@@ -4,9 +4,8 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Specialized;
 using System.Threading;
-using Adamantium.UI.Core;
 
-namespace Adamantium.UI.Controls;
+namespace Adamantium.UI.Core;
 
 // Changes a source raises on another thread - a game world's collections, changed on its own loop - carried over to the
 // UI thread and applied there in the order they came.

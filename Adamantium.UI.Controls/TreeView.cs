@@ -49,7 +49,17 @@ public class TreeView : ItemsControl
     /// branch opens - loaded then, from a debugger or a service: the expander shows without asking for them. Empty means
     /// the children are looked at.</summary>
     public static readonly AdamantiumProperty HasChildrenPathProperty = AdamantiumProperty.Register(nameof(HasChildrenPath),
-        typeof(string), typeof(TreeView), new PropertyMetadata(null, OnHasChildrenPathChanged));
+        typeof(string), typeof(TreeView), new PropertyMetadata(null, OnProjectionChanged));
+
+    /// <summary>Which nodes are shown, at every level - the roots and each branch's children - as a list's
+    /// <see cref="Adamantium.UI.Core.Collections.CollectionView.Filter"/> says it for its items; null shows all. A node the
+    /// filter leaves out is not shown with its branch, so a search passes the parents of what it finds too. A node is
+    /// asked as its row is made: one that changes is asked again when another filter is given, which shows the tree
+    /// again through it, keeping the selection. Filtered, every branch with a child to show is open, so what the filter
+    /// passes is in sight; the filter taken off, the branches open before it are open again. With
+    /// <see cref="HasChildrenPath"/>, a node says itself whether it has children to show.</summary>
+    public static readonly AdamantiumProperty FilterProperty = AdamantiumProperty.Register(nameof(Filter),
+        typeof(Predicate<object>), typeof(TreeView), new PropertyMetadata(null, OnFilterChanged));
 
     /// <summary>Single (one node - the default), Multiple (each click toggles), or Extended (Ctrl/Shift like a list box).</summary>
     public static readonly AdamantiumProperty SelectionModeProperty = AdamantiumProperty.Register(nameof(SelectionMode),
@@ -272,7 +282,23 @@ public class TreeView : ItemsControl
         set => SetValue(HasChildrenPathProperty, value);
     }
 
-    private static void OnHasChildrenPathChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    public Predicate<object> Filter
+    {
+        get => GetValue<Predicate<object>>(FilterProperty);
+        set => SetValue(FilterProperty, value);
+    }
+
+    private static void OnFilterChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is TreeView { _flattener: { } flattener } tree)
+        {
+            flattener.SetFilter((Predicate<object>)e.NewValue);
+            tree._anchorRow = null;
+        }
+    }
+
+    // What the projection is made with changed: it is made again.
+    private static void OnProjectionChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is TreeView { _flattener: not null } tree)
         {
@@ -324,7 +350,8 @@ public class TreeView : ItemsControl
             selectPath != null ? TreeChildResolver.ForBoolPath(selectPath) : _isChosen ??= IsChosen,
             childrenMember: childrenMember,
             hasChildren: hasChildren == null ? null : node => hasChildren(node),
-            hasChildrenMember: PathSegments.RecordMember(HasChildrenPath));
+            hasChildrenMember: PathSegments.RecordMember(HasChildrenPath),
+            filter: Filter);
         _setNodeExpanded = TreeChildResolver.SetterForBoolPath(expandPath);
         _setNodeSelected = TreeChildResolver.SetterForBoolPath(selectPath);
         _flattener.SetRoots(_roots);

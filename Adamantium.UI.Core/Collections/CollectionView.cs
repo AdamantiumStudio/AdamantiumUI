@@ -12,9 +12,11 @@ namespace Adamantium.UI.Core.Collections;
 /// <summary>A live filtered, sorted and paged view over a collection, always in that order, and grouped by its
 /// <see cref="GroupDescriptions"/>: grouped, its items come group by group. Item changes are reported as narrow
 /// Add/Remove at view indices; Reset for a new filter, ordering, grouping or source - and, grouped, for a change that
-/// brings one group before another or with more than one level of groups.</summary>
+/// brings one group before another or with more than one level of groups. A source changed on another thread - a game
+/// world's entities - is followed too: its changes are taken in on the thread that set it, in their order.</summary>
 public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollectionChanged, IPagedSource
 {
+    private readonly CrossThreadChanges<NotifyCollectionChangedEventArgs> _changes;
     private IReadOnlyList<CollectionViewGroup> _groups = [];
     private bool _groupsStale;
     private readonly List<object> _snapshot = [];
@@ -34,6 +36,7 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
     /// <summary>Creates a view over <paramref name="source"/>; null is a valid (empty) source.</summary>
     public CollectionView(IEnumerable source = null)
     {
+        _changes = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(TakeAndTell);
         SortDescriptions = new SortDescriptionCollection();
         SortDescriptions.CollectionChanged += (_, _) => Rebuild();
         GroupDescriptions = [];
@@ -55,25 +58,28 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
         {
             if (ReferenceEquals(_source, value)) return;
 
-            if (_source is INotifyCollectionChanged oldObservable)
-                oldObservable.CollectionChanged -= OnSourceCollectionChanged;
-
+            StopFollowingSource();
+            _changes.TakeThisThread();
             _source = value;
 
-            if (_source is INotifyCollectionChanged observable)
-                observable.CollectionChanged += OnSourceCollectionChanged;
+            // Followed and read in one step under the source's lock: a change from another thread is either in what is
+            // read or arrives after it. Shown after letting it go, so the source's thread never waits on a list.
+            using (SourceGate.Hold(_source))
+            {
+                if (_source is INotifyCollectionChanged observable)
+                    observable.CollectionChanged += OnSourceCollectionChanged;
 
-            Rebuild();
+                ReadSource();
+            }
+
+            Shape();
             SourceTaken?.Invoke();
         }
     }
 
     internal void LetGoOfSource()
     {
-        if (_source is INotifyCollectionChanged observable)
-        {
-            observable.CollectionChanged -= OnSourceCollectionChanged;
-        }
+        StopFollowingSource();
 
         foreach (var item in _subscribed.Keys)
         {
@@ -85,6 +91,18 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
 
         _subscribed.Clear();
         _source = null;
+    }
+
+    // Under the source's lock, so a change from another thread being announced now is waiting already and dropped.
+    private void StopFollowingSource()
+    {
+        using (SourceGate.Hold(_source))
+        {
+            if (_source is INotifyCollectionChanged observable)
+                observable.CollectionChanged -= OnSourceCollectionChanged;
+
+            _changes.Clear();
+        }
     }
 
     /// <summary>Which items are shown; null shows all. Setting it raises a Reset; item changes are tracked by
@@ -253,14 +271,30 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
 
     private void Rebuild()
     {
-        _snapshot.Clear();
-        _view.Clear();
-        _sourceIndexOfView.Clear();
+        using (SourceGate.Hold(_source))
+        {
+            ReadSource();
+        }
 
+        Shape();
+    }
+
+    // Read as it is now, under its lock by the caller: what waits from another thread is in what is read.
+    private void ReadSource()
+    {
+        _changes.Clear();
+        _snapshot.Clear();
         if (_source != null)
         {
             foreach (var item in _source) _snapshot.Add(item);
         }
+    }
+
+    // Filters, orders and pages what was read, and tells it as a Reset.
+    private void Shape()
+    {
+        _view.Clear();
+        _sourceIndexOfView.Clear();
 
         ResubscribeItems();
 
@@ -468,6 +502,11 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
 
     private void OnSourceCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
+        if (!_changes.Defer(e)) TakeAndTell(e);
+    }
+
+    private void TakeAndTell(NotifyCollectionChangedEventArgs e)
+    {
         Take(e);
         SourceTaken?.Invoke();
     }
@@ -571,6 +610,10 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
     /// <summary>Raised when a change of the source is wholly taken in, whether or not it changed what is shown: the view
     /// and the source agree. <see cref="CollectionChanged"/> comes on the way.</summary>
     internal event Action SourceTaken;
+
+    /// <summary>Whether the source has changed on another thread and those changes wait to be taken in: an item just put
+    /// into the source may not be in the view yet.</summary>
+    internal bool IsCatchingUp => _changes.IsWaiting;
 
     /// <summary>Where the source holds the item shown at <paramref name="index"/>.</summary>
     internal int SourceIndexOf(int index) => _sourceIndexOfView[IsPaged ? _pageIndex * _pageSize + index : index];
