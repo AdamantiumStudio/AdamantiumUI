@@ -74,6 +74,21 @@ public static class ResourceResolver
             return;
         }
 
+        if (target is IFundamentalUIComponent logical)
+        {
+            // In the LOGICAL tree alone - a property grid's line - it never reaches the visual one, so it is answered as
+            // it joins its logical parent, whose resources a view declares.
+            _pending.GetValue(target, static _ => []).Add((property, key));
+
+            logical.AttachedToLogicalTree += (_, _) =>
+            {
+                var scoped = UIAppContext.Current?.ResourceManager?.FindResource(logical, key);
+                if (scoped != null)
+                    logical.SetValue(property, scoped, priority);
+            };
+            return;
+        }
+
         // A NON-VISUAL target - a brush, a gradient stop - takes no part in the visual tree, so a resource declared on a
         // VIEW was simply never found and the brush painted nothing, silently. Remember the ask instead: the target
         // reaches a tree later, when an element takes it for one of its properties (see Resolve).
