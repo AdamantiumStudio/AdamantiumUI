@@ -22,6 +22,7 @@
                         <Grid RowDefinitions="Auto,Auto,Auto,*">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="12">
                                 <TextBox Placeholder="{Localize AudioPlayerStrings.CatalogSearch}" ShowsClearButton="True"
+                                         ShowsSearchIcon="True"
                                          Text="{TemplateBinding SearchText, Mode=TwoWay}"
                                          AutomationProperties.AutomationId="CatalogSearch"
                                          AutomationProperties.Name="{Localize AudioPlayerStrings.CatalogSearch}"/>

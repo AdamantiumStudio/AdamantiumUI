@@ -569,7 +569,7 @@
                                            Foreground="{ObservableResource TextFillColorSecondary}"/>
                                 <!-- The plane searched by name - see Fluent's set. -->
                                 <TextBox x:Name="PART_Find" DockPanel.Dock="Top" MarginBottom="6" Height="26"
-                                         Padding="6 0 5 0" ShowsClearButton="True"
+                                         Padding="6 0 5 0" ShowsSearchIcon="True" ShowsClearButton="True"
                                          ClearButtonToolTip="{Localize CanvasStrings.ClearFind}"
                                          Placeholder="{Localize CanvasStrings.FindOnPlane}"
                                          AutomationProperties.Name="{Localize CanvasStrings.FindOnPlane}"/>
@@ -615,6 +615,7 @@
                         <TextBox MarginBottom="5"
                                  Text="{TemplateBinding Search, Mode=TwoWay}"
                                  Padding="5 0 4 0"
+                                 ShowsSearchIcon="True"
                                  ShowsClearButton="True"
                                  ClearButtonToolTip="{Localize CanvasStrings.ClearSearch}"
                                  ToolTip="{Localize CanvasStrings.NarrowList}"/>

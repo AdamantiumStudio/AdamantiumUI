@@ -41,6 +41,10 @@ public class TextBox : TextBoxBase
     public static readonly AdamantiumProperty ClearButtonToolTipProperty = AdamantiumProperty.Register(
         nameof(ClearButtonToolTip), typeof(string), typeof(TextBox), new PropertyMetadata(null));
 
+    /// <summary>Whether the box is a search field: the theme shows a magnifying glass before the text.</summary>
+    public static readonly AdamantiumProperty ShowsSearchIconProperty = AdamantiumProperty.Register(
+        nameof(ShowsSearchIcon), typeof(bool), typeof(TextBox), new PropertyMetadata(false));
+
     /// <summary>Whether the box holds any text. The control keeps it; the theme reads it.</summary>
     public static readonly AdamantiumProperty HasTextProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(HasText), typeof(bool), typeof(TextBox), new PropertyMetadata(false));
@@ -121,6 +125,12 @@ public class TextBox : TextBoxBase
     {
         get => GetValue<string>(ClearButtonToolTipProperty);
         set => SetValue(ClearButtonToolTipProperty, value);
+    }
+
+    public bool ShowsSearchIcon
+    {
+        get => GetValue<bool>(ShowsSearchIconProperty);
+        set => SetValue(ShowsSearchIconProperty, value);
     }
 
     public bool HasText => GetValue<bool>(HasTextProperty);

@@ -14,6 +14,7 @@
                      VerticalAlignment="Center"
                      Margin="0,0,20,0"
                      Placeholder="{Localize GalleryStrings.FindTab}"
+                     ShowsSearchIcon="True"
                      ShowsClearButton="True"
                      Text="{Binding TabSearch, Mode=TwoWay}"/>
             <!-- Enum-bound DropDown that moves the tab strip to any edge live (exercises TabControl.TabStripPlacement). -->

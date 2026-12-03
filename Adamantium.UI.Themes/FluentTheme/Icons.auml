@@ -8,6 +8,25 @@
                          StrokeThickness="1"/>
     </DrawingImage>
 
+    <!-- Search: a magnifying glass, a ring with its handle down to the right, in a 16 by 16 box stated by the empty frame
+         first. -->
+    <DrawingImage x:Key="SearchIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,16,16"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1.4">
+                <GeometryDrawing.Geometry>
+                    <EllipseGeometry Center="7,7" RadiusX="4.5" RadiusY="4.5"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M10.5,10.5 L14,14" Stroke="{ResourceReference TextFillColorSecondary}"
+                             StrokeThickness="1.4"/>
+        </DrawingGroup>
+    </DrawingImage>
+
     <!-- A menu row's check mark, in the row's own color: dark on the card, the on-accent color on a lit row. Drawn in a
          14 by 12 box, stated by the empty frame first, so the stroke and its mitred corner fit it at their own size. -->
     <DrawingImage x:Key="MenuCheckIcon">

@@ -36,6 +36,7 @@
                                      Margin="4 4 4 3"
                                      Height="22"
                                      Padding="5 0 4 0"
+                                     ShowsSearchIcon="True"
                                      ShowsClearButton="True"
                                      ClearButtonToolTip="{Localize PropertyGridStrings.ClearSearch}"
                                      Placeholder="{Localize PropertyGridStrings.SearchProperties}"
