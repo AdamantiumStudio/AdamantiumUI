@@ -1,4 +1,3 @@
-using System.Linq;
 using Adamantium.Core.Commands;
 using Adamantium.MVVM;
 using Adamantium.UI.Core;
@@ -145,24 +144,19 @@ public partial class WebView
         }
 
         PrintDocument = new WebPrintDocument(browser, Title);
-        LoopSignal.Post(() =>
-        {
-            if (IsPrintPageOpen)
-            {
-                FocusPrintBack();
-            }
-        });
     }
 
-    // The keyboard goes to the print page, its way back first, as the editors' print pages do.
-    private void FocusPrintBack()
+    // Esc closes the print page wherever the keyboard is in the view - in the page, or still on the view while the page
+    // is first laid out and has not taken it yet.
+    private bool ClosesPrintPageByKey(KeyEventArgs e)
     {
-        if (GetTemplateChild("PART_PrintPage") is IUIComponent page &&
-            page.GetVisualDescendants().OfType<IInputComponent>().FirstOrDefault(part => part.Name == "PART_PrintBack")
-                is { } back)
+        if (!IsPrintPageOpen || e.Key != Key.Escape)
         {
-            back.Focus();
+            return false;
         }
+
+        SetCurrentValue(IsPrintPageOpenProperty, false);
+        return true;
     }
 
     // Each job a copy of the page of its own, read by nothing else - not the preview, nor another job.

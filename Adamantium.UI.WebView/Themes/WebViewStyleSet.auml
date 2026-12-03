@@ -61,18 +61,16 @@
                                      AutomationProperties.AutomationId="WebPageTip"/>
                         </Popup>
                         <!-- The print page, over the page and its DevTools while it is open: the way back and the page's
-                             title at the top, the print dialog's options beside the page as it prints. -->
+                             title at the top, the print dialog's options beside the page as it prints. Shown, it takes
+                             the keyboard at its first stop, the way back. -->
                         <ContentControl x:Name="PART_PrintPage" Grid.RowSpan="2" Visibility="Collapsed"
                                         Focusable="False" Content="{TemplateBinding PrintDocument}"
+                                        KeyboardNavigation.TakesFocusWhenShown="True"
                                         AutomationProperties.AutomationId="WebPrintPage">
                             <ContentControl.ContentTemplate>
                                 <DataTemplate>
                                     <Grid RowDefinitions="Auto,*"
                                           Background="{ResourceReference SolidBackgroundFillColorBase}">
-                                        <Grid.InputBindings>
-                                            <KeyBinding Gesture="Escape" Reach="FocusWithin"
-                                                        Command="{Ancestor local:WebView, ClosePrintPageCommand}"/>
-                                        </Grid.InputBindings>
                                         <Border BorderThickness="0,0,0,1" Padding="10,6"
                                                 BorderBrush="{ResourceReference ControlStrokeColorDefault}"
                                                 Background="{ResourceReference SolidBackgroundFillColorSecondary}">
