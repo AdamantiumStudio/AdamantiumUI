@@ -182,8 +182,8 @@ public class RenderCacheLayoutChainTests
         });
     }
 
-    // The browser's tab switch: the surface's move re-freezes the chain in the very packet that undraws it, and the applier
-    // dropped those layouts after taking them from the delta - the recorder never sent them again.
+    // A web view's tab switched away: the surface's move re-freezes the chain in the very packet that undraws it, and the
+    // applier dropped those layouts after taking them from the delta - the recorder never sent them again.
     [Test]
     public void Parked_AndMovedInTheSameFrame_AndTakenBack()
     {
