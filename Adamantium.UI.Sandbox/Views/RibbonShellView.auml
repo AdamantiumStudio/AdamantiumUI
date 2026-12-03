@@ -1182,6 +1182,7 @@
                                  VerticalAlignment="Center"
                                  Margin="0 0 16 0"
                                  Placeholder="{Localize RibbonShellStrings.FindModule}"
+                                 ShowsSearchIcon="True"
                                  ShowsClearButton="True"
                                  Text="{Binding CatalogSearch, Mode=TwoWay}"/>
 

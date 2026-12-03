@@ -60,9 +60,19 @@
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}"
                             ClipToBounds="True">
-                        <!-- The clear button takes a column of its own, so the text never runs under it. -->
-                        <Grid ColumnDefinitions="*,Auto">
+                        <!-- The search glass and the clear button take columns of their own, so the text never runs
+                             under them. -->
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Image x:Name="PART_SearchIcon"
+                                   Source="{ResourceReference SearchIcon}"
+                                   Visibility="Collapsed"
+                                   Width="13"
+                                   Height="13"
+                                   Margin="0 0 5 0"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False"/>
                             <ScrollViewer x:Name="PART_ContentHost"
+                                          Grid.Column="1"
                                           HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
                                           VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}">
                                 <TextPresenter x:Name="PART_TextPresenter"
@@ -71,7 +81,7 @@
                             </ScrollViewer>
                             <!-- Not a focus stop: the press leaves the caret in the box. -->
                             <Button x:Name="PART_ClearButton"
-                                    Grid.Column="1"
+                                    Grid.Column="2"
                                     Visibility="Collapsed"
                                     Focusable="False"
                                     Width="17"
@@ -91,6 +101,9 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="ShowsSearchIcon" Value="true">
+                            <Setter TargetName="PART_SearchIcon" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
                         <!-- Only while there is something to clear, and the box may be cleared. -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
