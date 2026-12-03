@@ -7,9 +7,9 @@
 # Usage:  native/fetch-cef.sh [linux-x64|osx-arm64|win-x64] [FFmpeg with codecs]
 set -euo pipefail
 
-version="156.0.26+g8ea0c73+chromium-156.0.8078.88"
-# The release the repository builds against, read by the build too (build/Adamantium.UI.WebView.CefRelease.targets).
-release="$(head -n 1 "$(dirname "$0")/cef-release.txt" | tr -d '\r[:space:]')"
+# The release the repository builds against: the whole file, trimmed, as the build reads it too
+# (build/Adamantium.UI.WebView.CefRelease.targets).
+release="$(tr -d '\r' < "$(dirname "$0")/cef-release.txt" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
 rid="${1:-linux-x64}"
 codecs="${2:-}"
 case "$rid" in
@@ -79,4 +79,4 @@ if [ -n "$codecs" ]; then
   echo "FFmpeg with H.264 and AAC from $codecs"
 fi
 echo "$release" > "$release_mark"
-echo "OK: CEF $version -> $stage"
+echo "OK: CEF $release -> $stage"

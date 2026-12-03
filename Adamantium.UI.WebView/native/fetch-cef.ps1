@@ -17,9 +17,9 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$version = "156.0.26+g8ea0c73+chromium-156.0.8078.88"
-# The release the repository builds against, read by the build too (build/Adamantium.UI.WebView.CefRelease.targets).
-$release = (Get-Content (Join-Path $PSScriptRoot "cef-release.txt") -TotalCount 1).Trim()
+# The release the repository builds against: the whole file, trimmed, as the build reads it too
+# (build/Adamantium.UI.WebView.CefRelease.targets).
+$release = (Get-Content (Join-Path $PSScriptRoot "cef-release.txt") -Raw).Trim()
 $releases = "https://github.com/AdamantiumStudio/AdamantiumUI/releases/download/$release"
 $ours = @{
     "win-x64" = @{ Platform = "windows64"; Sha256 = "148c5a94a1ab0f75019ce9105fbd9d154027c983ca78ffc2f810079446f8ddd6"; FFmpeg = "ffmpeg.dll" }
@@ -87,4 +87,4 @@ if ($Codecs) {
     Write-Host "FFmpeg with H.264 and AAC from $Codecs"
 }
 [IO.File]::WriteAllText($releaseMark, "$release`n")
-Write-Host "OK: CEF $version -> $stage" -ForegroundColor Green
+Write-Host "OK: CEF $release -> $stage" -ForegroundColor Green
