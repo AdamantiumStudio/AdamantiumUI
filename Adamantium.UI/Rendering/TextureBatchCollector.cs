@@ -68,13 +68,16 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         if (!EnsureEffectForDraw(device)) 
             return;
         
+        // The kind of texture it is goes in its own parameter; the other is left empty on purpose.
         if (IsArray(_texture))
         {
             Effect.SourceTextureArray.SetResource(_texture);
+            Effect.SourceTexture.SetResource(GraphicsResource.UnboundResource);
         }
         else
         {
             Effect.SourceTexture.SetResource(_texture);
+            Effect.SourceTextureArray.SetResource(GraphicsResource.UnboundResource);
         }
 
         Effect.SourceSampler.SetResource(_sampler ?? SamplerStates.LinearClampToEdge);
