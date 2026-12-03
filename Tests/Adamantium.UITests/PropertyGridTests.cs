@@ -17,6 +17,7 @@ using Adamantium.UI.Core.Input;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Themes.Localization;
 using NUnit.Framework;
 
@@ -1115,8 +1116,8 @@ public class PropertyGridTests
     {
         var shelves = new Shelves();
         var list = Listed("Shelved", "Remove");
-        var kind = new ChoiceProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(ChoiceProperty.ItemsSourceProperty, new Self { Path = "Inspected.Options" });
+        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Self { Path = "Inspected.Options" });
         list.Children.Add(kind);
         var grid = Built(Section(shelves, list));
         var before = PropertyGrid.Rebuilds;
@@ -1502,8 +1503,8 @@ public class PropertyGridTests
     {
         var fresh = new FreshShelves();
         var list = new ItemsProperty { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
-        var kind = new ChoiceProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(ChoiceProperty.ItemsSourceProperty, new Binding("Kinds"));
+        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Kinds"));
         list.Children.Add(kind);
         var grid = Built(Section(fresh, list));
 
@@ -1542,8 +1543,8 @@ public class PropertyGridTests
     {
         var fresh = new FreshShelves();
         var inner = new ItemsProperty { Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name") };
-        var kind = new ChoiceProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(ChoiceProperty.ItemsSourceProperty, new Binding("Kinds"));
+        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Kinds"));
         inner.Children.Add(kind);
         var outer = new ItemsProperty { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
         outer.Children.Add(inner);
@@ -2562,13 +2563,37 @@ public class PropertyGridTests
     [Test]
     public void AnEnumPropertyFillsItsOwnChoices()
     {
-        var choice = new ChoiceProperty
+        var choice = new SelectorProperty
         {
             Header = "Visibility", Binding = new Binding("Visibility"), EnumType = typeof(Visibility)
         };
 
         Assert.That(choice.Choices(), Is.Not.Null);
         Assert.That(choice.Choices(), Does.Contain(Visibility.Collapsed));
+    }
+
+    // An enum's values named in the application's words: the list shows each through the line's template, and a line
+    // that cannot be edited shows its value the same way.
+    [Test]
+    public void AnEnumPropertysTemplate_ShowsItsChoices_AndItsValueWhenReadOnly()
+    {
+        var named = new DataTemplate(() => new TemplateResult { RootComponent = new TextBlock() });
+        var choice = new SelectorProperty
+        {
+            Header = "Visibility", Binding = new Binding("Visibility"), EnumType = typeof(Visibility), ItemTemplate = named
+        };
+        var drop = new DropDown();
+
+        choice.PrepareEditor(drop, Visibility.Collapsed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(drop.ItemTemplate, Is.SameAs(named));
+            Assert.That(drop.SelectedItem, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(choice.ValueFor(), Is.SameAs(named));
+            choice.ValuePath = "Value";
+            Assert.That(choice.ValueFor(), Is.Null, "a value that is not the choice itself is shown as text");
+        });
     }
 
     // A definition is in the inspector's LOGICAL tree, so its own properties bind like any element's: against the
@@ -2579,7 +2604,7 @@ public class PropertyGridTests
     {
         var choices = new[] { "Steel", "Glass" };
         var target = new Target();
-        var material = new ChoiceProperty { Header = "Material", Binding = new Binding("Name") };
+        var material = new SelectorProperty { Header = "Material", Binding = new Binding("Name") };
 
         var section = new PropertySection { Header = "General", Target = target, IsExpanded = true };
         section.Properties.Add(material);
@@ -2588,7 +2613,7 @@ public class PropertyGridTests
         grid.DataContext = new Model { Materials = choices };
         Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
 
-        material.SetBinding(ChoiceProperty.ItemsSourceProperty, new Binding("Materials"));
+        material.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Materials"));
         Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
 
         Assert.That(material.ItemsSource, Is.EquivalentTo(choices),

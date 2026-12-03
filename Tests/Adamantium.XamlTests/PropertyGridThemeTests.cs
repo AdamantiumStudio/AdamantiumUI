@@ -61,7 +61,7 @@ public class PropertyGridThemeTests
 
         // A list nobody filled: it must stand as tall as everything else. Collapsing to nothing when it happens to be
         // empty is what makes an inspector look broken.
-        if (withEmptyChoice) section.Properties.Add(new ChoiceProperty { Header = "Material", Binding = Bind("Name") });
+        if (withEmptyChoice) section.Properties.Add(new SelectorProperty { Header = "Material", Binding = Bind("Name") });
 
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
@@ -368,7 +368,7 @@ public class PropertyGridThemeTests
         Use(named switch { "MacOs" => MacOs(), "Fluent" => Fluent(), _ => Graphite() });
 
         var target = new Target();
-        var choice = new ChoiceProperty
+        var choice = new SelectorProperty
         {
             Header = "Kind",
             Binding = Bind("Name"),

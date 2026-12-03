@@ -56,7 +56,7 @@ public class PropertyDefinitionBuilderTests
             Assert.That(Definition(builder, "Name"), Is.InstanceOf<StringProperty>());
             Assert.That(Definition(builder, "IsEnabled"), Is.InstanceOf<BooleanProperty>());
             Assert.That(Definition(builder, "Order"), Is.InstanceOf<NumericProperty>());
-            Assert.That(Definition(builder, "Visibility"), Is.InstanceOf<ChoiceProperty>());
+            Assert.That(Definition(builder, "Visibility"), Is.InstanceOf<SelectorProperty>());
             Assert.That(Definition(builder, "Offset"), Is.InstanceOf<CompositeProperty>(),
                 "an object opens into properties of its own");
         });
@@ -76,7 +76,7 @@ public class PropertyDefinitionBuilderTests
     [Test]
     public void AnEnumPropertyKnowsItsOwnValues()
     {
-        var choice = (ChoiceProperty)Definition(new PropertyDefinitionBuilder(), "Visibility");
+        var choice = (SelectorProperty)Definition(new PropertyDefinitionBuilder(), "Visibility");
 
         Assert.That(choice.EnumType, Is.EqualTo(typeof(Visibility)));
         Assert.That(choice.Choices(), Does.Contain(Visibility.Collapsed));

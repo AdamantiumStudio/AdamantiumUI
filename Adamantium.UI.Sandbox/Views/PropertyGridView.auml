@@ -52,13 +52,13 @@
                              Icon="M8,2.5 L13,5 V11 L8,13.5 L3,11 V5 Z M3,5 L8,7.5 L13,5 M8,7.5 V13.5">
                 <NumericProperty Header="{Localize PropertyPageStrings.Mass}" Binding="{Binding Mass}" Minimum="0" Maximum="1000" Step="5"
                                  DefaultValue="80"/>
-                <ChoiceProperty Header="{Localize PropertyPageStrings.Visibility}" Binding="{Binding Visibility}" EnumType="{x:Type ui:Visibility}"
+                <SelectorProperty Header="{Localize PropertyPageStrings.Visibility}" Binding="{Binding Visibility}" EnumType="{x:Type ui:Visibility}"
                                 DefaultValue="Visible"/>
                 <!-- Two bindings on one line, and they read DIFFERENT things - which is the whole point. The VALUE is
                      read off the object being inspected; every other property of the definition resolves against the
                      page's DataContext, because a definition stands in the inspector's logical tree. So the list of
                      materials comes straight from the view-model, with no provider in between. -->
-                <ChoiceProperty Header="{Localize PropertyPageStrings.Material}" Binding="{Binding Material}" ItemsSource="{Binding Materials}"
+                <SelectorProperty Header="{Localize PropertyPageStrings.Material}" Binding="{Binding Material}" ItemsSource="{Binding Materials}"
                                 DefaultValue="Steel"/>
                 <!-- The one value nobody can type. The swatch opens the full picker in a flyout, so the line costs one
                      row whether the picker is open or not, and dragging inside it moves the object being inspected as

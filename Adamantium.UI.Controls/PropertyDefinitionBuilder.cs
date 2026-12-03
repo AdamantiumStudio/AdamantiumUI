@@ -156,7 +156,7 @@ public class PropertyDefinitionBuilder
     {
         if (type == typeof(string)) return new StringProperty();
         if (type == typeof(bool)) return new BooleanProperty();
-        if (type.IsEnum) return new ChoiceProperty { EnumType = type };
+        if (type.IsEnum) return new SelectorProperty { EnumType = type };
         if (IsNumber(type)) return Number(type);
         if (DateTimeValues.IsDate(type)) return new DateTimeProperty { Format = DateTimeValues.FormatFor(type) };
         if (type == typeof(TimeSpan)) return new DurationProperty();
