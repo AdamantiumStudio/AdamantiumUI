@@ -179,9 +179,20 @@ public class Style : AdamantiumComponent
             }
         }
 
+        // Its triggers too are in force only while the selector's conditions hold, as its setters are: one watch of them
+        // for all its triggers on this host, made before them.
+        SelectorConditionActivator selectorConditions = null;
+        if (Selector.HasConditions && Triggers.Count > 0)
+        {
+            selectorConditions = new SelectorConditionActivator(component, Selector.Conditions);
+            selectorConditions.Activate();
+            owner.RecordActivator(component, selectorConditions);
+        }
+
         foreach (var trigger in Triggers)
         {
-            owner.RecordActivator(component, trigger.Apply(new StyleTriggerExecutionContext(component, owner.Theme)));
+            var context = new StyleTriggerExecutionContext(component, owner.Theme) { SelectorConditions = selectorConditions };
+            owner.RecordActivator(component, trigger.Apply(context));
         }
     }
 

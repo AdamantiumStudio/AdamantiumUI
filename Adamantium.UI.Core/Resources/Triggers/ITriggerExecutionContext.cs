@@ -30,6 +30,10 @@ internal class StyleTriggerExecutionContext : ITriggerExecutionContext
     public IFundamentalUIComponent HostComponent { get; set; }
     public ITheme Theme { get; set; }
 
+    /// <summary>The conditions of the style's selector, when it has any: its triggers are in force only while they hold.
+    /// </summary>
+    public SelectorConditionActivator SelectorConditions { get; init; }
+
     public IAdamantiumComponent FindTarget(string targetName)
     {
         if (string.IsNullOrEmpty(targetName)) return HostComponent;

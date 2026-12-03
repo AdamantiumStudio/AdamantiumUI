@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Resources.Triggers;
@@ -13,23 +11,20 @@ internal sealed class MultiTriggerActivator : TriggerActivatorBase
     public MultiTriggerActivator(ITriggerExecutionContext context, MultiTrigger blueprint) : base(context, blueprint)
     {
         var host = context.HostComponent;
-        List<(AdamantiumProperty, object)> resolved = [];
+        // A condition naming no property is a mistake, and says so; one naming a property this host has not is the
+        // ordinary case of a selector's condition on another kind of control, and stays quiet.
         foreach (var condition in blueprint.Conditions)
         {
-            // A condition naming no property is a mistake, and says so; one naming a property this host has not is the
-            // ordinary case of a selector's condition on another kind of control, and stays quiet.
             if (string.IsNullOrEmpty(condition.Property))
             {
                 Serilog.Log.Logger.Warning("Trigger: a MultiTrigger on {Host} has a Condition with no Property, so it never holds",
                     host.GetType().Name);
                 return;
             }
-
-            var property = host.GetProperty(condition.Property);
-            if (property == null) return;   // an unresolvable condition leaves _conditions null -> the trigger is inert
-            resolved.Add((property, TypeCastFactory.CastFromString(condition.Value, property.PropertyType)));
         }
-        _conditions = resolved.Count > 0 ? resolved.ToArray() : null;
+
+        // An unresolvable condition leaves _conditions null: the trigger is inert.
+        _conditions = Condition.Resolve(blueprint.Conditions, host);
     }
 
     public override void Activate()
@@ -58,17 +53,5 @@ internal sealed class MultiTriggerActivator : TriggerActivatorBase
         }
     }
 
-    private void Evaluate()
-    {
-        var host = Context.HostComponent;
-        foreach (var condition in _conditions)
-        {
-            if (!Equals(host.GetValue(condition.Property), condition.TypedValue))
-            {
-                ApplyState(false);
-                return;
-            }
-        }
-        ApplyState(true);
-    }
+    private void Evaluate() => ApplyState(Condition.AllHold(_conditions, Context.HostComponent));
 }
