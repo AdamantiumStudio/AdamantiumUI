@@ -146,16 +146,18 @@ public partial class WebView
         PrintDocument = new WebPrintDocument(browser, Title);
     }
 
-    // Esc closes the print page wherever the keyboard is in the view - in the page, or still on the view while the page
-    // is first laid out and has not taken it yet.
+    // Esc closes the print page from the page, and from the view itself while the page is first laid out and has not
+    // taken the keyboard yet.
     private bool ClosesPrintPageByKey(KeyEventArgs e)
     {
-        if (!IsPrintPageOpen || e.Key != Key.Escape)
+        const InputModifiers held = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftShift |
+                                    InputModifiers.RightShift | InputModifiers.LeftAlt | InputModifiers.RightAlt;
+        if (!IsPrintPageOpen || e.Key != Key.Escape || (e.Modifiers & held) != 0)
         {
             return false;
         }
 
-        SetCurrentValue(IsPrintPageOpenProperty, false);
+        ClosePrintPageCommand.Execute(null);
         return true;
     }
 
