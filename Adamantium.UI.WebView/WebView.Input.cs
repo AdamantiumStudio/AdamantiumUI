@@ -230,7 +230,18 @@ public partial class WebView
     {
         base.OnKeyDown(e);
         StopWaitingForView();
-        if (e.Handled || PageWaits)
+        if (e.Handled)
+        {
+            return;
+        }
+
+        if (ClosesPrintPageByKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (PageWaits)
         {
             return;
         }
