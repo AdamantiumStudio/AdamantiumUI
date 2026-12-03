@@ -35,8 +35,8 @@ public interface IRemoteUniverse : IDisposable
     /// drawn as the last frame placed it.</summary>
     void DrawAtBreakpoint(bool atBreakpointOrStep);
 
-    /// <summary>Tells the host the game is about to be let go on from a stop: done once it draws where it stands no
-    /// more, so its drawing never meets a step of the game. Asked before the debugger lets the game go on.</summary>
+    /// <summary>Tells the host the game is about to be let go on from a stop: it draws where it stands no more. Asked
+    /// before the debugger lets the game go on.</summary>
     Task GoOnAsync(CancellationToken cancellationToken);
 
     /// <summary>Done once the universe stopped or the host's process went away.</summary>
