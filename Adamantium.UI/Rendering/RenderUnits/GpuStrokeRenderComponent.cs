@@ -871,6 +871,8 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         _effect.BrushAlong.SetValue(_pen.BrushMapping == PenBrushMapping.Along ? 1u : 0u);
         _effect.BrushBounds.SetValue(_localBounds);
         _gradient.Clear();
+        // No picture to sample, on purpose: a picture brush puts its own in below.
+        _effect.LeaveTexturesUnbound();
 
         // Color alpha x pen-brush Opacity x element Opacity; a gradient's stops and a pattern's colors carry the same
         // product.

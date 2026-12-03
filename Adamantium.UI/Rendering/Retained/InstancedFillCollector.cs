@@ -1257,6 +1257,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
                 if (texture == null) continue;
                 brush.TextureGeometries.SetValue(seg.TexGpu.GetDeviceAddress() + (ulong)(first * TexInstanceStride));
                 brush.SourceTexture.SetResource(texture);
+                // Its pictures are single images: no array to sample, on purpose.
+                brush.SourceTextureArray.SetResource(GraphicsResource.UnboundResource);
                 brush.SourceSampler.SetResource(sampler);
                 if (seg.CurveBuffer != null)
                 {
@@ -1376,6 +1378,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
                 if (seg.RingBuffer == null || texture == null) continue;
                 brush.TextureGeometries.SetValue(seg.TexGpu.GetDeviceAddress() + (ulong)(first * TexInstanceStride));
                 brush.SourceTexture.SetResource(texture);
+                brush.SourceTextureArray.SetResource(GraphicsResource.UnboundResource);
                 brush.SourceSampler.SetResource(sampler);
                 brush.RingEdges.SetValue(seg.RingBuffer.GetDeviceAddress());
                 brush.TextureFringePass.Apply();

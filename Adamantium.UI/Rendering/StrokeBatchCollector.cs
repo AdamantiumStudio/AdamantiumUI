@@ -423,6 +423,8 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         try
         {
             _effect = new StrokeEffect(device);
+            // Its strokes are of one color each: never a picture to sample.
+            _effect.LeaveTexturesUnbound();
             return true;
         }
         catch (InvalidOperationException e)
