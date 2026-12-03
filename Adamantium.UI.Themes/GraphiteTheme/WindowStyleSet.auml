@@ -131,6 +131,10 @@
             <Setter TargetName="PART_WindowBorder" Property="BorderBrush"
                     Value="{ObservableResource ControlStrokeColorSecondary}"/>
         </PropertyTrigger>
+        <!-- Over the whole screen: its content alone, no outline round it. -->
+        <PropertyTrigger Property="State" Value="FullScreen">
+            <Setter TargetName="PART_WindowBorder" Property="BorderThickness" Value="0"/>
+        </PropertyTrigger>
         <!-- A theme swap is in flight: raise the busy overlay and start its spinner (see the template). -->
         <PropertyTrigger Property="IsThemeChanging" Value="true">
             <Setter TargetName="PART_ThemeOverlay" Property="Visibility" Value="Visible"/>

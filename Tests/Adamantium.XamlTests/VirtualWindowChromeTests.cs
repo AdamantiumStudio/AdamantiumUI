@@ -81,13 +81,18 @@ public class VirtualWindowChromeTests
         var window = Attached(theme, customChrome: true);
         var titleBar = TitleBarOf(window);
 
+        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild("PART_WindowBorder");
+
         window.State = WindowState.FullScreen;
         var full = titleBar.Visibility;
+        var outline = border.BorderThickness;
         window.State = WindowState.Normal;
 
         Assert.Multiple(() =>
         {
             Assert.That(full, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(outline, Is.EqualTo(new Thickness(0)), "no outline round the screen");
+            Assert.That(border.BorderThickness, Is.Not.EqualTo(new Thickness(0)), "back, its outline with it");
             Assert.That(titleBar.IsWindowFullScreen, Is.False);
             Assert.That(titleBar.Visibility, Is.EqualTo(Visibility.Visible));
         });
