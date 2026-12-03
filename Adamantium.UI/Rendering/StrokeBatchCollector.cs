@@ -424,7 +424,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         {
             _effect = new StrokeEffect(device);
             // Its strokes are of one color each: never a picture to sample.
-            _effect.LeaveTexturesUnbound();
+            GpuStrokeRenderComponent.LeaveTexturesUnbound(_effect);
             return true;
         }
         catch (InvalidOperationException e)

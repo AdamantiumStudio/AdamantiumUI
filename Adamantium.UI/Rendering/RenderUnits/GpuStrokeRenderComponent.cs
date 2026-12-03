@@ -872,7 +872,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         _effect.BrushBounds.SetValue(_localBounds);
         _gradient.Clear();
         // No picture to sample, on purpose: a picture brush puts its own in below.
-        _effect.LeaveTexturesUnbound();
+        LeaveTexturesUnbound(_effect);
 
         // Color alpha x pen-brush Opacity x element Opacity; a gradient's stops and a pattern's colors carry the same
         // product.
@@ -971,6 +971,15 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         }
         _effect.SourceSampler.SetResource(SamplerStates.LinearClampToEdge);
         return true;
+    }
+
+    /// <summary>No picture to sample, on purpose: a stroke of one color, a gradient or a pattern reads none of the
+    /// effect's textures. A picture brush puts its texture and sampler in after this.</summary>
+    internal static void LeaveTexturesUnbound(StrokeEffect effect)
+    {
+        effect.SourceTexture.SetResource(GraphicsResource.UnboundResource);
+        effect.SourceTextureArray.SetResource(GraphicsResource.UnboundResource);
+        effect.SourceSampler.SetResource(GraphicsResource.UnboundResource);
     }
 
     // The one color a brush with no form along a line is drawn in: its main color, or a fractal's two blended. False for
