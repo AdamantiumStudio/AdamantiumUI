@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -136,16 +137,28 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
                 return declared.Value as string ?? string.Empty;
             }
 
-            // The item is the data its element would have: a binding nested in another - a phrase's key - reads it there.
-            var probe = new BoundValue { DataContext = item };
-            probe.PointAt(item, binding);
-            // As text, as the element's string property would take it: a number or a phrase object names it too.
-            var value = probe.Value?.ToString();
-            probe.Release();
-            return value ?? string.Empty;
+            return TextOfBinding(item, binding);
         }
 
         return string.Empty;
+    }
+
+    /// <summary>What a binding reads as text on an item, as the item's element would show it.</summary>
+    protected static string TextOfBinding(object item, BindingBase binding)
+    {
+        // The item is the data its element would have: a binding nested in another - a phrase's key - reads it there.
+        var probe = new BoundValue { DataContext = item };
+        probe.PointAt(item, binding);
+        // As text, as the element's string property would take it - through its format, when it has one: a number or a
+        // phrase object names it too.
+        var value = probe.Value;
+        probe.Release();
+        if (value != null && binding.StringFormat is { Length: > 0 } format)
+        {
+            return string.Format(CultureInfo.CurrentCulture, format, value);
+        }
+
+        return value?.ToString() ?? string.Empty;
     }
 
     /// <summary>Whether an item with no element is selected; false when the control does not select.</summary>

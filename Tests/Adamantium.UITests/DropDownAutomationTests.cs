@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -57,5 +61,29 @@ public class DropDownAutomationTests
         new ListBoxItemAutomationPeer((DropDownItem)drop.Items[1]).Select();
 
         Assert.That(drop.SelectedIndex, Is.EqualTo(-1));
+    }
+
+    // A row of a closed list, its element not made, is called what the item template would show of it: an enum's value
+    // in the application's words, not its name in code. With no template, the item as text.
+    [Test]
+    public void ARowOfAClosedList_IsCalledWhatItsTemplateShows()
+    {
+        var named = new DataTemplate(() =>
+        {
+            var text = new TextBlock();
+            text.SetBinding(TextBlock.TextProperty, new Binding { StringFormat = "Shown {0}" });
+            return new TemplateResult { RootComponent = text };
+        });
+        var drop = new DropDown { ItemsSource = new[] { Visibility.Visible, Visibility.Collapsed }, ItemTemplate = named };
+        var plain = new DropDown { ItemsSource = new[] { Visibility.Collapsed } };
+
+        var peer = (DropDownAutomationPeer)drop.GetAutomationPeer();
+        var plainPeer = (DropDownAutomationPeer)plain.GetAutomationPeer();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(peer.NameOfItem(Visibility.Collapsed), Is.EqualTo("Shown Collapsed"));
+            Assert.That(plainPeer.NameOfItem(Visibility.Collapsed), Is.EqualTo("Collapsed"));
+        });
     }
 }
