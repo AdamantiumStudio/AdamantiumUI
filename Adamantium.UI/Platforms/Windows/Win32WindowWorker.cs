@@ -1180,7 +1180,9 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
 
         DispatchInput(() =>
         {
-            if (osState.HasValue && window.State != osState.Value)
+            // Asked to open over its screen, it is restored on the way there: not a state of the OS's to take.
+            if (osState.HasValue && window.State != osState.Value &&
+                !(window.State == WindowState.FullScreen && osState == WindowState.Normal))
             {
                 // Detach the managed->OS driver first so this OS-originated sync doesn't bounce back into ShowWindow.
                 window.StateChanged -= WindowOnStateChanged;
