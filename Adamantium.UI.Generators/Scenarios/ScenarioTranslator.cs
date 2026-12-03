@@ -196,6 +196,7 @@ public static class ScenarioTranslator
     {
         "Minimize" => $"{Target(step)}.SetWindowStateAsync(global::Adamantium.UI.Core.WindowState.Minimized)",
         "Maximize" => $"{Target(step)}.SetWindowStateAsync(global::Adamantium.UI.Core.WindowState.Maximized)",
+        "FullScreen" => $"{Target(step)}.SetWindowStateAsync(global::Adamantium.UI.Core.WindowState.FullScreen)",
         "Restore" => $"{Target(step)}.SetWindowStateAsync(global::Adamantium.UI.Core.WindowState.Normal)",
         _ => $"{Target(step)}.CloseAsync()"
     };

@@ -92,6 +92,17 @@ public class TitleBar : Control
         set => SetValue(IsWindowMaximizedProperty, value);
     }
 
+    // Reflects the owning window's full screen, kept in sync as IsWindowMaximized is: the theme hides the title bar off
+    // this, as a full screen shows nothing but the content.
+    public static readonly AdamantiumProperty IsWindowFullScreenProperty = AdamantiumProperty.Register(
+        nameof(IsWindowFullScreen), typeof(bool), typeof(TitleBar), new PropertyMetadata(false));
+
+    public bool IsWindowFullScreen
+    {
+        get => GetValue<bool>(IsWindowFullScreenProperty);
+        set => SetValue(IsWindowFullScreenProperty, value);
+    }
+
     // MahApps-style caption command bars: a collection of WindowCommand items shown LEFT (after the title) and RIGHT
     // (before the min/max/close buttons). Bindable from a view-model; the Window forwards its own collections here.
     public static readonly AdamantiumProperty LeftWindowCommandsProperty = AdamantiumProperty.Register(nameof(LeftWindowCommands),
@@ -323,7 +334,7 @@ public class TitleBar : Control
         if (_window != null)
         {
             _window.StateChanged += OnWindowStateChanged;
-            IsWindowMaximized = _window.State == WindowState.Maximized;
+            ShowState(_window.State);
         }
     }
 
@@ -333,8 +344,13 @@ public class TitleBar : Control
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnWindowStateChanged(object sender, StateChangedEventArgs e)
-        => IsWindowMaximized = e.State == WindowState.Maximized;
+    private void OnWindowStateChanged(object sender, StateChangedEventArgs e) => ShowState(e.State);
+
+    private void ShowState(WindowState state)
+    {
+        IsWindowMaximized = state == WindowState.Maximized;
+        IsWindowFullScreen = state == WindowState.FullScreen;
+    }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TitleBarAutomationPeer(this);
 

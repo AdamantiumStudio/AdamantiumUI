@@ -43,6 +43,9 @@ public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, 
             case WindowState.Normal:
                 _window.RestoreDown();
                 break;
+            case WindowState.FullScreen when CanMaximize:
+                _window.State = WindowState.FullScreen;
+                break;
             default:
                 throw new InvalidOperationException($"'{AutomationId}' cannot be {state}.");
         }

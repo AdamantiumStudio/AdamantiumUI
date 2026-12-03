@@ -239,6 +239,7 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="Minimize" />
       <xs:enumeration value="Maximize" />
+      <xs:enumeration value="FullScreen" />
       <xs:enumeration value="Restore" />
       <xs:enumeration value="Close" />
     </xs:restriction>

@@ -84,6 +84,11 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     private bool IsMaximized => IsFullScreen || IsZoomed;
 
+    // As the window server has it: on a full screen of its own, zoomed, or neither.
+    private WindowState StateNow => IsFullScreen ? WindowState.FullScreen
+        : IsZoomed ? WindowState.Maximized
+        : WindowState.Normal;
+
     public void SetWindow(IWindow window)
     {
         // AppKit aborts the process over a window made on any other thread.
@@ -204,8 +209,18 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
                     if (NSWindow.IsMiniaturized(_nsWindow))
                         NSWindow.Deminiaturize(_nsWindow);
                     Present(activate);
-                    if (!IsMaximized)
+                    // Off its full screen it comes back as it went; zoomed it is so.
+                    if (IsFullScreen)
+                        NSWindow.ToggleFullScreen(_nsWindow);
+                    else if (!IsZoomed)
                         NSWindow.Zoom(_nsWindow);
+                    return;
+                case WindowState.FullScreen:
+                    if (NSWindow.IsMiniaturized(_nsWindow))
+                        NSWindow.Deminiaturize(_nsWindow);
+                    Present(activate);
+                    if (!IsFullScreen)
+                        NSWindow.ToggleFullScreen(_nsWindow);
                     return;
                 default:
                     // From the Dock the window comes back as it went, zoomed or not, as a click on its Dock tile brings it.
@@ -233,7 +248,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         // A window on a full screen of its own does not go to the Dock.
         if (IsFullScreen)
         {
-            MacOSPlatform.DispatchInput(() => SetStateFromPlatform(WindowState.Maximized));
+            MacOSPlatform.DispatchInput(() => SetStateFromPlatform(WindowState.FullScreen));
             return;
         }
 
@@ -927,7 +942,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         var bounds = NSView.BoundsOf(_view);
         SizeLayer(bounds.Size.Width, bounds.Size.Height);
         UpdatePlacement();
-        var state = IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        var state = StateNow;
         var frame = NSWindow.FrameOf(_nsWindow);
         var width = frame.Size.Width * _scale;
         var height = frame.Size.Height * _scale;
@@ -1020,7 +1035,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _platform.JoinOwned(_nsWindow);
         }
 
-        var restored = IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        var restored = StateNow;
         MacOSPlatform.DispatchInput(() =>
         {
             if (_closed)

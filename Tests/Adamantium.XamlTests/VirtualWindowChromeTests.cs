@@ -72,6 +72,27 @@ public class VirtualWindowChromeTests
         Assert.That(titleBar.Visibility, Is.EqualTo(Visibility.Visible));
     }
 
+    // Over the whole screen the window shows its content alone; back from it, its caption again.
+    [TestCase("Fluent")]
+    [TestCase("MacOs")]
+    [TestCase("Graphite")]
+    public void AWindowOverItsScreen_HidesItsCaption_UntilItComesBack(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        var titleBar = TitleBarOf(window);
+
+        window.State = WindowState.FullScreen;
+        var full = titleBar.Visibility;
+        window.State = WindowState.Normal;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(full, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(titleBar.IsWindowFullScreen, Is.False);
+            Assert.That(titleBar.Visibility, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
     // As WPF's: a window that cannot be resized has neither button, one that can only be minimized has no maximize.
     [TestCase("Fluent", WindowResizeMode.NoResize, false, false)]
     [TestCase("Graphite", WindowResizeMode.NoResize, false, false)]

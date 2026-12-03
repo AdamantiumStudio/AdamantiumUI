@@ -167,11 +167,13 @@ internal static class Commands
     {
         "minimize" => target.SetWindowStateAsync(WindowState.Minimized),
         "maximize" => target.SetWindowStateAsync(WindowState.Maximized),
+        "fullscreen" => target.SetWindowStateAsync(WindowState.FullScreen),
         "restore" => target.SetWindowStateAsync(WindowState.Normal),
         "close" => target.CloseAsync(),
         "hide" => target.HideAsync(),
         "show" => target.ShowAsync(),
-        _ => throw new AutomationException("window <selector> minimize | maximize | restore | close | hide | show")
+        _ => throw new AutomationException(
+            "window <selector> minimize | maximize | fullscreen | restore | close | hide | show")
     };
 
     private static Task Touch(AutomationSession session, AutomationElement target, ScriptArguments arguments)
