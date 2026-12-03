@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="Printing a web page: Ctrl+P opens the print page in place of the page - the page laid out by the browser on the sheet, beside the print dialog's options - and Back closes it; the page's own button calling window.print() opens it too, and Esc closes it.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="Printing a web page: Ctrl+P opens the print page in place of the page - the page laid out by the browser on the sheet, beside the print dialog's options, the keyboard on its Back - and Back closes it; the page's own button calling window.print() opens it too, and Esc closes it.">
   <Select Target="id=GalleryTabs/id=Web" />
   <Wait Target="id=WebPage" />
   <Set Target="id=WebAddress" Value="data:text/html,&lt;title&gt;Report&lt;/title&gt;&lt;button id=print onclick=window.print()&gt;Print&lt;/button&gt;&lt;p style=height:1500px&gt;tall&lt;/p&gt;" />
@@ -9,6 +9,7 @@
   <!-- Ctrl+P: the print page, the page on two sheets of A4; Back closes it. -->
   <Key Keys="Ctrl+P" Into="id=WebPage" />
   <Wait Target="id=WebPrintPage" Visibility="Visible" />
+  <Wait Target="id=WebPrintPage/id=PART_PrintBack" Focus="True" />
   <Wait Target="id=WebPrintPage/id=PART_SheetCount" Name="of 2" Timeout="15s" />
   <Expect Target="id=WebPrintPage/id=PART_InlinePrint" Offscreen="False" />
   <Invoke Target="id=WebPrintPage/id=PART_PrintBack" />
