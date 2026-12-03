@@ -270,7 +270,7 @@ public class SegmentedControlTests
     [Test]
     public void ARowRefilledWithANewList_SelectsTheNewItemOfTheSameValue()
     {
-        var row = new ChoiceProperty { ValuePath = nameof(Choice.Value), ItemsSource = Choices() };
+        var row = new SelectorProperty { ValuePath = nameof(Choice.Value), ItemsSource = Choices() };
         var drop = new DropDown();
         row.PrepareEditor(drop, Shading.Both);
 
@@ -298,7 +298,7 @@ public class SegmentedControlTests
         var choices = Choices();
         var editor = new SegmentedControl();
         foreach (var choice in choices) editor.Items.Add(choice);
-        var row = new SegmentedChoiceProperty { ValuePath = nameof(Choice.Value) };
+        var row = new SegmentedSelectorProperty { ValuePath = nameof(Choice.Value) };
 
         row.PrepareEditor(editor, Shading.Wireframe);
         var shown = editor.SelectedItem;

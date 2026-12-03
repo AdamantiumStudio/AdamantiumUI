@@ -125,9 +125,9 @@
         <!-- A head is measured in LINE THICKNESSES, so it stays part of its own line however thick that line is made. -->
         <CanvasSectionSet For="Arrow">
             <PropertySection Header="{Localize InspectorStrings.Head}" IsExpanded="True">
-                <ChoiceProperty Header="{Localize InspectorStrings.Start}" Binding="{Binding StartHead}"
+                <SelectorProperty Header="{Localize InspectorStrings.Start}" Binding="{Binding StartHead}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.ArrowHeads}"/>
-                <ChoiceProperty Header="{Localize InspectorStrings.End}" Binding="{Binding EndHead}"
+                <SelectorProperty Header="{Localize InspectorStrings.End}" Binding="{Binding EndHead}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.ArrowHeads}"/>
                 <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Length}" Binding="{Binding HeadLength}"
                                  Minimum="0.5" Maximum="200" Step="0.5"
@@ -191,7 +191,7 @@
              looking at it, not before drawing it. -->
         <CanvasSectionSet For="CurveItem">
             <PropertySection Header="{Localize InspectorStrings.Curve}" IsExpanded="True">
-                <ChoiceProperty Header="{Localize InspectorStrings.CurveKind}" Binding="{Binding Kind}"
+                <SelectorProperty Header="{Localize InspectorStrings.CurveKind}" Binding="{Binding Kind}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Curves}"/>
                 <SolidColorBrushProperty Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
                 <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
@@ -312,10 +312,10 @@
                 <ImageSourceProperty Header="{Localize InspectorStrings.Source}"
                                      Binding="{Binding Painted.Source}"
                                      Description="{Localize InspectorStrings.SourceHint}"/>
-                <ChoiceProperty Header="{Localize InspectorStrings.PictureFill}" Binding="{Binding Painted.Stretch}"
+                <SelectorProperty Header="{Localize InspectorStrings.PictureFill}" Binding="{Binding Painted.Stretch}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Fills}"
                                 Description="{Localize InspectorStrings.PictureFillHint}"/>
-                <ChoiceProperty Header="{Localize InspectorStrings.Repeat}" Binding="{Binding Painted.TileMode}"
+                <SelectorProperty Header="{Localize InspectorStrings.Repeat}" Binding="{Binding Painted.TileMode}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Tilings}"
                                 Description="{Localize InspectorStrings.RepeatHint}"/>
 
@@ -343,7 +343,7 @@
                      something behind it, and whether that something is seen is not a decision to make once for
                      everybody: a placeholder gets out of the way when the picture arrives, a letterbox color must
                      not. -->
-                <ChoiceProperty Header="{Localize InspectorStrings.Ground}" Binding="{Binding Painted.BackgroundState}"
+                <SelectorProperty Header="{Localize InspectorStrings.Ground}" Binding="{Binding Painted.BackgroundState}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Grounds}"
                                 Description="{Localize InspectorStrings.GroundHint}"/>
 
@@ -375,7 +375,7 @@
                 <!-- Picked from the catalog rather than typed: a kind is a key the loader looks up, so a typo in it
                      is a node that comes back with its behavior gone. The list is the same one the palette offers, so
                      the two cannot drift apart. -->
-                <ChoiceProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Model.Kind}"
+                <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Model.Kind}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.NodeKinds}" ValuePath="Kind"
                                 Description="{Localize InspectorStrings.NodeKindHint}"/>
                 <!-- ...and what it is CALLED, which is a label a person writes for themselves. The two are separate on
@@ -403,7 +403,7 @@
                                ActionIcon="CanvasToolAddIcon"
                                ActionTip="{Localize InspectorStrings.AddInput}">
                     <StringProperty Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
-                    <ChoiceProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
+                    <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
                                     ItemsSource="{Ancestor CanvasInspector, Canvas.SocketKinds}" ValuePath="Kind"
                                     Description="{Localize InspectorStrings.SocketKindHint}"/>
                     <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
@@ -423,7 +423,7 @@
                                ActionIcon="CanvasToolAddIcon"
                                ActionTip="{Localize InspectorStrings.AddOutput}">
                     <StringProperty Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
-                    <ChoiceProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
+                    <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
                                     ItemsSource="{Ancestor CanvasInspector, Canvas.SocketKinds}" ValuePath="Kind"
                                     Description="{Localize InspectorStrings.SocketKindHint}"/>
                     <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
@@ -474,7 +474,7 @@
              the paper rather than the pen - which is what an empty For says. -->
         <CanvasSectionSet>
             <PropertySection Header="{Localize InspectorStrings.Canvas}" IsExpanded="True">
-                <ChoiceProperty Header="{Localize InspectorStrings.Grid}" Binding="{Binding GridStyle}"
+                <SelectorProperty Header="{Localize InspectorStrings.Grid}" Binding="{Binding GridStyle}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.GridStyles}"/>
                 <!-- A graph snaps to nothing, so the switch does not belong there: one that changes nothing is worse
                      than one that is not offered. Asked of the CANVAS, which is what this page is about. -->
@@ -497,7 +497,7 @@
                     <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding Offset.X}" Step="1"/>
                     <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Offset.Y}" Step="1"/>
                 </CompositeProperty>
-                <ChoiceProperty Header="{Localize InspectorStrings.Wheel}" Binding="{Binding WheelMode}"
+                <SelectorProperty Header="{Localize InspectorStrings.Wheel}" Binding="{Binding WheelMode}"
                                 EnumType="{x:Type CanvasWheelMode}"/>
                 <!-- The plane's edges: a width or a height of 0 leaves it endless, as it is by default. -->
                 <CompositeProperty Header="{Localize InspectorStrings.Edges}" Description="{Localize InspectorStrings.EdgesHint}">

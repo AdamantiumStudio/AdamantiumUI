@@ -124,7 +124,7 @@ public class CanvasInspectorChoiceTests
 
         foreach (var row in Rows(Found<CanvasInspector>(canvas)))
         {
-            if (row.Definition is ChoiceProperty && Equals(row.Definition.Header, "Kind")) found.Add(row);
+            if (row.Definition is SelectorProperty && Equals(row.Definition.Header, "Kind")) found.Add(row);
         }
 
         return found;
@@ -222,7 +222,7 @@ public class CanvasInspectorChoiceTests
         {
             foreach (var row in rows)
             {
-                var choice = (ChoiceProperty)row.Definition;
+                var choice = (SelectorProperty)row.Definition;
 
                 Assert.That(choice.Choices(), Is.Not.Null, $"the line holding [{row.Value}] offers nothing");
 
@@ -337,13 +337,13 @@ public class CanvasInspectorChoiceTests
         PropertyRow wheel = null;
         foreach (var row in Rows(Found<CanvasInspector>(canvas)))
         {
-            if (row.Definition is ChoiceProperty && Equals(row.Definition.Header, "Wheel")) wheel = row;
+            if (row.Definition is SelectorProperty && Equals(row.Definition.Header, "Wheel")) wheel = row;
         }
 
         Assert.That(wheel, Is.Not.Null, "the canvas's lines have no wheel line");
 
         var offered = new List<object>();
-        foreach (var mode in ((ChoiceProperty)wheel.Definition).Choices()) offered.Add(mode);
+        foreach (var mode in ((SelectorProperty)wheel.Definition).Choices()) offered.Add(mode);
 
         Assert.Multiple(() =>
         {

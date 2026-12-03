@@ -656,25 +656,30 @@ public class BooleanProperty : PropertyDefinition
 }
 
 /// <summary>A choice from a list: an enum, or whatever the application offers. An enum fills the list by itself.</summary>
-public class ChoiceProperty : PropertyDefinition
+public class SelectorProperty : PropertyDefinition
 {
     public static readonly AdamantiumProperty ItemsSourceProperty = AdamantiumProperty.Register(nameof(ItemsSource),
-        typeof(IEnumerable), typeof(ChoiceProperty), new PropertyMetadata(null, OnChoicesChanged));
+        typeof(IEnumerable), typeof(SelectorProperty), new PropertyMetadata(null, OnChoicesChanged));
 
     public static readonly AdamantiumProperty EnumTypeProperty = AdamantiumProperty.Register(nameof(EnumType),
-        typeof(Type), typeof(ChoiceProperty), new PropertyMetadata(null, OnChoicesChanged));
+        typeof(Type), typeof(SelectorProperty), new PropertyMetadata(null, OnChoicesChanged));
 
     /// <summary>The property of an item that IS the value, when the list is of objects and the line binds one of their
     /// fields - a catalog of node kinds against a node's own word for its kind. Empty means the item itself is the
     /// value, which is the ordinary case.</summary>
     public static readonly AdamantiumProperty ValuePathProperty = AdamantiumProperty.Register(nameof(ValuePath),
-        typeof(String), typeof(ChoiceProperty), new PropertyMetadata(null, OnChoicesChanged));
+        typeof(String), typeof(SelectorProperty), new PropertyMetadata(null, OnChoicesChanged));
+
+    /// <summary>What the list shows of each choice; null shows the choice as text. An enum's values named in the
+    /// application's language: <c>{Localize Strings, Key={Binding StringFormat='Alpha{0}'}}</c>.</summary>
+    public static readonly AdamantiumProperty ItemTemplateProperty = AdamantiumProperty.Register(nameof(ItemTemplate),
+        typeof(DataTemplate), typeof(SelectorProperty), new PropertyMetadata(null, OnChoicesChanged));
 
     // The list a line offers ARRIVES - a page states its catalog with a binding, and a binding is pushed after the
     // panel holding the line has been built. A row made over an empty list keeps offering nothing and shows nothing for
     // the value it holds, which is a drop-down standing blank beside an object that plainly has one.
     private static void OnChoicesChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        (component as ChoiceProperty)?.Relayout();
+        (component as SelectorProperty)?.Relayout();
 
     public String ValuePath
     {
@@ -697,8 +702,18 @@ public class ChoiceProperty : PropertyDefinition
         set => SetValue(EnumTypeProperty, value);
     }
 
+    public DataTemplate ItemTemplate
+    {
+        get => GetValue<DataTemplate>(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Choice() });
+
+    // Read only, the value is shown as the list shows it - when the value is the choice itself.
+    protected internal override DataTemplate DefaultValueTemplate =>
+        String.IsNullOrEmpty(ValuePath) ? ItemTemplate : null;
 
     /// <summary>The choices for this property: the explicit list, else the enum's values, else nothing. The same list
     /// each time while the enum stays, so an editor refilled with it keeps its items.</summary>
@@ -723,6 +738,11 @@ public class ChoiceProperty : PropertyDefinition
     {
         if (editor is not DropDown drop) return;
 
+        if (ItemTemplate != null)
+        {
+            drop.ItemTemplate = ItemTemplate;
+        }
+
         drop.ItemsSource = Choices();
         ShowIn(drop, value);
     }
@@ -746,22 +766,12 @@ public class ChoiceProperty : PropertyDefinition
 }
 
 /// <summary>A choice from a few, all in sight as the segments of a <see cref="SegmentedControl"/> rather than hidden in a
-/// drop-down. The choices come as a <see cref="ChoiceProperty"/>'s do, or from an <see cref="PropertyDefinition.EditorTemplate"/>
-/// whose segments are written in it - pictures standing for values, with <see cref="ChoiceProperty.ValuePath"/> naming
+/// drop-down. The choices come as a <see cref="SelectorProperty"/>'s do, or from an <see cref="PropertyDefinition.EditorTemplate"/>
+/// whose segments are written in it - pictures standing for values, with <see cref="SelectorProperty.ValuePath"/> naming
 /// the value of each.</summary>
-public class SegmentedChoiceProperty : ChoiceProperty
+public class SegmentedSelectorProperty : SelectorProperty
 {
-    /// <summary>What a segment shows of its choice; null shows the choice as text.</summary>
-    public static readonly AdamantiumProperty ItemTemplateProperty = AdamantiumProperty.Register(nameof(ItemTemplate),
-        typeof(DataTemplate), typeof(SegmentedChoiceProperty), new PropertyMetadata(null));
-
     private DataTemplate _editor;
-
-    public DataTemplate ItemTemplate
-    {
-        get => GetValue<DataTemplate>(ItemTemplateProperty);
-        set => SetValue(ItemTemplateProperty, value);
-    }
 
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Segments() });
