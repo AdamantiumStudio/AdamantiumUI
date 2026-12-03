@@ -119,10 +119,15 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         lock (_placementLock)
         {
             wasMinimized = _placement.IsMinimized;
-            // From the Dock the window comes back as it went, maximized or not.
-            var maximized = windowState == WindowState.Maximized || wasMinimized && _placement.IsMaximized;
-            var bounds = maximized ? ScreenOf(_placement.Restore)?.WorkArea ?? _placement.Restore : _placement.Restore;
-            _placement = new Placement(_placement.Restore, bounds, ScaleOf(bounds), maximized, false);
+            // From the Dock the window comes back as it went: maximized, over its screen, or neither.
+            var fullScreen = windowState == WindowState.FullScreen ||
+                             windowState == WindowState.Normal && wasMinimized && _placement.IsFullScreen;
+            var maximized = !fullScreen && (windowState == WindowState.Maximized || wasMinimized && _placement.IsMaximized);
+            var screen = ScreenOf(_placement.Restore);
+            var bounds = fullScreen ? screen?.Bounds ?? _placement.Restore
+                : maximized ? screen?.WorkArea ?? _placement.Restore
+                : _placement.Restore;
+            _placement = new Placement(_placement.Restore, bounds, ScaleOf(bounds), maximized, false, fullScreen);
         }
 
         Apply();
@@ -236,7 +241,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
             if (_placement == null)
                 return;
 
-            wasMaximized = _placement.IsMaximized;
+            wasMaximized = _placement.IsMaximized || _placement.IsFullScreen;
             var bounds = move(_placement);
             _placement = new Placement(bounds, bounds, ScaleOf(bounds), false, _placement.IsMinimized);
         }
@@ -276,7 +281,9 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         if (!_shown || placement.IsMinimized)
             return;
 
-        var state = placement.IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        var state = placement.IsFullScreen ? WindowState.FullScreen
+            : placement.IsMaximized ? WindowState.Maximized
+            : WindowState.Normal;
         if (_window.State == state)
             return;
 
@@ -342,5 +349,6 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     }
 
     // In physical pixels of the desktop.
-    private sealed record Placement(Rect Restore, Rect Bounds, double Scale, bool IsMaximized, bool IsMinimized);
+    private sealed record Placement(Rect Restore, Rect Bounds, double Scale, bool IsMaximized, bool IsMinimized,
+        bool IsFullScreen = false);
 }

@@ -274,7 +274,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     private void WindowOnResizeModeChanged(object sender, EventArgs e)
     {
         chromeResizeMode = window.ResizeMode;
-        if (source == null || source.Handle == IntPtr.Zero) return;
+        // Over its screen it has no frame: the new mode's is put on as it leaves it.
+        if (source == null || source.Handle == IntPtr.Zero || _isFullScreen) return;
 
         var style = (WindowStyle)Win32Interop.GetWindowLong(source.Handle, WindowLongType.Style).ToInt64();
         Win32Interop.SetWindowLong(source.Handle, WindowLongType.Style,
@@ -381,6 +382,12 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     {
         get
         {
+            // Over its screen, the placement is the screen's: it comes back where it was before.
+            if (_isFullScreen)
+            {
+                return _boundsBeforeFullScreen;
+            }
+
             var placement = new WINDOWPLACEMENT { Length = Marshal.SizeOf<WINDOWPLACEMENT>() };
             if (window == null || !Win32Interop.GetWindowPlacement(window.Handle, ref placement))
             {
@@ -579,6 +586,11 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                 break;
         }
         Win32Interop.ShowWindow(source.Handle, windowShowStyle);
+        // Shown where it was asked for, then laid over its screen.
+        if (windowState == WindowState.FullScreen)
+        {
+            EnterFullScreen(WindowState.Normal);
+        }
     }
 
     public void SetOwner(IWindow owner)
@@ -682,7 +694,9 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         var hwnd = window.Handle;
         // Un-minimize first, through State as every restore goes; a minimized window can't be raised.
         if (chromeState == WindowState.Minimized)
-            window.State = lastWindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
+            window.State = lastWindowState is WindowState.Maximized or WindowState.FullScreen
+                ? lastWindowState
+                : WindowState.Normal;
         // Request foreground the STANDARD way. When the calling process isn't already the foreground one (launched from a
         // background process, e.g. a shell/launcher), Windows deliberately refuses to steal focus and just flashes the
         // taskbar - and that's correct. The old topmost-toggle (HWND_TOPMOST -> HWND_NOTOPMOST) forced it above everything,
@@ -715,7 +729,25 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         // transition, so a repeated Minimized cannot overwrite it.
         if (e.State == WindowState.Minimized && chromeState != WindowState.Minimized)
             lastWindowState = chromeState;
+        var previous = chromeState;
         chromeState = e.State;   // keep the WndProc snapshot current (this fires on every State change)
+        switch (e.State)
+        {
+            // Over its screen already, it was minimized so: brought back as it is.
+            case WindowState.FullScreen when _isFullScreen:
+                Win32Interop.ShowWindow(window.Handle, ConvertStateToShowStyle(WindowState.Normal));
+                return;
+            case WindowState.FullScreen:
+                EnterFullScreen(previous);
+                return;
+            // Minimized over its screen, it stays so: restored from the taskbar, it is over its screen again.
+            case WindowState.Minimized:
+                break;
+            default:
+                LeaveFullScreen(previous, e.State);
+                break;
+        }
+
         Win32Interop.ShowWindow(window.Handle, ConvertStateToShowStyle(e.State));
     }
 
@@ -941,7 +973,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         Win32Interop.GetWindowRect(window.Handle, out var r);
 
         var result = NcHitTest.Client;
-        var canResize = chromeResizeMode == WindowResizeMode.CanResize && chromeState != WindowState.Maximized;
+        var canResize = chromeResizeMode == WindowResizeMode.CanResize &&
+                        chromeState is not (WindowState.Maximized or WindowState.FullScreen);
         if (canResize)
         {
             var margin = Win32Interop.GetSystemMetrics(SystemMetrics.Cxframe) +
@@ -960,7 +993,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             else if (top) result = NcHitTest.Top;
             else if (bottom) result = NcHitTest.Bottom;
         }
-        else if (chromeResizeMode == WindowResizeMode.CanResizeWithGrip && chromeState != WindowState.Maximized)
+        else if (chromeResizeMode == WindowResizeMode.CanResizeWithGrip &&
+                 chromeState is not (WindowState.Maximized or WindowState.FullScreen))
         {
             // Grip-only resize (the fully-custom-chrome mode): NO edge borders - the bottom-right ResizeGripper is the
             // ONLY sizing region. A point in its published rect hit-tests as the bottom-right corner, so WS_THICKFRAME's
@@ -990,7 +1024,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
 
         // Custom chrome: the whole window is client while WS_THICKFRAME keeps resize, snap and shadow. IsZoomed, not the
         // cached chromeState, which lags when a caption drag restores a maximized window.
-        if (Win32Interop.IsZoomed(window.Handle))
+        // Over its screen it has no frame to be oversized by, whatever the OS says of its zoom.
+        if (Win32Interop.IsZoomed(window.Handle) && !_isFullScreen)
         {
             // A maximized WS_THICKFRAME window is oversized by the frame on every edge (positioned at -frame), so a full
             // client would spill off-screen / under the taskbar. Inset by the frame thickness so the client == work area.
@@ -1065,6 +1100,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                                  chromeResizeMode is WindowResizeMode.NoResize or WindowResizeMode.CanMinimize:
                 break;
             case SystemCommands.MAXIMIZE:
+                LeaveFullScreen(chromeState, WindowState.Maximized);
                 chromeState = WindowState.Maximized;
                 window.State = WindowState.Maximized;
                 Win32Interop.ShowWindow(window.Handle, WindowShowStyle.Maximize);
@@ -1076,14 +1112,23 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                 Win32Interop.ShowWindow(window.Handle, WindowShowStyle.Minimize);
                 break;
             case SystemCommands.RESTORE:
-                if (lastWindowState == WindowState.Maximized && chromeState == WindowState.Minimized)
-                {
-                    lastWindowState = WindowState.Maximized;
-                }
-                else
+                // From the taskbar a minimized window comes back as it went: maximized, or over its screen still -
+                // its frame is off, and it is restored where it was.
+                if (chromeState != WindowState.Minimized ||
+                    lastWindowState is not (WindowState.Maximized or WindowState.FullScreen))
                 {
                     lastWindowState = WindowState.Normal;
                 }
+
+                if (lastWindowState == WindowState.FullScreen)
+                {
+                    chromeState = WindowState.FullScreen;
+                    window.State = WindowState.FullScreen;
+                    Win32Interop.ShowWindow(window.Handle, WindowShowStyle.Restore);
+                    break;
+                }
+
+                LeaveFullScreen(chromeState, lastWindowState);
                 var style = ConvertStateToShowStyle(lastWindowState);
                 chromeState = lastWindowState;
                 window.State = lastWindowState;
@@ -1112,6 +1157,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         var sizeType = Environment.Is64BitProcess ? wParam.ToInt64() : wParam.ToInt32();
         WindowState? osState = sizeType switch
         {
+            // Over its screen, laid there restored: no state of the OS's to follow.
+            _ when _isFullScreen => null,
             0 => WindowState.Normal,      // SIZE_RESTORED
             2 => WindowState.Maximized,   // SIZE_MAXIMIZED
             _ => null                     // SIZE_MINIMIZED etc. - handled elsewhere / not a caption-drag case
@@ -1133,7 +1180,9 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
 
         DispatchInput(() =>
         {
-            if (osState.HasValue && window.State != osState.Value)
+            // Asked to open over its screen, it is restored on the way there: not a state of the OS's to take.
+            if (osState.HasValue && window.State != osState.Value &&
+                !(window.State == WindowState.FullScreen && osState == WindowState.Normal))
             {
                 // Detach the managed->OS driver first so this OS-originated sync doesn't bounce back into ShowWindow.
                 window.StateChanged -= WindowOnStateChanged;

@@ -47,6 +47,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     private int pendingWidth;
     private int pendingHeight;
     private bool pendingMaximized;
+    private bool pendingFullScreen;
     private bool pendingTiled;
     private bool pendingActivated;
     private bool activated;
@@ -215,6 +216,11 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         if (chromeState == WindowState.Maximized)
         {
             toplevel.SetMaximized();
+        }
+        else if (chromeState == WindowState.FullScreen)
+        {
+            // On the output the compositor picks: the one it shows on.
+            toplevel.SetFullscreen(null);
         }
     }
 
@@ -478,7 +484,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             }
         }
 
-        RequestState(windowState, unmaximize: false);
+        RequestState(windowState, unmaximize: false, leaveFullScreen: false);
     }
 
     public void HideWindow()
@@ -804,6 +810,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         pendingWidth = configuredWidth;
         pendingHeight = configuredHeight;
         pendingMaximized = false;
+        pendingFullScreen = false;
         pendingTiled = false;
         pendingActivated = false;
 
@@ -812,8 +819,10 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             switch ((XdgToplevel.State)BitConverter.ToUInt32(states.Slice(i, 4)))
             {
                 case XdgToplevel.State.Maximized:
-                case XdgToplevel.State.Fullscreen:
                     pendingMaximized = true;
+                    break;
+                case XdgToplevel.State.Fullscreen:
+                    pendingFullScreen = true;
                     break;
                 case XdgToplevel.State.TiledLeft:
                 case XdgToplevel.State.TiledRight:
@@ -860,7 +869,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             h = normalHeight;
         }
         // Snapped to an edge, the window is the compositor's size, not its own: the size it comes back at is not that.
-        else if (!pendingMaximized && !pendingTiled)
+        else if (!pendingMaximized && !pendingFullScreen && !pendingTiled)
         {
             normalWidth = w;
             normalHeight = h;
@@ -874,7 +883,9 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             viewport?.SetDestination(w, h);
         }
 
-        WindowState? osState = pendingMaximized ? WindowState.Maximized : WindowState.Normal;
+        WindowState? osState = pendingFullScreen ? WindowState.FullScreen
+            : pendingMaximized ? WindowState.Maximized
+            : WindowState.Normal;
         if (chromeState == WindowState.Minimized && !pendingActivated)
         {
             osState = null;
@@ -1003,15 +1014,25 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
         var previous = chromeState;
         chromeState = e.State;
+        var leaveFullScreen = e.State is WindowState.Normal or WindowState.Maximized &&
+                              (previous == WindowState.FullScreen || lastWindowState == WindowState.FullScreen);
+        // Out of a full screen the compositor gives back the state before it: maximized, said not to be.
         RequestState(e.State,
-            e.State == WindowState.Normal && (previous == WindowState.Maximized || lastWindowState == WindowState.Maximized));
+            e.State == WindowState.Normal &&
+            (previous == WindowState.Maximized || lastWindowState == WindowState.Maximized || leaveFullScreen),
+            leaveFullScreen);
     }
 
-    private void RequestState(WindowState state, bool unmaximize)
+    private void RequestState(WindowState state, bool unmaximize, bool leaveFullScreen)
     {
         if (toplevel == null)
         {
             return;
+        }
+
+        if (leaveFullScreen)
+        {
+            toplevel.UnsetFullscreen();
         }
 
         switch (state)
@@ -1019,14 +1040,23 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             case WindowState.Maximized:
                 toplevel.SetMaximized();
                 break;
+            case WindowState.FullScreen:
+                toplevel.SetFullscreen(null);
+                break;
             case WindowState.Minimized:
                 toplevel.SetMinimized();
                 break;
             case WindowState.Normal when unmaximize:
                 toplevel.UnsetMaximized();
                 break;
+            // Out of its full screen alone, said above.
             default:
-                return;
+                if (!leaveFullScreen)
+                {
+                    return;
+                }
+
+                break;
         }
 
         platform.Display.Flush();

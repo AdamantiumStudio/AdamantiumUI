@@ -74,7 +74,22 @@
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Expect Target="id=DockingWindow,name=Console" Window="Maximized" />
+  <!-- Over its whole screen, and back as it was. -->
+  <Window Target="id=DockingWindow" Action="FullScreen" />
+  <Wait Target="id=DockingWindow" Window="FullScreen" />
+  <!-- Its content alone: the caption is collapsed. -->
+  <Expect Target="id=DockingWindow/type=TitleBar" Offscreen="True" Height="0" />
   <Window Target="id=DockingWindow" Action="Restore" />
+  <Wait Target="id=DockingWindow" Window="Normal" />
+  <Wait Target="id=DockingWindow/type=TitleBar" Offscreen="False" />
+  <!-- Minimized over its screen, and restored: back as a window, its caption with it. -->
+  <Window Target="id=DockingWindow" Action="FullScreen" />
+  <Wait Target="id=DockingWindow" Window="FullScreen" />
+  <Window Target="id=DockingWindow" Action="Minimize" />
+  <Wait Target="id=DockingWindow" Window="Minimized" />
+  <Window Target="id=DockingWindow" Action="Restore" />
+  <Wait Target="id=DockingWindow" Window="Normal" />
+  <Wait Target="id=DockingWindow/type=TitleBar" Offscreen="False" />
   <Dock Target="id=DockingWindow/type=TabItem,name=Console" Position="Fill" Beside="id=DockingView/type=TabItem,name=Output" />
   <Absent Target="id=DockingWindow" />
   <!-- A region-opened pane in a window docks back after a theme swap. -->

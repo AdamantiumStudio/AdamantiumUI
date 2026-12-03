@@ -219,6 +219,10 @@
             <Setter TargetName="MaximizeGlyph" Property="Opacity" Value="0"/>
             <Setter TargetName="RestoreGlyph" Property="Opacity" Value="1"/>
         </PropertyTrigger>
+        <!-- Over the whole screen the window shows its content alone. -->
+        <PropertyTrigger Property="IsWindowFullScreen" Value="true">
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
     </Style>
 
     <!-- Caption buttons: reuse the base Button template but flatten it (no rounding, no border, no min-height) and give

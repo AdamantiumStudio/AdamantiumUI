@@ -338,9 +338,10 @@ internal abstract class UiaProvider : IRawElementProviderSimple2, IRawElementPro
         _ => UiaExpandCollapseState.Collapsed
     };
 
+    // UI Automation has no full screen: a window over the whole of its screen is the most of maximized.
     public static UiaWindowVisualState ToUia(WindowState state) => state switch
     {
-        WindowState.Maximized => UiaWindowVisualState.Maximized,
+        WindowState.Maximized or WindowState.FullScreen => UiaWindowVisualState.Maximized,
         WindowState.Minimized => UiaWindowVisualState.Minimized,
         _ => UiaWindowVisualState.Normal
     };

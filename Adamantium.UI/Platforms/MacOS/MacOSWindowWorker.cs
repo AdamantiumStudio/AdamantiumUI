@@ -31,6 +31,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private readonly MacOSPlatform _platform;
     private IWindow _window;
     private IntPtr _nsWindow;
+    // Whether its resize mode lets AppKit's own control take it to a full screen; asked for one, it takes it anyway.
+    private bool _allowsFullScreen;
+    // What it comes back to as AppKit takes it off its full screen; null while it is not asked to.
+    private WindowState? _afterFullScreen;
     private IntPtr _view;
     private IntPtr _delegate;
     private IntPtr _layer;
@@ -84,6 +88,11 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     private bool IsMaximized => IsFullScreen || IsZoomed;
 
+    // As the window server has it: on a full screen of its own, zoomed, or neither.
+    private WindowState StateNow => IsFullScreen ? WindowState.FullScreen
+        : IsZoomed ? WindowState.Maximized
+        : WindowState.Normal;
+
     public void SetWindow(IWindow window)
     {
         // AppKit aborts the process over a window made on any other thread.
@@ -104,7 +113,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         var style = StyleFor(window);
         _nsWindow = NSWindow.Create(content, style);
-        NSWindow.SetAllowsFullScreen(_nsWindow, (style & NSWindowStyleMask.Resizable) != 0);
+        _allowsFullScreen = (style & NSWindowStyleMask.Resizable) != 0;
+        NSWindow.SetAllowsFullScreen(_nsWindow, _allowsFullScreen);
         MoveTo(corner);
         NSWindow.SetTitle(_nsWindow, window.Title);
         if (window.UseCustomChrome && window.ActivateOnShow)
@@ -204,21 +214,57 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
                     if (NSWindow.IsMiniaturized(_nsWindow))
                         NSWindow.Deminiaturize(_nsWindow);
                     Present(activate);
-                    if (!IsMaximized)
+                    // Off its full screen, zoomed once AppKit is done taking it off.
+                    if (IsFullScreen)
+                        LeaveFullScreen(WindowState.Maximized);
+                    else if (!IsZoomed)
                         NSWindow.Zoom(_nsWindow);
+                    return;
+                case WindowState.FullScreen:
+                    if (NSWindow.IsMiniaturized(_nsWindow))
+                        NSWindow.Deminiaturize(_nsWindow);
+                    Present(activate);
+                    if (!IsFullScreen)
+                    {
+                        // Whatever its resize mode, as on the other systems: a fixed window takes a full screen too.
+                        NSWindow.SetAllowsFullScreen(_nsWindow, true);
+                        NSWindow.ToggleFullScreen(_nsWindow);
+                    }
+
                     return;
                 default:
                     // From the Dock the window comes back as it went, zoomed or not, as a click on its Dock tile brings it.
                     if (NSWindow.IsMiniaturized(_nsWindow))
                         NSWindow.Deminiaturize(_nsWindow);
                     else if (IsFullScreen)
-                        NSWindow.ToggleFullScreen(_nsWindow);
+                        LeaveFullScreen(WindowState.Normal);
                     else if (IsZoomed)
                         NSWindow.Zoom(_nsWindow);
                     Present(activate);
                     return;
             }
         });
+    }
+
+    // On the main thread: off its full screen, to <paramref name="to"/> once AppKit has taken it off.
+    private void LeaveFullScreen(WindowState to)
+    {
+        _afterFullScreen = to;
+        NSWindow.ToggleFullScreen(_nsWindow);
+    }
+
+    /// <summary>AppKit has taken the window off its full screen: zoomed or not, as it was asked to come back; allowed one
+    /// again as its resize mode has it.</summary>
+    internal void OnExitedFullScreen()
+    {
+        NSWindow.SetAllowsFullScreen(_nsWindow, _allowsFullScreen);
+        if (_afterFullScreen is { } to && to == WindowState.Maximized != IsZoomed)
+        {
+            NSWindow.Zoom(_nsWindow);
+        }
+
+        _afterFullScreen = null;
+        OnResized();
     }
 
     /// <summary>Whether the window server's number of the window is this; its handle when so.</summary>
@@ -233,7 +279,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         // A window on a full screen of its own does not go to the Dock.
         if (IsFullScreen)
         {
-            MacOSPlatform.DispatchInput(() => SetStateFromPlatform(WindowState.Maximized));
+            MacOSPlatform.DispatchInput(() => SetStateFromPlatform(WindowState.FullScreen));
             return;
         }
 
@@ -927,7 +973,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         var bounds = NSView.BoundsOf(_view);
         SizeLayer(bounds.Size.Width, bounds.Size.Height);
         UpdatePlacement();
-        var state = IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        var state = StateNow;
         var frame = NSWindow.FrameOf(_nsWindow);
         var width = frame.Size.Width * _scale;
         var height = frame.Size.Height * _scale;
@@ -1020,7 +1066,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _platform.JoinOwned(_nsWindow);
         }
 
-        var restored = IsMaximized ? WindowState.Maximized : WindowState.Normal;
+        var restored = StateNow;
         MacOSPlatform.DispatchInput(() =>
         {
             if (_closed)
@@ -1060,7 +1106,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         {
             // The full screen bit is AppKit's: it throws when a style set from outside changes it.
             NSWindow.SetStyleMask(_nsWindow, style | (NSWindow.StyleMaskOf(_nsWindow) & NSWindowStyleMask.FullScreen));
-            NSWindow.SetAllowsFullScreen(_nsWindow, (style & NSWindowStyleMask.Resizable) != 0);
+            _allowsFullScreen = (style & NSWindowStyleMask.Resizable) != 0;
+            // Over its screen now it stays allowed, as it was asked to take it: the mode's is set as it leaves.
+            if (!IsFullScreen)
+                NSWindow.SetAllowsFullScreen(_nsWindow, _allowsFullScreen);
             if (hidesTitleBar)
                 NSWindow.HideTitleBar(_nsWindow);
         });

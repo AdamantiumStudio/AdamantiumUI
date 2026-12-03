@@ -43,6 +43,10 @@ public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, 
             case WindowState.Normal:
                 _window.RestoreDown();
                 break;
+            // Whatever its resize mode, as a video's window takes its screen.
+            case WindowState.FullScreen:
+                _window.State = WindowState.FullScreen;
+                break;
             default:
                 throw new InvalidOperationException($"'{AutomationId}' cannot be {state}.");
         }

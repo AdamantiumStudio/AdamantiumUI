@@ -169,6 +169,10 @@
         <PropertyTrigger Property="ShowTitle" Value="false">
             <Setter TargetName="PART_Title" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
+        <!-- Over the whole screen the window shows its content alone. -->
+        <PropertyTrigger Property="IsWindowFullScreen" Value="true">
+            <Setter Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
     </Style>
 
     <!-- What all three lights share: a circle of a fixed size. They do not scale with the caption - they are a constant
