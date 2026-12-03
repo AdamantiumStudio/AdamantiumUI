@@ -646,6 +646,12 @@ public partial class RenderCache
         // only here). Read off THIS frame's packet: _movedNodesBuf is the APPLIER's copy.
         foreach (var node in _packet.MovedNodes) RefreshSnapshot(node);
         foreach (var moved in _movedBuf) RefreshSnapshot(moved);
+
+        // What this packet takes out of the drawn set stays dropped: the refreshes above can freeze it again through a
+        // descendant's chain - a parked page whose surface moved in the same frame - and the applier drops it AFTER the
+        // delta, so a kept entry here would be a layout the recorder believes it sent and the applier no longer holds.
+        foreach (var component in _packet.Removed) _snap.Remove(component);
+        foreach (var component in _packet.Undrawn) _snap.Remove(component);
         Core.Diagnostics.RuntimeStats.LastSnapTailMs = System.Diagnostics.Stopwatch.GetElapsedTime(tailStart).TotalMilliseconds;
     }
 
