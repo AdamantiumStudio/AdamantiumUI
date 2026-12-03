@@ -7,8 +7,9 @@
 # Usage:  native/fetch-cef.sh [linux-x64|osx-arm64|win-x64] [FFmpeg with codecs]
 set -euo pipefail
 
-version="156.0.26+g8ea0c73+chromium-156.0.8078.88"
-release="cef-156.0.26-2"
+# The release the repository builds against: the whole file, trimmed, as the build reads it too
+# (build/Adamantium.UI.WebView.CefRelease.targets).
+release="$(tr -d '\r' < "$(dirname "$0")/cef-release.txt" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
 rid="${1:-linux-x64}"
 codecs="${2:-}"
 case "$rid" in
@@ -55,6 +56,11 @@ if [ ! -d "$work/$name" ]; then
   rm -rf "$work/unpacking"
 fi
 
+# Which release is staged, beside the cef folder: the build refuses a CEF of another release, or one staged before the
+# mark was written. Taken away first and written last, so a run cut short leaves no mark.
+release_mark="$project/runtimes/$rid/native/cef-release.txt"
+rm -f "$release_mark"
+
 stage="$project/runtimes/$rid/native/cef"
 rm -rf "$stage"
 mkdir -p "$stage"
@@ -72,4 +78,5 @@ if [ -n "$codecs" ]; then
   echo "$codecs" > "$codecs_mark"
   echo "FFmpeg with H.264 and AAC from $codecs"
 fi
-echo "OK: CEF $version -> $stage"
+echo "$release" > "$release_mark"
+echo "OK: CEF $release -> $stage"
