@@ -555,6 +555,62 @@ public class DataGridTests
         Assert.That(grid.Rows.Count, Is.EqualTo(4));
     }
 
+    // The record opened or shut by the application, through the member IsExpandedPath names: its row follows.
+    [Test]
+    public void ARecordOpenedByTheApplication_OpensItsRow()
+    {
+        var root = new ToldExpandedRow { Name = "Root", Children = { new ToldExpandedRow { Name = "Child" } } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        root.IsExpanded = true;
+        var opened = grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name).ToList();
+        root.IsExpanded = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(new[] { "Root", "Child" }), "opened, its child shows");
+            Assert.That(grid.Rows.Count, Is.EqualTo(1), "shut, it is gone");
+        });
+    }
+
+    // Opened by the user, the record is told once - the grid's own write heard back is no ask to open it again.
+    [Test]
+    public void ARecordOpenedByTheUser_IsToldOnce()
+    {
+        var root = new ToldExpandedRow { Name = "Root", Children = { new ToldExpandedRow { Name = "Child" } } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        grid.Expand(root);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((root.IsExpanded, root.TimesSet), Is.EqualTo((true, 1)));
+            Assert.That(grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name), Is.EqualTo(new[] { "Root", "Child" }));
+        });
+    }
+
+    // A record shown with no children, given some, then opened by the application: its row opens on them.
+    [Test]
+    public void ARecordGivenChildren_ThenOpenedByTheApplication_OpensOnThem()
+    {
+        var root = new ToldExpandedRow { Name = "Root" };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        root.Children.Add(new ToldExpandedRow { Name = "Child" });
+        root.IsExpanded = true;
+
+        Assert.That(grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name), Is.EqualTo(new[] { "Root", "Child" }));
+    }
+
     // Addressed by ITEM, because the row being opened usually has no container - that is the case that has to work.
     [Test]
     public void ExpandingIsAddressedByItem_NotByContainer()
