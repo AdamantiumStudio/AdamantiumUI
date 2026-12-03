@@ -3465,6 +3465,9 @@ public partial class TreeDataGrid : Selector
 
             row.RefreshNumberSelection();
         }
+
+        // Every change of the selection or the active cell comes through here: SelectedItem follows it.
+        SyncSelectedItem();
     }
 
     /// <summary>The grid owns the keys that drive walking and editing: the arrows move the active cell (Shift extends
