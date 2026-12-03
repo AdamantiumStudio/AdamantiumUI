@@ -209,7 +209,10 @@ public class RibbonApplicationMenu : Selector
     private void MeasureCaption()
     {
         var window = this.GetVisualAncestors().OfType<WindowBase>().FirstOrDefault();
-        CaptionInset = window is { UseCustomChrome: true } ? window.TitleBarHeight : 0;
+        // Over its whole screen the window has no caption to stay below.
+        CaptionInset = window is { UseCustomChrome: true } && window.State != WindowState.FullScreen
+            ? window.TitleBarHeight
+            : 0;
     }
 
     private void SelectFirstPage()

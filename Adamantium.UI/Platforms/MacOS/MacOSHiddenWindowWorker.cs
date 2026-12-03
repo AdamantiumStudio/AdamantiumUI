@@ -120,7 +120,8 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         {
             wasMinimized = _placement.IsMinimized;
             // From the Dock the window comes back as it went: maximized, over its screen, or neither.
-            var fullScreen = windowState == WindowState.FullScreen || wasMinimized && _placement.IsFullScreen;
+            var fullScreen = windowState == WindowState.FullScreen ||
+                             windowState == WindowState.Normal && wasMinimized && _placement.IsFullScreen;
             var maximized = !fullScreen && (windowState == WindowState.Maximized || wasMinimized && _placement.IsMaximized);
             var screen = ScreenOf(_placement.Restore);
             var bounds = fullScreen ? screen?.Bounds ?? _placement.Restore

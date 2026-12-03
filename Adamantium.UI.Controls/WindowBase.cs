@@ -28,6 +28,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private bool _fitting;
     private bool _centering;
     private bool _sizeFromPlatform;
+    // Over its screen, whether it was maximized before: its remembered place is.
+    private bool _wasMaximized;
     private readonly Size<double>[] _asked = [new(double.NaN, double.NaN), new(double.NaN, double.NaN), new(double.NaN, double.NaN), new(double.NaN, double.NaN)];
     private int _lastAsked;
     private ScreenInfo _centeredOn;
@@ -729,6 +731,12 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     {
         if (!(adamantiumComponent is WindowBase component)) return;
 
+        // Over its screen from maximized, it is remembered maximized: closed so, it opens as it was before.
+        if ((WindowState)e.NewValue == WindowState.FullScreen)
+        {
+            component._wasMaximized = (WindowState)e.OldValue == WindowState.Maximized;
+        }
+
         var args = new StateChangedEventArgs((WindowState)e.NewValue);
         args.RoutedEvent = StateChangedEvent;
         component.RaiseEvent(args);
@@ -1244,7 +1252,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             Top = bounds.Y - screen.WorkArea.Y,
             ClientWidth = (bounds.Width - frame.Width) / DpiScale.X,
             ClientHeight = (bounds.Height - frame.Height) / DpiScale.Y,
-            IsMaximized = State == WindowState.Maximized
+            IsMaximized = State == WindowState.Maximized || State == WindowState.FullScreen && _wasMaximized
         };
     }
 

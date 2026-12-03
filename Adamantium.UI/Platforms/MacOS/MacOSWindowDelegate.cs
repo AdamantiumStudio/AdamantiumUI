@@ -35,8 +35,12 @@ internal static unsafe class MacOSWindowDelegate
         .AddMethod("windowDidEnterFullScreen:",
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&Resized, Notification)
         .AddMethod("windowDidExitFullScreen:",
-            (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&Resized, Notification)
+            (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&ExitedFullScreen, Notification)
         .Register();
+
+    [UnmanagedCallersOnly]
+    private static void ExitedFullScreen(IntPtr self, IntPtr selector, IntPtr notification) =>
+        Worker(self)?.OnExitedFullScreen();
 
     [UnmanagedCallersOnly]
     private static byte ShouldZoom(IntPtr self, IntPtr selector, IntPtr window, CGRect frame)

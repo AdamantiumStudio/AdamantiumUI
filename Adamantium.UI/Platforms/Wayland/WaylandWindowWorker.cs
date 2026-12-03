@@ -1014,10 +1014,13 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
         var previous = chromeState;
         chromeState = e.State;
+        var leaveFullScreen = e.State is WindowState.Normal or WindowState.Maximized &&
+                              (previous == WindowState.FullScreen || lastWindowState == WindowState.FullScreen);
+        // Out of a full screen the compositor gives back the state before it: maximized, said not to be.
         RequestState(e.State,
-            e.State == WindowState.Normal && (previous == WindowState.Maximized || lastWindowState == WindowState.Maximized),
-            e.State is WindowState.Normal or WindowState.Maximized &&
-            (previous == WindowState.FullScreen || lastWindowState == WindowState.FullScreen));
+            e.State == WindowState.Normal &&
+            (previous == WindowState.Maximized || lastWindowState == WindowState.Maximized || leaveFullScreen),
+            leaveFullScreen);
     }
 
     private void RequestState(WindowState state, bool unmaximize, bool leaveFullScreen)

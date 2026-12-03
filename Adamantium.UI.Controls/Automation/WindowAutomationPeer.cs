@@ -43,7 +43,8 @@ public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, 
             case WindowState.Normal:
                 _window.RestoreDown();
                 break;
-            case WindowState.FullScreen when CanMaximize:
+            // Whatever its resize mode, as a video's window takes its screen.
+            case WindowState.FullScreen:
                 _window.State = WindowState.FullScreen;
                 break;
             default:

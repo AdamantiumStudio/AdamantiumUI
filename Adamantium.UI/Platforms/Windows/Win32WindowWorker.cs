@@ -274,7 +274,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     private void WindowOnResizeModeChanged(object sender, EventArgs e)
     {
         chromeResizeMode = window.ResizeMode;
-        if (source == null || source.Handle == IntPtr.Zero) return;
+        // Over its screen it has no frame: the new mode's is put on as it leaves it.
+        if (source == null || source.Handle == IntPtr.Zero || _isFullScreen) return;
 
         var style = (WindowStyle)Win32Interop.GetWindowLong(source.Handle, WindowLongType.Style).ToInt64();
         Win32Interop.SetWindowLong(source.Handle, WindowLongType.Style,
@@ -734,7 +735,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         {
             // Over its screen already, it was minimized so: brought back as it is.
             case WindowState.FullScreen when _isFullScreen:
-                Win32Interop.ShowWindow(window.Handle, WindowShowStyle.Restore);
+                Win32Interop.ShowWindow(window.Handle, ConvertStateToShowStyle(WindowState.Normal));
                 return;
             case WindowState.FullScreen:
                 EnterFullScreen(previous);
@@ -743,7 +744,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             case WindowState.Minimized:
                 break;
             default:
-                LeaveFullScreen(e.State);
+                LeaveFullScreen(previous, e.State);
                 break;
         }
 
@@ -1099,7 +1100,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                                  chromeResizeMode is WindowResizeMode.NoResize or WindowResizeMode.CanMinimize:
                 break;
             case SystemCommands.MAXIMIZE:
-                LeaveFullScreen(WindowState.Maximized);
+                LeaveFullScreen(chromeState, WindowState.Maximized);
                 chromeState = WindowState.Maximized;
                 window.State = WindowState.Maximized;
                 Win32Interop.ShowWindow(window.Handle, WindowShowStyle.Maximize);
@@ -1127,7 +1128,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                     break;
                 }
 
-                LeaveFullScreen(lastWindowState);
+                LeaveFullScreen(chromeState, lastWindowState);
                 var style = ConvertStateToShowStyle(lastWindowState);
                 chromeState = lastWindowState;
                 window.State = lastWindowState;
