@@ -200,6 +200,18 @@ public class RenderCacheLayoutChainTests
         });
     }
 
+    // A tab header's busy indicator: collapsed in the frame its spin moves it, then shown again.
+    [Test]
+    public void Collapsed_AndMovedInTheSameFrame_AndShown()
+    {
+        Step("collapsed and moved", () =>
+        {
+            _surface.Visibility = Visibility.Collapsed;
+            RenderDirty.MarkTransform(_surface);
+        });
+        Step("shown again", () => _surface.Visibility = Visibility.Visible);
+    }
+
     // ...and the holder resized while away comes back with its new layout, not the one that frame froze.
     [Test]
     public void Parked_AndMovedInTheSameFrame_ResizedWhileAway_AndTakenBack()
