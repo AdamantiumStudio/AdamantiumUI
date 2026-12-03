@@ -604,21 +604,24 @@ public class AumlLowering
                 {
                     // Convert a literal to the attached property's type like a regular property; route non-text values
                     // (e.g. {x:Static}) the regular way too.
-                    var expr = prop.Values.Count == 1 && !prop.Values[0].IsTextNode()
-                        ? ProcessNestedValue(prop.Values[0], diagnostics, isResource)
-                        : BuildValueExpression(prop.GetTextValue(), resolvedType, diagnostics,
-                            $"{propRef.Name}=\"{prop.GetTextValue()}\" (line {prop.Line})");
+                    var isLiteral = !(prop.Values.Count == 1 && !prop.Values[0].IsTextNode());
+                    var expr = isLiteral
+                        ? BuildValueExpression(prop.GetTextValue(), resolvedType, diagnostics,
+                            $"{propRef.Name}=\"{prop.GetTextValue()}\" (line {prop.Line})")
+                        : ProcessNestedValue(prop.Values[0], diagnostics, isResource);
                     // The ROOT element has no parent variable - it IS the generated class, as the object-valued path
                     // below already knows. Writing CurrentParent unguarded emitted `SetX(, value)` for an attached
                     // property authored on the root (ResourceContext.Scope on a Theme).
                     var attachedTarget = isRoot ? "this" : CurrentParent;
 
                     // Inside a ControlTemplate write at Template priority, not via the Local CLR setter, so triggers can
-                    // override it.
+                    // override it. SetValue takes an object: a literal is cast to the property's type, as a regular
+                    // property's is, or Canvas.Bottom="26" stored an int that its double getter could not read.
                     if (CurrentTemplate != null)
                     {
+                        BuildValue typed = isLiteral ? new CastValue(Type(resolvedType), expr, innerParenthesized: true) : expr;
                         _writer.Add(Invoke(Variable(attachedTarget), "SetValue",
-                            new MemberValue(OwnerOf(propRef), $"{propRef.Name}Property"), expr, Priority("Template")));
+                            new MemberValue(OwnerOf(propRef), $"{propRef.Name}Property"), typed, Priority("Template")));
                     }
                     else
                     {
