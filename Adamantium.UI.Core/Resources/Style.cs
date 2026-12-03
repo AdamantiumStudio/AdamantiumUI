@@ -181,7 +181,18 @@ public class Style : AdamantiumComponent
 
         foreach (var trigger in Triggers)
         {
-            owner.RecordActivator(component, trigger.Apply(new StyleTriggerExecutionContext(component, owner.Theme)));
+            var context = new StyleTriggerExecutionContext(component, owner.Theme);
+            if (Selector.HasConditions)
+            {
+                // Its triggers too live only while the selector's conditions hold, as its setters do.
+                var gated = new SelectorConditionActivator(context, trigger, Selector.Conditions);
+                gated.Activate();
+                owner.RecordActivator(component, gated);
+            }
+            else
+            {
+                owner.RecordActivator(component, trigger.Apply(context));
+            }
         }
     }
 

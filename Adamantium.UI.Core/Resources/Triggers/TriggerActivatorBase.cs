@@ -32,7 +32,7 @@ public abstract class TriggerActivatorBase : ITriggerActivator
 
     // Whether the trigger reaches template parts through a setter or an action; such triggers are re-pointed on a
     // template rebuild.
-    private static bool ReachesTemplateParts(TriggerBase trigger)
+    internal static bool ReachesTemplateParts(TriggerBase trigger)
     {
         // A trigger that READS a part reaches the template just as surely as one that writes to it: the part it listens
         // to is discarded by a swap, and an activator still subscribed to the old one hears nothing ever again.
