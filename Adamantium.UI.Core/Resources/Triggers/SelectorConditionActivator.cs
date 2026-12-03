@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Resources.Triggers;
@@ -19,21 +18,7 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
     public SelectorConditionActivator(IFundamentalUIComponent host, List<Condition> conditions)
     {
         _host = host;
-
-        // A condition on a property this host has not - the selector names another kind of control too - never holds.
-        List<(AdamantiumProperty, object)> resolved = [];
-        foreach (var condition in conditions)
-        {
-            var property = string.IsNullOrEmpty(condition.Property) ? null : host.GetProperty(condition.Property);
-            if (property == null)
-            {
-                return;
-            }
-
-            resolved.Add((property, TypeCastFactory.CastFromString(condition.Value, property.PropertyType)));
-        }
-
-        _conditions = resolved.ToArray();
+        _conditions = Condition.Resolve(conditions, host);
     }
 
     /// <summary>Whether the selector's conditions hold now.</summary>
@@ -54,7 +39,7 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
 
         _isActive = true;
         _host.PropertyChanged += OnPropertyChanged;
-        Hold = AllHold();
+        Hold = Condition.AllHold(_conditions, _host);
     }
 
     // The triggers are let go beside it, with the style: they take their own setters back.
@@ -87,7 +72,7 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
                 continue;
             }
 
-            var hold = AllHold();
+            var hold = Condition.AllHold(_conditions, _host);
             if (hold != Hold)
             {
                 Hold = hold;
@@ -100,18 +85,5 @@ internal sealed class SelectorConditionActivator : ITriggerActivator
 
             return;
         }
-    }
-
-    private bool AllHold()
-    {
-        foreach (var condition in _conditions)
-        {
-            if (!Equals(_host.GetValue(condition.Property), condition.TypedValue))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
