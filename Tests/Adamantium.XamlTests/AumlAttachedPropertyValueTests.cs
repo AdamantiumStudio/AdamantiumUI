@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -33,5 +34,20 @@ public class AumlAttachedPropertyValueTests
         Assert.That(code, Does.Contain("SetColumn"),
             "the attached setter was never called - the value went nowhere and the property kept its default\n" + code);
         Assert.That(code, Does.Contain("MinBindsPerPassDefault"), "and it has to be the member, read where it is used\n" + code);
+    }
+
+    /// <summary>In a template the value goes through SetValue, which takes an object: a literal is cast to the property's
+    /// type. Canvas.Bottom="26" stored an int there, and Canvas.GetBottom threw reading it as a double.</summary>
+    [Test]
+    public void InATemplate_ALiteralIsOfTheAttachedPropertysType()
+    {
+        var code = AumlCodegenHarness.Generate(
+            Header + "<Window.Template><ControlTemplate TargetType=\"Window\"><Canvas><Border Canvas.Bottom=\"26\"/></Canvas>" +
+            "</ControlTemplate></Window.Template></Window>", out var errors);
+
+        Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
+        var line = code.Split('\n').FirstOrDefault(text => text.Contains("BottomProperty"));
+        Assert.That(line, Does.Match(@"BottomProperty,\s*\(+(global::System\.)?[Dd]ouble\)"),
+            "the literal reaches SetValue as an int\n" + code);
     }
 }
