@@ -13,7 +13,6 @@ public partial class RenderCache
     private readonly List<ControlGroup> _pendingInserts = new();   // ApplyStructural: groups to place, merged into the order once
     private readonly HashSet<ControlGroup> _pendingSet = new();
     private readonly List<ControlGroup> _mergedGroups = new();
-    private readonly HashSet<IUIComponent> _frozenAgain = new();   // ApplyStructural: what this packet's delta froze
 
     /// <summary>Whether a recording of the window has been applied, so a draw shows its content; false until the first
     /// one.</summary>
@@ -589,20 +588,11 @@ public partial class RenderCache
         // entire realized subtree in a single packet, and removing those one at a time is quadratic in the scene.
         _batchOrderRemovals = true;
 
-        // The recorder lets go of a leaver's layout BEFORE it freezes this packet's delta, which can freeze it again - a
-        // parked page whose surface moved in the same frame re-freezes its whole chain. The delta was applied first, so
-        // dropping such an entry here leaves the recorder believing it sent a layout the applier no longer holds.
-        _frozenAgain.Clear();
-        if (packet.Removed.Count > 0 || packet.Undrawn.Count > 0)
-        {
-            foreach (var entry in packet.SnapDelta) _frozenAgain.Add(entry.Key);
-        }
-
         // 1. DETACHED: gone for good - free its units.
         foreach (var component in packet.Removed)
         {
             RemoveAndDeferDispose(component.RenderId);
-            if (!_frozenAgain.Contains(component)) _applySnap.Remove(component);
+            _applySnap.Remove(component);
             _compositedFallback.Remove(component);
         }
 
@@ -611,7 +601,7 @@ public partial class RenderCache
         foreach (var component in packet.Undrawn)
         {
             if (_groupById.TryGetValue(component.RenderId, out var hidden)) RemoveFromOrder(hidden, "undrawn");
-            if (!_frozenAgain.Contains(component)) _applySnap.Remove(component);
+            _applySnap.Remove(component);
             // ...and the stand-in kept for a snapshot being re-captured: an animation still ticking under a hidden element
             // put its snapshot back from it, and its chain was then read live off the interface thread.
             _compositedFallback.Remove(component);

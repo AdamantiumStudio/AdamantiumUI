@@ -1,4 +1,5 @@
 using System;
+using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
@@ -48,11 +49,16 @@ public class RenderCacheLayoutChainTests
         {
             for (var link = group.Component; link != null; link = link.RenderParent)
             {
-                Assert.That(_cache.AppliedSnapshot.ContainsKey(link), Is.True,
+                Assert.That(_cache.AppliedSnapshot.TryGetValue(link, out var frozen), Is.True,
                     $"{because}: {link.GetType().Name} is above the drawn {group.Component.GetType().Name} but has no layout");
+                Assert.That(frozen.RenderSize, Is.EqualTo(link.RenderSize),
+                    $"{because}: {link.GetType().Name} above the drawn {group.Component.GetType().Name} has a stale layout");
             }
         }
     }
+
+    [TearDown]
+    public void TearDown() => RenderDirty.Clear();
 
     private void Step(string because, Action change)
     {
@@ -186,6 +192,28 @@ public class RenderCacheLayoutChainTests
             ParkedSubtree.Park(_host);
             _root.Remove(_host);
             RenderDirty.MarkTransform(_surface);
+        });
+        Step("taken back", () =>
+        {
+            _root.Add(_host);
+            ParkedSubtree.Unpark(_host, remeasure: false);
+        });
+    }
+
+    // ...and the holder resized while away comes back with its new layout, not the one that frame froze.
+    [Test]
+    public void Parked_AndMovedInTheSameFrame_ResizedWhileAway_AndTakenBack()
+    {
+        Step("parked and moved", () =>
+        {
+            ParkedSubtree.Park(_host);
+            _root.Remove(_host);
+            RenderDirty.MarkTransform(_surface);
+        });
+        Step("resized while away", () =>
+        {
+            _holder.RenderSize = new Size<double>(30, 30);
+            RenderDirty.MarkGeometry(_holder);
         });
         Step("taken back", () =>
         {
