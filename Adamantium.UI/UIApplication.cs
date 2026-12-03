@@ -55,6 +55,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     
     private Dictionary<IWindow, WindowRenderService> windowToSystem;
     private WindowRenderService[] _windowServices = [];
+    // The windows as last added or removed, read by the loop without the render gate a frame holds while it presents.
+    private IWindow[] _windows = [];
     private readonly Dictionary<IWindow, Entity> windowToEntity = new();
 
     private double accumulatedFrameTime;
@@ -885,6 +887,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         CreateWindowService(window);
 
         windowsCollection.Add(window);
+        SnapshotWindows();
         window.UpdateLanguage();
 
         if (!firstWindowAdded && window != _splash?.Window)
@@ -913,6 +916,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 _minimizedWindows.Remove(window);
             }
             windowsCollection.Remove(window);
+            SnapshotWindows();
             EntityWorld.RemoveService(service);
             if (windowToEntity.Remove(window, out var entity))
             {
@@ -1806,6 +1810,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         Volatile.Write(ref _windowServices, services);
     }
 
+    private void SnapshotWindows() => Volatile.Write(ref _windows, [.. windowsCollection]);
+
     /// <summary>A window's swapchain lags the size of its surface, so the window is being resized right now. Set by the
     /// render thread's every pass over the windows.</summary>
     internal static bool SwapchainTrailing { get; set; }
@@ -2676,17 +2682,15 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        lock (_renderGate)
+        // Not under the render gate: asked every cycle, it held the loop through each frame's present.
+        foreach (var window in Volatile.Read(ref _windows))
         {
-            foreach (var window in windowsCollection)
+            if (window is not SplashWindow)
             {
-                if (window is not SplashWindow)
-                {
-                    return false;
-                }
+                return false;
             }
-
-            return true;
         }
+
+        return true;
     }
 }

@@ -41,4 +41,8 @@ public interface IRemoteUniverse : IDisposable
 
     /// <summary>Done once the universe stopped or the host's process went away.</summary>
     Task Ended { get; }
+
+    /// <summary>True once the host's process went without ending its universe - killed, or crashed; false while it runs
+    /// and when the universe stopped.</summary>
+    bool HostWentDown { get; }
 }

@@ -38,6 +38,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private WindowBase _heldBy;
     private PixelPoint _heldFrom;
     private bool _disposed;
+    private volatile bool _hostWentDown;
 
     public RemoteUniverse(Guid deviceUuid)
     {
@@ -50,6 +51,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     public IUniverseViewer Viewer { get; }
 
     public Task Ended => _ended.Task;
+
+    public bool HostWentDown => _hostWentDown;
 
     public RenderTargetPanel Panel => _panel;
 
@@ -271,6 +274,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     {
         lock (_sync)
         {
+            // Gone with its universe running, not let go of here: it went down.
+            _hostWentDown = !_disposed && !_ended.Task.IsCompleted;
             _host = null;
             LetGoOfSurface();
         }

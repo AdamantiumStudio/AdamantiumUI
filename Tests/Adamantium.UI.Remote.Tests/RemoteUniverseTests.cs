@@ -202,6 +202,39 @@ public class RemoteUniverseTests
         Assert.That(told, Is.True, "the host has the keyboard");
     }
 
+    // Whether the host went down: gone with its universe running, yes; gone after the universe ended, or let go of
+    // here, no - looked at for a second, as nothing tells a "no".
+    [Test]
+    public void TheHostGoneWithItsUniverseRunning_WentDown()
+    {
+        _served.Dispose();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_universe.Ended.Wait(Patience), Is.True, "ended");
+            Assert.That(_universe.HostWentDown, Is.True);
+        });
+    }
+
+    [Test]
+    public void TheHostGoneAfterItsUniverseEnded_DidNotGoDown()
+    {
+        _served.Viewer.EndUniverse();
+        Assert.That(_universe.Ended.Wait(Patience), Is.True, "ended");
+
+        _served.Dispose();
+
+        Assert.That(SpinWait.SpinUntil(() => _universe.HostWentDown, TimeSpan.FromSeconds(1)), Is.False);
+    }
+
+    [Test]
+    public void TheUniverseLetGoOf_DidNotGoDown()
+    {
+        _universe.Dispose();
+
+        Assert.That(SpinWait.SpinUntil(() => _universe.HostWentDown, TimeSpan.FromSeconds(1)), Is.False);
+    }
+
     // The host's process went away: the panel lets go of its surface, and input to the panel goes nowhere.
     [Test]
     public void TheHostGone_ThePanelLetsGoOfItsSurface_AndInputGoesNowhere()
