@@ -71,6 +71,11 @@ public class PropertyValuesChangedEventArgs : EventArgs
     /// file written - waits for that.</summary>
     public bool IsInteractive { get; internal set; }
 
+    /// <summary>What the editor gave to be written, told already before the write (<see cref="PropertyGrid.ValueChanging"/>)
+    /// - so whatever the value names can be readied before the targets take it: a file it names made first. What is
+    /// written may still differ, converted on its way (<see cref="Value"/>); null for a value taken back.</summary>
+    public object ValueToWrite { get; internal set; }
+
     internal void Wrote(object value)
     {
         Value = value;
@@ -750,6 +755,7 @@ public class PropertyGrid : Control
 
         var about = Describe(row);
         about.IsInteractive = interactive;
+        about.ValueToWrite = edited;
 
         // BEFORE anything is written, because that is the only moment the previous value still exists. Whoever wants to
         // take the edit back needs it: a color or a width leaves no trace in a comparison of where things are, so the

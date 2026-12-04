@@ -4209,6 +4209,23 @@ public class PropertyGridTests
             "the value before the write exists only between the two, and that is what undo is made of");
     }
 
+    // What is about to be written is told before it is: whatever the value names - a file - can be made before the
+    // targets take it. A value taken back tells none.
+    [Test]
+    public void AWriteTellsTheValueToWrite_BeforeItIsWritten()
+    {
+        var target = new Target { Scale = 3 };
+        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale"), DefaultValue = 1.0 };
+        var grid = Built(Section(target, scale));
+        var told = new List<object>();
+        grid.ValueChanging += (_, about) => told.Add(about.ValueToWrite);
+
+        grid.Write(RowOf(grid, scale), 10.0);
+        grid.Reset(RowOf(grid, scale));
+
+        Assert.That(told, Is.EqualTo(new object[] { 10.0, null }));
+    }
+
     [Test]
     public void AWriteRunsTheValueChangedCommand()
     {
