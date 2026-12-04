@@ -106,4 +106,18 @@ public partial class ButtonsViewModel : TabPageViewModel
     }
 
     partial void OnBulletsChanged(bool value) => LastAction = value ? BulletKind + "On" : "BulletsOff";
+
+    // Two choices behind one button: how the rows are sorted, and how grouped - or not at all. Keys the view says in
+    // words; what is chosen is said beside it.
+    public string[] SortKinds { get; } = ["SortName", "SortDate", "SortSize"];
+
+    public string[] GroupKinds { get; } = ["GroupKind", "GroupFolder"];
+
+    [Bindable] private string _sortBy = "SortName";
+
+    [Bindable] private string _groupBy;
+
+    [Bindable] private string _groupShown = "GroupNone";
+
+    partial void OnGroupByChanged(string value) => GroupShown = value ?? "GroupNone";
 }

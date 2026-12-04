@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- DualSelector and the row choosing nothing in its lists: Graphite's button - a hairline outline, filled only under
+         the pointer - over its drop-down card, which holds each list under its header, the row choosing nothing above it,
+         a rule between the two. Properties, then template, then triggers. -->
+
+    <Style Selector="DualSelector">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
+        <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
+        <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="BorderThickness" Value="{ResourceReference StrokeControl}"/>
+        <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
+        <Setter Property="Padding" Value="{ResourceReference PaddingControl}"/>
+        <Setter Property="MinHeight" Value="{ResourceReference ControlHeight}"/>
+        <Setter Property="FontSize" Value="{ResourceReference FontSizeBody}"/>
+    </Style>
+
+    <Style Selector="DualSelector">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DualSelector">
+                    <Grid>
+                        <Border x:Name="Plate"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <ContentPresenter x:Name="PART_ContentPresenter"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Foreground="{TemplateBinding Foreground}"
+                                        FontSize="{TemplateBinding FontSize}"
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                                <Image x:Name="Chevron" Grid.Column="1"
+                                        Source="{ResourceReference ChevronDownIcon}"
+                                        Width="{ResourceReference DropDownIconSize}"
+                                        Height="{ResourceReference DropDownIconSize}"
+                                        Margin="{ResourceReference CheckLabelInset}"
+                                        VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" FlipToFit="True" VerticalOffset="2">
+                            <Popup.ChildTemplate>
+                                <ControlTemplate TargetType="Popup">
+                                    <Border Background="{ResourceReference CardBackgroundFillColorDefault}"
+                                            BorderBrush="{ResourceReference ControlStrokeColorDefault}"
+                                            BorderThickness="{ResourceReference StrokeThin}"
+                                            CornerRadius="{ResourceReference CornerRadiusSmall}"
+                                            Padding="{ResourceReference MenuCardPadding}"
+                                            MinWidth="{Binding ActualWidth}">
+                                        <ScrollViewer MaxHeight="{Binding MaxDropDownHeight}"
+                                                HorizontalScrollBarVisibility="Disabled"
+                                                VerticalScrollBarVisibility="Auto">
+                                            <StackPanel>
+                                                <ContentPresenter x:Name="PrimaryHeader"
+                                                        Margin="8 6 8 2"
+                                                        Foreground="{ObservableResource TextFillColorSecondary}"
+                                                        FontSize="{ResourceReference FontSizeCaption}"
+                                                        Content="{Binding PrimaryHeader}"/>
+                                                <Button x:Name="PrimaryNone"
+                                                        Classes="DualSelectorNone"
+                                                        Content="{Binding PrimaryNoneContent}"
+                                                        Command="{Binding ClearPrimarySelectionCommand}"/>
+                                                <ListBox x:Name="PART_PrimaryList"
+                                                        AutomationProperties.Name="{Binding PrimaryHeader}"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="0"
+                                                        ItemsSource="{Binding PrimaryItemsSource}"
+                                                        ItemTemplate="{Binding PrimaryItemTemplate}"
+                                                        SelectedItem="{Binding PrimarySelectedItem, Mode=TwoWay}"/>
+                                                <Border x:Name="Rule"
+                                                        Height="{ResourceReference StrokeThinValue}"
+                                                        Margin="2 4"
+                                                        Background="{ResourceReference ControlStrokeColorDefault}"/>
+                                                <ContentPresenter x:Name="SecondaryHeader"
+                                                        Margin="8 6 8 2"
+                                                        Foreground="{ObservableResource TextFillColorSecondary}"
+                                                        FontSize="{ResourceReference FontSizeCaption}"
+                                                        Content="{Binding SecondaryHeader}"/>
+                                                <Button x:Name="SecondaryNone"
+                                                        Classes="DualSelectorNone"
+                                                        Content="{Binding SecondaryNoneContent}"
+                                                        Command="{Binding ClearSecondarySelectionCommand}"/>
+                                                <ListBox x:Name="PART_SecondaryList"
+                                                        AutomationProperties.Name="{Binding SecondaryHeader}"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Padding="0"
+                                                        ItemsSource="{Binding SecondaryItemsSource}"
+                                                        ItemTemplate="{Binding SecondaryItemTemplate}"
+                                                        SelectedItem="{Binding SecondarySelectedItem, Mode=TwoWay}"/>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding PrimaryHeader}" Value="{x:Null}">
+                                            <Setter TargetName="PrimaryHeader" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding PrimaryNoneContent}" Value="{x:Null}">
+                                            <Setter TargetName="PrimaryNone" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <!-- Nothing chosen: the row choosing nothing is the one lit. -->
+                                        <DataTrigger Binding="{Binding PrimarySelectedItem}" Value="{x:Null}">
+                                            <Setter TargetName="PrimaryNone" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+                                            <Setter TargetName="PrimaryNone" Property="BackgroundPointerOver" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+                                            <Setter TargetName="PrimaryNone" Property="BackgroundPressed" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SecondaryHeader}" Value="{x:Null}">
+                                            <Setter TargetName="SecondaryHeader" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SecondaryNoneContent}" Value="{x:Null}">
+                                            <Setter TargetName="SecondaryNone" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SecondarySelectedItem}" Value="{x:Null}">
+                                            <Setter TargetName="SecondaryNone" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+                                            <Setter TargetName="SecondaryNone" Property="BackgroundPointerOver" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+                                            <Setter TargetName="SecondaryNone" Property="BackgroundPressed" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+                                        </DataTrigger>
+                                        <!-- No second list: one list, no rule. -->
+                                        <DataTrigger Binding="{Binding SecondaryItemsSource}" Value="{x:Null}">
+                                            <Setter TargetName="Rule" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="SecondaryHeader" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="SecondaryNone" Property="Visibility" Value="Collapsed"/>
+                                            <Setter TargetName="PART_SecondaryList" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Popup.ChildTemplate>
+                        </Popup>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style Selector="DualSelector">
+        <PropertyTrigger Property="IsPointerOver" Value="true">
+            <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+            <Setter TargetName="Plate" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="IsDropDownOpen" Value="true">
+            <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="Plate" Property="Opacity" Value="0.4"/>
+        </PropertyTrigger>
+    </Style>
+
+    <!-- The row choosing nothing: a list's row in look - flat and square, lit under the pointer, the accent wash while
+         chosen. -->
+    <Style Selector="Button.DualSelectorNone">
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
+        <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="{ResourceReference PaddingRow}"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    </Style>
+
+</StyleSet>
