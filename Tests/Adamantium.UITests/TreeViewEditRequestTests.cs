@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using Adamantium.Core.Collections;
-using Adamantium.Core.Commands;
-using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
@@ -22,87 +18,30 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeViewEditRequestTests
 {
-    private sealed class Node
-    {
-        public Node(string name) => Name = name;
-
-        public string Name { get; }
-        public TrackingCollection<Node> Children { get; } = [];
-        public override string ToString() => Name;
-    }
-
-    private sealed class Settings : INativePlatformSettings
-    {
-        public uint DoubleClickTime => 20;
-
-        public Size<double> DoubleClickSize => new(4, 4);
-
-        public Size<double> DragThreshold => new(4, 4);
-
-        public uint HoverTime => 400;
-
-        public uint KeyRepeatDelay => 500;
-
-        public uint KeyRepeatInterval => 33;
-    }
-
-    private sealed class EditCommand : ICommand
-    {
-        public readonly List<object> Edited = [];
-        public bool Allowed = true;
-
-        public event EventHandler CanExecuteChanged { add { } remove { } }
-
-        public bool CanExecute(object parameter = null) => Allowed;
-
-        public void RaiseCanExecuteChanged()
-        {
-        }
-
-        public void Execute(object parameter = null)
-        {
-            lock (Edited)
-            {
-                Edited.Add(parameter);
-            }
-        }
-
-        public int Count
-        {
-            get
-            {
-                lock (Edited)
-                {
-                    return Edited.Count;
-                }
-            }
-        }
-    }
-
     private INativePlatformSettings _previous;
 
     [SetUp]
     public void SetUp()
     {
         _previous = PlatformSettings.Platform;
-        PlatformSettings.Platform = new Settings();
+        PlatformSettings.Platform = new ShortDoubleClickSettings();
     }
 
     [TearDown]
     public void TearDown() => PlatformSettings.Platform = _previous;
 
-    private static TreeView Tree(EditCommand command, out Node a, out Node b)
+    private static TreeView Tree(RecordedEditCommand command, out EditRequestNode a, out EditRequestNode b)
     {
-        a = new Node("a");
-        b = new Node("b");
+        a = new EditRequestNode("a");
+        b = new EditRequestNode("b");
         var tree = new TreeView
         {
             ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
             {
-                ItemsSource = new Binding(nameof(Node.Children))
+                ItemsSource = new Binding(nameof(EditRequestNode.Children))
             },
             SelectionMode = TreeViewSelectionMode.Extended,
-            ItemsSource = new TrackingCollection<Node>([a, b]),
+            ItemsSource = new TrackingCollection<EditRequestNode>([a, b]),
             ItemEditRequestedCommand = command
         };
 
@@ -126,7 +65,7 @@ public class TreeViewEditRequestTests
     private static TreeRow RowAt(TreeView tree, int index) => (TreeRow)tree.Items[index];
 
     // Long past the double click's 20 ms: a request the timer was to make has been made.
-    private static void WaitOut(EditCommand command, int count)
+    private static void WaitOut(RecordedEditCommand command, int count)
     {
         var watch = Stopwatch.StartNew();
         while (command.Count < count && watch.ElapsedMilliseconds < 2000)
@@ -140,7 +79,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void F2_AsksForTheSelectedItem_AndIsLeftAloneWhenNothingTakesIt()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out _);
 
         Assert.That(Press(tree, Key.F2).Handled, Is.False, "nothing selected: F2 is left to others");
@@ -158,7 +97,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void AClickOnTheOneChosen_AsksOnceADoubleClicksTimePasses()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out _);
         tree.SelectedItem = a;
 
@@ -172,7 +111,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void ASecondPressOrAKey_TakesTheRequestBack()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out _);
         tree.SelectedItem = a;
 
@@ -193,7 +132,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void SeveralChosen_F2AsksNothing()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out var b);
         var chosen = new TrackingCollection<object>();
         tree.SelectedItems = chosen;
@@ -207,7 +146,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void TheKeyboardGoneElsewhere_TakesTheRequestBack()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out _);
         tree.SelectedItem = a;
 
@@ -224,7 +163,7 @@ public class TreeViewEditRequestTests
     [Test]
     public void ARowNoLongerTheOneChosen_IsNotAskedFor()
     {
-        var command = new EditCommand();
+        var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out var b);
         tree.SelectedItem = a;
 
