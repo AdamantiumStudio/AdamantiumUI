@@ -13,8 +13,8 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>A tree asks for its selected item to be edited on F2, and on a click on the one item chosen that no second
-/// click follows within a double click's time.</summary>
+/// <summary>A tree asks for its selected item to be edited on a click on the one item chosen that no second click
+/// follows within a double click's time; a key for it is the markup's.</summary>
 [TestFixture]
 public class TreeViewEditRequestTests
 {
@@ -76,22 +76,29 @@ public class TreeViewEditRequestTests
         Thread.Sleep(100);
     }
 
+    // A key for editing is the markup's KeyBinding: the tree takes none of its own.
     [Test]
-    public void F2_AsksForTheSelectedItem_AndIsLeftAloneWhenNothingTakesIt()
+    public void F2_IsLeftToTheMarkup()
     {
         var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out _);
-
-        Assert.That(Press(tree, Key.F2).Handled, Is.False, "nothing selected: F2 is left to others");
-        Assert.That(command.Edited, Is.Empty);
-
         tree.SelectedItem = a;
-        Assert.That(Press(tree, Key.F2).Handled, Is.True);
-        Assert.That(command.Edited, Is.EqualTo(new object[] { a }));
 
-        command.Allowed = false;
-        Assert.That(Press(tree, Key.F2).Handled, Is.False, "a command that cannot edit leaves F2 to others");
-        Assert.That(command.Edited, Has.Count.EqualTo(1));
+        Assert.That(Press(tree, Key.F2).Handled, Is.False);
+        Assert.That(command.Count, Is.Zero);
+    }
+
+    [Test]
+    public void ACommandThatCannotEdit_IsNotRun()
+    {
+        var command = new RecordedEditCommand { Allowed = false };
+        var tree = Tree(command, out var a, out _);
+        tree.SelectedItem = a;
+
+        tree.ArmEdit(RowAt(tree, 0));
+
+        WaitOut(command, 1);
+        Assert.That(command.Count, Is.Zero);
     }
 
     [Test]
@@ -130,16 +137,18 @@ public class TreeViewEditRequestTests
     }
 
     [Test]
-    public void SeveralChosen_F2AsksNothing()
+    public void AnotherItemChosenToo_TakesTheRequestBack()
     {
         var command = new RecordedEditCommand();
         var tree = Tree(command, out var a, out var b);
         var chosen = new TrackingCollection<object>();
         tree.SelectedItems = chosen;
         chosen.Add(a);
+
+        tree.ArmEdit(RowAt(tree, 0));
         chosen.Add(b);
 
-        Assert.That(Press(tree, Key.F2).Handled, Is.False);
+        WaitOut(command, 1);
         Assert.That(command.Count, Is.Zero);
     }
 
