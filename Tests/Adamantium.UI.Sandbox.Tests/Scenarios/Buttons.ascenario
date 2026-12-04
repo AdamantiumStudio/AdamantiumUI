@@ -45,4 +45,25 @@
   <Toggle Target="id=Formats/name=Ogg" />
   <Invoke Target="id=Formats" />
   <Expect Target="id=Formats" Name="Formats: MP3, Ogg" />
+
+  <!-- Two choices in one button: a pick in either list is chosen and leaves the lists open, the row choosing nothing
+       clears the second, a press elsewhere closes them. -->
+  <Scroll Target="id=ButtonsView>type=Pane" Vertical="100" />
+  <Click Target="id=ViewChoices" />
+  <Expect Target="id=ViewChoices" Expanded="Expanded" />
+  <Expect Target="id=ViewChoices/type=List,name=Sort by>type=ListItem[0]" Selected="True" />
+  <Click Target="id=ViewChoices/type=List,name=Sort by>type=ListItem[1]" />
+  <Expect Target="id=SortShown" Name="Date" />
+  <Click Target="id=ViewChoices/type=List,name=Group by>type=ListItem[1]" />
+  <Expect Target="id=GroupShown" Name="Folder" />
+  <Expect Target="id=ViewChoices" Expanded="Expanded" />
+  <Click Target="id=ViewChoices/type=Button,name=None" />
+  <Expect Target="id=GroupShown" Name="None" />
+  <Expect Target="id=ViewChoices/type=List,name=Group by>type=ListItem[1]" Selected="False" />
+  <!-- Back as the page opens. -->
+  <Click Target="id=ViewChoices/type=List,name=Sort by>type=ListItem[0]" />
+  <Expect Target="id=SortShown" Name="Name" />
+  <Click Target="id=SortShown" />
+  <Expect Target="id=ViewChoices" Expanded="Collapsed" />
+  <Scroll Target="id=ButtonsView>type=Pane" Vertical="0" />
 </Scenario>

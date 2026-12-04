@@ -71,4 +71,15 @@
     <Phrase Key="LastAction" Select="action" None="Nothing run yet" Pdf="Exported as PDF" Png="Exported as PNG"
             Svg="Exported as SVG" Paste="Pasted" PasteKeep="Pasted keeping formatting" PasteText="Pasted as text"
             BulletDiscOn="Disc bullets on" BulletNumberOn="Numbered list on" BulletsOff="Bullets off"/>
+
+    <Phrase Key="TwoChoices" Text="Two choices in one button"/>
+    <Phrase Key="ViewName" Text="View"/>
+    <Phrase Key="SortBy" Text="Sort by"/>
+    <Phrase Key="GroupBy" Text="Group by"/>
+    <Phrase Key="SortName" Text="Name"/>
+    <Phrase Key="SortDate" Text="Date"/>
+    <Phrase Key="SortSize" Text="Size"/>
+    <Phrase Key="GroupKind" Text="Kind"/>
+    <Phrase Key="GroupFolder" Text="Folder"/>
+    <Phrase Key="GroupNone" Text="None"/>
 </Language>
