@@ -1667,6 +1667,76 @@ public class PropertyGridTests
         });
     }
 
+    // A list without headings: each item's ONE composite names it, folds it by its item and carries its button - no
+    // line of the list's own over it.
+    [Test]
+    public void AListWithoutHeadings_LetsEachItemsCompositeStandForIt()
+    {
+        var shelves = new Shelves();
+        var list = new ItemsProperty
+        {
+            Header = "Shelved", IsExpanded = true, Binding = new Binding("Shelved"), ItemHeader = new Binding("Name"),
+            ShowItemHeadings = false
+        };
+        var shelf = new CompositeProperty();
+        shelf.SetBinding(PropertyDefinition.HeaderProperty, new Self { Path = "Inspected.Name" });
+        shelf.SetBinding(CompositeProperty.IsExpandedProperty, new Self { Path = "Inspected.Open", Mode = BindingMode.TwoWay });
+        var box = new StringProperty { Header = "Box", Binding = new Binding("Inner.Name") };
+        shelf.Children.Add(box);
+        list.Children.Add(shelf);
+        var grid = Built(Section(shelves, list));
+        Settled(grid);
+
+        var shelfRows = RowsOf(grid, shelf);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Headers(grid).Count(header => header == "Shelf 1"), Is.EqualTo(1), "named once, by its composite");
+            Assert.That(shelfRows, Has.Count.EqualTo(3));
+            Assert.That(shelfRows[0].Indent, Is.GreaterThan(RowOf(grid, list).Indent), "one step in from the list");
+            Assert.That(RowsOf(grid, box), Is.Empty, "folded, as its item is");
+        });
+
+        grid.ToggleComposite(shelfRows[1]);
+        Settled(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shelves.Shelved.Select(item => item.Open), Is.EqualTo(new[] { false, true, false }));
+            Assert.That(RowsOf(grid, box), Has.Count.EqualTo(1));
+        });
+    }
+
+    // A list with no line of its own: its items stand as the lines of the section, where it would.
+    [Test]
+    public void AListWithoutItsOwnLine_PutsItsItemsWhereItWouldStand()
+    {
+        var shelves = new Shelves();
+        var title = new StringProperty { Header = "Count", Binding = new Binding("Shelved.Count") };
+        var list = new ItemsProperty
+        {
+            Header = "Shelved", Binding = new Binding("Shelved"), ShowItemHeadings = false, ShowOwnLine = false
+        };
+        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        list.Children.Add(name);
+        var grid = Built(Section(shelves, title, list));
+        Settled(grid);
+
+        var rows = RowsOf(grid, name);
+        Assert.Multiple(() =>
+        {
+            Assert.That(RowOf(grid, list), Is.Null, "no line of the list's own");
+            Assert.That(Headers(grid), Does.Not.Contain("Shelved"));
+            Assert.That(rows.Select(row => row.Value), Is.EqualTo(new[] { "Shelf 0", "Shelf 1", "Shelf 2" }),
+                "shown though the list was never opened: there is nothing to open");
+            Assert.That(rows.Select(row => row.Indent), Has.All.EqualTo(RowOf(grid, title).Indent));
+        });
+
+        shelves.Shelved.Add(new Shelf { Name = "Shelf 3" });
+        Settled(grid);
+
+        Assert.That(RowsOf(grid, name), Has.Count.EqualTo(4), "an item added is a line more");
+    }
+
     // A value replaced by one equal to it as listing goes - the same id - and holding something else shows what the new
     // one holds.
     [Test]

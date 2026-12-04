@@ -1262,6 +1262,14 @@ public class PropertyGrid : Control
         if (!definition.IsVisible) return;
 
         var searching = !String.IsNullOrEmpty(wanted);
+
+        // A list with no line of its own: its items stand where it would, each line asked by the search itself.
+        if (definition is ItemsProperty { ShowOwnLine: false } bare)
+        {
+            AddItemRows(host, bare, targets, depth - 1, wanted, ref at);
+            return;
+        }
+
         if (searching && !Answers(definition, wanted)) return;
 
         // The row already at this place, if there is one. Re-aimed rather than replaced - see the note where the panel
@@ -1325,9 +1333,11 @@ public class PropertyGrid : Control
             lines.Heading.Number = index;
             if (made) WatchItem(lines);
 
-            AddRow(host, lines.Heading, lines.Targets, depth + 1, wanted, ref at);
+            // Without headings, the item's lines stand where its heading would.
+            if (items.ShowItemHeadings) AddRow(host, lines.Heading, lines.Targets, depth + 1, wanted, ref at);
 
-            foreach (var line in lines.Lines) AddRow(host, line, lines.Targets, depth + 2, wanted, ref at);
+            var lineDepth = items.ShowItemHeadings ? depth + 2 : depth + 1;
+            foreach (var line in lines.Lines) AddRow(host, line, lines.Targets, lineDepth, wanted, ref at);
         }
 
         items.EndPass();

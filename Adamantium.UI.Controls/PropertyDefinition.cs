@@ -1363,6 +1363,12 @@ public class ItemsProperty : CompositeProperty
     public static readonly AdamantiumProperty ItemActionTipProperty = AdamantiumProperty.Register(
         nameof(ItemActionTip), typeof(String), typeof(ItemsProperty), new PropertyMetadata(null, OnItemButtonChanged));
 
+    public static readonly AdamantiumProperty ShowItemHeadingsProperty = AdamantiumProperty.Register(
+        nameof(ShowItemHeadings), typeof(bool), typeof(ItemsProperty), new PropertyMetadata(true, OnLayoutChanged));
+
+    public static readonly AdamantiumProperty ShowOwnLineProperty = AdamantiumProperty.Register(nameof(ShowOwnLine),
+        typeof(bool), typeof(ItemsProperty), new PropertyMetadata(true, OnLayoutChanged));
+
     private readonly Dictionary<object, ItemLines> _items = new(ListedItemComparer.Instance);
     private readonly List<PropertyDefinition> _templates = new();
     private readonly List<BindingBase> _templateBindings = new();
@@ -1403,6 +1409,10 @@ public class ItemsProperty : CompositeProperty
             lines.Heading.ActionTip = items.ItemActionTip;
         }
     }
+
+    // Only where the rows stand changes: the lines stay as made.
+    private static void OnLayoutChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+        (component as ItemsProperty)?.Relayout();
 
     // Made again by the next pass over the list, not now: the rows standing keep lines that still read their items
     // until it comes, whatever asks for it and when.
@@ -1680,6 +1690,25 @@ public class ItemsProperty : CompositeProperty
     {
         get => GetValue<String>(ItemActionTipProperty);
         set => SetValue(ItemActionTipProperty, value);
+    }
+
+    /// <summary>Whether each item gets a line of its name (<see cref="ItemHeader"/>) and its button
+    /// (<see cref="ItemAction"/>) over its lines. Off, its lines stand alone - a list whose item is ONE composite line,
+    /// which names the item, folds it (its <see cref="CompositeProperty.IsExpanded"/> bound to the item) and carries
+    /// its button itself. On by default.</summary>
+    public bool ShowItemHeadings
+    {
+        get => GetValue<bool>(ShowItemHeadingsProperty);
+        set => SetValue(ShowItemHeadingsProperty, value);
+    }
+
+    /// <summary>Whether the list has a line of its own - its name, its button, its folding - its items under it. Off,
+    /// its items stand where it would, as the lines of what holds it: a section that IS the list. On by default.
+    /// </summary>
+    public bool ShowOwnLine
+    {
+        get => GetValue<bool>(ShowOwnLineProperty);
+        set => SetValue(ShowOwnLineProperty, value);
     }
 }
 
