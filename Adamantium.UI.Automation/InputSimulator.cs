@@ -54,11 +54,27 @@ internal static class InputSimulator
         }
     }
 
-    public static void Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
+    /// <summary>A drag from <paramref name="from"/> to <paramref name="to"/>, points in the element's own units, as a hand
+    /// makes it: an event at each step taken - the press, then a move at a time, then the release - so the caller lets
+    /// time pass between them, as frames come between a hand's. The pointer stays the simulated one till the last.
+    /// </summary>
+    public static IEnumerable<bool> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
     {
+        const int steps = 8;
         using var pointer = SimulatedPointer.Install();
         var (window, start) = HoverAt(element, label, from);
-        Stroke(window, start, InWindow(element, to));
+        var end = InWindow(element, to);
+        Send(RawPointerEventType.Down, window, start, InputModifiers.LeftMouseButton, MouseButtons.Left);
+        yield return true;
+        Send(RawPointerEventType.Move, window, LeadIn(start, end), InputModifiers.LeftMouseButton);
+        yield return true;
+        for (var step = 1; step <= steps; step++)
+        {
+            Send(RawPointerEventType.Move, window, start + (end - start) * (step / (double)steps), InputModifiers.LeftMouseButton);
+            yield return true;
+        }
+
+        Send(RawPointerEventType.Up, window, end, InputModifiers.None, MouseButtons.Left);
     }
 
     /// <summary>Contacts - a pen, or fingers - put down together, each at its path's start, and lifted together.</summary>
@@ -323,20 +339,6 @@ internal static class InputSimulator
 
     private static double PastThreshold(double threshold, double along) =>
         along == 0 ? 1 : (threshold + 1) / Math.Abs(along);
-
-    private static void Stroke(IWindow window, Vector2<double> start, Vector2<double> end)
-    {
-        const int steps = 8;
-        Send(RawPointerEventType.Down, window, start, InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Send(RawPointerEventType.Move, window, LeadIn(start, end), InputModifiers.LeftMouseButton);
-        for (var step = 1; step <= steps; step++)
-        {
-            var at = start + (end - start) * (step / (double)steps);
-            Send(RawPointerEventType.Move, window, at, InputModifiers.LeftMouseButton);
-        }
-
-        Send(RawPointerEventType.Up, window, end, InputModifiers.None, MouseButtons.Left);
-    }
 
     /// <summary>Whether a pointer at <paramref name="local"/> of <paramref name="element"/> would be on
     /// <paramref name="within"/> - on screen, and not under something else, another of the application's windows
