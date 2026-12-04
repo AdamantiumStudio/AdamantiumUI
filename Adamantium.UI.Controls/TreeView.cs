@@ -95,8 +95,9 @@ public class TreeView : ItemsControl
         if (ItemActivatedCommand is { } command && command.CanExecute(item)) command.Execute(item);
     }
 
-    /// <summary>Runs when the selected item is asked to be edited - F2, or a click on the one item already selected that
-    /// no second click follows - with the item as the parameter. What editing is, renaming say, is the command's.</summary>
+    /// <summary>Runs when the selected item is asked to be edited by a click on the one item already selected that no
+    /// second click follows - with the item as the parameter. What editing is, renaming say, is the command's; a key for
+    /// it is the markup's, a <c>KeyBinding</c> to the same command.</summary>
     public static readonly AdamantiumProperty ItemEditRequestedCommandProperty = AdamantiumProperty.Register(
         nameof(ItemEditRequestedCommand), typeof(ICommand), typeof(TreeView), new PropertyMetadata(null));
 
@@ -104,20 +105,6 @@ public class TreeView : ItemsControl
     {
         get => GetValue<ICommand>(ItemEditRequestedCommandProperty);
         set => SetValue(ItemEditRequestedCommandProperty, value);
-    }
-
-    // False when no command takes the request, so F2 is left to whoever else wants it. Only one item chosen is edited.
-    private bool RequestEdit()
-    {
-        DisarmEdit();
-        if (_selectedRows.Count != 1 || SelectedItem is not { } item || ItemEditRequestedCommand is not { } command
-            || !command.CanExecute(item))
-        {
-            return false;
-        }
-
-        command.Execute(item);
-        return true;
     }
 
     // A click on the one row chosen asks for an edit once a double click's time passes without a second one.
@@ -151,7 +138,13 @@ public class TreeView : ItemsControl
     {
         var row = _editRow;
         DisarmEdit();
-        if (row != null && IsSoleChoice(row) && IsKeyboardFocusWithin) RequestEdit();
+        if (row == null || !IsSoleChoice(row) || !IsKeyboardFocusWithin || SelectedItem is not { } item
+            || ItemEditRequestedCommand is not { } command || !command.CanExecute(item))
+        {
+            return;
+        }
+
+        command.Execute(item);
     }
 
     internal bool IsSoleChoice(TreeRow row) => _selectedRows.Count == 1 && _selectedRows.Contains(row);
@@ -825,18 +818,12 @@ public class TreeView : ItemsControl
     }
 
     /// <summary>Up/Down move the selection; Left folds a branch or goes to the parent, Right opens a branch or steps into
-    /// its first child; F2 asks for the selected item to be edited (<see cref="ItemEditRequestedCommand"/>).</summary>
+    /// its first child. Any key takes back a click's request to edit.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         DisarmEdit();
         base.OnKeyDown(e);
         if (e.Handled || Items.Count == 0) return;
-
-        if (e.Key == Key.F2)
-        {
-            e.Handled = RequestEdit();
-            return;
-        }
 
         var index = CurrentRowIndex();
         var row = index >= 0 ? Items[index] as TreeRow : null;
