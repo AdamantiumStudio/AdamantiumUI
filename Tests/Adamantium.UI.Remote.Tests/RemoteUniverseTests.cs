@@ -89,6 +89,27 @@ public class RemoteUniverseTests
         });
     }
 
+    // Once a button went to the host it is told, for what acts on the game's pointer where the game takes none.
+    [Test]
+    public void AButtonSentToTheHost_IsTold()
+    {
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+            default)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent
+        });
+
+        var button = Take(_host.Mouse, "the button");
+        Mouse.Pointer.Capture(null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(button.InputType, Is.EqualTo(InputType.Down));
+            Assert.That(told, Is.EqualTo(1));
+        });
+    }
+
     [Test]
     public void APressWithAltHeld_HoldsAltOnTheHost_BeforeTheButton()
     {

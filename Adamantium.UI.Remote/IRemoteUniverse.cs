@@ -39,6 +39,10 @@ public interface IRemoteUniverse : IDisposable
     /// before the debugger lets the game go on.</summary>
     Task GoOnAsync(CancellationToken cancellationToken);
 
+    /// <summary>Raised on the panel's thread once the pointer's move, a button or the wheel went to the host: for one
+    /// that acts on the game's pointer where the game itself takes none - held by a debugger.</summary>
+    event EventHandler PointerSent;
+
     /// <summary>Done once the universe stopped or the host's process went away.</summary>
     Task Ended { get; }
 
