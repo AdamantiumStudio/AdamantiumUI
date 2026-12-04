@@ -4,8 +4,8 @@
   <Wait Target="id=StretchChoice" />
   <Select Target="id=StretchChoice/name=Fill" />
   <Expect Target="id=StretchChoice" Value="Fill" />
-  <Select Target="id=StretchChoice/name=UniformToFill" />
-  <Select Target="id=DirectionChoice/name=DownOnly" />
+  <Select Target="id=StretchChoice/name=Uniform to fill" />
+  <Select Target="id=DirectionChoice/name=Down only" />
   <Select Target="id=HorizontalChoice/name=Left" />
   <Select Target="id=VerticalChoice/name=Top" />
   <Set Target="id=BoxWidth" Value="300" />
