@@ -254,6 +254,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             {
                 host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
             }
+
+            PointerSent?.Invoke(this, EventArgs.Empty);
         }
 
         _buttonsDown.Clear();
