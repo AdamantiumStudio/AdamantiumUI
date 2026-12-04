@@ -55,23 +55,25 @@ internal static class InputSimulator
     }
 
     /// <summary>A drag from <paramref name="from"/> to <paramref name="to"/>, points in the element's own units, as a hand
-    /// makes it: an event at each step taken - the press, then a move at a time, then the release - so the caller lets
-    /// time pass between them, as frames come between a hand's. The pointer stays the simulated one till the last.
-    /// </summary>
-    public static IEnumerable<bool> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
+    /// makes it: the press, a move at a time, the release - an event at each step taken, each giving how long the hand
+    /// takes before the next: it rests a moment after the press and before the release, and moves a step a frame. The
+    /// caller lets that time pass. The pointer stays the simulated one till the last.</summary>
+    public static IEnumerable<TimeSpan> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
     {
         const int steps = 8;
+        var frame = TimeSpan.FromMilliseconds(16);
+        var rest = TimeSpan.FromMilliseconds(100);
         using var pointer = SimulatedPointer.Install();
         var (window, start) = HoverAt(element, label, from);
         var end = InWindow(element, to);
         Send(RawPointerEventType.Down, window, start, InputModifiers.LeftMouseButton, MouseButtons.Left);
-        yield return true;
+        yield return rest;
         Send(RawPointerEventType.Move, window, LeadIn(start, end), InputModifiers.LeftMouseButton);
-        yield return true;
+        yield return frame;
         for (var step = 1; step <= steps; step++)
         {
             Send(RawPointerEventType.Move, window, start + (end - start) * (step / (double)steps), InputModifiers.LeftMouseButton);
-            yield return true;
+            yield return step < steps ? frame : rest;
         }
 
         Send(RawPointerEventType.Up, window, end, InputModifiers.None, MouseButtons.Left);

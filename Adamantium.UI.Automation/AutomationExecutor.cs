@@ -37,9 +37,6 @@ public sealed class AutomationExecutor
 
     private static readonly TimeSpan HoldConfirmation = TimeSpan.FromSeconds(5);
 
-    // How long a hand's drag takes from one event to the next: a frame at 60 Hz.
-    private static readonly TimeSpan DragStep = TimeSpan.FromMilliseconds(16);
-
     private const int MostFingers = 10;
     private const char LineSeparator = (char)0x2028;
     private const char ParagraphSeparator = (char)0x2029;
@@ -322,8 +319,8 @@ public sealed class AutomationExecutor
         return await SettledAsync(request, mark, timeout);
     }
 
-    // A drag as a hand makes it: pressed, moved a step at a time, let go - each on the loop, a frame passing between, so
-    // what follows the pointer frame by frame, as a universe's tools do, sees the button held as it moves.
+    // A drag as a hand makes it: pressed, moved a step at a time, let go - each on the loop, the hand's time passing
+    // between, so what follows the pointer frame by frame, as a universe's tools do, sees the button held as it moves.
     private async Task<AutomationReply> DragAsync(AutomationRequest request, TimeSpan timeout)
     {
         var mark = ErrorJournal.Mark();
@@ -337,7 +334,7 @@ public sealed class AutomationExecutor
         {
             while (await _host.RunOnLoopAsync(steps.MoveNext, timeout))
             {
-                await Task.Delay(DragStep);
+                await Task.Delay(steps.Current);
             }
         }
         finally
