@@ -23,8 +23,9 @@ public class TimeSpanConvertersTests
     }
 
     // Minutes and seconds below an hour, hours from one; a part of a second does not count.
-    [TestCase(0, "00:00")]
-    [TestCase(64.9, "01:04")]
+    [TestCase(0, "0:00")]
+    [TestCase(64.9, "1:04")]
+    [TestCase(600, "10:00")]
     [TestCase(3599, "59:59")]
     [TestCase(3725, "1:02:05")]
     [TestCase(36000, "10:00:00")]
@@ -41,6 +42,6 @@ public class TimeSpanConvertersTests
         var converter = new TimeSpanToClockTextConverter();
 
         Assert.That(converter.Convert(TimeSpan.FromSeconds(87), typeof(string), "Remaining", Culture),
-            Is.EqualTo("−01:27"));
+            Is.EqualTo("−1:27"));
     }
 }
