@@ -277,7 +277,7 @@ internal sealed class BuildPlanReconciler
     private static bool IsLiveSource(AumlAstPropertyNode node)
     {
         return node.Values.FirstOrDefault() is AumlAstMarkupExtensionNode or AumlAstLocalizedStringNode
-            or AumlAstObjectNode { TypeReference.Name: "Binding" or "MultiBinding" };
+            or AumlAstObjectNode { TypeReference.Name: "Binding" or "MultiBinding" or "Ancestor" or "Self" };
     }
 
     private void ClearLocal(object live, AumlAstPropertyNode node)

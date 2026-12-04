@@ -75,6 +75,7 @@
     <Phrase Key="DelayNotMilliseconds" Text="{binding}: Delay - целое число миллисекунд, а не '{delay}'."/>
     <Phrase Key="AncestorUnknownArgument" Text="Ancestor: неизвестный аргумент '{argument}'."/>
     <Phrase Key="SelfUnknownArgument" Text="Self: неизвестный аргумент '{argument}'."/>
+    <Phrase Key="MultiBindingInputNotABinding" Text="MultiBinding: '{input}' - не привязка."/>
     <Phrase Key="UnknownBindingProperty" Text="Неизвестное свойство привязки '{name}'"/>
 
     <!-- Directives. -->

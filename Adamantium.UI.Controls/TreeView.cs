@@ -106,11 +106,12 @@ public class TreeView : ItemsControl
         set => SetValue(ItemEditRequestedCommandProperty, value);
     }
 
-    // False when no command takes the request, so F2 is left to whoever else wants it.
+    // False when no command takes the request, so F2 is left to whoever else wants it. Only one item chosen is edited.
     private bool RequestEdit()
     {
         DisarmEdit();
-        if (SelectedItem is not { } item || ItemEditRequestedCommand is not { } command || !command.CanExecute(item))
+        if (_selectedRows.Count != 1 || SelectedItem is not { } item || ItemEditRequestedCommand is not { } command
+            || !command.CanExecute(item))
         {
             return false;
         }
@@ -131,23 +132,26 @@ public class TreeView : ItemsControl
         _editTimer.Start();
     }
 
-    // Any press or key, the tree let go of: what was clicked is no longer a request to edit.
-    internal void DisarmEdit()
+    // Any press or key, the tree let go of: what was clicked is no longer a request to edit. True when one was waiting -
+    // a press then is a double click's second, wherever on the row it lands.
+    internal bool DisarmEdit()
     {
         _editRow = null;
-        if (_editTimer == null) return;
+        if (_editTimer == null) return false;
 
         _editTimer.Tick -= OnEditTimer;
         _editTimer.Stop();
         _editTimer.Dispose();
         _editTimer = null;
+        return true;
     }
 
+    // The keyboard gone elsewhere meanwhile - a click in another pane - the click is no request any more.
     private void OnEditTimer(object sender, EventArgs e)
     {
         var row = _editRow;
         DisarmEdit();
-        if (row != null && IsSoleChoice(row)) RequestEdit();
+        if (row != null && IsSoleChoice(row) && IsKeyboardFocusWithin) RequestEdit();
     }
 
     internal bool IsSoleChoice(TreeRow row) => _selectedRows.Count == 1 && _selectedRows.Contains(row);

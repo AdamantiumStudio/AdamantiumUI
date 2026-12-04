@@ -100,6 +100,50 @@ public class MultiDataTriggerMarkupTests
         Assert.That(((Border)panel.Children[0]).Tag, Is.EqualTo(new object[] { 42d, 3d }));
     }
 
+    // A MultiBinding's inputs written in braces - {Binding}, {Ancestor}, {Self} - beside its converter: the generator takes
+    // what is not named as an input, not as a property it has none of.
+    [TestCase("Tag=\"{MultiBinding {Binding Tag}, {Ancestor StackPanel, Width}, {Self Height}}\"/>")]
+    // ...and written as elements, an <Ancestor/> and a <Self/> beside a <Binding/>.
+    [TestCase("><Border.Tag><MultiBinding><Binding Path=\"Tag\"/><Ancestor AncestorType=\"StackPanel\" Path=\"Width\"/>" +
+              "<Self Path=\"Height\"/></MultiBinding></Border.Tag></Border>")]
+    public void AncestorAndSelf_FeedAMultiBinding_InBracesAndAsElements(string border)
+    {
+        var written = "<Border Height=\"3\" " + border;
+        var compiled = AumlCodegenHarness.Project(new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["MainWindow.auml"] = AumlCodegenHarness.WindowHeader + "><StackPanel Width=\"42\">" + written + "</StackPanel></Window>",
+        });
+        var loaded = AumlLoader.Load("<StackPanel xmlns=\"http://adamantium/ui\" Width=\"42\">" + written + "</StackPanel>");
+        var panel = (Adamantium.UI.Controls.Panels.StackPanel)loaded.Root;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(compiled.Errors, Is.Empty, AumlCodegenHarness.Errors(compiled.Errors));
+            Assert.That(panel, Is.Not.Null, string.Join(" | ", loaded.Diagnostics));
+            Assert.That(((Border)panel?.Children[0])?.Tag, Is.EqualTo(new object[] { null, 42d, 3d }));
+        });
+    }
+
+    // An input that is not a binding is an error, where it used to be dropped and leave the MultiBinding reading nothing.
+    [Test]
+    public void AnInputThatIsNotABinding_IsReported_NotDropped()
+    {
+        const string border = "<Border><Border.Tag><MultiBinding><Binding/><Border/></MultiBinding></Border.Tag></Border>";
+        var compiled = AumlCodegenHarness.Project(new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["MainWindow.auml"] = AumlCodegenHarness.WindowHeader + "><StackPanel>" + border + "</StackPanel></Window>",
+        });
+        var loaded = AumlLoader.Load("<StackPanel xmlns=\"http://adamantium/ui\">" + border + "</StackPanel>");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(compiled.Errors.Select(e => e.GetMessage()), Has.Some.Contains("MultiBinding: 'Border' is not a binding"),
+                AumlCodegenHarness.Errors(compiled.Errors));
+            Assert.That(loaded.Diagnostics.Select(d => d.ToString()), Has.Some.Contains("MultiBinding: 'Border' is not a binding"),
+                string.Join(" | ", loaded.Diagnostics));
+        });
+    }
+
     [Test]
     public void TheLoader_BuildsAConditionOnAnAncestor_AndItHoldsWithTheData()
     {

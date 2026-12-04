@@ -1442,6 +1442,9 @@ public class AumlLowering
         AumlAstMarkupExtensionNode me => EmitBindingFromMarkup(me, diagnostics, isResource),
         AumlAstObjectNode obj when obj.TypeReference?.Name == "MultiBinding"
             => EmitMultiBindingFromObject(obj, diagnostics, isResource),
+        AumlAstObjectNode obj when obj.TypeReference?.Name == "Ancestor"
+            => EmitAncestor(MarkupBindings.InBraces(obj), diagnostics, isResource),
+        AumlAstObjectNode obj when obj.TypeReference?.Name == "Self" => EmitSelf(MarkupBindings.InBraces(obj), diagnostics, isResource),
         AumlAstObjectNode obj => EmitBindingFromObject(obj, diagnostics, isResource),
         _ => NullValue.Instance,
     };
@@ -1539,15 +1542,7 @@ public class AumlLowering
             {
                 if (positional == 0)
                 {
-                    var resolved = ResolveTypeArgument(argument.Value);
-                    if (resolved == null)
-                    {
-                        diagnostics.ReportError(Metadata.ClassName, MarkupMessages.AncestorTypeNotResolved(text), extension);
-                    }
-                    else
-                    {
-                        _writer.Add(new AssignStep(ancestor, "AncestorType", new TypeOfValue(Type(resolved))));
-                    }
+                    AssignAncestorType(ancestor, argument.Value, text, extension, diagnostics);
                 }
                 else if (positional == 1)
                 {
@@ -1559,6 +1554,8 @@ public class AumlLowering
             {
                 switch (argument.Name)
                 {
+                    // Named as an <Ancestor/> element's attribute is.
+                    case "AncestorType": AssignAncestorType(ancestor, argument.Value, text, extension, diagnostics); break;
                     case "Path": _writer.Add(new AssignStep(ancestor, "Path", Unescaped(text))); break;
                     case "Skip": _writer.Add(new AssignStep(ancestor, "Skip", new LiteralValue(text))); break;
                     case "Name": _writer.Add(new AssignStep(ancestor, "Name", Unescaped(text))); break;
@@ -1590,6 +1587,20 @@ public class AumlLowering
         }
 
         return ancestor;
+    }
+
+    private void AssignAncestorType(BuildValue ancestor, IAumlAstValueNode value, string text, IAumlAstNode at,
+        IDiagnosticSink diagnostics)
+    {
+        var resolved = ResolveTypeArgument(value);
+        if (resolved == null)
+        {
+            diagnostics.ReportError(Metadata.ClassName, MarkupMessages.AncestorTypeNotResolved(text), at);
+        }
+        else
+        {
+            _writer.Add(new AssignStep(ancestor, "AncestorType", new TypeOfValue(Type(resolved))));
+        }
     }
 
     // {Self Path, Mode=}: a binding to another property on the SAME element.
@@ -1644,14 +1655,24 @@ public class AumlLowering
         {
             if (string.IsNullOrEmpty(arg.Name))                       // positional = a child binding
             {
-                if (MarkupBindings.IsBinding(arg.Value))
-                {
-                    _writer.Add(Invoke(bindings, "Add", EmitBinding(arg.Value, diagnostics, isResource)));
-                }
+                AddMultiBindingInput(bindings, arg.Value, diagnostics, isResource);
             }
             else EmitBindingProperty(name, arg.Name, arg.Value, isMulti: true, diagnostics, isResource);
         }
         return Variable(name);
+    }
+
+    // An input that is not a binding - an Ancestor or a Self written as an element, say - is reported, not dropped.
+    private void AddMultiBindingInput(MemberValue bindings, IAumlAstNode input, IDiagnosticSink diagnostics, bool isResource)
+    {
+        if (MarkupBindings.IsBinding(input))
+        {
+            _writer.Add(Invoke(bindings, "Add", EmitBinding(input, diagnostics, isResource)));
+            return;
+        }
+
+        var text = input is AumlAstObjectNode element ? element.TypeReference?.Name : (input as IAumlAstValueNode)?.GetTextValue();
+        diagnostics.ReportError(Metadata.ClassName, MarkupMessages.MultiBindingInputNotABinding(text), input);
     }
 
     private BuildValue EmitMultiBindingFromObject(AumlAstObjectNode obj, IDiagnosticSink diagnostics, bool isResource)
@@ -1663,18 +1684,15 @@ public class AumlLowering
         {
             switch (child)
             {
-                case AumlAstObjectNode childObj when MarkupBindings.IsBinding(childObj):
-                    _writer.Add(Invoke(bindings, "Add", EmitBinding(childObj, diagnostics, isResource)));
+                case AumlAstObjectNode childObj:
+                    AddMultiBindingInput(bindings, childObj, diagnostics, isResource);
                     break;
                 case AumlAstPropertyNode { Property: AumlAstPropertyReference pref } pn when pn.Values.Count > 0:
                     if (pref.Name == "Bindings")
                     {
                         foreach (var v in pn.Values)
                         {
-                            if (MarkupBindings.IsBinding(v))
-                            {
-                                _writer.Add(Invoke(bindings, "Add", EmitBinding(v, diagnostics, isResource)));
-                            }
+                            AddMultiBindingInput(bindings, v, diagnostics, isResource);
                         }
                     }
                     else EmitBindingProperty(name, pref.Name, pn.Values[0], isMulti: true, diagnostics, isResource);

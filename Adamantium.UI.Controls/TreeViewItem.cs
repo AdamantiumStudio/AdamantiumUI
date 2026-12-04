@@ -242,7 +242,7 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     {
         base.OnPointerPressed(e);
         _editsOnTap = false;
-        FindOwnerTreeView()?.DisarmEdit();
+        var secondClick = FindOwnerTreeView()?.DisarmEdit() == true;
 
         // The right button picks the node before its release opens the menu, so the menu is about the node pressed -
         // as a finger's hold does. A node already among those chosen keeps the choice, so a menu can act on them all.
@@ -276,7 +276,7 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         // Measured in the tree, so the tree scrolling under a still pointer is no drag.
         // A mouse's click, no keys held, on the one row chosen asks to edit it, unless it was a drag or a double click.
         var owner = FindOwnerTreeView();
-        _editsOnTap = owner?.ItemEditRequestedCommand != null && e.Pointer.Type == PointerType.Mouse
+        _editsOnTap = !secondClick && owner?.ItemEditRequestedCommand != null && e.Pointer.Type == PointerType.Mouse
                       && KeyGesture.Of(e.Modifiers) == ModifierKeys.None
                       && Row is { } row && owner.IsSoleChoice(row);
         if (_tap.Begin(e, (IInputComponent)owner ?? this,

@@ -217,6 +217,13 @@ public class DefaultAumlTransformer : IAumlTransformer
             var positional = 0;
             foreach (var argument in markupExtension.Arguments)
             {
+                // {MultiBinding {Binding A}, {Ancestor T, B}, Converter=...}: what is not named is an input, not a property.
+                if (string.IsNullOrEmpty(argument.Name) && markupExtension.TypeReference.Name == "MultiBinding")
+                {
+                    argument.Value = ProcessValueNode(argument.Value);
+                    continue;
+                }
+
                 IResolvedProperty property = null;
                 var isDefault = false;
                 if (string.IsNullOrEmpty(argument.Name))

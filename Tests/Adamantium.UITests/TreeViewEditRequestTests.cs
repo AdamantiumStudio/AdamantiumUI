@@ -1,16 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Threading;
+using Adamantium.Core.Collections;
 using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Extensions;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -25,7 +27,7 @@ public class TreeViewEditRequestTests
         public Node(string name) => Name = name;
 
         public string Name { get; }
-        public ObservableCollection<Node> Children { get; } = [];
+        public TrackingCollection<Node> Children { get; } = [];
         public override string ToString() => Name;
     }
 
@@ -93,16 +95,22 @@ public class TreeViewEditRequestTests
     {
         a = new Node("a");
         b = new Node("b");
-        return new TreeView
+        var tree = new TreeView
         {
             ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
             {
                 ItemsSource = new Binding(nameof(Node.Children))
             },
             SelectionMode = TreeViewSelectionMode.Extended,
-            ItemsSource = new ObservableCollection<Node>([a, b]),
+            ItemsSource = new TrackingCollection<Node>([a, b]),
             ItemEditRequestedCommand = command
         };
+
+        // In a window, the keyboard in the tree: a click's request holds only while it stays there.
+        var window = new Window { Width = 200, Height = 200, Content = tree };
+        WindowExtension.UpdateTree(window);
+        tree.Focus();
+        return tree;
     }
 
     private static KeyEventArgs Press(TreeView tree, Key key)
@@ -169,9 +177,45 @@ public class TreeViewEditRequestTests
         tree.SelectedItem = a;
 
         tree.ArmEdit(RowAt(tree, 0));
-        tree.DisarmEdit();   // what a press does: the double click's second one, say
+        var waited = tree.DisarmEdit();   // what a press does: the double click's second one, say
         tree.ArmEdit(RowAt(tree, 0));
         Press(tree, Key.DownArrow);
+
+        WaitOut(command, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(waited, Is.True, "a press while a request waits is a double click's second: it asks nothing");
+            Assert.That(tree.DisarmEdit(), Is.False, "nothing waits once taken back");
+            Assert.That(command.Count, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void SeveralChosen_F2AsksNothing()
+    {
+        var command = new EditCommand();
+        var tree = Tree(command, out var a, out var b);
+        var chosen = new TrackingCollection<object>();
+        tree.SelectedItems = chosen;
+        chosen.Add(a);
+        chosen.Add(b);
+
+        Assert.That(Press(tree, Key.F2).Handled, Is.False);
+        Assert.That(command.Count, Is.Zero);
+    }
+
+    [Test]
+    public void TheKeyboardGoneElsewhere_TakesTheRequestBack()
+    {
+        var command = new EditCommand();
+        var tree = Tree(command, out var a, out _);
+        tree.SelectedItem = a;
+
+        tree.ArmEdit(RowAt(tree, 0));
+        var field = new TextBox();
+        var other = new Window { Width = 200, Height = 200, Content = field };
+        WindowExtension.UpdateTree(other);
+        field.Focus();
 
         WaitOut(command, 1);
         Assert.That(command.Count, Is.Zero);
