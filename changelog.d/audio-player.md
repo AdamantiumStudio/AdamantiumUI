@@ -20,5 +20,5 @@
   `AudioFormatBadges` (codec, kilohertz, kilobits, channels - those of `Marks`, in a row or a column - in the
   language's numbers).
 - `TimeSpanToSecondsConverter`, a time to a slider's number and back, and `TimeSpanToClockTextConverter`, a time as a
-  player shows it ("01:04", "1:02:05", or what is left, "−01:27").
+  player shows it ("1:04", "1:02:05", or what is left, "−1:27").
 - The sandbox: an Audio player page, with five sounds of its own made of tones and noise, one of each format.
