@@ -54,6 +54,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 
     public bool HostWentDown => _hostWentDown;
 
+    public event EventHandler PointerSent;
+
     public RenderTargetPanel Panel => _panel;
 
     /// <summary>Whether the host has shown a surface not let go of since.</summary>
@@ -252,6 +254,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             {
                 host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
             }
+
+            PointerSent?.Invoke(this, EventArgs.Empty);
         }
 
         _buttonsDown.Clear();
@@ -539,7 +543,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     {
         var at = e.GetPosition(_panel);
         var scale = PixelsPerPoint;
-        LiveHost?.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
+        if (LiveHost is not { } host)
+        {
+            return;
+        }
+
+        host.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
+        PointerSent?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnKeyboardFocusChanged(object sender, RoutedEventArgs e) => TellFocus();
@@ -637,7 +647,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _buttonsDown.Remove(input.Button);
         }
 
-        LiveHost?.TakeMouseInput(input);
+        if (LiveHost is not { } host)
+        {
+            return;
+        }
+
+        host.TakeMouseInput(input);
+        PointerSent?.Invoke(this, EventArgs.Empty);
     }
 
     void IUniverseInputTarget.TakeGestureInput(GestureInput input) => LiveHost?.TakeGestureInput(input);

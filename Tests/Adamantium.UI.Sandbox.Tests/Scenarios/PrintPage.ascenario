@@ -30,7 +30,7 @@
     <Expect Target="id=PART_MarginTop" Offscreen="True" />
 
     <!-- Custom: a box for each side; a side set stays custom. -->
-    <Select Target="id=PART_Margins/name=Custom" />
+    <Select Target="id=PART_Margins/name=Custom…" />
     <!-- The boxes laid out first: the options are scrolled only once the boxes have made them longer. -->
     <Wait Target="id=PART_MarginBottom" Height="1..100000" />
     <Wheel Target="id=PART_Options" Notches="-30" At="6,300" />

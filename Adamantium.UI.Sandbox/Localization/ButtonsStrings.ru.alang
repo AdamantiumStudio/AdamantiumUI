@@ -72,4 +72,15 @@
             Svg="Выгружено в SVG" Paste="Вставлено" PasteKeep="Вставлено с оформлением" PasteText="Вставлено как текст"
             BulletDiscOn="Включены маркеры-кружки" BulletNumberOn="Включён нумерованный список"
             BulletsOff="Маркеры выключены"/>
+
+    <Phrase Key="TwoChoices" Text="Два выбора в одной кнопке"/>
+    <Phrase Key="ViewName" Text="Вид"/>
+    <Phrase Key="SortBy" Text="Сортировка"/>
+    <Phrase Key="GroupBy" Text="Группировка"/>
+    <Phrase Key="SortName" Text="Имя"/>
+    <Phrase Key="SortDate" Text="Дата"/>
+    <Phrase Key="SortSize" Text="Размер"/>
+    <Phrase Key="GroupKind" Text="Тип"/>
+    <Phrase Key="GroupFolder" Text="Папка"/>
+    <Phrase Key="GroupNone" Text="Нет"/>
 </Language>

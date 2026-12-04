@@ -59,6 +59,7 @@ public class AutomationAuditTests
         [typeof(DropDownItem)] = (T.ListItem, null),
         [typeof(DropDownButton)] = (T.Button, null),
         [typeof(DropDownButtonItem)] = (T.MenuItem, null),
+        [typeof(DualSelector)] = (T.Button, null),
         [typeof(SplitButton)] = (T.SplitButton, null),
         [typeof(ToggleSplitButton)] = (T.SplitButton, null),
         [typeof(Expander)] = (T.Group, null),
