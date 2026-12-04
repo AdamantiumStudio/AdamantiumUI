@@ -74,6 +74,8 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     }
 
     private readonly RowTap _tap = new();
+    // The waiting press was a click on the one row chosen: its tap asks the tree to edit it.
+    private bool _editsOnTap;
 
     public TreeViewItem()
     {
@@ -104,8 +106,12 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     {
         if (e.ChangedButton == MouseButtons.Left && _tap.End(e))
         {
-            FindOwnerTreeView()?.OnItemClicked(this, _tap.Modifiers);
+            var owner = FindOwnerTreeView();
+            owner?.OnItemClicked(this, _tap.Modifiers);
+            if (_editsOnTap && Row is { } row) owner?.ArmEdit(row);
         }
+
+        _editsOnTap = false;
     }
 
     /// <summary>The flat row this container currently shows (its depth / expand / selection model). Null before binding.</summary>
@@ -235,6 +241,8 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        _editsOnTap = false;
+        FindOwnerTreeView()?.DisarmEdit();
 
         // The right button picks the node before its release opens the menu, so the menu is about the node pressed -
         // as a finger's hold does. A node already among those chosen keeps the choice, so a menu can act on them all.
@@ -266,8 +274,13 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         // A finger selects on its tap, so scrolling the tree through this node selects nothing; a press on a chosen node
         // waits for its release too, as it may start a drag of all the chosen.
         // Measured in the tree, so the tree scrolling under a still pointer is no drag.
+        // A mouse's click, no keys held, on the one row chosen asks to edit it, unless it was a drag or a double click.
         var owner = FindOwnerTreeView();
-        if (_tap.Begin(e, (IInputComponent)owner ?? this, owner?.KeepsChoiceForDrag(this, e.Modifiers) == true))
+        _editsOnTap = owner?.ItemEditRequestedCommand != null && e.Pointer.Type == PointerType.Mouse
+                      && KeyGesture.Of(e.Modifiers) == ModifierKeys.None
+                      && Row is { } row && owner.IsSoleChoice(row);
+        if (_tap.Begin(e, (IInputComponent)owner ?? this,
+                _editsOnTap || owner?.KeepsChoiceForDrag(this, e.Modifiers) == true))
         {
             return;
         }

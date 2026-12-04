@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
@@ -94,6 +95,69 @@ public class TreeView : ItemsControl
         if (ItemActivatedCommand is { } command && command.CanExecute(item)) command.Execute(item);
     }
 
+    /// <summary>Runs when the selected item is asked to be edited - F2, or a click on the one item already selected that
+    /// no second click follows - with the item as the parameter. What editing is, renaming say, is the command's.</summary>
+    public static readonly AdamantiumProperty ItemEditRequestedCommandProperty = AdamantiumProperty.Register(
+        nameof(ItemEditRequestedCommand), typeof(ICommand), typeof(TreeView), new PropertyMetadata(null));
+
+    public ICommand ItemEditRequestedCommand
+    {
+        get => GetValue<ICommand>(ItemEditRequestedCommandProperty);
+        set => SetValue(ItemEditRequestedCommandProperty, value);
+    }
+
+    // False when no command takes the request, so F2 is left to whoever else wants it.
+    private bool RequestEdit()
+    {
+        DisarmEdit();
+        if (SelectedItem is not { } item || ItemEditRequestedCommand is not { } command || !command.CanExecute(item))
+        {
+            return false;
+        }
+
+        command.Execute(item);
+        return true;
+    }
+
+    // A click on the one row chosen asks for an edit once a double click's time passes without a second one.
+    internal void ArmEdit(TreeRow row)
+    {
+        if (ItemEditRequestedCommand == null) return;
+
+        DisarmEdit();
+        _editRow = row;
+        _editTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PlatformSettings.DoubleClickTime) };
+        _editTimer.Tick += OnEditTimer;
+        _editTimer.Start();
+    }
+
+    // Any press or key, the tree let go of: what was clicked is no longer a request to edit.
+    internal void DisarmEdit()
+    {
+        _editRow = null;
+        if (_editTimer == null) return;
+
+        _editTimer.Tick -= OnEditTimer;
+        _editTimer.Stop();
+        _editTimer.Dispose();
+        _editTimer = null;
+    }
+
+    private void OnEditTimer(object sender, EventArgs e)
+    {
+        var row = _editRow;
+        DisarmEdit();
+        if (row != null && IsSoleChoice(row)) RequestEdit();
+    }
+
+    internal bool IsSoleChoice(TreeRow row) => _selectedRows.Count == 1 && _selectedRows.Contains(row);
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        DisarmEdit();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     /// <summary>The vertical scroll offset (px), two-way. Bind it to the view-model to PERSIST the scroll position across a
     /// view rebuild (a tab switch recreates this view) - or to DRIVE the scroll from the VM. Reflects live scrolling; setting
     /// it scrolls the tree (restored once the content's extent is known).</summary>
@@ -125,6 +189,10 @@ public class TreeView : ItemsControl
     private Func<object, bool> _isNodeExpanded = static _ => false;
     private readonly Dictionary<TreeViewItem, INotifyPropertyChanged> _watched = new();
     private bool _writingNode;
+
+    // The row a click asked to edit, while the timer waits out a double click's time.
+    private TreeRow _editRow;
+    private DispatcherTimer _editTimer;
 
     // Two-way scroll-offset plumbing: _scrollViewer is the template's ScrollViewer; _applyingOffset guards the property
     // <-> scrollbar echo from looping; a set offset that can't land yet (extent not measured) is kept _desired and retried
@@ -753,11 +821,18 @@ public class TreeView : ItemsControl
     }
 
     /// <summary>Up/Down move the selection; Left folds a branch or goes to the parent, Right opens a branch or steps into
-    /// its first child.</summary>
+    /// its first child; F2 asks for the selected item to be edited (<see cref="ItemEditRequestedCommand"/>).</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        DisarmEdit();
         base.OnKeyDown(e);
         if (e.Handled || Items.Count == 0) return;
+
+        if (e.Key == Key.F2)
+        {
+            e.Handled = RequestEdit();
+            return;
+        }
 
         var index = CurrentRowIndex();
         var row = index >= 0 ? Items[index] as TreeRow : null;
