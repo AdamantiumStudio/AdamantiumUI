@@ -6,7 +6,7 @@
   <Expect Target="id=ThicknessValue" Value="12" />
   <Set Target="id=ThicknessValue" Value="4" />
   <Expect Target="id=Thickness" Value="4" />
-  <Select Target="id=StartCap/name=ConvexRound" />
+  <Select Target="id=StartCap/name=Convex round" />
   <Expect Target="id=StartCap" SelectedItem="ConvexRound" />
   <Select Target="id=StartCap/name=Flat" />
   <!-- Back as the page opens. -->
