@@ -80,7 +80,14 @@ public partial class TreeDataGrid
 
         _history.End();
 
-        if (removed) SelectedCells.Clear();
+        if (removed)
+        {
+            // The rows selected are gone: nothing is selected, and no record.
+            SelectedCells.Clear();
+            RefreshCellSelectionVisuals();
+            WriteSelection(-1, null);
+        }
+
         return removed;
     }
 

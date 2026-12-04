@@ -23,8 +23,12 @@ internal sealed class TreeFlattener
     private readonly Func<object, bool?> _hasChildren;
     private readonly string _childrenMember;
     private readonly string _hasChildrenMember;
+    private readonly string _isExpandedMember;
     private readonly Dictionary<TreeRow, Subscription> _subs = new();
     private readonly Dictionary<INotifyPropertyChanged, TreeRow> _nodes = new(ReferenceEqualityComparer.Instance);
+    private readonly CrossThreadChanges<(Subscription From, NotifyCollectionChangedEventArgs Change)> _changes;
+    private readonly CrossThreadChanges<object> _rereads;
+    private readonly CrossThreadChanges<object> _expansions;
     private IEnumerable _roots;
     private Subscription _rootsSub;
 
@@ -32,10 +36,12 @@ internal sealed class TreeFlattener
     // after a node; childrenMember names the node's member childrenOf reads, whose change reads the row again;
     // hasChildren says whether a node has children without reading them - children loaded as the branch opens - null
     // from it meaning they are to be read; hasChildrenMember names the member it reads, whose change reads the row
-    // again; filter says which nodes are shown, at every level. Null means none.
+    // again; filter says which nodes are shown, at every level; isExpandedMember names the member isExpanded reads, whose
+    // change - made by the application - asks the row open or shut (ExpansionAsked). Null means none.
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
-        Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null)
+        Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null,
+        string isExpandedMember = null)
     {
         _filter = filter;
         _childrenOf = childrenOf;
@@ -45,19 +51,18 @@ internal sealed class TreeFlattener
         _hasChildren = hasChildren ?? (static _ => null);
         _childrenMember = childrenMember;
         _hasChildrenMember = hasChildrenMember;
+        _isExpandedMember = isExpandedMember;
         _changes = new CrossThreadChanges<(Subscription, NotifyCollectionChangedEventArgs)>(ApplyChildrenChange);
         _rereads = new CrossThreadChanges<object>(Reread);
+        _expansions = new CrossThreadChanges<object>(FollowExpanded);
         if (WatchesNodes)
         {
             Rows.CollectionChanged += OnRowsChanged;
         }
     }
 
-    // Whether a node's members are followed: what gives its children, or says it has any.
-    private bool WatchesNodes => _childrenMember != null || _hasChildrenMember != null;
-
-    private readonly CrossThreadChanges<(Subscription From, NotifyCollectionChangedEventArgs Change)> _changes;
-    private readonly CrossThreadChanges<object> _rereads;
+    // Whether a node's members are followed: what gives its children, says it has any, or says it is open.
+    private bool WatchesNodes => _childrenMember != null || _hasChildrenMember != null || _isExpandedMember != null;
 
     /// <summary>The visible rows in display order - the virtualized list binds to this.</summary>
     public FlatRowCollection Rows { get; } = [];
@@ -65,6 +70,10 @@ internal sealed class TreeFlattener
     /// <summary>Raised when a row's node gave its children anew and the row was read again: whether it has children may
     /// have changed, for its container to show.</summary>
     public event Action<TreeRow> RowReread;
+
+    /// <summary>Raised when a row's node says it is open, or shut, and the row is not: the control opens or shuts it as it
+    /// does for the user.</summary>
+    public event Action<TreeRow> ExpansionAsked;
 
     /// <summary>Rebuild the flat list from these roots (all collapsed), observing the roots collection for live changes.</summary>
     public void SetRoots(IEnumerable roots)
@@ -75,6 +84,8 @@ internal sealed class TreeFlattener
         _changes.TakeThisThread();
         _rereads.Clear();
         _rereads.TakeThisThread();
+        _expansions.Clear();
+        _expansions.TakeThisThread();
         _roots = roots;
         Rows.ResetTo(FollowAndBuild(null, roots, 0));
     }
@@ -122,6 +133,7 @@ internal sealed class TreeFlattener
         Unsubscribe(null);
         _changes.Clear();
         _rereads.Clear();
+        _expansions.Clear();
         UnwatchAllNodes();
         if (WatchesNodes)
         {
@@ -196,16 +208,30 @@ internal sealed class TreeFlattener
 
     private void OnNodePropertyChanged(object sender, PropertyChangedEventArgs e)
     {
-        if (!string.IsNullOrEmpty(e.PropertyName) && e.PropertyName != _childrenMember &&
-            e.PropertyName != _hasChildrenMember)
+        var all = string.IsNullOrEmpty(e.PropertyName);
+        if ((all || e.PropertyName == _childrenMember || e.PropertyName == _hasChildrenMember) &&
+            (_childrenMember != null || _hasChildrenMember != null) && !_rereads.Defer(sender))
+        {
+            Reread(sender);
+        }
+
+        // Only the member itself: a change of all of them told for something else is no ask to open a row the user shut.
+        if (_isExpandedMember != null && e.PropertyName == _isExpandedMember && !_expansions.Defer(sender))
+        {
+            FollowExpanded(sender);
+        }
+    }
+
+    // The node says it is open or shut: its row, shown and not so, is asked to be.
+    private void FollowExpanded(object node)
+    {
+        if (node is not INotifyPropertyChanged observed || !_nodes.TryGetValue(observed, out var row) ||
+            Rows.IndexOf(row) < 0 || _isExpanded(row.Node) == row.IsExpanded)
         {
             return;
         }
 
-        if (!_rereads.Defer(sender))
-        {
-            Reread(sender);
-        }
+        ExpansionAsked?.Invoke(row);
     }
 
     // The node gave another children collection: the row knows again whether it has children, and an open branch shows

@@ -555,6 +555,157 @@ public class DataGridTests
         Assert.That(grid.Rows.Count, Is.EqualTo(4));
     }
 
+    // The record opened or shut by the application, through the member IsExpandedPath names: its row follows.
+    [Test]
+    public void ARecordOpenedByTheApplication_OpensItsRow()
+    {
+        var root = new ToldExpandedRow { Name = "Root", Children = { new ToldExpandedRow { Name = "Child" } } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        root.IsExpanded = true;
+        var opened = grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name).ToList();
+        root.IsExpanded = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(new[] { "Root", "Child" }), "opened, its child shows");
+            Assert.That(grid.Rows.Count, Is.EqualTo(1), "shut, it is gone");
+        });
+    }
+
+    // Opened by the user, the record is told once - the grid's own write heard back is no ask to open it again.
+    [Test]
+    public void ARecordOpenedByTheUser_IsToldOnce()
+    {
+        var root = new ToldExpandedRow { Name = "Root", Children = { new ToldExpandedRow { Name = "Child" } } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        grid.Expand(root);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((root.IsExpanded, root.TimesSet), Is.EqualTo((true, 1)));
+            Assert.That(grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name), Is.EqualTo(new[] { "Root", "Child" }));
+        });
+    }
+
+    // SelectedItem by record: set from code, its row is selected; a row the user selects writes its record back; null
+    // selects nothing.
+    [Test]
+    public void SelectedItem_IsARecord_BothWays()
+    {
+        var child = new ToldExpandedRow { Name = "Child" };
+        var root = new ToldExpandedRow { Name = "Root", Children = { child } };
+        var other = new ToldExpandedRow { Name = "Other" };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root, other };
+        root.IsExpanded = true;
+
+        grid.SelectedItem = child;
+        var selectedFromCode = (grid.SelectedCells.ContainsRow(1), grid.ActiveRow);
+        grid.SelectRow(2);
+        var written = grid.SelectedItem;
+        grid.SelectedItem = null;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(selectedFromCode, Is.EqualTo((true, 1)), "the child's row, under its open parent");
+            Assert.That(written, Is.SameAs(other), "the row selected writes its record");
+            Assert.That(grid.SelectedCells.IsEmpty, Is.True, "null selects nothing");
+        });
+    }
+
+    // A selection extended from one row to another writes the record it ends on, with its place, and says so.
+    [Test]
+    public void AnExtendedSelection_WritesTheRecordItEndsOn()
+    {
+        var rows = Enumerable.Range(0, 6).Select(i => new ToldExpandedRow { Name = "R" + i }).ToList();
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = rows;
+        var told = 0;
+        grid.SelectionChanged += (_, _) => told++;
+
+        grid.SelectRow(1);
+        grid.SelectRow(4, extend: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.SelectedItem, Is.SameAs(rows[4]));
+            Assert.That(grid.SelectedIndex, Is.EqualTo(4));
+            Assert.That(told, Is.EqualTo(2));
+        });
+    }
+
+    // A record with no row - its branch shut - selects nothing; the application's choice stays as it named it.
+    [Test]
+    public void ARecordWithNoRow_SelectsNothing_AndStaysNamed()
+    {
+        var child = new ToldExpandedRow { Name = "Child" };
+        var root = new ToldExpandedRow { Name = "Root", Children = { child } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+        grid.SelectRow(0);
+
+        grid.SelectedItem = child;
+
+        Assert.That((grid.SelectedCells.IsEmpty, grid.SelectedItem, grid.SelectedIndex), Is.EqualTo((true, (object)child, -1)));
+    }
+
+    // SelectedIndex set selects that row, and its record is the selected item.
+    [Test]
+    public void SelectedIndex_SelectsItsRow()
+    {
+        var rows = Enumerable.Range(0, 3).Select(i => new ToldExpandedRow { Name = "R" + i }).ToList();
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = rows;
+
+        grid.SelectedIndex = 2;
+
+        Assert.That((grid.SelectedCells.ContainsRow(2), grid.SelectedItem), Is.EqualTo((true, (object)rows[2])));
+    }
+
+    // The rows made anew from another source: the selection goes, and the application's record is not written over.
+    [Test]
+    public void TheRowsMadeAnew_DoNotWriteOverTheSelectedItem()
+    {
+        var rows = Enumerable.Range(0, 3).Select(i => new ToldExpandedRow { Name = "R" + i }).ToList();
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = rows;
+        grid.SelectedItem = rows[1];
+
+        grid.ItemsSource = new List<ToldExpandedRow> { new() { Name = "Other" } };
+
+        Assert.That(grid.SelectedItem, Is.SameAs(rows[1]));
+    }
+
+    // A record shown with no children, given some, then opened by the application: its row opens on them.
+    [Test]
+    public void ARecordGivenChildren_ThenOpenedByTheApplication_OpensOnThem()
+    {
+        var root = new ToldExpandedRow { Name = "Root" };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.IsExpandedPath = "IsExpanded";
+        grid.ItemsSource = new List<ToldExpandedRow> { root };
+
+        root.Children.Add(new ToldExpandedRow { Name = "Child" });
+        root.IsExpanded = true;
+
+        Assert.That(grid.Rows.Select(row => ((ToldExpandedRow)row.Node).Name), Is.EqualTo(new[] { "Root", "Child" }));
+    }
+
     // Addressed by ITEM, because the row being opened usually has no container - that is the case that has to work.
     [Test]
     public void ExpandingIsAddressedByItem_NotByContainer()

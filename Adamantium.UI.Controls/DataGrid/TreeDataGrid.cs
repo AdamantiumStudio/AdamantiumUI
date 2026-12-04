@@ -23,6 +23,8 @@ public partial class TreeDataGrid : Selector
 {
     private DataGridColumn _editedColumn;
     private bool _reorderingColumns;
+    // While the grid writes a record's IsExpandedPath member: its change heard back is the grid's own.
+    private bool _writingRecord;
 
     static TreeDataGrid()
     {
@@ -181,7 +183,8 @@ public partial class TreeDataGrid : Selector
     }
 
     /// <summary>Member holding whether a record's branch is open, e.g. <c>IsExpanded</c>: read as the rows are built, so
-    /// a branch open in the record comes back open; written as it opens or closes - when a record may load its children.
+    /// a branch open in the record comes back open; written as it opens or closes - when a record may load its children;
+    /// and followed on a record that tells its changes, so one the application opens or shuts opens or shuts its row.
     /// </summary>
     public static readonly AdamantiumProperty IsExpandedPathProperty = AdamantiumProperty.Register(
         nameof(IsExpandedPath), typeof(String), typeof(TreeDataGrid),
@@ -339,7 +342,7 @@ public partial class TreeDataGrid : Selector
         if (row is not { HasChildren: true } || row.IsExpanded) return;
         // A record is told BEFORE its children are read: one loading them as it opens has them there, a sorted table's
         // copy of them too.
-        if (row.Node is not DataGridGroup) _setExpanded(row.Node, true);
+        if (row.Node is not DataGridGroup) WriteExpanded(row.Node, true);
         _flattener.Expand(row);
         RememberOpen(row);
         RefreshRealizedRows();
@@ -372,6 +375,31 @@ public partial class TreeDataGrid : Selector
 
     // A record read again - it has children now, or none: its row shows the expander, or not.
     private void OnRowReread(TreeRow row) => RefreshRealizedRows();
+
+    // A record's own member, IsExpandedPath's, set by the application - not written by the grid: its row opens or shuts.
+    // The record said it already, so nothing is written back; its children are read as they are now - it may have
+    // gained some since its row was built.
+    private void OnExpansionAsked(TreeRow row)
+    {
+        if (_writingRecord) return;
+        if (row.IsExpanded) _flattener.Collapse(row);
+        else _flattener.Expand(row);
+        RefreshRealizedRows();
+    }
+
+    // The grid telling a record it opened or shut: heard back as its member changes, it is no ask of the application's.
+    private void WriteExpanded(object record, bool isExpanded)
+    {
+        _writingRecord = true;
+        try
+        {
+            _setExpanded(record, isExpanded);
+        }
+        finally
+        {
+            _writingRecord = false;
+        }
+    }
 
     // Whether anything selected, active or edited moved.
     private bool FollowRowsIn(int index, int count)
@@ -620,7 +648,8 @@ public partial class TreeDataGrid : Selector
             _flattener = new TreeFlattener(ShapedChildrenOf, node => IsGroupOpen(node) || isExpanded(node),
                 static _ => false, DetailsFor,
                 hasChildren: hasChildren == null ? null : node => node is DataGridGroup ? null : hasChildren(node),
-                hasChildrenMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(HasChildrenPath));
+                hasChildrenMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(HasChildrenPath),
+                isExpandedMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(IsExpandedPath));
             _shapedRoots = Group(Shape(_relation != null ? _relation.Roots : roots));
             _flattener.SetRoots(_shapedRoots);
         }
@@ -635,9 +664,11 @@ public partial class TreeDataGrid : Selector
         // AFTER the items: their containers are placed anew by the time the selection is drawn on them.
         flattener.Rows.CollectionChanged += OnFlatRowsChanged;
         flattener.RowReread += OnRowReread;
+        flattener.ExpansionAsked += OnExpansionAsked;
         Follow(nameof(_flattener), () =>
         {
             flattener.Rows.CollectionChanged -= OnFlatRowsChanged;
+            flattener.ExpansionAsked -= OnExpansionAsked;
             flattener.RowReread -= OnRowReread;
             flattener.Clear();
         });
@@ -1161,7 +1192,7 @@ public partial class TreeDataGrid : Selector
     {
         if (row?.Node is not DataGridGroup group)
         {
-            if (row != null) _setExpanded(row.Node, row.IsExpanded);
+            if (row != null) WriteExpanded(row.Node, row.IsExpanded);
             return;
         }
 
@@ -3434,6 +3465,9 @@ public partial class TreeDataGrid : Selector
 
             row.RefreshNumberSelection();
         }
+
+        // Every change of the selection or the active cell comes through here: SelectedItem follows it.
+        SyncSelectedItem();
     }
 
     /// <summary>The grid owns the keys that drive walking and editing: the arrows move the active cell (Shift extends
