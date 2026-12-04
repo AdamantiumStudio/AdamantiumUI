@@ -146,6 +146,9 @@ public static class MarkupMessages
         Say(nameof(AncestorUnknownArgument), new PhraseArgument("argument", argument));
 
     public static string SelfUnknownArgument(string argument) => Say(nameof(SelfUnknownArgument), new PhraseArgument("argument", argument));
+    public static string MultiBindingInputNotABinding(string input) =>
+        Say(nameof(MultiBindingInputNotABinding), new PhraseArgument("input", input));
+
     public static string UnknownBindingProperty(string name) => Say(nameof(UnknownBindingProperty), new PhraseArgument("name", name));
 
     public static string DirectiveBelongsOnElement(string directive) =>
