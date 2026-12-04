@@ -89,6 +89,80 @@ public class RemoteUniverseTests
         });
     }
 
+    // Once a button went to the host it is told, for what acts on the game's pointer where the game takes none.
+    [Test]
+    public void AButtonSentToTheHost_IsTold()
+    {
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+            default)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent
+        });
+
+        var button = Take(_host.Mouse, "the button");
+        Mouse.Pointer.Capture(null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(button.InputType, Is.EqualTo(InputType.Down));
+            Assert.That(told, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void APointerMoveSentToTheHost_IsTold()
+    {
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+        _panel.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        {
+            RoutedEvent = PointerEvents.PointerMovedEvent
+        });
+
+        Take(_host.Pointer, "the move");
+        Assert.That(told, Is.EqualTo(1));
+    }
+
+    // A button held as the panel goes is let go on the host: that is told too.
+    [Test]
+    public void AButtonLetGoAsThePanelIsLeft_IsTold()
+    {
+        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+            default)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent
+        });
+        Take(_host.Mouse, "pressed");
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+
+        _universe.ShowIn(null);
+        Mouse.Pointer.Capture(null);
+
+        Take(_host.Mouse, "let go");
+        Assert.That(told, Is.EqualTo(1));
+    }
+
+    // With no host to send to, nothing is told.
+    [Test]
+    public void AButtonWithTheHostGone_IsNotTold()
+    {
+        _served.Dispose();
+        Assert.That(_universe.Ended.Wait(Patience), Is.True, "ended");
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+
+        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+            default)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent
+        });
+        Mouse.Pointer.Capture(null);
+
+        Assert.That(told, Is.EqualTo(0));
+    }
+
     [Test]
     public void APressWithAltHeld_HoldsAltOnTheHost_BeforeTheButton()
     {
