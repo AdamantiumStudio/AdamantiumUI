@@ -91,6 +91,8 @@ public sealed class AutomationExecutor
                 case AutomationCommand.Touch or AutomationCommand.Pen or AutomationCommand.Touches
                     when request.Properties?.Contains(HoldGesture) == true:
                     return await HoldAsync(request, timeout);
+                case AutomationCommand.Drag:
+                    return await DragAsync(request, timeout);
                 case AutomationCommand.Windows:
                 case AutomationCommand.Tree:
                 case AutomationCommand.Find:
@@ -314,6 +316,36 @@ public sealed class AutomationExecutor
     {
         var mark = ErrorJournal.Mark();
         await _host.RunOnLoopAsync(() => Act(request), timeout);
+        return await SettledAsync(request, mark, timeout);
+    }
+
+    // A drag as a hand makes it: pressed, moved a step at a time, let go - each on the loop, the hand's time passing
+    // between, so what follows the pointer frame by frame, as a universe's tools do, sees the button held as it moves.
+    private async Task<AutomationReply> DragAsync(AutomationRequest request, TimeSpan timeout)
+    {
+        var mark = ErrorJournal.Mark();
+        var steps = await _host.RunOnLoopAsync(() =>
+        {
+            var peer = Enabled(Resolve(request.Target));
+            var (from, to) = DragPoints(request.Value);
+            return InputSimulator.Drag(OwnerOf(peer), Label(peer), from, to).GetEnumerator();
+        }, timeout);
+        try
+        {
+            while (await _host.RunOnLoopAsync(steps.MoveNext, timeout))
+            {
+                await Task.Delay(steps.Current);
+            }
+        }
+        finally
+        {
+            await _host.RunOnLoopAsync(() =>
+            {
+                steps.Dispose();
+                return true;
+            }, timeout);
+        }
+
         return await SettledAsync(request, mark, timeout);
     }
 
@@ -679,10 +711,6 @@ public sealed class AutomationExecutor
             case AutomationCommand.HoverText:
                 InputSimulator.Hover(OwnerOf(peer), Label(peer),
                     CharacterMiddle(peer, Pattern<ITextProvider>(peer, PatternId.Text), request.Value ?? string.Empty));
-                break;
-            case AutomationCommand.Drag:
-                var (from, to) = DragPoints(request.Value);
-                InputSimulator.Drag(OwnerOf(peer), Label(peer), from, to);
                 break;
             case AutomationCommand.DropOnto:
                 DropOnto(peer, request);
