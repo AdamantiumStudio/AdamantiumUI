@@ -369,4 +369,37 @@ public class ContentPresenterTests
 
         Assert.That(label.TextTrimming, Is.EqualTo(TextTrimming.CharEllipses));
     }
+
+    // A presenter that cuts its text cuts what its template shows too - a list's header showing an item through the
+    // item's template - not only the label it makes for a string.
+    [Test]
+    public void TrimmingOfAPresenter_CutsTheTextItsTemplateShows()
+    {
+        var template = new DataTemplate(() =>
+        {
+            var text = new TextBlock();
+            text.SetBinding(TextBlock.TextProperty, new Binding());
+            return new TemplateResult { RootComponent = text };
+        });
+        var presenter = new ContentPresenter
+        {
+            ContentTemplate = template, Content = "a caption far too long for its place", TextTrimming = TextTrimming.CharEllipses
+        };
+        var untrimmed = new ContentPresenter { ContentTemplate = template, Content = presenter.Content };
+        var slot = new Size<double>(60, 30);
+
+        presenter.Measure(slot);
+        untrimmed.Measure(slot);
+        BindingUpdateQueue.Flush();
+        presenter.Measure(slot);
+        untrimmed.Measure(slot);
+        var shown = presenter.VisualChildren.OfType<TextBlock>().Single();
+        var whole = untrimmed.VisualChildren.OfType<TextBlock>().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.TextTrimming, Is.EqualTo(TextTrimming.CharEllipses));
+            Assert.That(whole.TextTrimming, Is.EqualTo(TextTrimming.None), "a presenter that does not cut leaves it whole");
+        });
+    }
 }
