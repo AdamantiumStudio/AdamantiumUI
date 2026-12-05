@@ -92,9 +92,9 @@ public class TreeViewFilterTests
         Assert.That(Shown(flattener), Is.EqualTo(new[] { "scene", "sky", "night" }));
     }
 
-    // The branch's view lets go of its children when the branch closes: nothing is left following them.
+    // The branch's view lets go of its children when the branch closes: only the row's expander is left following them.
     [Test]
-    public void ABranchClosed_LeavesItsChildrenUnfollowed()
+    public void ABranchClosed_LeavesItsChildrenFollowedForItsExpanderAlone()
     {
         var scene = new SearchedNode("scene");
         new SearchedNode("sky", scene);
@@ -107,8 +107,8 @@ public class TreeViewFilterTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(whileOpen, Is.GreaterThan(0));
-            Assert.That(scene.Children.Followers, Is.Zero);
+            Assert.That(whileOpen, Is.GreaterThan(1), "the branch's view and the expander");
+            Assert.That(scene.Children.Followers, Is.EqualTo(1), "the expander alone");
         });
     }
 
