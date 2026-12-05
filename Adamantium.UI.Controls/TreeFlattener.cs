@@ -9,7 +9,8 @@ namespace Adamantium.UI.Controls;
 
 // Projects a tree into the flat, display-ordered Rows list a virtualizing panel consumes. Expand and collapse splice as
 // one range edit; expanded children collections are observed, and so is the member each row's node gives its children
-// by: a node that gives another collection is read again - a leaf that gained children gets its expander. With a filter,
+// by: a node that gives another collection is read again. Every shown row, shut too, follows its children for its
+// expander: a leaf that gains a child gets one, and a row that loses its last child loses it. With a filter,
 // the roots and each open branch's children are shown through a view of their own that filters them.
 internal sealed class TreeFlattener
 {
@@ -29,6 +30,11 @@ internal sealed class TreeFlattener
     private readonly CrossThreadChanges<(Subscription From, NotifyCollectionChangedEventArgs Change)> _changes;
     private readonly CrossThreadChanges<object> _rereads;
     private readonly CrossThreadChanges<object> _expansions;
+    // Each shown row's children, open or shut, both ways: a row follows them for its expander alone, so one gaining its
+    // first child or losing its last - from any thread - shows its expander or hides it.
+    private readonly Dictionary<TreeRow, INotifyCollectionChanged> _watchedChildren = new();
+    private readonly Dictionary<INotifyCollectionChanged, TreeRow> _rowsByChildren = new(ReferenceEqualityComparer.Instance);
+    private readonly CrossThreadChanges<object> _childCounts;
     private IEnumerable _roots;
     private Subscription _rootsSub;
 
@@ -55,6 +61,8 @@ internal sealed class TreeFlattener
         _changes = new CrossThreadChanges<(Subscription, NotifyCollectionChangedEventArgs)>(ApplyChildrenChange);
         _rereads = new CrossThreadChanges<object>(Reread);
         _expansions = new CrossThreadChanges<object>(FollowExpanded);
+        _childCounts = new CrossThreadChanges<object>(RecheckFollowed);
+        Rows.CollectionChanged += OnRowsShownChanged;
         if (WatchesNodes)
         {
             Rows.CollectionChanged += OnRowsChanged;
@@ -86,6 +94,8 @@ internal sealed class TreeFlattener
         _rereads.TakeThisThread();
         _expansions.Clear();
         _expansions.TakeThisThread();
+        _childCounts.Clear();
+        _childCounts.TakeThisThread();
         _roots = roots;
         Rows.ResetTo(FollowAndBuild(null, roots, 0));
     }
@@ -134,13 +144,112 @@ internal sealed class TreeFlattener
         _changes.Clear();
         _rereads.Clear();
         _expansions.Clear();
+        _childCounts.Clear();
         UnwatchAllNodes();
+        UnfollowAllChildren();
+        Rows.CollectionChanged -= OnRowsShownChanged;
         if (WatchesNodes)
         {
             Rows.CollectionChanged -= OnRowsChanged;
         }
 
         _roots = null;
+    }
+
+    // ---- Expanders following children ---------------------------------------------------------------------------
+
+    // The rows shown changed: each that came follows its children for its expander, each that went lets them go.
+    private void OnRowsShownChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            UnfollowAllChildren();
+            foreach (var row in Rows)
+            {
+                FollowChildren(row);
+            }
+
+            return;
+        }
+
+        if (e.OldItems != null)
+        {
+            foreach (TreeRow row in e.OldItems)
+            {
+                UnfollowChildren(row);
+            }
+        }
+
+        if (e.NewItems != null)
+        {
+            foreach (TreeRow row in e.NewItems)
+            {
+                FollowChildren(row);
+            }
+        }
+    }
+
+    // A row whose node says whether it has children without reading them is told so by the node, not followed.
+    private void FollowChildren(TreeRow row)
+    {
+        if (row.IsDetails || _hasChildren(row.Node) != null ||
+            _childrenOf(row.Node) is not INotifyCollectionChanged children)
+        {
+            return;
+        }
+
+        UnfollowChildren(row);
+        if (_rowsByChildren.TryGetValue(children, out var other))
+        {
+            // One collection under two rows - a node shown twice - is followed for the one shown last.
+            _watchedChildren.Remove(other);
+        }
+        else
+        {
+            children.CollectionChanged += OnFollowedChildrenChanged;
+        }
+
+        _watchedChildren[row] = children;
+        _rowsByChildren[children] = row;
+    }
+
+    private void UnfollowChildren(TreeRow row)
+    {
+        if (!_watchedChildren.Remove(row, out var children))
+        {
+            return;
+        }
+
+        _rowsByChildren.Remove(children);
+        children.CollectionChanged -= OnFollowedChildrenChanged;
+    }
+
+    private void UnfollowAllChildren()
+    {
+        foreach (var children in _rowsByChildren.Keys)
+        {
+            children.CollectionChanged -= OnFollowedChildrenChanged;
+        }
+
+        _rowsByChildren.Clear();
+        _watchedChildren.Clear();
+    }
+
+    private void OnFollowedChildrenChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!_childCounts.Defer(sender))
+        {
+            RecheckFollowed(sender);
+        }
+    }
+
+    // Carried over from another thread, the row may have gone meanwhile: only a row still following them is rechecked.
+    private void RecheckFollowed(object children)
+    {
+        if (children is INotifyCollectionChanged followed && _rowsByChildren.TryGetValue(followed, out var row))
+        {
+            RecheckChildren(row);
+        }
     }
 
     // ---- Nodes giving their children anew -----------------------------------------------------------------------
@@ -246,6 +355,7 @@ internal sealed class TreeFlattener
 
         var children = _childrenOf(row.Node);
         row.HasChildren = _hasChildren(row.Node) ?? HasAny(children);
+        FollowChildren(row);
         if (row.IsExpanded)
         {
             RebuildChildrenRegion(row);
