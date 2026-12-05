@@ -17,7 +17,8 @@ internal static class DepthUnion
     /// <summary>Clears the depth in <paramref name="scratch"/> - the stencil stays - and sets the depth-only draw.</summary>
     public static void Settle(IGraphicsDevice device, Rect2D scratch)
     {
-        device.ClearDepthInRect(scratch);
+        // The UI's own depth runs nearest at 0, as its projection gives it: cleared to its farthest, 1 - not to a scene's.
+        device.ClearDepthInRect(scratch, 1);
         device.ColorComponentFlags = 0;
         device.DepthCompareFunction = CompareOp.Less;
         device.DepthWriteEnable = true;
