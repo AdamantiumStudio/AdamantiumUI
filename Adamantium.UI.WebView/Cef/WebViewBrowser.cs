@@ -2084,8 +2084,8 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     /// texture back. One that cannot be copied - not BGRA, its visible part not at the corner, or not taken by the
     /// device - ends the shared path: the engine starts no more browsers on it, and the view makes this one again on
     /// pixels in memory.</summary>
-    internal void OnAcceleratedPaint(CefPaintElementType type, ReadOnlySpan<CefRect> dirty, IntPtr texture,
-        CefColorType format, int textureWidth, int textureHeight, CefRect visible)
+    internal void OnAcceleratedPaint(CefPaintElementType type, ReadOnlySpan<CefRect> dirty, ChromiumTexture texture,
+        CefColorType format, CefRect visible)
     {
         if (closing || refused)
         {
@@ -2112,7 +2112,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
                 throw new NotSupportedException($"A {format} texture whose visible part is at {visible.x},{visible.y}.");
             }
 
-            if (!into.Copy(dirty, texture, textureWidth, textureHeight, visible.width, visible.height))
+            if (!into.Copy(dirty, texture, visible.width, visible.height))
             {
                 Owe(popup);
             }

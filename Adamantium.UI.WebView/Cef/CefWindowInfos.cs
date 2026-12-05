@@ -9,7 +9,7 @@ namespace Adamantium.UI.WebView.Cef;
 internal static unsafe class CefWindowInfos
 {
     /// <summary>A new window info in native memory, freed with <see cref="Free"/>; with <paramref name="sharedTexture"/>
-    /// the frames come in Chromium's own textures (Windows) instead of pixels in memory.</summary>
+    /// the frames come in Chromium's own textures (Windows, Linux) instead of pixels in memory.</summary>
     public static void* Windowless(IntPtr parentWindow, bool sharedTexture)
     {
         var size = OperatingSystem.IsWindows() ? sizeof(Interop.Windows.CefWindowInfo)
@@ -65,5 +65,6 @@ internal static unsafe class CefWindowInfos
 
         linux->windowless_rendering_enabled = 1;
         linux->runtime_style = CefRuntimeStyle.Alloy;
+        linux->shared_texture_enabled = sharedTexture ? 1 : 0;
     }
 }

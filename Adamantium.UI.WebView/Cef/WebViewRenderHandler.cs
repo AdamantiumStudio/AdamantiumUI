@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Adamantium.Graphics.Core;
 using Adamantium.UI.WebView.Cef.Interop;
 
 namespace Adamantium.UI.WebView.Cef;
@@ -220,13 +221,27 @@ internal sealed unsafe class WebViewRenderHandler : CefObject
         try
         {
             var owner = From<WebViewRenderHandler>(self).browser;
-            if (OperatingSystem.IsWindows() && owner.Is(cefBrowser))
+            if (owner.Is(cefBrowser) && OperatingSystem.IsWindows())
             {
                 var paint = (Interop.Windows.CefAcceleratedPaintInfo*)info;
-                var visible = paint->extra.visible_rect;
                 owner.OnAcceleratedPaint(type, new ReadOnlySpan<CefRect>(dirtyRects, (int)dirtyCount),
-                    (IntPtr)paint->shared_texture_handle.pointer, paint->format, paint->extra.coded_size.width,
-                    paint->extra.coded_size.height, visible);
+                    new ChromiumTexture((IntPtr)paint->shared_texture_handle.pointer, paint->extra.coded_size.width,
+                        paint->extra.coded_size.height), paint->format, paint->extra.visible_rect);
+            }
+            else if (owner.Is(cefBrowser) && OperatingSystem.IsLinux())
+            {
+                var paint = (Interop.Linux.CefAcceleratedPaintInfo*)info;
+                var count = Math.Clamp(paint->plane_count, 0, 4);
+                Span<DmaBufPlane> planes = stackalloc DmaBufPlane[count];
+                for (var i = 0; i < count; i++)
+                {
+                    var plane = paint->planes[i];
+                    planes[i] = new DmaBufPlane(plane.fd, plane.offset, plane.stride);
+                }
+
+                owner.OnAcceleratedPaint(type, new ReadOnlySpan<CefRect>(dirtyRects, (int)dirtyCount),
+                    new ChromiumTexture(planes, paint->modifier, paint->extra.coded_size.width,
+                        paint->extra.coded_size.height), paint->format, paint->extra.visible_rect);
             }
         }
         catch (Exception exception)
