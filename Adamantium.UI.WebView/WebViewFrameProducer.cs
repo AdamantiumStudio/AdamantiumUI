@@ -2,6 +2,7 @@ using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
+using Adamantium.UI.WebView.Cef;
 using Adamantium.UI.WebView.Cef.Interop;
 
 namespace Adamantium.UI.WebView;
@@ -56,19 +57,27 @@ internal sealed unsafe class WebViewFrameProducer : IDisposable
     }
 
     /// <summary>Copies a frame of <paramref name="width"/> × <paramref name="height"/> pixels from Chromium's
-    /// <paramref name="texture"/> (a D3D11 texture's NT handle, <paramref name="textureWidth"/> ×
-    /// <paramref name="textureHeight"/>) whose <paramref name="dirty"/> rectangles changed, done before the call
-    /// returns. False as for <see cref="Write"/>; a texture the device does not take throws
-    /// <see cref="NotSupportedException"/>.</summary>
-    public bool Copy(ReadOnlySpan<CefRect> dirty, IntPtr texture, int textureWidth, int textureHeight, int width, int height)
+    /// <paramref name="texture"/> whose <paramref name="dirty"/> rectangles changed, done before the call returns. False
+    /// as for <see cref="Write"/>; a texture the device does not take throws <see cref="NotSupportedException"/>.</summary>
+    public bool Copy(ReadOnlySpan<CefRect> dirty, ChromiumTexture texture, int width, int height)
     {
         if (!NextWrite(dirty, width, height, out var slot, out var region))
         {
             return false;
         }
 
-        if (slot >= 0 && ring.SurfaceAt(slot).CopyFrom(device, texture, SharedHandleType.D3D11Texture,
-                (uint)textureWidth, (uint)textureHeight, [region], frame + 1))
+        if (slot < 0)
+        {
+            return true;
+        }
+
+        var surface = ring.SurfaceAt(slot);
+        var copied = OperatingSystem.IsWindows()
+            ? surface.CopyFrom(device, texture.Handle, SharedHandleType.D3D11Texture, (uint)texture.Width,
+                (uint)texture.Height, [region], frame + 1)
+            : surface.CopyFrom(device, texture.Planes, texture.Modifier, (uint)texture.Width, (uint)texture.Height,
+                [region], frame + 1);
+        if (copied)
         {
             frame++;
             Written(slot);

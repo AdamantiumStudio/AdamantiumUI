@@ -44,7 +44,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     private IGraphicsDevice device;
     private int pumpPosted;
     private int timerArmed;
-    private long? adapterLuid;
+    private bool adapterNamed;
     private bool sharedTextureRefused;
     private bool changingDevice;
     private bool initialized;
@@ -542,9 +542,10 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     public static string HelperFile => Path.Combine(CefLibrary.ApplicationFolder,
         OperatingSystem.IsWindows() ? "Adamantium.UI.WebView.Helper.exe" : "Adamantium.UI.WebView.Helper");
 
-    /// <summary>Whether CEF is initialized, or can be now: on Windows it is started on the main graphics device's adapter,
-    /// so not before that device is made - asked before, it is not tried and not given up on.</summary>
-    internal bool CanInitialize => initialized || !OperatingSystem.IsWindows() || devices.MainGraphicsDevice != null;
+    /// <summary>Whether CEF is initialized, or can be now: on Windows and Linux it is started on the main graphics device's
+    /// adapter, which its textures are then of, so not before that device is made - asked before, it is not tried and not
+    /// given up on.</summary>
+    internal bool CanInitialize => initialized || OperatingSystem.IsMacOS() || devices.MainGraphicsDevice != null;
 
     /// <summary>Initializes CEF on the UI loop, once; throws when CEF or its helper is missing or refuses, and CEF is not
     /// tried again - it allows one initialization a process. Before the main graphics device it throws and may be tried
@@ -581,7 +582,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     }
 
     /// <summary>Initializes CEF for a call of the profile's - its cookies, its components: false, logged, with no CEF
-    /// beside the application, before the main graphics device on Windows, or where CEF refuses.</summary>
+    /// beside the application, before the main graphics device on Windows and Linux, or where CEF refuses.</summary>
     private bool TryInitializeFor(string purpose)
     {
         if (!IsAvailable || !CanInitialize)
@@ -705,9 +706,11 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     /// <summary>A texture of Chromium's the device did not take: browsers made from now on get pixels in memory.</summary>
     internal void SharedTextureRefused() => sharedTextureRefused = true;
 
+    // Only where Chromium was told to draw on our adapter: its textures are of that one.
     private bool SharesTextures() =>
-        !sharedTextureRefused && adapterLuid != null &&
-        SharedSurface.CanCopyFrom(device, SharedHandleType.D3D11Texture, SurfaceFormat.B8G8R8A8.UNorm);
+        !sharedTextureRefused && adapterNamed && SharedSurface.CanCopyFrom(device,
+            OperatingSystem.IsWindows() ? SharedHandleType.D3D11Texture : SharedHandleType.DmaBuf,
+            SurfaceFormat.B8G8R8A8.UNorm);
 
     /// <summary>Closes the browsers and CEF, running CEF's work until they have gone; on the UI loop, which CEF was
     /// started on.</summary>
@@ -880,10 +883,17 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     private List<KeyValuePair<string, string>> Switches()
     {
         var switches = new List<KeyValuePair<string, string>>();
-        adapterLuid = OperatingSystem.IsWindows() ? devices.MainGraphicsDevice.GraphicsAdapter.Luid : null;
-        if (adapterLuid is { } luid)
+        var adapter = devices.MainGraphicsDevice?.GraphicsAdapter;
+        adapterNamed = false;
+        if (OperatingSystem.IsWindows() && adapter?.Luid is { } luid)
         {
             switches.Add(new("use-adapter-luid", $"{(int)(luid >> 32)},{(uint)luid}"));
+            adapterNamed = true;
+        }
+        else if (OperatingSystem.IsLinux() && adapter?.RenderNode is { } renderNode)
+        {
+            switches.Add(new("render-node-override", renderNode));
+            adapterNamed = true;
         }
 
         // Chromium forks its processes on Linux from a zygote it starts first, without exec - and the helper is a .NET

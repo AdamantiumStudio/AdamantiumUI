@@ -137,10 +137,10 @@ public partial class WebViewFrameTests
         Assert.Throws<ArgumentException>(() => engine.DeleteCookiesAsync(name: "kept"));
     }
 
-    // On Windows, before the main graphics device is made, CEF is not started for cookies - it starts on that device's
-    // adapter - and the engine is not given up on. Elsewhere CEF waits for no device, so there is no such time.
+    // On Windows and Linux, before the main graphics device is made, CEF is not started for cookies - it starts on that
+    // device's adapter - and the engine is not given up on. On macOS CEF waits for no device, so there is no such time.
     [Test]
-    [Platform("Win")]
+    [Platform("Win,Linux")]
     public void CookiesAskedBeforeTheMainDevice_AreNone_AndTheEngineStaysUsable()
     {
         using var early = new WebViewEngine(new NoDevices(), null, new WebViewOptions { ProfileFolder = profile });
