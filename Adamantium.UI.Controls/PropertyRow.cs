@@ -1,3 +1,4 @@
+using Adamantium.Core.Commands;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Panels;
@@ -60,6 +61,8 @@ public class PropertyRow : Control
     private ButtonBase _action;
     private string _actionIcon;
     private string _actionTip;
+    private ICommand _actionCommand;
+    private CommandSourceListener<PropertyRow> _actionListener;
     private ButtonBase _reset;
     private IInputComponent _editor;
     private ContentPresenter _valueHost;
@@ -593,8 +596,12 @@ public class PropertyRow : Control
         ToolTip = string.IsNullOrEmpty(tip) ? Definition.Description : tip;
     }
 
+    // What the action is run with: the line's own parameter, or what the row is about.
+    private object ActionParameter => Definition.ActionCommandParameter ?? (Targets.Count == 1 ? Targets[0] : Targets);
+
     private void ApplyAction()
     {
+        FollowActionCommand();
         if (_action == null) return;
 
         var icon = Definition.ActionIcon;
@@ -626,6 +633,43 @@ public class PropertyRow : Control
 
         new Core.Resources.ObservableResource(icon).Apply(image, nameof(Image.Source));
         _action.Content = image;
+    }
+
+    // The button greyed while its command cannot run, as a command's button is - listened to as a button listens.
+    private void FollowActionCommand()
+    {
+        var command = ShowActionButton ? Definition.ActionCommand : null;
+        if (!ReferenceEquals(command, _actionCommand))
+        {
+            _actionCommand = command;
+            _actionListener ??= new CommandSourceListener<PropertyRow>(this, static row => row.ShowWhetherActionCanRun());
+            _actionListener.Listen(command);
+        }
+
+        ShowWhetherActionCanRun();
+    }
+
+    private void ShowWhetherActionCanRun()
+    {
+        if (_action == null)
+            return;
+
+        if (_actionCommand == null || _actionCommand.CanExecute(ActionParameter))
+            _action.ClearValue(IsEnabledProperty);
+        else
+            _action.IsEnabled = false;
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _actionListener?.Attached();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _actionListener?.Detached();
     }
 
     private void Unhook()
@@ -928,7 +972,7 @@ public class PropertyRow : Control
     {
         if (Definition?.ActionCommand is not { } command) return false;
 
-        var parameter = Definition.ActionCommandParameter ?? (Targets.Count == 1 ? Targets[0] : Targets);
+        var parameter = ActionParameter;
         if (!command.CanExecute(parameter)) return false;
 
         // The row acted on: a file the application picks its own way, told to the line as written, goes to this item.
