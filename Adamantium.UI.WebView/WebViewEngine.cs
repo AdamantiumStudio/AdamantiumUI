@@ -907,6 +907,12 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             {
                 switches.Add(new("ozone-platform", platform));
             }
+
+            // With the compositor's fractional scale, Chromium on Wayland scales each view by its own window's - and a
+            // page drawn off screen has none, so it took 1 over the scale its screen info gives (RenderWidgetHostViewBase::
+            // UpdateScreenInfo): on a screen at 150% the page came at two thirds of its size. Chromium shows no window of
+            // its own here, and needs none of it.
+            switches.Add(new(WebViewApp.DisableFeaturesSwitch, "WaylandFractionalScaleV1"));
         }
 
         // A site or a proxy asking to sign in is asked of the view: Chrome's own prompt is a window of its own, which a

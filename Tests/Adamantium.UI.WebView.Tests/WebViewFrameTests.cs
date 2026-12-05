@@ -86,6 +86,30 @@ public partial class WebViewFrameTests
         }
     }
 
+    // On a screen of a scale, a part of the page that changes lands at its place in pixels: a box at 30,20 of the page's
+    // units, 10 of them across, is at 45,30 to 60,45 of the frame at a scale of 1.5.
+    [TestCase(WebViewFramePath.PixelBuffer)]
+    [TestCase(WebViewFramePath.SharedTexture)]
+    public void APartThatChanges_AtAScale_LandsAtItsPlaceInPixels(WebViewFramePath path)
+    {
+        const string page = "data:text/html,<body style='margin:0;background:white'>" +
+                            "<div id='box' style='position:absolute;left:30px;top:20px;width:10px;height:10px'></div></body>";
+        var (madePath, _, refused, pixel) = loop.Run(() => ShowPage(path, page,
+            (browser, _) => Await(browser.EvaluateAsync("document.getElementById('box').style.background = 'red'; 'done'")),
+            scale: 1.5f, read: (52, 37)));
+
+        if (path == WebViewFramePath.SharedTexture)
+        {
+            Assume.That(madePath, Is.EqualTo(path), "the device does not import Chromium's textures");
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused, Is.False);
+            Assert.That(pixel, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red, as BGRA, where the box is in pixels");
+        });
+    }
+
     [TestCase(WebViewFramePath.PixelBuffer)]
     [TestCase(WebViewFramePath.SharedTexture)]
     public void APageOfOneColor_ComesIntoTheSurface(WebViewFramePath path)
@@ -2241,8 +2265,11 @@ public partial class WebViewFrameTests
     private (WebViewFramePath Path, int Frames, bool Refused, byte[] Center) ShowPage(WebViewFramePath path) =>
         ShowPage(path, RedPage, (Action<WebViewBrowser, RecordingBrowserView>)null);
 
+    // At a scale - the screen's - the view is of the same pixels, the page's units larger; read at a pixel of the frame,
+    // its middle unless one is named.
     private (WebViewFramePath Path, int Frames, bool Refused, byte[] Center) ShowPage(WebViewFramePath path, string page,
-        Action<WebViewBrowser, RecordingBrowserView> act, Action<RecordingBrowserView> look = null, Color? background = null)
+        Action<WebViewBrowser, RecordingBrowserView> act, Action<RecordingBrowserView> look = null, Color? background = null,
+        float scale = 1, (int X, int Y)? read = null)
     {
         var view = new RecordingBrowserView();
         var browser = engine.CreateBrowser(path == WebViewFramePath.SharedTexture, view);
@@ -2254,7 +2281,7 @@ public partial class WebViewFrameTests
                 browser.Background = color;
             }
 
-            browser.Create(page, Width, Height, 1, IntPtr.Zero);
+            browser.Create(page, Width, Height, scale, IntPtr.Zero);
             // The path is chosen on CEF's thread with the device, before the surfaces are shown.
             Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
             if (browser.FramePath != path)
@@ -2272,7 +2299,8 @@ public partial class WebViewFrameTests
 
             look?.Invoke(view);
             consumer.Take(view.Shown);
-            return (browser.FramePath, view.Frames, view.Refused, consumer.Center());
+            return (browser.FramePath, view.Frames, view.Refused,
+                read is { } at ? consumer.PixelAt(at.X, at.Y) : consumer.Center());
         }
         finally
         {
