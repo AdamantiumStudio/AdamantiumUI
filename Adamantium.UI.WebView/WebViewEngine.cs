@@ -706,7 +706,6 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     /// <summary>A texture of Chromium's the device did not take: browsers made from now on get pixels in memory.</summary>
     internal void SharedTextureRefused() => sharedTextureRefused = true;
 
-    // Only where Chromium was told to draw on our adapter: its textures are of that one.
     private bool SharesTextures() =>
         !sharedTextureRefused && adapterNamed && SharedSurface.CanCopyFrom(device,
             OperatingSystem.IsWindows() ? SharedHandleType.D3D11Texture : SharedHandleType.DmaBuf,
@@ -908,10 +907,6 @@ public sealed unsafe partial class WebViewEngine : IDisposable
                 switches.Add(new("ozone-platform", platform));
             }
 
-            // With the compositor's fractional scale, Chromium on Wayland scales each view by its own window's - and a
-            // page drawn off screen has none, so it took 1 over the scale its screen info gives (RenderWidgetHostViewBase::
-            // UpdateScreenInfo): on a screen at 150% the page came at two thirds of its size. Chromium shows no window of
-            // its own here, and needs none of it.
             switches.Add(new(WebViewApp.DisableFeaturesSwitch, "WaylandFractionalScaleV1"));
         }
 

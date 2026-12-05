@@ -60,7 +60,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         // into push data by whoever bound it last; drawing this pass without binding one leaves a stale index in place and
         // the shader samples whatever descriptor sits there - in practice the glyph atlas, smeared across the frame. A
         // segment with nothing to sample has nothing to draw either.
-        if (_texture == null)
+        if (_texture is null or GraphicsResource { IsRetired: true })
         {
             return;
         }

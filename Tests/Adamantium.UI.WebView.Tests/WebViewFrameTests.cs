@@ -96,7 +96,7 @@ public partial class WebViewFrameTests
                             "<div id='box' style='position:absolute;left:30px;top:20px;width:10px;height:10px'></div></body>";
         var (madePath, _, refused, pixel) = loop.Run(() => ShowPage(path, page,
             (browser, _) => Await(browser.EvaluateAsync("document.getElementById('box').style.background = 'red'; 'done'")),
-            scale: 1.5f, read: (52, 37)));
+            scale: 1.5f, read: new Vector2<int>(52, 37)));
 
         if (path == WebViewFramePath.SharedTexture)
         {
@@ -2258,18 +2258,16 @@ public partial class WebViewFrameTests
         return file;
     }
 
-    private (WebViewFramePath Path, int Frames, bool Refused, byte[] Center) ShowPage(WebViewFramePath path, string page,
+    private ShownPage ShowPage(WebViewFramePath path, string page,
         Action<WebViewBrowser> act, Action<RecordingBrowserView> look = null) =>
         ShowPage(path, page, act == null ? null : (browser, _) => act(browser), look);
 
-    private (WebViewFramePath Path, int Frames, bool Refused, byte[] Center) ShowPage(WebViewFramePath path) =>
+    private ShownPage ShowPage(WebViewFramePath path) =>
         ShowPage(path, RedPage, (Action<WebViewBrowser, RecordingBrowserView>)null);
 
-    // At a scale - the screen's - the view is of the same pixels, the page's units larger; read at a pixel of the frame,
-    // its middle unless one is named.
-    private (WebViewFramePath Path, int Frames, bool Refused, byte[] Center) ShowPage(WebViewFramePath path, string page,
+    private ShownPage ShowPage(WebViewFramePath path, string page,
         Action<WebViewBrowser, RecordingBrowserView> act, Action<RecordingBrowserView> look = null, Color? background = null,
-        float scale = 1, (int X, int Y)? read = null)
+        float scale = 1, Vector2<int>? read = null)
     {
         var view = new RecordingBrowserView();
         var browser = engine.CreateBrowser(path == WebViewFramePath.SharedTexture, view);
@@ -2286,7 +2284,7 @@ public partial class WebViewFrameTests
             Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
             if (browser.FramePath != path)
             {
-                return (browser.FramePath, 0, false, null);
+                return new ShownPage(browser.FramePath, 0, false, null);
             }
 
             Pump(() => view.Frames > 0 || view.Refused, TimeSpan.FromSeconds(30), view, consumer);
@@ -2299,7 +2297,7 @@ public partial class WebViewFrameTests
 
             look?.Invoke(view);
             consumer.Take(view.Shown);
-            return (browser.FramePath, view.Frames, view.Refused,
+            return new ShownPage(browser.FramePath, view.Frames, view.Refused,
                 read is { } at ? consumer.PixelAt(at.X, at.Y) : consumer.Center());
         }
         finally
