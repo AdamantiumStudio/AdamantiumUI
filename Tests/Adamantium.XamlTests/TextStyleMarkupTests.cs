@@ -17,11 +17,11 @@ public class TextStyleMarkupTests
         "xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\"";
 
     private const string Panel =
-        "<StackPanel " + Namespaces + "><StackPanel.Resources>" +
+        "<StackPanel " + Namespaces + "><ResourceContext.Resources>" +
         "<ParagraphStyle x:Key=\"Body\" FontSize=\"16\" Margin=\"0,0,0,8\"/>" +
         "<ParagraphStyle x:Key=\"Heading\" FontSize=\"28\" TextIndent=\"0\"/>" +
         "<CharacterStyle x:Key=\"Emphasis\" FontWeight=\"Bold\"/>" +
-        "</StackPanel.Resources>" +
+        "</ResourceContext.Resources>" +
         "<TextBlock><Paragraph ParagraphStyle=\"{ResourceReference Heading}\">Title</Paragraph>" +
         "<Paragraph ParagraphStyle=\"{ResourceReference Body}\">Body <Run CharacterStyle=\"{ResourceReference Emphasis}\" Text=\"em\"/></Paragraph>" +
         "</TextBlock></StackPanel>";

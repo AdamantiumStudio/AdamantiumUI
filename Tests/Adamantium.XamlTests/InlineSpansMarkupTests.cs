@@ -273,8 +273,8 @@ public class InlineSpansMarkupTests
     [Test]
     public void InlinesOnLinesOfTheirOwn_Compile()
     {
-        var errors = AumlCodegenHarness.Compile("<Window " + Namespaces + ">\n<StackPanel>\n    <Border/>\n    <Border/>\n</StackPanel>" +
-                                                "<TextBlock>\n    <Bold>a</Bold>\n    <Italic>b</Italic>\n</TextBlock></Window>");
+        var errors = AumlCodegenHarness.Compile("<Window " + Namespaces + "><StackPanel>\n<StackPanel>\n    <Border/>\n    <Border/>\n</StackPanel>" +
+                                                "<TextBlock>\n    <Bold>a</Bold>\n    <Italic>b</Italic>\n</TextBlock></StackPanel></Window>");
 
         Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
     }

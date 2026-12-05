@@ -89,12 +89,12 @@ internal static class AumlCodegenHarness
         return string.Join("\n\n", result.GeneratedTrees.Select(t => t.GetText().ToString()));
     }
 
-    /// <summary>Generates and then COMPILES the output, returning compile errors - proves the emitted code actually
-    /// matches the real API, not just the expected text.</summary>
+    /// <summary>Generates and then COMPILES the output, returning the generator's errors and the compile errors - proves
+    /// the markup is taken and the emitted code actually matches the real API, not just the expected text.</summary>
     public static IReadOnlyList<Diagnostic> Compile(string auml)
     {
-        Driver(auml).RunGeneratorsAndUpdateCompilation(Compilation(), out var output, out _);
-        return output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+        Driver(auml).RunGeneratorsAndUpdateCompilation(Compilation(), out var output, out var generated);
+        return generated.Concat(output.GetDiagnostics()).Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
     }
 
     /// <summary>A driver that RECORDS its incremental steps, plus the compilation to run it against. The only way to
