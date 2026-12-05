@@ -192,13 +192,13 @@ internal sealed class TreeFlattener
     // A row whose node says whether it has children without reading them is told so by the node, not followed.
     private void FollowChildren(TreeRow row)
     {
+        UnfollowChildren(row);
         if (row.IsDetails || _hasChildren(row.Node) != null ||
             _childrenOf(row.Node) is not INotifyCollectionChanged children)
         {
             return;
         }
 
-        UnfollowChildren(row);
         if (_rowsByChildren.TryGetValue(children, out var other))
         {
             // One collection under two rows - a node shown twice - is followed for the one shown last.
@@ -211,6 +211,13 @@ internal sealed class TreeFlattener
 
         _watchedChildren[row] = children;
         _rowsByChildren[children] = row;
+
+        // A child that came or went on another thread between the row being read and followed said so to no one: read
+        // again now it is followed, and put right on a later turn - not inside the rows' own change, which told of it.
+        if (HasAny((IEnumerable)children) != row.HasChildren)
+        {
+            LoopSignal.Post(() => RecheckFollowed(children));
+        }
     }
 
     private void UnfollowChildren(TreeRow row)

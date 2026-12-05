@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Adamantium.Core.Collections;
 using Adamantium.UI.Controls;
+using Node = Adamantium.UITests.TrackedTreeNode;
 using Adamantium.UI.Core;
 using NUnit.Framework;
 
@@ -15,11 +15,6 @@ namespace Adamantium.UITests;
 public class TreeExpanderFollowsChildrenTests
 {
     private static void OnAnotherThread(Action change) => Task.Run(change).Wait();
-
-    private sealed class Node
-    {
-        public TrackingCollection<Node> Children { get; } = [];
-    }
 
     private static TreeFlattener Flatten(Node root, List<TreeRow> reread)
     {
