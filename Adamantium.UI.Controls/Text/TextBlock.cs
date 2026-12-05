@@ -503,8 +503,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         // A NoWrap block took that width only so TRIMMING had an edge to work to - it must not then ASK for it. The
         // layout reports the text AREA once one is given, not the letters, so a short label in a wide slot claimed the
-        // whole slot and every tab stretched to fill it. Report the ink instead, capped by the area. A WRAPPING block is
-        // untouched: there the area IS the answer, because that is the width the text was flowed into.
+        // whole slot and every tab stretched to fill it. Report the ink instead, capped by the area. A WRAPPING block asks
+        // for its longest line, below.
         if (TextTrimming != TextTrimming.None && TextWrapping == TextWrapping.NoWrap
             && double.IsNaN(Width) && !double.IsNaN(width) && !vertical)
         {
@@ -517,6 +517,16 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         {
             var ink = System.Math.Ceiling(_textLayout.RealTextDimensions.Height);
             if (ink > 0) _cachedSize = new Size<double>(_cachedSize.Width, Math.Min(_cachedSize.Height, ink));
+        }
+
+        // A block wrapping to the width it is offered asks for its longest line, not all of it: a phrase centered over a
+        // picture is as wide as its words. Laid out again to that width in its arrange, its lines break where they did.
+        // In frames or a shape the block keeps its whole room; blanks alone need none.
+        if (TextWrapping != TextWrapping.NoWrap && double.IsNaN(Width) && !double.IsNaN(width) && !vertical
+            && _textLayout.Frames == null && _textLayout.Shape == null)
+        {
+            _cachedSize = new Size<double>(Math.Min(_cachedSize.Width, Math.Ceiling(_textLayout.LongestLineWidth)),
+                _cachedSize.Height);
         }
 
         _hasLayout = true;
@@ -2173,14 +2183,17 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
+    // A trimmed block trims to its slot; a horizontal wrapping one, asking only for its longest line, is laid out to the
+    // slot it got, so its alignment works within the width it stands in.
     private bool UseSlot(Size<double> slot)
     {
-        if (TextTrimming == TextTrimming.None)
+        var vertical = WritingMode == WritingMode.VerticalRightToLeft;
+        if (TextTrimming == TextTrimming.None && (TextWrapping == TextWrapping.NoWrap || vertical))
         {
             return false;
         }
 
-        if (WritingMode == WritingMode.VerticalRightToLeft)
+        if (vertical)
         {
             if (!double.IsNaN(Height) || slot.Height <= 0)
             {
@@ -2243,24 +2256,33 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         var window = OwnWindow();
         DrawAdornments(session, backgrounds: true, window, shift);
         DrawSelection(session, window, shift);
-        var parameters = GetTextRenderingParameters(shift, DesiredSize);
+        var drawn = DrawnSize();
+        var parameters = GetTextRenderingParameters(shift, drawn);
         var effects = DrawnEffects(shift);
         ApplyGlyphLooks();
         if (window is { } own)
         {
-            session.DrawText(parameters, DesiredSize, _textLayout, Foreground, Background, Stroke, effects, own);
+            session.DrawText(parameters, drawn, _textLayout, Foreground, Background, Stroke, effects, own);
         }
         else if (effects.Length > 0)
         {
-            session.DrawText(parameters, DesiredSize, _textLayout, Foreground, Background, Stroke, effects);
+            session.DrawText(parameters, drawn, _textLayout, Foreground, Background, Stroke, effects);
         }
         else
         {
-            session.DrawText(parameters, DesiredSize, _textLayout, Foreground, Background, Stroke);
+            session.DrawText(parameters, drawn, _textLayout, Foreground, Background, Stroke);
         }
 
         DrawAdornments(session, backgrounds: false, window, shift);
     }
+
+    // The size the text and its background are drawn in: the size asked for; a horizontal wrapping block, asking only
+    // for its longest line and laid out to its slot, as wide as the slot.
+    private Size<double> DrawnSize() =>
+        TextWrapping != TextWrapping.NoWrap && double.IsNaN(Width) && WritingMode != WritingMode.VerticalRightToLeft
+        && RenderSize.Width > 0
+            ? new Size<double>(RenderSize.Width, DesiredSize.Height)
+            : DesiredSize;
 
     // An overflow's part of the text: the glyphs, lines, backgrounds and selection of its frame, moved to its top left.
     // The block's own background and text effects stay in the block.

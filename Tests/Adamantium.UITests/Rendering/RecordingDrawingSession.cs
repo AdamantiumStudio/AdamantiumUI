@@ -115,8 +115,15 @@ internal sealed class RecordingDrawingSession : IDrawingSession
     /// <summary>The background each text in <see cref="Texts"/> was drawn with.</summary>
     public List<Brush> TextBackgrounds { get; } = [];
 
+    /// <summary>The size each block's text and background were drawn in, by the overloads a block draws with.</summary>
+    public List<Size<double>> BlockTextSizes { get; } = [];
+
     public IDrawingSession DrawText(TextRenderingParameters renderingParameters, Size<double> desiredSize, TextLayout textLayout,
-        Brush foreground, Brush background, Brush stroke) => this;
+        Brush foreground, Brush background, Brush stroke)
+    {
+        BlockTextSizes.Add(desiredSize);
+        return this;
+    }
 
     public IDrawingSession DrawText(TextRenderingParameters renderingParameters, Size<double> desiredSize, TextLayout textLayout,
         Brush foreground, Brush background, Brush stroke, Placement placement) =>
@@ -140,6 +147,7 @@ internal sealed class RecordingDrawingSession : IDrawingSession
         Brush foreground, Brush background, Brush stroke, IReadOnlyList<GlyphEffect> effects)
     {
         Effects.Add(effects);
+        BlockTextSizes.Add(desiredSize);
         return this;
     }
 
@@ -149,6 +157,7 @@ internal sealed class RecordingDrawingSession : IDrawingSession
         Brush foreground, Brush background, Brush stroke, IReadOnlyList<GlyphEffect> effects, RectangleF window)
     {
         Windows.Add((textLayout, window));
+        BlockTextSizes.Add(desiredSize);
         return this;
     }
 
