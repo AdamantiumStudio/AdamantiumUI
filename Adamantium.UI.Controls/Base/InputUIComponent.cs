@@ -142,10 +142,18 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
         AdamantiumProperty.RegisterReadOnly(nameof(IsFocused),
             typeof(Boolean), typeof(InputUIComponent), new PropertyMetadata(false));
 
-    /// <summary>The one tooltip property: attached, so it can be set on any component, and the tooltip service reads
-    /// this same one.</summary>
-    public static readonly AdamantiumProperty ToolTipProperty = AdamantiumProperty.RegisterAttached(nameof(ToolTip),
+    public static readonly AdamantiumProperty ToolTipProperty = AdamantiumProperty.Register(nameof(ToolTip),
+        typeof(object), typeof(InputUIComponent), new PropertyMetadata(null, OnToolTipChanged));
+
+    /// <summary>The tooltip any component can wear, attached - the one the tooltip service shows. The element's own
+    /// <see cref="ToolTip"/> is written into it as it changes; code may set it directly.</summary>
+    internal static readonly AdamantiumProperty ShownToolTipProperty = AdamantiumProperty.RegisterAttached(nameof(ToolTip),
         typeof(object), typeof(AdamantiumComponent), new PropertyMetadata(null));
+
+    private static void OnToolTipChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (a is InputUIComponent c) c.SetValue(ShownToolTipProperty, e.NewValue);
+    }
 
     /// <summary>A right-click flyout, opened at the cursor on right-button-up. A logical child, so it is themed and
     /// inherits DataContext.</summary>

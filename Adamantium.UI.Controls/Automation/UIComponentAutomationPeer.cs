@@ -23,7 +23,7 @@ public class UIComponentAutomationPeer : AutomationPeer
     /// the element itself, else its tooltip when that is text - the one word an icon-only button has - else what its
     /// parent calls it: a cell's editor goes by its column.</summary>
     public override string Name => AutomationProperties.GetName(Owner) ?? LabelText() ?? NameCore() ??
-                                   Owner.GetValue(InputUIComponent.ToolTipProperty) as string ??
+                                   Owner.GetValue(InputUIComponent.ShownToolTipProperty) as string ??
                                    (GetParent() as UIComponentAutomationPeer)?.NameForChild(this) ?? string.Empty;
 
     /// <summary>What a child of this element that names nothing itself is called; null, the default, leaves it unnamed.</summary>

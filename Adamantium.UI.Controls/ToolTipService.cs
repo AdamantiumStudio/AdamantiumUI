@@ -11,8 +11,8 @@ namespace Adamantium.UI.Controls;
 /// <see cref="InitialShowDelayProperty"/>; leaving the element hides it.</summary>
 public static class ToolTipService
 {
-    /// <summary>The element's own tooltip property: one property, set either way.</summary>
-    public static readonly AdamantiumProperty ToolTipProperty = InputUIComponent.ToolTipProperty;
+    /// <summary>The tooltip shown for an element: its own <see cref="InputUIComponent.ToolTip"/> is written into it.</summary>
+    public static readonly AdamantiumProperty ToolTipProperty = InputUIComponent.ShownToolTipProperty;
 
     /// <summary>Hover delay before the tooltip appears, in milliseconds (default 500).</summary>
     public static readonly AdamantiumProperty InitialShowDelayProperty = AdamantiumProperty.RegisterAttached(
@@ -224,24 +224,34 @@ public static class ToolTipService
         _timer.Start(TimeSpan.FromMilliseconds(GetInitialShowDelay((AdamantiumComponent)input)));
     }
 
-    /// <summary>Starts following pointers over every element: an element with a tooltip is hovered, left and pressed.
-    /// Called once, as the library loads.</summary>
+    /// <summary>Starts following pointers into every element, for one with a tooltip, and presses. Called once, as the
+    /// library loads.</summary>
     internal static void WatchPointers()
     {
         WatchPresses();
         PointerEvents.PointerEnteredEvent.RegisterClassHandler<IInputComponent>(new PointerEventHandler(OnPointerEntered));
-        PointerEvents.PointerExitedEvent.RegisterClassHandler<IInputComponent>(new PointerEventHandler(OnPointerExited));
-        PointerEvents.PointerMovedEvent.RegisterClassHandler<IInputComponent>(PointerMovedOver, handledEventsToo: true);
     }
 
-    // The element whose tip waits or shows - the one element watched: its tip cleared takes the card down.
+    // The element whose tip waits or shows - the one element watched: where the pointer rests on it, the pointer leaving
+    // it, and its tip cleared, which takes the card down.
     private static void Pend(IInputComponent input)
     {
         if (ReferenceEquals(_pending, input)) return;
 
-        if (_pending != null) _pending.PropertyChanged -= OnPendingChanged;
+        if (_pending != null)
+        {
+            _pending.PropertyChanged -= OnPendingChanged;
+            _pending.PointerExited -= OnPointerExited;
+            _pending.RemoveHandler(PointerEvents.PointerMovedEvent, PointerMovedOver);
+        }
+
         _pending = input;
-        if (input != null) input.PropertyChanged += OnPendingChanged;
+        if (input != null)
+        {
+            input.PropertyChanged += OnPendingChanged;
+            input.PointerExited += OnPointerExited;
+            input.AddHandler(PointerEvents.PointerMovedEvent, PointerMovedOver, handledEventsToo: true);
+        }
     }
 
     private static void OnPendingChanged(object sender, AdamantiumPropertyChangedEventArgs e)
