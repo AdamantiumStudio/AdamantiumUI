@@ -14,7 +14,7 @@ internal static class Commands
     public static readonly string[] Names =
     [
         "windows", "tree", "visual", "state", "find", "unnamed", "get", "invoke", "toggle", "select", "unselect", "click",
-        "rclick", "hover", "wheel", "drag", "touch", "touches", "pinch", "pen", "expand", "collapse", "scroll", "move",
+        "dblclick", "rclick", "hover", "wheel", "drag", "touch", "touches", "pinch", "pen", "expand", "collapse", "scroll", "move",
         "resize", "zoom", "pan", "context-menu", "drop", "connect", "disconnect", "dock", "window", "set", "caret", "type",
         "key", "wait", "wait-idle", "mark", "errors", "expect", "absent", "shot", "memory", "device-memory", "stats",
         "theme"
@@ -114,7 +114,8 @@ internal static class Commands
         "toggle" => target.ToggleAsync(),
         "select" => arguments.Flag("add") ? target.AddToSelectionAsync() : target.SelectAsync(),
         "unselect" => target.RemoveFromSelectionAsync(),
-        "click" => target.ClickAsync(),
+        "click" => arguments.At(1) is { } clickAt ? ClickAsync(target, clickAt, twice: false) : target.ClickAsync(),
+        "dblclick" => arguments.At(1) is { } doubleAt ? ClickAsync(target, doubleAt, twice: true) : target.DoubleClickAsync(),
         "rclick" => target.RightClickAsync(),
         "hover" => arguments.At(1) is { } point ? HoverAsync(target, point) : target.HoverAsync(),
         "expand" => target.ExpandAsync(),
@@ -262,6 +263,12 @@ internal static class Commands
                 : throw new AutomationException($"'{text}': expected key=value.");
         }).ToList();
         return expected.Count > 0 ? expected : throw new AutomationException("expect <selector> <key>=<value>...");
+    }
+
+    private static Task ClickAsync(AutomationElement target, string at, bool twice)
+    {
+        var point = Pair(at);
+        return twice ? target.DoubleClickAsync(point.X, point.Y) : target.ClickAsync(point.X, point.Y);
     }
 
     private static Task HoverAsync(AutomationElement target, string at)

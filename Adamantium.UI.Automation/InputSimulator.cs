@@ -28,6 +28,19 @@ internal static class InputSimulator
         Send(RawPointerEventType.Up, window, point, InputModifiers.None, changed);
     }
 
+    /// <summary>Two left clicks at <paramref name="local"/>, a point in the element's own units - its middle where null -,
+    /// one right after the other: a double click.</summary>
+    public static void DoubleClick(UIComponent element, string label, Vector2<double>? local)
+    {
+        SimulatedPointer.Take();
+        var (window, point) = HoverAt(element, label, local ?? Middle(element));
+        for (var click = 0; click < 2; click++)
+        {
+            Send(RawPointerEventType.Down, window, point, InputModifiers.LeftMouseButton, MouseButtons.Left);
+            Send(RawPointerEventType.Up, window, point, InputModifiers.None, MouseButtons.Left);
+        }
+    }
+
     public static void Hover(UIComponent element, string label) => Hover(element, label, Middle(element));
 
     /// <summary>The pointer brought over <paramref name="local"/>, a point in the element's own units.</summary>

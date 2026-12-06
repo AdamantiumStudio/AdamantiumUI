@@ -93,6 +93,23 @@ public class ScenarioGeneratorTests
         });
     }
 
+    // A click and a double click in the middle or at a point.
+    [Test]
+    public void AClickAndADoubleClick_GoToTheMiddle_OrAPoint()
+    {
+        var scenario = Read("  <Click Target=\"id=Video\" />\n  <Click Target=\"id=Video\" At=\"40,20\" />\n" +
+                            "  <DoubleClick Target=\"id=Video\" />\n  <DoubleClick Target=\"id=Video\" At=\"250,120\" />");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scenario.Problems, Is.Empty);
+            Assert.That(scenario.Steps[0], Does.EndWith(".ClickAsync();"));
+            Assert.That(scenario.Steps[1], Does.EndWith(".ClickAsync(40, 20);"));
+            Assert.That(scenario.Steps[2], Does.EndWith(".DoubleClickAsync();"));
+            Assert.That(scenario.Steps[3], Does.EndWith(".DoubleClickAsync(250, 120);"));
+        });
+    }
+
     [Test]
     public void APenDrawnHarderAlongTheStroke_PressesFromOneToTheOther()
     {
