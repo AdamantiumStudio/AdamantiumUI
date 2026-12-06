@@ -109,10 +109,10 @@ public class OrphanReleaseTests
         var element = new Border();
         var style = new Style();
         style.Selector.Types.Add(typeof(Border));
-        style.Setters.Add(new Setter("ContextMenu", new PerTargetValue(() => new ContextMenu())));
+        ContextMenu menu = null;
+        style.Setters.Add(new Setter("ContextMenu", new PerTargetValue(() => menu = new ContextMenu())));
         element.Styles.Add(style);
-        var menu = element.ContextMenu;
-        Assume.That(menu, Is.Not.Null, "the style gave the element its menu");
+        Assume.That(element.ContextMenu, Is.Not.Null.And.SameAs(menu), "the style gave the element its menu");
 
         Discard(element);
 

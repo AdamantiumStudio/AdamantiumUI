@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
@@ -17,7 +18,7 @@ namespace Adamantium.UI.Controls;
 /// point. Light-dismisses on an outside click, and closes when any leaf row is clicked. Used for right-click menus and as
 /// the overflow menu of a command bar. Items host in the popup via the control template's <c>PART_ItemsPresenter</c>.
 /// </summary>
-public class ContextMenu : ItemsControl
+public class ContextMenu : ItemsControl, IContextMenu
 {
     static ContextMenu()
     {
@@ -164,6 +165,10 @@ public class ContextMenu : ItemsControl
 
     // The keyboard opens the menu at a place of its own choosing, not at a point anybody pointed at.
     internal void OpenFromKeyboard(UIComponent target, Vector2<double> point) => OpenAt(target, point, null);
+
+    void IContextMenu.OpenFromKeyboard(UIComponent target, Vector2<double> point) => OpenFromKeyboard(target, point);
+
+    IList<object> IContextMenu.Items => Items;
 
     private void OpenAt(UIComponent target, Vector2<double> point, Vector2<double>? pointed)
     {

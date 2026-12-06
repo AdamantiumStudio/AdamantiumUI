@@ -14,8 +14,12 @@ namespace Adamantium.UI.Controls;
 
 public class ContentPresenter : InputUIComponent
 {
+    /// <summary>Makes the text block a presenter shows plain content in - content that is no element and has no template
+    /// to show it. Set by the controls library as it loads; without it such content shows nothing.</summary>
+    internal static Func<ITextBlock> MakeLabel { get; set; }
+
     private IUIComponent _currentRoot;
-    private TextBlock _label;
+    private ITextBlock _label;
     private TemplateResult _currentTemplateResult;
     private DataTemplate _currentTemplate;   // so a recycled container can reuse the visual
     // The key the current visual waits under in ParkedVisuals while it is away.
@@ -159,7 +163,7 @@ public class ContentPresenter : InputUIComponent
         // Only where an owner of items lets it go with its item; anywhere else nothing would ever let it go.
         // Content going to null keeps it too, as WPF does: the template alone is built for no content.
         if (newContent is not IUIComponent && _currentRoot != null && _currentTemplate != null
-            && !_deferInFlight && !(TemplatedParent is ItemsControl && ParkedVisuals.ShouldKeep(_currentRoot)))
+            && !_deferInFlight && !(TemplatedParent is IItemsOwner && ParkedVisuals.ShouldKeep(_currentRoot)))
         {
             var reuseTemplate = newContent == null
                 ? ContentTemplate
@@ -173,11 +177,11 @@ public class ContentPresenter : InputUIComponent
 
         // The same for plain string content in the generated TextBlock.
         if (newContent != null && newContent is not IUIComponent && _currentTemplate == null
-            && _currentRoot is TextBlock reusableText && ReferenceEquals(reusableText, _label)
+            && _label != null && ReferenceEquals(_currentRoot, _label)
             && ContentTemplate == null && ContentTemplateSelector == null)
         {
-            reusableText.LetSelectionGo();
-            SayIn(reusableText, newContent);
+            _label.LetSelectionGo();
+            _label.Say(newContent);
             return false;
         }
 
@@ -264,34 +268,31 @@ public class ContentPresenter : InputUIComponent
                 BuildFromTemplate(newContent, dataTemplate);
                 return;
             }
-            else
+            else if (MakeLabel?.Invoke() is { } label)
             {
-                var textBlock = new TextBlock
-                {
-                    HorizontalTextAlignment = ToTextAlignment(HorizontalAlignment),
-                    VerticalTextAlignment = ToTextAlignment(VerticalAlignment),
-                    // Centered, not stretched: a stretched block does not hand its height to the text layout, so the
-                    // label sat against the top of its slot.
-                    HorizontalAlignment = HorizontalAlignment,
-                    VerticalAlignment = VerticalAlignment == VerticalAlignment.Stretch
-                        ? VerticalAlignment.Center
-                        : VerticalAlignment
-                };
-                SayIn(textBlock, newContent);
+                label.HorizontalTextAlignment = ToTextAlignment(HorizontalAlignment);
+                label.VerticalTextAlignment = ToTextAlignment(VerticalAlignment);
+                // Centered, not stretched: a stretched block does not hand its height to the text layout, so the
+                // label sat against the top of its slot.
+                label.HorizontalAlignment = HorizontalAlignment;
+                label.VerticalAlignment = VerticalAlignment == VerticalAlignment.Stretch
+                    ? VerticalAlignment.Center
+                    : VerticalAlignment;
+                label.Say(newContent);
                 // Bound, not copied: an inherited change can step over the label without notifying it. A presenter with
                 // no color of its own says nothing - handed its null, the label threw on every frame it drew.
-                textBlock.SetBinding(nameof(TextBlock.Foreground),
+                label.SetBinding(nameof(Foreground),
                     new Core.Data.Binding(nameof(Foreground)) { Source = this, TargetNullValue = AdamantiumProperty.UnsetValue });
 
-                textBlock.SetBinding(nameof(TextBlock.FontSize),
+                label.SetBinding(nameof(FontSize),
                     new Core.Data.Binding(nameof(FontSize)) { Source = this });
 
-                textBlock.SetBinding(nameof(TextBlock.TextTrimming),
+                label.SetBinding(nameof(TextTrimming),
                     new Core.Data.Binding(nameof(TextTrimming)) { Source = this });
 
-                _label = textBlock;
-                PassLinesTo(textBlock);
-                _currentRoot = textBlock;
+                _label = label;
+                PassLinesTo(label);
+                _currentRoot = label;
             }
         }
 
@@ -300,30 +301,6 @@ public class ContentPresenter : InputUIComponent
             Host(_currentRoot);
             SetContentContext(newContent);
         }
-    }
-
-    // A string is its words. Anything else is asked for them, which its language may decide: bound, so it is asked again
-    // when the language changes.
-    private static void SayIn(TextBlock label, object content)
-    {
-        if (content is string text)
-        {
-            label.RemoveBinding(TextBlock.TextProperty);
-            // As a binding would: a local value would outrank the binding of the next content.
-            label.SetValue(TextBlock.TextProperty, text, ValuePriority.Binding);
-        }
-        else
-        {
-            label.SetBinding(nameof(TextBlock.Text), new Core.Data.Binding { Source = new Words(content) });
-        }
-    }
-
-    // What a content calls itself. Not the content, which a binding would listen to: what else it says of itself is
-    // nothing to its label.
-    private sealed class Words(object content)
-    {
-        // A number or a date is written in the application's language, as a drop-down's box writes it.
-        public override string ToString() => Convert.ToString(content, Adamantium.Localization.Languages.Culture);
     }
 
     private void ShowParked(object content, IUIComponent root, TemplateResult built, DataTemplate template,
@@ -345,7 +322,7 @@ public class ContentPresenter : InputUIComponent
         _currentTemplateResult = built;
         _currentTemplate = template;
         _builtFor = content;
-        if (template == null && content is not IUIComponent && root is TextBlock parkedLabel)
+        if (template == null && content is not IUIComponent && root is ITextBlock parkedLabel)
         {
             _label = parkedLabel;
             PassLinesTo(parkedLabel);
@@ -613,8 +590,8 @@ public class ContentPresenter : InputUIComponent
     // it - the shared card shows one after another, and discarding the last one shown broke it for good. What this
     // presenter built for a tip, the label for a string, is its own all the same.
     private bool IsOwnersOwnItem(IUIComponent visual) =>
-        visual != null && (TemplatedParent is ItemsControl owner && owner.HasItem(visual) ||
-                           TemplatedParent is ToolTip && IsGivenContent(visual) ||
+        visual != null && (TemplatedParent is IItemsOwner owner && owner.HasItem(visual) ||
+                           TemplatedParent is ContentControl { ShowsLentContent: true } && IsGivenContent(visual) ||
                            ContentControl.IsLentContent(visual));
 
     private bool IsGivenContent(IUIComponent visual) =>
@@ -623,7 +600,7 @@ public class ContentPresenter : InputUIComponent
     private bool CanComeBack(object content) => OwnerHolds(TemplatedParent, content);
 
     private static bool OwnerHolds(object owner, object content) =>
-        owner is not ItemsControl items || items.HoldsContent(content);
+        owner is not IItemsOwner items || items.HoldsContent(content);
 
     private void Release(IUIComponent visual, TemplateResult built)
     {
@@ -649,7 +626,7 @@ public class ContentPresenter : InputUIComponent
     private void Host(IUIComponent root)
     {
         AddVisualChild(root);
-        (TemplatedParent as ItemsControl)?.HoldShownItem(root);
+        (TemplatedParent as IItemsOwner)?.HoldShownItem(root);
         if (root is FundamentalUIComponent { LogicalParent: { } holder } given && !ReferenceEquals(holder, this))
         {
             given.ShowIn(this);
@@ -836,25 +813,7 @@ public class ContentPresenter : InputUIComponent
         }
     }
 
-    private void PassLinesTo(TextBlock label)
-    {
-        Pass(TextBlock.TextWrappingProperty, TextWrapping != TextWrapping.NoWrap, TextWrapping);
-        Pass(TextBlock.MaxLinesProperty, MaxLines != 0, MaxLines);
-        Pass(TextBlock.BalanceLinesProperty, BalanceLines, BalanceLines);
-        label.InvalidateMeasure();
-
-        void Pass(AdamantiumProperty labels, bool set, object value)
-        {
-            if (set)
-            {
-                label.SetValue(labels, value);
-            }
-            else if (label.GetValueSource(labels) == ValuePriority.Local)
-            {
-                label.ClearValue(labels);
-            }
-        }
-    }
+    private void PassLinesTo(ITextBlock label) => label.TakeLines(TextWrapping, MaxLines, BalanceLines);
 
     private static void OnContentTemplateChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {

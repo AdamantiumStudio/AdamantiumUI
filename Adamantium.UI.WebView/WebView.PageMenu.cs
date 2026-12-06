@@ -219,7 +219,7 @@ public partial class WebView
     // A menu let go without a row chosen - a press elsewhere, Esc - is answered with none.
     private void OnPageMenuChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
-        if (e.Property == ContextMenu.IsOpenProperty && e.NewValue is false)
+        if (e.Property == Controls.ContextMenu.IsOpenProperty && e.NewValue is false)
         {
             DismissPageMenu();
         }

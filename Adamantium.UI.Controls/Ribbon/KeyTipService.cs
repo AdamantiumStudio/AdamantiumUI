@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Automation;
 
 namespace Adamantium.UI.Controls;
 
@@ -11,9 +12,9 @@ namespace Adamantium.UI.Controls;
 /// a key tip share no type - a tab header, a command, a bar item, the application menu.</para></summary>
 public static class KeyTipService
 {
-    /// <summary>What to press to reach this element. Unset means the service works one out from the label.</summary>
-    public static readonly AdamantiumProperty KeyTipProperty = AdamantiumProperty.RegisterAttached("KeyTip",
-        typeof(string), typeof(AdamantiumComponent), new PropertyMetadata(null));
+    /// <summary>What to press to reach this element: its access key, the one automation reads too. Unset means the
+    /// service works one out from the label.</summary>
+    public static readonly AdamantiumProperty KeyTipProperty = AutomationProperties.AccessKeyProperty;
 
     public static string GetKeyTip(IAdamantiumComponent element) => element.GetValue<string>(KeyTipProperty);
 

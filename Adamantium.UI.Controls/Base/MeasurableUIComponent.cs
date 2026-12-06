@@ -453,6 +453,9 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
         return placed;
     }
 
+    /// <summary>How far what it holds is scrolled past where it arranged it: none unless it scrolls its content.</summary>
+    protected internal virtual Vector2<double> ContentScrollOffset => default;
+
     /// <summary>Where this element's top stands below the top of the element <see cref="UIComponent.BaselineGridStep"/>
     /// is set on, the start of its baseline grid: NaN with no grid. A scrolled offset is left out, so the grid scrolls
     /// with the content. <paramref name="origin"/> is that element: found when null, else walked up to.</summary>
@@ -480,9 +483,9 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             else
             {
                 top += element.Bounds.Y;
-                if (parent is ScrollContentPresenter presenter)
+                if (parent is MeasurableUIComponent measurableParent)
                 {
-                    top += presenter.RealizedOffset.Y;
+                    top += measurableParent.ContentScrollOffset.Y;
                 }
             }
 

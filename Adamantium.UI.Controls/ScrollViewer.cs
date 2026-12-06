@@ -13,7 +13,7 @@ namespace Adamantium.UI.Controls;
 /// <summary>Scrolls content larger than itself with scrollbars the theme lays over the content or beside it. Owns scroll
 /// policy and drives an
 /// <see cref="IScrollableContent"/> that owns the mechanism; bars work in pixels.</summary>
-public class ScrollViewer : ContentControl
+public class ScrollViewer : ContentControl, IScrollViewer
 {
     // A wheel notch (120 units) scrolls this many lines; a line is this many device-independent pixels.
     private const double WheelLinesPerNotch = 3;

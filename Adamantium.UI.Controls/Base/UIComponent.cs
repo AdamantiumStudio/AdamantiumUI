@@ -1526,14 +1526,14 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     /// geometry so a click off the shape (but inside its bounding box) doesn't select it.</summary>
     public virtual bool HitTestCore(Vector2<double> localPoint) => true;
 
-    /// <summary>Scroll every enclosing <see cref="ScrollViewer"/> the minimum needed to make this element visible (WPF's
+    /// <summary>Scroll every enclosing <see cref="IScrollViewer"/> the minimum needed to make this element visible (WPF's
     /// <c>BringIntoView</c>). Walks the visual tree from here outward, so nested viewers all scroll (innermost first).
     /// NOTE: this brings the CURRENTLY REALIZED element into view; under UI virtualization an item that has not been
     /// realized yet has no visual to scroll to - that requires the panel to first materialize it (a separate concern).</summary>
     public void BringIntoView()
     {
         for (IUIComponent node = VisualParent; node != null; node = node.VisualParent)
-            (node as ScrollViewer)?.BringDescendantIntoView(this);
+            (node as IScrollViewer)?.BringDescendantIntoView(this);
     }
 
     public Vector2<double> ClipPosition { get; set; }
@@ -2022,6 +2022,14 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     protected virtual void OnRenderCompleted()
     {
     }
+
+    /// <summary>The text automation reads as the label of the control this element is in: none unless it shows
+    /// text.</summary>
+    protected internal virtual string AutomationLabel => null;
+
+    /// <summary>Adds the automation peers of what it holds in an order of its own - a list's groups as they read -
+    /// and says whether it did; false leaves them to be taken in the order of its children.</summary>
+    protected internal virtual bool CollectAutomationPeers(List<AutomationPeer> into) => false;
 
     /// <summary>This element's description for automation, made on first request. Null for an element automation looks
     /// through, such as a panel or a border - unless it was given an automation id, a name or a label, which makes it a

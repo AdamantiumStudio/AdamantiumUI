@@ -18,7 +18,7 @@ public class RibbonGalleryItemAutomationPeer : ContentControlAutomationPeer, ISe
 
     public bool IsSelected => _cell.IsSelected;
 
-    public AutomationPeer SelectionContainer => ItemsOwnerPeer();
+    public AutomationPeer SelectionContainer => ItemsControlAutomationPeer.OwnerOf(Owner);
 
     public void Select() => Gallery()?.PickFromContainer(_cell);
 

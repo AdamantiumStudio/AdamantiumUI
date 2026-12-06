@@ -168,7 +168,7 @@ public class RibbonQuickAccess : ItemsControl
 
     private void OnOverflowMenuChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
-        if (e.Property != ContextMenu.IsOpenProperty) return;
+        if (e.Property != Controls.ContextMenu.IsOpenProperty) return;
 
         IsOverflowOpen = Equals(e.NewValue, true);
     }

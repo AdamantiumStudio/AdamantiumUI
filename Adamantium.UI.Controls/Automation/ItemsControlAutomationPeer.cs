@@ -13,6 +13,22 @@ namespace Adamantium.UI.Controls.Automation;
 /// <see cref="ItemAutomationPeer"/> that stands for it. Its template's own parts are not among them.</summary>
 public class ItemsControlAutomationPeer : UIComponentAutomationPeer
 {
+    /// <summary>The peer of the items control <paramref name="item"/> is an item container of, found up the logical tree
+    /// - which reaches the control from a popup too, where the visual tree stops at the popup's card.</summary>
+    public static ItemsControlAutomationPeer OwnerOf(IUIComponent item)
+    {
+        foreach (var ancestor in item.GetLogicalAncestors())
+        {
+            var itemsControl = ancestor as ItemsControl ?? ancestor.TemplatedParent as ItemsControl;
+            if (itemsControl?.GetAutomationPeer() is ItemsControlAutomationPeer peer)
+            {
+                return peer;
+            }
+        }
+
+        return null;
+    }
+
     private Dictionary<object, ItemAutomationPeer> _itemPeers = new(ReferenceEqualityComparer.Instance);
     private Dictionary<object, ItemAutomationPeer> _keptPeers = new(ReferenceEqualityComparer.Instance);
     private ScrollViewerAutomationPeer _scroll;

@@ -24,6 +24,9 @@ public class Popup : MeasurableUIComponent, IContainer
     static Popup()
     {
         FocusManager.IsFocusScopeProperty.OverrideMetadata(typeof(Popup), new PropertyMetadata(true));
+        // An overlay element has no visual path back to its window; only the popup layer knows it. Set before the first
+        // popup is made, so before any element is on an overlay.
+        KeyboardNavigation.HostOf = element => HostOf(element);
     }
 
     public static readonly AdamantiumProperty IsOpenProperty = AdamantiumProperty.Register(nameof(IsOpen),

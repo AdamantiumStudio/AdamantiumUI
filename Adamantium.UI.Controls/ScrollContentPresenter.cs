@@ -136,6 +136,8 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     // arranges to _offset directly, so it's just _offset.
     public Vector2<double> RealizedOffset => Delegating ? _inner.RealizedOffset : _offset;
 
+    protected internal override Vector2<double> ContentScrollOffset => RealizedOffset;
+
     public bool CanScrollHorizontally { get; set; } = true;
 
     public bool CanScrollVertically { get; set; } = true;

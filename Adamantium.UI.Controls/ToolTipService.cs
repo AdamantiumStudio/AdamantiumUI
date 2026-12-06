@@ -11,8 +11,8 @@ namespace Adamantium.UI.Controls;
 /// <see cref="InitialShowDelayProperty"/>; leaving the element hides it.</summary>
 public static class ToolTipService
 {
-    public static readonly AdamantiumProperty ToolTipProperty = AdamantiumProperty.RegisterAttached(
-        "ToolTip", typeof(object), typeof(AdamantiumComponent), new PropertyMetadata(null, OnToolTipChanged));
+    /// <summary>The element's own tooltip property: one property, set either way.</summary>
+    public static readonly AdamantiumProperty ToolTipProperty = InputUIComponent.ToolTipProperty;
 
     /// <summary>Hover delay before the tooltip appears, in milliseconds (default 500).</summary>
     public static readonly AdamantiumProperty InitialShowDelayProperty = AdamantiumProperty.RegisterAttached(
@@ -215,7 +215,7 @@ public static class ToolTipService
             Hide();
         }
 
-        _pending = input;
+        Pend(input);
         _inRegion = true;
         _region = region;
         _regionTip = tip;
@@ -224,25 +224,29 @@ public static class ToolTipService
         _timer.Start(TimeSpan.FromMilliseconds(GetInitialShowDelay((AdamantiumComponent)input)));
     }
 
-    private static void OnToolTipChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    /// <summary>Starts following pointers over every element: an element with a tooltip is hovered, left and pressed.
+    /// Called once, as the library loads.</summary>
+    internal static void WatchPointers()
     {
-        if (a is not IInputComponent input) return;
+        WatchPresses();
+        PointerEvents.PointerEnteredEvent.RegisterClassHandler<IInputComponent>(new PointerEventHandler(OnPointerEntered));
+        PointerEvents.PointerExitedEvent.RegisterClassHandler<IInputComponent>(new PointerEventHandler(OnPointerExited));
+        PointerEvents.PointerMovedEvent.RegisterClassHandler<IInputComponent>(PointerMovedOver, handledEventsToo: true);
+    }
 
-        // Idempotent: (re)wire hover only while a tooltip is set. Unsubscribe first so re-setting doesn't double-hook.
-        input.PointerEntered -= OnPointerEntered;
-        input.PointerExited -= OnPointerExited;
-        input.RemoveHandler(PointerEvents.PointerMovedEvent, PointerMovedOver);
-        if (e.NewValue != null)
-        {
-            WatchPresses();
-            input.PointerEntered += OnPointerEntered;
-            input.PointerExited += OnPointerExited;
-            input.AddHandler(PointerEvents.PointerMovedEvent, PointerMovedOver, handledEventsToo: true);
-        }
-        else if (ReferenceEquals(_pending, input))
-        {
-            Hide();   // tooltip cleared off the element it was showing for
-        }
+    // The element whose tip waits or shows - the one element watched: its tip cleared takes the card down.
+    private static void Pend(IInputComponent input)
+    {
+        if (ReferenceEquals(_pending, input)) return;
+
+        if (_pending != null) _pending.PropertyChanged -= OnPendingChanged;
+        _pending = input;
+        if (input != null) input.PropertyChanged += OnPendingChanged;
+    }
+
+    private static void OnPendingChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (e.Property == ToolTipProperty && e.NewValue == null && ReferenceEquals(sender, _pending)) Hide();
     }
 
     private static void OnPointerEntered(object sender, PointerEventArgs e)
@@ -250,7 +254,7 @@ public static class ToolTipService
         if (sender is not IInputComponent input || GetToolTip((AdamantiumComponent)input) == null ||
             GetToolTipRegions((AdamantiumComponent)input) != null) return;
         if (_inRegion) Hide();
-        _pending = input;
+        Pend(input);
         _inRegion = false;
         _pointerPoint = e.GetPosition(input);
         EnsureBuilt();
@@ -350,7 +354,7 @@ public static class ToolTipService
             return;
         }
 
-        _pending = owner;
+        Pend(owner);
         EnsureBuilt();
 
         // The themed ToolTip control renders both a string (via its template's ContentPresenter) and a UI element as-is.
@@ -378,7 +382,7 @@ public static class ToolTipService
     internal static void Hide()
     {
         _timer?.Stop();
-        _pending = null;
+        Pend(null);
         _inRegion = false;
         _regionTip = null;
         _region = Rect.Empty;
