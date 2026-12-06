@@ -112,6 +112,14 @@
     <PackageReference Include="@(QuantumBindingUtilsReference)" Version="$(QuantumBindingUtilsVersion)" />
   </ItemGroup>
 
+  <!-- These name an assembly, not a file: kept out of the IDE's tree, which shows them as missing files. After the
+       references are made from them, so the references keep being shown. -->
+  <ItemGroup>
+    <AdamantiumEngineReference Update="@(AdamantiumEngineReference)" Visible="false" />
+    <AdamantiumVulkanReference Update="@(AdamantiumVulkanReference)" Visible="false" />
+    <QuantumBindingUtilsReference Update="@(QuantumBindingUtilsReference)" Visible="false" />
+  </ItemGroup>
+
   <!-- The repository's applications carry their icon as the package's do; a project that imports the package's targets
        itself has it from them. -->
   <Import Project="$(MSBuildThisFileDirectory)Adamantium.UI\buildTransitive\Adamantium.UI.ApplicationIcon.targets"

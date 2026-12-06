@@ -493,6 +493,21 @@ public sealed class AutomationElement
     /// <summary>A left click in its middle, by input simulated inside the application; refused if something covers it.</summary>
     public Task ClickAsync() => RunAsync(AutomationCommand.Click);
 
+    /// <summary>A left click at a point of it, in its own units - of a part such as a link in a text, in the units of the
+    /// element that holds it -, by input simulated inside the application; refused if something covers it there.</summary>
+    public Task ClickAsync(double x, double y) =>
+        RunAsync(AutomationCommand.Click, FormattableString.Invariant($"{x},{y}"));
+
+    /// <summary>A left double click in its middle - both clicks at once, well within the system's double-click time -, by
+    /// input simulated inside the application; refused if something covers it.</summary>
+    public Task DoubleClickAsync() => RunAsync(AutomationCommand.DoubleClick);
+
+    /// <summary>A left double click at a point of it, in its own units as <see cref="ClickAsync(double, double)"/> takes
+    /// them - both clicks at once, well within the system's double-click time -, by input simulated inside the
+    /// application; refused if something covers it there.</summary>
+    public Task DoubleClickAsync(double x, double y) =>
+        RunAsync(AutomationCommand.DoubleClick, FormattableString.Invariant($"{x},{y}"));
+
     /// <summary>Presses <paramref name="keys"/> - chords apart by spaces, <c>Alt</c>, <c>Ctrl+S</c>, <c>Alt H</c> - in
     /// its window, focusing it first if it takes the keyboard; by input simulated inside the application.</summary>
     public Task PressKeysAsync(string keys) => RunAsync(AutomationCommand.Key, keys);
