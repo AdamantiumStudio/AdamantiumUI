@@ -397,33 +397,4 @@ public class ShapeStretchTests
     private static bool Near(Rect a, Rect b) =>
         Math.Abs(a.X - b.X) < 1e-4 && Math.Abs(a.Y - b.Y) < 1e-4 &&
         Math.Abs(a.Width - b.Width) < 1e-4 && Math.Abs(a.Height - b.Height) < 1e-4;
-
-    // The one geometry a drawing drew.
-    private static Geometry DrawnBy(Action<IDrawingSession> draw)
-    {
-        var session = new RecordingDrawingSession();
-        draw(session);
-        return session.Geometries.Single().Geometry;
-    }
-
-    private sealed class DrawnPath : Path
-    {
-        public Geometry Drawn => DrawnBy(Draw);
-
-        public void Draw(IDrawingSession session) => DrawStretched(session, Fill, Data, GetPen());
-    }
-
-    private sealed class DrawnPolygon : Polygon
-    {
-        // As it draws it: its points made into its geometry first.
-        public Geometry Drawn
-        {
-            get
-            {
-                var geometry = new StreamGeometry();
-                geometry.Open().BeginFigure(Points[0], true, true).PolylineLineTo(Points.Skip(1), true);
-                return DrawnBy(session => DrawStretched(session, Fill, geometry, GetPen()));
-            }
-        }
-    }
 }
