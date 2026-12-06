@@ -114,12 +114,15 @@ public class PathGeometry : Geometry
         }
         
         if (points.Count == 0) return;
-        
-        var maxX = points.Select(x=>x.X).Max();
-        var maxY = points.Select(y=>y.Y).Max();
-        var minX = points.Select(x => x.X).Min();
-        var minY = points.Select(y => y.Y).Min();
-        bounds = new Rect(new Vector2<double>(minX, minY), new Vector2<double>(maxX, maxY));
+
+        // Where it is drawn: under its own transform, as its mesh and curves are.
+        var placed = points.ToArray();
+        if (Transform is { } transform)
+        {
+            Vector2<double>.TransformCoordinate(placed, transform.Matrix, placed);
+        }
+
+        bounds = Rect.FromPoints(placed);
     }
 
     private protected override bool AppendCurves(Curves.PathCurveBuilder builder)

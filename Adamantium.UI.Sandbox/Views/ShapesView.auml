@@ -15,6 +15,10 @@
         <DataTemplate x:Key="BrushesWord">
             <TextBlock Text="{Localize BrushesStrings, Key={Binding}}"/>
         </DataTemplate>
+        <!-- A stretch, in the words the Image tab already has for them. -->
+        <DataTemplate x:Key="ImageWord">
+            <TextBlock Text="{Localize ImageStrings, Key={Binding}}"/>
+        </DataTemplate>
     </ResourceContext.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Orientation="Vertical" Margin="24">
@@ -892,6 +896,29 @@
                           Opacity="{Binding Stroke.OverlapAlpha}"/>
                 <TextBlock Text="{Localize ShapesStrings.DashedSelfCrossing}" Margin="0,4,0,0"/>
             </StackPanel>
+        </WrapPanel>
+
+        <!-- Stretch: each shape fitted to a wide frame - the frame drawn, so the fit and the leftover show. -->
+        <TextBlock Text="{Localize ShapesStrings.StretchTitle}" Margin="0,16,0,6"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <TextBlock x:Name="ShapeStretchLabel" Text="{Localize ImageStrings.StretchLabel}" VerticalAlignment="Center" MinWidth="120"/>
+            <DropDown AutomationProperties.AutomationId="ShapeStretch" AutomationProperties.LabeledBy="{Binding ElementName=ShapeStretchLabel}"
+                      EnumType="{x:Type m:Stretch}" SelectedItem="{Binding ShapeStretch, Mode=TwoWay}" Width="170"
+                      ItemTemplate="{ResourceReference ImageWord}"/>
+        </StackPanel>
+        <WrapPanel Orientation="Horizontal" AutomationProperties.AutomationId="StretchedShapes">
+            <Border BorderBrush="#808080" BorderThickness="1" Margin="10" ClipToBounds="True">
+                <Path AutomationProperties.AutomationId="StretchedPath" Width="200" Height="110" Stretch="{Binding ShapeStretch}" Data="F0 M90,10 L145,140 L10,58 L170,58 L35,140 Z"
+                      Fill="#3B82F6" Stroke="#F59E0B" StrokeThickness="4" StrokeLineJoin="Round"/>
+            </Border>
+            <Border BorderBrush="#808080" BorderThickness="1" Margin="10" ClipToBounds="True">
+                <Polygon Width="200" Height="110" Stretch="{Binding ShapeStretch}" Points="30,0 60,48 0,48"
+                         Fill="#22C55E" Stroke="#F59E0B" StrokeThickness="4" StrokeLineJoin="Round"/>
+            </Border>
+            <Border BorderBrush="#808080" BorderThickness="1" Margin="10" ClipToBounds="True">
+                <Line Width="200" Height="110" Stretch="{Binding ShapeStretch}" X1="0" Y1="0" X2="20" Y2="10"
+                      Stroke="#F59E0B" StrokeThickness="4" StartLineCap="ConvexRound" EndLineCap="ConvexRound"/>
+            </Border>
         </WrapPanel>
 
         <!-- Animated dashed outline (hover to trace it) - moved from the old MainWindow demo. -->

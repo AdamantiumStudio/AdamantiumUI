@@ -89,6 +89,8 @@
     <Phrase Key="TwoStrokes" Text="two strokes — MUST be darker"/>
     <Phrase Key="DashedSelfCrossing" Text="dashed, self-crossing"/>
 
+    <Phrase Key="StretchTitle" Text="Stretch — a path, a polygon and a line fitted to their frames, the stroke kept as it is:"/>
+
     <Phrase Key="HoverDash" Text="Hover the line to animate its dash:"/>
 
     <Phrase Key="Flat" Text="Flat"/>

@@ -93,7 +93,15 @@ public sealed class StreamGeometry : Geometry
         {
             points.AddRange(contour.Points);
         }
-        bounds = Rect.FromPoints(points);
+
+        // Where it is drawn: under its own transform, as its mesh and curves are.
+        var placed = points.ToArray();
+        if (Transform is { } transform)
+        {
+            Vector2<double>.TransformCoordinate(placed, transform.Matrix, placed);
+        }
+
+        bounds = Rect.FromPoints(placed);
     }
 
     private protected override bool AppendCurves(Curves.PathCurveBuilder builder)

@@ -59,8 +59,9 @@ public class Polygon : Shape
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        if (Points == null || Points.Count < 2) return new Size<double>(0, 0);
-        return MeasureStrokedGeometry(Rect.FromPoints(Points), [(Points.ToArray(), true)]);
+        // Too few points: nothing taken - and no fit kept of the points before.
+        if (Points == null || Points.Count < 2) return MeasureStrokedGeometry(default, availableSize);
+        return MeasureStrokedGeometry(Rect.FromPoints(Points), availableSize, [(Points.ToArray(), true)]);
     }
 
     protected override void OnRender(IDrawingContext context)
@@ -70,6 +71,6 @@ public class Polygon : Shape
         var streamContext = geometry.Open();
         streamContext.BeginFigure(Points[0], true, true).PolylineLineTo(Points.Skip(1), true);
         geometry.FillRule = FillRule;
-        context.ForControl(this).DrawGeometry(Fill, geometry, GetPen());
+        DrawStretched(context.ForControl(this), Fill, geometry, GetPen());
     }
 }

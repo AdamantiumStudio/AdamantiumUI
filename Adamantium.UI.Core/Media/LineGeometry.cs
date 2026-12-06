@@ -49,7 +49,14 @@ public class LineGeometry : Geometry
    {
       // Derive bounds from the actual end points, not the mesh: the mesh is empty until ProcessGeometry runs,
       // and bounds are queried earlier (e.g. Shape.MeasureOverride calls Data.RecalculateBounds()).
-      bounds = Rect.FromPoints([StartPoint, EndPoint]);
+      // Where it is drawn: under its own transform, as its mesh is.
+      Vector2<double>[] ends = [StartPoint, EndPoint];
+      if (Transform is { } transform)
+      {
+         Vector2<double>.TransformCoordinate(ends, transform.Matrix, ends);
+      }
+
+      bounds = Rect.FromPoints(ends);
    }
       
    public override Geometry Clone()
