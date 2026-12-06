@@ -52,10 +52,13 @@
        reference it is:
          (none)              an assembly the code uses;
          Generator           a source generator - from source an analyzer whose assembly the project does not take;
-         EffectsCompiler     the effect compiler - from source an analyzer whose assembly the project takes too;
-         NetStandardAnalyzer a netstandard2.0 assembly a generator from source loads, as an analyzer only; a generator's
-                             package carries it, so packages need none. The project builds for its one framework, so
-                             this reference and a plain one to it are one build, not two writing the same file.
+         AnalyzerAndLibrary  an analyzer whose assembly the project takes too - the effect compiler, the markup and the
+                             UI's base the AUML generator loads; from the packages, the library's assembly is handed
+                             to the compiler as an analyzer too (AdamantiumAnalyzersFromPackages);
+         Analyzer            an assembly a generator loads, as an analyzer only; from the packages, a private package
+                             whose assembly is handed to the compiler as an analyzer, referenced once beside a plain
+                             reference to it. The project builds for its one framework, so this reference and a plain
+                             one to it are one build, not two writing the same file.
          HostedGenerator     a source generator the project runs itself, as the language server does: its assembly
                              taken as a library, never run on the project - from its package, the assembly in the
                              package's analyzers, as a generator's package has nothing in lib.
@@ -65,9 +68,9 @@
     <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', '')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')" />
     <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Generator')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'EffectsCompiler')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')"
+    <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'AnalyzerAndLibrary')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
-    <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'NetStandardAnalyzer')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')"
+    <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Analyzer')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'HostedGenerator')->'$(AdamantiumEngineDir)%(Identity)\%(Identity).csproj')" />
   </ItemGroup>
@@ -78,11 +81,29 @@
                       Version="$(AdamantiumEngineVersion)" PrivateAssets="all" />
     <PackageReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Generator')->HasMetadata('PrivateAssets')->'%(Identity)')"
                       Version="$(AdamantiumEngineVersion)" />
-    <PackageReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'EffectsCompiler')->'%(Identity)')" Version="$(AdamantiumEngineVersion)" />
+    <PackageReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'AnalyzerAndLibrary')->'%(Identity)')" Version="$(AdamantiumEngineVersion)" />
+    <!-- After the rest: an assembly the project also takes as a library is referenced once. -->
+    <PackageReference Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Analyzer')->'%(Identity)')"
+                      Exclude="@(PackageReference)" Version="$(AdamantiumEngineVersion)" PrivateAssets="all" />
     <!-- Downloaded, not referenced: a reference would run the generator on the project, whatever its ExcludeAssets. -->
     <PackageDownload Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'HostedGenerator')->'%(Identity)')"
                      Version="[$(AdamantiumEngineVersion)]" />
   </ItemGroup>
+
+  <!-- What a generator taken from source loads, from the packages: the library assemblies of the AnalyzerAndLibrary and
+       Analyzer packages handed to the compiler as analyzers too, as the projects are from source. -->
+  <Target Name="AdamantiumAnalyzersFromPackages" AfterTargets="ResolveAssemblyReferences" Condition="'$(UseEngineSource)' != 'true'">
+    <ItemGroup>
+      <_AdamantiumAnalyzerPackage Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'AnalyzerAndLibrary'))" />
+      <_AdamantiumAnalyzerPackage Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Analyzer'))" />
+      <!-- Each package's assembly by the package's id; those of the packages above kept, the rest dropped. -->
+      <_AdamantiumPackageAssembly Include="%(ReferencePath.NuGetPackageId)" Assembly="%(ReferencePath.Identity)"
+                                  Condition="'%(ReferencePath.NuGetPackageId)' != ''" />
+      <_AdamantiumOtherAssembly Include="@(_AdamantiumPackageAssembly)" Exclude="@(_AdamantiumAnalyzerPackage)" />
+      <_AdamantiumAnalyzerAssembly Include="@(_AdamantiumPackageAssembly)" Exclude="@(_AdamantiumOtherAssembly)" />
+      <Analyzer Include="@(_AdamantiumAnalyzerAssembly->'%(Assembly)')" />
+    </ItemGroup>
+  </Target>
 
   <!-- A hosted generator's assembly from its package: NuGet keeps a package in its id and version in lower case. -->
   <Target Name="AdamantiumHostedGeneratorReferences" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseEngineSource)' != 'true'">

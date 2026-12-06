@@ -29,22 +29,19 @@
         <ProjectReference Include="..\Adamantium.UI\Adamantium.UI.csproj" />
         <!-- A page printed by the browser is a PDF document, drawn as one. -->
         <ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
-        <ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+        <AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
         <ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" />
+        <AdamantiumEngineReference Include="Adamantium.UI.Core" Role="AnalyzerAndLibrary" />
     </ItemGroup>
 
     <ItemGroup>
         <AdamantiumEngineReference Include="Adamantium.Core" />
-        <AdamantiumEngineReference Include="Adamantium.Core.Shared" GeneratePathProperty="true" />
-        <AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="NetStandardAnalyzer" />
+        <AdamantiumEngineReference Include="Adamantium.Core.Shared" />
+        <AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="Analyzer" />
         <!-- The string tables from .alang files, and the parser the markup generator reads them with. -->
         <AdamantiumEngineReference Include="Adamantium.Localization.Generators" Role="Generator" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(UseEngineSource)' != 'true'">
-        <Analyzer Include="$(PkgAdamantium_Core_Shared)\lib\netstandard2.0\Adamantium.Core.Shared.dll" Condition="'$(PkgAdamantium_Core_Shared)' != ''" />
-    </ItemGroup>
 
     <ItemGroup>
         <AdditionalFiles Include="$(ProjectDir)Themes\**\*.auml" />

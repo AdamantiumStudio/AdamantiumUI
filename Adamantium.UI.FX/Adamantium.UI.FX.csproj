@@ -30,11 +30,11 @@
         <AdamantiumEngineReference Include="Adamantium.Core" />
         <AdamantiumEngineReference Include="Adamantium.Graphics.Core" />
         <AdamantiumEngineReference Include="Adamantium.Mathematics" />
-        <AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="EffectsCompiler" />
+        <AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="AnalyzerAndLibrary" />
         <AdamantiumEngineReference Include="Adamantium.Engine.Generators" Role="Generator" />
         <!-- What the source generators above load: Core.Shared, analyzer-only - the assembly itself comes through Core.
              The generator package carries the assemblies it loads, Core.Shared among them. -->
-        <AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="NetStandardAnalyzer" />
+        <AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="Analyzer" />
     </ItemGroup>
 
     <ItemGroup>

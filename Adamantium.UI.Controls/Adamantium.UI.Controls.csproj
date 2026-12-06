@@ -21,9 +21,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
-      <ProjectReference Include="..\Adamantium.Navigation\Adamantium.Navigation.csproj" />
-      <ProjectReference Include="..\Adamantium.UI.EventGenerators\Adamantium.UI.EventGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+      <AdamantiumEngineReference Include="Adamantium.UI.Core" />
+      <AdamantiumEngineReference Include="Adamantium.Navigation" />
+      <AdamantiumEngineReference Include="Adamantium.UI.EventGenerators" Role="Generator" />
     </ItemGroup>
 
     <ItemGroup>
