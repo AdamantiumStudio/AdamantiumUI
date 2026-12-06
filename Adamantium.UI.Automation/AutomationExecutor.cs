@@ -486,6 +486,9 @@ public sealed class AutomationExecutor
         {
             var frames = await _host.RunOnLoopAsync(() =>
             {
+                // The system's pointer is the one in use now: where the desktop has it, not where the last gesture made
+                // inside the application left it.
+                SimulatedPointer.GiveBack();
                 var (paths, contacts) = Contacts(request);
                 var plan = InputSimulator.SystemFrames(paths, contacts, hold);
                 type = contacts[0].Type;

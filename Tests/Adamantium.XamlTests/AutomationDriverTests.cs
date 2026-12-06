@@ -83,6 +83,34 @@ public class AutomationDriverTests
         Assert.That(clicked, Is.EqualTo(1));
     }
 
+    // A hand's pointer stays where it was brought: code reading where the pointer is after the hover - a universe's view
+    // does each frame - finds it there, not where the system cursor stands, which a hidden desktop keeps in its corner.
+    [Test]
+    public async Task AHover_LeavesThePointerWhereItBroughtIt()
+    {
+        var system = Mouse.Platform;
+        Mouse.Platform = new CursorInTheCorner();
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            await using var session = await Driving(save);
+
+            await session.Find(By.Id("Save")).HoverAsync(10, 8);
+
+            var expected = save.PointToScreen(new Vector2<double>(10, 8));
+            var pointer = Mouse.ScreenCoordinates;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pointer.X, Is.EqualTo(expected.X).Within(1));
+                Assert.That(pointer.Y, Is.EqualTo(expected.Y).Within(1));
+            });
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
     [Test]
     public async Task Click_OnACoveredButton_IsRefused()
     {
