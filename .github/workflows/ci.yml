@@ -73,13 +73,25 @@ jobs:
           echo "Code changed: $code"
 
       # Where Directory.Build.props looks for it. An engine change is built here once it is merged into master, with no
-      # packages published for it.
+      # packages published for it - or, made in both repositories at once, from the engine's branch of the same name:
+      # asked for by its whole ref; master only when there is none (exit 2), a failed lookup failing the step.
       - name: Engine
         if: steps.changes.outputs.code == 'true'
         shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          git clone --depth 1 --branch master https://github.com/AdamantiumStudio/AdamantiumEngine.git ../AdamantiumEngine
-          git -C ../AdamantiumEngine log -1 --format='Engine at %h: %s'
+          set +e
+          git ls-remote --exit-code https://github.com/AdamantiumStudio/AdamantiumEngine.git "refs/heads/$BRANCH" > /dev/null
+          found=$?
+          set -e
+          case $found in
+            0) engine="$BRANCH" ;;
+            2) engine=master ;;
+            *) echo "The engine's branches could not be listed"; exit 1 ;;
+          esac
+          git clone --depth 1 --branch "$engine" https://github.com/AdamantiumStudio/AdamantiumEngine.git ../AdamantiumEngine
+          git -C ../AdamantiumEngine log -1 --format="Engine ($engine) at %h: %s"
 
       # AdamantiumVulkan beside them, for the engine and the UI alike: a binding change is built here once it is merged.
       - name: AdamantiumVulkan

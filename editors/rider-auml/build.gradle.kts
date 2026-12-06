@@ -86,9 +86,10 @@ val serverPackDir = layout.buildDirectory.dir("server-pack")
 val publishServer by tasks.registering(Exec::class) {
     group = "build"
     description = "Publishes the AUML language server (framework-dependent) for bundling."
-    // The server's own folder and the two it compiles in, Markup and the generator's type model, with the scenario
-    // schema and selector syntax the generator takes from the automation library: a change in any must republish it.
-    for (project in listOf(serverCsproj.parentFile, file("../../Adamantium.UI.Markup"), file("../../Adamantium.UI.Generators"))) {
+    // The server's own folder and the two it compiles in, Markup (in the engine, checked out beside this repository) and
+    // the generator's type model, with the scenario schema and selector syntax the generator takes from the automation
+    // library: a change in any must republish it.
+    for (project in listOf(serverCsproj.parentFile, file("../../../AdamantiumEngine/Adamantium.UI.Markup"), file("../../Adamantium.UI.Generators"))) {
         inputs.files(fileTree(project) {
             include("**/*.cs", "**/*.csproj")
             exclude("**/bin/**", "**/obj/**")

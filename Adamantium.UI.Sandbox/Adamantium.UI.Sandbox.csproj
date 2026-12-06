@@ -62,7 +62,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+		<AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
 		<ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 
@@ -72,11 +72,11 @@
 		<AdamantiumEngineReference Include="Adamantium.MVVM" />
 		<AdamantiumEngineReference Include="Adamantium.Core" />
 		<AdamantiumEngineReference Include="Adamantium.MVVM.Generators" Role="Generator" />
-		<AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="EffectsCompiler" />
+		<AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="AnalyzerAndLibrary" />
 		<AdamantiumEngineReference Include="Adamantium.Mathematics" />
 		<AdamantiumEngineReference Include="Adamantium.Fonts" />
 		<!-- What the source generators above load: Core.Shared, analyzer-only - the assembly itself comes through Core. -->
-		<AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="NetStandardAnalyzer" />
+		<AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="Analyzer" />
 		<!-- The string tables from .alang files, and the parser the markup generator reads them with. -->
 		<AdamantiumEngineReference Include="Adamantium.Localization.Generators" Role="Generator" />
 	</ItemGroup>

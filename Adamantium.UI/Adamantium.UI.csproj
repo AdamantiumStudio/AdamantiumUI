@@ -25,12 +25,12 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Adamantium.UI.Controls\Adamantium.UI.Controls.csproj" />
-		<ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
+		<AdamantiumEngineReference Include="Adamantium.UI.Core" />
 		<!-- The UI's SHADERS, in their own project (the same shape Adamantium.FX has): the .fx/.fxh files and the effect
 		     classes the generator makes from them. Split out so they can be referenced on their own, and so a shader
 		     edit rebuilds this one project rather than the whole of Adamantium.UI. -->
 		<ProjectReference Include="..\Adamantium.UI.FX\Adamantium.UI.FX.csproj" />
-		<ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" />
+		<AdamantiumEngineReference Include="Adamantium.UI.Markup" />
 		<!-- Printing to a PDF file: the print service writes the sheets with it. -->
 		<ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
 		<ProjectReference Include="..\Adamantium.UI.Themes\Adamantium.UI.Themes.csproj" />
@@ -107,11 +107,11 @@
 		<AdamantiumEngineReference Include="Adamantium.Core" />
 		<AdamantiumEngineReference Include="Adamantium.Graphics.Core" />
 		<AdamantiumEngineReference Include="Adamantium.Mathematics" />
-		<AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="EffectsCompiler" />
+		<AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="AnalyzerAndLibrary" />
 		<AdamantiumEngineReference Include="Adamantium.Engine.Generators" Role="Generator" />
 		<!-- What the source generators above load: Core.Shared, analyzer-only - the assembly itself comes through Core.
 		     The generator package carries it, so packages need none. -->
-		<AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="NetStandardAnalyzer" />
+		<AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="Analyzer" />
 	</ItemGroup>
 
 	<ItemGroup>
