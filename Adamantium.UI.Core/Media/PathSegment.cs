@@ -17,6 +17,12 @@ public abstract class PathSegment : AdamantiumComponent
     
     internal abstract Vector2<double>[] ProcessSegment(Vector2<double> currentPoint);
 
+    /// <summary>A segment of its own with the same values, its points copied.</summary>
+    public abstract PathSegment Clone();
+
+    private protected static Collections.PointsCollection Copied(Collections.PointsCollection points) =>
+        points == null ? null : new Collections.PointsCollection(points);
+
     /// <summary>Gives the segment to <paramref name="builder"/> as curves, from where its figure has got to. By default
     /// the points <see cref="ProcessSegment"/> cuts it into, as straight pieces.</summary>
     internal virtual void AppendCurves(Curves.PathCurveBuilder builder)

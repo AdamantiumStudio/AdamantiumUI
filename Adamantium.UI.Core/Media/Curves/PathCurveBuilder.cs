@@ -77,20 +77,15 @@ internal sealed class PathCurveBuilder
 
     /// <summary>Takes in the figures of <paramref name="curves"/> as they are - a group's children, each made already.
     /// </summary>
-    public void Append(PathCurves curves) => Append(curves, null);
-
-    /// <summary>Takes in the figures of <paramref name="curves"/> put through <paramref name="matrix"/> - a geometry
-    /// drawn under one, whose own curves stay as they are.</summary>
-    public void Append(PathCurves curves, Matrix4x4<double>? matrix)
+    public void Append(PathCurves curves)
     {
         EndFigure(false);
-        var moved = matrix is { IsIdentity: false } m ? m : (Matrix4x4<double>?)null;
         foreach (var figure in curves.Figures)
         {
             _figures.Add(figure with { First = _curves.Count });
             for (var i = figure.First; i < figure.First + figure.Count; i++)
             {
-                _curves.Add(moved is { } by ? curves.Curves[i].Transformed(by) : curves.Curves[i]);
+                _curves.Add(curves.Curves[i]);
             }
         }
     }

@@ -47,7 +47,8 @@ public class CurveGeometryTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(clone.Transform, Is.SameAs(geometry.Transform));
+            Assert.That(clone.Transform, Is.Not.SameAs(geometry.Transform), "a transform of its own");
+            Assert.That(clone.Transform.Matrix, Is.EqualTo(geometry.Transform.Matrix));
             Assert.That(clone.Bounds, Is.EqualTo(geometry.Bounds));
         });
     }

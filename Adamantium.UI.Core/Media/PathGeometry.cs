@@ -97,9 +97,15 @@ public class PathGeometry : Geometry
         return (rings, FillRule);
     }
 
-    public override Geometry Clone()
+    protected override Geometry CloneCore()
     {
-        throw new System.NotImplementedException();
+        var figures = new PathFigureCollection();
+        foreach (var figure in Figures ?? [])
+        {
+            figures.Add(figure?.Clone());
+        }
+
+        return new PathGeometry { Figures = figures, FillRule = FillRule };
     }
 
     public override void RecalculateBounds()

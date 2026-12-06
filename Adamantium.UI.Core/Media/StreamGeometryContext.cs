@@ -92,6 +92,19 @@ public class StreamGeometryContext : IFigureSegments
     /// state the geometry again rather than draw it - writing it back out as SVG path data, for one.</summary>
     public IReadOnlyList<PathFigure> Figures => figures;
 
+    /// <summary>A context of its own holding these figures cloned.</summary>
+    internal StreamGeometryContext Clone()
+    {
+        var clone = new StreamGeometryContext();
+        foreach (var each in figures)
+        {
+            clone.figures.Add(each?.Clone());
+        }
+
+        clone.figure = clone.figures.Count > 0 ? clone.figures[^1] : null;
+        return clone;
+    }
+
     internal void ProcessFigures()
     {
         if (isProcessed) return;

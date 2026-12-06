@@ -43,6 +43,8 @@ public class PolylineSegment : PathSegment
         set => SetValue(PointsProperty, value);
     }
 
+    public override PathSegment Clone() => new PolylineSegment { Points = Copied(Points), IsStroked = IsStroked };
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         return Points.ToArray();

@@ -171,9 +171,9 @@ public class MeshGeometry : Geometry
         }
     }
 
-    public override Geometry Clone() => IsFrozen
+    protected override Geometry CloneCore() => IsFrozen
         ? throw new InvalidOperationException("A frozen mesh has let go of what it was made of; it is not copied.")
-        : new MeshGeometry(Positions ?? [], TriangleIndices ?? [], Boundary) { Transform = Transform, CutBox = CutBox };
+        : new MeshGeometry(Positions ?? [], TriangleIndices ?? [], Boundary) { CutBox = CutBox };
 
     /// <summary>True when the last processing put at least one ring of the <see cref="Boundary"/> - three distinct
     /// points or more - into the mesh; else the edge is worked out of the triangles.</summary>

@@ -10,6 +10,18 @@ public class Transform : AnimatableUIComponent
     private static readonly object HoldersGate = new();
     private List<WeakReference<ITransformHolder>> _holders;
     private List<ITransformHolder> _liveHolders;
+    private readonly Matrix4x4<double>? _given;
+
+    public Transform()
+    {
+    }
+
+    /// <summary>A transform whose matrix is given whole; its values, left as they are, add nothing to it.</summary>
+    private protected Transform(Matrix4x4<double> given)
+    {
+        _given = given;
+        Matrix = given;
+    }
 
     public static readonly AdamantiumProperty ScaleXProperty = AdamantiumProperty.Register(nameof(ScaleX),
         typeof (Double), typeof (Transform), new PropertyMetadata(1.0, TransformPropertyChangedCallback));
@@ -503,7 +515,8 @@ public class Transform : AnimatableUIComponent
         ShiftX = ShiftX,
         ShiftY = ShiftY,
         SkewX = SkewX,
-        SkewY = SkewY
+        SkewY = SkewY,
+        Matrix = _given
     };
 
     // The matrix arithmetic itself lives in TransformValues, so the compositor composes the SAME matrix from the SAME code -

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
@@ -275,7 +276,7 @@ public class ShapeStretchTests
         });
     }
 
-    // A geometry filled again in place - as a Polygon refills its own - is drawn as it is now.
+    // A geometry filled again in place - as a Polygon refills its own - is drawn as it is now: cloned again.
     [Test]
     public void AGeometryChangedInPlace_IsDrawnAsItIsNow()
     {
@@ -283,30 +284,134 @@ public class ShapeStretchTests
         var path = new DrawnPath { Data = data, Width = 40, Height = 40, Stretch = Stretch.Fill };
         Lay(path, 40, 40);
         var drawn = path.Drawn;
-        drawn.ProcessGeometry(GeometryType.Outlined);
-        var before = drawn.Version;
 
         data.Open().BeginFigure(new Vector2<double>(0, 0), true, true)
             .PolylineLineTo([new Vector2<double>(10, 10), new Vector2<double>(0, 10)], true);
-        var again = path.Drawn;
+        var again = (StreamGeometry)path.Drawn;
 
         Assert.Multiple(() =>
         {
-            Assert.That(again, Is.SameAs(drawn), "one geometry of the shape's");
-            Assert.That(again.Version, Is.Not.EqualTo(before));
+            Assert.That(again, Is.Not.SameAs(drawn), "cloned again");
+            Assert.That(again.Figures.Single().Segments.Cast<PolylineSegment>().Single().Points, Has.Count.EqualTo(2),
+                "as it is now");
         });
     }
 
-    // A path's data under a transform of its own is fitted by where it is drawn.
+    // An ellipse refitted is drawn at the new size: made from its center and radii, not from where the last fit put it.
+    [Test]
+    public void AStretchedEllipse_Refitted_IsDrawnAtTheNewSize()
+    {
+        var path = new DrawnPath
+        {
+            Data = new EllipseGeometry(new Vector2<double>(5, 5), 5, 5), Stretch = Stretch.Fill, Fill = Brushes.Red,
+        };
+        Lay(path, 40, 40);
+
+        Assert.That(Lay(path, 80, 60), Is.EqualTo(new Rect(0, 0, 80, 60)).Using<Rect>(Near));
+    }
+
+    // A line refitted is one line, at the new size: not added to the one drawn before.
+    [Test]
+    public void AStretchedLineGeometry_Refitted_IsOneLine()
+    {
+        var path = new DrawnPath
+        {
+            Data = new LineGeometry { StartPoint = new Vector2<double>(0, 0), EndPoint = new Vector2<double>(10, 10) },
+            Stretch = Stretch.Fill, Stroke = Brushes.Red, StrokeThickness = 2,
+        };
+        Lay(path, 40, 40);
+
+        Lay(path, 80, 60);
+
+        Assert.That(path.Drawn.Mesh.Contours, Has.Count.EqualTo(1));
+    }
+
+    // Laid out again and not yet drawn, a stretched path is hit where it is now fitted, not where it was drawn.
+    [Test]
+    public void ARefittedPath_IsHitWhereItIsFittedNow()
+    {
+        var path = new DrawnPath { Data = Tall(), Stretch = Stretch.Fill, Fill = Brushes.Red };
+        Lay(path, 40, 40);
+
+        path.Measure(new Size<double>(80, 80));
+        path.Arrange(new Rect(0, 0, 80, 80));
+
+        Assert.That(path.HitTestCore(new Vector2<double>(70, 60)), Is.True);
+    }
+
+    // Unchanged, the geometry is cloned once: refitted, the clone is drawn under the new fit.
+    [Test]
+    public void AnUnchangedGeometry_IsClonedOnce_RefittedUnderANewTransform()
+    {
+        var path = new DrawnPath { Data = Tall(), Stretch = Stretch.Fill, Fill = Brushes.Red };
+        Lay(path, 40, 40);
+        var drawn = path.Drawn;
+        var placed = drawn.Transform;
+
+        var again = path.Drawn;
+        var placedAgain = again.Transform;
+        Lay(path, 60, 30);
+        var refitted = path.Drawn;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(again, Is.SameAs(drawn));
+            Assert.That(placedAgain, Is.SameAs(placed), "nothing made again for a fit the same");
+            Assert.That(refitted, Is.SameAs(drawn));
+            Assert.That(refitted.Transform, Is.Not.SameAs(placed));
+        });
+    }
+
+    // A path's data under a transform of its own - here turned a quarter - is fitted by where it is drawn: the clone's
+    // transform is its own and then the fit, though no scale, turn and move in their order make the two.
     [Test]
     public void APathsDataUnderItsOwnTransform_IsFittedByWhereItIsDrawn()
     {
-        var data = new StreamGeometry { Transform = new Transform { ScaleX = 2 } };
-        data.Open().BeginFigure(new Vector2<double>(0, 0), true, true)
-            .PolylineLineTo([new Vector2<double>(10, 0), new Vector2<double>(10, 10), new Vector2<double>(0, 10)], true);
-        data.RecalculateBounds();
+        var own = new Transform { RotationAngle = 90 };
+        var data = new RectangleGeometry(new Rect(0, 0, 10, 5)) { Transform = own };
+        var path = new DrawnPath { Data = data, Width = 40, Height = 20, Stretch = Stretch.Fill, Fill = Brushes.Red };
 
-        Assert.That(data.Bounds, Is.EqualTo(new Rect(0, 0, 20, 10)).Using<Rect>(Near));
+        var drawn = Lay(path, 40, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(drawn, Is.EqualTo(new Rect(0, 0, 40, 20)).Using<Rect>(Near));
+            Assert.That(path.Drawn.Transform, Is.InstanceOf<MatrixTransform>());
+            Assert.That(data.Transform, Is.SameAs(own), "the geometry given is not changed");
+        });
+    }
+
+    // Its own transform changed, the data is cloned again and drawn under it.
+    [Test]
+    public void APathsDataTransformChanged_IsDrawnUnderIt()
+    {
+        var own = new Transform();
+        var data = new StreamGeometry { Transform = own };
+        data.Open().BeginFigure(new Vector2<double>(0, 0), true, true)
+            .PolylineLineTo([new Vector2<double>(10, 0), new Vector2<double>(0, 5)], true);
+        var path = new DrawnPath { Data = data, Width = 40, Height = 20, Stretch = Stretch.Fill, Fill = Brushes.Red };
+        var straight = Corners(path);
+
+        own.RotationAngle = 90;
+        var turned = Corners(path);
+
+        // The right angle, at the origin - the first corner -, is drawn in the box's top left; turned a quarter, in
+        // another of its corners, the three still in the box's corners.
+        Assert.Multiple(() =>
+        {
+            Assert.That(straight, Is.EqualTo(new[] { (0.0, 0.0), (40.0, 0.0), (0.0, 20.0) }));
+            Assert.That(turned, Has.Count.EqualTo(3));
+            Assert.That(turned[0], Is.Not.EqualTo((0.0, 0.0)), "the right angle turned away");
+            Assert.That(turned.SelectMany(corner => new[] { corner.X, corner.Y }),
+                Has.All.Matches<double>(value => value is 0 or 20 or 40));
+        });
+    }
+
+    private static List<(double X, double Y)> Corners(DrawnPath path)
+    {
+        Lay(path, 40, 20);
+        return path.Drawn.GetFigures().Single().Points
+            .Select(point => (Math.Round(point.X, 4) + 0.0, Math.Round(point.Y, 4) + 0.0)).Distinct().ToList();
     }
 
     [Test]

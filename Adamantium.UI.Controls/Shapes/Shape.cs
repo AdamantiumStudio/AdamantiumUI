@@ -16,13 +16,17 @@ public abstract class Shape : InputUIComponent
    protected Rect Rect;
 
    // A shape drawn from its own coordinates (Path, Polygon, Line) under a Stretch: its geometry's bounds - null when not
-   // stretched -, the fit of them with the stroke into the size measured, then arranged - scaled, then moved -, and the
-   // source geometry drawn under it; under UniformToFill, the cut at the shape's edge.
+   // stretched -, the fit of them with the stroke into the size measured, then arranged - scaled, then moved -; the
+   // clone of the source drawn under it, as WPF draws one - which source, as of which version, and the matrix it was
+   // given -; under UniformToFill, the cut at the shape's edge.
    private Rect? _stretchedBounds;
    // Measured by its geometry (Path, Polygon, Line), not as a box (Rectangle, Ellipse) that fills its slot.
    private bool _sizedByGeometry;
    private Matrix4x4<double> _fit = Matrix4x4<double>.Identity;
-   private TransformedGeometry _stretched;
+   private Geometry _fitted;
+   private Geometry _fittedFrom;
+   private int _fittedVersion;
+   private Matrix4x4<double>? _fittedBy;
    private DrawingGroupOptions _stretchCut;
 
    // The actual painted rectangle of the stroke in the control's local space (the geometry's authored coordinates grown
@@ -98,28 +102,49 @@ public abstract class Shape : InputUIComponent
    }
 
    /// <summary>Draws <paramref name="source"/> as the shape: itself, or under a <see cref="Stretch"/> fitted to the
-   /// shape's size, the pen not scaled - the source, maybe shared, not changed. A frozen mesh, which has let go of its
-   /// points, is placed by the fit instead, its pen scaled with it. What UniformToFill fills past the shape is cut off
-   /// at its edge.</summary>
+   /// shape's size, the pen not scaled - as WPF does, a clone of the source, made again when the source changes, its
+   /// transform the source's own and then the fit; the source, maybe shared, not changed. A frozen mesh, which has let
+   /// go of its points and is not cloned, is placed by the fit instead, its pen scaled with it. What UniformToFill fills
+   /// past the shape is cut off at its edge.</summary>
    protected void DrawStretched(IDrawingSession session, Brush fill, Geometry source, Pen pen)
    {
       if (_stretchedBounds == null || source == null)
       {
-         session.DrawGeometry(fill, source, pen);
+         // Nothing kept of a source no longer drawn fitted; none, nothing drawn.
+         _fitted = _fittedFrom = null;
+         if (source != null)
+         {
+            session.DrawGeometry(fill, source, pen);
+         }
+
          return;
       }
 
       var cuts = PushStretchCut(session);
       if (source is Core.Media.MeshGeometry { IsFrozen: true })
       {
+         _fitted = _fittedFrom = null;
          session.DrawGeometry(fill, source, pen, _fit.As<float>());
       }
       else
       {
-         _stretched ??= new TransformedGeometry();
-         _stretched.Source = source;
-         _stretched.Matrix = _fit;
-         session.DrawGeometry(fill, _stretched, pen);
+         if (!ReferenceEquals(_fittedFrom, source) || _fittedVersion != source.Version)
+         {
+            _fitted = source.Clone();
+            _fittedFrom = source;
+            _fittedVersion = source.Version;
+            _fittedBy = null;
+         }
+
+         // A transform made for each fit, as WPF makes one: set once, it never tells anything of a change.
+         var matrix = FitOf(source);
+         if (_fittedBy != matrix)
+         {
+            _fitted.Transform = new MatrixTransform(matrix);
+            _fittedBy = matrix;
+         }
+
+         session.DrawGeometry(fill, _fitted, pen);
       }
 
       if (cuts)
@@ -127,6 +152,37 @@ public abstract class Shape : InputUIComponent
          session.PopGroup();
       }
    }
+
+   /// <summary>Draws <paramref name="own"/> - a geometry the shape made and no one else holds - as the shape: itself, or
+   /// under a <see cref="Stretch"/> with the fit as its transform, the pen not scaled. What UniformToFill fills past the
+   /// shape is cut off at its edge.</summary>
+   protected void DrawOwnStretched(IDrawingSession session, Brush fill, Geometry own, Pen pen)
+   {
+      Matrix4x4<double>? fit = _stretchedBounds == null ? null : _fit;
+      if (own.Transform is MatrixTransform placed ? placed.Matrix != fit : fit != null)
+      {
+         own.Transform = fit is { } matrix ? new MatrixTransform(matrix) : null;
+      }
+
+      var cuts = PushStretchCut(session);
+      session.DrawGeometry(fill, own, pen);
+      if (cuts)
+      {
+         session.PopGroup();
+      }
+   }
+
+   /// <summary>The clone <see cref="DrawStretched"/> drew last for <paramref name="source"/> under a
+   /// <see cref="Stretch"/>, placed as drawn - while it is still the source as it is, under the fit as it is; else null.
+   /// </summary>
+   protected Geometry FittedClone(Geometry source) =>
+      _stretchedBounds != null && source != null && ReferenceEquals(_fittedFrom, source) &&
+      _fittedVersion == source.Version && _fittedBy == FitOf(source)
+         ? _fitted
+         : null;
+
+   // The source's own transform and then the fit: what its clone is drawn under.
+   private Matrix4x4<double> FitOf(Geometry source) => source.Transform is { } own ? own.Matrix * _fit : _fit;
 
    /// <summary>Under UniformToFill, starts a group cut at the shape's edge - what fills past it is not drawn - and
    /// returns true: the caller ends it with <see cref="IDrawingSession.PopGroup"/>. False, and nothing started, else.

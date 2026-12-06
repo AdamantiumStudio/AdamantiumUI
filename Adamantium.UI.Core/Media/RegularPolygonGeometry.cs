@@ -77,7 +77,7 @@ public sealed class RegularPolygonGeometry : Geometry
 
     public override Rect Bounds => bounds;
 
-    public override Geometry Clone() => new RegularPolygonGeometry(Rect, Corners, StartAngle);
+    protected override Geometry CloneCore() => new RegularPolygonGeometry(Rect, Corners, StartAngle);
 
     public override void RecalculateBounds()
     {

@@ -59,18 +59,17 @@ public class LineGeometry : Geometry
       bounds = Rect.FromPoints(ends);
    }
       
-   public override Geometry Clone()
-   {
-      throw new NotImplementedException();
-   }
+   protected override Geometry CloneCore() => new LineGeometry { StartPoint = StartPoint, EndPoint = EndPoint };
 
    protected internal override void ProcessGeometryCore(GeometryType geometryType)
    {
       CreateLine();
    }
 
+   // The line alone: made again - its transform changed - it is not added to the one made before.
    private void CreateLine()
    {
+      Mesh.Clear();
       Mesh.AddContour(new [] { (Vector3<double>)StartPoint, (Vector3<double>)EndPoint }, false);
    }
 }

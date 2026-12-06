@@ -14,7 +14,7 @@ internal sealed class DrawnPolygon : Polygon
         {
             var geometry = new StreamGeometry();
             geometry.Open().BeginFigure(Points[0], true, true).PolylineLineTo(Points.Skip(1), true);
-            return DrawnPath.DrawnBy(session => DrawStretched(session, Fill, geometry, GetPen()));
+            return DrawnPath.DrawnBy(session => DrawOwnStretched(session, Fill, geometry, GetPen()));
         }
     }
 }

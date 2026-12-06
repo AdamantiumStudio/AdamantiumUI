@@ -79,10 +79,7 @@ public sealed class StreamGeometry : Geometry
         set => SetValue(FillRuleProperty, value);
     }
 
-    public override Geometry Clone()
-    {
-        throw new NotImplementedException();
-    }
+    protected override Geometry CloneCore() => new StreamGeometry { context = context.Clone(), FillRule = FillRule };
 
     public override void RecalculateBounds()
     {

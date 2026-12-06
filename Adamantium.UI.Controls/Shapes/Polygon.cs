@@ -71,6 +71,6 @@ public class Polygon : Shape
         var streamContext = geometry.Open();
         streamContext.BeginFigure(Points[0], true, true).PolylineLineTo(Points.Skip(1), true);
         geometry.FillRule = FillRule;
-        DrawStretched(context.ForControl(this), Fill, geometry, GetPen());
+        DrawOwnStretched(context.ForControl(this), Fill, geometry, GetPen());
     }
 }
