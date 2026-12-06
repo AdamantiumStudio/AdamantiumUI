@@ -3203,6 +3203,46 @@ public class PropertyGridTests
         });
     }
 
+    // The button SAYS so before it is pressed: greyed while its command cannot run, back as soon as it can.
+    [Test]
+    public void TheActionButtonIsGreyedWhileItsCommandCannotRun()
+    {
+        var target = new Target();
+        var command = new Recording { CanRun = false };
+        var tag = new StringProperty
+        {
+            Header = "Tag",
+            Binding = new Binding("Name"),
+            ShowActionButton = true,
+            ActionCommand = command
+        };
+        var grid = Built(Section(target, tag));
+        var action = new Adamantium.UI.Controls.Buttons.Button();
+        var row = RowOf(grid, tag);
+        row.Template = new Adamantium.UI.Core.Templates.ControlTemplate(() =>
+        {
+            var result = new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = action };
+            result.RegisterName("PART_Action", action);
+            return result;
+        });
+        row.Measure(new Size<double>(400, 40), force: true);
+        row.Arrange(new Rect(0, 0, 400, 40));
+
+        var greyed = action.IsEnabled;
+        command.CanRun = true;
+        command.RaiseCanExecuteChanged();
+        var back = action.IsEnabled;
+        command.CanRun = false;
+        command.RaiseCanExecuteChanged();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(greyed, Is.False, "greyed while the command cannot run");
+            Assert.That(back, Is.True, "back once it can");
+            Assert.That(action.IsEnabled, Is.False, "greyed again");
+        });
+    }
+
     // A line offering the button but no command: pressing it is a no-op, not a crash.
     [Test]
     public void AButtonWithNoCommandDoesNothing()
