@@ -889,4 +889,18 @@ public class TextEffectTests
             Assert.That(effects.Select(e => e.Foreground), Is.All.SameAs(template.Foreground));
         });
     }
+
+    // A template's transform given as its matrix is each character's too.
+    [Test]
+    public void TheResolver_KeepsATemplatesMatrix()
+    {
+        var matrix = Matrix4x4<double>.Identity;
+        matrix.M21 = 0.5;
+        var template = new TextEffect { Transform = new MatrixTransform(matrix) { TranslateX = 3 } };
+        var effects = new List<TextEffect>();
+
+        TextEffectResolver.Resolve(template, 0, 2, effects);
+
+        Assert.That(effects.Select(e => e.Transform.Matrix), Is.All.EqualTo(template.Transform.Matrix));
+    }
 }

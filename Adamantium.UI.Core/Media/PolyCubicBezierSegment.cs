@@ -47,6 +47,8 @@ public class PolyCubicBezierSegment : PathSegment
         RaiseComponentUpdated();
     }
 
+    public override PathSegment Clone() => new PolyCubicBezierSegment { Points = Copied(Points), IsStroked = IsStroked };
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         var bezierPoints = new List<CubicBezierPoint>();

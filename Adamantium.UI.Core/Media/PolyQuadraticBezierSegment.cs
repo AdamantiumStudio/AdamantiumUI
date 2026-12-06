@@ -44,7 +44,10 @@ public class PolyQuadraticBezierSegment : PathSegment
     {
         RaiseComponentUpdated();
     }
-    
+
+    public override PathSegment Clone() =>
+        new PolyQuadraticBezierSegment { Points = Copied(Points), IsStroked = IsStroked };
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         var bezierPoints = new List<QuadraticBezierPoint>();

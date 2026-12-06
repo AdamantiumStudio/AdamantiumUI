@@ -83,6 +83,91 @@ public class AutomationDriverTests
         Assert.That(clicked, Is.EqualTo(1));
     }
 
+    // A click at a point lands there; a double click there comes as one press counted once and one counted twice.
+    [Test]
+    public async Task AClickAndADoubleClick_AtAPoint_LandThere_TheSecondPressCountedTwice()
+    {
+        var area = new Button { Name = "Area", Width = 300, Height = 200 };
+        var presses = new List<(Vector2<double> At, int Count)>();
+        area.PreviewPointerPressed += (_, e) => presses.Add((e.GetPosition(area), e.ClickCount));
+        await using var session = await Driving(area);
+        var found = session.Find(By.Id("Area"));
+
+        await found.ClickAsync(30, 40);
+        await session.WaitForIdleAsync();
+        // Away from the click before, so the two are no double click.
+        await found.DoubleClickAsync(250, 150);
+
+        Assert.That(presses, Has.Count.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(presses[0].At.X, Is.EqualTo(30).Within(1), "the click, where asked");
+            Assert.That(presses[0].At.Y, Is.EqualTo(40).Within(1));
+            for (var index = 1; index < 3; index++)
+            {
+                Assert.That(presses[index].At.X, Is.EqualTo(250).Within(1), $"the double click's press {index}, where asked");
+                Assert.That(presses[index].At.Y, Is.EqualTo(150).Within(1));
+            }
+            Assert.That(presses.Select(press => press.Count), Is.EqualTo(new[] { 1, 1, 2 }), "the click counts");
+        });
+    }
+
+    // A hand's pointer stays where it was brought: code reading where the pointer is after the hover - a universe's view
+    // does each frame - finds it there, not where the system cursor stands, which a hidden desktop keeps in its corner.
+    [Test]
+    public async Task AHover_LeavesThePointerWhereItBroughtIt()
+    {
+        var system = Mouse.Platform;
+        Mouse.Platform = new CursorInTheCorner();
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            await using var session = await Driving(save);
+
+            await session.Find(By.Id("Save")).HoverAsync(10, 8);
+
+            var expected = save.PointToScreen(new Vector2<double>(10, 8));
+            var pointer = Mouse.ScreenCoordinates;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pointer.X, Is.EqualTo(expected.X).Within(1));
+                Assert.That(pointer.Y, Is.EqualTo(expected.Y).Within(1));
+            });
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
+    // A client driving a running application has gone: a hand may take over, so where the pointer is comes from the
+    // system again.
+    [Test]
+    public async Task OnceTheClientIsGone_TheSystemsPointerAnswersAgain()
+    {
+        var system = Mouse.Platform;
+        var corner = new CursorInTheCorner();
+        Mouse.Platform = corner;
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = save };
+            await using (var session = AutomationSession.InProcess(window))
+            {
+                await session.WaitForIdleAsync();
+                await session.Find(By.Id("Save")).HoverAsync(10, 8);
+            }
+
+            await new AutomationExecutor(new HeadlessHost([window])).GiveBackPointerAsync();
+
+            Assert.That(Mouse.Platform, Is.SameAs(corner));
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
     [Test]
     public async Task Click_OnACoveredButton_IsRefused()
     {

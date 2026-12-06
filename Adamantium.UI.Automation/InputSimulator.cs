@@ -18,7 +18,7 @@ internal static class InputSimulator
     /// <summary>A click at <paramref name="local"/>, a point in the element's own units.</summary>
     public static void Click(UIComponent element, string label, MouseButtons button, Vector2<double> local)
     {
-        using var pointer = SimulatedPointer.Install();
+        SimulatedPointer.Take();
         var (window, point) = HoverAt(element, label, local);
         var (changed, held) = button == MouseButtons.Right
             ? (MouseButtons.Right, InputModifiers.RightMouseButton)
@@ -28,12 +28,25 @@ internal static class InputSimulator
         Send(RawPointerEventType.Up, window, point, InputModifiers.None, changed);
     }
 
+    /// <summary>Two left clicks at <paramref name="local"/>, a point in the element's own units - its middle where null -,
+    /// one right after the other: a double click.</summary>
+    public static void DoubleClick(UIComponent element, string label, Vector2<double>? local)
+    {
+        SimulatedPointer.Take();
+        var (window, point) = HoverAt(element, label, local ?? Middle(element));
+        for (var click = 0; click < 2; click++)
+        {
+            Send(RawPointerEventType.Down, window, point, InputModifiers.LeftMouseButton, MouseButtons.Left);
+            Send(RawPointerEventType.Up, window, point, InputModifiers.None, MouseButtons.Left);
+        }
+    }
+
     public static void Hover(UIComponent element, string label) => Hover(element, label, Middle(element));
 
     /// <summary>The pointer brought over <paramref name="local"/>, a point in the element's own units.</summary>
     public static void Hover(UIComponent element, string label, Vector2<double> local)
     {
-        using var pointer = SimulatedPointer.Install();
+        SimulatedPointer.Take();
         HoverAt(element, label, local);
     }
 
@@ -43,7 +56,7 @@ internal static class InputSimulator
     public static void Wheel(UIComponent element, string label, int notches, Vector2<double>? at = null)
     {
         const int notch = 120;
-        using var pointer = SimulatedPointer.Install();
+        SimulatedPointer.Take();
         var (window, point) = HoverAt(element, label, at ?? Middle(element));
         var layout = LayoutManager.GetOrCreate((IUIComponent)window);
         for (var i = 0; i < Math.Abs(notches); i++)
@@ -57,14 +70,14 @@ internal static class InputSimulator
     /// <summary>A drag from <paramref name="from"/> to <paramref name="to"/>, points in the element's own units, as a hand
     /// makes it: the press, a move at a time, the release - an event at each step taken, each giving how long the hand
     /// takes before the next: it rests a moment after the press and before the release, and moves a step a frame. The
-    /// caller lets that time pass. The pointer stays the simulated one till the last; one left before the end - a step
-    /// failed - lets go of the button where it got to.</summary>
+    /// caller lets that time pass. One left before the end - a step failed - lets go of the button where it got to.
+    /// </summary>
     public static IEnumerable<TimeSpan> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
     {
         const int steps = 8;
         var frame = TimeSpan.FromMilliseconds(16);
         var rest = TimeSpan.FromMilliseconds(100);
-        using var pointer = SimulatedPointer.Install();
+        SimulatedPointer.Take();
         var (window, start) = HoverAt(element, label, from);
         var end = InWindow(element, to);
         var at = start;
@@ -302,7 +315,7 @@ internal static class InputSimulator
         }
 
         const int steps = 8;
-        using var pointer = SimulatedPointer.Install();
+        SimulatedPointer.Take();
         var (window, start) = HoverAt(source, sourceLabel, from);
 
         // The events stay with the window the gesture began in, as a captured pointer's do; a target in another window is

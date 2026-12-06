@@ -84,23 +84,22 @@ public class Path : Shape
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        if (Data == null) return new Size<double>(0, 0);
+        // No geometry: nothing taken - and no fit kept of the one before.
+        if (Data == null) return MeasureStrokedGeometry(default, availableSize);
         Data.RecalculateBounds();
         // Use the mesh contours for the exact miter extent only if the geometry is already tessellated (e.g. by a
         // prior render). Forcing ProcessGeometry here is unsafe: a boolean CombinedGeometry yields an empty mesh at
         // measure time, which both collapses the size and (via the IsProcessed cache) would break its rendering. The
         // bbox floor from Data.Bounds always holds, so combined/group geometries size correctly without contours.
         var contours = Data.IsProcessed ? GetContours(Data.Mesh) : null;
-        return MeasureStrokedGeometry(Data.Bounds, contours);
+        return MeasureStrokedGeometry(Data.Bounds, availableSize, contours);
     }
 
     protected override void OnRender(IDrawingContext context)
     {
-        // No geometry -> nothing to draw. Guards against a NullReferenceException in the geometry render unit
-        // (it dereferences the payload geometry) when a Path has no Data, e.g. mid-edit in the live designer.
-        if (Data == null) return;
-
-        context.ForControl(this).DrawGeometry(Fill, Data, GetPen());
+        // No geometry -> nothing drawn (the geometry render unit dereferences the payload geometry, so none is given it -
+        // a Path mid-edit in the live designer), and no clone kept of the one before.
+        DrawStretched(context.ForControl(this), Fill, Data, GetPen());
     }
 
     // Tight hit test: point-in-geometry over the mesh contours (even-odd) for a filled path, plus proximity to a
@@ -108,12 +107,21 @@ public class Path : Shape
     // empty parts of the (often large) bounding box - e.g. between the teeth/inside the gaps of a combined geometry.
     public override bool HitTestCore(Vector2<double> localPoint)
     {
-        var mesh = Data?.Mesh;
+        // The mesh as drawn - under a Stretch, the clone's, fitted; laid out again and not drawn yet, the geometry's own
+        // where it is built, its points fitted as they are now, else its box -: inside is where the fit puts it, the
+        // stroke's distance measured where it is drawn.
+        // A frozen mesh is drawn under the fit, its pen scaled with it: measured in its own coordinates, where the pen
+        // has its thickness.
+        var fitted = FittedClone(Data);
+        var mesh = (fitted ?? Data)?.Mesh;
+        var penScaled = Data is MeshGeometry { IsFrozen: true };
+        var placed = fitted != null || penScaled;
+        var point = penScaled ? Unstretched(localPoint) : localPoint;
         if (mesh?.Contours == null || mesh.Contours.Count == 0)
         {
             // Triangles with no outline - a mesh geometry given without its edge: in any one of them is in the fill.
             return mesh is { HasPoints: true }
-                ? IsVisibleBrush(Fill) && InAnyTriangle(mesh, localPoint)
+                ? IsVisibleBrush(Fill) && InAnyTriangle(mesh, fitted != null ? localPoint : Unstretched(localPoint))
                 : base.HitTestCore(localPoint);
         }
 
@@ -126,12 +134,12 @@ public class Path : Shape
             int n = pts.Length;
             for (int i = 0, j = n - 1; i < n; j = i++)
             {
-                var pi = pts[i];
-                var pj = pts[j];
-                if (((pi.Y > localPoint.Y) != (pj.Y > localPoint.Y)) &&
-                    (localPoint.X < (pj.X - pi.X) * (localPoint.Y - pi.Y) / (pj.Y - pi.Y) + pi.X))
+                var pi = placed ? pts[i] : Stretched(pts[i]);
+                var pj = placed ? pts[j] : Stretched(pts[j]);
+                if (((pi.Y > point.Y) != (pj.Y > point.Y)) &&
+                    (point.X < (pj.X - pi.X) * (point.Y - pi.Y) / (pj.Y - pi.Y) + pi.X))
                     inside = !inside;
-                minDist = Math.Min(minDist, DistanceToSegment(localPoint, pi, pj));
+                minDist = Math.Min(minDist, DistanceToSegment(point, pi, pj));
             }
         }
 

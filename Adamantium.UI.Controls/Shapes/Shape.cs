@@ -5,13 +5,29 @@ using Adamantium.Graphics.Core.Models;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Shapes;
 
 public abstract class Shape : InputUIComponent
 {
    protected Rect Rect;
+
+   // A shape drawn from its own coordinates (Path, Polygon, Line) under a Stretch: its geometry's bounds - null when not
+   // stretched -, the fit of them with the stroke into the size measured, then arranged - scaled, then moved -; the
+   // clone of the source drawn under it, as WPF draws one - which source, as of which version, and the matrix it was
+   // given -; under UniformToFill, the cut at the shape's edge.
+   private Rect? _stretchedBounds;
+   // Measured by its geometry (Path, Polygon, Line), not as a box (Rectangle, Ellipse) that fills its slot.
+   private bool _sizedByGeometry;
+   private Matrix4x4<double> _fit = Matrix4x4<double>.Identity;
+   private Geometry _fitted;
+   private Geometry _fittedFrom;
+   private int _fittedVersion;
+   private Matrix4x4<double>? _fittedBy;
+   private DrawingGroupOptions _stretchCut;
 
    // The actual painted rectangle of the stroke in the control's local space (the geometry's authored coordinates grown
    // by the pen, including miter spikes). Drives the framework adorner/selection frame so it hugs the real stroked
@@ -26,10 +42,27 @@ public abstract class Shape : InputUIComponent
    // extent (TryComputeStrokeBounds mirrors StrokeEffect.fx, including the miter spikes at sharp corners such as star
    // tips, up to the miter limit). The geometry keeps its authored coordinates (WPF Stretch=None); the element grows to include the stroke
    // so it no longer pokes past the control. With no visible stroke the bounds collapse to the bare geometry.
-   protected Size<double> MeasureStrokedGeometry(Rect geometryBounds, IReadOnlyList<(Vector2<double>[] Points, bool IsClosed)> contours = null)
+   // Under a Stretch the geometry is fitted to the available size instead, as WPF fits it: its bounds scaled - the
+   // stroke not -, the stroke kept inside; see DrawStretched and Stretched.
+   protected Size<double> MeasureStrokedGeometry(Rect geometryBounds, Size<double> availableSize,
+      IReadOnlyList<(Vector2<double>[] Points, bool IsClosed)> contours = null)
    {
       var thickness = IsVisibleBrush(Stroke) ? StrokeThickness : 0.0;
       var half = thickness / 2.0;
+
+      _sizedByGeometry = true;
+      _stretchedBounds = null;
+      if (Stretch != Stretch.None && (geometryBounds.Width > 0 || geometryBounds.Height > 0))
+      {
+         _stretchedBounds = geometryBounds;
+         var stretched = FitStretch(availableSize);
+         // What fills past the room it had - UniformToFill - is cut off by it, not grown into.
+         var taken = new Size<double>(Math.Min(stretched.Width, availableSize.Width),
+            Math.Min(stretched.Height, availableSize.Height));
+         Rect = new Rect(taken);
+         RenderBounds = Rect;
+         return taken;
+      }
 
       var min = new Vector2<double>(double.MaxValue);
       var max = new Vector2<double>(double.MinValue);
@@ -67,6 +100,121 @@ public abstract class Shape : InputUIComponent
       Rect = new Rect(size);
       return size;
    }
+
+   /// <summary>Draws <paramref name="source"/> as the shape: itself, or under a <see cref="Stretch"/> fitted to the
+   /// shape's size, the pen not scaled - as WPF does, a clone of the source, made again when the source changes, its
+   /// transform the source's own and then the fit; the source, maybe shared, not changed. A frozen mesh, which has let
+   /// go of its points and is not cloned, is placed by the fit instead, its pen scaled with it. What UniformToFill fills
+   /// past the shape is cut off at its edge.</summary>
+   protected void DrawStretched(IDrawingSession session, Brush fill, Geometry source, Pen pen)
+   {
+      if (_stretchedBounds == null || source == null)
+      {
+         // Nothing kept of a source no longer drawn fitted; none, nothing drawn.
+         _fitted = _fittedFrom = null;
+         if (source != null)
+         {
+            session.DrawGeometry(fill, source, pen);
+         }
+
+         return;
+      }
+
+      var cuts = PushStretchCut(session);
+      if (source is Core.Media.MeshGeometry { IsFrozen: true })
+      {
+         _fitted = _fittedFrom = null;
+         session.DrawGeometry(fill, source, pen, _fit.As<float>());
+      }
+      else
+      {
+         if (!ReferenceEquals(_fittedFrom, source) || _fittedVersion != source.Version)
+         {
+            _fitted = source.Clone();
+            _fittedFrom = source;
+            _fittedVersion = source.Version;
+            _fittedBy = null;
+         }
+
+         // A transform made for each fit, as WPF makes one: set once, it never tells anything of a change.
+         var matrix = FitOf(source);
+         if (_fittedBy != matrix)
+         {
+            _fitted.Transform = new MatrixTransform(matrix);
+            _fittedBy = matrix;
+         }
+
+         session.DrawGeometry(fill, _fitted, pen);
+      }
+
+      if (cuts)
+      {
+         session.PopGroup();
+      }
+   }
+
+   /// <summary>Draws <paramref name="own"/> - a geometry the shape made and no one else holds - as the shape: itself, or
+   /// under a <see cref="Stretch"/> with the fit as its transform, the pen not scaled. What UniformToFill fills past the
+   /// shape is cut off at its edge.</summary>
+   protected void DrawOwnStretched(IDrawingSession session, Brush fill, Geometry own, Pen pen)
+   {
+      Matrix4x4<double>? fit = _stretchedBounds == null ? null : _fit;
+      if (own.Transform is MatrixTransform placed ? placed.Matrix != fit : fit != null)
+      {
+         own.Transform = fit is { } matrix ? new MatrixTransform(matrix) : null;
+      }
+
+      var cuts = PushStretchCut(session);
+      session.DrawGeometry(fill, own, pen);
+      if (cuts)
+      {
+         session.PopGroup();
+      }
+   }
+
+   /// <summary>The clone <see cref="DrawStretched"/> drew last for <paramref name="source"/> under a
+   /// <see cref="Stretch"/>, placed as drawn - while it is still the source as it is, under the fit as it is; else null.
+   /// </summary>
+   protected Geometry FittedClone(Geometry source) =>
+      _stretchedBounds != null && source != null && ReferenceEquals(_fittedFrom, source) &&
+      _fittedVersion == source.Version && _fittedBy == FitOf(source)
+         ? _fitted
+         : null;
+
+   // The source's own transform and then the fit: what its clone is drawn under.
+   private Matrix4x4<double> FitOf(Geometry source) => source.Transform is { } own ? own.Matrix * _fit : _fit;
+
+   /// <summary>Under UniformToFill, starts a group cut at the shape's edge - what fills past it is not drawn - and
+   /// returns true: the caller ends it with <see cref="IDrawingSession.PopGroup"/>. False, and nothing started, else.
+   /// </summary>
+   protected bool PushStretchCut(IDrawingSession session)
+   {
+      if (_stretchedBounds == null || Stretch != Stretch.UniformToFill)
+      {
+         return false;
+      }
+
+      if (_stretchCut?.Clip is not RectangleGeometry { Rect: var cut } || cut != Rect)
+      {
+         _stretchCut = new DrawingGroupOptions { Clip = new RectangleGeometry(Rect) };
+      }
+
+      session.PushGroup(_stretchCut);
+      return true;
+   }
+
+   /// <summary>Where <paramref name="point"/> of the shape's coordinates is drawn: itself, or under a
+   /// <see cref="Stretch"/> fitted to the shape's size.</summary>
+   protected Vector2<double> Stretched(Vector2<double> point) => _stretchedBounds == null
+      ? point
+      : new Vector2<double>(point.X * _fit.M11 + _fit.M41, point.Y * _fit.M22 + _fit.M42);
+
+   /// <summary>The point of the shape's coordinates drawn at <paramref name="point"/>: the inverse of
+   /// <see cref="Stretched"/>.</summary>
+   protected Vector2<double> Unstretched(Vector2<double> point) =>
+      _stretchedBounds == null || _fit.M11 == 0 || _fit.M22 == 0
+         ? point
+         : new Vector2<double>((point.X - _fit.M41) / _fit.M11, (point.Y - _fit.M42) / _fit.M22);
 
    // Extracts the outline contours (raw polyline points + closed flag) from a processed geometry mesh, mirroring the
    // stroke render path (RenderUnit.TryGetSolidContours) so the measured bounds match what is actually stroked.
@@ -187,13 +335,14 @@ public abstract class Shape : InputUIComponent
 
    public static readonly AdamantiumProperty StrokeProperty = AdamantiumProperty.Register(nameof(Stroke),
       typeof (Brush), typeof (Shape),
-      new PropertyMetadata(Brushes.Transparent, PropertyMetadataOptions.AffectsRender));
+      new PropertyMetadata(Brushes.Transparent, PropertyMetadataOptions.AffectsRender, StrokeChangedCallback));
 
+   // The stroke's thickness, joins and caps are in what the shape takes; see MeasureStrokedGeometry.
    public static readonly AdamantiumProperty StrokeThicknessProperty =
       AdamantiumProperty.Register(nameof(StrokeThickness),
          typeof (Double), typeof (Shape),
          new PropertyMetadata((Double) 0,
-            PropertyMetadataOptions.AffectsRender, CoerceStrokeThickness ));
+            PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender, CoerceStrokeThickness ));
 
    public static readonly AdamantiumProperty StrokeDashArrayProperty =
       AdamantiumProperty.Register(nameof(StrokeDashArray),
@@ -206,15 +355,15 @@ public abstract class Shape : InputUIComponent
 
    public static readonly AdamantiumProperty StartLineCapProperty =
       AdamantiumProperty.Register(nameof(StartLineCap), typeof(PenLineCap), typeof(Shape),
-         new PropertyMetadata(PenLineCap.Flat, PropertyMetadataOptions.AffectsRender));
+         new PropertyMetadata(PenLineCap.Flat, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
 
    public static readonly AdamantiumProperty EndLineCapProperty =
       AdamantiumProperty.Register(nameof(EndLineCap), typeof(PenLineCap), typeof(Shape),
-         new PropertyMetadata(PenLineCap.Flat, PropertyMetadataOptions.AffectsRender));
-      
+         new PropertyMetadata(PenLineCap.Flat, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
+
    public static readonly AdamantiumProperty StrokeLineJoinProperty =
       AdamantiumProperty.Register(nameof(StrokeLineJoin), typeof(PenLineJoin), typeof(Shape),
-         new PropertyMetadata(PenLineJoin.Miter, PropertyMetadataOptions.AffectsRender));
+         new PropertyMetadata(PenLineJoin.Miter, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
 
    public static readonly AdamantiumProperty StrokeMiterLimitProperty =
       AdamantiumProperty.Register(nameof(StrokeMiterLimit), typeof(Double), typeof(Shape),
@@ -589,7 +738,19 @@ public abstract class Shape : InputUIComponent
       // so a Stretch shape in a layout cell renders at the cell size even when it was measured unbounded (which reports
       // intrinsic 0). Stretch=None (a Path/Polygon/Line's default) keeps the measured geometry bounds - its authored
       // coordinates. The parent has already folded alignment + any explicit Width/Height into finalSize.
-      if (Stretch == Stretch.None) return Rect.Size;
+      // A geometry shape with nothing to fit - no geometry, or a point - keeps what it measured too.
+      if (Stretch == Stretch.None || _sizedByGeometry && _stretchedBounds == null) return Rect.Size;
+
+      // A geometry shape fits its geometry to the slot, from the slot's top-left, as WPF's does.
+      if (_stretchedBounds != null)
+      {
+         // Painted: the fitted geometry with its stroke, within the slot - UniformToFill cut at its edge.
+         var fitted = FitStretch(finalSize);
+         Rect = new Rect(finalSize);
+         RenderBounds = new Rect(new Size<double>(Math.Min(fitted.Width, finalSize.Width),
+            Math.Min(fitted.Height, finalSize.Height)));
+         return finalSize;
+      }
 
       // Rect is the FULL slot. Each box shape's OnRender already insets it by StrokeThickness/2 (so the stroke straddles
       // the geometry edge and stays inside the slot). Insetting here too double-counted the stroke AND dropped the offset
@@ -597,5 +758,56 @@ public abstract class Shape : InputUIComponent
       Rect = new Rect(finalSize);
       RenderBounds = new Rect(finalSize);
       return finalSize;
+   }
+
+   // The geometry's bounds fitted into the size, as WPF fits them: scaled - Uniform the same both ways, the smaller
+   // scale; UniformToFill the larger -, the stroke not, inside the size from its top-left. An axis with no size to fit
+   // - unbounded, or flat - takes the other's scale; with neither, the geometry's own size. Returns the size it takes.
+   private Size<double> FitStretch(Size<double> size)
+   {
+      var bounds = _stretchedBounds.GetValueOrDefault();
+      var thickness = IsVisibleBrush(Stroke) ? StrokeThickness : 0.0;
+      var scaleX = double.IsPositiveInfinity(size.Width) || bounds.Width <= 0
+         ? double.NaN
+         : Math.Max(size.Width - thickness, 0) / bounds.Width;
+      var scaleY = double.IsPositiveInfinity(size.Height) || bounds.Height <= 0
+         ? double.NaN
+         : Math.Max(size.Height - thickness, 0) / bounds.Height;
+      if (double.IsNaN(scaleX) || double.IsNaN(scaleY))
+      {
+         var known = double.IsNaN(scaleX) ? scaleY : scaleX;
+         scaleX = scaleY = double.IsNaN(known) ? 1 : known;
+      }
+      else if (Stretch == Stretch.Uniform)
+      {
+         scaleX = scaleY = Math.Min(scaleX, scaleY);
+      }
+      else if (Stretch == Stretch.UniformToFill)
+      {
+         scaleX = scaleY = Math.Max(scaleX, scaleY);
+      }
+
+      var fit = Matrix4x4<double>.Identity;
+      fit.M11 = scaleX;
+      fit.M22 = scaleY;
+      fit.M41 = thickness / 2 - bounds.X * scaleX;
+      fit.M42 = thickness / 2 - bounds.Y * scaleY;
+      if (fit != _fit)
+      {
+         _fit = fit;
+         InvalidateRender(false);
+      }
+
+      return new Size<double>(bounds.Width * scaleX + thickness, bounds.Height * scaleY + thickness);
+   }
+
+   // A stroke shown or hidden changes what the shape takes - its bounds, or the room a stretch keeps for it -; another
+   // brush of a shown one, as a color animated, only its look.
+   private static void StrokeChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+   {
+      if (a is Shape shape && IsVisibleBrush(e.OldValue as Brush) != IsVisibleBrush(e.NewValue as Brush))
+      {
+         shape.InvalidateMeasure();
+      }
    }
 }

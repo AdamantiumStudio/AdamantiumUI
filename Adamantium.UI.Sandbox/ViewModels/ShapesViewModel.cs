@@ -1,4 +1,5 @@
 using Adamantium.MVVM;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
@@ -8,6 +9,9 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 [ViewModel]
 public partial class ShapesViewModel : TabPageViewModel
 {
+    /// <summary>The stretch stand: how a path, a polygon and a line are fitted to their frames.</summary>
+    [Bindable] private Stretch _shapeStretch = Stretch.Uniform;
+
     public ShapesViewModel() : base("Shapes") { }
 
     public StrokeSettings Stroke { get; } = new();

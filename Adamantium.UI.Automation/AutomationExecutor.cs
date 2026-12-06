@@ -55,6 +55,14 @@ public sealed class AutomationExecutor
         return reply;
     }
 
+    /// <summary>The system's pointer answers again, where the last gesture made inside the application left a simulated
+    /// one standing in for it: the client driving the application has gone, a hand may take over.</summary>
+    public Task GiveBackPointerAsync() => _host.RunOnLoopAsync(() =>
+    {
+        SimulatedPointer.GiveBack();
+        return true;
+    }, DefaultTimeout);
+
     private async Task<AutomationReply> RunAsync(AutomationRequest request)
     {
         var timeout = request.TimeoutMs > 0 ? TimeSpan.FromMilliseconds(request.TimeoutMs) : DefaultTimeout;
@@ -486,6 +494,9 @@ public sealed class AutomationExecutor
         {
             var frames = await _host.RunOnLoopAsync(() =>
             {
+                // The system's pointer is the one in use now: where the desktop has it, not where the last gesture made
+                // inside the application left it.
+                SimulatedPointer.GiveBack();
                 var (paths, contacts) = Contacts(request);
                 var plan = InputSimulator.SystemFrames(paths, contacts, hold);
                 type = contacts[0].Type;
@@ -686,6 +697,18 @@ public sealed class AutomationExecutor
                 break;
             case AutomationCommand.RemoveFromSelection:
                 Pattern<ISelectionItemProvider>(peer, PatternId.SelectionItem).RemoveFromSelection();
+                break;
+            case AutomationCommand.Click when !string.IsNullOrEmpty(request.Value):
+                InputSimulator.Click(ElementOf(peer), Label(peer), MouseButtons.Left, Point(request.Value));
+                break;
+            case AutomationCommand.DoubleClick when !string.IsNullOrEmpty(request.Value):
+                InputSimulator.DoubleClick(ElementOf(peer), Label(peer), Point(request.Value));
+                break;
+            case AutomationCommand.DoubleClick when peer is IElementPartPeer part:
+                InputSimulator.DoubleClick(part.Element, Label(peer), MiddleOf(part, peer));
+                break;
+            case AutomationCommand.DoubleClick:
+                InputSimulator.DoubleClick(OwnerOf(peer), Label(peer), null);
                 break;
             case AutomationCommand.Click when peer is IElementPartPeer part:
                 InputSimulator.Click(part.Element, Label(peer), MouseButtons.Left, MiddleOf(part, peer));
@@ -1420,6 +1443,10 @@ public sealed class AutomationExecutor
 
     private static Vector2<double> MiddleOf(IElementPartPeer part, AutomationPeer peer) =>
         part.Middle ?? throw new AutomationException($"{Label(peer)} is not laid out on screen.");
+
+    // The element a point is given in: of a part - a link in a text, a node of a page -, the element that holds it.
+    private static UIComponent ElementOf(AutomationPeer peer) =>
+        peer is IElementPartPeer part ? part.Element : OwnerOf(peer);
 
     private static UIComponent OwnerOf(AutomationPeer peer) =>
         (peer as UIComponentAutomationPeer)?.Owner ?? throw new AutomationException(peer is IScrollItemProvider

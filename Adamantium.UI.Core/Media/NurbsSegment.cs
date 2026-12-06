@@ -83,6 +83,12 @@ public class NurbsSegment : BSplineSegment
         return currentDegree;
     }
 
+    public override PathSegment Clone() => new NurbsSegment
+    {
+        Points = Copied(Points), IsUniform = IsUniform, UseCustomDegree = UseCustomDegree, CustomDegree = CustomDegree,
+        IsStroked = IsStroked,
+    };
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         Vector2<double>[] controls = [currentPoint, .. Points];

@@ -36,7 +36,9 @@ public class CubicBezierSegment : BezierSegmentBase
         get => GetValue<Vector2<double>>(ControlPoint2Property); 
         set => SetValue(ControlPoint2Property, value);
     }
-    
+
+    public override PathSegment Clone() => new CubicBezierSegment(ControlPoint1, ControlPoint2, Point, IsStroked);
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         var dense = new List<Vector2<double>>();

@@ -45,6 +45,15 @@ public sealed class AutomationAgent : IDisposable
                 catch (IOException)
                 {
                 }
+
+                try
+                {
+                    await _executor.GiveBackPointerAsync();
+                }
+                catch (TimeoutException)
+                {
+                    // A busy loop still gives the pointer back once it gets to it; the next client is not kept waiting.
+                }
             }
         }
         catch (OperationCanceledException)

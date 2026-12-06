@@ -15,7 +15,9 @@ public class BSplineSegment : PolylineSegment
         Points = new PointsCollection(points);
         IsStroked = isStroked;
     }
-    
+
+    public override PathSegment Clone() => new BSplineSegment { Points = Copied(Points), IsStroked = IsStroked };
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         Vector2<double>[] controls = [currentPoint, .. Points];
