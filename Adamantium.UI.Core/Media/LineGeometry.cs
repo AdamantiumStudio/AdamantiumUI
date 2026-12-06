@@ -49,21 +49,27 @@ public class LineGeometry : Geometry
    {
       // Derive bounds from the actual end points, not the mesh: the mesh is empty until ProcessGeometry runs,
       // and bounds are queried earlier (e.g. Shape.MeasureOverride calls Data.RecalculateBounds()).
-      bounds = Rect.FromPoints([StartPoint, EndPoint]);
+      // Where it is drawn: under its own transform, as its mesh is.
+      Vector2<double>[] ends = [StartPoint, EndPoint];
+      if (Transform is { } transform)
+      {
+         Vector2<double>.TransformCoordinate(ends, transform.Matrix, ends);
+      }
+
+      bounds = Rect.FromPoints(ends);
    }
       
-   public override Geometry Clone()
-   {
-      throw new NotImplementedException();
-   }
+   protected override Geometry CloneCore() => new LineGeometry { StartPoint = StartPoint, EndPoint = EndPoint };
 
    protected internal override void ProcessGeometryCore(GeometryType geometryType)
    {
       CreateLine();
    }
 
+   // The line alone: made again - its transform changed - it is not added to the one made before.
    private void CreateLine()
    {
+      Mesh.Clear();
       Mesh.AddContour(new [] { (Vector3<double>)StartPoint, (Vector3<double>)EndPoint }, false);
    }
 }

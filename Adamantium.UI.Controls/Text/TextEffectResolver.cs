@@ -35,22 +35,22 @@ public static class TextEffectResolver
             return new Transform();
         }
 
-        return new Transform
-        {
-            ScaleX = transform.ScaleX,
-            ScaleY = transform.ScaleY,
-            RotationAngle = transform.RotationAngle,
-            RotationX = transform.RotationX,
-            RotationY = transform.RotationY,
-            Perspective = transform.Perspective,
-            RotationCenterX = transform.RotationCenterX,
-            RotationCenterY = transform.RotationCenterY,
-            TranslateX = transform.TranslateX,
-            TranslateY = transform.TranslateY,
-            ShiftX = transform.ShiftX,
-            ShiftY = transform.ShiftY,
-            SkewX = transform.SkewX,
-            SkewY = transform.SkewY,
-        };
+        // A matrix given whole - a MatrixTransform's - goes with the values.
+        var copy = transform.Values.Matrix is { } given ? new MatrixTransform(given) : new Transform();
+        copy.ScaleX = transform.ScaleX;
+        copy.ScaleY = transform.ScaleY;
+        copy.RotationAngle = transform.RotationAngle;
+        copy.RotationX = transform.RotationX;
+        copy.RotationY = transform.RotationY;
+        copy.Perspective = transform.Perspective;
+        copy.RotationCenterX = transform.RotationCenterX;
+        copy.RotationCenterY = transform.RotationCenterY;
+        copy.TranslateX = transform.TranslateX;
+        copy.TranslateY = transform.TranslateY;
+        copy.ShiftX = transform.ShiftX;
+        copy.ShiftY = transform.ShiftY;
+        copy.SkewX = transform.SkewX;
+        copy.SkewY = transform.SkewY;
+        return copy;
     }
 }

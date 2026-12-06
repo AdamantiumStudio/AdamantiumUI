@@ -127,9 +127,15 @@ public class GeometryGroup : Geometry, IContainer
         return (rings, FillRule);
     }
 
-    public override Geometry Clone()
+    protected override Geometry CloneCore()
     {
-        throw new System.NotImplementedException();
+        var children = new GeometryCollection();
+        foreach (var child in Children ?? [])
+        {
+            children.Add(child?.Clone());
+        }
+
+        return new GeometryGroup { Children = children, FillRule = FillRule };
     }
 
     public override void RecalculateBounds()
@@ -150,7 +156,14 @@ public class GeometryGroup : Geometry, IContainer
             }
         }
         
-        bounds = Rect.FromPoints(points);
+        // Where it is drawn: under its own transform, as its mesh is.
+        var placed = points.ToArray();
+        if (Transform is { } transform)
+        {
+            Vector2<double>.TransformCoordinate(placed, transform.Matrix, placed);
+        }
+
+        bounds = Rect.FromPoints(placed);
     }
 
     protected internal override void ProcessGeometryCore(GeometryType geometryType)

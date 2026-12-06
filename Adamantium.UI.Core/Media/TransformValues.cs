@@ -3,7 +3,7 @@ using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Core.Media;
 
-/// <summary>A <see cref="Transform"/>'s ten values as plain data plus the matrix they compose to, so the render thread can
+/// <summary>A <see cref="Transform"/>'s values as plain data plus the matrix they compose to, so the render thread can
 /// compose without reading properties. <see cref="Transform"/> uses the same code.</summary>
 public struct TransformValues
 {
@@ -21,6 +21,9 @@ public struct TransformValues
     public double ShiftY;
     public double SkewX;
     public double SkewY;
+
+    /// <summary>A matrix given whole - a <see cref="MatrixTransform"/>'s - applied before the values; null for none.</summary>
+    public Matrix4x4<double>? Matrix;
 
     public static TransformValues Identity => new() { ScaleX = 1.0, ScaleY = 1.0 };
 
@@ -93,6 +96,6 @@ public struct TransformValues
             matrix = matrix * toCenter * persp * fromCenter;
         }
 
-        return matrix;
+        return Matrix is { } given ? given * matrix : matrix;
     }
 }

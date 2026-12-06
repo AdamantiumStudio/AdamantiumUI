@@ -25,7 +25,9 @@ public class QuadraticBezierSegment : BezierSegmentBase
         get => GetValue<Vector2<double>>(ControlPointProperty);
         set => SetValue(ControlPointProperty, value);
     }
-    
+
+    public override PathSegment Clone() => new QuadraticBezierSegment(ControlPoint, Point, IsStroked);
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         var dense = new List<Vector2<double>>();

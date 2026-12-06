@@ -24,10 +24,10 @@ public class CombinedGeometry : Geometry
 
     public override Rect Bounds => bounds;
 
-    public override Geometry Clone()
+    protected override Geometry CloneCore() => new CombinedGeometry
     {
-        throw new System.NotImplementedException();
-    }
+        Geometry1 = Geometry1?.Clone(), Geometry2 = Geometry2?.Clone(), GeometryCombineMode = GeometryCombineMode,
+    };
 
     public static readonly AdamantiumProperty Geometry1Property =
         AdamantiumProperty.Register(nameof(Geometry1), typeof(Geometry), typeof(CombinedGeometry),
