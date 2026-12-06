@@ -83,6 +83,35 @@ public class AutomationDriverTests
         Assert.That(clicked, Is.EqualTo(1));
     }
 
+    // A click at a point lands there; a double click there comes as one press counted once and one counted twice.
+    [Test]
+    public async Task AClickAndADoubleClick_AtAPoint_LandThere_TheSecondPressCountedTwice()
+    {
+        var area = new Button { Name = "Area", Width = 300, Height = 200 };
+        var presses = new List<(Vector2<double> At, int Count)>();
+        area.PreviewPointerPressed += (_, e) => presses.Add((e.GetPosition(area), e.ClickCount));
+        await using var session = await Driving(area);
+        var found = session.Find(By.Id("Area"));
+
+        await found.ClickAsync(30, 40);
+        await session.WaitForIdleAsync();
+        // Away from the click before, so the two are no double click.
+        await found.DoubleClickAsync(250, 150);
+
+        Assert.That(presses, Has.Count.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(presses[0].At.X, Is.EqualTo(30).Within(1), "the click, where asked");
+            Assert.That(presses[0].At.Y, Is.EqualTo(40).Within(1));
+            for (var index = 1; index < 3; index++)
+            {
+                Assert.That(presses[index].At.X, Is.EqualTo(250).Within(1), $"the double click's press {index}, where asked");
+                Assert.That(presses[index].At.Y, Is.EqualTo(150).Within(1));
+            }
+            Assert.That(presses.Select(press => press.Count), Is.EqualTo(new[] { 1, 1, 2 }), "the click counts");
+        });
+    }
+
     // A hand's pointer stays where it was brought: code reading where the pointer is after the hover - a universe's view
     // does each frame - finds it there, not where the system cursor stands, which a hidden desktop keeps in its corner.
     [Test]

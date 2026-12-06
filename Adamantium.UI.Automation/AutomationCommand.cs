@@ -42,7 +42,8 @@ public enum AutomationCommand
 
     Select,
 
-    /// <summary>A left click in the middle of the target, by input simulated inside the application.</summary>
+    /// <summary>A left click in the middle of the target - or at the point the value gives, <c>x,y</c> in its own units -,
+    /// by input simulated inside the application.</summary>
     Click,
 
     /// <summary>A right click in the middle of the target, by input simulated inside the application.</summary>
@@ -198,5 +199,10 @@ public enum AutomationCommand
     /// <summary>How the frames go: their GPU time on average since the application was last asked, by anyone - every
     /// window's frames - and the last frame's, with frames a second when any came; the last layout pass, record and
     /// apply.</summary>
-    Stats
+    Stats,
+
+    /// <summary>A left double click at the point of the target the value gives, <c>x,y</c> in its own units - its middle
+    /// where none is given -: both clicks at once, well within the system's double-click time, by input simulated inside
+    /// the application.</summary>
+    DoubleClick
 }

@@ -112,7 +112,12 @@ public static class ScenarioTranslator
             "Toggle" => $"{Target(step)}.ToggleAsync()",
             "Select" => $"{Target(step)}.{(Flag(step, "Add") ? "AddToSelectionAsync" : "SelectAsync")}()",
             "Unselect" => $"{Target(step)}.RemoveFromSelectionAsync()",
-            "Click" => $"{Target(step)}.ClickAsync()",
+            "Click" => step.Attribute("At") == null
+                ? $"{Target(step)}.ClickAsync()"
+                : $"{Target(step)}.ClickAsync({Pair(step, "At")})",
+            "DoubleClick" => step.Attribute("At") == null
+                ? $"{Target(step)}.DoubleClickAsync()"
+                : $"{Target(step)}.DoubleClickAsync({Pair(step, "At")})",
             "RightClick" => $"{Target(step)}.RightClickAsync()",
             "Hover" => Hover(step),
             "Expand" => $"{Target(step)}.ExpandAsync()",

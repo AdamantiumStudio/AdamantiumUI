@@ -27,8 +27,11 @@
         <xs:element name="Unselect" type="TargetStep">
           <xs:annotation><xs:documentation>Takes the element out of the selection.</xs:documentation></xs:annotation>
         </xs:element>
-        <xs:element name="Click" type="TargetStep">
-          <xs:annotation><xs:documentation>Clicks the middle of the element with the mouse.</xs:documentation></xs:annotation>
+        <xs:element name="Click" type="ClickStep">
+          <xs:annotation><xs:documentation>Clicks the middle of the element with the mouse, or a point of it.</xs:documentation></xs:annotation>
+        </xs:element>
+        <xs:element name="DoubleClick" type="ClickStep">
+          <xs:annotation><xs:documentation>Double-clicks the middle of the element with the mouse, or a point of it.</xs:documentation></xs:annotation>
         </xs:element>
         <xs:element name="RightClick" type="TargetStep">
           <xs:annotation><xs:documentation>Clicks the middle of the element with the right mouse button.</xs:documentation></xs:annotation>
@@ -343,6 +346,15 @@
     <xs:complexContent>
       <xs:extension base="TargetStep">
         <xs:attribute name="Percent" type="Number" use="required" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ClickStep">
+    <xs:complexContent>
+      <xs:extension base="TargetStep">
+        <!-- At this point of it, in its own units from its top left; its middle when left out. -->
+        <xs:attribute name="At" type="Pair" />
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

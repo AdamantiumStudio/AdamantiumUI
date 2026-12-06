@@ -698,6 +698,18 @@ public sealed class AutomationExecutor
             case AutomationCommand.RemoveFromSelection:
                 Pattern<ISelectionItemProvider>(peer, PatternId.SelectionItem).RemoveFromSelection();
                 break;
+            case AutomationCommand.Click when !string.IsNullOrEmpty(request.Value):
+                InputSimulator.Click(ElementOf(peer), Label(peer), MouseButtons.Left, Point(request.Value));
+                break;
+            case AutomationCommand.DoubleClick when !string.IsNullOrEmpty(request.Value):
+                InputSimulator.DoubleClick(ElementOf(peer), Label(peer), Point(request.Value));
+                break;
+            case AutomationCommand.DoubleClick when peer is IElementPartPeer part:
+                InputSimulator.DoubleClick(part.Element, Label(peer), MiddleOf(part, peer));
+                break;
+            case AutomationCommand.DoubleClick:
+                InputSimulator.DoubleClick(OwnerOf(peer), Label(peer), null);
+                break;
             case AutomationCommand.Click when peer is IElementPartPeer part:
                 InputSimulator.Click(part.Element, Label(peer), MouseButtons.Left, MiddleOf(part, peer));
                 break;
@@ -1431,6 +1443,10 @@ public sealed class AutomationExecutor
 
     private static Vector2<double> MiddleOf(IElementPartPeer part, AutomationPeer peer) =>
         part.Middle ?? throw new AutomationException($"{Label(peer)} is not laid out on screen.");
+
+    // The element a point is given in: of a part - a link in a text, a node of a page -, the element that holds it.
+    private static UIComponent ElementOf(AutomationPeer peer) =>
+        peer is IElementPartPeer part ? part.Element : OwnerOf(peer);
 
     private static UIComponent OwnerOf(AutomationPeer peer) =>
         (peer as UIComponentAutomationPeer)?.Owner ?? throw new AutomationException(peer is IScrollItemProvider
