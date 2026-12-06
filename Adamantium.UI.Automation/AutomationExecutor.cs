@@ -55,6 +55,14 @@ public sealed class AutomationExecutor
         return reply;
     }
 
+    /// <summary>The system's pointer answers again, where the last gesture made inside the application left a simulated
+    /// one standing in for it: the client driving the application has gone, a hand may take over.</summary>
+    public Task GiveBackPointerAsync() => _host.RunOnLoopAsync(() =>
+    {
+        SimulatedPointer.GiveBack();
+        return true;
+    }, DefaultTimeout);
+
     private async Task<AutomationReply> RunAsync(AutomationRequest request)
     {
         var timeout = request.TimeoutMs > 0 ? TimeSpan.FromMilliseconds(request.TimeoutMs) : DefaultTimeout;
@@ -486,6 +494,9 @@ public sealed class AutomationExecutor
         {
             var frames = await _host.RunOnLoopAsync(() =>
             {
+                // The system's pointer is the one in use now: where the desktop has it, not where the last gesture made
+                // inside the application left it.
+                SimulatedPointer.GiveBack();
                 var (paths, contacts) = Contacts(request);
                 var plan = InputSimulator.SystemFrames(paths, contacts, hold);
                 type = contacts[0].Type;

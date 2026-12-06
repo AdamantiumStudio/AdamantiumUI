@@ -77,6 +77,9 @@ public class ArcSegment : PathSegment
         set => SetValue(SizeProperty, value);
     }
 
+    public override PathSegment Clone() =>
+        new ArcSegment(Point, Size, RotationAngle, IsLargeArc, SweepDirection, IsStroked);
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         return GetArcPoints(

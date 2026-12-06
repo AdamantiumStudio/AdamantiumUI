@@ -66,6 +66,18 @@ public sealed class PathFigure : AdamantiumComponent
         isSegmentProcessed = true;
     }
 
+    /// <summary>A figure of its own with the same values, its segments cloned.</summary>
+    public PathFigure Clone()
+    {
+        var segments = new PathSegmentCollection();
+        foreach (var segment in Segments ?? [])
+        {
+            segments.Add(segment?.Clone());
+        }
+
+        return new PathFigure { StartPoint = StartPoint, IsFilled = IsFilled, IsClosed = IsClosed, Segments = segments };
+    }
+
     /// <summary>Gives the figure to <paramref name="builder"/> as curves.</summary>
     internal void AppendCurves(Curves.PathCurveBuilder builder)
     {

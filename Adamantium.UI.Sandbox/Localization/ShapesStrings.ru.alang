@@ -89,6 +89,8 @@
     <Phrase Key="TwoStrokes" Text="две обводки — ДОЛЖНЫ быть темнее"/>
     <Phrase Key="DashedSelfCrossing" Text="пунктир пересекает себя"/>
 
+    <Phrase Key="StretchTitle" Text="Растяжение — контур, многоугольник и линия вписаны в рамки, обводка не меняется:"/>
+
     <Phrase Key="HoverDash" Text="Наведите на линию, чтобы оживить её пунктир:"/>
 
     <Phrase Key="Flat" Text="Плоский"/>

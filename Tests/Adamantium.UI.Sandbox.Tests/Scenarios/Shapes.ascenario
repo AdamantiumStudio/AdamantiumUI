@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The Shapes page: one pen drives every shape - its thickness set by the slider and read back in the number beside it, and its start cap chosen.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The Shapes page: one pen drives every shape - its thickness set by the slider and read back in the number beside it, and its start cap chosen; a path stretched to its frame by the stretch chosen.">
   <Select Target="id=GalleryTabs/id=Shapes" />
   <Wait Target="id=Thickness" />
   <Set Target="id=Thickness" Value="12" />
@@ -9,6 +9,13 @@
   <Select Target="id=StartCap/name=Convex round" />
   <Expect Target="id=StartCap" SelectedItem="ConvexRound" />
   <Select Target="id=StartCap/name=Flat" />
+  <!-- The stretch stand: the stretch chosen reaches its shapes - the fit itself is checked by ShapeStretchTests. -->
+  <Select Target="id=ShapeStretch/name=Fill" />
+  <Expect Target="id=StretchedPath" Stretch="Fill" />
+  <Select Target="id=ShapeStretch/name=Uniform to fill" />
+  <Expect Target="id=StretchedPath" Stretch="UniformToFill" />
+  <Select Target="id=ShapeStretch/name=Uniform" />
+  <Expect Target="id=StretchedPath" Stretch="Uniform" />
   <!-- Back as the page opens. -->
   <Set Target="id=Thickness" Value="8" />
 </Scenario>

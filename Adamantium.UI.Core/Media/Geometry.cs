@@ -96,7 +96,19 @@ public abstract class Geometry : AdamantiumComponent
      
    public abstract Rect Bounds { get; }
 
-   public abstract Geometry Clone();
+   /// <summary>A geometry of its own drawn as this one is now: what it is made of copied - figures, segments, points,
+   /// children -, whether it is closed, and its transform as a <see cref="MatrixTransform"/> of its own, so nothing of the
+   /// clone changes with the original or tells it anything.</summary>
+   public Geometry Clone()
+   {
+      var clone = CloneCore();
+      clone.IsClosed = IsClosed;
+      clone.Transform = Transform is { } own ? new MatrixTransform(own.Matrix) : null;
+      return clone;
+   }
+
+   /// <summary>What the geometry is made of, copied into one of its own; <see cref="Clone"/> gives it the rest.</summary>
+   protected abstract Geometry CloneCore();
 
    public virtual Boolean IsEmpty()
    {

@@ -76,10 +76,8 @@ public sealed class RectangleGeometry : Geometry
 
    public override Rect Bounds => bounds;
 
-   public override Geometry Clone()
-   {
-      return new RectangleGeometry(this);
-   }
+   // Built when it is processed, not sharing the original's mesh.
+   protected override Geometry CloneCore() => new RectangleGeometry(Rect, CornerRadius);
 
    public override void RecalculateBounds()
    {

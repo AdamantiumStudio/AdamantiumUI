@@ -77,7 +77,7 @@ public class PolylineGeometry : Geometry
         }
     }
 
-    public override Geometry Clone() => new PolylineGeometry(Lines, Rings) { Transform = Transform };
+    protected override Geometry CloneCore() => new PolylineGeometry(Lines, Rings);
 
     public override void RecalculateBounds()
     {

@@ -83,6 +83,62 @@ public class AutomationDriverTests
         Assert.That(clicked, Is.EqualTo(1));
     }
 
+    // A hand's pointer stays where it was brought: code reading where the pointer is after the hover - a universe's view
+    // does each frame - finds it there, not where the system cursor stands, which a hidden desktop keeps in its corner.
+    [Test]
+    public async Task AHover_LeavesThePointerWhereItBroughtIt()
+    {
+        var system = Mouse.Platform;
+        Mouse.Platform = new CursorInTheCorner();
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            await using var session = await Driving(save);
+
+            await session.Find(By.Id("Save")).HoverAsync(10, 8);
+
+            var expected = save.PointToScreen(new Vector2<double>(10, 8));
+            var pointer = Mouse.ScreenCoordinates;
+            Assert.Multiple(() =>
+            {
+                Assert.That(pointer.X, Is.EqualTo(expected.X).Within(1));
+                Assert.That(pointer.Y, Is.EqualTo(expected.Y).Within(1));
+            });
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
+    // A client driving a running application has gone: a hand may take over, so where the pointer is comes from the
+    // system again.
+    [Test]
+    public async Task OnceTheClientIsGone_TheSystemsPointerAnswersAgain()
+    {
+        var system = Mouse.Platform;
+        var corner = new CursorInTheCorner();
+        Mouse.Platform = corner;
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = save };
+            await using (var session = AutomationSession.InProcess(window))
+            {
+                await session.WaitForIdleAsync();
+                await session.Find(By.Id("Save")).HoverAsync(10, 8);
+            }
+
+            await new AutomationExecutor(new HeadlessHost([window])).GiveBackPointerAsync();
+
+            Assert.That(Mouse.Platform, Is.SameAs(corner));
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
     [Test]
     public async Task Click_OnACoveredButton_IsRefused()
     {

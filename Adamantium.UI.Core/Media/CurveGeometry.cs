@@ -27,7 +27,7 @@ internal sealed class CurveGeometry : Geometry
 
     public override Rect Bounds => Transform == null ? _bounds : _bounds.TransformToAABB(Transform.Matrix);
 
-    public override Geometry Clone() => new CurveGeometry(_curves) { Transform = Transform };
+    protected override Geometry CloneCore() => new CurveGeometry(_curves);
 
     /// <summary>Nothing to work out: the curves' bounds are known as they are made.</summary>
     public override void RecalculateBounds()

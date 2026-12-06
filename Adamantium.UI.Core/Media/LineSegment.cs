@@ -24,7 +24,9 @@ public class LineSegment : PathSegment
         get => GetValue<Vector2<double>>(PointProperty);
         set => SetValue(PointProperty, value);
     }
-    
+
+    public override PathSegment Clone() => new LineSegment(Point, IsStroked);
+
     internal override Vector2<double>[] ProcessSegment(Vector2<double> currentPoint)
     {
         return new[] { Point };

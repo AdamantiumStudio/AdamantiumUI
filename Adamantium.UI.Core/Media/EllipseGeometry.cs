@@ -92,40 +92,14 @@ public sealed class EllipseGeometry : Geometry
       EllipseType = ellipseType;
    }
 
-   private void CreateEllipse(Rect rect, GeometryType geometryType, Double startAngle = 0, Double sweepAngle = 360, EllipseType ellipseType = EllipseType.Sector)
-   {
-      bounds = rect;
-      RadiusX = rect.Width / 2;
-      RadiusY = rect.Height / 2;
-      Center = rect.Center;
-      StartAngle = startAngle;
-      SweepAngle = sweepAngle;
-      EllipseType = ellipseType;
-         
-      var translation = Matrix4x4.CreateTranslation<double>(Center.X, Center.Y, 0);
-      // Its angles taken round the turn, as every other way of drawing an ellipse takes them.
-      var span = Span;
-
-      Mesh = Shapes.Ellipse.GenerateGeometry(
-         geometryType,
-         EllipseType,
-         new Vector2<double>(rect.Width, rect.Height),
-         span.Start,
-         span.Sweep,
-         tessellation: TesselationFactor,
-         transform: translation);
-   }
-
    /// <summary>The part of the ellipse it is (<see cref="ArcSpan"/>): <see cref="StartAngle"/> taken round the turn,
    /// <see cref="SweepAngle"/> past a turn what is left over whole turns, whole turns a turn.</summary>
    public ArcSpan Span => new(StartAngle, SweepAngle);
 
    public override Rect Bounds => bounds;
 
-   public override Geometry Clone()
-   {
-      return null;
-   }
+   protected override Geometry CloneCore() =>
+      new EllipseGeometry(Center, RadiusX, RadiusY, StartAngle, SweepAngle, EllipseType);
 
    public override void RecalculateBounds()
    {
@@ -136,9 +110,20 @@ public sealed class EllipseGeometry : Geometry
       }
    }
 
+   // From its center and radii - not its bounds, which are under its transform once worked out: made again under a
+   // changed transform, the ellipse was built from where the old one put it, and the new one put on top.
    protected internal override void ProcessGeometryCore(GeometryType geometryType)
    {
-      CreateEllipse(Bounds, geometryType, StartAngle, SweepAngle, EllipseType);
+      // Its angles taken round the turn, as every other way of drawing an ellipse takes them.
+      var span = Span;
+      Mesh = Shapes.Ellipse.GenerateGeometry(
+         geometryType,
+         EllipseType,
+         new Vector2<double>(RadiusX * 2, RadiusY * 2),
+         span.Start,
+         span.Sweep,
+         tessellation: TesselationFactor,
+         transform: Matrix4x4.CreateTranslation<double>(Center.X, Center.Y, 0));
    }
 
    // A whole ellipse as eight cubics, from its start and its way round - where a dash or a trim begins and goes; a part
