@@ -111,6 +111,34 @@ public class AutomationDriverTests
         }
     }
 
+    // A client driving a running application has gone: a hand may take over, so where the pointer is comes from the
+    // system again.
+    [Test]
+    public async Task OnceTheClientIsGone_TheSystemsPointerAnswersAgain()
+    {
+        var system = Mouse.Platform;
+        var corner = new CursorInTheCorner();
+        Mouse.Platform = corner;
+        try
+        {
+            var save = new Button { Name = "Save", Content = "Save", Width = 120, Height = 32 };
+            var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = save };
+            await using (var session = AutomationSession.InProcess(window))
+            {
+                await session.WaitForIdleAsync();
+                await session.Find(By.Id("Save")).HoverAsync(10, 8);
+            }
+
+            await new AutomationExecutor(new HeadlessHost([window])).GiveBackPointerAsync();
+
+            Assert.That(Mouse.Platform, Is.SameAs(corner));
+        }
+        finally
+        {
+            Mouse.Platform = system;
+        }
+    }
+
     [Test]
     public async Task Click_OnACoveredButton_IsRefused()
     {

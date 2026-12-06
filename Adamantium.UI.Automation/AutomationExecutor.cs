@@ -55,6 +55,14 @@ public sealed class AutomationExecutor
         return reply;
     }
 
+    /// <summary>The system's pointer answers again, where the last gesture made inside the application left a simulated
+    /// one standing in for it: the client driving the application has gone, a hand may take over.</summary>
+    public Task GiveBackPointerAsync() => _host.RunOnLoopAsync(() =>
+    {
+        SimulatedPointer.GiveBack();
+        return true;
+    }, DefaultTimeout);
+
     private async Task<AutomationReply> RunAsync(AutomationRequest request)
     {
         var timeout = request.TimeoutMs > 0 ? TimeSpan.FromMilliseconds(request.TimeoutMs) : DefaultTimeout;
