@@ -802,6 +802,18 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         set => SetValue(TrackingProperty, value);
     }
 
+    public static readonly AdamantiumProperty TextTrimmingProperty = AdamantiumProperty.Register(nameof(TextTrimming),
+        typeof(TextTrimming), typeof(UIComponent),
+        new PropertyMetadata(TextTrimming.None, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure));
+
+    /// <summary>How a line of the text in this element and its descendants is cut when it does not fit: not at all by
+    /// default. Set on a presenter, it cuts what its template shows as well as the label it makes for a string.</summary>
+    public TextTrimming TextTrimming
+    {
+        get => GetValue<TextTrimming>(TextTrimmingProperty);
+        set => SetValue(TextTrimmingProperty, value);
+    }
+
     public static readonly AdamantiumProperty KerningProperty = AdamantiumProperty.Register(nameof(Kerning),
         typeof(TextKerning), typeof(UIComponent),
         new PropertyMetadata(TextKerning.Metrics, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure));

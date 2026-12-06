@@ -23,10 +23,6 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         new PropertyMetadata(string.Empty, PropertyMetadataOptions.AffectsMeasure|PropertyMetadataOptions.AffectsRender,
             TextChangedCallback));
     
-    public static readonly AdamantiumProperty TextTrimmingProperty = AdamantiumProperty.Register(nameof(TextTrimming),
-        typeof(TextTrimming), typeof(TextBlock),
-        new PropertyMetadata(TextTrimming.None, PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
-
     public static readonly AdamantiumProperty TextWrappingProperty = AdamantiumProperty.Register(nameof(TextWrapping),
         typeof(TextWrapping), typeof(TextBlock),
         new PropertyMetadata(TextWrapping.NoWrap, PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
@@ -861,12 +857,6 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
     internal TextLayout Layout => _textLayout;
     
-    public TextTrimming TextTrimming
-    {
-        get => GetValue<TextTrimming>(TextTrimmingProperty);
-        set => SetValue(TextTrimmingProperty, value);
-    }
-
     public TextWrapping TextWrapping
     {
         get => GetValue<TextWrapping>(TextWrappingProperty);

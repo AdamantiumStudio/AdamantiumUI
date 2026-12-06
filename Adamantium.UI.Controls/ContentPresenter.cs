@@ -81,18 +81,6 @@ public class ContentPresenter : InputUIComponent
     public static readonly AdamantiumProperty TransitionDurationProperty = AdamantiumProperty.Register(nameof(TransitionDuration),
         typeof(Double), typeof(ContentPresenter), new PropertyMetadata(0.25));
 
-    /// <summary>How the label generated for string content is cut when it does not fit. Default None: the label reports
-    /// the width it wants.</summary>
-    public static readonly AdamantiumProperty TextTrimmingProperty = AdamantiumProperty.Register(nameof(TextTrimming),
-        typeof(TextTrimming), typeof(ContentPresenter),
-        new PropertyMetadata(TextTrimming.None, PropertyMetadataOptions.AffectsMeasure));
-
-    public TextTrimming TextTrimming
-    {
-        get => GetValue<TextTrimming>(TextTrimmingProperty);
-        set => SetValue(TextTrimmingProperty, value);
-    }
-
     /// <summary>How the label generated for string content wraps. Default NoWrap: one line.</summary>
     public static readonly AdamantiumProperty TextWrappingProperty = AdamantiumProperty.Register(nameof(TextWrapping),
         typeof(TextWrapping), typeof(ContentPresenter),
