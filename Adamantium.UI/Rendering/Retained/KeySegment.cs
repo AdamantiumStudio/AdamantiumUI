@@ -48,6 +48,9 @@ internal sealed class KeySegment
     /// <summary>Listed among the collector's pending keys.</summary>
     public bool InPending;
 
+    /// <summary>Its place among the pending keys while <see cref="InPending"/>: the order a flush draws them in.</summary>
+    public int PendingAt;
+
     /// <summary>Gradient instances of the same geometry.</summary>
     public GradientGeometryInstance[] GradItems = new GradientGeometryInstance[16];
     public int GradCount;

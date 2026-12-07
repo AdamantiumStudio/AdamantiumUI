@@ -63,6 +63,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     private double _uL, _uT, _uR, _uB;
     private bool _hasUnion;
 
+    // Where each pending shape stands in its flush: the order DrawsUnderPending asks against.
+    private readonly DrawOrderGrid _drawOrder = new();
+
     private readonly List<FlushRecord> _flushRecords = new();
     private int _flushCount;   // records used this frame (pooled objects reused up to this count)
 
@@ -295,6 +298,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _pendingUnits.Clear();
         _hasUnion = false;
         _hasFringeUnion = false;
+        _drawOrder.Reset();
         foreach (var record in _flushRecords)
         {
             record.Reset();
@@ -501,7 +505,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// unit for a deferred fringe/stroke draw. False only if it can't be batched (no drawable mesh, or the instance buffer
     /// overflowed this frame) - the caller then draws that unit per-unit (fill included).</summary>
     public bool TryAdd(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot,
-        int clipSlot = -1)
+        int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedFill(out var key, out var meshObj, out var color)) return false;
         // The unit's OWN placement on top of the caller's bake (a Drawing's shape sitting at its own spot and scale
@@ -533,17 +537,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         seg.Items[seg.Count++] = GeometryInstance.FromLocal(local, color, transformSlot, FadeSlotFor(unit), clipSlot);
 
         _scissor = scissor;
-        if (!seg.InPending) { seg.InPending = true; _pendingKeys.Add(seg); }
-        AddPendingUnit(unit);
-        NoteFringed(unit, logicalBounds);
-        if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; }
-        else
-        {
-            if (logicalBounds.X < _uL) _uL = logicalBounds.X;
-            if (logicalBounds.Y < _uT) _uT = logicalBounds.Y;
-            if (logicalBounds.Right > _uR) _uR = logicalBounds.Right;
-            if (logicalBounds.Bottom > _uB) _uB = logicalBounds.Bottom;
-        }
+        NotePending(seg, InstanceFamily.Solid, unit, drawnBounds ?? logicalBounds);
         return true;
     }
 
@@ -553,7 +547,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable GRADIENT fill: append its per-instance world + gradient to its key's gradient
     /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched (no drawable mesh or
     /// buffer overflow) - the caller draws it per-unit.</summary>
-    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1)
+    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+        Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedGradientFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
         local = unit.PlaceBaked(local);
@@ -578,17 +573,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         seg.GradItems[seg.GradCount++] = BuildGradientInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
 
         _scissor = scissor;
-        if (!seg.InPending) { seg.InPending = true; _pendingKeys.Add(seg); }
-        AddPendingUnit(unit);
-        NoteFringed(unit, logicalBounds);
-        if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; }
-        else
-        {
-            if (logicalBounds.X < _uL) _uL = logicalBounds.X;
-            if (logicalBounds.Y < _uT) _uT = logicalBounds.Y;
-            if (logicalBounds.Right > _uR) _uR = logicalBounds.Right;
-            if (logicalBounds.Bottom > _uB) _uB = logicalBounds.Bottom;
-        }
+        NotePending(seg, InstanceFamily.Gradient, unit, drawnBounds ?? logicalBounds);
         return true;
     }
 
@@ -623,7 +608,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable TEXTURED fill. The texture is bound per DRAW, so a change of texture inside one
     /// mesh ends the current run rather than the segment - the instances stay contiguous and each run remembers what to
     /// bind. False if it can't be batched (no frozen mesh, or the source is still decoding).</summary>
-    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1)
+    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+        Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedTexturedFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity, out var texture)) return false;
         local = unit.PlaceBaked(local);
@@ -653,17 +639,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         seg.PendingSampler = ImageSamplers.Of(brush);
 
         _scissor = scissor;
-        if (!seg.InPending) { seg.InPending = true; _pendingKeys.Add(seg); }
-        AddPendingUnit(unit);
-        NoteFringed(unit, logicalBounds);
-        if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; }
-        else
-        {
-            if (logicalBounds.X < _uL) _uL = logicalBounds.X;
-            if (logicalBounds.Y < _uT) _uT = logicalBounds.Y;
-            if (logicalBounds.Right > _uR) _uR = logicalBounds.Right;
-            if (logicalBounds.Bottom > _uB) _uB = logicalBounds.Bottom;
-        }
+        NotePending(seg, InstanceFamily.Textured, unit, drawnBounds ?? logicalBounds);
         return true;
     }
 
@@ -696,7 +672,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Collect one instanceable PATTERN/NOISE fill: append its per-instance world + pattern to its key's pattern
     /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched.</summary>
-    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1)
+    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+        Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedPatternFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
         local = unit.PlaceBaked(local);
@@ -721,17 +698,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         seg.PatItems[seg.PatCount++] = BuildPatternInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
 
         _scissor = scissor;
-        if (!seg.InPending) { seg.InPending = true; _pendingKeys.Add(seg); }
-        AddPendingUnit(unit);
-        NoteFringed(unit, logicalBounds);
-        if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; }
-        else
-        {
-            if (logicalBounds.X < _uL) _uL = logicalBounds.X;
-            if (logicalBounds.Y < _uT) _uT = logicalBounds.Y;
-            if (logicalBounds.Right > _uR) _uR = logicalBounds.Right;
-            if (logicalBounds.Bottom > _uB) _uB = logicalBounds.Bottom;
-        }
+        NotePending(seg, InstanceFamily.Pattern, unit, drawnBounds ?? logicalBounds);
         return true;
     }
 
@@ -768,7 +735,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <para>A run must agree about the image and the pass that reads it (a disagreement is refused, so the caller
     /// flushes); the captured region merely GROWS to cover every instance in it.</para></summary>
     public bool TryAddMaterial(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds,
-        int transformSlot, Rect2D captureRegion, int clipSlot = -1)
+        int transformSlot, Rect2D captureRegion, int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedMaterialFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
         local = unit.PlaceBaked(local);
@@ -808,17 +775,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         seg.MatPending = true;
 
         _scissor = scissor;
-        if (!seg.InPending) { seg.InPending = true; _pendingKeys.Add(seg); }
-        AddPendingUnit(unit);
-        NoteFringed(unit, logicalBounds);
-        if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; }
-        else
-        {
-            if (logicalBounds.X < _uL) _uL = logicalBounds.X;
-            if (logicalBounds.Y < _uT) _uT = logicalBounds.Y;
-            if (logicalBounds.Right > _uR) _uR = logicalBounds.Right;
-            if (logicalBounds.Bottom > _uB) _uB = logicalBounds.Bottom;
-        }
+        NotePending(seg, InstanceFamily.Material, unit, drawnBounds ?? logicalBounds);
         return true;
     }
 
@@ -882,6 +839,33 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _pendingUnits.Add(unit);
     }
 
+    // Family by family, and within one key by key - as DrawFlushRecord draws them.
+    private static int DrawOrder(InstanceFamily family, int keyAt) => (int)family << 24 | keyAt;
+
+    // One shape joins the pending group, at its key's place in the flush.
+    private void NotePending(KeySegment seg, InstanceFamily family, GeometryRenderUnit unit, Rect drawn)
+    {
+        if (!seg.InPending)
+        {
+            seg.InPending = true;
+            seg.PendingAt = _pendingKeys.Count;
+            _pendingKeys.Add(seg);
+        }
+
+        _drawOrder.Note(DrawOrder(family, seg.PendingAt), drawn);
+
+        AddPendingUnit(unit);
+        NoteFringed(unit, drawn);
+        if (!_hasUnion) { _uL = drawn.X; _uT = drawn.Y; _uR = drawn.Right; _uB = drawn.Bottom; _hasUnion = true; }
+        else
+        {
+            if (drawn.X < _uL) _uL = drawn.X;
+            if (drawn.Y < _uT) _uT = drawn.Y;
+            if (drawn.Right > _uR) _uR = drawn.Right;
+            if (drawn.Bottom > _uB) _uB = drawn.Bottom;
+        }
+    }
+
     /// <summary>Where this batch is flushed among the others.</summary>
     public BatchLayer Layer => BatchLayer.InstancedFill;
 
@@ -896,6 +880,23 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// AFTER a flush so it paints on top.</summary>
     public bool OverlapsPending(Rect r)
         => _hasUnion && r.X < _uR && _uL < r.Right && r.Y < _uB && _uT < r.Bottom;
+
+    /// <summary>Would this shape, joining the pending group, be drawn UNDER a pending shape painted before it? A flush
+    /// draws family by family and, within one, key by key - so a shape whose key already waits takes that key's place,
+    /// under every later key and family. The caller flushes first when it would.</summary>
+    public bool DrawsUnderPending(GeometryRenderUnit unit, InstanceFamily family, Rect bounds)
+    {
+        // A key not yet waiting joins at the end of its family.
+        var keyAt = unit.TryGetBatchedKey(out var key) && _keys.TryGetValue(key, out var own) && own.InPending
+            ? own.PendingAt
+            : _pendingKeys.Count;
+        var order = DrawOrder(family, keyAt);
+        // A material's run copies the backdrop once, before its first instance: one of its own key drawn earlier is no
+        // backdrop to a later one either.
+        if (family == InstanceFamily.Material) order--;
+        // Its edge reaches about a pixel past the shape, so a shape it only meets is one it lies against.
+        return _drawOrder.HasLaterOver(order, bounds.Inflate(1));
+    }
 
     // Union of pending shapes that WEAR a fringe, kept apart from the union of all of them: only a fringed pending shape
     // can band a later fill.
@@ -1029,6 +1030,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _pendingUnits.Clear();
         _hasUnion = false;
         _hasFringeUnion = false;
+        _drawOrder.Clear();
 
         DrawFlushRecord(rec, fullScissor, projection);
         return _flushCount - 1;

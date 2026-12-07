@@ -173,20 +173,35 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         switch (e.Action)
         {
             case NotifyCollectionChangedAction.Add:
-            {
-                // Through AttachStyles so the style is tracked and re-applied after the theme on every re-theme.
-                var styles = e.NewItems?.Cast<Style>().ToArray();
-                if (styles is { Length: > 0 }) AttachStyles(styles);
+                AttachOwnStyles(e.NewItems);
                 break;
-            }
             case NotifyCollectionChangedAction.Remove:
-            {
                 // OldItems for a Remove (NewItems is null here); detach so the tracked style + its contribution are undone.
-                var styles = e.OldItems?.Cast<Style>().ToArray();
-                if (styles is { Length: > 0 }) DetachStyles(styles);
+                DetachOwnStyles(e.OldItems);
                 break;
-            }
+            case NotifyCollectionChangedAction.Replace:
+                // Styles[i] = another: the old one's setters undone, the new one's applied as an added one is.
+                DetachOwnStyles(e.OldItems);
+                AttachOwnStyles(e.NewItems);
+                break;
         }
+    }
+
+    // Through AttachStyles so the style is tracked and re-applied after the theme on every re-theme.
+    private void AttachOwnStyles(System.Collections.IList items)
+    {
+        var styles = items?.Cast<Style>().ToArray();
+        if (styles is not { Length: > 0 }) return;
+
+        // About this element alone: its bare type selector is no default for the type.
+        foreach (var style in styles) style.MarkWrittenOnElement();
+        AttachStyles(styles);
+    }
+
+    private void DetachOwnStyles(System.Collections.IList items)
+    {
+        var styles = items?.Cast<Style>().ToArray();
+        if (styles is { Length: > 0 }) DetachStyles(styles);
     }
 
     // Only the collection in force restyles: the component's own, under classes set, waits.

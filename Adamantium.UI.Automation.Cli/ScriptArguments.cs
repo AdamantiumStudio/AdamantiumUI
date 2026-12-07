@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Adamantium.UI.Automation.Cli;
@@ -52,16 +53,23 @@ internal sealed class ScriptArguments
             return null;
         }
 
-        if (text.EndsWith("ms") && double.TryParse(text[..^2], out var ms))
+        if (text.EndsWith("ms"))
         {
-            return TimeSpan.FromMilliseconds(ms);
+            return Milliseconds(text[..^2], 1);
         }
 
-        if (text.EndsWith('s') && double.TryParse(text[..^1], out var seconds))
+        return text.EndsWith('s') ? Milliseconds(text[..^1], 1000) : Milliseconds(text, 1);
+    }
+
+    // 1.5s whatever the culture the tool runs in; NaN, a negative or a time longer than a wait takes is no time.
+    private static TimeSpan? Milliseconds(string number, double scale)
+    {
+        if (!double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
         {
-            return TimeSpan.FromSeconds(seconds);
+            return null;
         }
 
-        return double.TryParse(text, out var plain) ? TimeSpan.FromMilliseconds(plain) : null;
+        var ms = value * scale;
+        return ms is >= 0 and <= int.MaxValue ? TimeSpan.FromMilliseconds(ms) : null;
     }
 }

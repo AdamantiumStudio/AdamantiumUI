@@ -56,6 +56,39 @@ public class TypeDefaultSlotTests
             "the row's color reaches its own text - a blanket type rule no longer masks it");
     }
 
+    /// <summary>A bare-type style in the element's OWN Styles is about that element, not a blanket rule: it outranks
+    /// what an ancestor says - a value of its own or one a trigger of it sets, as a table cell's read-only look does.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ABareTypeStyle_WrittenOnTheElement_OutranksWhatAnAncestorSays(bool byTrigger)
+    {
+        var text = new TextBlock { Text = "location" };
+        var presenter = new Border { Width = 200, Height = 40, Child = text };
+        text.Styles.Add(TypeStyle<TextBlock>("Foreground", Brushes.Blue));
+        if (byTrigger)
+            presenter.SetTriggerValue(presenter.GetProperty(nameof(Border.Foreground)), Brushes.Red, new object());
+        else
+            presenter.Foreground = Brushes.Red;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(presenter);
+
+        Assert.That(text.Foreground, Is.SameAs(Brushes.Blue));
+    }
+
+    /// <summary>A style put in place of another in the element's own Styles takes over from it.</summary>
+    [Test]
+    public void AStyleReplacedInTheElementsStyles_TakesOverFromTheOldOne()
+    {
+        var text = new TextBlock { Text = "location" };
+        var presenter = new Border { Width = 200, Height = 40, Foreground = Brushes.Red, Child = text };
+        text.Styles.Add(TypeStyle<TextBlock>("Foreground", Brushes.Blue));
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(presenter);
+
+        text.Styles[0] = TypeStyle<TextBlock>("Foreground", Brushes.Green);
+
+        Assert.That(text.Foreground, Is.SameAs(Brushes.Green));
+    }
+
     /// <summary>A selector that NARROWS is not a default and keeps its full strength: someone who writes
     /// <c>TextBlock.Caption</c> is talking about particular elements and means it.</summary>
     [Test]

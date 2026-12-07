@@ -761,6 +761,25 @@ public class DataGridTests
         Assert.That(grid.ExpanderColumn, Is.SameAs(grid.Columns[0]));
     }
 
+    // A flat list nests nothing: its first column keeps no expander strip and draws at its own edge, like the others -
+    // an icon column of a list stays centred in its width.
+    [Test]
+    public void AFlatList_KeepsNoExpanderStrip_ATreeDoes()
+    {
+        var flat = SelectableGrid(2);
+        Relayout(flat);
+        var (tree, _) = Tree(
+            new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
+            new DataGridTextColumn { Binding = new Binding("Note"), Width = new GridLength(100) });
+        Relayout(tree);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(flat.CellFor(0, 0).ShowsExpander, Is.False, "nothing to open in a flat list");
+            Assert.That(tree.CellFor(0, 0).ShowsExpander, Is.True, "a tree's first column carries it");
+        });
+    }
+
     [Test]
     public void Indent_GrowsWithDepth_OnTheCarrierOnly()
     {
@@ -1405,6 +1424,51 @@ public class DataGridTests
             Assert.That(cell.IsReadOnly, Is.True);
             Assert.That(cell.LooksReadOnly, Is.EqualTo(looks));
             Assert.That(grid.CellFor(0, 1).LooksReadOnly, Is.False, "an editable cell never does");
+        });
+    }
+
+    // A double click on a read-only cell opens its record, as in a list; on an editable one it edits, opening nothing.
+    [Test]
+    public void DoubleClick_OpensTheRecordOfAReadOnlyCell_EditsAnEditableOne()
+    {
+        var grid = SelectableGrid(3);
+        grid.Columns[0].IsReadOnly = true;
+        Relayout(grid);
+        var opened = new List<object>();
+        grid.ItemActivated += (_, e) => opened.Add(e.Item);
+        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(1);
+
+        grid.DoubleClickFromRow(row, 0, 2);
+        grid.DoubleClickFromRow(row, 0, 3);
+        var editedAfterReadOnly = grid.IsEditing;
+        grid.DoubleClickFromRow(row, 1, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(new[] { grid.Rows[1].Node }), "opened once, by the read-only cell's double click");
+            Assert.That(editedAfterReadOnly, Is.False, "the read-only cell not edited");
+            Assert.That(grid.IsEditing, Is.True, "the editable one edited");
+        });
+    }
+
+    // Enter opens the active row's record when the table is asked to; nobody listening, it steps down as before.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Enter_OpensTheActiveRecord_OnlyWhenAsked(bool asked)
+    {
+        var grid = SelectableGrid(3);
+        Relayout(grid);
+        var opened = new List<object>();
+        if (asked)
+            grid.ItemActivated += (_, e) => opened.Add(e.Item);
+        grid.SelectCell(1, 0);
+
+        PressKey(grid, Key.Enter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(asked ? new[] { grid.Rows[1].Node } : Array.Empty<object>()));
+            Assert.That(grid.ActiveRow, Is.EqualTo(asked ? 1 : 2), "stepped down only when nobody listens");
         });
     }
 

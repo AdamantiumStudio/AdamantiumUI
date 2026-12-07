@@ -213,7 +213,7 @@ public class DataGridRow : Panel
         var columns = Owner?.Columns;
         var count = columns?.Count ?? 0;
         var item = Item;
-        var expander = Owner?.ExpanderColumn;
+        var expander = Owner is { Nests: true } nesting ? nesting.ExpanderColumn : null;
         var depth = Row?.Depth ?? 0;
 
         // Decide what this row is before building anything: a child added and removed per measure keeps the row invalid.
@@ -722,9 +722,10 @@ public class DataGridRow : Panel
         var control = SelectCell(columnIndex, e.Modifiers);
 
         // A double-click opens the cell for editing - the gesture every table uses, and the one that makes the editing
-        // machinery reachable at all. A check box column is the exception: one click IS the edit.
+        // machinery reachable at all. A check box column is the exception: one click IS the edit. A read-only cell opens
+        // its record instead, when the table is asked to.
         if (Owner.Columns[columnIndex].TogglesOnClick) Owner.ToggleFromRow(this, columnIndex);
-        else if (e.ClickCount >= 2) Owner.BeginEditFromRow(this, columnIndex);
+        else if (e.ClickCount >= 2) Owner.DoubleClickFromRow(this, columnIndex, e.ClickCount);
         else Owner.BeginDragSelect(control);
     }
 

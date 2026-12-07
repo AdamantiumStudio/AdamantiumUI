@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using NUnit.Framework;
 
@@ -39,6 +40,10 @@ public class MarkupNumberCultureTests
             Assert.That(CastUnder(culture, "0.5", typeof(double)), Is.EqualTo(0.5).Within(0.0001));
             Assert.That(CastUnder(culture, "1.2", typeof(double)), Is.EqualTo(1.2).Within(0.0001));
             Assert.That(CastUnder(culture, "0.28", typeof(float)), Is.EqualTo(0.28f).Within(0.0001f));
+            Assert.That(CastUnder(culture, "0.5*", typeof(GridLength)), Is.EqualTo(new GridLength(0.5, GridUnitType.Star)));
+            Assert.That(CastUnder(culture, "12.5", typeof(GridLength)), Is.EqualTo(new GridLength(12.5)));
+            // A comma is no thousands separator here: refused - skipped as malformed markup is - never read as 5*.
+            Assert.That(CastUnder(culture, "0,5*", typeof(GridLength)), Is.SameAs(AdamantiumProperty.UnsetValue));
         });
     }
 }

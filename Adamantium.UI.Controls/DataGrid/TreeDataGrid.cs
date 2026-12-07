@@ -282,6 +282,11 @@ public partial class TreeDataGrid : Selector
     private static void OnExpanderColumnChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
         (d as TreeDataGrid)?.InvalidateColumns();
 
+    // Whether rows nest - children by a path or a selector, a key relation, groups. Only then does the expander column
+    // keep a strip for the expander and the depth: a flat list's first column draws at its own edge, as the others do.
+    internal bool Nests => ChildrenSelector != null || HasKeyRelation || ChildrenPath is { Length: > 0 } ||
+                           HasChildrenPath is { Length: > 0 } || GroupDescriptions.Count > 0;
+
     /// <summary>The column <see cref="ExpanderColumnIndex"/> names, clamped to what exists. If that column is not shown
     /// - the table is grouped by it - the expander moves to the first column that IS, or the tree could not be opened
     /// at all.</summary>
@@ -3508,7 +3513,7 @@ public partial class TreeDataGrid : Selector
             // The grid answers for Enter, not only the text editor: a single-line field raises EnterPressed of its own
             // and a list does not, so an edit made ENTIRELY of a choice had no explicit way to be finished at all.
             case Key.Enter when OwnsEnter(e.OriginalSource):
-                e.Handled = FinishEditAndStep(shift);
+                e.Handled = ActivateOnEnter() || FinishEditAndStep(shift);
                 break;
 
             case Key.A when control && !IsEditing:

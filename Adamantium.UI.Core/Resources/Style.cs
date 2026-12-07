@@ -15,6 +15,7 @@ public class Style : AdamantiumComponent
     private Dictionary<AdamantiumProperty, ISetter> settersDict;
     private int _selectorBand = -1;
     private bool _themeOwned;
+    private bool _writtenOnElement;
     private List<Style> _resolvedBases;
 
     private Tuple<IReadOnlyList<Style>, HashSet<string>[]> _setLater;
@@ -338,7 +339,13 @@ public class Style : AdamantiumComponent
 
     internal void MarkThemeOwned() => _themeOwned = true;
 
-    internal bool IsTypeDefault => GetSelectorBand() < ClassWeight;
+    /// <summary>Marks the style as one in an element's own <see cref="FundamentalUIComponent.Styles"/>: it is about that
+    /// element alone, never a default for its type, however bare its selector.</summary>
+    internal void MarkWrittenOnElement() => _writtenOnElement = true;
+
+    /// <summary>A default for its type - a bare type selector somewhere above the element - which gives way to what the
+    /// element inherits; one written on the element itself speaks of it and keeps a style's full strength.</summary>
+    internal bool IsTypeDefault => !_writtenOnElement && GetSelectorBand() < ClassWeight;
 
     private int GetSelectorBand()
     {
