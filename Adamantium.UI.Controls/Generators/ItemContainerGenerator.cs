@@ -611,7 +611,7 @@ public class ItemContainerGenerator
             return;
         }
 
-        if (node is ContentControl { Content: IUIComponent item } container && handedIn.Contains(item))
+        if (node is IContentControl { Content: IUIComponent item } container && handedIn.Contains(item))
         {
             container.Content = null;
         }

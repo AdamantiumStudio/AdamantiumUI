@@ -112,7 +112,7 @@ public static class KeyTipService
     }
 
     private static string LabelOf(IUIComponent element) =>
-        (element as ContentControl)?.Content?.ToString() ?? element.GetType().Name;
+        (element as IContentControl)?.Content?.ToString() ?? element.GetType().Name;
 
     private static string FirstFree(string label, HashSet<string> taken)
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 
 namespace Adamantium.UI.Controls.Automation;
@@ -74,7 +75,7 @@ public class DropDownButtonItemAutomationPeer : ButtonBaseAutomationPeer, IInvok
 
     /// <summary>What the row shows - through its template, when it has one, rather than the item behind it.</summary>
     protected override string NameCore() =>
-        Owner is ContentControl { ContentTemplate: not null } or ContentControl { ContentTemplateSelector: not null }
+        Owner is IContentControl { ContentTemplate: not null } or IContentControl { ContentTemplateSelector: not null }
             ? TextOf(Owner) ?? base.NameCore()
             : base.NameCore();
 }

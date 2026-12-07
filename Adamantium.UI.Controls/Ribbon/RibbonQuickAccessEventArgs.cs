@@ -21,7 +21,7 @@ public class RibbonQuickAccessEventArgs : RoutedEventArgs
         Item = (command as IFundamentalUIComponent)?.DataContext as IQuickAccessItem;
         Icon = Ribbon.GetIcon(command);
         Key = Ribbon.GetQuickAccessKey(command);
-        Label = (command as ContentControl)?.Content?.ToString();
+        Label = (command as IContentControl)?.Content?.ToString();
         Template = Ribbon.GetQuickAccessTemplate(command);
         ToolTip = command is AdamantiumComponent component ? ToolTipService.GetToolTip(component) : null;
 

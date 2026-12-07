@@ -387,7 +387,7 @@ public class ToolBarItem : ContentControl
             case TextBlock:
                 SetBinding(LabelTextProperty, new Binding(nameof(TextBlock.Text)) { Source = label });
                 break;
-            case ContentControl:
+            case IContentControl:
                 SetBinding(LabelTextProperty, new Binding(nameof(Content)) { Source = label });
                 break;
             default:

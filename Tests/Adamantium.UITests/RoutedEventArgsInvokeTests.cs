@@ -23,7 +23,7 @@ public class RoutedEventArgsInvokeTests
     public void TheArgsOfEveryFrameworkEvent_CallItsHandlerType_Directly()
     {
         Assembly[] framework =
-            [typeof(RoutedEvent).Assembly, typeof(InputUIComponent).Assembly, typeof(UI.UIApplication).Assembly];
+            [typeof(RoutedEvent).Assembly, typeof(UI.Controls.Popup).Assembly, typeof(UI.UIApplication).Assembly];
         foreach (var type in framework.SelectMany(a => a.GetTypes()))
         {
             if (type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
