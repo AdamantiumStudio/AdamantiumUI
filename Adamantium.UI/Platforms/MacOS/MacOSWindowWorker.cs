@@ -205,6 +205,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         var activate = _window.ActivateOnShow;
         OnMainThread(() =>
         {
+            // A newer ask than the one the window is leaving its full screen for: that one is not carried out after.
+            if (windowState != WindowState.Minimized)
+                _afterFullScreen = null;
+
             switch (windowState)
             {
                 case WindowState.Minimized:
@@ -253,18 +257,29 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         NSWindow.ToggleFullScreen(_nsWindow);
     }
 
-    /// <summary>AppKit has taken the window off its full screen: zoomed or not, as it was asked to come back; allowed one
-    /// again as its resize mode has it.</summary>
+    /// <summary>AppKit has taken the window off its full screen: zoomed or not, or to the Dock, as it was asked to come
+    /// back; allowed one again as its resize mode has it.</summary>
     internal void OnExitedFullScreen()
     {
         NSWindow.SetAllowsFullScreen(_nsWindow, _allowsFullScreen);
-        if (_afterFullScreen is { } to && to == WindowState.Maximized != IsZoomed)
+        var to = _afterFullScreen;
+        _afterFullScreen = null;
+        // To the Dock as it is, zoomed or not, so it comes back from there as it was.
+        if (to is { } state && state != WindowState.Minimized && state == WindowState.Maximized != IsZoomed)
         {
             NSWindow.Zoom(_nsWindow);
         }
 
-        _afterFullScreen = null;
         OnResized();
+        if (to == WindowState.Minimized)
+        {
+            // Once AppKit is done with the full screen it left, not from within its telling of it.
+            (_platform.Dispatcher ?? Threading.Dispatcher.CurrentDispatcher).InvokeAsync(() => OnMainThread(() =>
+            {
+                if (!NSWindow.IsMiniaturized(_nsWindow))
+                    GoToDock();
+            }));
+        }
     }
 
     /// <summary>Whether the window server's number of the window is this; its handle when so.</summary>
@@ -276,13 +291,19 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     private void Minimize()
     {
-        // A window on a full screen of its own does not go to the Dock.
+        // AppKit sends no window on a full screen of its own to the Dock: it comes off it first, as on the other systems a
+        // minimized full screen window comes back as a window.
         if (IsFullScreen)
         {
-            MacOSPlatform.DispatchInput(() => SetStateFromPlatform(WindowState.FullScreen));
+            LeaveFullScreen(WindowState.Minimized);
             return;
         }
 
+        GoToDock();
+    }
+
+    private void GoToDock()
+    {
         LeaveOwner();
         NSWindow.OrderFront(_nsWindow);
         NSWindow.Miniaturize(_nsWindow);
