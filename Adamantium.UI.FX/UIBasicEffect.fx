@@ -12,6 +12,9 @@ float4 fillColor;
 SamplerState sampleType;
 Texture2D shaderTexture;
 
+// A picture of Y'CbCr in planes (NV12), read as RGB through the sampler of its conversion, which the texture brings.
+Sampler2D yCbCrTexture;
+
 // An animation's frames are layers of one texture; the layer to show arrives as an effect constant, one frame per draw.
 Texture2DArray shaderTextureArray;
 float textureLayer;
@@ -125,6 +128,14 @@ float4 Textured_PS(VERTEX_OUTPUT input) : SV_TARGET
    return color;
 }
 
+[shader("fragment")]
+float4 TexturedYCbCr_PS(VERTEX_OUTPUT input) : SV_TARGET
+{
+   float4 color = yCbCrTexture.Sample(input.uv0);
+   color.a = opacity;
+   return color;
+}
+
 // The shape's own box, not the mesh's uv0: a tessellated outline has no mapping baked into it.
 [shader("vertex")]
 VERTEX_OUTPUT TexturedFillVS(UI_VERTEX input)
@@ -215,6 +226,12 @@ technique Basic
 	{
 		VertexShader = TexturedVS;
 		PixelShader = Textured_PS;
+	}
+
+	pass TexturedYCbCr
+	{
+		VertexShader = TexturedVS;
+		PixelShader = TexturedYCbCr_PS;
 	}
 
 	pass TexturedFill

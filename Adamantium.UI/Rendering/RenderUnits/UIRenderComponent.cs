@@ -490,6 +490,12 @@ public class ImageRenderComponent : UIRenderComponent
                 UIBasicEffect.BasicSolidColorPass.Apply();
             }
         }
+        else if (Texture.YCbCrConversion != null)
+        {
+            // Y'CbCr in planes: read as RGB through the sampler of its conversion - linear, whatever the image asks.
+            UIBasicEffect.YCbCrTexture.SetResource(Texture);
+            UIBasicEffect.BasicTexturedYCbCrPass.Apply();
+        }
         else if (FrameLayer is { } paletted && FramePalette != null)
         {
             UIBasicEffect.PaletteIndices.SetResource(Texture);

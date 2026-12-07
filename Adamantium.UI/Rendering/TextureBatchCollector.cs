@@ -123,7 +123,13 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
             source = live.ContentSource;
         }
 
-        if (source is BitmapSource bitmap) return bitmap.GetOrCreateTexture(factory);
+        // A picture of Y'CbCr in planes is read only through the sampler of its conversion, which a brush's draws do not
+        // have: they draw nothing with it.
+        if (source is BitmapSource bitmap)
+        {
+            var texture = bitmap.GetOrCreateTexture(factory);
+            return texture?.YCbCrConversion == null ? texture : null;
+        }
 
         // A VECTOR source has no pixels to sample, so this is where the raster fallback earns its keep: hand over the
         // bake if there is one, and otherwise queue it and draw nothing this frame - the same "not ready yet" answer a
