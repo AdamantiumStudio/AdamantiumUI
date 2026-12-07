@@ -246,6 +246,26 @@ public class MacOSPlatform : IApplicationPlatform
     {
         lock (ModalLock)
             _windows.Remove(worker);
+        if (ReferenceEquals(Carried, worker))
+            Carried = null;
+    }
+
+    /// <summary>The window the mouse carries now, for a host that follows where it is taken; main thread.</summary>
+    internal MacOSWindowWorker Carried { get; set; }
+
+    /// <summary>Whether the left button is held in any of the windows; main thread.</summary>
+    internal bool IsAnyWindowPressed()
+    {
+        lock (ModalLock)
+        {
+            foreach (var window in _windows)
+            {
+                if (window.IsPressed)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     internal void Register(MacOSModality modality)
@@ -277,6 +297,9 @@ public class MacOSPlatform : IApplicationPlatform
     /// <summary>The hidden application's open windows (<see cref="IsHidden"/>), the one activated last at the end; the loop
     /// thread's.</summary>
     internal List<MacOSHiddenWindowWorker> HiddenWindows { get; } = [];
+
+    /// <summary>What carries a hidden window by the pointer, for a host that follows where it is taken.</summary>
+    internal MacOSHiddenWindowCarry HiddenCarry { get; } = new();
 
     /// <summary>Raises on the loop thread what AppKit told this one, in the order it came: the visual tree is not to
     /// be touched from the main thread.</summary>

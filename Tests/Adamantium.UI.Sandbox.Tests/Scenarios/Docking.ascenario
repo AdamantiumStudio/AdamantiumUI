@@ -56,6 +56,13 @@
   <Wait Target="id=DockingWindow,name=Scene" />
   <Dock Target="id=DockingWindow/type=TabItem,name=Scene" Position="Fill" Beside="id=DockingView/type=TabItem,name=Game" />
   <Absent Target="id=DockingWindow" />
+  <!-- Carried back by the hand, not docked by a command: the window taken by its caption and let go over a panel's
+       middle, where the compass shows its centre, docks in beside that panel's tabs. -->
+  <Dock Target="id=DockingView/type=TabItem,name=Scene" Position="None" />
+  <Wait Target="id=DockingWindow,name=Scene" />
+  <Drop Target="id=DockingWindow/type=TitleBar" Onto="id=DockingView/type=TabItem,name=Game/parent" />
+  <Absent Target="id=DockingWindow" />
+  <Wait Target="id=DockingView/type=TabItem,name=Scene" />
   <Select Target="id=DockingView/type=TabItem,name=Scene" />
   <Toggle Target="id=DockingView/type=CheckBox,name=Unsaved changes (refuses to close outright)" />
   <Invoke Target="id=DockingView/type=TabItem,name=Scene/id=CloseTab" />

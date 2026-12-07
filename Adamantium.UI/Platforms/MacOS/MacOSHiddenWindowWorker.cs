@@ -186,9 +186,32 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     {
     }
 
+    // Followed - a docking host aims by where the window is carried: carried by the pointer, as a window server would.
     public void BeginMoveDrag()
     {
+        if (_window is Controls.WindowBase { IsMoveTracked: true })
+            _platform.HiddenCarry.Start(this);
     }
+
+    /// <summary>The window this one works for.</summary>
+    internal IWindow Window => _window;
+
+    /// <summary>Where <paramref name="pointer"/> holds the window, from its top-left, in desktop pixels.</summary>
+    internal Vector2<double> GrabAt(PixelPoint pointer)
+    {
+        var bounds = Current.Bounds;
+        return new Vector2<double>(pointer.X - bounds.X, pointer.Y - bounds.Y);
+    }
+
+    /// <summary>The window under <paramref name="pointer"/>, held at <paramref name="grab"/>, and its followers told.</summary>
+    internal void CarryTo(PixelPoint pointer, Vector2<double> grab)
+    {
+        SetPosition(pointer.X - grab.X, pointer.Y - grab.Y);
+        OnLoop(() => (_window as Controls.WindowBase)?.RaiseWindowMoving());
+    }
+
+    /// <summary>Let go of where it was carried to: its followers told.</summary>
+    internal void PutDown() => OnLoop(() => (_window as Controls.WindowBase)?.RaiseWindowMoveCompleted());
 
     private void OnStateChanged(object sender, StateChangedEventArgs e) => ShowWindow(e.State);
 
@@ -312,6 +335,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
 
         _closed = true;
         _window.StateChanged -= OnStateChanged;
+        _platform.HiddenCarry.Forget(this);
         _platform.Unregister(_modality);
         _modality.Close();
         Input.DragDrop.UnregisterNativeDropTarget(_window);
