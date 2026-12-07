@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 

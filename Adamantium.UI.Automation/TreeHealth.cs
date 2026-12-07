@@ -3,6 +3,7 @@ using System.Text;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Automation;
 

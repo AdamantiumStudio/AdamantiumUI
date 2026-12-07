@@ -103,7 +103,7 @@ public class ObservableResourceTests
     // to another tree.
     private static void Unload(Button button) =>
         button.RaiseEvent(new Adamantium.UI.Core.RoutedEvents.RoutedEventArgs(
-            Adamantium.UI.Controls.Base.InputUIComponent.UnloadedEvent, button));
+            Adamantium.UI.Core.Controls.InputUIComponent.UnloadedEvent, button));
 
     [Test]
     public void ObservableResource_UnloadedAndPutBackInATree_FollowsTheResourceAgain()

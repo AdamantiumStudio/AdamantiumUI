@@ -7,6 +7,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;

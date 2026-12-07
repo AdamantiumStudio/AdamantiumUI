@@ -10,6 +10,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Core.RoutedEvents;

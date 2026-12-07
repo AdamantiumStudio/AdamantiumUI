@@ -10,6 +10,7 @@ using Adamantium.MVVM;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Media;
@@ -1303,7 +1304,7 @@ public class ImageSourceProperty : PropertyDefinition
     {
         for (IFundamentalUIComponent at = this; at != null; at = at.LogicalParent)
         {
-            if (at is Base.InputUIComponent element) return element.GetWindow()?.Handle ?? IntPtr.Zero;
+            if (at is InputUIComponent element) return element.GetWindow()?.Handle ?? IntPtr.Zero;
         }
 
         return IntPtr.Zero;

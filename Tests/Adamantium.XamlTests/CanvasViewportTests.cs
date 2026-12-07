@@ -88,7 +88,7 @@ public class CanvasViewportTests
         canvas.Scene = new CanvasScene();
         Lay(canvas);
 
-        Assert.That(((Adamantium.UI.Controls.Base.UIComponent)canvas.ViewportElement).ClipToBounds, Is.True,
+        Assert.That(((Adamantium.UI.Core.Controls.UIComponent)canvas.ViewportElement).ClipToBounds, Is.True,
             "the viewport lets what it holds out over the strip beside it");
     }
 

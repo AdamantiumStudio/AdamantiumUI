@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -27,7 +28,7 @@ public class ColorPickerButtonAutomationPeer : ColorAutomationPeer, IExpandColla
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
     {
         var children = new List<AutomationPeer>();
-        if (_button.GetTemplateChild("PART_Popup") is Popup { IsOpen: true, Child: Base.UIComponent shown })
+        if (_button.GetTemplateChild("PART_Popup") is Popup { IsOpen: true, Child: UIComponent shown })
         {
             Collect(shown, children);
         }

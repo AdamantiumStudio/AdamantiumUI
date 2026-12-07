@@ -352,7 +352,7 @@ public class CompositorTests
     {
         var element = AttachedBorder();
 
-        element.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty, Over(0, 1, 1));
+        element.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty, Over(0, 1, 1));
 
         var entry = Compositor.EntryFor(element);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity));

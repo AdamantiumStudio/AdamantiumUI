@@ -3,6 +3,7 @@ using System.Linq;
 using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;

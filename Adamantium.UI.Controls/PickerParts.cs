@@ -5,6 +5,7 @@ using System.Linq;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -136,7 +137,7 @@ internal sealed class TimeChoice
         }
     }
 
-    public Base.MeasurableUIComponent Content { get; }
+    public MeasurableUIComponent Content { get; }
 
     public IInputComponent KeyboardTarget { get; }
 
@@ -195,7 +196,7 @@ internal sealed class TimeColumnsChoice
         }
     }
 
-    public Base.MeasurableUIComponent Content { get; }
+    public MeasurableUIComponent Content { get; }
 
     public IInputComponent KeyboardTarget => _hours;
 

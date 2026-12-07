@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Behaviors;
 using Adamantium.Localization;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Text;
 using Adamantium.UI.Themes.Localization;

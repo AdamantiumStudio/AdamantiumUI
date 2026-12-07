@@ -4,6 +4,7 @@ using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Collections;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Sandbox.Localization;
 using Adamantium.UI.Sandbox.Canvases.ViewModels;
 using Adamantium.MVVM;

@@ -5,6 +5,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
@@ -176,7 +177,7 @@ public class CanvasChromeThemeTests
                 // ...and a piece with a template of its own actually GOT one. A {TemplateBinding} pointed at a plain
                 // CLR property resolves to nothing and applying the template throws, which a theme swallows: the
                 // control then comes up with no template at all, which is a panel 340 wide and 0 tall.
-                if (pane.Content is Adamantium.UI.Controls.Base.Control piece)
+                if (pane.Content is Adamantium.UI.Core.Controls.Control piece)
                 {
                     Assert.That(piece.VisualChildren, Is.Not.Empty, $"{what} was given no template");
                 }

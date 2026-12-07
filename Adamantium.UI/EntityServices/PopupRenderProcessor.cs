@@ -95,7 +95,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
 
     private void ClaimScope(IUIComponent root)
     {
-        if (root is Controls.Base.UIComponent component) component.ClaimRenderScope(_scope);
+        if (root is Core.Controls.UIComponent component) component.ClaimRenderScope(_scope);
     }
 
     // Same device and full-window scissor as the content pass, so popups get batching, per-unit clips and culling.

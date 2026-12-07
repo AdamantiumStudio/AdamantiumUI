@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Resources.Triggers;

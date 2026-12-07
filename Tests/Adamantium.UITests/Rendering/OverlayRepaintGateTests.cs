@@ -15,7 +15,7 @@ namespace Adamantium.UITests.Rendering;
 [TestFixture]
 public class OverlayRepaintGateTests
 {
-    private static void MakeGeometryValid(params UI.Controls.Base.UIComponent[] components)
+    private static void MakeGeometryValid(params UI.Core.Controls.UIComponent[] components)
     {
         foreach (var component in components) component.Render(new DrawingContext());
     }

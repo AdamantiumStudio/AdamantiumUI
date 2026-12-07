@@ -2,12 +2,13 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
 /// <summary>A field of a <see cref="StatusBar"/>: a word, a number or a picture that tells one thing. Given a
-/// <see cref="ButtonBase.Command"/> or a <see cref="Base.InputUIComponent.ContextMenu"/> it acts on a press, as an IDE's
+/// <see cref="ButtonBase.Command"/> or a <see cref="InputUIComponent.ContextMenu"/> it acts on a press, as an IDE's
 /// fields do - runs the command, or opens the menu where its author placed it and closes it on the next press - and
 /// shows it under the pointer; without them it only tells, and a press goes by it.</summary>
 public class StatusBarItem : ButtonBase

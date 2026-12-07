@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
@@ -532,7 +533,7 @@ public class ItemsControlTests
         WindowExtension.UpdateTree(window);
 
         var panel = ic.ItemsHostPanel;
-        var moved = (Adamantium.UI.Controls.Base.UIComponent)panel.Children[0];
+        var moved = (Adamantium.UI.Core.Controls.UIComponent)panel.Children[0];
         var detached = 0;
         moved.DetachedFromVisualTreeEvent += (_, _) => detached++;
 

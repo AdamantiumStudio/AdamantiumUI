@@ -6,6 +6,7 @@ using System.ComponentModel;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Converters;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Canvases;
 

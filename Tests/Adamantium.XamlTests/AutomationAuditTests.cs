@@ -18,6 +18,7 @@ using Adamantium.UI.Controls.Shapes;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Universes;
 using Adamantium.UI.WebView;

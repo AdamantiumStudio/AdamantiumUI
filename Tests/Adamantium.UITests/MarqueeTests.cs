@@ -43,7 +43,7 @@ public class MarqueeTests
     {
         var marquee = new Marquee
         {
-            Orientation = UI.Controls.Panels.Orientation.Vertical,
+            Orientation = UI.Core.Controls.Orientation.Vertical,
             Content = "news",
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 80, Height = 300 } }),
         };

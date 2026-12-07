@@ -4,6 +4,7 @@ using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Themes.MacOsTheme;
 using NUnit.Framework;
 

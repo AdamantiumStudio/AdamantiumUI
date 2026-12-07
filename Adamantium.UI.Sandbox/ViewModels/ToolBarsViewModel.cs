@@ -23,7 +23,7 @@ public partial class ToolBarsViewModel : TabPageViewModel
     [Bindable] private Adamantium.UI.Controls.CommandWrapping _sectionsWrapping;
 
     /// <summary>Which way the picture's tray runs: down the side, its commands in their narrow forms or folded; or along.</summary>
-    [Bindable] private Adamantium.UI.Controls.Panels.Orientation _sideOrientation = Adamantium.UI.Controls.Panels.Orientation.Vertical;
+    [Bindable] private Adamantium.UI.Core.Controls.Orientation _sideOrientation = Adamantium.UI.Core.Controls.Orientation.Vertical;
 
     /// <summary>How long the picture's tray may be: shortened, its bar sends its last sections to its menu, or onto a new
     /// column when set to wrap.</summary>

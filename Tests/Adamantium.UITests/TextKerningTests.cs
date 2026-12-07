@@ -16,7 +16,7 @@ public class TextKerningTests
 {
     private const string Pairs = "To LT AV";
 
-    private static T Hosted<T>(T element) where T : Adamantium.UI.Controls.Base.UIComponent, Adamantium.UI.Core.IMeasurableComponent
+    private static T Hosted<T>(T element) where T : Adamantium.UI.Core.Controls.UIComponent, Adamantium.UI.Core.IMeasurableComponent
     {
         var panel = new StackPanel { Children = { element } };
         var window = new Window { Width = 800, Height = 300, Content = new Border { Child = panel } };
@@ -80,7 +80,7 @@ public class TextKerningTests
         text.Kerning = TextKerning.None;
         Update();
         var own = Width(text.Layout);
-        text.ClearValue(Adamantium.UI.Controls.Base.UIComponent.KerningProperty);
+        text.ClearValue(Adamantium.UI.Core.Controls.UIComponent.KerningProperty);
         Update();
         panel.Kerning = TextKerning.Optical;
         Update();

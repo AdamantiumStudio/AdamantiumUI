@@ -267,7 +267,7 @@ public class DrawingImageTests
     [Test]
     public void ALayoutWhoseTextIsCleared_KeepsNothingOfTheLastOne()
     {
-        var font = Adamantium.UI.Controls.Base.UIComponent.DefaultFontFamily;
+        var font = Adamantium.UI.Core.Controls.UIComponent.DefaultFontFamily;
         var layout = new TextLayout(font.Typeface, font.Fonts[0]);
         var area = new Size<double>(400, 100);
 

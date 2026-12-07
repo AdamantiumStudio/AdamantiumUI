@@ -4,6 +4,7 @@ using Adamantium.Fonts;
 using Adamantium.Graphics.Fonts;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls.Text;

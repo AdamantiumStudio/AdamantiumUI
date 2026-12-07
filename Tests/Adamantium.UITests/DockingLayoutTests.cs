@@ -2,6 +2,7 @@ using System.Linq;
 using Adamantium.Navigation;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core.Controls;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;

@@ -77,7 +77,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
             LayoutAdorner(adorner);
             // Drawn by THIS stage, so its marks are this stage's - see RenderDirtyRouter. A focus ring pulsing on a
             // window otherwise told the content it had work to do, every frame the ring moved.
-            if (adorner is Controls.Base.UIComponent component) component.ClaimRenderScope(_scope);
+            if (adorner is Core.Controls.UIComponent component) component.ClaimRenderScope(_scope);
             RenderCache.FlattenInPaintOrder(adorner, _flat);
         }
 

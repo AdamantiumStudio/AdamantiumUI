@@ -5,6 +5,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.DataGrid;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
@@ -42,7 +43,7 @@ public class DataGridThemePartsTests
         _themes.SetTheme(theme);
     }
 
-    private static T Built<T>(T control) where T : Adamantium.UI.Controls.Base.Control
+    private static T Built<T>(T control) where T : Adamantium.UI.Core.Controls.Control
     {
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
@@ -599,7 +600,7 @@ public class DataGridThemePartsTests
 
         var row = (IUIComponent)grid.ItemContainerGenerator.ContainerFromIndex(0);
         var cell = row.VisualChildren.OfType<DataGridCell>().Single();
-        var presenter = (Adamantium.UI.Controls.Base.MeasurableUIComponent)cell.GetTemplateChild("PART_ContentPresenter");
+        var presenter = (Adamantium.UI.Core.Controls.MeasurableUIComponent)cell.GetTemplateChild("PART_ContentPresenter");
         TestContext.WriteLine($"column {grid.Columns[0].ActualWidth}, content measured at {presenter.PreviousMeasureConstraint?.Width}");
         Assert.That(presenter.PreviousMeasureConstraint?.Width, Is.LessThanOrEqualTo(80), "measured at most as wide as the column");
     }

@@ -8,6 +8,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Extensions;
 using Adamantium.UI.Platforms.MacOS.Accessibility;
 using NUnit.Framework;

@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
@@ -199,7 +200,7 @@ public class SlidePanel : ContentControl
     {
         base.OnDiscarded();
 
-        if (Header is Base.UIComponent { RootVisual: null } header)
+        if (Header is UIComponent { RootVisual: null } header)
         {
             ParkedSubtree.Discard(header);
         }

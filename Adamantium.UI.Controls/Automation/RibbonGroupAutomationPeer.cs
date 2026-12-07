@@ -1,5 +1,6 @@
 using System;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -19,7 +20,7 @@ public class RibbonGroupAutomationPeer : ItemsControlAutomationPeer, IExpandColl
 
     public override string AccessKey => base.AccessKey is { Length: > 0 } own
         ? own
-        : _group.IsCollapsed && _group.GetTemplateChild("PART_CollapsedButton") is Base.UIComponent button
+        : _group.IsCollapsed && _group.GetTemplateChild("PART_CollapsedButton") is UIComponent button
             ? KeyTipService.GetKeyTip(button) ?? string.Empty
             : string.Empty;
 

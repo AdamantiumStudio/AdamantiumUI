@@ -2,6 +2,7 @@ using System;
 using System.Collections.Specialized;
 using Adamantium.Core.Collections;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Panels;

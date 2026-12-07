@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 
@@ -251,7 +252,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
     protected internal override IUIComponent GetContainerForItem(object item)
     {
         var template = TemplateFor(item);
-        if (template is not HierarchicalDataTemplate && template?.Build(null).RootComponent is Base.UIComponent command)
+        if (template is not HierarchicalDataTemplate && template?.Build(null).RootComponent is UIComponent command)
         {
             if (ItemContainerStyle != null)
             {
@@ -280,7 +281,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
     {
         base.ClearContainer(container);
 
-        if (!_builtBy.TryGetValue(container, out _) || container is not Base.UIComponent command)
+        if (!_builtBy.TryGetValue(container, out _) || container is not UIComponent command)
         {
             return;
         }
@@ -315,7 +316,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
     {
         base.PrepareContainer(container, item);
 
-        if (!ReferenceEquals(container, item) && container is Base.UIComponent built and not ContentPresenter)
+        if (!ReferenceEquals(container, item) && container is UIComponent built and not ContentPresenter)
         {
             built.DataContext = item;
         }
@@ -325,16 +326,16 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
         {
             foreach (var child in row.Children)
             {
-                PrepareCommand(child as Base.InputUIComponent, child);
+                PrepareCommand(child as InputUIComponent, child);
             }
 
             return;
         }
 
-        PrepareCommand(container as Base.InputUIComponent, item);
+        PrepareCommand(container as InputUIComponent, item);
     }
 
-    private void PrepareCommand(Base.InputUIComponent command, object item)
+    private void PrepareCommand(InputUIComponent command, object item)
     {
         if (command is Primitives.ButtonBase button &&
             button.GetValueSource(ToolTipService.ToolTipProperty) == Core.ValuePriority.Default)
