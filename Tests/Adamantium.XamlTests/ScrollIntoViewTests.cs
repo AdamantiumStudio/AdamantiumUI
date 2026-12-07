@@ -106,4 +106,20 @@ public class ScrollIntoViewTests
 
         Assert.That(list.ItemContainerGenerator.RealizedIndices, Does.Contain(260));
     }
+
+    // Asked for an item just added to a list already shown: only the list's panel lays out again - the presenter around
+    // it keeps its size - and the scroll is made all the same.
+    [Test]
+    public void AnItemJustAdded_ToAListShown_IsScrolledTo()
+    {
+        var items = new System.Collections.ObjectModel.ObservableCollection<string>(Enumerable.Range(0, 300).Select(i => "Row " + i));
+        var list = new ListBox { Height = 200, ItemsSource = items };
+        var window = Shown(list);
+
+        items.Add("Last");
+        list.ScrollIndexIntoView(300);
+        for (var i = 0; i < 6; i++) WindowExtension.UpdateTree(window);
+
+        Assert.That(list.ItemContainerGenerator.RealizedIndices, Does.Contain(300));
+    }
 }

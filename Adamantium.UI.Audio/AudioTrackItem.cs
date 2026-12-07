@@ -6,8 +6,8 @@ using Adamantium.UI.Core.Controls;
 namespace Adamantium.UI.Audio;
 
 /// <summary>An item of an <see cref="AudioPlayerControl"/>'s list: its <see cref="Track"/> as the player has read it - its
-/// number, title, format and length, or of a station its bitrate - and whether it can not be played. The control it is in
-/// tells it; its look is its theme's.</summary>
+/// number, title, format and length, or of a station its bitrate -, whether it can not be played, and whether it is the
+/// current one. The control it is in tells it; its look is its theme's.</summary>
 public class AudioTrackItem : Control
 {
     public static readonly AdamantiumProperty TrackProperty = AdamantiumProperty.Register(nameof(Track),
@@ -34,6 +34,9 @@ public class AudioTrackItem : Control
 
     public static readonly AdamantiumProperty CannotBeReadProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(CannotBeRead), typeof(bool), typeof(AudioTrackItem), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty IsCurrentProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsCurrent),
+        typeof(bool), typeof(AudioTrackItem), new PropertyMetadata(false));
 
     private AudioPlayerControl _control;
 
@@ -98,6 +101,14 @@ public class AudioTrackItem : Control
         private set => SetReadOnlyValue(CannotBeReadProperty, value);
     }
 
+    /// <summary>Its track is the player's current one: what plays, or will once played. The row chosen in the list is
+    /// another thing - a double click or Enter plays it.</summary>
+    public bool IsCurrent
+    {
+        get => GetValue<bool>(IsCurrentProperty);
+        private set => SetReadOnlyValue(IsCurrentProperty, value);
+    }
+
     // The content of a list item, which answers for it.
     protected override AutomationPeer OnCreateAutomationPeer() => null;
 
@@ -137,6 +148,7 @@ public class AudioTrackItem : Control
         IsLive = track?.IsLive ?? false;
         Kilobits = (int)Math.Round((info?.Bitrate ?? 0) / 1000.0);
         CannotBeRead = player?.CannotRead(track) ?? false;
+        IsCurrent = track != null && track == _control?.CurrentTrack;
     }
 
     private AudioPlayerControl FindControl()

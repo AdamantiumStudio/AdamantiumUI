@@ -478,19 +478,31 @@
                                                AutomationProperties.AutomationId="AudioStationCount"/>
                                 </StackPanel>
                             </Border>
-                            <!-- As high as ListHeight, which the grip under it changes: a longer list scrolls. -->
-                            <ListBox Grid.Row="4" Height="{TemplateBinding ListHeight}" BorderThickness="0"
-                                     Background="Transparent"
+                            <!-- As high as ListHeight, which the grip under it changes: a longer list scrolls. A row
+                                 dragged moves in it, files dropped on it are put in it - the control decides. The row
+                                 chosen is not the current track, which its row marks: a click chooses, a double click
+                                 or Enter plays, as players do. -->
+                            <ListBox x:Name="PART_Tracks" Grid.Row="4" Height="{TemplateBinding ListHeight}" BorderThickness="0"
+                                     Background="Transparent" DragDrop.AllowDrop="True"
                                      ItemsSource="{TemplateBinding Tracks}"
-                                     SelectedItem="{TemplateBinding CurrentTrack, Mode=TwoWay}"
                                      ItemTemplate="{TemplateBinding TrackTemplate}"
                                      AutomationProperties.AutomationId="AudioTracks"
                                      AutomationProperties.Name="{Localize AudioPlayerStrings.Tracks}">
+                                <ListBox.InputBindings>
+                                    <KeyBinding Gesture="Enter" Reach="FocusWithin"
+                                                Command="{TemplateBinding PlayTrackCommand}"
+                                                CommandParameter="{Ancestor ListBox, SelectedItem}"/>
+                                    <KeyBinding Gesture="Delete" Reach="FocusWithin"
+                                                Command="{TemplateBinding RemoveTrackCommand}"
+                                                CommandParameter="{Ancestor ListBox, SelectedItem}"/>
+                                </ListBox.InputBindings>
                                 <!-- Rows as dense as a player's list. -->
                                 <ListBox.ItemContainerStyle>
                                     <Style Selector="ListBoxItem">
                                         <Setter Property="Padding" Value="12 5"/>
                                         <Setter Property="MinHeight" Value="0"/>
+                                        <Setter Property="DragDrop.AllowDrag" Value="True"/>
+                                        <Setter Property="DragDrop.DragData" Value="{Binding}"/>
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                             </ListBox>

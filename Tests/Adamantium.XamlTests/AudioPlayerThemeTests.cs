@@ -16,9 +16,10 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>The audio player's theme says what went wrong in the words of the player's Problem - a file's title, a
-/// station's host -, and that a station is connected to again, in each of its four looks.</summary>
+/// station's host -, and that a station is connected to again, in each of its four looks; its list takes the rows and the
+/// files dropped on it.</summary>
 [TestFixture]
-public class AudioPlayerThemeTests
+public partial class AudioPlayerThemeTests
 {
     private FakeApp _app;
 

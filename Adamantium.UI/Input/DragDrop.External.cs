@@ -192,7 +192,7 @@ public static partial class DragDrop
         var effects = _dragEffects;
         var target = _currentTarget;
         var at = target != null ? DragPointer.GetPosition((IInputComponent)target) : default;
-        var args = new DragDropEventArgs(_data, _source, at)
+        var args = new DragDropEventArgs(_data, DraggedFrom, at)
         {
             Effects = effects,
             InsertIndex = _insertIndex,
