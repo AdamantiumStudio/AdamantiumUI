@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
+    <!-- The 2D controls, their themes and the application they are styled in. -->
+    <ProjectReference Include="..\Adamantium.UI\Adamantium.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

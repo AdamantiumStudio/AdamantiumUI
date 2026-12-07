@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Adamantium.UI;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;

@@ -1,3 +1,4 @@
+using Adamantium.UI;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Themes.THEME_NAMETheme;
 using APP_NAME;

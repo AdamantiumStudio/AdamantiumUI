@@ -8,12 +8,12 @@ using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Resources;
 
-namespace Adamantium.UI.Automation;
+namespace Adamantium.UI;
 
-/// <summary>The application a headless test builds its windows in: resources, a theme with its style sets - everything a
-/// window needs to be styled, laid out and driven through <see cref="AutomationSession.InProcess"/>, with no loop, no
-/// window of the system and no GPU. Starting one makes it the current application; start a fresh one for each test.
-/// </summary>
+/// <summary>An application with no window of the system and no loop of its own: resources, a theme with its style sets -
+/// everything a tree needs to be styled and laid out. A headless test builds its windows in one; a game's process with no
+/// application of its own holds the scene's controls in one. Starting one makes it the current application; a test starts
+/// a fresh one for each test.</summary>
 public sealed class HeadlessApplication : IUIApplication, IUIContext, IWindowPlatformService
 {
     private readonly AdamantiumDependencyContainer _container = new();

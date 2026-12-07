@@ -4,6 +4,7 @@ using Adamantium.Engine.EntityServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core;
 using Adamantium.UI3D;
 
 // A game that uses the scene's controls has them drawn: its universe attaches this processor to its rendering.
@@ -29,6 +30,9 @@ public sealed partial class ControlProcessor : RenderingProcessor
     private HashSet<IUIComponent3D> _measuredBefore = [];
     // Pixels a point: the controls' sizes are in points.
     private float _scale = 1;
+    // Whether the process's application was looked for, and whether it is the one made here.
+    private bool _applicationChecked;
+    private bool _ownsApplication;
 
     /// <summary>After the scene (0) and before the editor's tools (100).</summary>
     public override int Order => 50;
@@ -60,6 +64,7 @@ public sealed partial class ControlProcessor : RenderingProcessor
 
         FontAtlasStore.PumpReadyGlyphs();
         _scale = ActiveCamera.PixelsPerPoint;
+        LayOutRoots(scene);
         Collect(scene);
         if (_shown.Count > 0)
         {
@@ -69,6 +74,30 @@ public sealed partial class ControlProcessor : RenderingProcessor
         }
 
         ReleaseUnmeasured();
+    }
+
+    // The 2D trees of the shown entities laid out, in the application of the process: one with no window, made here, when
+    // the process has none - a game's. Its loop is this thread then, whose posted work - fonts come late - runs here first.
+    private void LayOutRoots(Scene scene)
+    {
+        if (!_applicationChecked)
+        {
+            _applicationChecked = true;
+            _ownsApplication = SceneApplication.StartIfNone();
+        }
+
+        if (_ownsApplication)
+        {
+            LoopSignal.Drain();
+        }
+
+        foreach (var root in scene.Components.Of<UIRoot3D>())
+        {
+            if (root.Owner is { } owner && IsShown(owner))
+            {
+                root.UpdateLayout();
+            }
+        }
     }
 
     // The scene draws its own output; this one adds to it.
