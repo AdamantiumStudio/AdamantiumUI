@@ -11,4 +11,7 @@ public interface IRenderUnitFactory
     /// <summary>The device the units this factory builds are created on. Null in the GPU-free test renderer, which builds
     /// no device resources at all.</summary>
     IGraphicsDevice GraphicsDevice { get; }
+
+    /// <summary>How what this factory builds tests depth.</summary>
+    UIDepthTest DepthTest => UIDepthTest.PaintOrder;
 }

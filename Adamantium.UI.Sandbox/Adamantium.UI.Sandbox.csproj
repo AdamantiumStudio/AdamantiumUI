@@ -36,6 +36,7 @@
 		<ProjectReference Include="..\Adamantium.UI.WebView\Adamantium.UI.WebView.csproj" />
 		<ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
 		<ProjectReference Include="..\Adamantium.UI.Audio\Adamantium.UI.Audio.csproj" />
+		<ProjectReference Include="..\Adamantium.UI3D\Adamantium.UI3D.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

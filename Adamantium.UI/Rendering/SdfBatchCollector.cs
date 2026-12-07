@@ -94,9 +94,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         device.ColorBlendEnabled = true;
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         device.PrimitiveRestartEnable = true;
-        device.DepthTestEnabled = true;
-        device.DepthWriteEnable = true;
-        device.DepthCompareFunction = CompareOp.Always;
+        DepthTesting.Apply(device, DepthTest);
         // Written every draw: off-screen bakes share the effect and set their own projection in between.
         ProjectionParam.SetValue(projection);
 

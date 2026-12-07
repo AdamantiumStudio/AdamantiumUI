@@ -10,14 +10,16 @@ using NUnit.Framework;
 
 namespace Adamantium.UI3D.Tests;
 
-/// <summary>Ordinary 2D controls under a root of the scene: laid out flat, as big as what they hold, and styled by the
-/// application's theme - a templated control takes its template - with no window anywhere.</summary>
+/// <summary>Ordinary 2D controls under a root of the scene, laid out in the overlay all the scene's roots share: flat, as
+/// big as what they hold, and styled by the application's theme - a templated control takes its template - with no
+/// window anywhere.</summary>
 [TestFixture]
 public class UIRoot3DTests
 {
     private TextBlock _name;
     private ProgressBar _health;
     private UIRoot3D _root;
+    private SceneOverlay _overlay;
 
     [SetUp]
     public void MakePlate()
@@ -29,12 +31,14 @@ public class UIRoot3DTests
         stack.Children.Add(_name);
         stack.Children.Add(_health);
         _root = new UIRoot3D { Child = new Border { Padding = new Thickness(4), Child = stack } };
+        _overlay = new SceneOverlay();
+        _overlay.Children.Add(_root);
     }
 
     [Test]
     public void ThePlate_IsAsBigAsWhatItHolds()
     {
-        _root.UpdateLayout();
+        _overlay.UpdateLayout(800, 600);
 
         Assert.Multiple(() =>
         {
@@ -47,7 +51,7 @@ public class UIRoot3DTests
     [Test]
     public void TheBar_TakesItsTemplateFromTheTheme_AndFillsToItsValue()
     {
-        _root.UpdateLayout();
+        _overlay.UpdateLayout(800, 600);
 
         var indicator = _health.GetTemplateChild("PART_Indicator") as IMeasurableComponent;
         Assert.That(indicator, Is.Not.Null, "the theme's template is built");
@@ -57,11 +61,11 @@ public class UIRoot3DTests
     [Test]
     public void ALongerName_WidensThePlate_OnTheNextLayout()
     {
-        _root.UpdateLayout();
+        _overlay.UpdateLayout(800, 600);
         var before = _root.DesiredSize.Width;
 
         _name.Text = "Goblin chieftain of the northern hills, the one with the hat";
-        _root.UpdateLayout();
+        _overlay.UpdateLayout(800, 600);
 
         Assert.That(_root.DesiredSize.Width, Is.GreaterThan(before));
     }

@@ -2295,6 +2295,7 @@ public partial class RenderCache
 
     private T Listed<T>(T batch) where T : IPendingBatch
     {
+        batch.DepthTest = _renderUnitFactory?.DepthTest ?? UIDepthTest.PaintOrder;
         var at = _batches.Count;
         while (at > 0 && _batches[at - 1].Layer > batch.Layer) at--;
 
@@ -2811,7 +2812,6 @@ public partial class RenderCache
 
         return false;
     }
-
     // Matrices a patch wrote were validated by it, so the stream adopts the new table and layout versions instead of
     // counting them as stale.
     private void AcceptPatchedTransforms()

@@ -110,7 +110,7 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
         GraphicsDevice.PrimitiveTopology = PrimitiveTopology.TriangleList;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         GraphicsDevice.DepthTestEnabled = true;
-        if (_outlineBuffer != null && GraphicsDevice.HasDepthAttachment &&
+        if (_outlineBuffer != null && DepthTesting.AllowsUnion(DepthTest) && GraphicsDevice.HasDepthAttachment &&
             TryDeviceBounds((float)_bounds.X, (float)_bounds.Y, (float)_bounds.Right, (float)_bounds.Bottom,
                 out var scratch))
         {
@@ -118,8 +118,7 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
             return;
         }
 
-        GraphicsDevice.DepthCompareFunction = CompareOp.Always;
-        GraphicsDevice.DepthWriteEnable = true;
+        DepthTesting.Apply(GraphicsDevice, DepthTest);
         GraphicsDevice.Draw((uint)_vertices.Length, 1);
     }
 

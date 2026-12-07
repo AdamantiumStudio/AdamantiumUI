@@ -269,6 +269,7 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
     {
         var stride = (ulong)Marshal.SizeOf<GlyphItem>();
         _fontRenderer.DrawBatch(SamplerStates.LinearFont, _atlas,
-            buffer.GetDeviceAddress() + firstInstance * stride, TransformsAddress, count, projection);
+            buffer.GetDeviceAddress() + firstInstance * stride, TransformsAddress, count, projection,
+            DepthTesting.CompareOf(DepthTest), DepthTesting.Writes(DepthTest));
     }
 }

@@ -22,6 +22,8 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     protected int Count;               // items written this frame (across all segments, monotonic within a frame)
     private int _deferredItems;
 
+    public UIDepthTest DepthTest { get; set; }
+
     /// <summary>How far the RETAINED content reaches - the end of the furthest slot the segments still issue.
     /// <para>Not <see cref="Count"/>: that is the write cursor of THIS frame and is reset by every
     /// <see cref="BeginFrame"/>, so on a patch frame it names a dozen slots while the segments go on issuing thousands

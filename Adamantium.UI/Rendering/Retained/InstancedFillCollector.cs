@@ -44,6 +44,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     private static readonly int TexInstanceStride = Marshal.SizeOf<TextureGeometryInstance>();
 
     private readonly IGraphicsDevice _device;
+
+    public UIDepthTest DepthTest { get; set; }
+
     // BOTH effects, because this collector draws both families: a solid instanced fill and its fringe come from
     // BatchEffect, while the gradient/pattern/texture fills of the SAME shared mesh come from BrushEffect. The shared
     // per-frame parameters (projection, transforms, viewport, fringe width) are therefore written into BOTH - the price
@@ -1448,9 +1451,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _device.CullMode = CullModeFlagBits.None;    // 2D fills: never cull (tessellated winding is arbitrary)
         _device.ColorBlendEnabled = true;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
-        _device.DepthTestEnabled = true;
-        _device.DepthWriteEnable = true;
-        _device.DepthCompareFunction = CompareOp.Always;
+        DepthTesting.Apply(_device, DepthTest);
     }
 
     // The mesh pass for one procedural kind. Mirrors PatternRectCollector.DrawPass, which does the same for the analytic

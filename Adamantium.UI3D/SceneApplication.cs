@@ -10,12 +10,18 @@ namespace Adamantium.UI3D;
 /// Fluent elsewhere.</summary>
 internal static class SceneApplication
 {
-    /// <summary>Starts an application with no window when the process has none; whether it did.</summary>
-    public static bool StartIfNone()
+    private static volatile bool _madeHere;
+
+    /// <summary>Whether the process's application is the one made here: the scene's controls are then the only trees
+    /// and have no loop but the thread that draws them.</summary>
+    public static bool MadeHere => _madeHere;
+
+    /// <summary>Starts an application with no window when the process has none.</summary>
+    public static void StartIfNone()
     {
         if (UIAppContext.Current != null)
         {
-            return false;
+            return;
         }
 
         if (OperatingSystem.IsMacOS())
@@ -27,6 +33,6 @@ internal static class SceneApplication
             HeadlessApplication.Start<Fluent>();
         }
 
-        return true;
+        _madeHere = true;
     }
 }

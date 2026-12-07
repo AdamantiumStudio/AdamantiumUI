@@ -38,6 +38,9 @@ public sealed class RenderUnitContext : IDisposable
     public FillFringeEffect FillFringeEffect { get; }
     public GpuBufferManager BufferManager { get; }
 
+    /// <summary>How the units built on this context test depth.</summary>
+    public UIDepthTest DepthTest { get; init; }
+
     /// <summary>Frees the effects and the halo fields; the device, the resource factory and the buffer manager belong to
     /// others. Call it once the units built on this context are gone.</summary>
     public void Dispose()
