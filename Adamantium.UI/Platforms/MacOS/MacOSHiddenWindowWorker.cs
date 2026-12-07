@@ -108,8 +108,9 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         _shown = true;
         if (windowState == WindowState.Minimized)
         {
+            // Off its full screen, as AppKit takes a window off it before the Dock: it comes back as a window.
             lock (_placementLock)
-                _placement = _placement with { IsMinimized = true };
+                _placement = _placement with { IsMinimized = true, IsFullScreen = false };
             ((UIApplication)UIContext.UIApplication).SetWindowHidden(_window, true);
             OnLoop(GiveUpActivation);
             return;
@@ -119,9 +120,8 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         lock (_placementLock)
         {
             wasMinimized = _placement.IsMinimized;
-            // From the Dock the window comes back as it went: maximized, over its screen, or neither.
-            var fullScreen = windowState == WindowState.FullScreen ||
-                             windowState == WindowState.Normal && wasMinimized && _placement.IsFullScreen;
+            // From the Dock the window comes back as it went: maximized or not.
+            var fullScreen = windowState == WindowState.FullScreen;
             var maximized = !fullScreen && (windowState == WindowState.Maximized || wasMinimized && _placement.IsMaximized);
             var screen = ScreenOf(_placement.Restore);
             var bounds = fullScreen ? screen?.Bounds ?? _placement.Restore
