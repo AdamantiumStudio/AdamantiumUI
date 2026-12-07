@@ -1,16 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Fonts;
-using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
-using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.TypeParsers;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -43,7 +36,7 @@ public class InstancedFillOrderRenderTests
     public void AShapeOfAFormDrawnBefore_LeavesTheNextOfItsFormOverWhatItCovers(bool addedLater, bool pastItsBox)
     {
         var device = GpuTestDevice.Device;
-        using var renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new StubResourceFactory()), Dim, Dim)
+        using var renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)), Dim, Dim)
         {
             ClearColor = Colors.Black
         };
@@ -85,18 +78,5 @@ public class InstancedFillOrderRenderTests
             Assert.That(over, Is.EqualTo(new Color(255, 255, 0)), "the second arrow over the dot it was drawn after");
             Assert.That(away.G, Is.GreaterThan(200), $"the first arrow where it was drawn: {away}");
         });
-    }
-
-    // The unit factory needs one, but nothing here draws a texture or text.
-    private sealed class StubResourceFactory : IResourceFactory
-    {
-        public uint MaxTextureDimension => uint.MaxValue;
-        public uint MaxTextureArrayLayers => uint.MaxValue;
-
-        public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
-        public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
-        public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
-        public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }
