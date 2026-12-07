@@ -1,7 +1,6 @@
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
-using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Platforms.MacOS;
 
@@ -9,72 +8,65 @@ namespace Adamantium.UI.Platforms.MacOS;
 /// it): no window server moves it, so each move of the pointer does, and letting go puts it down. On the loop.</summary>
 internal sealed class MacOSHiddenWindowCarry
 {
+    private readonly PointerEventHandler _onMoved;
+    private readonly PointerReleasedEventHandler _onReleased;
     private MacOSHiddenWindowWorker _carried;
+    private IInputComponent _window;
     private Vector2<double> _grab;
-    private bool _watching;
-    private RoutedEventArgs _lastMove;
-    private RoutedEventArgs _lastRelease;
+    private bool _captured;
+
+    public MacOSHiddenWindowCarry()
+    {
+        _onMoved = OnMoved;
+        _onReleased = OnReleased;
+    }
 
     /// <summary>Starts carrying <paramref name="worker"/>'s window, held where the pointer is on it now.</summary>
     public void Start(MacOSHiddenWindowWorker worker)
     {
-        if (_carried != null)
+        if (_carried != null || worker.Window is not IInputComponent window)
             return;
 
-        Watch();
         _carried = worker;
+        _window = window;
         _grab = worker.GrabAt(Mouse.ScreenCoordinates);
 
-        // The mouse is the carry's while it lasts, as a window server's move holds it: off the window, its moves and its
-        // release reach nothing else.
+        // The mouse is the carry's while it lasts, as a window server's move holds it. Held by something in the window
+        // already, its moves and its release still come up to the window.
         var mouse = PointerDevice.Current.MousePointer;
-        _captured = mouse.Captured == null && worker.Window is IInputComponent window && mouse.Capture(window);
+        _captured = mouse.Captured == null && mouse.Capture(window);
+        window.AddHandler(PointerEvents.PointerMovedEvent, _onMoved, true);
+        window.AddHandler(PointerEvents.PointerReleasedEvent, _onReleased, true);
     }
-
-    private bool _captured;
 
     /// <summary>Lets go of a window that closes while carried.</summary>
     public void Forget(MacOSHiddenWindowWorker worker)
     {
         if (ReferenceEquals(_carried, worker))
-            _carried = null;
+            Stop();
     }
 
-    // Once: the pointer's moves and releases reach every element of their route, so each is taken the first time only.
-    private void Watch()
-    {
-        if (_watching)
-            return;
-
-        _watching = true;
-        PointerEvents.PointerMovedEvent.RegisterClassHandler<IInputComponent>(new PointerEventHandler(OnMoved), true);
-        PointerEvents.PointerReleasedEvent.RegisterClassHandler<IInputComponent>(
-            new PointerReleasedEventHandler(OnReleased), true);
-    }
-
-    private void OnMoved(object sender, PointerEventArgs e)
-    {
-        if (_carried == null || ReferenceEquals(e, _lastMove))
-            return;
-
-        _lastMove = e;
-        _carried.CarryTo(Mouse.ScreenCoordinates, _grab);
-    }
+    private void OnMoved(object sender, PointerEventArgs e) => _carried?.CarryTo(Mouse.ScreenCoordinates, _grab);
 
     private void OnReleased(object sender, PointerReleasedEventArgs e)
     {
-        if (_carried == null || ReferenceEquals(e, _lastRelease) || e.ChangedButton != MouseButtons.Left)
+        if (_carried == null || e.ChangedButton != MouseButtons.Left)
             return;
 
-        _lastRelease = e;
         var carried = _carried;
-        _carried = null;
-        if (_captured)
-        {
-            _captured = false;
-            PointerDevice.Current.MousePointer.Capture(null);
-        }
-
+        Stop();
         carried.PutDown();
+    }
+
+    private void Stop()
+    {
+        _window.RemoveHandler(PointerEvents.PointerMovedEvent, _onMoved);
+        _window.RemoveHandler(PointerEvents.PointerReleasedEvent, _onReleased);
+        if (_captured && ReferenceEquals(PointerDevice.Current.MousePointer.Captured, _window))
+            PointerDevice.Current.MousePointer.Capture(null);
+
+        _captured = false;
+        _carried = null;
+        _window = null;
     }
 }
