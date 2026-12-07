@@ -18,7 +18,8 @@ namespace Adamantium.UI.Audio;
 /// it is listened to and what is buffered. The theme draws it in one of four looks (<see cref="View"/>), each of its parts
 /// a template property an application may set: the display, the buttons, the position, a row of the list. It shows the
 /// <see cref="Player"/> it is given - one that outlives it plays on while it is not shown -, or else one of its own,
-/// made while it is shown.</summary>
+/// made while it is shown. A row of the list dragged moves to where it is dropped, and files dropped on the list are put
+/// in there.</summary>
 public partial class AudioPlayerControl : Control
 {
     public static readonly AdamantiumProperty ViewProperty = AdamantiumProperty.Register(nameof(View),
@@ -162,6 +163,10 @@ public partial class AudioPlayerControl : Control
         nameof(RemoveTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayerControl),
         new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty PlayTrackCommandProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(PlayTrackCommand), typeof(AdamantiumCommand<AudioTrack>), typeof(AudioPlayerControl),
+        new PropertyMetadata(null));
+
     public static readonly AdamantiumProperty DismissFailureCommandProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(DismissFailureCommand), typeof(AdamantiumCommand), typeof(AudioPlayerControl), new PropertyMetadata(null));
 
@@ -191,6 +196,9 @@ public partial class AudioPlayerControl : Control
     private bool _isShown;
     private bool _isMirroring;
     private bool _isTicking;
+    private ListBoxItem _pressedRow;
+    private AudioTrack _pressedTrack;
+    private int _pressedIndex = -1;
 
     static AudioPlayerControl()
     {
@@ -211,9 +219,13 @@ public partial class AudioPlayerControl : Control
             () => Player?.ChangeRepeatCommand.CanExecute() == true));
         SetReadOnlyValue(RemoveTrackCommandProperty,
             new AdamantiumCommand<AudioTrack>(track => Player?.Remove(track), track => Player?.IsListed(track) == true));
+        SetReadOnlyValue(PlayTrackCommandProperty,
+            new AdamantiumCommand<AudioTrack>(track => Player?.Play(track), track => Player?.IsListed(track) == true));
         SetReadOnlyValue(DismissFailureCommandProperty,
             new AdamantiumCommand(() => SetCurrentValue(HasFailedProperty, false), () => HasFailed));
         SetCurrentValue(TracksProperty, new TrackingCollection<AudioTrack>());
+        AddHandler(DragDropEvents.DragOverEvent, new DragDropEventHandler(OnListDragOver));
+        AddHandler(DragDropEvents.DropEvent, new DragDropEventHandler(OnListDrop));
     }
 
     public AudioPlayerView View
@@ -498,9 +510,14 @@ public partial class AudioPlayerControl : Control
     /// <summary>Repeat: off, then the list, then the track.</summary>
     public AdamantiumCommand RepeatCommand => GetValue<AdamantiumCommand>(RepeatCommandProperty);
 
-    /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−" binds to it.</summary>
+    /// <summary>Takes the track it is given off <see cref="Tracks"/>; a row's "−", and the theme's Delete on the row
+    /// chosen, run it.</summary>
     public AdamantiumCommand<AudioTrack> RemoveTrackCommand =>
         GetValue<AdamantiumCommand<AudioTrack>>(RemoveTrackCommandProperty);
+
+    /// <summary>Plays the track it is given from its beginning; a double click on a row, and the theme's Enter on the
+    /// row chosen, run it. A row chosen is only chosen: it is not the current track until played.</summary>
+    public AdamantiumCommand<AudioTrack> PlayTrackCommand => GetValue<AdamantiumCommand<AudioTrack>>(PlayTrackCommandProperty);
 
     /// <summary>Clears <see cref="HasFailed"/>: what says the failure closes, and the display shows the track again.
     /// </summary>
@@ -525,43 +542,101 @@ public partial class AudioPlayerControl : Control
         }
     }
 
-    /// <summary>Delete on a row of the list takes its track off, as players do.</summary>
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        const InputModifiers held = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftShift |
-                                    InputModifiers.RightShift | InputModifiers.LeftAlt | InputModifiers.RightAlt;
-        if (e.Handled || e.Key != Key.Delete || (e.Modifiers & held) != 0)
-            return;
-
-        if (TrackOfRow(e.OriginalSource as IUIComponent) is { } track && RemoveTrackCommand.CanExecute(track))
-        {
-            RemoveTrackCommand.Execute(track);
-            e.Handled = true;
-        }
-    }
-
     /// <summary>A double click on a row plays its track from its beginning, as players do; seen before the row takes the
-    /// press.</summary>
+    /// press. Every press on a row is kept: a drag of it starts from there.</summary>
     protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPreviewPointerPressed(e);
-        if (e.ClickCount == 2 && e.ChangedButton == MouseButtons.Left &&
-            TrackOfRow(e.OriginalSource as IUIComponent) is { } track)
-            Player?.Play(track);
+        if (e.ChangedButton != MouseButtons.Left)
+            return;
+
+        KeepPressedRow(RowOf(e.OriginalSource as IUIComponent));
+        if (e.ClickCount == 2 && _pressedTrack is { } track && PlayTrackCommand.CanExecute(track))
+            PlayTrackCommand.Execute(track);
     }
+
+    // A row of the list moves to where it is dropped; files dropped on the list are put in there. Nothing else lands.
+    private void OnListDragOver(object sender, DragDropEventArgs e)
+    {
+        if (IndexOfRow(e.DragSource) >= 0)
+            e.Effects = DragDropEffects.Move;
+        else if (MayHoldFiles(e))
+            e.Effects = DragDropEffects.Copy;
+        else
+            e.Effects = DragDropEffects.None;
+
+        e.Handled = true;
+    }
+
+    private void OnListDrop(object sender, DragDropEventArgs e)
+    {
+        e.Handled = true;
+        if (Tracks is not { } tracks)
+            return;
+
+        // Where the insertion line showed, counted with the row dragged still in its place; with none, at the end.
+        var at = e.InsertIndex is >= 0 and var index ? Math.Min(index, tracks.Count) : tracks.Count;
+        var from = IndexOfRow(e.DragSource);
+        if (from >= 0)
+        {
+            // Taken out first, the row leaves a place behind it.
+            var to = from < at ? at - 1 : at;
+            if (to != from)
+                tracks.Move(from, to);
+
+            return;
+        }
+
+        if (!MayHoldFiles(e) || e.Data.Get(DataFormats.Files) is not string[] paths)
+            return;
+
+        // Folders are not taken.
+        foreach (var file in paths.Where(File.Exists))
+        {
+            tracks.Insert(at++, new AudioTrack(file));
+        }
+    }
+
+    // The row pressed last, with its track and place taken while its container is surely live: scrolled during a drag,
+    // the list may give the container to another track.
+    private void KeepPressedRow(ListBoxItem row)
+    {
+        _pressedRow = row;
+        _pressedTrack = row?.Content as AudioTrack;
+        _pressedIndex = row != null && row.GetVisualAncestors().OfType<ItemsControl>().FirstOrDefault() is { } list &&
+                        ReferenceEquals(list.ItemsSource, Tracks)
+            ? list.ItemContainerGenerator.IndexFromContainer(row)
+            : -1;
+    }
+
+    // Where in the list the row dragged is; -1 for anything else, a row of another list too. A drag of a row starts from
+    // its press; if the list changed since, the track is looked for again.
+    private int IndexOfRow(object source)
+    {
+        if (_pressedIndex < 0 || !ReferenceEquals(source, _pressedRow) || Tracks is not { } tracks)
+            return -1;
+
+        return _pressedIndex < tracks.Count && ReferenceEquals(tracks[_pressedIndex], _pressedTrack)
+            ? _pressedIndex
+            : tracks.IndexOf(_pressedTrack);
+    }
+
+    // Whether what is dragged may hold files. Another application may only promise them until they land - every drag on
+    // Wayland does; a promise from inside this one is a picture's, written as it lands, and is not taken.
+    private static bool MayHoldFiles(DragDropEventArgs e) =>
+        e.Data is { } data && data.Contains(DataFormats.Files) && (e.DragSource == null || !data.IsDeferred(DataFormats.Files));
 
     private void OnListGripStarted(object sender, DragStartedEventArgs e) => _listHeightAtGrip = ListHeight;
 
     private void OnListGripMoved(object sender, DragEventArgs e) =>
         SetCurrentValue(ListHeightProperty, Math.Max(MinListHeight, _listHeightAtGrip + e.Change.Y));
 
-    private AudioTrack TrackOfRow(IUIComponent source)
+    private ListBoxItem RowOf(IUIComponent source)
     {
         for (var at = source; at != null && at != this; at = at.VisualParent)
         {
-            if (at is ListBoxItem { Content: AudioTrack track })
-                return track;
+            if (at is ListBoxItem { Content: AudioTrack } row)
+                return row;
         }
 
         return null;
