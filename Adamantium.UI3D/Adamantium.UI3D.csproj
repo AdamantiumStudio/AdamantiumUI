@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Platforms>AnyCPU</Platforms>
+    <Configurations>Debug;Release</Configurations>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <Description>Controls shown in a 3D scene over its entities - text, progress bars, icons, badges - as components of the entities, drawn by the scene's rendering after the scene itself.</Description>
+    <PackageTags>adamantium;engine;ui;3d;scene</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdamantiumEngineReference Include="Adamantium.Engine" />
+    <AdamantiumEngineReference Include="Adamantium.MVVM" />
+    <AdamantiumEngineReference Include="Adamantium.MVVM.Generators" Role="Generator" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Adamantium.UI3D.Tests" />
+  </ItemGroup>
+
+</Project>

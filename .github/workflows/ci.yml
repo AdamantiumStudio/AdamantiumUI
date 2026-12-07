@@ -162,6 +162,7 @@ jobs:
           run pdf Tests/Adamantium.UI.Pdf.Tests/Adamantium.UI.Pdf.Tests.csproj
           run audio Tests/Adamantium.UI.Audio.Tests/Adamantium.UI.Audio.Tests.csproj
           run remote Tests/Adamantium.UI.Remote.Tests/Adamantium.UI.Remote.Tests.csproj --filter "TestCategory!=Gpu"
+          run ui3d Tests/Adamantium.UI3D.Tests/Adamantium.UI3D.Tests.csproj
           status=0
           for i in "${!pids[@]}"; do
             wait "${pids[$i]}" || status=1

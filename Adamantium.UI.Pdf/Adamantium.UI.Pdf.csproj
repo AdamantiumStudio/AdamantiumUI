@@ -17,7 +17,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <AdamantiumEngineReference Include="Adamantium.UI.Core" />
+        <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>

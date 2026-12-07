@@ -11,7 +11,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<AdamantiumEngineReference Include="Adamantium.UI.Markup" />
+		<ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" />
 		<!-- The generator's Roslyn type model, so completion resolves types exactly as the build does. -->
 		<ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" />
 	</ItemGroup>

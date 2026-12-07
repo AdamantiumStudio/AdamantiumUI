@@ -22,9 +22,6 @@
             <_AumlAnalyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.ReferenceSourceTarget)' == 'ProjectReference'" />
             <_AumlAnalyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Adamantium.Core.Shared'" />
             <_AumlAnalyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Adamantium.Localization'" />
-            <_AumlAnalyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == 'Adamantium.UI.Markup'" />
-            <!-- An analyzer package, its assembly taken from it as a library (HostedGenerator). -->
-            <_AumlAnalyzer Include="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Adamantium.UI.EventGenerators'" />
         </ItemGroup>
     </Target>
 
@@ -47,9 +44,9 @@
     </ItemGroup>
 
     <ItemGroup>
-      <AdamantiumEngineReference Include="Adamantium.UI.Markup" PrivateAssets="all" GeneratePathProperty="true" />
+      <ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" GeneratePathProperty="true" PrivateAssets="all" />
       <!-- Not used here: referenced so the analyzers this project hands an application include the routed-event calls. -->
-      <AdamantiumEngineReference Include="Adamantium.UI.EventGenerators" Role="HostedGenerator" PrivateAssets="all" />
+      <ProjectReference Include="..\Adamantium.UI.EventGenerators\Adamantium.UI.EventGenerators.csproj" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>
