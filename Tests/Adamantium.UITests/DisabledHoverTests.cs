@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using NUnit.Framework;
 

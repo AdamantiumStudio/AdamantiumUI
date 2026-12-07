@@ -1,5 +1,4 @@
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
 

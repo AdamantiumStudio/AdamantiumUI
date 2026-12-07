@@ -1,4 +1,4 @@
 ### Changed
 
-- `Orientation` (`Adamantium.UI.Controls.Panels`) comes from the engine's `Adamantium.UI.Core` now, under the same name,
-  shared by the 2D panels and the scene's controls.
+- `Orientation` comes from the engine's `Adamantium.UI.Core` now, in `Adamantium.UI.Core.Controls`, shared by the 2D
+  panels and the scene's controls.

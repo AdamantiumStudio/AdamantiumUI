@@ -2,6 +2,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -40,7 +41,7 @@ public class RibbonDropDownButton : RibbonToggleButton, IKeyTipTarget
         typeof(ContextMenu), typeof(RibbonDropDownButton), new PropertyMetadata(null, OnDropDownMenuChanged));
 
     /// <summary>The menu this command drops. Held as a logical child, so it is themed and inherits DataContext - the
-    /// same arrangement <see cref="Base.InputUIComponent.ContextMenu"/> uses. A menu given while the button is open is
+    /// same arrangement <see cref="InputUIComponent.ContextMenu"/> uses. A menu given while the button is open is
     /// opened in the place of the one it replaces.</summary>
     public ContextMenu DropDownMenu
     {

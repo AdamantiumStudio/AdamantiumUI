@@ -1,8 +1,8 @@
 using System.Globalization;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Converters;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using NUnit.Framework;
 

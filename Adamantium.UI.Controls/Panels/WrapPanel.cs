@@ -1,6 +1,6 @@
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
-using Adamantium.UI.Controls.Base;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Controls.Panels;

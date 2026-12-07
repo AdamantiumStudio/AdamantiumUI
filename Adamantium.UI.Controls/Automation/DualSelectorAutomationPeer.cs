@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -37,7 +38,7 @@ public class DualSelectorAutomationPeer : UIComponentAutomationPeer, IExpandColl
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
     {
         var children = new List<AutomationPeer>();
-        if (_selector.OpenContent is Base.UIComponent shown)
+        if (_selector.OpenContent is UIComponent shown)
         {
             Collect(shown, children);
         }

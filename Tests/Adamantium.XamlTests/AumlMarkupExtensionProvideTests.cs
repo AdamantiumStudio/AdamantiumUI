@@ -3,6 +3,7 @@ using System.Linq;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.MarkupExtensions;
 using NUnit.Framework;
@@ -68,7 +69,7 @@ public class AumlMarkupExtensionProvideTests
             Assert.That(built.Text, Is.EqualTo("TextBlock.Text"));
             Assert.That(built.Width, Is.EqualTo(10));
             Assert.That(Grid.GetRow(built), Is.EqualTo(2));
-            Assert.That(built.IsSet(Adamantium.UI.Controls.Base.MeasurableUIComponent.WidthProperty, Adamantium.UI.Core.ValuePriority.Template),
+            Assert.That(built.IsSet(Adamantium.UI.Core.Controls.MeasurableUIComponent.WidthProperty, Adamantium.UI.Core.ValuePriority.Template),
                 Is.True, "at the template's priority, so its triggers outrank it");
             // An attached property's owner may do more than keep the value - ResourceContext.SetSource registers the
             // dictionary it links - so the value goes through the owner's setter, in a template too.

@@ -11,7 +11,7 @@ internal static class ComponentText
             return "(none)";
         }
 
-        var name = component is Controls.Base.UIComponent { Name: { Length: > 0 } named } ? $" '{named}'" : string.Empty;
+        var name = component is Core.Controls.UIComponent { Name: { Length: > 0 } named } ? $" '{named}'" : string.Empty;
         return $"{component.GetType().Name}{name} #{Short(component.RenderId.ToString())}";
     }
 

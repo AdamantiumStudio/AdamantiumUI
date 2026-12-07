@@ -7,11 +7,11 @@ using System.IO.Compression;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.DataGrid;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
@@ -851,7 +851,7 @@ public class DataGridTests
 
         var row = grid.ItemContainerGenerator.ContainerFromIndex(0) as DataGridRow;
         var realized = Enumerable.Range(0, 200).Count(i => row.CellAt(i) != null);
-        var cells = row.GetAutomationPeer().GetChildren().OfType<Adamantium.UI.Controls.Automation.UIComponentAutomationPeer>()
+        var cells = row.GetAutomationPeer().GetChildren().OfType<Adamantium.UI.Core.Automation.UIComponentAutomationPeer>()
             .Count(peer => peer.Owner is DataGridCell);
 
         Assert.That(cells, Is.EqualTo(realized));
@@ -5002,7 +5002,7 @@ public class DataGridTests
         while (pending.Count > 0)
         {
             var node = pending.Pop();
-            if (node is Adamantium.UI.Controls.Base.UIComponent { Name: "PART_Remove" }) return node;
+            if (node is Adamantium.UI.Core.Controls.UIComponent { Name: "PART_Remove" }) return node;
             foreach (var child in node.VisualChildren) pending.Push(child);
         }
 

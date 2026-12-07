@@ -1,8 +1,8 @@
 using System;
 using System.Runtime.InteropServices;
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;

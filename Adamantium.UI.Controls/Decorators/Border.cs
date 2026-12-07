@@ -1,6 +1,7 @@
 ﻿using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 
@@ -85,7 +86,7 @@ public class Border : Decorator
       var size = availableSize.Deflate(padding);
       if (child != null)
       {
-         (child as Base.MeasurableUIComponent)?.PlaceAt(padding.Top, double.NaN);
+         (child as MeasurableUIComponent)?.PlaceAt(padding.Top, double.NaN);
          child.Measure(size);
          return child.DesiredSize.Inflate(padding);
       }

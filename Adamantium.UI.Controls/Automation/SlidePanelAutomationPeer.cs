@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -30,7 +31,7 @@ public class SlidePanelAutomationPeer : ContentControlAutomationPeer, IExpandCol
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
     {
         var children = new List<AutomationPeer>();
-        if (_panel.GetTemplateChild("PART_Popup") is Popup { IsOpen: true, Child: Base.UIComponent shown })
+        if (_panel.GetTemplateChild("PART_Popup") is Popup { IsOpen: true, Child: UIComponent shown })
         {
             Collect(shown, children);
         }

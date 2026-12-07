@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.RoutedEvents;
@@ -11,7 +12,7 @@ namespace Adamantium.UI.Controls;
 /// <summary>
 /// The default physical <see cref="IScrollableContent"/>: it hosts a <see cref="ScrollViewer"/>'s content, measures
 /// it unbounded on the scrollable axes (so it reports its full extent), and shows a window onto it by translating the
-/// child by -<see cref="Offset"/> and clipping to the viewport (<see cref="Base.UIComponent.ClipToBounds"/> -&gt; a
+/// child by -<see cref="Offset"/> and clipping to the viewport (<see cref="UIComponent.ClipToBounds"/> -&gt; a
 /// renderer scissor). A virtualizing panel can replace it later by implementing the same seam.
 /// </summary>
 public class ScrollContentPresenter : ContentPresenter, IScrollableContent
@@ -517,7 +518,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
         // The content stands at its own top, wherever it is scrolled to.
-        (VisualChildren.FirstOrDefault() as Base.MeasurableUIComponent)?.PlaceAt(0, double.NaN);
+        (VisualChildren.FirstOrDefault() as MeasurableUIComponent)?.PlaceAt(0, double.NaN);
         if (CanContentScroll)
         {
             // Measure the content at the VIEWPORT (not unbounded) so an inner virtualizing panel realizes only what's
@@ -588,7 +589,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
                 // its subtree's batched instances bake in ITS space + reference its transform-table slot, so this
                 // per-scroll-frame arrange marks ONE node (a 64-byte matrix rewrite + replay) instead of the global
                 // transform flag (which re-baked every instance in the window - the scroll full-walk).
-                if (inner is Base.UIComponent innerUi) innerUi.IsRenderMotionNode = true;
+                if (inner is UIComponent innerUi) innerUi.IsRenderMotionNode = true;
                 inner.Arrange(new Rect(-offset.X - _stretch.X, -offset.Y - _stretch.Y, finalSize.Width, finalSize.Height));
             }
             RaiseMetricsChanged();

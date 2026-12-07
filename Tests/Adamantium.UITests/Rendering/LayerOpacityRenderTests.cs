@@ -658,7 +658,7 @@ public class LayerOpacityRenderTests
     public void ALayersOwnFade_IsPlayedOnItsTexture_WithoutDrawingItAgain()
     {
         var (root, group) = Overlap(layer: true);
-        group.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        group.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(2) });
         var entry = Compositor.EntryFor(group);
         Compositor.StartPending();
@@ -686,7 +686,7 @@ public class LayerOpacityRenderTests
     {
         var (root, group) = Overlap(layer: true);
         var child = (TestControl)System.Linq.Enumerable.First(group.VisualChildren);
-        child.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        child.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 1.0, Duration = TimeSpan.FromSeconds(2) });
         var entry = Compositor.EntryFor(child);
         Assume.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity), "the child's fade is composited");
@@ -822,7 +822,7 @@ public class LayerOpacityRenderTests
     {
         // A composited opacity animation on the layer: the frames change while the loop thread never ticks.
         var (root, group) = Overlap(layer: true);
-        group.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        group.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(2) });
         var entry = Compositor.EntryFor(group);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity));

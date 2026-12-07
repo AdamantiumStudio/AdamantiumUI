@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -142,7 +142,7 @@ public class PropertySection : Expander
         private set => SetReadOnlyValue(HasIconProperty, value);
     }
 
-    /// <summary>Whether the section has a <see cref="Base.InputUIComponent.ContextMenu"/>: its header then offers it on
+    /// <summary>Whether the section has a <see cref="InputUIComponent.ContextMenu"/>: its header then offers it on
     /// a "⋯" button as well as on a right click, as an editor's component headers do.</summary>
     public bool HasMenu
     {

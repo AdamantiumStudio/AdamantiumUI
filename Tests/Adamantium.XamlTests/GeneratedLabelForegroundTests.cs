@@ -57,7 +57,7 @@ public class GeneratedLabelForegroundTests
         var label = Find<TextBlock>(Find<Adamantium.UI.Controls.Panels.StackPanel>(page));
         var chain = string.Join(" <- ", Enumerable.Repeat<IUIComponent>(label, 1)
             .Concat(label.GetVisualAncestors())
-            .Select(c => $"{c.GetType().Name}:{((Adamantium.UI.Controls.Base.UIComponent)c).Foreground?.ToString() ?? "null"}"));
+            .Select(c => $"{c.GetType().Name}:{((Adamantium.UI.Core.Controls.UIComponent)c).Foreground?.ToString() ?? "null"}"));
 
         Assert.That(label.Foreground, Is.Not.Null, chain);
         Assert.That(label.Foreground, Is.EqualTo(window.Foreground), chain);

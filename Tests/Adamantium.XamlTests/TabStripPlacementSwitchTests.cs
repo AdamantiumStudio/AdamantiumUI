@@ -8,6 +8,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Resources.Triggers;
 using Adamantium.UI.Core.Templates;
@@ -129,7 +130,7 @@ public class TabStripPlacementSwitchTests
             Assert.That(tabs, Has.Count.EqualTo(3), "the three tabs stand in the moved strip");
             foreach (var tab in tabs ?? [])
             {
-                var header = tab.GetTemplateChild("PART_ContentPresenter") as Adamantium.UI.Controls.Base.UIComponent;
+                var header = tab.GetTemplateChild("PART_ContentPresenter") as Adamantium.UI.Core.Controls.UIComponent;
                 Assert.That(header, Is.Not.Null, $"{tab.Header}: its template is there");
                 Assert.That(header?.TemplatedParent, Is.SameAs(tab), $"{tab.Header}: its parts are still its own");
             }
@@ -159,7 +160,7 @@ public class TabStripPlacementSwitchTests
         Assert.Multiple(() =>
         {
             Assert.That(list.ItemsHostPanel?.VisualChildren.Count(), Is.EqualTo(2), "both items shown again");
-            var part = first.GetTemplateChild("InnerBorder") as Adamantium.UI.Controls.Base.UIComponent;
+            var part = first.GetTemplateChild("InnerBorder") as Adamantium.UI.Core.Controls.UIComponent;
             Assert.That(part?.TemplatedParent, Is.SameAs(first), "the item's parts are still its own");
         });
     }

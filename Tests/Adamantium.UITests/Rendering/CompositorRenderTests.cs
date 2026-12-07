@@ -452,7 +452,7 @@ public class CompositorRenderTests
         control.RenderSize = new Size<double>(40, 40);
         root.Add(control);
 
-        control.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        control.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4) });
         var entry = Compositor.EntryFor(control);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity), "an element's fade must be composited");
@@ -866,7 +866,7 @@ public class CompositorRenderTests
         card.RenderClones = [Matrix4x4.CreateTranslation<float>(0, 0, 0), Matrix4x4.CreateTranslation<float>(24, 0, 0), Matrix4x4.CreateTranslation<float>(48, 0, 0)];
         root.Add(card);
 
-        fill.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        fill.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation
             {
                 From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4), IterationCount = endless ? double.PositiveInfinity : 1
@@ -940,7 +940,7 @@ public class CompositorRenderTests
         }
 
         card.RenderClones = Cells(300);
-        fill.BeginAnimation(Adamantium.UI.Controls.Base.UIComponent.OpacityProperty,
+        fill.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation
             {
                 From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4), IterationCount = double.PositiveInfinity

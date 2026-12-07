@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -18,7 +19,7 @@ public class RibbonApplicationMenuAutomationPeer : ItemsControlAutomationPeer, I
 
     public override string AccessKey => base.AccessKey is { Length: > 0 } own
         ? own
-        : _menu.GetTemplateChild("PART_Button") is Base.UIComponent button
+        : _menu.GetTemplateChild("PART_Button") is UIComponent button
             ? KeyTipService.GetKeyTip(button) ?? string.Empty
             : string.Empty;
 
@@ -32,11 +33,11 @@ public class RibbonApplicationMenuAutomationPeer : ItemsControlAutomationPeer, I
     protected override AutomationControlType ItemControlType => AutomationControlType.MenuItem;
 
     protected override string NameCore() =>
-        _menu.Header as string ?? (_menu.GetTemplateChild("PART_Button") is Base.UIComponent button ? TextOf(button) : null);
+        _menu.Header as string ?? (_menu.GetTemplateChild("PART_Button") is UIComponent button ? TextOf(button) : null);
 
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
     {
-        if (_menu.GetTemplateChild("PART_Popup") is not Popup { IsOpen: true, Child: Base.UIComponent shown })
+        if (_menu.GetTemplateChild("PART_Popup") is not Popup { IsOpen: true, Child: UIComponent shown })
         {
             return base.ChildrenCore();
         }

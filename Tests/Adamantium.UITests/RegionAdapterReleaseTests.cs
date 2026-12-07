@@ -7,6 +7,7 @@ using Adamantium.Navigation;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;

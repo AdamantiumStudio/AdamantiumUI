@@ -2,6 +2,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -27,7 +28,7 @@ public class RibbonApplicationMenuItem : Button, ISelectable
 
     private static void OnPageContentChanged(AdamantiumComponent sender, AdamantiumPropertyChangedEventArgs e)
     {
-        if (e.OldValue is Base.UIComponent { RootVisual: null } replaced)
+        if (e.OldValue is UIComponent { RootVisual: null } replaced)
         {
             ParkedSubtree.Discard(replaced);
         }
@@ -76,7 +77,7 @@ public class RibbonApplicationMenuItem : Button, ISelectable
     {
         base.OnDiscarded();
 
-        if (PageContent is Base.UIComponent { RootVisual: null } page)
+        if (PageContent is UIComponent { RootVisual: null } page)
         {
             ParkedSubtree.Discard(page);
         }

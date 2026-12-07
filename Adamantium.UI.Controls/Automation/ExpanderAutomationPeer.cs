@@ -1,5 +1,6 @@
 using System;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -37,7 +38,7 @@ public class ExpanderAutomationPeer : UIComponentAutomationPeer, IExpandCollapse
 
     // Its header, where the group starts, as a user scrolls to a group - the whole of one taller than the view would show
     // its end. One move: a second one, before the layout has caught up, would be measured from where it was.
-    public void ScrollIntoView() => ((_expander.HeaderPart as Base.UIComponent) ?? _expander).BringIntoView();
+    public void ScrollIntoView() => ((_expander.HeaderPart as UIComponent) ?? _expander).BringIntoView();
 
     protected override string NameCore() => _expander.Header as string ?? TextOf(_expander);
 }

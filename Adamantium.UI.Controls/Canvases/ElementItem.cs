@@ -1,9 +1,9 @@
 ﻿using Adamantium.Core;
 using Adamantium.MVVM;
 using Adamantium.ProceduralGeometry;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
 
 namespace Adamantium.UI.Controls.Canvases;

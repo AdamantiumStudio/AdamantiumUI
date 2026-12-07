@@ -3,6 +3,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
 using Adamantium.UI.Rendering;

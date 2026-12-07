@@ -2,6 +2,7 @@ using System;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;

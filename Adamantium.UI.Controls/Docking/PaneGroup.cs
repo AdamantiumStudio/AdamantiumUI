@@ -19,7 +19,7 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
 {
     /// <summary>How small this group may become along one axis: the largest <see cref="Pane.MinSize"/> among its panes,
     /// and never less than its own chrome - an area shorter than that has nothing left to grab or click.</summary>
-    public double MinimumExtent(Panels.Orientation orientation)
+    public double MinimumExtent(Core.Controls.Orientation orientation)
     {
         var min = MinSizeAppliesAlong(orientation) ? LargestPaneMinimum() : 0;
         min = System.Math.Max(min, StripExtent(orientation));
@@ -33,12 +33,12 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
 
     // A pane's MinSize is its smallest useful size ALONG THE AXIS IT IS DOCKED ON. Letting it answer for both meant the
     // inspector's width forbade the console below from being dragged taller. A center group has no single axis.
-    private bool MinSizeAppliesAlong(Panels.Orientation orientation)
+    private bool MinSizeAppliesAlong(Core.Controls.Orientation orientation)
     {
         return Zone switch
         {
-            DockZone.Left or DockZone.Right => orientation == Panels.Orientation.Horizontal,
-            DockZone.Top or DockZone.Bottom => orientation == Panels.Orientation.Vertical,
+            DockZone.Left or DockZone.Right => orientation == Core.Controls.Orientation.Horizontal,
+            DockZone.Top or DockZone.Bottom => orientation == Core.Controls.Orientation.Vertical,
             _ => true
         };
     }
@@ -58,18 +58,18 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
     // What the panel's CHROME needs - measured, not assumed - along the axis it stacks against: the tab strip, plus the
     // caption a tool wears above its body. Measured with the strip alone, a squeezed console got 27px and its caption
     // drew past the bottom of the layout, which looks like a panel sliding off the window.
-    private double StripExtent(Panels.Orientation orientation)
+    private double StripExtent(Core.Controls.Orientation orientation)
     {
         var strip = 0.0;
         if (ItemsHostPanel is { } panel)
         {
             strip = TabStripPlacement is TabStripPlacement.Left or TabStripPlacement.Right
-                ? orientation == Panels.Orientation.Horizontal ? panel.DesiredSize.Width : 0
-                : orientation == Panels.Orientation.Vertical ? panel.DesiredSize.Height : 0;
+                ? orientation == Core.Controls.Orientation.Horizontal ? panel.DesiredSize.Width : 0
+                : orientation == Core.Controls.Orientation.Vertical ? panel.DesiredSize.Height : 0;
         }
 
         // A caption along the top is a floor on HEIGHT - it sits across the body, not along it.
-        if (orientation == Panels.Orientation.Vertical
+        if (orientation == Core.Controls.Orientation.Vertical
             && _caption is IMeasurableComponent { Visibility: Visibility.Visible } caption)
         {
             strip += caption.DesiredSize.Height;

@@ -3,6 +3,7 @@ using System.Linq;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -81,7 +82,7 @@ public class RibbonApplicationMenu : Selector
 
     private static void OnAuxiliaryPaneContentChanged(AdamantiumComponent sender, AdamantiumPropertyChangedEventArgs e)
     {
-        if (e.OldValue is Base.UIComponent { RootVisual: null } replaced)
+        if (e.OldValue is UIComponent { RootVisual: null } replaced)
         {
             ParkedSubtree.Discard(replaced);
         }
@@ -420,12 +421,12 @@ public class RibbonApplicationMenu : Selector
     {
         base.OnDiscarded();
 
-        if (AuxiliaryPaneContent is Base.UIComponent { RootVisual: null } pane)
+        if (AuxiliaryPaneContent is UIComponent { RootVisual: null } pane)
         {
             ParkedSubtree.Discard(pane);
         }
 
-        if (FooterPaneContent is Base.UIComponent { RootVisual: null } footer)
+        if (FooterPaneContent is UIComponent { RootVisual: null } footer)
         {
             ParkedSubtree.Discard(footer);
         }

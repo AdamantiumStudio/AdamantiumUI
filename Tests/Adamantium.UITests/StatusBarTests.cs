@@ -1,6 +1,7 @@
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;

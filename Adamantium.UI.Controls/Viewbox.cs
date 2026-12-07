@@ -2,12 +2,13 @@ using System;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls;
 
 /// <summary>Scales its child to fit per <see cref="Stretch"/> and <see cref="StretchDirection"/>. It owns the child's
-/// <see cref="Base.UIComponent.RenderTransform"/>; wrap the child to use your own.</summary>
+/// <see cref="UIComponent.RenderTransform"/>; wrap the child to use your own.</summary>
 public class Viewbox : Decorator
 {
     public static readonly AdamantiumProperty StretchProperty = AdamantiumProperty.Register(nameof(Stretch),

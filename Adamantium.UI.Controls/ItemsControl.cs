@@ -3,11 +3,11 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Adamantium.Core.Collections;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Generators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
@@ -245,7 +245,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
     private void ScrollIfLaidOut(bool arranging)
     {
         var index = _pendingScroll;
-        var panel = ItemsHostPanel as Base.MeasurableUIComponent;
+        var panel = ItemsHostPanel as MeasurableUIComponent;
         if (index < 0 || panel == null || !panel.IsMeasureValid || !panel.IsArrangeValid
             || panel.RenderSize.Width <= 0 || panel.RenderSize.Height <= 0)
         {
@@ -891,5 +891,5 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
     void IContainer.RemoveChildComponentAt(int index) => Items.RemoveAt(index);
 
     protected override AutomationPeer OnCreateAutomationPeer() =>
-        TemplatedParent == null ? new Automation.GroupAutomationPeer(this) : null;
+        TemplatedParent == null ? new GroupAutomationPeer(this) : null;
 }

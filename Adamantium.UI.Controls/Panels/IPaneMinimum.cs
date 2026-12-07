@@ -1,3 +1,5 @@
+using Adamantium.UI.Core.Controls;
+
 namespace Adamantium.UI.Controls.Panels;
 
 /// <summary>Reports how small an element may become along an axis; splitters and pane hosts ask before squeezing it.</summary>

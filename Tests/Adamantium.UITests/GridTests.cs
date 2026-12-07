@@ -9,6 +9,7 @@ using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Shapes;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using NUnit.Framework;
 using Rectangle = Adamantium.UI.Controls.Shapes.Rectangle;

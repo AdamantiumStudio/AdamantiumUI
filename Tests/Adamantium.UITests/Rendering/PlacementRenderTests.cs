@@ -6,7 +6,7 @@ using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
-using Adamantium.UI.Controls.Base;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.Vulkan.Core;
 using Adamantium.UI.Controls.Panels;

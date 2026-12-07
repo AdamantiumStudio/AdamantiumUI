@@ -5,6 +5,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Templates;
 using NUnit.Framework;

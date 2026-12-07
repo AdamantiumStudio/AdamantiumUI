@@ -10,6 +10,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
@@ -241,7 +242,7 @@ public class TextPatchRenderTests
     public void AFadeStartedWithAReIssuedRun_ReachesTheNeighborToo()
     {
         using var scene = NewScene("600 fps", "steady");
-        var panel = (Adamantium.UI.Controls.Base.UIComponent)scene.Blocks[0].VisualParent;
+        var panel = (Adamantium.UI.Core.Controls.UIComponent)scene.Blocks[0].VisualParent;
 
         panel.Opacity = 0.4;
         scene.Blocks[0].Text = "1200 fps";

@@ -1,6 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
 

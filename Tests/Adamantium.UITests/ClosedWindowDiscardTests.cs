@@ -101,7 +101,7 @@ public class ClosedWindowDiscardTests
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static System.WeakReference RingOn(Adamantium.UI.Controls.Adorners.AdornerLayer layer,
-        Adamantium.UI.Controls.Base.UIComponent element)
+        Adamantium.UI.Core.Controls.UIComponent element)
     {
         layer.SetFocus(element);
         return new System.WeakReference(layer.Adorners[0]);

@@ -80,7 +80,7 @@ public class OrphanReleaseTests
         var made = System.Guid.NewGuid();
         var element = new Border { OwningTemplateId = made };
         var menu = new ContextMenu { OwningTemplateId = made };
-        element.SetValue(Adamantium.UI.Controls.Base.InputUIComponent.ContextMenuProperty, menu, ValuePriority.Template);
+        element.SetValue(Adamantium.UI.Core.Controls.InputUIComponent.ContextMenuProperty, menu, ValuePriority.Template);
 
         Discard(element);
 
@@ -94,7 +94,7 @@ public class OrphanReleaseTests
     {
         var element = new Border { OwningTemplateId = System.Guid.NewGuid() };
         var menu = new ContextMenu();
-        element.SetValue(Adamantium.UI.Controls.Base.InputUIComponent.ContextMenuProperty, menu, ValuePriority.Template);
+        element.SetValue(Adamantium.UI.Core.Controls.InputUIComponent.ContextMenuProperty, menu, ValuePriority.Template);
 
         Discard(element);
 

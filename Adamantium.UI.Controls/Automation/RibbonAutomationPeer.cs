@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -36,7 +37,7 @@ public class RibbonAutomationPeer : UIComponentAutomationPeer, ISelectionProvide
         var children = new List<AutomationPeer>(base.ChildrenCore());
         foreach (var part in (string[])["PART_Flyout", "PART_Drawer"])
         {
-            if (ribbon.GetTemplateChild(part) is Popup { IsOpen: true, Child: Base.UIComponent shown })
+            if (ribbon.GetTemplateChild(part) is Popup { IsOpen: true, Child: UIComponent shown })
             {
                 Collect(shown, children);
             }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Docking;
 

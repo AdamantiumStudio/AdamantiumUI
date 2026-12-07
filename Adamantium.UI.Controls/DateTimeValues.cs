@@ -4,6 +4,7 @@ using System.Linq;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Resources;

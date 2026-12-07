@@ -1,8 +1,8 @@
 using System;
 using System.Threading;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Behaviors;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;

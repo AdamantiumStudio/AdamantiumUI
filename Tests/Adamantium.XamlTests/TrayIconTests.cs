@@ -5,9 +5,9 @@ using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Themes.FluentTheme;
 using NUnit.Framework;
@@ -108,7 +108,7 @@ public class TrayIconTests
         AskMenu(icon, new PixelPoint(1900, 1000));
 
         var window = icon.MenuWindow;
-        var card = (Adamantium.UI.Controls.Base.MeasurableUIComponent)menu.Popup.ChildValue;
+        var card = (Adamantium.UI.Core.Controls.MeasurableUIComponent)menu.Popup.ChildValue;
         Assert.Multiple(() =>
         {
             Assert.That(menu.IsOpen, Is.True);

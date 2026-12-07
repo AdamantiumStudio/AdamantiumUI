@@ -1,6 +1,7 @@
 using Adamantium.Navigation;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
@@ -562,7 +563,7 @@ public class DockingArea : Panel
         InvalidateMeasure();
     }
 
-    /// <summary>Not usable while busy, whatever <see cref="Base.UIComponent.IsEnabled"/> is set to.</summary>
+    /// <summary>Not usable while busy, whatever <see cref="UIComponent.IsEnabled"/> is set to.</summary>
     protected override bool IsEnabledCore => !_busyShown;
 
     /// <summary>Whether closing panes with unsaved work (<see cref="Pane.IsDirty"/>) asks first - one question for all of

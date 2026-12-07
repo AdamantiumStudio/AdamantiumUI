@@ -286,7 +286,7 @@ public class AncestorBindingTests
         var line = new NumericProperty();
         var host = new Border();
         host.AddLogicalChild(line);
-        var control = new Adamantium.UI.Controls.Base.Control
+        var control = new Adamantium.UI.Core.Controls.Control
         {
             Template = new Adamantium.UI.Core.Templates.ControlTemplate(() =>
                 new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = host })
@@ -311,7 +311,7 @@ public class AncestorBindingTests
         var line = new NumericProperty();
         var host = new Border();
         host.AddLogicalChild(line);
-        var control = new Adamantium.UI.Controls.Base.Control
+        var control = new Adamantium.UI.Core.Controls.Control
         {
             Visibility = Adamantium.UI.Core.Visibility.Collapsed,
             Template = new Adamantium.UI.Core.Templates.ControlTemplate(() =>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Core.Commands;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
@@ -934,7 +935,7 @@ public static partial class DragDrop
             if (node is not Controls.TabStripScroller strip) continue;
 
             var at = DragPointer.GetPosition(strip);
-            var along = strip.Orientation == Controls.Panels.Orientation.Horizontal ? at.X : at.Y;
+            var along = strip.Orientation == Core.Controls.Orientation.Horizontal ? at.X : at.Y;
             if (strip.PanNear(along, band, strip.AutoScrollRate)) return;
         }
 

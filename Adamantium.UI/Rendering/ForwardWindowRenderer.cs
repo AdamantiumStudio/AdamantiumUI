@@ -82,7 +82,7 @@ public class ForwardWindowRenderer : WindowRendererBase
         // recording - the next one would then re-record nothing (see the comment in RenderCache.ApplyFrame) - and why a
         // mark anywhere woke everyone. The window's root claims the scope, so everything under it routes there by a
         // field read rather than by a search.
-        if (window is Controls.Base.UIComponent root)
+        if (window is Core.Controls.UIComponent root)
         {
             _renderCache.Dirty = Core.RenderDirtyRouter.NewScope();
             root.ClaimRenderScope(_renderCache.Dirty);
@@ -95,7 +95,7 @@ public class ForwardWindowRenderer : WindowRendererBase
     {
         var another = Presenter != null && window != null && !ReferenceEquals(window, Window);
         base.Retarget(window);
-        if (!another || window is not Controls.Base.UIComponent root) return;
+        if (!another || window is not Core.Controls.UIComponent root) return;
 
         DropVerifier();
 
