@@ -389,8 +389,10 @@ public class StackPanel : VirtualizingPanel
       }
 
       // count pitches less the trailing gap: the last item ends the extent, the gap after it does not exist. Plus what
-      // the odd ones out add on top - the stack is uniform EXCEPT for them, and the scrollbar has to know it.
-      var mainExtent = count * Pitch + ExtraBefore(count) - Math.Max(0, Spacing);
+      // the odd ones out add on top - the stack is uniform EXCEPT for them, and the scrollbar has to know it. A drop gap
+      // open is one slot more, or the last item, shifted past it, would fall outside the scrollable area.
+      var slots = SlotCount(count);
+      var mainExtent = slots * Pitch + ExtraBefore(slots) - Math.Max(0, Spacing);
       return vertical ? new Size<double>(crossMax, mainExtent) : new Size<double>(mainExtent, crossMax);
    }
 

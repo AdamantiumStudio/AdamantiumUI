@@ -46,8 +46,17 @@ public partial class AudioPlayerControl
     private static void OnTracksChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((AudioPlayerControl)component).Forward(player => player.Tracks = e.NewValue as TrackingCollection<AudioTrack>);
 
-    private static void OnCurrentTrackChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        ((AudioPlayerControl)component).Forward(player => player.CurrentTrack = e.NewValue as AudioTrack);
+    private static void OnCurrentTrackChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        var control = (AudioPlayerControl)component;
+        control.Forward(player => player.CurrentTrack = e.NewValue as AudioTrack);
+        // The rows of the one left and of the one now current say it.
+        foreach (var track in new[] { e.OldValue as AudioTrack, e.NewValue as AudioTrack })
+        {
+            if (track != null)
+                control.TellItems(track);
+        }
+    }
 
     private static void OnSourceChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         component.SetCurrentValue(CurrentTrackProperty, TrackOf(e.NewValue as string));
@@ -274,7 +283,10 @@ public partial class AudioPlayerControl
     {
         TellItems(track);
         if (track == null)
+        {
             RemoveTrackCommand.RaiseCanExecuteChanged();
+            PlayTrackCommand.RaiseCanExecuteChanged();
+        }
     }
 
     private void TellItems(AudioTrack track)
@@ -294,6 +306,7 @@ public partial class AudioPlayerControl
         NextCommand.RaiseCanExecuteChanged();
         RepeatCommand.RaiseCanExecuteChanged();
         RemoveTrackCommand.RaiseCanExecuteChanged();
+        PlayTrackCommand.RaiseCanExecuteChanged();
     }
 
     private void TellPosition()
