@@ -182,7 +182,7 @@ public class ParallelArrangeSizeChangedTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(panel.ArrangingInParallel, Is.Null);
+            Assert.That(panel is IArrangesInParallel { ArrangingInParallel: null }, Is.True);
             Assert.That(heard, Is.EqualTo(new object[] { items[0] }));
         });
     }

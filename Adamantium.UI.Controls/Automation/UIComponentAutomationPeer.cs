@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
-using Adamantium.UI.Controls.Panels;
-using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 
@@ -25,7 +23,7 @@ public class UIComponentAutomationPeer : AutomationPeer
     /// the element itself, else its tooltip when that is text - the one word an icon-only button has - else what its
     /// parent calls it: a cell's editor goes by its column.</summary>
     public override string Name => AutomationProperties.GetName(Owner) ?? LabelText() ?? NameCore() ??
-                                   ToolTipService.GetToolTip(Owner) as string ??
+                                   Owner.GetValue(InputUIComponent.ShownToolTipProperty) as string ??
                                    (GetParent() as UIComponentAutomationPeer)?.NameForChild(this) ?? string.Empty;
 
     /// <summary>What a child of this element that names nothing itself is called; null, the default, leaves it unnamed.</summary>
@@ -36,7 +34,7 @@ public class UIComponentAutomationPeer : AutomationPeer
     public override string HelpText => AutomationProperties.GetHelpText(Owner) ?? string.Empty;
 
     /// <summary>The element's key tip, when it wears one.</summary>
-    public override string AccessKey => KeyTipService.GetKeyTip(Owner) ?? string.Empty;
+    public override string AccessKey => Owner.GetValue(UIComponent.AutomationAccessKeyProperty) as string ?? string.Empty;
 
     public override string ClassName => Owner.GetType().Name;
 
@@ -107,22 +105,6 @@ public class UIComponentAutomationPeer : AutomationPeer
         return children;
     }
 
-    /// <summary>The peer of the items control this element is an item container of, found up the logical tree - which
-    /// reaches the control from a popup too, where the visual tree stops at the popup's card.</summary>
-    protected ItemsControlAutomationPeer ItemsOwnerPeer()
-    {
-        foreach (var ancestor in Owner.GetLogicalAncestors())
-        {
-            var itemsControl = ancestor as ItemsControl ?? ancestor.TemplatedParent as ItemsControl;
-            if (itemsControl?.GetAutomationPeer() is ItemsControlAutomationPeer peer)
-            {
-                return peer;
-            }
-        }
-
-        return null;
-    }
-
     /// <summary>How many of the owner's own units one screen pixel is, across and down.</summary>
     protected Vector2<double> UnitsPerPixel()
     {
@@ -142,7 +124,7 @@ public class UIComponentAutomationPeer : AutomationPeer
                 continue;
             }
 
-            if (child is TextBlock block && block.ShownText is { Length: > 0 } text)
+            if (child is UIComponent component && component.AutomationLabel is { Length: > 0 } text)
             {
                 return text;
             }
@@ -224,9 +206,8 @@ public class UIComponentAutomationPeer : AutomationPeer
     /// <summary>Adds the peers of the nearest elements below <paramref name="element"/> that have one.</summary>
     protected static void Collect(IUIComponent element, List<AutomationPeer> into)
     {
-        if (element is Panel { ItemsOwner: { GroupHeaderPlaces.Count: > 0 } owner })
+        if (element is UIComponent ordered && ordered.CollectAutomationPeers(into))
         {
-            CollectInReadingOrder(owner, into);
             return;
         }
 
@@ -241,7 +222,8 @@ public class UIComponentAutomationPeer : AutomationPeer
         }
     }
 
-    private static void CollectOne(UIComponent component, List<AutomationPeer> into)
+    /// <summary>Adds the peer of <paramref name="component"/>, or of the nearest elements below it that have one.</summary>
+    internal static void CollectOne(UIComponent component, List<AutomationPeer> into)
     {
         if (component.GetAutomationPeer() is { } peer)
         {
@@ -250,41 +232,6 @@ public class UIComponentAutomationPeer : AutomationPeer
         else
         {
             Collect(component, into);
-        }
-    }
-
-    // A list showing groups: its headers and items as they read, each header before its group's first item - not in the
-    // order the panel happened to make them.
-    private static void CollectInReadingOrder(ItemsControl owner, List<AutomationPeer> into)
-    {
-        var shown = new List<int>(owner.ItemContainerGenerator.RealizedIndices);
-        shown.Sort();
-        var places = owner.GroupHeaderPlaces;
-        var place = 0;
-        foreach (var index in shown)
-        {
-            for (; place < places.Count && places[place].BeforeItem <= index; place++)
-            {
-                CollectHeader(owner, place, into);
-            }
-
-            if (owner.ItemContainerGenerator.ContainerFromIndex(index) is UIComponent { Visibility: Visibility.Visible } item)
-            {
-                CollectOne(item, into);
-            }
-        }
-
-        for (; place < places.Count; place++)
-        {
-            CollectHeader(owner, place, into);
-        }
-    }
-
-    private static void CollectHeader(ItemsControl owner, int place, List<AutomationPeer> into)
-    {
-        if (owner.GroupHeaderGenerator.HeaderAt(place) is { Visibility: Visibility.Visible } header)
-        {
-            CollectOne(header, into);
         }
     }
 }

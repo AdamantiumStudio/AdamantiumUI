@@ -17,7 +17,7 @@ public class SegmentedControlItemAutomationPeer : ContentControlAutomationPeer, 
 
     public bool IsSelected => _segment.IsSelected;
 
-    public AutomationPeer SelectionContainer => ItemsOwnerPeer();
+    public AutomationPeer SelectionContainer => ItemsControlAutomationPeer.OwnerOf(Owner);
 
     public void Select() => _segment.Owner?.PickFromContainer(_segment);
 

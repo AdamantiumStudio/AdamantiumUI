@@ -18,7 +18,7 @@ public class ListBoxItemAutomationPeer : ContentControlAutomationPeer, ISelectio
 
     public AutomationPeer SelectionContainer => GetParent();
 
-    public override AutomationPeer GetParent() => ItemsOwnerPeer() ?? base.GetParent();
+    public override AutomationPeer GetParent() => ItemsControlAutomationPeer.OwnerOf(Owner) ?? base.GetParent();
 
     /// <summary>Makes it the one selected item - in a list that selects many as well, where a click would toggle it.
     /// </summary>
@@ -63,5 +63,5 @@ public class ListBoxItemAutomationPeer : ContentControlAutomationPeer, ISelectio
 
     /// <summary>The text it shows, else what its list calls the item it holds - as when the list has not made it.</summary>
     protected override string NameCore() => base.NameCore() ?? TextOf(Owner) ??
-        (ItemsOwnerPeer()?.NameOfItem(((ContentControl)Owner).Content) is { Length: > 0 } name ? name : null);
+        (ItemsControlAutomationPeer.OwnerOf(Owner)?.NameOfItem(((ContentControl)Owner).Content) is { Length: > 0 } name ? name : null);
 }

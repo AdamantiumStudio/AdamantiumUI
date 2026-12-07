@@ -24,7 +24,7 @@ public class MenuItemAutomationPeer : ItemsControlAutomationPeer, IInvokeProvide
         _ => ExpandCollapseState.Collapsed
     };
 
-    public override AutomationPeer GetParent() => ItemsOwnerPeer() ?? base.GetParent();
+    public override AutomationPeer GetParent() => ItemsControlAutomationPeer.OwnerOf(Owner) ?? base.GetParent();
 
     public override object GetPattern(PatternId pattern)
     {

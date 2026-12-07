@@ -74,6 +74,10 @@ public class ContentControl : Control, IContentControl
    /// (a tab's page), which holds it while it is shown, so the page's view model is made when it is first opened.</summary>
    internal virtual bool HoldsContent => true;
 
+   /// <summary>Whether what it shows is lent to it by the elements it shows for, one after another - a shared card -
+   /// and goes back to them, not away.</summary>
+   internal virtual bool ShowsLentContent => false;
+
    // Lent, not owned: the Content of a control still alive, which takes it along wherever it goes - a host showing it
    // (a tab strip's page, a template's presenter) lets it go without discarding it.
    internal static bool IsLentContent(IUIComponent visual) =>
@@ -235,7 +239,11 @@ public class ContentControl : Control, IContentControl
                {
                   Content = content, ContentTemplate = ContentTemplate, ContentTemplateSelector = ContentTemplateSelector
                }
-               : new TextBlock { FontSize = 28, Text = content.ToString() });
+               : Label(content));
+      }
+
+      if (_currentVisualChild != null)
+      {
          AddVisualChild(_currentVisualChild);
          if (_currentVisualChild.LogicalParent == null) AddLogicalChild(_currentVisualChild);
          else if (!ReferenceEquals(_currentVisualChild.LogicalParent, this))
@@ -243,6 +251,19 @@ public class ContentControl : Control, IContentControl
       }
 
       _transitionPending = animate && _currentVisualChild != null;
+   }
+
+   // Plain content shown without a template: its words, large - nothing where no text block can be made.
+   private static ITextBlock Label(object content)
+   {
+      if (ContentPresenter.MakeLabel?.Invoke() is not { } label)
+      {
+         return null;
+      }
+
+      label.SetValue(FontSizeProperty, 28d);
+      label.Say(content.ToString());
+      return label;
    }
 
    private void RemoveOutgoing()

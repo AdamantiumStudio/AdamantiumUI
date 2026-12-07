@@ -189,7 +189,7 @@ public sealed class TrayMenuWindow : Window
 
     private void OnMenuPropertyChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
-        if (e.Property == ContextMenu.IsOpenProperty && !(bool)e.NewValue)
+        if (e.Property == Controls.ContextMenu.IsOpenProperty && !(bool)e.NewValue)
         {
             Dismiss();
         }

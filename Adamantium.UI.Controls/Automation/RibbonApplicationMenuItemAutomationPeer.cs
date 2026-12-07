@@ -15,7 +15,7 @@ public class RibbonApplicationMenuItemAutomationPeer : ButtonAutomationPeer, ISe
 
     public bool IsSelected => _row.IsSelected;
 
-    public AutomationPeer SelectionContainer => ItemsOwnerPeer();
+    public AutomationPeer SelectionContainer => ItemsControlAutomationPeer.OwnerOf(Owner);
 
     public override object GetPattern(PatternId pattern) =>
         pattern == PatternId.SelectionItem && _row.PageContent == null ? null : base.GetPattern(pattern);

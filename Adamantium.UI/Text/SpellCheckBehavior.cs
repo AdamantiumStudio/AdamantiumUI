@@ -28,7 +28,7 @@ public class SpellCheckBehavior : Behavior<TextBox>
 
     private readonly List<object> _rows = [];
     private TextBox _box;
-    private ContextMenu _menu;
+    private IContextMenu _menu;
     private string _markedText = string.Empty;
     private int _version;
     private bool _checking;
@@ -72,7 +72,7 @@ public class SpellCheckBehavior : Behavior<TextBox>
         }
     }
 
-    private void Watch(ContextMenu menu)
+    private void Watch(IContextMenu menu)
     {
         if (_menu != null)
         {

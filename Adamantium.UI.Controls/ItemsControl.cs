@@ -18,7 +18,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>Presents <see cref="Items"/> or <see cref="ItemsSource"/> as templated containers laid out by
 /// <see cref="ItemsPanel"/>. The template must contain an <see cref="ItemsPresenter"/> named <c>PART_ItemsPresenter</c>.</summary>
-public class ItemsControl : Control, IContainer, IKeyboardEntry
+public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
 {
     private static readonly ConditionalWeakTable<IUIComponent, ItemsControl> AuthoredIn = new();
     private static readonly ConditionalWeakTable<IUIComponent, object> Refused = new();
@@ -189,6 +189,12 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry
 
     /// <summary>Whether this is one of the control's items, shown or not.</summary>
     internal virtual bool HasItem(object item) => Items.Contains(item);
+
+    bool IItemsOwner.HasItem(object item) => HasItem(item);
+
+    bool IItemsOwner.HoldsContent(object content) => HoldsContent(content);
+
+    void IItemsOwner.HoldShownItem(IUIComponent item) => HoldShownItem(item);
 
     public ItemContainerGenerator ItemContainerGenerator { get; }
 

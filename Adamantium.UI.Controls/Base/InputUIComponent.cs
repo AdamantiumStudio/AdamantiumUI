@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
@@ -72,51 +71,17 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
             new RawMouseEventHandler((sender, e) => (sender as InputUIComponent)?.OnRawMouseMove(e)));
 
         PointerEvents.PointerReleasedEvent.RegisterClassHandler<IInputComponent>(new PointerReleasedEventHandler(OpenContextMenuHandler));
-        Gestures.HoldingEvent.RegisterClassHandler<IInputComponent>(new HoldingEventHandler(ShowHoldHandler), true);
         Gestures.HoldingEvent.RegisterClassHandler<IInputComponent>(new HoldingEventHandler(OpenContextMenuByHoldHandler));
         Keyboard.KeyDownEvent.RegisterClassHandler<IInputComponent>(new KeyEventHandler(OpenContextMenuByKeyHandler));
 
         // The one place guaranteed to run before any element exists.
         KeyboardNavigation.Register();
         CommandManager.RegisterWindowKeys();
-        // An overlay element has no visual path back to its window; only the popup layer knows it.
-        KeyboardNavigation.HostOf = element => Popup.HostOf(element);
     }
 
     private static void OpenContextMenuHandler(object sender, PointerReleasedEventArgs e)
     {
         if (!e.Handled && e.ChangedButton == MouseButtons.Right && OpenContextMenuAt(sender, e)) e.Handled = true;
-    }
-
-    // The cue a held contact wears while it holds, kept with the contact itself: the hold starts and ends on the same
-    // pointer, so the cue comes down from the window it went up in even when the element held left it meanwhile. The
-    // class handler runs on every element of the route, so the first one shows the cue and the first one after the
-    // hold takes it down.
-    private static readonly ConditionalWeakTable<Pointer, HoldIndicator> HoldCues = new();
-
-    private static void ShowHoldHandler(object sender, HoldingEventArgs e)
-    {
-        if (e.HoldingState != HoldingState.Started)
-        {
-            if (HoldCues.TryGetValue(e.Pointer, out var shown))
-            {
-                HoldCues.Remove(e.Pointer);
-                (shown.AdornedElement as IAdornerHost)?.AdornerLayer.Remove(shown);
-                DiscardedVisuals.PublishSubtree(shown);
-            }
-
-            return;
-        }
-
-        if (HoldCues.TryGetValue(e.Pointer, out _) || (sender as IUIComponent)?.RootVisual?.Window is not IInputComponent root ||
-            root is not IAdornerHost host)
-        {
-            return;
-        }
-
-        var cue = new HoldIndicator(root, e.GetPosition(root));
-        host.AdornerLayer.Add(cue);
-        HoldCues.Add(e.Pointer, cue);
     }
 
     // A finger or a pen held still and lifted: the touch way of the right button.
@@ -180,27 +145,32 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     public static readonly AdamantiumProperty ToolTipProperty = AdamantiumProperty.Register(nameof(ToolTip),
         typeof(object), typeof(InputUIComponent), new PropertyMetadata(null, OnToolTipChanged));
 
+    /// <summary>The tooltip any component can wear, attached - the one the tooltip service shows. The element's own
+    /// <see cref="ToolTip"/> is written into it as it changes; code may set it directly.</summary>
+    internal static readonly AdamantiumProperty ShownToolTipProperty = AdamantiumProperty.RegisterAttached(nameof(ToolTip),
+        typeof(object), typeof(AdamantiumComponent), new PropertyMetadata(null));
+
     private static void OnToolTipChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
-        if (a is InputUIComponent c) ToolTipService.SetToolTip(c, e.NewValue);
+        if (a is InputUIComponent c) c.SetValue(ShownToolTipProperty, e.NewValue);
     }
 
     /// <summary>A right-click flyout, opened at the cursor on right-button-up. A logical child, so it is themed and
     /// inherits DataContext.</summary>
     public static readonly AdamantiumProperty ContextMenuProperty = AdamantiumProperty.Register(nameof(ContextMenu),
-        typeof(Adamantium.UI.Controls.ContextMenu), typeof(InputUIComponent), new PropertyMetadata(null, OnContextMenuChanged));
+        typeof(IContextMenu), typeof(InputUIComponent), new PropertyMetadata(null, OnContextMenuChanged));
 
-    public Adamantium.UI.Controls.ContextMenu ContextMenu
+    public IContextMenu ContextMenu
     {
-        get => GetValue<Adamantium.UI.Controls.ContextMenu>(ContextMenuProperty);
+        get => GetValue<IContextMenu>(ContextMenuProperty);
         set => SetValue(ContextMenuProperty, value);
     }
 
     private static void OnContextMenuChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is not InputUIComponent host) return;
-        if (e.OldValue is Adamantium.UI.Controls.ContextMenu old) host.RemoveLogicalChild(old);
-        if (e.NewValue is Adamantium.UI.Controls.ContextMenu menu) host.AddLogicalChild(menu);
+        if (e.OldValue is IContextMenu old) host.RemoveLogicalChild(old);
+        if (e.NewValue is IContextMenu menu) host.AddLogicalChild(menu);
     }
 
     // False by default, as in WPF: interactive controls opt in, so a clicked template part never lands the focus on a
@@ -227,7 +197,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
         AdamantiumProperty.RegisterReadOnly(nameof(IsFocusVisible),
             typeof(Boolean), typeof(InputUIComponent), new PropertyMetadata(false));
 
-    /// <summary>A style for this control's <see cref="FocusAdorner"/>, applied after the theme's. Null leaves the theme's
+    /// <summary>A style for this control's focus ring, applied after the theme's. Null leaves the theme's
     /// ring; a style with no Template shows none.</summary>
     public static readonly AdamantiumProperty FocusVisualStyleProperty = AdamantiumProperty.Register(
         nameof(FocusVisualStyle), typeof(Style), typeof(InputUIComponent), new PropertyMetadata(null));
@@ -293,7 +263,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     }
     
 
-    /// <summary>Content shown as a hover tooltip - a string or any UI content. Bindable; shown by <see cref="ToolTipService"/>.</summary>
+    /// <summary>Content shown as a hover tooltip - a string or any UI content. Bindable.</summary>
     public object ToolTip
     {
         get => GetValue<object>(ToolTipProperty);
@@ -731,7 +701,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     // Its own: set on it, made by the very template instance that made it, or made for it alone by a style. A template
     // value may also be another's - a TemplateBinding hands down the templated parent's menu - and a style's may be
     // shared among many.
-    internal bool OwnsMenu(FundamentalUIComponent menu, ValuePriority priority) =>
+    internal bool OwnsMenu(IFundamentalUIComponent menu, ValuePriority priority) =>
         priority == ValuePriority.Local
         || priority == ValuePriority.Template && OwningTemplateId != Guid.Empty && menu.OwningTemplateId == OwningTemplateId
         || ReferenceEquals(menu.MadeFor, this);
@@ -818,7 +788,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
             return;
         }
 
-        AdornerHost()?.AdornerLayer.SetFocus(FocusVisualOwner());
+        FocusRingHost()?.ShowFocusRing(FocusVisualOwner());
         // Keyboard only: scrolling under a click would move the target from under the cursor.
         if (!FocusManager.IsReturning)
         {
@@ -858,20 +828,20 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         IsFocused = false;
         // Lost comes before Got, so exactly one ring remains.
-        AdornerHost()?.AdornerLayer.SetFocus(null);
+        FocusRingHost()?.ShowFocusRing(null);
     }
 
-    // The window's adorner layer, not the template: one implementation for every control, drawn above any clipping.
-    private IAdornerHost AdornerHost()
+    // The window draws the ring, not the template: one implementation for every control, drawn above any clipping.
+    private IFocusRingHost FocusRingHost()
     {
         for (IUIComponent node = this; node != null; node = node.VisualParent)
         {
-            if (node is IAdornerHost host)
+            if (node is IFocusRingHost host)
                 return host;
         }
 
         // On the overlay: no visual path back, so the popup names its window.
-        return Popup.HostOf(this) as IAdornerHost;
+        return KeyboardNavigation.HostOf?.Invoke(this) as IFocusRingHost;
     }
 
     /// <summary>Leaving the tree gives up the focus, or Tab would keep walking a tree that is off screen.</summary>

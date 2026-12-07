@@ -16,7 +16,7 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls.Text;
 
 public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource, ITextStyleUser,
-    Adamantium.UI.Core.Resources.IResolvesOwnResources, IInkOverhang
+    Adamantium.UI.Core.Resources.IResolvesOwnResources, IInkOverhang, ITextBlock
 {
     public static readonly AdamantiumProperty TextProperty = AdamantiumProperty.Register(nameof(Text),
         typeof(string), typeof(TextBlock),
@@ -1249,6 +1249,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             .Replace(ObjectReplacement.ToString(), string.Empty)
         : Text;
 
+    protected internal override string AutomationLabel => ShownText;
+
     internal IReadOnlyList<IMeasurableComponent> HostedChildren => _hosted;
 
     private void OnInlinesChanged(object sender, NotifyCollectionChangedEventArgs e)
@@ -2451,6 +2453,52 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         ReferenceEquals(now, then) || (now is ValueType or string && Equals(now, then));
 
     internal void LetSelectionGo() => ClearSelection();
+
+    void ITextBlock.LetSelectionGo() => LetSelectionGo();
+
+    // A string is its words. Anything else is asked for them, which its language may decide: bound, so it is asked again
+    // when the language changes.
+    void ITextBlock.Say(object content)
+    {
+        if (content is string text)
+        {
+            RemoveBinding(TextProperty);
+            // As a binding would: a local value would outrank the binding of the next content.
+            SetValue(TextProperty, text, ValuePriority.Binding);
+        }
+        else
+        {
+            SetBinding(nameof(Text), new Core.Data.Binding { Source = new Words(content) });
+        }
+    }
+
+    void ITextBlock.TakeLines(TextWrapping wrapping, int maxLines, bool balanceLines)
+    {
+        Take(TextWrappingProperty, wrapping != TextWrapping.NoWrap, wrapping);
+        Take(MaxLinesProperty, maxLines != 0, maxLines);
+        Take(BalanceLinesProperty, balanceLines, balanceLines);
+        InvalidateMeasure();
+
+        void Take(AdamantiumProperty property, bool given, object value)
+        {
+            if (given)
+            {
+                SetValue(property, value);
+            }
+            else if (GetValueSource(property) == ValuePriority.Local)
+            {
+                ClearValue(property);
+            }
+        }
+    }
+
+    // What a content calls itself. Not the content, which a binding would listen to: what else it says of itself is
+    // nothing to its label.
+    private sealed class Words(object content)
+    {
+        // A number or a date is written in the application's language, as a drop-down's box writes it.
+        public override string ToString() => Convert.ToString(content, Adamantium.Localization.Languages.Culture);
+    }
 
     private void CarrySelectionTo(string text)
     {

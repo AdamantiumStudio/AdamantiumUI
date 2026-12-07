@@ -15,12 +15,48 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
 namespace Adamantium.UI.Controls;
 
-public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IAdornerHost, IPopupHost
+public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IAdornerHost, IPopupHost, IFocusRingHost
 {
+    /// <summary>Starts showing a cue under every held contact, in the window it is held in.</summary>
+    internal static void WatchHolds() =>
+        Gestures.HoldingEvent.RegisterClassHandler<IInputComponent>(new HoldingEventHandler(ShowHoldHandler), true);
+
+    // The cue a held contact wears while it holds, kept with the contact itself: the hold starts and ends on the same
+    // pointer, so the cue comes down from the window it went up in even when the element held left it meanwhile. The
+    // class handler runs on every element of the route, so the first one shows the cue and the first one after the
+    // hold takes it down.
+    private static readonly ConditionalWeakTable<Pointer, HoldIndicator> HoldCues = new();
+
+    private static void ShowHoldHandler(object sender, HoldingEventArgs e)
+    {
+        if (e.HoldingState != HoldingState.Started)
+        {
+            if (HoldCues.TryGetValue(e.Pointer, out var shown))
+            {
+                HoldCues.Remove(e.Pointer);
+                (shown.AdornedElement as IAdornerHost)?.AdornerLayer.Remove(shown);
+                DiscardedVisuals.PublishSubtree(shown);
+            }
+
+            return;
+        }
+
+        if (HoldCues.TryGetValue(e.Pointer, out _) || (sender as IUIComponent)?.RootVisual?.Window is not IInputComponent root ||
+            root is not IAdornerHost host)
+        {
+            return;
+        }
+
+        var cue = new HoldIndicator(root, e.GetPosition(root));
+        host.AdornerLayer.Add(cue);
+        HoldCues.Add(e.Pointer, cue);
+    }
+
     private IWindowRenderer _renderer;
     private protected bool _opensMaximized;
     private bool _inputMethodOff;
@@ -74,6 +110,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// <summary>The window's adorner layer: tooling overlays (selection frames etc.) the renderer draws on top of the
     /// content. The WPF analog of the per-window AdornerLayer; add adorners here to have them rendered.</summary>
     public AdornerLayer AdornerLayer { get; } = new AdornerLayer();
+
+    void IFocusRingHost.ShowFocusRing(UIComponent element) => AdornerLayer.SetFocus(element);
 
     public IReadOnlyList<IUIComponent> Adorners => AdornerLayer.Adorners;
 

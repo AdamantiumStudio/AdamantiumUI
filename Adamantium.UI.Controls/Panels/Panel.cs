@@ -1,7 +1,9 @@
 ﻿using System.Collections.Specialized;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Collections;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Input;
@@ -9,12 +11,12 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls.Panels;
 
-public abstract class Panel: InputUIComponent, IContainer, INavigablePanel
+public abstract class Panel: InputUIComponent, IContainer, INavigablePanel, IArrangesInParallel
 {
    // A panel is a passive layout container - never a keyboard-focus target. That now comes for free from the
    // Focusable=false default (see InputUIComponent); no per-panel override needed.
 
-   internal ParallelArrange ArrangingInParallel { get; set; }
+   ParallelArrange IArrangesInParallel.ArrangingInParallel { get; set; }
 
    /// <summary>Tab and arrow navigation for a panel without a layout shape: children in tab-index or child order, forward
    /// on Next/Down/Right. Panels with rows or columns override this.</summary>
@@ -119,6 +121,48 @@ public abstract class Panel: InputUIComponent, IContainer, INavigablePanel
    internal ItemsControl ItemsOwner { get; set; }
 
    private bool ShowsItems => ItemsOwner != null;
+
+   // A list showing groups: its headers and items as they read, each header before its group's first item - not in the
+   // order the panel happened to make them.
+   protected internal override bool CollectAutomationPeers(List<AutomationPeer> into)
+   {
+      if (ItemsOwner is not { GroupHeaderPlaces.Count: > 0 } owner)
+      {
+         return false;
+      }
+
+      var shown = new List<int>(owner.ItemContainerGenerator.RealizedIndices);
+      shown.Sort();
+      var places = owner.GroupHeaderPlaces;
+      var place = 0;
+      foreach (var index in shown)
+      {
+         for (; place < places.Count && places[place].BeforeItem <= index; place++)
+         {
+            CollectHeader(owner, place, into);
+         }
+
+         if (owner.ItemContainerGenerator.ContainerFromIndex(index) is UIComponent { Visibility: Visibility.Visible } item)
+         {
+            UIComponentAutomationPeer.CollectOne(item, into);
+         }
+      }
+
+      for (; place < places.Count; place++)
+      {
+         CollectHeader(owner, place, into);
+      }
+
+      return true;
+   }
+
+   private static void CollectHeader(ItemsControl owner, int place, List<AutomationPeer> into)
+   {
+      if (owner.GroupHeaderGenerator.HeaderAt(place) is { Visibility: Visibility.Visible } header)
+      {
+         UIComponentAutomationPeer.CollectOne(header, into);
+      }
+   }
 
    /// <summary>Shows <paramref name="child"/>, added as a visual child already: an element of the list's own the list
    /// takes as it is first shown; what another holds is only shown here; what nothing holds the panel takes.</summary>

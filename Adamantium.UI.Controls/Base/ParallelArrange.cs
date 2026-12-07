@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
-using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -13,7 +12,7 @@ internal sealed class ParallelArrange
     private long order;
     private bool closed;
 
-    public static void Run(Panel panel, int count, Func<IUIComponent, int> positionOf, Action<int> arrangeAt)
+    public static void Run(IArrangesInParallel panel, int count, Func<IUIComponent, int> positionOf, Action<int> arrangeAt)
     {
         var arrange = new ParallelArrange();
         var outer = panel.ArrangingInParallel;
@@ -46,7 +45,7 @@ internal sealed class ParallelArrange
         IUIComponent item = element;
         for (var node = item.VisualParent; node != null; node = node.VisualParent)
         {
-            if (node is Panel { ArrangingInParallel: { } arrange } && arrange.TryAdd(item, element, args))
+            if (node is IArrangesInParallel { ArrangingInParallel: { } arrange } && arrange.TryAdd(item, element, args))
             {
                 return true;
             }

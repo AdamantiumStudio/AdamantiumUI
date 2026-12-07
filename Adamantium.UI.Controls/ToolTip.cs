@@ -10,6 +10,9 @@ namespace Adamantium.UI.Controls;
 /// <see cref="ToolTipService"/>.</summary>
 public class ToolTip : ContentControl
 {
+    // One card, shared: what it shows is each element's own tip in turn.
+    internal override bool ShowsLentContent => true;
+
     static ToolTip()
     {
         FontSizeProperty.OverrideMetadata(typeof(ToolTip),
