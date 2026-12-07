@@ -1,10 +1,12 @@
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Adamantium.Mathematics;
 using Adamantium.Pulsar;
 using Adamantium.UI.Audio;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -38,6 +40,49 @@ public partial class AudioPlayerThemeTests
 
         Assert.That(over.Effects, Is.EqualTo(DragDropEffects.Move));
         Assert.That(string.Join(" ", player.Tracks.Select(track => track.Name)), Is.EqualTo(order));
+    }
+
+    // The list scrolls: with the gap open before the last row, the list scrolled to its end - as a drag held at its edge
+    // scrolls it - puts the pointer at its bottom after the last row, not before it.
+    [Test]
+    public async Task TheGapBeforeTheLastRow_LeavesRoomToDropAfterIt()
+    {
+        var player = Listed("A", "B", "C", "D", "E", "F", "G", "H", "I", "J");
+        await using var session = await Driving(player);
+        var list = List(player);
+        var panel = (IDropGapPanel)list.ItemsHostPanel;
+        var scroller = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assume.That(scroller.ExtentSize.Height, Is.GreaterThan(scroller.ViewportSize.Height), "the list must scroll");
+
+        panel.ShowDropGap(new DropSlot(9), null);
+        await session.WaitForIdleAsync();
+        scroller.SetScrollOffset(new Vector2<double>(0, scroller.ExtentSize.Height));
+        await session.WaitForIdleAsync();
+        var bottom = scroller.TranslatePoint(new Vector2<double>(10, scroller.ViewportSize.Height - 2), (IUIComponent)panel);
+
+        Assert.That(panel.TryGetDropSlot(bottom, null, out var slot), Is.True);
+        Assert.That(slot.Index, Is.EqualTo(10));
+    }
+
+    // A track added to a list longer than it shows is scrolled to; one moved within it is not.
+    [Test]
+    public async Task ATrackAdded_IsScrolledTo()
+    {
+        var player = Listed("A", "B", "C", "D", "E", "F", "G", "H", "I", "J");
+        await using var session = await Driving(player);
+        var scroller = List(player).GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assume.That(scroller.ExtentSize.Height, Is.GreaterThan(scroller.ViewportSize.Height), "the list must scroll");
+
+        player.Tracks.Move(0, 9);
+        await session.WaitForIdleAsync();
+        var afterMove = scroller.ScrollOffset.Y;
+
+        player.Tracks.Add(new AudioTrack(new SoundMemoryStorage(Silence()), "K"));
+        await session.WaitForIdleAsync();
+
+        Assert.That(afterMove, Is.Zero);
+        Assert.That(scroller.ScrollOffset.Y,
+            Is.EqualTo(scroller.ExtentSize.Height - scroller.ViewportSize.Height).Within(0.5), "the new last row is shown");
     }
 
     // A track listed twice, A B A: the row dragged is the one that moves, and it lands where the line showed - not by the

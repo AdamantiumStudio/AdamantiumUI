@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Adamantium.Core.Collections;
 using Adamantium.MVVM;
 using Adamantium.Pulsar;
@@ -196,6 +197,7 @@ public partial class AudioPlayerControl : Control
     private bool _isShown;
     private bool _isMirroring;
     private bool _isTicking;
+    private ItemsControl _trackList;
     private ListBoxItem _pressedRow;
     private AudioTrack _pressedTrack;
     private int _pressedIndex = -1;
@@ -540,6 +542,21 @@ public partial class AudioPlayerControl : Control
             _listGrip.DragStarted += OnListGripStarted;
             _listGrip.DragDelta += OnListGripMoved;
         }
+
+        // The list's own items, not the tracks: they change once the list has the new row, and not before.
+        _trackList = GetTemplateChild("PART_Tracks") as ItemsControl;
+        Follow("PART_Tracks", _trackList?.Items, OnListRowsChanged);
+    }
+
+    // A track put in the list while it is shown is scrolled to, the last of several: whoever added it - a file dropped, a
+    // view model's command - is not left to look for it.
+    private void OnListRowsChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!_isShown || e.Action != NotifyCollectionChangedAction.Add || e.NewItems is not { Count: > 0 } added ||
+            _trackList is not { } list)
+            return;
+
+        list.ScrollIndexIntoView(e.NewStartingIndex >= 0 ? e.NewStartingIndex + added.Count - 1 : list.Items.Count - 1);
     }
 
     /// <summary>A double click on a row plays its track from its beginning, as players do; seen before the row takes the

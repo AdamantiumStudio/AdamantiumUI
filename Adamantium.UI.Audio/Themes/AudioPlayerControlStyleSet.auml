@@ -482,7 +482,7 @@
                                  dragged moves in it, files dropped on it are put in it - the control decides. The row
                                  chosen is not the current track, which its row marks: a click chooses, a double click
                                  or Enter plays, as players do. -->
-                            <ListBox Grid.Row="4" Height="{TemplateBinding ListHeight}" BorderThickness="0"
+                            <ListBox x:Name="PART_Tracks" Grid.Row="4" Height="{TemplateBinding ListHeight}" BorderThickness="0"
                                      Background="Transparent" DragDrop.AllowDrop="True"
                                      ItemsSource="{TemplateBinding Tracks}"
                                      ItemTemplate="{TemplateBinding TrackTemplate}"

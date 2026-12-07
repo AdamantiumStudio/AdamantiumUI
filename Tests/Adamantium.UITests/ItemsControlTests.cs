@@ -630,6 +630,30 @@ public class ItemsControlTests
         }
     }
 
+    // A drop gap open in a stack is one row more to scroll over: left out, the last row - pushed past the gap - stood
+    // beyond the end of the scrolling, and nothing could be dropped after it.
+    [TestCase(0)]
+    [TestCase(7)]
+    [TestCase(8)]
+    public void AStacksDropGap_AddsARowToWhatScrolls(int gap)
+    {
+        var ic = new ItemsControl
+        {
+            ItemsSource = Enumerable.Range(0, 8).Select(_ => new Border { Height = 32 }).ToList(),
+            ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult { RootComponent = new StackPanel() })
+        };
+        ic.Template = ItemsPresenterTemplate();
+        ic.Measure(new Size<double>(200, double.PositiveInfinity));
+        var panel = (VirtualizingPanel)ic.ItemsHostPanel;
+        var closed = panel.DesiredSize.Height;
+
+        panel.DropGapIndex = gap;
+        panel.Measure(new Size<double>(200, double.PositiveInfinity), true);
+
+        Assert.That(closed, Is.EqualTo(8 * 32).Within(0.5));
+        Assert.That(panel.DesiredSize.Height, Is.EqualTo(9 * 32).Within(0.5));
+    }
+
     // A move made of a removal and an insertion leaves the count as it was, so the panel arranges only what changed - and
     // every tile the move shifted to another index has changed. Left out, they stayed at their old cells: holes, and two
     // tiles on one cell, after a drag reordered the list.
