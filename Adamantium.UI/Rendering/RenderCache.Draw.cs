@@ -1913,8 +1913,10 @@ public partial class RenderCache
                 // General instanced fill (arbitrary tessellated geometry sharing a mesh): collect the fill and DEFER this
                 // unit's fringe/stroke to the flush (drawn over the fill). A clip change flushes; the fill lands in its
                 // natural z-layer (paint order), not all-at-once.
+                var drawn = DirectBounds(unit, wt);
                 if (ClipGroupChanged(scissor, unit.Component)
-                    || OverlapsLaterLayer(BatchLayer.InstancedFill, DirectBounds(unit, wt), unit.Component))
+                    || OverlapsLaterLayer(BatchLayer.InstancedFill, drawn, unit.Component)
+                    || _instancedFill.DrawsUnderPending(gru, InstanceFamily.Solid, drawn))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
                 // A group draws every fill and only then every fringe, so an already-pending FRINGED shape could band this
                 // one. Masking the fringes to the group's own coverage settles it - except once a frame has spent all
@@ -1927,7 +1929,7 @@ public partial class RenderCache
                 var fillBake = ResolveBake(device, unit, wt, out var slot4Fill);
                 FadeBySlot(unit);
                 if (_instancedFill.TryAdd(gru, fillBake, scissor, LogicalBounds(unit.Component, wt), slot4Fill,
-                        RoundedClipSlot(unit.Component, fullScissor)))
+                        RoundedClipSlot(unit.Component, fullScissor), drawn))
                 {
                     gru.FillInstanced = true;
                     // WHERE this fill sits is a fact about the arena as it stands, so it is remembered on EVERY walk -
@@ -1956,13 +1958,15 @@ public partial class RenderCache
             {
                 // General instanced GRADIENT fill (arbitrary geometry, gradient pass): same path, the fill body is skipped
                 // (FillInstanced) and its fringe/stroke draw at the flush.
+                var drawn = DirectBounds(unit, wt);
                 if (ClipGroupChanged(scissor, unit.Component)
-                    || OverlapsLaterLayer(BatchLayer.InstancedFill, DirectBounds(unit, wt), unit.Component))
+                    || OverlapsLaterLayer(BatchLayer.InstancedFill, drawn, unit.Component)
+                    || _instancedFill.DrawsUnderPending(ggru, InstanceFamily.Gradient, drawn))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
                 var gradBake = ResolveBake(device, unit, wt, out var slot4GradFill);
                 FadeBySlot(unit);
                 if (_instancedFill.TryAddGradient(ggru, gradBake, scissor, LogicalBounds(unit.Component, wt), slot4GradFill,
-                        RoundedClipSlot(unit.Component, fullScissor)))
+                        RoundedClipSlot(unit.Component, fullScissor), drawn))
                 {
                     ggru.FillInstanced = true;
                     // The fill rides the slot now; a per-unit overlay (its fringe, still per-unit here, or a stroke)
@@ -1981,15 +1985,17 @@ public partial class RenderCache
                 // A BACKDROP MATERIAL on authored geometry - an outline that arrives as triangles rather than as a
                 // formula. Same instanced path as the pattern and textured fills, plus the region it will copy: only the
                 // cache knows how a logical box lands in device pixels.
+                var drawn = DirectBounds(unit, wt);
                 if (ClipGroupChanged(scissor, unit.Component)
-                    || OverlapsLaterLayer(BatchLayer.InstancedFill, DirectBounds(unit, wt), unit.Component))
+                    || OverlapsLaterLayer(BatchLayer.InstancedFill, drawn, unit.Component)
+                    || _instancedFill.DrawsUnderPending(mgru, InstanceFamily.Material, drawn))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
                 EnsureMaterialBatch(device);
                 var matBounds = LogicalBounds(unit.Component, wt);
                 var matMeshBake = ResolveBake(device, unit, wt, out var slot4MatMesh);
                 FadeBySlot(unit);
                 if (_instancedFill.TryAddMaterial(mgru, matMeshBake, scissor, matBounds, slot4MatMesh,
-                        MaterialCaptureRegion(matBounds, scissor, fullScissor), RoundedClipSlot(unit.Component, fullScissor)))
+                        MaterialCaptureRegion(matBounds, scissor, fullScissor), RoundedClipSlot(unit.Component, fullScissor), drawn))
                 {
                     mgru.FillInstanced = true;
                     if (_recording) group.NotBatchable("instancedMaterialFill");
@@ -2004,13 +2010,15 @@ public partial class RenderCache
             {
                 // General instanced PATTERN/NOISE fill (arbitrary geometry, pattern-fill pass): same path as the gradient
                 // one - the fill body is skipped (FillInstanced) and the unit's fringe/stroke draw at the flush.
+                var drawn = DirectBounds(unit, wt);
                 if (ClipGroupChanged(scissor, unit.Component)
-                    || OverlapsLaterLayer(BatchLayer.InstancedFill, DirectBounds(unit, wt), unit.Component))
+                    || OverlapsLaterLayer(BatchLayer.InstancedFill, drawn, unit.Component)
+                    || _instancedFill.DrawsUnderPending(pgru, InstanceFamily.Pattern, drawn))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
                 var patBake = ResolveBake(device, unit, wt, out var slot4PatFill);
                 FadeBySlot(unit);
                 if (_instancedFill.TryAddPattern(pgru, patBake, scissor, LogicalBounds(unit.Component, wt), slot4PatFill,
-                        RoundedClipSlot(unit.Component, fullScissor)))
+                        RoundedClipSlot(unit.Component, fullScissor), drawn))
                 {
                     pgru.FillInstanced = true;
                     // As the gradient above: the fill rides the slot, the overlay is re-pointed at the flush.
@@ -2026,13 +2034,15 @@ public partial class RenderCache
             {
                 // General instanced TEXTURED fill (arbitrary geometry, textured-fill pass): as the gradient and pattern
                 // ones - the fill body is skipped (FillInstanced) and the unit's fringe/stroke draw at the flush.
+                var drawn = DirectBounds(unit, wt);
                 if (ClipGroupChanged(scissor, unit.Component)
-                    || OverlapsLaterLayer(BatchLayer.InstancedFill, DirectBounds(unit, wt), unit.Component))
+                    || OverlapsLaterLayer(BatchLayer.InstancedFill, drawn, unit.Component)
+                    || _instancedFill.DrawsUnderPending(tgru, InstanceFamily.Textured, drawn))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
                 var texBake = ResolveBake(device, unit, wt, out var slot4TexFill);
                 FadeBySlot(unit);
                 if (_instancedFill.TryAddTextured(tgru, texBake, scissor, LogicalBounds(unit.Component, wt), slot4TexFill,
-                        RoundedClipSlot(unit.Component, fullScissor)))
+                        RoundedClipSlot(unit.Component, fullScissor), drawn))
                 {
                     tgru.FillInstanced = true;
                     if (_recording) group.NotBatchable("instancedTexturedFill");

@@ -454,6 +454,9 @@ public class GeometryRenderUnit : RenderUnit<GeometryPayload>, IStrokeOnlyUnit
         body.UpdateGeometry(mesh);
     }
 
+    /// <summary>The shared shape its instanced fill is drawn from, whatever brush fills it.</summary>
+    internal bool TryGetBatchedKey(out GeometryKey key) => TryBatchedShape(out _, out key);
+
     private bool TryBatchedShape(out FrozenMesh shape, out GeometryKey key)
     {
         shape = _frozenMesh;

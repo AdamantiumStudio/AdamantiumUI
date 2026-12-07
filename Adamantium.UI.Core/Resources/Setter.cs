@@ -114,6 +114,13 @@ public class Setter : ISetter, IEquatable<Setter>
         return property.CanInherit && !property.InheritsFromTypeStyle ? ValuePriority.TypeDefault : ValuePriority.Style;
     }
 
+    // A bare-type style applied as a default and then written on an element (Style.MarkWrittenOnElement) now answers
+    // Style, but what it applied before still sits in the type-default slot.
+    private static ValuePriority? FormerSlot(AdamantiumProperty property, Style style) =>
+        SlotFor(property, style) == ValuePriority.Style && property.CanInherit && !property.InheritsFromTypeStyle
+            ? ValuePriority.TypeDefault
+            : null;
+
     // Resolves tree-scoped; a Local miss before the element has ancestors is deferred to attach. Theme/Global resolve
     // immediately.
     private void ApplyResourceReference(IFundamentalUIComponent component, Style style, ITheme theme,
@@ -170,9 +177,12 @@ public class Setter : ISetter, IEquatable<Setter>
                 break;
             case ThemeResource:
                 ThemeResource.Remove(component, Property, SlotFor(property, style), style);
+                if (FormerSlot(property, style) is { } formerTheme) ThemeResource.Remove(component, Property, formerTheme, style);
                 break;
             case ObservableResource:
                 ObservableResource.Remove(component, Property, SlotFor(property, style), style);
+                if (FormerSlot(property, style) is { } formerObservable)
+                    ObservableResource.Remove(component, Property, formerObservable, style);
                 break;
             default:
                 component.RemoveStyleValue(Property, style);
