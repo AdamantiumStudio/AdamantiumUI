@@ -10,7 +10,7 @@
   as before; `ToolTipService.ToolTipProperty` is that property. The service follows pointers into elements from when
   the library loads, and watches only the element whose tip waits or shows: where the pointer rests on it, the pointer
   leaving it and its tip cleared, which still takes the card down at once.
-- One key tip property: `KeyTipService.KeyTipProperty` is `AutomationProperties.AccessKeyProperty`, which automation
-  reads as the element's access key.
+- A key tip is written into an access key the base keeps for automation, which reads it from there: what the ribbon
+  shows and what automation reads stay as they were.
 - The cue under a held contact is shown by the window it is held in; plain content shown with no template is put in a
   text block the controls library makes, as it loads.

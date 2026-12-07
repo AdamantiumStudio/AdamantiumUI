@@ -2023,6 +2023,11 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
     }
 
+    /// <summary>What to press to reach the element, as automation reads it: a key tip the library of controls gives it
+    /// is written into it.</summary>
+    internal static readonly AdamantiumProperty AutomationAccessKeyProperty = AdamantiumProperty.RegisterAttached(
+        "AutomationAccessKey", typeof(string), typeof(AdamantiumComponent), new PropertyMetadata(null));
+
     /// <summary>The text automation reads as the label of the control this element is in: none unless it shows
     /// text.</summary>
     protected internal virtual string AutomationLabel => null;

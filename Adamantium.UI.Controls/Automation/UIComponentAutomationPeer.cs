@@ -34,7 +34,7 @@ public class UIComponentAutomationPeer : AutomationPeer
     public override string HelpText => AutomationProperties.GetHelpText(Owner) ?? string.Empty;
 
     /// <summary>The element's key tip, when it wears one.</summary>
-    public override string AccessKey => AutomationProperties.GetAccessKey(Owner) ?? string.Empty;
+    public override string AccessKey => Owner.GetValue(UIComponent.AutomationAccessKeyProperty) as string ?? string.Empty;
 
     public override string ClassName => Owner.GetType().Name;
 
