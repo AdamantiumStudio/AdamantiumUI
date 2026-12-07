@@ -34,7 +34,7 @@
                     <Border x:Name="PickerSurface" Background="{TemplateBinding Background}"
                             BorderBrush="{ResourceReference ControlStrokeColorDefault}"
                             BorderThickness="{ResourceReference StrokeControl}"
-                            CornerRadius="{ResourceReference WindowCornerRadius}"
+                            CornerRadius="{ObservableResource WindowCornerRadius}"
                             Padding="14">
                         <StackPanel Orientation="Horizontal">
 

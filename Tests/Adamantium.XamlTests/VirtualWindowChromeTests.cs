@@ -81,7 +81,9 @@ public class VirtualWindowChromeTests
         var window = Attached(theme, customChrome: true);
         var titleBar = TitleBarOf(window);
 
-        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild("PART_WindowBorder");
+        // The macOS window draws its outline over the content, in a part of its own.
+        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild(
+            theme == "MacOs" ? "PART_WindowOutline" : "PART_WindowBorder");
 
         window.State = WindowState.FullScreen;
         var full = titleBar.Visibility;

@@ -155,6 +155,9 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         if (window.Owner != null)
             ParentTo(window.Owner.Handle);
 
+        // A titled window's corners are the ones the theme's windows follow; a bare one has its own, or none.
+        if ((NSWindow.StyleMaskOf(_nsWindow) & NSWindowStyleMask.Titled) != 0)
+            _platform.TakeWindowCornerRadius(_nsWindow, UIContext.UIApplication);
         UIContext.ThemeEngine.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(this);
