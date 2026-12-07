@@ -415,6 +415,11 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
         }
         finally { _inLayout = false; }
         RaiseMetrics();
+        // Laid out again by itself at the same size - items added, the presenter around it not arranged - a scroll asked
+        // since is made now, as the presenter's arrange makes it. Resized, the presenter is arranged too, and makes it
+        // once the panel's size is set; until then the panel's size is the old one.
+        if (finalSize == RenderSize)
+            Owner.OnItemsArranged();
         return finalSize;
     }
 

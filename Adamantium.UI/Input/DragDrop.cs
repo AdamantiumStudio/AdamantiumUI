@@ -155,6 +155,10 @@ public static partial class DragDrop
     // ------------------------------------------------------------------ session state (one drag at a time, app-global)
     private static IInputComponent _source;      // the pressed source; armed until the threshold, then dragging
     private static IInputComponent _sourceRoot;  // the source's window, which hears the moves that leave it while armed
+
+    // What the drag over us comes from: none when another application drags - a press here may still be armed then, its
+    // release lost to a scroll that took the pointer.
+    private static IInputComponent DraggedFrom => _externalActive && !_nativeDragActive ? null : _source;
     private static Pointer _pointer;             // the pointer that pressed it: the mouse, a finger or a pen
     private static PixelPoint _startScreen;
     private static Vector2<double>? _grabPoint;
@@ -434,7 +438,7 @@ public static partial class DragDrop
     // react to the drag without a view-model. OriginalSource is the element actually under the pointer (the target is only
     // the nearest AllowDrop ancestor of it), which is how a handler tells WHICH row the drag is over.
     private static DragDropEventArgs DragArgs(IUIComponent target, RoutedEvent routedEvent) =>
-        new(_data, _source, DragPointer.GetPosition((IInputComponent)target))
+        new(_data, DraggedFrom, DragPointer.GetPosition((IInputComponent)target))
         {
             Effects = DefaultEffects(),
             RoutedEvent = routedEvent,
@@ -523,7 +527,7 @@ public static partial class DragDrop
         }
 
         // A list that keeps an order of its own puts an item where that order says: dropped back into it, nothing moves.
-        _intoItsOwnOrder = list != null && GetInsertionCue(list) == DropInsertionCue.None && IsWithin(_source, list);
+        _intoItsOwnOrder = list != null && GetInsertionCue(list) == DropInsertionCue.None && IsWithin(DraggedFrom, list);
 
         if (list == null || window is not IAdornerHost host || GetInsertionCue(list) == DropInsertionCue.None)
         {
@@ -881,7 +885,7 @@ public static partial class DragDrop
         _liftedList = list;
         _lifted = null;
         var host = list.ItemsHostPanel;
-        for (var c = _source as IUIComponent; c != null && host != null; c = c.VisualParent)
+        for (var c = DraggedFrom as IUIComponent; c != null && host != null; c = c.VisualParent)
         {
             if (!ReferenceEquals(c.VisualParent, host)) continue;
 
