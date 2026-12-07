@@ -51,7 +51,8 @@ public class PropertyTraceThemeSweepTests
     }
 
     private static IEnumerable<Type> ControlTypes() =>
-        typeof(TitleBar).Assembly.GetExportedTypes()
+        new[] { typeof(MeasurableUIComponent).Assembly, typeof(TitleBar).Assembly }
+            .SelectMany(assembly => assembly.GetExportedTypes())
             .Where(type => !type.IsAbstract && !type.IsGenericTypeDefinition)
             .Where(type => typeof(MeasurableUIComponent).IsAssignableFrom(type))
             .Where(type => type.GetConstructor(Type.EmptyTypes) != null)

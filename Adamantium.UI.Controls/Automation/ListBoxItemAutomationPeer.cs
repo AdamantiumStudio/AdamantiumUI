@@ -63,5 +63,5 @@ public class ListBoxItemAutomationPeer : ContentControlAutomationPeer, ISelectio
 
     /// <summary>The text it shows, else what its list calls the item it holds - as when the list has not made it.</summary>
     protected override string NameCore() => base.NameCore() ?? TextOf(Owner) ??
-        (ItemsControlAutomationPeer.OwnerOf(Owner)?.NameOfItem(((ContentControl)Owner).Content) is { Length: > 0 } name ? name : null);
+        (ItemsControlAutomationPeer.OwnerOf(Owner)?.NameOfItem((Owner as IContentControl)?.Content) is { Length: > 0 } name ? name : null);
 }

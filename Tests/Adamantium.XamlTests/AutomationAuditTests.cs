@@ -241,7 +241,7 @@ public class AutomationAuditTests
     }
 
     private static IEnumerable<Type> Elements() =>
-        new[] { typeof(Control).Assembly, typeof(VirtualWindow).Assembly, typeof(WebView).Assembly, typeof(AudioPlayerControl).Assembly }
+        new[] { typeof(Control).Assembly, typeof(Button).Assembly, typeof(VirtualWindow).Assembly, typeof(WebView).Assembly, typeof(AudioPlayerControl).Assembly }
             .SelectMany(assembly => assembly.GetExportedTypes())
             .Where(type => !type.IsAbstract && !type.ContainsGenericParameters && typeof(UIComponent).IsAssignableFrom(type))
             .OrderBy(type => type.FullName);
