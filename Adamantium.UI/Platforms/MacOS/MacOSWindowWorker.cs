@@ -446,6 +446,20 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     public void BeginMoveDrag() => OnMainThread(() =>
     {
+        // Followed - a docking host aims by where the window is carried: it is carried here, so each step is told of.
+        // The button may be held in another window - a tab torn out of it - which hands on what the mouse does.
+        if (_window is Controls.WindowBase { IsMoveTracked: true })
+        {
+            if (_platform.Carried != null || !_platform.IsAnyWindowPressed())
+                return;
+
+            var at = NSEvent.MouseLocation;
+            var origin = NSWindow.FrameOf(_nsWindow).Origin;
+            _moveGrab = new CGPoint(at.X - origin.X, at.Y - origin.Y);
+            _platform.Carried = this;
+            return;
+        }
+
         if (_pressEvent == IntPtr.Zero)
             return;
 
@@ -453,6 +467,27 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         NSWindow.PerformWindowDrag(_nsWindow, _pressEvent);
         OnPointer(_pressEvent, RawPointerEventType.Up, MouseButtons.Left);
     });
+
+    // Where the pointer holds the window it carries, from the window's bottom-left in points; null when it carries none.
+    private CGPoint? _moveGrab;
+
+    // The window under the pointer, held where it was taken, and the followers told; main thread.
+    internal void CarryUnderPointer()
+    {
+        var at = NSEvent.MouseLocation;
+        var grab = _moveGrab.Value;
+        var frame = NSWindow.FrameOf(_nsWindow);
+        NSWindow.SetFrame(_nsWindow, frame with { Origin = new CGPoint(at.X - grab.X, at.Y - grab.Y) });
+        Report(() => (_window as Controls.WindowBase)?.RaiseWindowMoving());
+    }
+
+    internal void EndCarrying()
+    {
+        _moveGrab = null;
+        if (ReferenceEquals(_platform.Carried, this))
+            _platform.Carried = null;
+        Report(() => (_window as Controls.WindowBase)?.RaiseWindowMoveCompleted());
+    }
 
     private MacOSDragDrop _dragDrop;
 
@@ -1242,6 +1277,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         _window.SetHandle(IntPtr.Zero);
         OnMainThread(() =>
         {
+            if (ReferenceEquals(_platform.Carried, this))
+                _platform.Carried = null;
             LeaveRelativeMouse();
             _dragDrop?.SourceClosed(_view);
             NSWindow.SetDelegate(_nsWindow, IntPtr.Zero);

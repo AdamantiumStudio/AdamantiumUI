@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Scenario xmlns="http://adamantium/automation/scenario" Platforms="MacOS" Description="A pane torn out into a window of its own and carried back by the hand, not docked by a command: taken by its caption and let go over a panel's middle, where the compass shows its centre, it docks in beside that panel's tabs. The window server never told the docking area where the window went, so no compass showed.">
+  <Select Target="id=GalleryTabs/id=Docking" />
+  <Wait Target="id=DockingView/type=TabItem,name=Scene" />
+  <Dock Target="id=DockingView/type=TabItem,name=Scene" Position="None" />
+  <Wait Target="id=DockingWindow,name=Scene" />
+  <Drop Target="id=DockingWindow/type=TitleBar" Onto="id=DockingView/type=TabItem,name=Game/parent" />
+  <Absent Target="id=DockingWindow" />
+  <Wait Target="id=DockingView/type=TabItem,name=Scene" />
+  <!-- Back as the page opens. -->
+  <Invoke Target="id=DockingView/name=Reset" />
+  <Wait Target="id=DockingView/type=TabItem,name=Game" />
+</Scenario>

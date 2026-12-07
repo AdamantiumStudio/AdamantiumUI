@@ -328,18 +328,24 @@ internal static class InputSimulator
             ? targetWindow
             : window;
 
+        // The hand moves over the desktop: a window carried along with it (taken by its caption) has its points said from
+        // where it is now, so the pointer stays on its way across the desktop rather than going along with the window.
+        var origin = window.PointToScreen(Vector2<double>.Zero);
+        Vector2<double> Now(Vector2<double> point) => point + window.PointToClient(origin);
+
         var layout = LayoutManager.GetOrCreate(root);
         Send(RawPointerEventType.Down, window, start, InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Send(RawPointerEventType.Move, window, LeadIn(start, end), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Move, window, Now(LeadIn(start, end)), InputModifiers.LeftMouseButton);
         for (var step = 1; step <= steps; step++)
         {
             // A layout pass between moves, as a frame would come between them.
             layout.ExecuteLayoutPass();
-            var point = start + (end - start) * (step / (double)steps);
+            var point = Now(start + (end - start) * (step / (double)steps));
             Send(RawPointerEventType.Move, window, point, InputModifiers.LeftMouseButton, over: Over(point));
         }
 
-        Send(RawPointerEventType.Up, window, end, InputModifiers.None, MouseButtons.Left, Over(end));
+        var last = Now(end);
+        Send(RawPointerEventType.Up, window, last, InputModifiers.None, MouseButtons.Left, Over(last));
     }
 
     private static bool Holds(IWindow window, PixelPoint screen)
