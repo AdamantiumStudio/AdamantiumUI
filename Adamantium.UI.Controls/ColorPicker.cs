@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Automation;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;

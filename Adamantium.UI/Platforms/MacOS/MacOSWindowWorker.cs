@@ -7,7 +7,6 @@ using Adamantium.MacOS.Foundation;
 using Adamantium.MacOS.ObjectiveC;
 using Adamantium.MacOS.QuartzCore;
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;

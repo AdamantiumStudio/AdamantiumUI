@@ -1,6 +1,5 @@
 using Adamantium.Graphics.Fonts;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Controls;

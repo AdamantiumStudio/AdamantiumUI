@@ -3,7 +3,6 @@ using Adamantium.MacOS.CoreGraphics;
 using Adamantium.MacOS.Foundation;
 using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;

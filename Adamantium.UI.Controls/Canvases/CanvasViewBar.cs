@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;

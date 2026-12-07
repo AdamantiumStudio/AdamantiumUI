@@ -6,7 +6,6 @@ using Adamantium.Navigation;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Core;

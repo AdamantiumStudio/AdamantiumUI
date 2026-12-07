@@ -3,7 +3,6 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.Navigation;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;

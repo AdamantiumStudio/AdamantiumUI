@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;

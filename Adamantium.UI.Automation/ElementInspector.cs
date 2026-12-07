@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Adorners;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;

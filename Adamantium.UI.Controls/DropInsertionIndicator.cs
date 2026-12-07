@@ -1,5 +1,4 @@
 using Adamantium.UI.Controls.Adorners;
-using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 

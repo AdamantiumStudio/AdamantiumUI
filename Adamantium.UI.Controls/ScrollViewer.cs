@@ -1,7 +1,6 @@
 using System;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Automation;
-using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;

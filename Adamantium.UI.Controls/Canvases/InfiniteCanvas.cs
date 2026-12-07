@@ -4,7 +4,6 @@ using Adamantium.Graphics.Fonts;
 using Adamantium.Localization;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;

@@ -10,7 +10,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.RoutedEvents;
-using Adamantium.UI.Controls.Base;
 using Adamantium.ProceduralGeometry;
 
 namespace Adamantium.UI.Controls;

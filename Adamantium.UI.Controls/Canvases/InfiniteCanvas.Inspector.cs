@@ -1,5 +1,4 @@
 using Adamantium.MVVM;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;

@@ -1,5 +1,4 @@
 using Adamantium.Core.Commands;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;

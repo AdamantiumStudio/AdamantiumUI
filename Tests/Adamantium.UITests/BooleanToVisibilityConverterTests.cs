@@ -1,5 +1,4 @@
 using System.Globalization;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Converters;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;

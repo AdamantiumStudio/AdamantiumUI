@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;

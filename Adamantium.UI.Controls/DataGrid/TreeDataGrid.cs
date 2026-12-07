@@ -4,7 +4,6 @@ using System.Text;
 using Adamantium.Core.Commands;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;

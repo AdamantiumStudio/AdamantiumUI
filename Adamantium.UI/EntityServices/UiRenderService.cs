@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using Adamantium.ECS;
 using Adamantium.Graphics.Core;
-using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 
