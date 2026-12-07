@@ -1408,6 +1408,50 @@ public class DataGridTests
         });
     }
 
+    // A double click on a read-only cell opens its record, as in a list; on an editable one it edits, opening nothing.
+    [Test]
+    public void DoubleClick_OpensTheRecordOfAReadOnlyCell_EditsAnEditableOne()
+    {
+        var grid = SelectableGrid(3);
+        grid.Columns[0].IsReadOnly = true;
+        Relayout(grid);
+        var opened = new List<object>();
+        grid.ItemActivated += (_, e) => opened.Add(e.Item);
+        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(1);
+
+        grid.DoubleClickFromRow(row, 0);
+        var editedAfterReadOnly = grid.IsEditing;
+        grid.DoubleClickFromRow(row, 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(new[] { grid.Rows[1].Node }), "opened once, by the read-only cell");
+            Assert.That(editedAfterReadOnly, Is.False, "the read-only cell not edited");
+            Assert.That(grid.IsEditing, Is.True, "the editable one edited");
+        });
+    }
+
+    // Enter opens the active row's record when the table is asked to; nobody listening, it steps down as before.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Enter_OpensTheActiveRecord_OnlyWhenAsked(bool asked)
+    {
+        var grid = SelectableGrid(3);
+        Relayout(grid);
+        var opened = new List<object>();
+        if (asked)
+            grid.ItemActivated += (_, e) => opened.Add(e.Item);
+        grid.SelectCell(1, 0);
+
+        PressKey(grid, Key.Enter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(asked ? new[] { grid.Rows[1].Node } : Array.Empty<object>()));
+            Assert.That(grid.ActiveRow, Is.EqualTo(asked ? 1 : 2), "stepped down only when nobody listens");
+        });
+    }
+
     // Both by default: a grid that draws nothing between its cells is not what anyone coming from another framework
     // expects to find.
     [Test]

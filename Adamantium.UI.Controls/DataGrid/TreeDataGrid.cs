@@ -3508,7 +3508,7 @@ public partial class TreeDataGrid : Selector
             // The grid answers for Enter, not only the text editor: a single-line field raises EnterPressed of its own
             // and a list does not, so an edit made ENTIRELY of a choice had no explicit way to be finished at all.
             case Key.Enter when OwnsEnter(e.OriginalSource):
-                e.Handled = FinishEditAndStep(shift);
+                e.Handled = ActivateOnEnter() || FinishEditAndStep(shift);
                 break;
 
             case Key.A when control && !IsEditing:

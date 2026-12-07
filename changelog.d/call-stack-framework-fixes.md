@@ -1,3 +1,9 @@
+### Added
+
+- `TreeDataGrid.ItemActivatedCommand` and `ItemActivated`, as on `ListBox` and `TreeView`: a double click on a read-only
+  cell, or Enter on the active row while nothing is edited, opens the row's record. Enter steps down the rows as before
+  when nobody listens; a double click on an editable cell still edits it.
+
 ### Fixed
 
 - A star or pixel `GridLength` with a fraction (`Width="0.5*"`, `Width="12.5"`) parses under any culture. Under a culture
