@@ -10,7 +10,7 @@
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
         <Setter Property="BorderThickness" Value="{ResourceReference StrokeThin}"/>
-        <Setter Property="CornerRadius" Value="{ResourceReference WindowCornerRadius}"/>
+        <Setter Property="CornerRadius" Value="{ObservableResource WindowCornerRadius}"/>
         <Setter Property="Padding" Value="{ResourceReference PaddingSurface}"/>
         <Setter Property="OverlayBrush" Value="{ResourceReference SmokeFillColorDefault}"/>
         <Setter Property="TitleBarBackground" Value="{ObservableResource LayerFillColorDefault}"/>

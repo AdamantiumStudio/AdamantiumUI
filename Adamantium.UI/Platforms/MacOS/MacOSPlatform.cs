@@ -7,8 +7,10 @@ using Adamantium.MacOS.AppKit;
 using Adamantium.MacOS.CoreGraphics;
 using Adamantium.MacOS.Foundation;
 using Adamantium.MacOS.ObjectiveC;
+using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Text;
 using Adamantium.UI.Platforms.Cups;
@@ -241,6 +243,31 @@ public class MacOSPlatform : IApplicationPlatform
         lock (ModalLock)
             _windows.Add(worker);
     }
+
+    private bool _cornerRadiusTaken;
+
+    /// <summary>Takes the radius AppKit rounds titled windows with, asked of the first one that says, as the theme's
+    /// <c>WindowCornerRadius</c>: written now, and again after each theme load, which brings the theme's own.</summary>
+    internal void TakeWindowCornerRadius(IntPtr nsWindow, IUIApplication application)
+    {
+        if (_cornerRadiusTaken)
+            return;
+
+        var radius = NSWindow.CornerRadiusOf(nsWindow);
+        if (!(radius > 0))
+            return;
+
+        _cornerRadiusTaken = true;
+        LoopSignal.RunOnLoop(() =>
+        {
+            WriteWindowCornerRadius(application, radius);
+            application.ThemeManager.ThemeChanged += (_, _) => WriteWindowCornerRadius(application, radius);
+        });
+    }
+
+    private static void WriteWindowCornerRadius(IUIApplication application, double radius) =>
+        application.ResourceManager.SetResourceInScope("WindowCornerRadius", new CornerRadius(radius),
+            ResourceScope.Theme);
 
     internal void Unregister(MacOSWindowWorker worker)
     {

@@ -22,6 +22,11 @@
         <PropertyTrigger Property="IsActive" Value="true">
             <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         </PropertyTrigger>
+        <!-- The whole of a window of its own: the window's outline already says it is active, and a second one a hair
+             inside it would be cut by the window's rounded corners. -->
+        <PropertyTrigger Property="IsFloatingRoot" Value="true">
+            <Setter Property="BorderThickness" Value="0"/>
+        </PropertyTrigger>
     </Style>
 
     <Style Selector="Pane" BasedOn="TabItem"/>
