@@ -213,7 +213,7 @@ public class DataGridRow : Panel
         var columns = Owner?.Columns;
         var count = columns?.Count ?? 0;
         var item = Item;
-        var expander = Owner?.ExpanderColumn;
+        var expander = Owner is { Nests: true } nesting ? nesting.ExpanderColumn : null;
         var depth = Row?.Depth ?? 0;
 
         // Decide what this row is before building anything: a child added and removed per measure keeps the row invalid.

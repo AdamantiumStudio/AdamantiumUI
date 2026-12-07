@@ -6,6 +6,9 @@
 
 ### Fixed
 
+- A flat `TreeDataGrid` (no `ChildrenPath`, `HasChildrenPath`, `ChildrenSelector`, key relation or groups) keeps no
+  expander strip in its first column. The column drew its content 16 px in from its edge, so an icon column of a list
+  stood at its right edge instead of its middle.
 - A star or pixel `GridLength` with a fraction (`Width="0.5*"`, `Width="12.5"`) parses under any culture. Under a culture
   with a decimal comma it threw "Cannot parse 0.5* as input for GridLength". A comma (`0,5*`) is refused as malformed
   markup rather than read as a thousands separator. The automation CLI reads `--timeout 1.5s` and `--dwell` the same

@@ -761,6 +761,25 @@ public class DataGridTests
         Assert.That(grid.ExpanderColumn, Is.SameAs(grid.Columns[0]));
     }
 
+    // A flat list nests nothing: its first column keeps no expander strip and draws at its own edge, like the others -
+    // an icon column of a list stays centred in its width.
+    [Test]
+    public void AFlatList_KeepsNoExpanderStrip_ATreeDoes()
+    {
+        var flat = SelectableGrid(2);
+        Relayout(flat);
+        var (tree, _) = Tree(
+            new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
+            new DataGridTextColumn { Binding = new Binding("Note"), Width = new GridLength(100) });
+        Relayout(tree);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(flat.CellFor(0, 0).ShowsExpander, Is.False, "nothing to open in a flat list");
+            Assert.That(tree.CellFor(0, 0).ShowsExpander, Is.True, "a tree's first column carries it");
+        });
+    }
+
     [Test]
     public void Indent_GrowsWithDepth_OnTheCarrierOnly()
     {
