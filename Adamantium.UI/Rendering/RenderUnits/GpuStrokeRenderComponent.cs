@@ -744,10 +744,10 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
             PenOverlap.Union => false,
             _ => opaque,
         };
-        if (onePass || invisible || !_device.HasDepthAttachment || !TryDeviceBounds(out var bounds))
+        if (onePass || invisible || !DepthTesting.AllowsUnion(DepthTest) || !_device.HasDepthAttachment ||
+            !TryDeviceBounds(out var bounds))
         {
-            _device.DepthCompareFunction = CompareOp.Always;
-            _device.DepthWriteEnable = true;
+            DepthTesting.Apply(_device, DepthTest);
             DrawContours(draw);
             return;
         }

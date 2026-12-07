@@ -4,6 +4,7 @@ using Adamantium.Engine.EntityServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core;
 using Adamantium.UI3D;
 
 // A game that uses the scene's controls has them drawn: its universe attaches this processor to its rendering.
@@ -36,14 +37,18 @@ public sealed partial class ControlProcessor : RenderingProcessor
     protected override void CreateDeviceResources()
     {
         DisposeDeviceResources();
+        DisposeRootResources();
         _sprites = new SpriteBatch(GraphicsDevice);
         _fonts = new FontRenderer(GraphicsDevice);
+        CreateRootResources();
         base.CreateDeviceResources();
     }
 
     protected override void OnDetached()
     {
         DisposeDeviceResources();
+        DisposeRootResources();
+        ForgetRoots();
         ReleaseAll(_measured);
         ReleaseAll(_measuredBefore);
         base.OnDetached();
@@ -69,6 +74,7 @@ public sealed partial class ControlProcessor : RenderingProcessor
         }
 
         ReleaseUnmeasured();
+        RenderRoots();
     }
 
     // The scene draws its own output; this one adds to it.

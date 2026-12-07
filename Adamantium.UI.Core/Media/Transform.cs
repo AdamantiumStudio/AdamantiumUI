@@ -75,7 +75,7 @@ public class Transform : AnimatableUIComponent
     public static readonly AdamantiumProperty SkewYProperty = AdamantiumProperty.Register(nameof(SkewY),
         typeof (Double), typeof (Transform), new PropertyMetadata(default(Double), TransformPropertyChangedCallback));
 
-    private static void TransformPropertyChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    private protected static void TransformPropertyChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is Transform transform)
         {
@@ -500,7 +500,22 @@ public class Transform : AnimatableUIComponent
 
     /// <summary>This transform's values as plain data - what the compositor captures so it can compose the matrix on the
     /// render thread without touching the property system. Read on the loop thread, at handoff.</summary>
-    public TransformValues Values => new()
+    public TransformValues Values
+    {
+        get
+        {
+            var values = OwnValues;
+            AddValues(ref values);
+            return values;
+        }
+    }
+
+    /// <summary>Adds what a kind of transform has beyond these - a move in depth.</summary>
+    private protected virtual void AddValues(ref TransformValues values)
+    {
+    }
+
+    private TransformValues OwnValues => new()
     {
         ScaleX = ScaleX,
         ScaleY = ScaleY,

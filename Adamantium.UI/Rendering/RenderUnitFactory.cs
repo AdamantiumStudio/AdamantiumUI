@@ -15,7 +15,12 @@ public class RenderUnitFactory : IRenderUnitFactory, IDisposable
 
     public IGraphicsDevice GraphicsDevice => _context.GraphicsDevice;
 
-    public RenderUnitFactory(IGraphicsDevice graphicsDevice, IResourceFactory resourceFactory)
+    /// <summary>How the units this factory builds test depth: by the paint order in a window, against the scene's depth
+    /// in a 3D scene.</summary>
+    public UIDepthTest DepthTest => _context.DepthTest;
+
+    public RenderUnitFactory(IGraphicsDevice graphicsDevice, IResourceFactory resourceFactory,
+        UIDepthTest depthTest = UIDepthTest.PaintOrder)
     {
         // The shared services every unit needs, in one object. One buffer manager shared by every unit this factory
         // builds, so geometry buffers are reused across frames (and, later, across units) instead of being reallocated
@@ -26,7 +31,10 @@ public class RenderUnitFactory : IRenderUnitFactory, IDisposable
             new UIBasicEffect(graphicsDevice),
             new StrokeEffect(graphicsDevice),
             new FillFringeEffect(graphicsDevice),
-            new GpuBufferManager(graphicsDevice));
+            new GpuBufferManager(graphicsDevice))
+        {
+            DepthTest = depthTest
+        };
         _registeredFactories = new Dictionary<Type, Func<IDrawCommand, IRenderUnit>>();
         RegisterFactory<RectanglePayload>(command => new RectangleRenderUnit(command, _context));
         RegisterFactory<EllipsePayload>(command => new EllipseRenderUnit(command, _context));

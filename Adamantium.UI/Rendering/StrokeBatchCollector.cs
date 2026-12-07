@@ -278,12 +278,12 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         _effect.IsGradient.SetValue(0);
 
         WriteCommands(device, firstInstance, count);
-        var union = (Items[firstInstance].Flags & UnionFlag) != 0 && device.HasDepthAttachment;
+        var union = (Items[firstInstance].Flags & UnionFlag) != 0 && DepthTesting.AllowsUnion(DepthTest) &&
+                    device.HasDepthAttachment;
         if (!union)
         {
             device.ColorComponentFlags = DepthUnion.AllColorComponents;
-            device.DepthCompareFunction = CompareOp.Always;
-            device.DepthWriteEnable = true;
+            DepthTesting.Apply(device, DepthTest);
             DrawRecords(device, _effect.StrokeBatchDrawPass, firstInstance, count);
             return;
         }

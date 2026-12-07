@@ -125,9 +125,7 @@ public sealed class GpuFillRenderComponent : UIRenderComponent
         _device.PolygonMode = PolygonMode.Fill;
         _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
-        _device.DepthCompareFunction = CompareOp.Always;
-        _device.DepthTestEnabled = true;
-        _device.DepthWriteEnable = true;
+        DepthTesting.Apply(_device, DepthTest);
         var ring = _ringBuffer.Acquire(RingBytes, out var write);
         if (write) ring.SetData(_ring, 0, (uint)_ring.Length);
         _effect.RingEdges.SetValue(ring.GetDeviceAddress());

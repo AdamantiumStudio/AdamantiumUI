@@ -81,11 +81,12 @@ public abstract class RenderUnit<TPayload> : DeferredDisposableObject, IRenderUn
     }
 
     // Only a change from "has one" to "has none" or back moves the version: swapping one renderer for another leaves
-    // the unit in the list it was already in.
-    private static void Set(ref UIRenderComponent field, UIRenderComponent value)
+    // the unit in the list it was already in. Each renderer tests depth as the context says.
+    private void Set(ref UIRenderComponent field, UIRenderComponent value)
     {
         var had = field != null;
         field = value;
+        if (value != null) value.DepthTest = Context.DepthTest;
         if (had != (value != null)) RenderUnitMachinery.Bump();
     }
 
@@ -785,7 +786,8 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
         FrameRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, ring.Mesh, payload.LiveBorderBrush, BufferManager, ResourceFactory)
         {
             RenderData = DrawCommand.RenderData,
-            Owner = DrawCommand.Component
+            Owner = DrawCommand.Component,
+            DepthTest = Context.DepthTest
         };
     }
 

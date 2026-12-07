@@ -1,6 +1,7 @@
 using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Graphics;
 using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
@@ -14,6 +15,9 @@ internal interface IPendingBatch
 
     /// <summary>Which <see cref="RenderCache.RenderOp.Batch"/> a recorded op that draws this batch names.</summary>
     byte BatchId { get; }
+
+    /// <summary>How its draws test depth; set by the cache that lists it.</summary>
+    UIDepthTest DepthTest { get; set; }
 
     /// <summary>Whether these window-logical bounds overlap what the batch is still holding.</summary>
     bool OverlapsPending(Rect bounds);

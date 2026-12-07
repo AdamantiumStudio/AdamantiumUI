@@ -133,6 +133,8 @@
 		<InternalsVisibleTo Include="Adamantium.XamlTests" />
 		<!-- The input of a universe shown in its panel, the same for one of another process. -->
 		<InternalsVisibleTo Include="Adamantium.UI.Remote" />
+		<!-- The scene's roots are drawn as an overlay stage draws its trees: re-recorded only when they changed. -->
+		<InternalsVisibleTo Include="Adamantium.UI3D" />
 	</ItemGroup>
 
 	<ItemGroup>

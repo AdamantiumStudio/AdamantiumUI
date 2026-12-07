@@ -66,6 +66,9 @@ public abstract class UIRenderComponent : DeferredDisposableObject
 
     public ColorBlendEquationEXT ColorBlendEquation { get; set; }
 
+    /// <summary>How its draws test depth; set by the unit that owns it.</summary>
+    internal UIDepthTest DepthTest { get; set; }
+
     // Re-point this component at new geometry of the same kind WITHOUT recreating it (or its buffers): the manager
     // rewrites the existing ring slot in place, growing only if the new geometry needs more room. This is the resize/
     // animation fast path - the unit calls it instead of building a fresh component (and a fresh allocation) per frame.
@@ -229,9 +232,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
         GraphicsDevice.PolygonMode = PolygonMode.Fill;
         GraphicsDevice.PrimitiveTopology = PrimitiveType;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquation;
-        GraphicsDevice.DepthCompareFunction = CompareOp.Always;
-        GraphicsDevice.DepthTestEnabled = true;
-        GraphicsDevice.DepthWriteEnable = true;
+        DepthTesting.Apply(GraphicsDevice, DepthTest);
 
         if (_indexCount > 0)
         {
@@ -658,6 +659,8 @@ public class TextRenderComponent : UIRenderComponent
             RenderData.RoundedClipBox,      // the rounded ancestor clip the batched path gets from the table by slot
             RenderData.RoundedClipRadii,
             table,
-            head);
+            head,
+            DepthTesting.CompareOf(DepthTest),
+            DepthTesting.Writes(DepthTest));
     }
 }

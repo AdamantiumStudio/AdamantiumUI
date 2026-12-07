@@ -17,6 +17,8 @@ public struct TransformValues
     public double RotationCenterY;
     public double TranslateX;
     public double TranslateY;
+    /// <summary>A <see cref="Transform3D"/>'s move in depth; 0 for a flat transform.</summary>
+    public double TranslateZ;
     public double ShiftX;
     public double ShiftY;
     public double SkewX;
@@ -42,6 +44,7 @@ public struct TransformValues
         else if (property == Transform.RotationCenterYProperty) RotationCenterY = value;
         else if (property == Transform.TranslateXProperty) TranslateX = value;
         else if (property == Transform.TranslateYProperty) TranslateY = value;
+        else if (property == Transform3D.TranslateZProperty) TranslateZ = value;
         else if (property == Transform.ShiftXProperty) ShiftX = value;
         else if (property == Transform.ShiftYProperty) ShiftY = value;
         else if (property == Transform.SkewXProperty) SkewX = value;
@@ -56,7 +59,7 @@ public struct TransformValues
         // flat z=0 quads' positions, but the perspective sandwich below computes its w-term THROUGH M33
         // (M34 = M33 * -1/d), so the whole 3D depth silently collapsed to an affine tilt.
         var scaling = new Vector3<double>(ScaleX, ScaleY, 1);
-        var translation = new Vector3<double>((float)TranslateX, (float)TranslateY, 0);
+        var translation = new Vector3<double>((float)TranslateX, (float)TranslateY, TranslateZ);
         var rotationCenter = new Vector3<double>((float)RotationCenterX, (float)RotationCenterY, 0);
         var scalingCenter = Vector3<double>.Zero;
         var scalingRotation = Quaternion<double>.Identity;
