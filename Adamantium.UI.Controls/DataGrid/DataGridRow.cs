@@ -725,7 +725,7 @@ public class DataGridRow : Panel
         // machinery reachable at all. A check box column is the exception: one click IS the edit. A read-only cell opens
         // its record instead, when the table is asked to.
         if (Owner.Columns[columnIndex].TogglesOnClick) Owner.ToggleFromRow(this, columnIndex);
-        else if (e.ClickCount >= 2) Owner.DoubleClickFromRow(this, columnIndex);
+        else if (e.ClickCount >= 2) Owner.DoubleClickFromRow(this, columnIndex, e.ClickCount);
         else Owner.BeginDragSelect(control);
     }
 

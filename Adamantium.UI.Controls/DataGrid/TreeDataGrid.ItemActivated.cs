@@ -24,11 +24,18 @@ public partial class TreeDataGrid
 
     private bool ActivatesItems => ItemActivatedCommand != null || ItemActivated != null;
 
-    // A double click: the cell opened for editing, or - read-only - its record opened.
-    internal void DoubleClickFromRow(DataGridRow container, int column)
+    // A double click: the cell opened for editing, or - read-only - its record opened; a third click opens nothing more.
+    // An edit elsewhere the table refuses to finish keeps the key: nothing is opened over it.
+    internal void DoubleClickFromRow(DataGridRow container, int column, int clickCount)
     {
         var index = ItemContainerGenerator.IndexFromContainer(container);
-        if (index >= 0 && !BeginEdit(index, column))
+        var rows = Rows;
+        if (index < 0 || rows == null || index >= rows.Count || column < 0 || column >= Columns.Count)
+            return;
+
+        if (!IsCellReadOnly(Columns[column], rows[index].Node))
+            BeginEdit(index, column);
+        else if (clickCount == 2 && (!IsEditing || CommitEdit()))
             ActivateRow(index);
     }
 

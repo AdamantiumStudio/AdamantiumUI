@@ -1419,13 +1419,14 @@ public class DataGridTests
         grid.ItemActivated += (_, e) => opened.Add(e.Item);
         var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(1);
 
-        grid.DoubleClickFromRow(row, 0);
+        grid.DoubleClickFromRow(row, 0, 2);
+        grid.DoubleClickFromRow(row, 0, 3);
         var editedAfterReadOnly = grid.IsEditing;
-        grid.DoubleClickFromRow(row, 1);
+        grid.DoubleClickFromRow(row, 1, 2);
 
         Assert.Multiple(() =>
         {
-            Assert.That(opened, Is.EqualTo(new[] { grid.Rows[1].Node }), "opened once, by the read-only cell");
+            Assert.That(opened, Is.EqualTo(new[] { grid.Rows[1].Node }), "opened once, by the read-only cell's double click");
             Assert.That(editedAfterReadOnly, Is.False, "the read-only cell not edited");
             Assert.That(grid.IsEditing, Is.True, "the editable one edited");
         });
