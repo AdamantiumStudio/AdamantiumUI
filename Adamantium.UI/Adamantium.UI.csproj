@@ -25,12 +25,12 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Adamantium.UI.Controls\Adamantium.UI.Controls.csproj" />
-		<AdamantiumEngineReference Include="Adamantium.UI.Core" />
+		<ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" />
 		<!-- The UI's SHADERS, in their own project (the same shape Adamantium.FX has): the .fx/.fxh files and the effect
 		     classes the generator makes from them. Split out so they can be referenced on their own, and so a shader
 		     edit rebuilds this one project rather than the whole of Adamantium.UI. -->
 		<ProjectReference Include="..\Adamantium.UI.FX\Adamantium.UI.FX.csproj" />
-		<AdamantiumEngineReference Include="Adamantium.UI.Markup" />
+		<ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" />
 		<!-- Printing to a PDF file: the print service writes the sheets with it. -->
 		<ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
 		<ProjectReference Include="..\Adamantium.UI.Themes\Adamantium.UI.Themes.csproj" />

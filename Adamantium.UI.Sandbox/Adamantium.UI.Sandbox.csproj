@@ -62,7 +62,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
+		<ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
 		<ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 	</ItemGroup>
 

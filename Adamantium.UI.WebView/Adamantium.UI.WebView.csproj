@@ -29,9 +29,9 @@
         <ProjectReference Include="..\Adamantium.UI\Adamantium.UI.csproj" />
         <!-- A page printed by the browser is a PDF document, drawn as one. -->
         <ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
         <ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Core" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" />
     </ItemGroup>
 
     <ItemGroup>

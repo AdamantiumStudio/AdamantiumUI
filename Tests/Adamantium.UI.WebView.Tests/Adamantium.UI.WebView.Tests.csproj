@@ -27,9 +27,9 @@
     <!-- The generators an application gets with the UI's package, here from source as the WebView library takes them:
          the objects a page calls are made for the tests' interfaces. -->
     <ItemGroup>
-        <AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="Analyzer" />
+        <ProjectReference Include="..\..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
         <ProjectReference Include="..\..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Core" Role="Analyzer" />
+        <ProjectReference Include="..\..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
 
     <ItemGroup>

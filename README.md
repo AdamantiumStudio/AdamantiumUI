@@ -199,7 +199,7 @@ The same data grid in the three themes:
 
 ## Navigation
 
-The `Adamantium.Navigation` package (from the engine):
+The `Adamantium.Navigation` package:
 
 - **Regions:** named places in the markup filled from view-models, in content controls, items controls, selectors and
   docking areas.
@@ -414,18 +414,19 @@ Alpha: what is listed above works, and the API will change. Not there yet:
 | Package | What it is |
 |---|---|
 | `Adamantium.UI` | The one to reference: the controls, the themes, the AUML code generator and the designer host, with MVVM |
+| `Adamantium.UI.Core` | The element tree, layout, input, styles, bindings, resources and the AUML runtime loader |
 | `Adamantium.UI.Controls` | The controls and panels |
 | `Adamantium.UI.Themes` | Fluent, Graphite and macOS |
 | `Adamantium.UI.FX` | The UI's shaders |
+| `Adamantium.UI.Markup` | The AUML parser and document model |
+| `Adamantium.Navigation` | Navigation, regions and dialogs driven from view-models |
+| `Adamantium.UI3D` | Controls shown in a game's scene over its entities - text, progress bars, icons, badges, borders and stack panels - turned to the camera, as big on the screen near and far, hidden behind walls; a game that references it has them drawn |
 | `Adamantium.UI.LanguageServer` | The AUML language server, copied to `AumlServer` beside an application that edits AUML |
 | `Adamantium.UI.Automation` | Drives an application in tests: its windows headless in the test's process, or the application itself through its automation agent |
 | `Adamantium.UI.Templates` | The `dotnet new` templates |
 | `Adamantium.UI.WebView` | Web pages in the scene, drawn by Chromium Embedded Framework off screen |
 | `Adamantium.UI.Audio` | An audio player - WAV, FLAC, MP3, Ogg Vorbis and Opus by the Pulsar engine - with its playlist, spectrum and waveform, in four looks |
 | `Adamantium.UI.WebView.Runtime.win-x64`, `.linux-x64` | CEF and the WebView's helper for one platform, copied into the application's `cef` folder: reference one for each platform the application runs on, of the WebView's version. A build with no runtime identifier takes the CEF of the machine it is built on. H.264 and AAC are not in it |
-
-The UI's base - `Adamantium.UI.Core` (the element tree, properties, layout, input, styles, bindings, resources, the AUML
-runtime loader), `Adamantium.UI.Markup` (the AUML parser) and `Adamantium.Navigation` - comes with the engine.
 
 All packages share one version and are released together.
 

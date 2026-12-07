@@ -20,9 +20,9 @@
     <!-- The player's style set (Themes/*.auml) is compiled by the markup generator, as in the UI's other libraries. -->
     <ItemGroup>
         <ProjectReference Include="..\Adamantium.UI\Adamantium.UI.csproj" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
         <ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Core" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" />
     </ItemGroup>
 
     <ItemGroup>

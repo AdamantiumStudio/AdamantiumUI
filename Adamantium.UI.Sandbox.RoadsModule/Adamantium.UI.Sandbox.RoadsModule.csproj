@@ -17,9 +17,9 @@
     <ItemGroup>
         <ProjectReference Include="..\Adamantium.UI.Sandbox.Modules\Adamantium.UI.Sandbox.Modules.csproj" />
         <ProjectReference Include="..\Adamantium.UI.Controls\Adamantium.UI.Controls.csproj" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Markup" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
         <ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <AdamantiumEngineReference Include="Adamantium.UI.Core" Role="AnalyzerAndLibrary" />
+        <ProjectReference Include="..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" />
     </ItemGroup>
 
     <ItemGroup>

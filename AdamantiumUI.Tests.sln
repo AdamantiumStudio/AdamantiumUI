@@ -41,6 +41,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI.Remote.Tests"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI.Remote", "Adamantium.UI.Remote\Adamantium.UI.Remote.csproj", "{50E8B94F-CBAC-4212-95D0-4EC5C5B06277}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI.Core", "Adamantium.UI.Core\Adamantium.UI.Core.csproj", "{50611649-A256-4BB6-ACD1-B17D624F49EC}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adamantium.UI.Markup", "Adamantium.UI.Markup\Adamantium.UI.Markup.csproj", "{AC13D4EA-3631-4F83-8A47-0A7F38DD27F9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.Navigation", "Adamantium.Navigation\Adamantium.Navigation.csproj", "{08730058-588A-48B0-AC40-132895F3BB48}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI.EventGenerators", "Adamantium.UI.EventGenerators\Adamantium.UI.EventGenerators.csproj", "{BFD94CFB-68EC-4046-850B-558EB361E616}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI3D", "Adamantium.UI3D\Adamantium.UI3D.csproj", "{39161C58-DCF1-4E61-B2E4-7FEE2174697B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI3D.Tests", "Tests\Adamantium.UI3D.Tests\Adamantium.UI3D.Tests.csproj", "{220BB280-B4C6-4D2D-92F6-25BF21E72B52}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -119,6 +131,30 @@ Global
 		{50E8B94F-CBAC-4212-95D0-4EC5C5B06277}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{50E8B94F-CBAC-4212-95D0-4EC5C5B06277}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{50E8B94F-CBAC-4212-95D0-4EC5C5B06277}.Release|Any CPU.Build.0 = Release|Any CPU
+		{50611649-A256-4BB6-ACD1-B17D624F49EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50611649-A256-4BB6-ACD1-B17D624F49EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50611649-A256-4BB6-ACD1-B17D624F49EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50611649-A256-4BB6-ACD1-B17D624F49EC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AC13D4EA-3631-4F83-8A47-0A7F38DD27F9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AC13D4EA-3631-4F83-8A47-0A7F38DD27F9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AC13D4EA-3631-4F83-8A47-0A7F38DD27F9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AC13D4EA-3631-4F83-8A47-0A7F38DD27F9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{08730058-588A-48B0-AC40-132895F3BB48}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08730058-588A-48B0-AC40-132895F3BB48}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{08730058-588A-48B0-AC40-132895F3BB48}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08730058-588A-48B0-AC40-132895F3BB48}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFD94CFB-68EC-4046-850B-558EB361E616}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFD94CFB-68EC-4046-850B-558EB361E616}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFD94CFB-68EC-4046-850B-558EB361E616}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFD94CFB-68EC-4046-850B-558EB361E616}.Release|Any CPU.Build.0 = Release|Any CPU
+		{39161C58-DCF1-4E61-B2E4-7FEE2174697B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{39161C58-DCF1-4E61-B2E4-7FEE2174697B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{39161C58-DCF1-4E61-B2E4-7FEE2174697B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{39161C58-DCF1-4E61-B2E4-7FEE2174697B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -132,6 +168,7 @@ Global
 		{3E1A7C52-9B64-4D0F-8C2E-5A7F1B9D3E61} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 		{5B7E2C14-8A3F-4D61-9E2B-7C4A1F0D8E36} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 		{B30DFD40-4C62-49E7-AA0B-5F1312CE33FA} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
+		{220BB280-B4C6-4D2D-92F6-25BF21E72B52} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {EF54986A-DE62-42C1-BBBF-7F33556FA893}

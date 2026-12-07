@@ -34,6 +34,12 @@
     <ItemGroup>
         <AdamantiumEngineReference Include="Adamantium.Graphics.Core" />
         <AdamantiumEngineReference Include="Adamantium.Graphics" />
+        <AdamantiumEngineReference Include="Adamantium.Imaging" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The scene's controls drawn over entities, by the engine's rendering. -->
+        <ProjectReference Include="..\..\Adamantium.UI3D\Adamantium.UI3D.csproj" />
     </ItemGroup>
 
 </Project>
