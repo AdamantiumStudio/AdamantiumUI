@@ -527,20 +527,6 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         if (window == null || _closed)
             return;
 
-        // A window being carried - this one or one torn out of it: the mouse moves it, not what is under it; letting go
-        // puts it down and goes on as a release.
-        if (_platform.Carried is { } carried)
-        {
-            if (type == RawPointerEventType.Move)
-            {
-                carried.CarryUnderPointer();
-                return;
-            }
-
-            if (type == RawPointerEventType.Up && button == MouseButtons.Left)
-                carried.EndCarrying();
-        }
-
         var held = ButtonModifier(button);
         if (type == RawPointerEventType.Down)
             _buttons |= held;
@@ -1267,6 +1253,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         _window.SetHandle(IntPtr.Zero);
         OnMainThread(() =>
         {
+            if (ReferenceEquals(_platform.Carried, this))
+                _platform.Carried = null;
             LeaveRelativeMouse();
             _dragDrop?.SourceClosed(_view);
             NSWindow.SetDelegate(_nsWindow, IntPtr.Zero);

@@ -185,8 +185,15 @@ public class MacOSPlatform : IApplicationPlatform
             else if (type == NSEventType.KeyUp && NSApplication.KeyWindow is var key && key != IntPtr.Zero &&
                      (NSEvent.ModifierFlagsOf(nsEvent) & NSEventModifierFlags.Command) != 0)
                 NSWindow.SendEvent(key, nsEvent);   // NSApplication keeps a key's release to itself while Command is held
+            else if (Carried != null && type is NSEventType.LeftMouseDragged or NSEventType.MouseMoved)
+                Carried.CarryUnderPointer();   // a carried window takes the mouse's moves, whichever window they were for
             else
+            {
+                // Letting go puts the carried window down and goes on as a release - to the window pressed in, if still open.
+                if (type == NSEventType.LeftMouseUp)
+                    Carried?.EndCarrying();
                 NSApplication.SendEvent(nsEvent);
+            }
 
             return true;
         }
@@ -246,8 +253,6 @@ public class MacOSPlatform : IApplicationPlatform
     {
         lock (ModalLock)
             _windows.Remove(worker);
-        if (ReferenceEquals(Carried, worker))
-            Carried = null;
     }
 
     /// <summary>The window the mouse carries now, for a host that follows where it is taken; main thread.</summary>
