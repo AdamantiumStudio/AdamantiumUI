@@ -39,6 +39,24 @@ internal sealed class OffscreenTestRenderer : IDisposable
         CreatePresenter(width, height, msaa);
     }
 
+    /// <summary>The marks this renderer's content records from - its root's instance's, once a frame has claimed them.
+    /// </summary>
+    public RenderMarks Marks => _renderCache.Dirty.Marks;
+
+    // The root is drawn as a window's is: of an instance, and its tree marking into this cache's scope.
+    private void Claim(IRootVisualComponent root)
+    {
+        if (root is not Adamantium.UI.Core.Controls.UIComponent element || ReferenceEquals(element.RenderScope, _renderCache.Dirty))
+        {
+            return;
+        }
+
+        TreeLoop.Of(element);
+        element.ClaimRenderScope(_renderCache.Dirty);
+        // Another tree than the one recorded, whose marks reached no scope: the whole of it, as a retargeted window.
+        _renderCache.Dirty.MarkStructural();
+    }
+
     /// <summary>Color the target is cleared to before drawing. Default transparent.</summary>
     public Color ClearColor { get; set; } = Colors.Transparent;
 
@@ -78,6 +96,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
     /// <summary>Renders a clean frame without rebuilding, replaying the recorded op stream as an idle window does.</summary>
     public bool RenderAgain(IRootVisualComponent root)
     {
+        Claim(root);
         var projection = root.GetProjectionMatrix();
         _renderCache.ApplyFrame();   // nothing recorded: a clean frame, as an idle window applies it
         if (_renderCache.NeedsTransformRebake)
@@ -92,6 +111,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
     /// the target can be read back.</summary>
     public bool RenderFrame(IRootVisualComponent root)
     {
+        Claim(root);
         var projection = root.GetProjectionMatrix();
         _renderCache.BuildFromVisualTree(root);
         if (_renderCache.NeedsTransformRebake)   // as the window renderer decides it

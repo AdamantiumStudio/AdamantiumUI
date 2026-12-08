@@ -81,7 +81,7 @@ public class LongTextBandRenderTests
         ((IMeasurableComponent)_root).Measure(new Size<double>(Dim, Dim));
         ((IMeasurableComponent)_root).Arrange(new Rect(0, 0, Dim, Dim));
         Assert.That(_renderer.RenderFrame(_root), Is.True, "off-screen frame must render");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
     }
 
     private byte[] Pixels()
@@ -154,7 +154,7 @@ public class LongTextBandRenderTests
         var scrolled = Pixels();
         var band = _block.Layout.QuadWindow;
 
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(_root).MarkStructural();
         Draw();
 
         Assert.Multiple(() =>
@@ -208,7 +208,7 @@ public class LongTextBandRenderTests
     public void ACopyElsewhere_BuildsTheWholeText()
     {
         _canvas.RenderClones = [Matrix4x4F.Identity, Matrix4x4.CreateTranslation<float>(Dim / 2f, (float)-Offset(200), 0)];
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(_root).MarkStructural();
         Draw();
 
         Assert.Multiple(() =>

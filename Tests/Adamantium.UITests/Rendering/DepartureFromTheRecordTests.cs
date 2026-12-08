@@ -56,7 +56,7 @@ public class DepartureFromTheRecordTests
 
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         // The move: out of one layer and into the next, as a canvas restacking its layers does.
         left.Remove(mover);
@@ -73,14 +73,14 @@ public class DepartureFromTheRecordTests
 
         // The departure is the next record's to report, and that one frees it.
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var gone = Pixel(renderer, 48 + 8 + 12, 8 + 12);
         Assert.That(gone.R, Is.LessThan(60), $"the next frame must not draw a control that has left: {gone}");
 
         // ...and once back, it is drawn again, from a layout the record sends anew.
         right.Add(mover);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var back = Pixel(renderer, 48 + 8 + 12, 8 + 12);
         Assert.That(back.R, Is.GreaterThan(200), $"a control that came back must be drawn where it stands: {back}");
     }

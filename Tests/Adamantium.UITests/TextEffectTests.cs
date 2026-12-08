@@ -426,12 +426,13 @@ public class TextEffectTests
             WindowExtension.UpdateTree(window);
         }
 
-        RenderDirty.Clear();
+        var instance = TreeLoop.MarksOf(window);
+        instance.Clear();
         shared.TranslateX = 20;
 
         Assert.Multiple(() =>
         {
-            Assert.That(RenderDirty.IsTransform || RenderDirty.IsNodeMoved(moved), Is.True, "the element moves");
+            Assert.That(instance.Default.IsTransform || RenderDirty.IsNodeMoved(moved), Is.True, "the element moves");
             Assert.That(shared.InheritanceParent, Is.SameAs(moved), "its bindings still find the element's data");
             Assert.That(Drawn(text).Single().Transform, Is.EqualTo(GlyphEffect.Flat(Matrix3x2.CreateTranslation<float>(20, 0))),
                 "and the effect follows");
@@ -451,12 +452,13 @@ public class TextEffectTests
         Hosted(second);
 
         letGo.Transform = new Transform();
-        RenderDirty.Clear();
+        var instance = TreeLoop.MarksOf(second);
+        instance.Clear();
         shared.TranslateY = -3;
 
         Assert.Multiple(() =>
         {
-            Assert.That(RenderDirty.IsTransformUnknown, Is.False, "no re-capture of the whole scene");
+            Assert.That(instance.Default.IsTransformUnknown, Is.False, "no re-capture of the whole scene");
             Assert.That(Drawn(second).Single().Transform, Is.EqualTo(GlyphEffect.Flat(Matrix3x2.CreateTranslation<float>(0, -3))));
         });
     }
@@ -489,9 +491,10 @@ public class TextEffectTests
         Drawn(text);
         var marks = new List<IUIComponent>();
 
-        RenderDirty.Clear();
+        var instance = TreeLoop.MarksOf(text);
+        instance.Clear();
         effect.Transform.TranslateY = -7;
-        RenderDirty.Scope.SnapshotEffectsInto(marks);
+        instance.Default.SnapshotEffectsInto(marks);
 
         Assert.Multiple(() =>
         {
@@ -525,7 +528,7 @@ public class TextEffectTests
     [Test]
     public void AnOverlay_IsRecordedAgain_WhenOnlyAnEffectInItChanged()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         try
         {
             var gate = new Adamantium.UI.EntityServices.OverlayRebuildGate();
@@ -543,14 +546,14 @@ public class TextEffectTests
         }
         finally
         {
-            RenderDirtyRouter.Forget(scope);
+            scope.Retire();
         }
     }
 
     [Test]
     public void AnEffectMarkTakenAfterTheRecordBegan_OutlivesTheFramesClear()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         try
         {
             var early = new TextBlock { Text = "abc" };
@@ -567,7 +570,7 @@ public class TextEffectTests
         }
         finally
         {
-            RenderDirtyRouter.Forget(scope);
+            scope.Retire();
         }
     }
 

@@ -23,7 +23,7 @@ public class OverlayRepaintGateTests
     [Test]
     public void AnOpacityChangeOpensTheGate()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         var root = new Border();
         var glyph = new Border();
         root.Child = glyph;
@@ -51,7 +51,7 @@ public class OverlayRepaintGateTests
     [Test]
     public void AWindowOfAnotherSizeOpensTheGate()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         var root = new Border();
         root.ClaimRenderScope(scope);
 
@@ -71,7 +71,7 @@ public class OverlayRepaintGateTests
     [Test]
     public void AMoveToAMonitorOfAnotherScaleOpensTheGate()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         var root = new Border();
         root.ClaimRenderScope(scope);
 
@@ -93,8 +93,8 @@ public class OverlayRepaintGateTests
     [Test]
     public void ARecolorInAnotherStageLeavesThisOneAlone()
     {
-        var mine = RenderDirtyRouter.NewScope();
-        var theirs = RenderDirtyRouter.NewScope();
+        var mine = new RenderDirtyScope();
+        var theirs = new RenderDirtyScope();
 
         var root = new Border();
         root.ClaimRenderScope(mine);
@@ -117,7 +117,7 @@ public class OverlayRepaintGateTests
     [Test]
     public void TheMarkSurvivesTheFrameClear()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         var root = new Border();
         root.ClaimRenderScope(scope);
 

@@ -105,7 +105,7 @@ public class AttributedTextColorRenderTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Width, Height));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Width, Height));
             Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
 
             using var image = renderer.RenderTarget.ResolveTexture.ToImage();
             var pixels = new byte[(int)image.TotalSizeInBytes];

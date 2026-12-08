@@ -79,7 +79,11 @@ public sealed class DispatcherLoop
     public DispatcherLoop()
     {
         Bindings = new BindingUpdateQueue(this);
+        RenderMarks = new RenderMarks(this);
     }
+
+    /// <summary>The render marks of the loop's instance: its scopes, their clear, and its frame.</summary>
+    public RenderMarks RenderMarks { get; }
 
     /// <summary>The loop's bindings waiting to push their values to their targets, applied before each layout pass.
     /// </summary>

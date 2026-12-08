@@ -20,7 +20,6 @@ public class PathReleaseTests
         var icon = new RectangleGeometry { Rect = new Rect(0, 0, 10, 10) };
 
         var path = DrawnAndThrownAway(icon);
-        RenderDirty.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

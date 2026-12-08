@@ -77,7 +77,7 @@ public class TileResizeCostProbe
         var root = new TestWindowRoot { ClientWidth = width, ClientHeight = height };
         root.Children.Add(ic);
 
-        for (var i = 0; i < 60; i++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); }
+        for (var i = 0; i < 60; i++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); }
 
         wrapPanel = panel;
         return root;
@@ -90,7 +90,7 @@ public class TileResizeCostProbe
     {
         var cell = 24.0;
         panel.ItemWidth = panel.ItemHeight = cell;
-        for (var p = 0; p < 8; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); }
+        for (var p = 0; p < 8; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); }
 
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         for (var step = 0; step < 5; step++)
@@ -98,7 +98,7 @@ public class TileResizeCostProbe
             cell += step % 2 == 0 ? 6 : -3;
             panel.ItemWidth = cell;
             panel.ItemHeight = cell;
-            for (var p = 0; p < 6; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); }
+            for (var p = 0; p < 6; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); }
         }
         return (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
@@ -143,7 +143,7 @@ public class TileResizeCostProbe
             panel.ItemWidth = w;
             panel.ItemHeight = h;
             var start = System.Diagnostics.Stopwatch.GetTimestamp();
-            for (var p = 0; p < passes; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); }
+            for (var p = 0; p < passes; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); }
             return (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         }
 
@@ -156,7 +156,7 @@ public class TileResizeCostProbe
         while (passes < 600 && Realized(panel) != last)
         {
             last = Realized(panel);
-            for (var p = 0; p < 10; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); passes++; }
+            for (var p = 0; p < 10; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); passes++; }
         }
         var fillMs = (System.Diagnostics.Stopwatch.GetTimestamp() - fillStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         TestContext.Out.WriteLine($"fill at minimum cell: {passes} passes, {fillMs:F0}ms, realized {Realized(panel)}");
@@ -211,7 +211,7 @@ public class TileResizeCostProbe
         while (passes < 600 && Realized(panel) != last)
         {
             last = Realized(panel);
-            for (var p = 0; p < 10; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); passes++; }
+            for (var p = 0; p < 10; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); passes++; }
         }
 
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
@@ -252,7 +252,7 @@ public class TileResizeCostProbe
         {
             panel.ItemWidth = w;
             panel.ItemHeight = h;
-            for (var p = 0; p < 8; p++) { WindowExtension.UpdateTree(root); RenderDirty.Clear(); }
+            for (var p = 0; p < 8; p++) { WindowExtension.UpdateTree(root); TreeLoop.MarksOf(root).Clear(); }
         }
 
         Settle(24, 240);   // the reported scenario: minimum width, maximum height

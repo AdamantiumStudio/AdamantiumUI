@@ -206,9 +206,9 @@ public static class MarkupHotReload
             {
                 (element as IMeasurableComponent)?.InvalidateMeasure();
             }
-        }
 
-        VisualTreeNotifications.RaiseStateSwapStarted();
+            VisualTreeNotifications.RaiseStateSwapStarted(root);
+        }
     }
 
     private static string BuiltText(string path, string text, string hash)

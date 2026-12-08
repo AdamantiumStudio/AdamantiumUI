@@ -62,7 +62,7 @@ public class InheritedBrushRepaintTests
             ((IMeasurableComponent)Root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)Root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();   // no UIApplication here: the harness clears what the app clears per frame
+            Renderer.Marks.Clear();   // no UIApplication here: the harness clears what the app clears per frame
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -293,7 +293,7 @@ public class InheritedBrushRepaintTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         Draw();

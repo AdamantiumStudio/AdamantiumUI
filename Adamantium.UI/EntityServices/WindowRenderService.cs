@@ -125,7 +125,7 @@ public class WindowRenderService : UiRenderService
     private bool _recordedAtLoopLevel;
 
     /// <summary>Records this window's packet on the loop thread. False when it could not: the caller must then keep
-    /// RenderDirty, or the marks it never recorded are lost.</summary>
+    /// its instance's render marks, or the marks it never recorded are lost.</summary>
     public bool RecordFrame()
     {
         if (windowRenderer is not { IsRendererUpToDate: true })
@@ -418,8 +418,8 @@ public class WindowRenderService : UiRenderService
         }
 
         // What changed is recorded now, as the loop clears after its draw; left, the marks would hold every element they
-        // name for the whole designer session.
-        RenderDirty.Clear();
+        // name for the whole designer session. The window's instance's marks.
+        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Clear();
         return true;
     }
 

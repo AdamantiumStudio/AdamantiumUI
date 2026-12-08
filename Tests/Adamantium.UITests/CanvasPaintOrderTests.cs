@@ -77,6 +77,7 @@ public class CanvasPaintOrderTests
         root.Children.Add(canvas);
 
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
 
         return (root, canvas, scene, cache);
     }

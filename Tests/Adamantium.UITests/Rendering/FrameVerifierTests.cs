@@ -64,14 +64,14 @@ public class FrameVerifierTests
 
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         return (renderer, root, mover);
     }
 
     private static void Draw(OffscreenTestRenderer renderer, VisualRoot root, FrameVerifier verifier)
     {
         Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         verifier.FrameDrawn(renderer.Cache);
     }
 
@@ -103,7 +103,7 @@ public class FrameVerifierTests
 
         mover.Bounds = new Rect(48, 8, 24, 24);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         renderer.Cache.RebaseToOrigin(mover);
         verifier.FrameDrawn(renderer.Cache);
 
@@ -143,7 +143,7 @@ public class FrameVerifierTests
 
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var rule = Placed(new Rect(2, 2, 8, 4));
         rule.Visibility = Visibility.Hidden;
         rule.RenderAction = session => session.DrawRectangle(Brushes.Lime, new Rect(0, 0, 8, 4));
@@ -151,9 +151,9 @@ public class FrameVerifierTests
         plate.Shadow = new Shadow { OffsetY = 2, BlurRadius = 8 };
         plate.RenderAction = session => session.DrawRectangle(Brushes.Red, new Rect(0, 0, 20, 10));
         plate.Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var verifier = new FrameVerifier(_settings, root);
         renderer.Cache.Observer = verifier;
 
@@ -182,13 +182,13 @@ public class FrameVerifierTests
         var root = new VisualRoot(new TextBlock { Text = "Wg8", Foreground = brush, FontSize = 28 }, Dim, Dim);
         ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
         ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var verifier = new FrameVerifier(_settings, root);
         renderer.Cache.Observer = new RecoloringObserver(verifier, () => brush.Color = Colors.Red);
 
-        RenderDirty.MarkStructural();   // the frame walks the tree, baking the text anew
+        TreeLoop.MarksOf(root).MarkStructural();   // the frame walks the tree, baking the text anew
         Draw(renderer, root, verifier);
         renderer.Cache.Observer = verifier;
         Draw(renderer, root, verifier);

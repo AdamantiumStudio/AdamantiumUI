@@ -1787,10 +1787,19 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
         _ownRenderScope = scope;
         scope.ClaimedBy = this;
+        // The stage draws this root's instance: its scope is that instance's, cleared and woken with it - unless the stage
+        // made it its window's already. A root of no instance yet takes it there when it joins one.
+        if (scope.Marks == null) Dispatcher?.Loop.RenderMarks.Add(scope);
         if (ReferenceEquals(RenderScope, scope)) return;
 
         RenderScope = scope;
         foreach (UIComponent child in VisualChildren) child.InheritRenderScope(scope);
+    }
+
+    // A scope this root claimed before it was of an instance joins the instance now.
+    private protected override void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
+    {
+        if (_ownRenderScope is { Marks: null } scope) dispatcher.Loop.RenderMarks.Add(scope);
     }
 
     private void InheritRenderScope(RenderDirtyScope scope)

@@ -154,15 +154,16 @@ public class ShapeStretchTests
     public void ARefittedPath_DoesNotCaptureTheWholeSceneAgain()
     {
         var path = new DrawnPath { Data = Tall(), Stretch = Stretch.Fill, Fill = Brushes.Red };
+        var marks = TreeLoop.MarksOf(path);
         Lay(path, 40, 40);
-        RenderDirty.Clear();
+        marks.Clear();
 
         var drawn = Lay(path, 60, 30);
 
         Assert.Multiple(() =>
         {
             Assert.That(drawn, Is.EqualTo(new Rect(0, 0, 60, 30)).Using<Rect>(Near));
-            Assert.That(RenderDirty.IsTransformUnknown, Is.False, "no re-capture of the whole scene");
+            Assert.That(marks.Default.IsTransformUnknown, Is.False, "no re-capture of the whole scene");
         });
     }
 

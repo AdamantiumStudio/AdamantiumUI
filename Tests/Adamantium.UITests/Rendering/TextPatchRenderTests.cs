@@ -62,7 +62,7 @@ public class TextPatchRenderTests
             ((IMeasurableComponent)Root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)Root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();   // no UIApplication here: the harness clears what the app normally clears per frame
+            TreeLoop.MarksOf(Root).Clear();   // no UIApplication here: the harness clears what the app normally clears per frame
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -100,7 +100,7 @@ public class TextPatchRenderTests
     // that. Comparing within one scene is also the stronger statement: patch and walk must agree on THIS frame.
     private static void AssertMatchesAFullWalk(Scene scene, byte[] patched, string because)
     {
-        RenderDirty.MarkStructural();   // a structural build takes neither replay path - it re-records everything
+        TreeLoop.MarksOf(scene.Root).MarkStructural();   // a structural build takes neither replay path - it re-records everything
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");
@@ -179,7 +179,7 @@ public class TextPatchRenderTests
         var marked = scene.Blocks[1];
         marked.Inlines.Add(new Run { Text = "layout", Background = Brushes.Blue });
         marked.Inlines.Add(new Run { Text = " 0.02" });
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         foreach (var text in grownAgain == null ? new[] { grown } : new[] { grown, grownAgain })
@@ -204,7 +204,7 @@ public class TextPatchRenderTests
         var underlined = scene.Blocks[1];
         underlined.Inlines.Add(new Run { Text = "layout", TextDecorations = TextDecorations.Underline });
         underlined.Inlines.Add(new Run { Text = " 0.02" });
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         scene.Blocks[0].Text = "1200 fps";
@@ -281,7 +281,7 @@ public class TextPatchRenderTests
         Shot(scene, dir + "2-patched.png");
         TestContext.Out.WriteLine("replayed=" + scene.Renderer.Cache.LastFrameReplayed + " " + scene.Renderer.Cache.DumpGroups());
 
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         Shot(scene, dir + "3-walk.png");
         TestContext.Out.WriteLine("walk " + scene.Renderer.Cache.DumpGroups());

@@ -111,7 +111,7 @@ public class CanvasCameraCostTests
         var layout = clock.Elapsed.TotalMilliseconds;
 
         Assert.That(_renderer.RenderFrame(_root), Is.True, "off-screen frame must render");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
 
         return new Cost(clock.Elapsed.TotalMilliseconds, RuntimeStats.LastRecordDirty, _renderer.Cache.LastFrameReplayed,
             RuntimeStats.UnitsUpdated - updated, RuntimeStats.LastRecordMs, RuntimeStats.LastApplyMs, layout);

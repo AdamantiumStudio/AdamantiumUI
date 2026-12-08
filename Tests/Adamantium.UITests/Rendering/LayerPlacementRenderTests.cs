@@ -41,7 +41,7 @@ public class LayerPlacementRenderTests
         public void Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -102,7 +102,7 @@ public class LayerPlacementRenderTests
 
     private static void AssertMatchesAFullWalk(Scene scene, byte[] patched, string because)
     {
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");
@@ -494,7 +494,7 @@ public class LayerPlacementRenderTests
         scene.Over[1].ClipToBounds = true;
         scene.Over[1].RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 6, CardHeight));
         scene.Over[1].Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         scene.Over[1].Visibility = Visibility.Collapsed;
@@ -523,7 +523,7 @@ public class LayerPlacementRenderTests
 
         scene.Over[1].RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 6, CardHeight));
         scene.Over[1].Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         var shown = Pixels(scene.Renderer);
 
@@ -554,12 +554,12 @@ public class LayerPlacementRenderTests
         scene.Over[1].Add(glyph);
         scene.Over[1].RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 6, CardHeight));
         scene.Over[1].Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         Assert.That(CountLime(Pixels(scene.Renderer)), Is.Not.Zero, "the child has to be drawing in the first place");
 
         scene.Over[1].Visibility = Visibility.Hidden;
-        RenderDirty.MarkStructural();   // a WALK, not the patch - that is the path this pins
+        TreeLoop.MarksOf(scene.Root).MarkStructural();   // a WALK, not the patch - that is the path this pins
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "this test is about the walk");
@@ -594,7 +594,7 @@ public class LayerPlacementRenderTests
 
         scene.Over[1].RenderAction = s => s.DrawGeometry(Brushes.Lime, new RectangleGeometry(new Rect(0, 0, 8, 8)));
         scene.Over[1].Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         var shown = Pixels(scene.Renderer);
         Assert.That(CountLime(shown), Is.Not.Zero, "it has to be drawing in the first place");
@@ -630,7 +630,7 @@ public class LayerPlacementRenderTests
 
         scene.Over[1].RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 20, CardHeight));
         scene.Over[1].Invalidate();
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         Assert.That(CountLime(Pixels(scene.Renderer)), Is.Zero, "hidden when the frame is first walked");
 

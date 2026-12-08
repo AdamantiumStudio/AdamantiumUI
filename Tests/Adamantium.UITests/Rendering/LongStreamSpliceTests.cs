@@ -66,7 +66,7 @@ public class LongStreamSpliceTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         Draw();

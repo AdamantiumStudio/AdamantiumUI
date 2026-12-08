@@ -14,11 +14,11 @@ public class ForgottenScopeTests
     [Test]
     public void AForgottenScope_KeepsNoMarks()
     {
-        var scope = RenderDirtyRouter.NewScope();
+        var scope = new RenderDirtyScope();
         scope.MarkGeometry(new Border());
         scope.MarkPaint(new Border());
 
-        RenderDirtyRouter.Forget(scope);
+        scope.Retire();
         scope.MarkGeometry(new Border());   // ...nor takes new ones: marks keep arriving while its window is torn down
         scope.MarkPaint(new Border());
 

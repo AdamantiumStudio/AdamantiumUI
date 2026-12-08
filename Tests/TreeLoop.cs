@@ -14,6 +14,10 @@ internal static class TreeLoop
         loop.Bindings.Flush();
     }
 
+    /// <summary>The render marks of the tree of <paramref name="element"/> - its instance's, given one first as for
+    /// <see cref="Flush"/>: what a frame of that instance clears once it has recorded.</summary>
+    public static RenderMarks MarksOf(IFundamentalUIComponent element) => Of(element).RenderMarks;
+
     /// <summary>The loop of the tree of <paramref name="element"/>; one made for its root if the tree is in no instance.
     /// </summary>
     public static DispatcherLoop Of(IFundamentalUIComponent element)

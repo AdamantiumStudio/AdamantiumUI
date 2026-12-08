@@ -33,7 +33,7 @@ public class TransformTableGrowthFrameTests
         var stage = Placed(new Rect(0, 0, Dim, Dim));
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         for (var i = 0; i < 400; i++)
         {
@@ -43,7 +43,7 @@ public class TransformTableGrowthFrameTests
         }
 
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         Assert.That(renderer.Cache.DrawsFromEverySlot, Is.True,
             "the new elements' matrices must be in the buffer the frame that first draws them reads");
@@ -59,7 +59,7 @@ public class TransformTableGrowthFrameTests
         var stage = Placed(new Rect(0, 0, Dim, Dim));
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         for (var i = 0; i < 300; i++)
         {
@@ -76,7 +76,7 @@ public class TransformTableGrowthFrameTests
         }
 
         Assert.That(renderer.RenderFrame(root), Is.True, "the frame that grows the buffer draws");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.Cache.DrawsFromEverySlot, Is.True);
         Assert.That(renderer.RenderFrame(root), Is.True, "and so does the one after it");
     }

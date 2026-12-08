@@ -62,13 +62,13 @@ public class InstancedFillOrderRenderTests
         var root = new VisualRoot(stage, Dim, Dim);
         Draw(!addedLater);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         if (addedLater)
         {
             Draw(true);
             marks.Invalidate();
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         var over = Pixel(renderer, 50 + 12, 50 + 10);

@@ -48,14 +48,14 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
     }
 
     /// <summary>This stage is going: its marks go with it, or a window opened and closed all session would leave one
-    /// scope behind per stage per window - and every app-wide event walks them all.</summary>
-    protected override void OnDetached() => RenderDirtyRouter.Forget(_scope);
+    /// scope behind per stage per window - and every frame of its instance walks them all.</summary>
+    protected override void OnDetached() => _scope.Retire();
 
     public override void Update(AppTime appTime) { }
 
     private readonly OverlayRebuildGate _gate = new();
 
-    private readonly RenderDirtyScope _scope = RenderDirtyRouter.NewScope();
+    private readonly RenderDirtyScope _scope = new();
 
     /// <summary>Lays out and records the window's adorners on the loop thread, after the window's layout pass - only when
     /// they could look different from the last record.</summary>
@@ -64,6 +64,8 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
         if (_cache == null) return;
 
         var window = AssociatedService.Window;
+        // The stage is its window's: its marks are cleared and woken with that instance, whatever an adorner is of.
+        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Add(_scope);
         _flat.Clear();
         foreach (var adorner in window.Adorners)
         {

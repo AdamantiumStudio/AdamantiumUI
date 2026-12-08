@@ -694,7 +694,7 @@ public class ToolBarTrayTests
         var taken = WrapAndTakeOff(bar);
         // What the frame would let go of on its own: the queues of visuals taken off and of what to draw again.
         while (DiscardedVisuals.Drain(64) > 0) { }
-        RenderDirty.Clear();
+        bar.Dispatcher?.Loop.RenderMarks.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

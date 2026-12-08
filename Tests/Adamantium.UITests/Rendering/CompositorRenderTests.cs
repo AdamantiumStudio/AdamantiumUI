@@ -180,7 +180,7 @@ public class CompositorRenderTests
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var before = LitPixels(renderer, out var startsAt);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         for (var frame = 0; frame < 2; frame++)
         {
             Thread.Sleep(150);
@@ -481,7 +481,6 @@ public class CompositorRenderTests
     public void AChildAddedUnderAHiddenParent_IsNotDrawn()
     {
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         // Not black: a frame of one color is saved in a form the loader does not read.
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
@@ -496,11 +495,11 @@ public class CompositorRenderTests
         page.Add(first);
         root.Add(page);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         page.Visibility = Visibility.Hidden;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         var late = new TestControl { RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 16, 16)) };
         late.Bounds = new Rect(24, 24, 16, 16);
@@ -512,7 +511,7 @@ public class CompositorRenderTests
         Assert.That(before, Is.Zero, "the hidden page draws nothing");
         Assert.That(added, Is.Zero, "...nor a child added to it while hidden");
 
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         page.Visibility = Visibility.Visible;
         Assert.That(renderer.RenderFrame(root), Is.True);
 
@@ -688,7 +687,6 @@ public class CompositorRenderTests
     public void AChildRaisedWhileItsParentIsHidden_IsOnTopOnceShown()
     {
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -702,14 +700,14 @@ public class CompositorRenderTests
         page.Add(green);
         root.Add(page);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         page.Visibility = Visibility.Hidden;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         red.ZIndex = 1;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         page.Visibility = Visibility.Visible;
         Assert.That(renderer.RenderFrame(root), Is.True);
 
@@ -720,7 +718,6 @@ public class CompositorRenderTests
     public void AChildMovedUnderAHiddenParent_TakesItsPlaceThereOnceShown()
     {
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -736,16 +733,16 @@ public class CompositorRenderTests
         root.Add(cover);
         root.Add(holder);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(RedAt(renderer, (32, 32), (32, 32)).A, Is.EqualTo(255), "the red square starts over the cover");
 
         page.Visibility = Visibility.Hidden;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         holder.Remove(red);
         page.Add(red);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(RedAt(renderer, (32, 32), (32, 32)).A, Is.Zero, "moved into the hidden page, it is not drawn");
 
         page.Visibility = Visibility.Visible;
@@ -759,7 +756,6 @@ public class CompositorRenderTests
         TestControl Red) RenumberStand()
     {
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -773,11 +769,11 @@ public class CompositorRenderTests
         root.Add(page);
         root.Add(holder);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         page.Visibility = Visibility.Hidden;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         return (renderer, root, strip, page, holder, red);
     }
 
@@ -785,7 +781,7 @@ public class CompositorRenderTests
     {
         strip.Add(Square(null, 0, 1));
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
     }
 
     [Test]
@@ -813,7 +809,7 @@ public class CompositorRenderTests
         holder.Remove(red);
         page.Add(red);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         for (var i = 0; i < 40; i++)
         {
@@ -850,8 +846,7 @@ public class CompositorRenderTests
     // four seconds, endlessly.
     private (OffscreenTestRenderer Renderer, TestRoot Root, Compositor.Entry Fade) Garland(bool endless = true)
     {
-        AnimationManager.Reset();   // the heartbeat and the dirty set are shared with every fixture that ran before
-        RenderDirty.Clear();
+        AnimationManager.Reset();   // the heartbeat is shared with every fixture that ran before
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Black };
 
@@ -876,9 +871,9 @@ public class CompositorRenderTests
         Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);   // the fade's slots are made here...
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);   // ...and drawn by from here on
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         return (renderer, root, entry);
     }
 
@@ -901,7 +896,6 @@ public class CompositorRenderTests
         // A garland that GROWS after it settled (a list scrolled onto more pending slots), by a thousand copies: each new
         // one takes the slot of its phase and runs its stagger behind, like the ones that were there.
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 128, 128) { ClearColor = Colors.Black };
 
@@ -931,7 +925,7 @@ public class CompositorRenderTests
             for (var frame = 0; frame < 8; frame++)
             {
                 Assert.That(renderer.RenderFrame(root), Is.True);
-                RenderDirty.Clear();
+                TreeLoop.MarksOf(root).Clear();
                 if (renderer.Cache.LastDrawPath == DrawPath.Replay)
                 {
                     return;   // from here on nothing walks again by itself
@@ -1000,7 +994,7 @@ public class CompositorRenderTests
 
         AnimationManager.Cancel(entry.Target);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         var (first, second, third) = Copies(renderer);
@@ -1031,7 +1025,6 @@ public class CompositorRenderTests
         // The sandbox's Skeletons stand, end to end: a held list draws one card at every slot, the card's fill pulses,
         // and every copy on screen pulses with it.
         AnimationManager.Reset();
-        RenderDirty.Clear();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 200, 120) { ClearColor = Colors.Black };
 
@@ -1074,7 +1067,7 @@ public class CompositorRenderTests
         int RedOfTheSixthCard()
         {
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
             var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"comp_{Guid.NewGuid():N}.png");
             renderer.Save(path, ImageFileType.Png);
             try

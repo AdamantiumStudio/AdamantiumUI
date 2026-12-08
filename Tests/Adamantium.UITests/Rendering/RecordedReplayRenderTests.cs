@@ -34,7 +34,7 @@ public class RecordedReplayRenderTests
         public void Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public RecordedReplay Replay => Renderer.Cache.LastRecordedReplay;
@@ -203,7 +203,7 @@ public class RecordedReplayRenderTests
         var walked = batch.CurrentCopy;
 
         scene.Fill.Color = Colors.Green;
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "precondition: the frame walks");
@@ -222,7 +222,7 @@ public class RecordedReplayRenderTests
         var shape = Placed(new Rect(0, 0, Dim, Dim));
         shape.RenderAction = s => s.DrawGeometry(paint, new EllipseGeometry(new Rect(30, 30, 30, 30)));
         scene.Stage.Add(shape);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
         var fills = scene.Renderer.Cache.InstancedFill;
         Assume.That(fills, Is.Not.Null, "precondition: the shape is an instanced fill");
@@ -246,7 +246,7 @@ public class RecordedReplayRenderTests
         var glass = Placed(new Rect(0, 0, Dim, Dim));
         glass.RenderAction = s => s.DrawGeometry(new MaterialBrush(), new EllipseGeometry(new Rect(8, 8, 40, 40)));
         scene.Stage.Add(glass);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         for (var i = 0; i < 6; i++)

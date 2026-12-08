@@ -84,7 +84,7 @@ public class HeadlessRetargetRenderTests
     {
         var device = GpuTestDevice.Device;
         using var renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)), Dim, Dim);
-        var scope = Adamantium.UI.Core.RenderDirtyRouter.NewScope();
+        var scope = new Adamantium.UI.Core.RenderDirtyScope();
         try
         {
             Assert.That(renderer.RenderFrame(Root(Colors.Red)), Is.True);
@@ -100,7 +100,7 @@ public class HeadlessRetargetRenderTests
         }
         finally
         {
-            Adamantium.UI.Core.RenderDirtyRouter.Forget(scope);
+            scope.Retire();
         }
     }
 

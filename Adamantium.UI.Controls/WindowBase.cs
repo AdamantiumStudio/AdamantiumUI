@@ -1753,7 +1753,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             // frames - and, like a theme swap, parts of that settle through paths that never mark the render dirty. A
             // Clean-frame op-replay then keeps showing the OLD-scale content (shrunken in the corner) until an unrelated
             // mark (a mouse move's hover) forces a walk. Force full render walks until the layout settles.
-            VisualTreeNotifications.RaiseStateSwapStarted();
+            VisualTreeNotifications.RaiseStateSwapStarted(this);
             DpiChanged?.Invoke(this, EventArgs.Empty);
         }
     }

@@ -57,8 +57,8 @@ public class DepartedSlotsRenderTests
     {
         ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
         ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
     }
 }

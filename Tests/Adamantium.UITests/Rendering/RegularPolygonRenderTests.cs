@@ -43,7 +43,7 @@ public class RegularPolygonRenderTests
 
             var root = new VisualRoot(stage, Dim, Dim);
             Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
 
             using var img = renderer.RenderTarget.ResolveTexture.ToImage();
             var bytes = new byte[(int)img.TotalSizeInBytes];
@@ -123,7 +123,7 @@ public class RegularPolygonRenderTests
         stage.RenderAction = s => s.DrawEllipse(new Rect(0, 0, Dim, Dim), Brushes.White, 0, 360,
             Adamantium.ProceduralGeometry.Shapes.EllipseType.Sector);
         Assert.That(renderer.RenderFrame(new VisualRoot(stage, Dim, Dim)), Is.True);
-        RenderDirty.Clear();
+        renderer.Marks.Clear();
         using var img = renderer.RenderTarget.ResolveTexture.ToImage();
         var circle = new byte[(int)img.TotalSizeInBytes];
         Marshal.Copy(img.DataPointer, circle, 0, circle.Length);

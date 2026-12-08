@@ -37,7 +37,7 @@ public class RefusedMemoryRecoveryTests
         var stage = Placed(new Rect(0, 0, Dim, Dim));
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         return (renderer, root, stage);
     }
 
@@ -87,7 +87,7 @@ public class RefusedMemoryRecoveryTests
         var expected = Scene();
         Fill(expected.Stage);
         Assert.That(expected.Renderer.RenderFrame(expected.Root), Is.True);
-        RenderDirty.Clear();
+        expected.Renderer.Marks.Clear();
         var reference = Pixels(expected.Renderer);
         expected.Renderer.Dispose();
 
@@ -116,7 +116,7 @@ public class RefusedMemoryRecoveryTests
             Assert.That(renderer.RenderFrame(root), Is.True, $"frame {frame} after the GPU gave memory again");
         }
 
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         Assert.Multiple(() =>
         {

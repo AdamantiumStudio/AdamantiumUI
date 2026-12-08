@@ -75,7 +75,7 @@ public class TextInShapeRenderTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Size, Size));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Size, Size));
             Assert.That(_renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         using var img = _renderer.RenderTarget.ResolveTexture.ToImage();

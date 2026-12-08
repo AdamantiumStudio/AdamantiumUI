@@ -27,7 +27,7 @@ public class ThemeManagerLifetimeTests
     public void AManagerLetGo_AndTheThemeItWore_AreCollected(bool followingTheSystem)
     {
         var (manager, theme) = LetGo(followingTheSystem);
-        RenderDirty.Clear();
+        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

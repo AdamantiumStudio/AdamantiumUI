@@ -47,7 +47,7 @@ public class HaloTogglePatchRenderTests
         public byte[] Draw()
         {
             Assert.That(_renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();   // no UIApplication here: the harness clears what the app clears per frame
+            _renderer.Marks.Clear();   // no UIApplication here: the harness clears what the app clears per frame
 
             using var img = _renderer.RenderTarget.ResolveTexture.ToImage();
             var pixels = new byte[(int)img.TotalSizeInBytes];
@@ -138,7 +138,7 @@ public class HaloTogglePatchRenderTests
         ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
         ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
         Assert.That(_renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         using var img = _renderer.RenderTarget.ResolveTexture.ToImage();
         var pixels = new byte[(int)img.TotalSizeInBytes];

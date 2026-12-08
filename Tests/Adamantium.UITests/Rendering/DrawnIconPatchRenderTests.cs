@@ -88,7 +88,7 @@ public class DrawnIconPatchRenderTests
             ((IMeasurableComponent)Root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)Root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Grow(Icons icons)
@@ -137,7 +137,7 @@ public class DrawnIconPatchRenderTests
 
     private static void AssertMatchesAFullWalk(Scene scene, byte[] patched, string because)
     {
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");

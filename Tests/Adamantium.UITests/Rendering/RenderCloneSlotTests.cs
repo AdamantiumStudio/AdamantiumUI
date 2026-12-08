@@ -29,7 +29,7 @@ public class RenderCloneSlotTests
         public byte[] Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
             using var img = Renderer.RenderTarget.ResolveTexture.ToImage();
             var bytes = new byte[(int)img.TotalSizeInBytes];
             Marshal.Copy(img.DataPointer, bytes, 0, bytes.Length);

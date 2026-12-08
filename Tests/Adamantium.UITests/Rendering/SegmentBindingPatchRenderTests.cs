@@ -50,7 +50,7 @@ public class SegmentBindingPatchRenderTests
     private static void Draw(OffscreenTestRenderer renderer, VisualRoot root)
     {
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
     }
 
     private static (OffscreenTestRenderer Renderer, TestControl Card, VisualRoot Root) Stage(System.Action<IDrawingSession> draw)
@@ -107,7 +107,7 @@ public class SegmentBindingPatchRenderTests
         Draw(renderer, root);
         var patched = Pixels(renderer);
 
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Draw(renderer, root);
         Assume.That(renderer.Cache.LastFrameReplayed, Is.False, "the reference frame walks");
         var walked = Pixels(renderer);

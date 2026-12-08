@@ -51,8 +51,8 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
     }
 
     /// <summary>This stage is going: its marks go with it, or a window opened and closed all session would leave one
-    /// scope behind per stage per window - and every app-wide event walks them all.</summary>
-    protected override void OnDetached() => RenderDirtyRouter.Forget(_scope);
+    /// scope behind per stage per window - and every frame of its instance walks them all.</summary>
+    protected override void OnDetached() => _scope.Retire();
 
     public override void Update(AppTime appTime) { }
 
@@ -63,6 +63,8 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
         if (_cache == null) return;
 
         var window = AssociatedService.Window;
+        // The stage is its window's: its marks are cleared and woken with that instance, whatever a popup root is of.
+        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Add(_scope);
         var flat = Flatten(window.PopupRoots, window);
         foreach (var root in window.PopupRoots) ClaimScope(root);
 
@@ -91,7 +93,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
 
     // This stage's own marks. One per stage, not per popup: they are recorded, gated and cleared together - and the
     // stage's CACHE builds from them, so "is there work?" is asked of this scope and answered by this stage alone.
-    private readonly RenderDirtyScope _scope = RenderDirtyRouter.NewScope();
+    private readonly RenderDirtyScope _scope = new();
 
     private void ClaimScope(IUIComponent root)
     {
