@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
+using Adamantium.MVVM;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
@@ -12,9 +13,11 @@ using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Shapes;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using NUnit.Framework;
@@ -639,6 +642,62 @@ public class AutomationCoverageTests
             Assert.That(menu.HorizontalOffset, Is.EqualTo(below.X).Within(0.5), "under the focused element");
             Assert.That(menu.VerticalOffset, Is.EqualTo(below.Y).Within(0.5));
         });
+    }
+
+    // Focus inside the menu's element, the binding on it: the element below meets the key first.
+    [TestCase("Ctrl+Shift+F10")]
+    [TestCase("Alt+Shift+F10")]
+    [TestCase("Ctrl+Apps")]
+    [TestCase("Shift+F10")]
+    [TestCase("Apps")]
+    public async Task AMenuKey_WithAnotherModifier_OrBoundOnTheWayUp_OpensNoMenu_ItsBindingRuns(string keys)
+    {
+        var ran = 0;
+        var menu = new ContextMenu { Name = "Menu" };
+        menu.Items.Add(new MenuItem { Header = "Copy" });
+        var inside = new Button { Name = "Inside", Content = "Inside" };
+        var panel = new StackPanel { ContextMenu = menu, Children = { inside } };
+        CommandManager.GetInputBindings(panel).Add(new KeyBinding(new AdamantiumCommand(() => ran++), KeyGesture.Parse(keys)));
+        await using var session = await Driving(panel);
+
+        await session.Find(By.Id("Inside")).PressKeysAsync(keys);
+        await session.WaitForIdleAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(menu.IsOpen, Is.False);
+            Assert.That(ran, Is.EqualTo(1), "the key is the binding's");
+        });
+    }
+
+    [Test]
+    public async Task ADropBesideALink_SaysAPartTakesNoSide()
+    {
+        var link = new Hyperlink();
+        link.Inlines.Add(new Run { Text = "link" });
+        var text = new TextBlock();
+        text.Inlines.Add(link);
+        var panel = new StackPanel { Children = { new Button { Name = "Dragged", Content = "Dragged" }, text } };
+        await using var session = await Driving(panel);
+
+        var refused = Assert.ThrowsAsync<AutomationException>(() => session.Find(By.Id("Dragged"))
+            .DropOntoAsync(session.Find(By.Type(AutomationControlType.Hyperlink)), DropSide.Before));
+
+        Assert.That(refused.Message, Does.Contain("takes no side"));
+    }
+
+    [Test]
+    public async Task TheMenuKey_HeldWithCtrl_OpensNoMenu()
+    {
+        var menu = new ContextMenu { Name = "Menu" };
+        menu.Items.Add(new MenuItem { Header = "Copy" });
+        var panel = new StackPanel { ContextMenu = menu, Children = { new Button { Name = "Inside", Content = "Inside" } } };
+        await using var session = await Driving(panel);
+
+        await session.Find(By.Id("Inside")).PressKeysAsync("Ctrl+Apps");
+        await session.WaitForIdleAsync();
+
+        Assert.That(menu.IsOpen, Is.False);
     }
 
     [Test]

@@ -1141,13 +1141,23 @@ public sealed class AutomationExecutor
             throw new AutomationException($"'{side}' is not a side to drop on: before or after.");
         }
 
-        var owner = OwnerOf(target);
+        // A part - a mark drawn in a margin - is taken, and let go, at its own middle in the element it is drawn in.
         if (side == null)
         {
-            InputSimulator.DragOnto(OwnerOf(peer), Label(peer), Grip(peer), owner, Label(target),
-                new Vector2<double>(owner.RenderSize.Width / 2, owner.RenderSize.Height / 2), owner);
+            var onto = ElementOf(target);
+            var middle = target is IElementPartPeer part
+                ? MiddleOf(part, target)
+                : new Vector2<double>(onto.RenderSize.Width / 2, onto.RenderSize.Height / 2);
+            InputSimulator.DragOnto(ElementOf(peer), Label(peer), Grip(peer), onto, Label(target), middle, onto);
             return;
         }
+
+        if (target is IElementPartPeer)
+        {
+            throw new AutomationException($"'{Label(target)}' is a part drawn in an element: it takes no side - drop onto it.");
+        }
+
+        var owner = OwnerOf(target);
 
         var parent = target.GetParent() as UIComponentAutomationPeer;
         var within = parent?.Owner ?? owner;
@@ -1159,11 +1169,11 @@ public sealed class AutomationExecutor
 
         if (side == "before")
         {
-            InputSimulator.DragOnto(OwnerOf(peer), Label(peer), Grip(peer), owner, Label(target), Leading(owner, across), within);
+            InputSimulator.DragOnto(ElementOf(peer), Label(peer), Grip(peer), owner, Label(target), Leading(owner, across), within);
         }
         else if (index + 1 < kin.Count && kin[index + 1] is UIComponentAutomationPeer { IsOffscreen: false } next)
         {
-            InputSimulator.DragOnto(OwnerOf(peer), Label(peer), Grip(peer), next.Owner, Label(target), Leading(next.Owner, across), within);
+            InputSimulator.DragOnto(ElementOf(peer), Label(peer), Grip(peer), next.Owner, Label(target), Leading(next.Owner, across), within);
         }
         else
         {
@@ -1175,7 +1185,7 @@ public sealed class AutomationExecutor
                 ? [new(size.Width + 3, size.Height / 2), new(end.X, size.Height / 2), new(size.Width * 0.85, size.Height / 2)]
                 : [new(size.Width / 2, size.Height + 3), new(size.Width / 2, end.Y), new(size.Width / 2, size.Height * 0.85)];
             var at = points.FirstOrDefault(point => InputSimulator.Reaches(owner, point, within), points[0]);
-            InputSimulator.DragOnto(OwnerOf(peer), Label(peer), Grip(peer), owner, Label(target), at, within);
+            InputSimulator.DragOnto(ElementOf(peer), Label(peer), Grip(peer), owner, Label(target), at, within);
         }
     }
 
@@ -1190,6 +1200,11 @@ public sealed class AutomationExecutor
     // any part of it that acts on a press of its own - a narrow column header is mostly its funnel.
     private static Vector2<double> Grip(AutomationPeer peer)
     {
+        if (peer is IElementPartPeer part)
+        {
+            return MiddleOf(part, peer);
+        }
+
         var owner = OwnerOf(peer);
         if (UI.Input.DragDrop.GetDragHandles(owner).FirstOrDefault() is { } handle)
         {
