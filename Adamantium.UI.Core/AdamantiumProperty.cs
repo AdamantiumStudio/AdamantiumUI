@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Threading;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core;
@@ -18,7 +19,8 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
 
    private System.Collections.Concurrent.ConcurrentDictionary<Type, bool> registeredTypes;
 
-   private static Int32 nextPropertyId = 1;
+   // Registered from whichever thread first touches a type: two at once must not share an id.
+   private static Int32 nextPropertyId;
 
    public Int32 PropertyId { get; }
 
@@ -219,7 +221,7 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
          metadata.DefaultValue = Activator.CreateInstance(PropertyType);
       }
       AddDefaultMetadata(ownerType, metadata);
-      PropertyId = nextPropertyId++;
+      PropertyId = Interlocked.Increment(ref nextPropertyId);
       ReadOnly = readOnly;
    }
 
@@ -241,7 +243,7 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
 
       AddDefaultMetadata(ownerType, metadata);
 
-      PropertyId = nextPropertyId++;
+      PropertyId = Interlocked.Increment(ref nextPropertyId);
       ReadOnly = readOnly;
    }
 
@@ -265,7 +267,7 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
 
       AddDefaultMetadata(ownerType, metadata);
 
-      PropertyId = nextPropertyId++;
+      PropertyId = Interlocked.Increment(ref nextPropertyId);
       ReadOnly = readOnly;
    }
 

@@ -1552,10 +1552,11 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// </summary>
     public event EventHandler<LogicalTreeAttachmentEventArgs> DetachedFromLogicalTree;
 
-    public void VerifyAccess()
-    {
-        UIAppContext.Current.Dispatcher.VerifyAccess();
-    }
+    /// <summary>Throws unless called on the thread of the element's instance; an element in no instance's tree is
+    /// anyone's.</summary>
+    public void VerifyAccess() => _dispatcher?.VerifyAccess();
 
-    public bool CheckAccess() => UIAppContext.Current.Dispatcher.CheckAccess();
+    /// <summary>Whether the call is on the thread of the element's instance; any thread for an element in no instance's
+    /// tree.</summary>
+    public bool CheckAccess() => _dispatcher?.CheckAccess() ?? true;
 }

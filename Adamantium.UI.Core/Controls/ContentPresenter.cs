@@ -52,9 +52,6 @@ public class ContentPresenter : InputUIComponent
     private int _abandonedThrough;
     private bool _deferInFlight;
 
-    // One background build at a time, process-wide: overlapping builds see a circular dependency that does not exist.
-    private static readonly System.Threading.SemaphoreSlim BuildQueue = new(1, 1);
-
     private Size<double> _lastMeasuredInner;   // without this element's margin/transform
     private Size<double> _lastContentDesired;
     private readonly Dictionary<FundamentalUIComponent, FundamentalUIComponent> _handedViews = new();
@@ -384,12 +381,21 @@ public class ContentPresenter : InputUIComponent
         if (_outgoingRoot == null) ShowLoadingVisual(content);
         else _afterTransition = () => ShowLoadingVisual(content);
 
+        // Built in the background of the presenter's instance: one in none yet starts once it joins one.
+        if (Dispatcher?.Loop is { } loop) BuildInBackground(loop, token, owner, content, template);
+        else PostToLoop(() => BuildInBackground(Dispatcher.Loop, token, owner, content, template));
+    }
+
+    private void BuildInBackground(Adamantium.UI.Core.Dispatcher.DispatcherLoop loop, int token, object owner, object content, DataTemplate template)
+    {
+        // One background build at a time in the instance (see DispatcherLoop.BackgroundBuilds).
+        var builds = loop.BackgroundBuilds;
         Task.Run(async () =>
         {
             TemplateResult built = null;
             Exception failure = null;
 
-            await BuildQueue.WaitAsync().ConfigureAwait(false);
+            await builds.WaitAsync().ConfigureAwait(false);
             try
             {
                 // A tab already left is skipped, so the one being waited for starts now.
@@ -413,7 +419,7 @@ public class ContentPresenter : InputUIComponent
             }
             finally
             {
-                BuildQueue.Release();
+                builds.Release();
             }
         });
     }
