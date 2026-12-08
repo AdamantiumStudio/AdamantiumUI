@@ -209,7 +209,7 @@ public class ThemeManager : IThemeManager
             if (window.Dispatcher?.Loop is not { } loop || _settleLoops.Contains(loop)) continue;
 
             _settleLoops.Add(loop);
-            loop.LayoutQuiescent += OnLayoutQuiescent;
+            loop.LayoutSettled += OnLayoutSettled;
         }
     }
 
@@ -217,11 +217,11 @@ public class ThemeManager : IThemeManager
     {
         if (_settleLoops == null) return;
 
-        foreach (var loop in _settleLoops) loop.LayoutQuiescent -= OnLayoutQuiescent;
+        foreach (var loop in _settleLoops) loop.LayoutSettled -= OnLayoutSettled;
         _settleLoops = null;
     }
 
-    private void OnLayoutQuiescent(LayoutManager manager)
+    private void OnLayoutSettled(LayoutManager manager)
     {
         // One window going quiet does not mean the swap is over - every window the swap touched must owe no layout work.
         if (_swapping == null) return;

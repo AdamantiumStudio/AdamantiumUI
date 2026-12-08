@@ -76,9 +76,9 @@ public sealed class DispatcherLoop
     public long FrameRequests => Interlocked.Read(ref _frameRequests);
 
     /// <summary>Raised after a layout pass of one of the loop's trees found nothing to do: that tree has settled.</summary>
-    public event Action<LayoutManager> LayoutQuiescent;
+    public event Action<LayoutManager> LayoutSettled;
 
-    internal void NotifyLayoutQuiescent(LayoutManager manager) => LayoutQuiescent?.Invoke(manager);
+    internal void NotifyLayoutSettled(LayoutManager manager) => LayoutSettled?.Invoke(manager);
 
     /// <summary>Runs work on the loop thread, which owns the trees: at once there, or where no loop runs yet; queued to it
     /// from any other thread (<see cref="Post"/>).</summary>

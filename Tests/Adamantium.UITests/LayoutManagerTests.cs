@@ -78,7 +78,7 @@ public class LayoutManagerTests
     // (re-styling re-templates, which re-measures, which re-arranges...). Getting this wrong would announce "theme
     // applied" while the tree is still rebuilding - exactly the moment a busy indicator must NOT be taken down.
     [Test]
-    public void Quiescent_FiresOnlyOnAPassThatFoundNothingToDo()
+    public void LayoutSettled_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
         var dispatcher = new LoopDispatcher();
@@ -86,8 +86,8 @@ public class LayoutManagerTests
         root.Children.Add(leaf);
 
         var settles = 0;
-        void OnQuiescent(LayoutManager manager) => settles++;
-        dispatcher.Loop.LayoutQuiescent += OnQuiescent;
+        void OnSettled(LayoutManager manager) => settles++;
+        dispatcher.Loop.LayoutSettled += OnSettled;
         try
         {
             WindowExtension.UpdateTree(root);   // lays the tree out: this pass DID work
@@ -111,13 +111,13 @@ public class LayoutManagerTests
         }
         finally
         {
-            dispatcher.Loop.LayoutQuiescent -= OnQuiescent;
+            dispatcher.Loop.LayoutSettled -= OnSettled;
         }
     }
 
     // Two instances' trees settle on their own loops: one going quiet tells nothing to the other's.
     [Test]
-    public void Quiescent_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
+    public void LayoutSettled_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
     {
         var first = new LoopDispatcher();
         var second = new LoopDispatcher();
@@ -128,8 +128,8 @@ public class LayoutManagerTests
         var secondSettles = 0;
         void OnFirst(LayoutManager manager) => firstSettles++;
         void OnSecond(LayoutManager manager) => secondSettles++;
-        first.Loop.LayoutQuiescent += OnFirst;
-        second.Loop.LayoutQuiescent += OnSecond;
+        first.Loop.LayoutSettled += OnFirst;
+        second.Loop.LayoutSettled += OnSecond;
         try
         {
             WindowExtension.UpdateTree(firstRoot);
@@ -143,8 +143,8 @@ public class LayoutManagerTests
         }
         finally
         {
-            first.Loop.LayoutQuiescent -= OnFirst;
-            second.Loop.LayoutQuiescent -= OnSecond;
+            first.Loop.LayoutSettled -= OnFirst;
+            second.Loop.LayoutSettled -= OnSecond;
         }
     }
 

@@ -346,7 +346,7 @@ public sealed class LayoutManager
         if (!didWork)
         {
             RenderDirty.NotifyLayoutQuiescent();
-            Loop?.NotifyLayoutQuiescent(this);
+            Loop?.NotifyLayoutSettled(this);
         }
 
         RuntimeStats.LastLayoutPassMs = PassStopwatch.Elapsed.TotalMilliseconds;
