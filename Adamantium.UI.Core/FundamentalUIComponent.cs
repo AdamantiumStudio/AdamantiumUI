@@ -84,18 +84,24 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         lock (PostedBeforeLoopGate)
         {
             element._dispatcher = dispatcher;
-            if (element._postedBeforeLoop is not { } waiting)
+            if (element._postedBeforeLoop is { } waiting)
             {
-                return;
-            }
-
-            // Under the gate, so nothing posted meanwhile goes ahead of what waited.
-            element._postedBeforeLoop = null;
-            foreach (var action in waiting)
-            {
-                dispatcher.Loop.Post(action);
+                // Under the gate, so nothing posted meanwhile goes ahead of what waited.
+                element._postedBeforeLoop = null;
+                foreach (var action in waiting)
+                {
+                    dispatcher.Loop.Post(action);
+                }
             }
         }
+
+        element.OnJoinedInstance(dispatcher);
+    }
+
+    /// <summary>The element is of <paramref name="dispatcher"/>'s instance from now on - what it keeps of its own joins it.
+    /// </summary>
+    private protected virtual void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
+    {
     }
 
     /// <summary>Queues work for the loop of the element's instance - the next frame there; an element in no instance's

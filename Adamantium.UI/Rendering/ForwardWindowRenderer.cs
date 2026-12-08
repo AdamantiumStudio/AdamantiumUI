@@ -84,6 +84,7 @@ public class ForwardWindowRenderer : WindowRendererBase
         // field read rather than by a search.
         if (window is Core.Controls.UIComponent root)
         {
+            _renderCache.Dirty.Retire();   // a window set again: the scope of the one before goes, as in Retarget
             _renderCache.Dirty = new Core.RenderDirtyScope();
             root.ClaimRenderScope(_renderCache.Dirty);
         }

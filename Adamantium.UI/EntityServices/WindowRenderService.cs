@@ -125,7 +125,7 @@ public class WindowRenderService : UiRenderService
     private bool _recordedAtLoopLevel;
 
     /// <summary>Records this window's packet on the loop thread. False when it could not: the caller must then keep
-    /// RenderDirty, or the marks it never recorded are lost.</summary>
+    /// its instance's render marks, or the marks it never recorded are lost.</summary>
     public bool RecordFrame()
     {
         if (windowRenderer is not { IsRendererUpToDate: true })

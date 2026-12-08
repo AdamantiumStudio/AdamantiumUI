@@ -2098,11 +2098,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         _recordedThisFrame = recordedAll;
 
-        // Cleared here, on the loop thread: the render thread must never touch RenderDirty.
+        // Cleared here, on the loop thread: the render thread must never touch the render marks.
         if (threaded && recordedAll) Marks.Clear();
     }
 
-    // Returns whether the frame drew. Never clears RenderDirty: this may run on the render thread.
+    // Returns whether the frame drew. Never clears the render marks: this may run on the render thread.
     private bool ExecuteDrawSequence(AppTime appTime)
     {
         if (DisableRendering) return false;

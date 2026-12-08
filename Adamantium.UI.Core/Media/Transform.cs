@@ -492,10 +492,11 @@ public class Transform : AnimatableUIComponent
         // fall through and re-bake.
         if (Media.Animation.Compositor.Mirrored(this)) return;
 
-        // A transform moves its owner without changing geometry: mark just the motion node, else the global Transform
-        // mark (which, with no owner, re-captures the snapshot).
+        // A transform moves its owner without changing geometry: mark just the motion node, else the owner's Transform
+        // mark. With no owner to name - held by a drawing - every scope of the instance its holder draws in re-captures.
         if (Owner is { IsRenderMotionNode: true } node) RenderDirty.MarkNodeTransform(node);
-        else RenderDirty.MarkTransform(Owner);
+        else if (Owner != null) RenderDirty.MarkTransform(Owner);
+        else RenderDirty.MarkUnnamedTransform(this);
     }
 
     /// <summary>This transform's values as plain data - what the compositor captures so it can compose the matrix on the

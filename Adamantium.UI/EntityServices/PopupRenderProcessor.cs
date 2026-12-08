@@ -51,7 +51,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
     }
 
     /// <summary>This stage is going: its marks go with it, or a window opened and closed all session would leave one
-    /// scope behind per stage per window - and every app-wide event walks them all.</summary>
+    /// scope behind per stage per window - and every frame of its instance walks them all.</summary>
     protected override void OnDetached() => _scope.Retire();
 
     public override void Update(AppTime appTime) { }

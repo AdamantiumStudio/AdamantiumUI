@@ -13,9 +13,13 @@ public static class RenderDirty
 
     public static void MarkSubtreeGeometry(IUIComponent root) => RenderDirtyRouter.Of(root)?.MarkSubtreeGeometry(root);
 
-    /// <summary>Something MOVED. A mover with no owner to name (a bare Transform ticking, held by nothing) is drawn by
-    /// nobody.</summary>
+    /// <summary>Something MOVED.</summary>
     public static void MarkTransform(IUIComponent component) => RenderDirtyRouter.Of(component)?.MarkTransform(component);
+
+    /// <summary>A mover with no element to name - a transform a drawing holds: every scope of the instance its holder
+    /// draws in hears a move nobody can place. One held by nothing that draws is drawn by nobody.</summary>
+    public static void MarkUnnamedTransform(AdamantiumComponent mover) =>
+        Data.BindingExpressionBase.NearestElement(mover)?.Dispatcher?.Loop.RenderMarks.MarkTransform();
 
     public static void MarkNodeTransform(IUIComponent node) => RenderDirtyRouter.Of(node)?.MarkNodeTransform(node);
 

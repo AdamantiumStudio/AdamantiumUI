@@ -80,6 +80,13 @@ public sealed class RenderMarks
         foreach (var scope in All()) scope.MarkStructural();
     }
 
+    /// <summary>A move nobody can place - a transform a drawing holds: every scope of this instance re-captures.
+    /// </summary>
+    public void MarkTransform()
+    {
+        foreach (var scope in All()) scope.MarkTransform(null);
+    }
+
     /// <summary>A state swap has begun in this instance (a theme, a DPI change): every scope walks in full until its
     /// cascade drains, or a window would keep replaying what it recorded before.</summary>
     public void ForceStructuralUntilSettled()
