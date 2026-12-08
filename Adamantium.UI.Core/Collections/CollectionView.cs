@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Adamantium.Core.Collections;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Collections;
 
@@ -610,6 +611,15 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
     /// <summary>Raised when a change of the source is wholly taken in, whether or not it changed what is shown: the view
     /// and the source agree. <see cref="CollectionChanged"/> comes on the way.</summary>
     internal event Action SourceTaken;
+
+    // Shown by a control: changes its source raises on other threads are taken in on that control's loop.
+    internal void ShownOn(Func<DispatcherLoop> loopOf)
+    {
+        if (loopOf != null)
+        {
+            _changes.LoopOf = loopOf;
+        }
+    }
 
     /// <summary>Whether the source has changed on another thread and those changes wait to be taken in: an item just put
     /// into the source may not be in the view yet.</summary>

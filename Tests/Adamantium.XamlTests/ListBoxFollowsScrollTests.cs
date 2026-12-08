@@ -175,7 +175,10 @@ public class ListBoxFollowsScrollTests
     {
         var items = new TrackingCollection<string>(Enumerable.Range(0, count).Select(index => "Line " + index));
         var list = new ListBox { ItemsSource = items, FollowsScroll = follows };
-        _window = new Window { Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200 };
+        _window = new Window
+        {
+            Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200, Dispatcher = UIAppContext.Current.Dispatcher
+        };
         _window.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
         _window.Content = list;
@@ -190,7 +193,7 @@ public class ListBoxFollowsScrollTests
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
             Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
-            LoopSignal.Drain();
+            UIAppContext.Current.Dispatcher.Loop.Drain();
         }
     }
 

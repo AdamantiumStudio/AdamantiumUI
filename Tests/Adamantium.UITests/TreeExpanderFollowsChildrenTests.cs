@@ -14,6 +14,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeExpanderFollowsChildrenTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static void OnAnotherThread(Action change) => Task.Run(change).Wait();
 
     private static TreeFlattener Flatten(Node root, List<TreeRow> reread)
@@ -27,7 +35,7 @@ public class TreeExpanderFollowsChildrenTests
     [Test]
     public void AShutRowGainingItsFirstChild_GetsItsExpander()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var root = new Node();
         var reread = new List<TreeRow>();
         var flattener = Flatten(root, reread);
@@ -47,7 +55,7 @@ public class TreeExpanderFollowsChildrenTests
     [Test]
     public void AShutRowGainingAChildOnAnotherThread_GetsItsExpanderOnTheTreesThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var root = new Node();
         var reread = new List<TreeRow>();
         var flattener = Flatten(root, reread);
@@ -55,7 +63,7 @@ public class TreeExpanderFollowsChildrenTests
 
         OnAnotherThread(() => root.Children.Add(new Node()));
         var before = row.HasChildren;
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -68,7 +76,7 @@ public class TreeExpanderFollowsChildrenTests
     [Test]
     public void AShutRowLosingItsLastChild_LosesItsExpander()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var root = new Node();
         var child = new Node();
         root.Children.Add(child);
@@ -88,7 +96,7 @@ public class TreeExpanderFollowsChildrenTests
     [Test]
     public void ARowNoLongerShown_IsNoLongerFollowed()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var root = new Node();
         var child = new Node();
         root.Children.Add(child);
@@ -111,7 +119,7 @@ public class TreeExpanderFollowsChildrenTests
     [Test]
     public void AShownChildGainingItsFirstChild_GetsItsExpander_AndOpensWithIt()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var root = new Node();
         var child = new Node();
         root.Children.Add(child);

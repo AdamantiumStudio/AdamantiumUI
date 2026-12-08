@@ -22,7 +22,7 @@ internal static class FontArrivals
 
             if (TypefaceStore.LoadedCount != loadsSeen)
             {
-                LoopSignal.Post(component.OnFontsArrived);
+                component.PostToLoop(component.OnFontsArrived);
                 return;
             }
 
@@ -54,15 +54,10 @@ internal static class FontArrivals
             Waiting.Clear();
         }
 
-        if (arrived.Count > 0)
+        // Each on the loop of its own instance: the components waiting may belong to several.
+        foreach (var component in arrived)
         {
-            LoopSignal.Post(() =>
-            {
-                foreach (var component in arrived)
-                {
-                    component.OnFontsArrived();
-                }
-            });
+            component.PostToLoop(component.OnFontsArrived);
         }
     }
 }

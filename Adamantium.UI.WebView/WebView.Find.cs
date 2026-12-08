@@ -224,7 +224,7 @@ public partial class WebView
             return;
         }
 
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (IsFindOpen && ReferenceEquals(findBar, bar))
             {

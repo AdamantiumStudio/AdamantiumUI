@@ -41,6 +41,7 @@ public unsafe class MacOSAccessibilityTests
         new(() => _window.GetAutomationPeer(), IntPtr.Zero,
             pixels => new CGRect(pixels.X / 2, 1000 - pixels.Bottom / 2, pixels.Width / 2, pixels.Height / 2),
             point => new PixelPoint((int)(point.X * 2), (int)((1000 - point.Y) * 2)),
+            null,
             work =>
             {
                 _posted++;

@@ -13,6 +13,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeViewRevealTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private sealed class Node
     {
         public Node(string name, Node parent = null)
@@ -237,8 +245,9 @@ public class TreeViewRevealTests
         public override string ToString() => Name;
     }
 
-    private static TreeView MovingTree(ObservableCollection<Moving> roots) => new()
+    private TreeView MovingTree(ObservableCollection<Moving> roots) => new()
     {
+        Dispatcher = _loop.Dispatcher,
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Moving.Children))
@@ -262,7 +271,7 @@ public class TreeViewRevealTests
         roots.Remove(camera);
         camera.Parent = wing;
         wing.Children.Add(camera);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -283,7 +292,7 @@ public class TreeViewRevealTests
         tree.SelectedItem = wing;
 
         tree.SetRowExpanded((TreeRow)tree.Items[0], false);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(tree.Items, Has.Count.EqualTo(1));
     }

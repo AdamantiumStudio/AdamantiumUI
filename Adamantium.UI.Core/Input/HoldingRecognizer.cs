@@ -17,7 +17,7 @@ internal sealed class HoldingRecognizer
             return;
         }
 
-        var timer = new DispatcherTimer { Interval = Gestures.HoldingTime, Tag = pointer.Id };
+        var timer = new DispatcherTimer(target) { Interval = Gestures.HoldingTime, Tag = pointer.Id };
         timer.Tick += OnTick;
         _holds[pointer.Id] = new Hold(pointer, target, pointer.ScreenPosition, modifiers, timer, timestamp);
         timer.Start();
@@ -64,8 +64,8 @@ internal sealed class HoldingRecognizer
     /// <summary>Whether the contact <paramref name="id"/> is down and still waiting out the holding time.</summary>
     internal bool IsWaiting(uint id) => _holds.TryGetValue(id, out var hold) && !hold.Started;
 
-    /// <summary>The contact has rested long enough: called by its timer on the loop - or, with no loop running, by
-    /// whoever drains <see cref="LoopSignal"/>; never on the timer's own thread.</summary>
+    /// <summary>The contact has rested long enough: called by its timer on the loop of what is held - or, held in no
+    /// instance, where it ticks.</summary>
     internal void Elapsed(uint id, uint timestamp)
     {
         if (!_holds.TryGetValue(id, out var hold) || hold.Started)
@@ -82,21 +82,11 @@ internal sealed class HoldingRecognizer
         Raise(hold, HoldingState.Started, timestamp);
     }
 
+    // Raised on the loop of what is held; with none - a recognizer driven by hand - where the timer ticks.
     private void OnTick(object sender, EventArgs e)
     {
         var timer = (DispatcherTimer)sender;
         var timestamp = (uint)Environment.TickCount;
-        if (LoopSignal.IsClaimed || SynchronizationContext.Current != null)
-        {
-            ElapsedFor(timer, timestamp);
-            return;
-        }
-
-        LoopSignal.Post(() => ElapsedFor(timer, timestamp));
-    }
-
-    private void ElapsedFor(DispatcherTimer timer, uint timestamp)
-    {
         var id = (uint)timer.Tag;
         if (_holds.TryGetValue(id, out var hold) && hold.Timer == timer)
         {

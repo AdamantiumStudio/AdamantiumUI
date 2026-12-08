@@ -4027,7 +4027,7 @@ public class PropertyGridTests
     [Test]
     public void AnItemAddedOnAnotherThread_IsShownByTheGridsThread()
     {
-        LoopSignal.Drain();
+        using var loop = new TestLoop();
         var grid = Built(TypedSection(typeof(Target), "T"));
         var source = new TrackingCollection<object>();
         grid.SectionsSource = source;
@@ -4037,7 +4037,7 @@ public class PropertyGridTests
         System.Threading.Tasks.Task.Run(() => source.Add(added)).Wait();
         Assert.That(PropertyGrid.Rebuilds, Is.EqualTo(rebuilds), "not rebuilt on the world's thread");
 
-        LoopSignal.Drain();
+        loop.Drain();
         Assert.Multiple(() =>
         {
             Assert.That(PropertyGrid.Rebuilds, Is.GreaterThan(rebuilds), "rebuilt on the grid's own");

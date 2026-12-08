@@ -26,6 +26,20 @@ public sealed class RenderDirtyScope
     private bool _forceUntilSettled;
     private bool _finalForcedBuild;
 
+    /// <summary>The loop the marks ask for a frame: the one set, or that of the root which claimed the scope for the
+    /// stage drawing it - read when asked, so a root that joins its instance later is followed. None for a scope no stage
+    /// draws from yet.</summary>
+    public Dispatcher.DispatcherLoop Loop
+    {
+        get => _loop ?? ClaimedBy?.Dispatcher?.Loop;
+        set => _loop = value;
+    }
+
+    private Dispatcher.DispatcherLoop _loop;
+
+    /// <summary>The root that claimed the scope for its stage (<c>UIComponent.ClaimRenderScope</c>).</summary>
+    internal IFundamentalUIComponent ClaimedBy { get; set; }
+
     // Monotonic test hook (like MeasurableUIComponent.TotalMeasureCalls): recycling-ring tests assert ZERO structural
     // marks per continuous-scroll step, which is how they catch attach/detach/Visibility churn headlessly.
     public long TotalStructuralMarks;
@@ -41,7 +55,7 @@ public sealed class RenderDirtyScope
         }
 
         lock (_geometryLock) GeometrySet.Add(component);
-        LoopSignal.Request();   // the scene changed - the loop owes a frame
+        Loop?.Request();   // the scene changed - the loop owes a frame
     }
 
     /// <summary>Marks <paramref name="root"/> and everything drawn under it as re-rendering. A hidden element hides its
@@ -90,7 +104,7 @@ public sealed class RenderDirtyScope
             _paintMarks++;
             PaintSet[component] = _paintMarks;
         }
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     /// <summary>A record of this scope begins: a paint mark taken from here on arrived too late for it, and outlives the
@@ -143,7 +157,7 @@ public sealed class RenderDirtyScope
             EffectSet[component] = _effectMarks;
         }
 
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     /// <summary>How many effect marks this scope has ever taken; monotonic, as <see cref="TotalPaintMarks"/>.</summary>
@@ -178,7 +192,7 @@ public sealed class RenderDirtyScope
         }
 
         _transform = true;
-        LoopSignal.Request();
+        Loop?.Request();
         if (component == null) { _transformUnknown = true; return; }
         lock (_movedLock) MovedSet.Add(component);   // locked: movers arrive from the parallel arrange too (see MarkGeometry)
     }
@@ -209,7 +223,7 @@ public sealed class RenderDirtyScope
             return;
         }
 
-        LoopSignal.Request();
+        Loop?.Request();
         if (node == null) return;
         lock (_nodeLock) NodeSet.Add(node);
     }
@@ -241,7 +255,7 @@ public sealed class RenderDirtyScope
         }
 
         lock (_placementLock) PlacementSet.Add(placement);
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     /// <summary>Atomically snapshot the moved placements (same locking discipline as <see cref="SnapshotGeometryInto"/>).</summary>
@@ -271,7 +285,7 @@ public sealed class RenderDirtyScope
         System.Threading.Interlocked.Increment(ref _detachGeneration);
         // ...and ask for a frame: withdrawing it happens in a BUILD, and on an otherwise idle scene there is no next
         // build to ride on - the departed view would simply stay on screen until something else asked for one.
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     public long DetachGeneration => System.Threading.Interlocked.Read(ref _detachGeneration);
@@ -287,7 +301,7 @@ public sealed class RenderDirtyScope
         }
 
         _structural = true;
-        LoopSignal.Request();
+        Loop?.Request();
         TotalStructuralMarks++;
         if (component == null) { _structuralUnknown = true; return; }
         lock (_structuralLock) StructuralSet.Add(component);   // locked: marks arrive from the parallel arrange too
@@ -317,7 +331,7 @@ public sealed class RenderDirtyScope
         }
 
         _forceUntilSettled = true;
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     /// <summary>Called by the layout manager after a pass that found NO work (every queue empty) - the settle signal for

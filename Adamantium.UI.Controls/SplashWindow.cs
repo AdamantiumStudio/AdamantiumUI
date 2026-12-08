@@ -75,7 +75,7 @@ public class SplashWindow : Window
             return;
         }
 
-        _clock = new DispatcherTimer { Interval = ElapsedStep };
+        _clock = new DispatcherTimer(this) { Interval = ElapsedStep };
         _clock.Tick += OnClockTick;
         _clock.Start();
     }

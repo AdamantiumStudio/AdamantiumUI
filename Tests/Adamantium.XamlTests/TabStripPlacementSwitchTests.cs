@@ -204,6 +204,8 @@ public class TabStripPlacementSwitchTests
         var pages = new System.Collections.Concurrent.ConcurrentQueue<KeptPage>();
         var control = new TabControl
         {
+            // Of the application's instance from the start, as a window's content is.
+            Dispatcher = UIAppContext.Current.Dispatcher,
             DeferContent = true,
             ItemsSource = new[] { "One", "Two" },
             ContentTemplate = new DataTemplate(() =>
@@ -243,10 +245,12 @@ public class TabStripPlacementSwitchTests
 
     private static bool PumpUntil(TabControl control, Func<bool> done, double seconds = 5)
     {
+        // A root of the application's instance, as a window is: what it posts runs on the application's loop.
+        control.Dispatcher ??= UIAppContext.Current.Dispatcher;
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed.TotalSeconds < seconds)
         {
-            LoopSignal.Drain();
+            UIAppContext.Current.Dispatcher.Loop.Drain();
             Lay(control);
             if (done())
             {

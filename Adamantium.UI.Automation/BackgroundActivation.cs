@@ -36,10 +36,10 @@ internal sealed class BackgroundActivation : IDisposable
         switch (e.Event)
         {
             case AutomationEvent.WindowOpened:
-                LoopSignal.Post(() => Activate(window));
+                window.PostToLoop(() => Activate(window));
                 break;
             case AutomationEvent.WindowClosed:
-                LoopSignal.Post(() => HandOn(window));
+                window.PostToLoop(() => HandOn(window));
                 break;
         }
     }

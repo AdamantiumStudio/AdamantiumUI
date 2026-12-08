@@ -159,11 +159,11 @@ public class RenderTargetPanel : Grid
       InvalidateAfterSourceChange();
    }
 
-   // The source is bound after this frame's record, whose dirty clear would wipe an inline mark; LoopSignal.Post defers
+   // The source is bound after this frame's record, whose dirty clear would wipe an inline mark; posting to the loop defers
    // the mark to before the next record.
    private void InvalidateAfterSourceChange()
    {
-      if (UIAppContext.Current != null) LoopSignal.Post(() => InvalidateRender(false));
+      if (UIAppContext.Current != null) PostToLoop(() => InvalidateRender(false));
       else InvalidateRender(false);
    }
 

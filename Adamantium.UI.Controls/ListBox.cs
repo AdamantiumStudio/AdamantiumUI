@@ -266,7 +266,7 @@ public class ListBox : Selector
         }
 
         _endPosted = true;
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             _endPosted = false;
             if (_followed is { } followed && _following && followed.OverscrollOffset.Equals(default(Mathematics.Vector2<double>)))
@@ -407,7 +407,7 @@ public class ListBox : Selector
         {
             items = primary == null ? [] : _selectedSet.Contains(primary) ? _selectedSet.ToList() : [primary];
             _anchorIndex = primaryIndex;
-            if (!writeBoundList) Core.LoopSignal.Post(WriteBoundList);
+            if (!writeBoundList) PostToLoop(WriteBoundList);
         }
 
         var newSet = new HashSet<object>(items);

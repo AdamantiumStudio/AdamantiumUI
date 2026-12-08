@@ -90,7 +90,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _device = device;
         _effect = ToDispose(new BatchEffect(device));
         _meshBudget = MeshBudgetOf(device);
-        var ask = askForFrame ?? Core.LoopSignal.Request;
+        var ask = askForFrame ?? (static () => { });
         _wake = new Timer(_ => ask());
     }
 

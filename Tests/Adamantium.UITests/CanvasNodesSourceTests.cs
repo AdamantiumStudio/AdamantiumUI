@@ -13,9 +13,17 @@ namespace Adamantium.UITests;
 /// what appears in the collection appears on the plane, what moves on the plane is written back.</summary>
 public class CanvasNodesSourceTests
 {
-    private static (NodeGraph canvas, CanvasScene scene, TrackingCollection<ICanvasNode> nodes) Stage()
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
+    private (NodeGraph canvas, CanvasScene scene, TrackingCollection<ICanvasNode> nodes) Stage()
     {
-        var canvas = new NodeGraph();
+        var canvas = new NodeGraph { Dispatcher = _loop.Dispatcher };
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
 
@@ -260,7 +268,7 @@ public class CanvasNodesSourceTests
             last = node;
         }
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         var firstLine = scene.Items.ToList().FindIndex(item => item is ConnectionItem);
         Assert.Multiple(() =>
@@ -297,7 +305,7 @@ public class CanvasNodesSourceTests
         _ = new CanvasConnection(left.Outputs[0], right.Inputs[0]);
 
         nodes.AddMany(Made("Add", 400, 0), Made("Add", 600, 0));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(scene.Items[^1], Is.InstanceOf<ConnectionItem>(), "a node put in stands over the wire");
     }
@@ -316,7 +324,7 @@ public class CanvasNodesSourceTests
         scene.Add(note);
 
         nodes.Add(Made("Add", 400, 0));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         var items = scene.Items.ToList();
         Assert.Multiple(() =>
@@ -392,7 +400,7 @@ public class CanvasNodesSourceTests
         scene.Add(item);
         scene.Add(line);
         nodes.Add(right);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(right.Inputs[0].Connections, Has.Count.EqualTo(1), "the line standing again is not in the graph");
     }
@@ -416,7 +424,7 @@ public class CanvasNodesSourceTests
 
         scene.Add(new ConnectionItem(from, ((CanvasNode)from.Element).OutputPins[0], to,
             ((CanvasNode)to.Element).InputPins[0]));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -431,7 +439,7 @@ public class CanvasNodesSourceTests
     [Test]
     public void ALinePutBackWithItsNodes_IsTheGraphsWire_NotASecond()
     {
-        var canvas = new NodeGraph();
+        var canvas = new NodeGraph { Dispatcher = _loop.Dispatcher };
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
         var scene = new CanvasScene();
@@ -449,7 +457,7 @@ public class CanvasNodesSourceTests
         foreach (var item in standing) scene.Add(item);
         nodes.Add(left);
         nodes.Add(right);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {

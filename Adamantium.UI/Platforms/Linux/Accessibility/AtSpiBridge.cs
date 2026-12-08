@@ -12,6 +12,7 @@ using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Platforms.Linux.Accessibility;
 
@@ -43,8 +44,15 @@ internal sealed partial class AtSpiBridge : IDisposable
     {
         _bus = bus;
         _registry = registry;
-        _post = post;
+        _post = post ?? PostToApplication;
     }
+
+    // The loop of the application's elements, asked at each call: the bridge connects on the thread pool, and may before
+    // the application has its loop. Work asked from that loop's own thread runs at once.
+    private static DispatcherLoop ApplicationLoop => UIApplication.Current?.Dispatcher?.Loop;
+
+    // With no loop yet nothing runs the work: the call waits out its time and fails, as there is no tree to answer from.
+    private static void PostToApplication(Action work) => ApplicationLoop?.PostAwaited(work);
 
     /// <summary>Connects to the session's accessibility bus and registers the application there, on the thread pool;
     /// gives null where the desktop has no accessibility bus.</summary>
@@ -55,7 +63,7 @@ internal sealed partial class AtSpiBridge : IDisposable
     /// the application's loop when it is null.</summary>
     internal static AtSpiBridge Attach(DBusConnection bus, string registry, Action<Action> post = null)
     {
-        var bridge = new AtSpiBridge(bus, registry, post ?? LoopSignal.PostAwaited);
+        var bridge = new AtSpiBridge(bus, registry, post);
         try
         {
             bridge.Register();
@@ -171,7 +179,7 @@ internal sealed partial class AtSpiBridge : IDisposable
         });
     }
 
-    private T Run<T>(Func<T> work) => LoopCall.Run(_post, work, CallTimeout);
+    private T Run<T>(Func<T> work) => LoopCall.Run(ApplicationLoop, _post, work, CallTimeout);
 
     private bool TryTarget(string path, out AutomationPeer peer)
     {

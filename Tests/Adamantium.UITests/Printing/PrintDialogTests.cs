@@ -342,11 +342,11 @@ public class PrintDialogTests
             .Add(Adamantium.UI.Printing.PrintDialogViewModel.PlatformKey, platform)).GetAwaiter().GetResult();
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
-        LoopSignal.Claim();
+        var testLoop = new TestLoop();
+        testLoop.Loop.Claim();
         try
         {
-            var view = new Adamantium.UI.Printing.PrintDialogView();
+            var view = new Adamantium.UI.Printing.PrintDialogView { Dispatcher = testLoop.Dispatcher };
             var dialog = view.Dialog;
             Task.Run(() => view.DataContext = model).Wait();
             Task.Run(() => platform.Printers.SetResult([Platform.Laser])).Wait();
@@ -354,11 +354,11 @@ public class PrintDialogTests
             var waited = System.Diagnostics.Stopwatch.StartNew();
             while (dialog.Printer != Platform.Laser && waited.Elapsed < TimeSpan.FromSeconds(10))
             {
-                LoopSignal.Drain();
+                testLoop.Drain();
                 Thread.Sleep(1);
             }
 
-            LoopSignal.Drain();
+            testLoop.Drain();
 
             Assert.Multiple(() =>
             {
@@ -369,7 +369,8 @@ public class PrintDialogTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            testLoop.Loop.Unclaim();
+            testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }

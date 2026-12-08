@@ -264,8 +264,8 @@ public class ElementRasterPrintTests
         // On the loop, as in the application: the print dialog's preview at the screen's resolution and the job at the
         // printer's, at once. Calling each other's making off, neither would ever end - the loop with them.
         var previousContext = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
-        LoopSignal.Claim();
+        var testLoop = new TestLoop();
+        testLoop.Loop.Claim();
         try
         {
             var card = Card(out _);
@@ -280,13 +280,13 @@ public class ElementRasterPrintTests
             for (var frame = 0; frame < 100 && !(preview.IsCompleted && job.IsCompleted); frame++)
             {
                 gpu.AnswerWaiting();
-                LoopSignal.Drain();
+                testLoop.Drain();
             }
 
             // The preview asks again, as each time it is shown: the job's finer pictures serve it.
             var jobs = gpu.Given[^1];
             var again = document.PrepareAsync(screen, CancellationToken.None);
-            LoopSignal.Drain();
+            testLoop.Drain();
 
             Assert.Multiple(() =>
             {
@@ -300,7 +300,8 @@ public class ElementRasterPrintTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            testLoop.Loop.Unclaim();
+            testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }

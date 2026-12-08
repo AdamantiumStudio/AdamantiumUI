@@ -110,7 +110,7 @@ public class RepeatButton : ButtonBase
 
     private DispatcherTimer CreateTimer()
     {
-        var timer = new DispatcherTimer();
+        var timer = new DispatcherTimer(this);
         timer.Tick += OnTick;
         return timer;
     }

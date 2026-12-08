@@ -103,13 +103,13 @@ internal sealed class WebHostCall
 
     private void Send(string json)
     {
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             Browser.AnswerHost(Context, json);
         }
         else
         {
-            LoopSignal.Post(() => Browser.AnswerHost(Context, json));
+            ApplicationLoop.Post(() => Browser.AnswerHost(Context, json));
         }
     }
 }

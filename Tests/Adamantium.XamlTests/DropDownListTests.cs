@@ -97,7 +97,10 @@ public class DropDownListTests
         box.Width = 160;
         box.HorizontalAlignment = HorizontalAlignment.Left;
         box.VerticalAlignment = VerticalAlignment.Top;
-        window = new Window { Width = 800, Height = 600, Content = box };
+        window = new Window
+        {
+            Width = 800, Height = 600, Content = box, Dispatcher = Adamantium.UI.Core.UIAppContext.Current.Dispatcher
+        };
         window.ApplyCurrentTheme();
         WindowExtension.UpdateTree(window);
         box.IsDropDownOpen = true;
@@ -211,7 +214,7 @@ public class DropDownListTests
     {
         for (var i = 0; i < times; i++)
         {
-            Adamantium.UI.Core.LoopSignal.Drain();
+            Adamantium.UI.Core.UIAppContext.Current.Dispatcher.Loop.Drain();
             WindowExtension.UpdateTree(window);
             window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(window.Width, window.Height));
         }

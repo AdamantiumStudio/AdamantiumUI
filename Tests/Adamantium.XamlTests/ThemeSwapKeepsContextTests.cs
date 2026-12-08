@@ -139,6 +139,8 @@ public class ThemeSwapKeepsContextTests
             Assert.That(watcher.DataContext, Is.SameAs(model));
         }
 
-        return heard;
+        // What the swap told, before the session lets the window go: the closed window's elements then give up their
+        // data context.
+        return [.. heard];
     }
 }

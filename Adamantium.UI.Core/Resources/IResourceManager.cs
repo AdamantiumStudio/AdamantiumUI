@@ -4,6 +4,10 @@ namespace Adamantium.UI.Core.Resources;
 
 public interface IResourceManager
 {
+    /// <summary>The loop of the UI instance these resources are for: a change told from another thread is taken in there.
+    /// </summary>
+    Dispatcher.DispatcherLoop Loop { get; set; }
+
     // Raised (coalesced, once per layout pass via FlushResourceChanges) when the resource set changed - a theme swap, or
     // a dictionary loaded/unloaded. A live {ObservableResource} subscribes to re-resolve its key.
     event EventHandler ResourcesChanged;

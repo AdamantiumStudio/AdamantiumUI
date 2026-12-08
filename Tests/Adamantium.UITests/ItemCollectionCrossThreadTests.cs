@@ -17,6 +17,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class ItemCollectionCrossThreadTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static void OnAnotherThread(Action change) => Task.Run(change).Wait();
 
     // A view-model on the dispatcher adds an item and chooses it in one breath, while the list lives on the loop: the
@@ -25,7 +33,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void AnItemAddedAndChosenOnAnotherThread_IsChosenWhenItArrives()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new Adamantium.Core.Collections.TrackingCollection<string> { "a" };
         var list = new DropDown { ItemsSource = source };
 
@@ -37,7 +45,7 @@ public class ItemCollectionCrossThreadTests
 
         Assert.That(list.SelectedItem, Is.EqualTo("b"), "not cleared while its item is on its way");
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(list.SelectedItem, Is.EqualTo("b"));
         Assert.That(list.SelectedIndex, Is.EqualTo(1));
@@ -46,7 +54,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void AnItemAddedOnAnotherThread_ArrivesOnTheUIThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new ObservableCollection<string> { "a" };
         var list = new ItemsControl { ItemsSource = source };
         var raisedOn = -1;
@@ -57,7 +65,7 @@ public class ItemCollectionCrossThreadTests
         Assert.That(list.Items, Is.EqualTo(new[] { "a" }), "nothing changes under the UI thread");
         Assert.That(raisedOn, Is.EqualTo(-1));
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(list.Items, Is.EqualTo(new[] { "a", "b" }));
         Assert.That(raisedOn, Is.EqualTo(Environment.CurrentManagedThreadId));
@@ -71,7 +79,7 @@ public class ItemCollectionCrossThreadTests
         var source = new ObservableCollection<string> { "a" };
         ItemsControl list = null;
         OnAnotherThread(() => list = new ItemsControl { ItemsSource = source });
-        LoopSignal.Drain();
+        _loop.Drain();
 
         source.Add("b");
 
@@ -81,7 +89,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void ManyChangesOnAnotherThread_AreAppliedInTheirOrder()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new ObservableCollection<int>();
         var list = new ItemsControl { ItemsSource = source };
 
@@ -92,7 +100,7 @@ public class ItemCollectionCrossThreadTests
             source.Move(0, 10);
             source[5] = 100;
         });
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(list.Items, Is.EqualTo(source.Cast<object>()));
     }
@@ -101,7 +109,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void ARootAddedOnAnotherThread_ReachesTheTreeOnTheUIThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var roots = new ObservableCollection<string> { "a" };
         var flattener = new TreeFlattener(_ => null);
         flattener.SetRoots(roots);
@@ -110,7 +118,7 @@ public class ItemCollectionCrossThreadTests
 
         Assert.That(flattener.Rows, Has.Count.EqualTo(1), "nothing changes under the UI thread");
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(flattener.Rows, Has.Count.EqualTo(2));
     }
@@ -120,7 +128,7 @@ public class ItemCollectionCrossThreadTests
     [Test]
     public void ABranchReadAgainWhileAChangeWaits_ShowsTheChildOnce()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var parent = new Node();
         var flattener = new TreeFlattener(node => ((Node)node).Children);
         flattener.SetRoots(new[] { parent });
@@ -131,7 +139,7 @@ public class ItemCollectionCrossThreadTests
         OnAnotherThread(() => parent.Children.Add(new Node()));
         flattener.Collapse(row);
         flattener.Expand(row);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(flattener.Rows, Has.Count.EqualTo(3), "the parent and its two children, each once");
     }

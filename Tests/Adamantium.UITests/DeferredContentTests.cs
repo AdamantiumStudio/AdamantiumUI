@@ -7,6 +7,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
@@ -33,7 +34,7 @@ public class DeferredContentTests
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed.TotalSeconds < seconds)
         {
-            LoopSignal.Drain();
+            presenter.Dispatcher.Loop.Drain();
             presenter.Measure(Host);
             presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
             if (tick > 0) AnimationManager.Tick(tick);
@@ -65,6 +66,7 @@ public class DeferredContentTests
         var content = new object();
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
@@ -97,6 +99,7 @@ public class DeferredContentTests
 
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = firstTemplate,
@@ -133,6 +136,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } })
         };
@@ -157,6 +161,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult
@@ -174,7 +179,7 @@ public class DeferredContentTests
         IMeasurableComponent adopted = null;
         while (adopted == null && sw.Elapsed.TotalSeconds < 5)
         {
-            LoopSignal.Drain();
+            presenter.Dispatcher.Loop.Drain();
             if (presenter.VisualChildren.FirstOrDefault(c => !ReferenceEquals(c, spinner)) is IMeasurableComponent child)
             {
                 adopted = child;
@@ -205,6 +210,7 @@ public class DeferredContentTests
         var attempts = 0;
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() =>
@@ -230,6 +236,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
@@ -270,6 +277,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
@@ -305,6 +313,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = new LoopDispatcher(),
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),

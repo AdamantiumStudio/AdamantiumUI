@@ -550,7 +550,10 @@ public partial class TreeDataGrid : Selector
     protected override void ApplyItemsSource(IEnumerable newValue)
     {
         _roots = newValue;
-        _sourceChanges ??= new CrossThreadChanges<NotifyCollectionChangedEventArgs>(ApplySourceChange);
+        _sourceChanges ??= new CrossThreadChanges<NotifyCollectionChangedEventArgs>(ApplySourceChange)
+        {
+            LoopOf = () => Dispatcher?.Loop
+        };
         _sourceChanges.Clear();
         _sourceChanges.TakeThisThread();
         Follow(nameof(_roots), _roots as INotifyCollectionChanged, OnSourceChanged);
@@ -654,7 +657,8 @@ public partial class TreeDataGrid : Selector
                 static _ => false, DetailsFor,
                 hasChildren: hasChildren == null ? null : node => node is DataGridGroup ? null : hasChildren(node),
                 hasChildrenMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(HasChildrenPath),
-                isExpandedMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(IsExpandedPath));
+                isExpandedMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(IsExpandedPath),
+                loopOf: () => Dispatcher?.Loop);
             _shapedRoots = Group(Shape(_relation != null ? _relation.Roots : roots));
             _flattener.SetRoots(_shapedRoots);
         }

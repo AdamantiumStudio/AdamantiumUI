@@ -24,9 +24,13 @@ public class PointerDeviceTests
     private Border _left;
     private Border _right;
 
+    // The holding timer is made on the test's thread, the loop's: its tick waits for the loop.
+    private TestLoop _loop;
+
     [SetUp]
     public void SetUp()
     {
+        _loop = new TestLoop();
         _left = new Border { Width = 100, Height = 100, Background = Brushes.Gray };
         _right = new Border { Width = 100, Height = 100, Background = Brushes.Gray };
         var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -49,6 +53,7 @@ public class PointerDeviceTests
     [TearDown]
     public void TearDown()
     {
+        _loop.Dispose();
         Mouse.Pointer.Capture(null);
         Send(RawPointerEventType.LeaveWindow, PointerDevice.MouseId, PointerType.Mouse, Vector2<double>.Zero, 0);
     }
@@ -447,7 +452,7 @@ public class PointerDeviceTests
             Send(RawPointerEventType.Down, 44, PointerType.Touch, new Vector2<double>(20, 50), 0, MouseButtons.None);
             System.Threading.Thread.Sleep(200);
             var beforeDrain = states.Count;
-            LoopSignal.Drain();
+            _loop.Drain();
             Send(RawPointerEventType.Up, 44, PointerType.Touch, new Vector2<double>(20, 50), 700, MouseButtons.None);
 
             Assert.Multiple(() =>
@@ -475,7 +480,7 @@ public class PointerDeviceTests
         using (HoldingTimeOf(TimeSpan.FromHours(1)))
         {
             Send(RawPointerEventType.Down, 45, PointerType.Touch, new Vector2<double>(20, 50), 400, MouseButtons.None);
-            LoopSignal.Drain();
+            _loop.Drain();
             Send(RawPointerEventType.Up, 45, PointerType.Touch, new Vector2<double>(20, 50), 500, MouseButtons.None);
         }
 

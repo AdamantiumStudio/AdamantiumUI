@@ -529,12 +529,12 @@ public class TabControl : Selector
         }
 
         // Built off the loop, it is the builder's until it is attached.
-        if (LoopSignal.IsClaimed && !LoopSignal.IsLoopThread) return;
+        if (Dispatcher?.Loop is { IsClaimed: true, IsLoopThread: false }) return;
 
         if (MaxOpenedTabs <= 0 || _limitQueued || _evicting) return;
 
         _limitQueued = true;
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             _limitQueued = false;
             if (!IsDiscarded) EnforceTabLimit();

@@ -208,7 +208,7 @@ public class StopwatchTimer : Control
         _attached = true;
         if (_tick == null)
         {
-            _tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _tick = new DispatcherTimer(this) { Interval = TimeSpan.FromSeconds(1) };
             _tick.Tick += OnTick;
         }
 
@@ -274,7 +274,7 @@ public class StopwatchTimer : Control
         Elapsed = IsRunning ? TimeSpan.FromSeconds(Math.Floor(passed.TotalSeconds)) : passed;
         _clock?.Count(_passed, 1, _since, null);
         _tick?.Stop();
-        if (IsRunning && _attached && _tick != null && (LoopSignal.IsClaimed || System.Threading.SynchronizationContext.Current != null))
+        if (IsRunning && _attached && _tick != null && (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
         {
             _tick.Start(TimeSpan.FromTicks(TimeSpan.TicksPerSecond - passed.Ticks % TimeSpan.TicksPerSecond));
         }

@@ -114,7 +114,7 @@ public class TreeView : ItemsControl
 
         DisarmEdit();
         _editRow = row;
-        _editTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PlatformSettings.DoubleClickTime) };
+        _editTimer = new DispatcherTimer(this) { Interval = TimeSpan.FromMilliseconds(PlatformSettings.DoubleClickTime) };
         _editTimer.Tick += OnEditTimer;
         _editTimer.Start();
     }
@@ -245,7 +245,7 @@ public class TreeView : ItemsControl
         }
 
         _showPending = true;
-        LoopSignal.Post(_showSelectedItems ??= ShowSelectedItems);
+        PostToLoop(_showSelectedItems ??= ShowSelectedItems);
     }
 
     private void ShowSelectedItems()
@@ -416,7 +416,8 @@ public class TreeView : ItemsControl
             childrenMember: childrenMember,
             hasChildren: hasChildren == null ? null : node => hasChildren(node),
             hasChildrenMember: PathSegments.RecordMember(HasChildrenPath),
-            filter: Filter);
+            filter: Filter,
+            loopOf: () => Dispatcher?.Loop);
         _setNodeExpanded = TreeChildResolver.SetterForBoolPath(expandPath);
         _setNodeSelected = TreeChildResolver.SetterForBoolPath(selectPath);
         _flattener.SetRoots(_roots);
@@ -498,7 +499,7 @@ public class TreeView : ItemsControl
         // The chosen node went to another parent, maybe into a closed branch: followed there, once the rows settle.
         if (movedAway != null && !string.IsNullOrEmpty(ParentPath))
         {
-            LoopSignal.Post(() => FollowMoved(movedAway));
+            PostToLoop(() => FollowMoved(movedAway));
         }
     }
 
@@ -1090,7 +1091,7 @@ public class TreeView : ItemsControl
 
     // Branches opened just now are not measured yet, and a scroll now is held to the list as it was: it goes at the
     // start of the next frame, after the layout that measures them.
-    private void ScrollToWhenMeasured(TreeRow row) => LoopSignal.Post(() => ScrollIntoView(row));
+    private void ScrollToWhenMeasured(TreeRow row) => PostToLoop(() => ScrollIntoView(row));
 
     private TreeRow RowOf(object node)
     {

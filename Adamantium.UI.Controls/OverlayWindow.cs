@@ -462,7 +462,12 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
 
     IUIContext IRootVisualComponent.UIContext => _context ?? _window?.UIContext;
 
-    void IRootVisualComponent.AttachContextAndInitialize(IUIContext context) => _context = context;
+    void IRootVisualComponent.AttachContextAndInitialize(IUIContext context)
+    {
+        _context = context;
+        // A root of its own: its tree takes the context's dispatcher from here.
+        Dispatcher = context?.Dispatcher;
+    }
 
     PixelPoint IRootVisualComponent.Position
     {

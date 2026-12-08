@@ -3,6 +3,7 @@ using Adamantium.ECS.Components;
 using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
 using Adamantium.Vulkan.Core;
@@ -87,7 +88,7 @@ public sealed partial class ControlProcessor
         var overlay = _overlay;
         var marks = _rootMarks;
         _rootMarks = RenderDirtyRouter.NewScope();
-        LoopSignal.RunOnLoop(() =>
+        RunOnApplicationLoop(() =>
         {
             lock (_drawingGate)
             {
@@ -147,8 +148,23 @@ public sealed partial class ControlProcessor
             return false;
         }
 
-        LoopSignal.Drain();
+        ApplicationLoop.Drain();
         return true;
+    }
+
+    // The loop of the process's application, whose dispatcher the trees take until the universe has an instance of the
+    // UI of its own.
+    private static DispatcherLoop ApplicationLoop => UIAppContext.Current?.Dispatcher?.Loop;
+
+    private static void RunOnApplicationLoop(Action action)
+    {
+        if (ApplicationLoop is { } loop)
+        {
+            loop.RunOnLoop(action);
+            return;
+        }
+
+        action();
     }
 
     // The roots of the shown entities, where their points fall on the screen and how deep.
@@ -186,7 +202,7 @@ public sealed partial class ControlProcessor
 
         if (Interlocked.Exchange(ref _layoutPosted, 1) == 0)
         {
-            LoopSignal.Post(LayOutWaiting);
+            ApplicationLoop?.Post(LayOutWaiting);
         }
     }
 
@@ -251,7 +267,8 @@ public sealed partial class ControlProcessor
                 return false;
             }
 
-            _overlay = new SceneOverlay();
+            // A root of the application's instance: the trees under it take its dispatcher.
+            _overlay = new SceneOverlay { Dispatcher = UIAppContext.Current?.Dispatcher };
             _overlay.ClaimRenderScope(_rootMarks);
         }
 

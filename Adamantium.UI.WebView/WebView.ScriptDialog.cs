@@ -61,7 +61,7 @@ public partial class WebView
         });
         scriptDialog.SetCurrentValue(WebViewScriptDialog.KindProperty, request.Kind);
         RaiseScriptDialogCommands();
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (askedDialog == request && scriptDialog != null)
             {

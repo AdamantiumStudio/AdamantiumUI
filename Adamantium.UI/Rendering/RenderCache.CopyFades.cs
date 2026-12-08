@@ -214,7 +214,7 @@ public partial class RenderCache
             {
                 fades.Restaled = true;
                 StreamStaleBecause("copyFadePhases");
-                Core.LoopSignal.Request();
+                Dirty.Loop?.Request();
             }
 
             return;

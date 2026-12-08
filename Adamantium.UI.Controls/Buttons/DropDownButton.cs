@@ -503,7 +503,7 @@ public class DropDownButton : ItemsControl
                 button._refusing = false;
             }
 
-            LoopSignal.Post(button.TellRefusal);
+            button.PostToLoop(button.TellRefusal);
             return;
         }
 

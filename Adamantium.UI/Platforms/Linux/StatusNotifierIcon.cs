@@ -109,7 +109,7 @@ internal sealed class StatusNotifierIcon : INotificationAreaIcon
     /// </summary>
     public static StatusNotifierIcon Start(string toolTip, INotificationAreaMenu menu, int id)
     {
-        var icon = new StatusNotifierIcon(toolTip, menu, id, LoopSignal.PostAwaited);
+        var icon = new StatusNotifierIcon(toolTip, menu, id, UIApplication.Current.Dispatcher.Loop.PostAwaited);
         Task.Run(() =>
         {
             DBusConnection bus = null;

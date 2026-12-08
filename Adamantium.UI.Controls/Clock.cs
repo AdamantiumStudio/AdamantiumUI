@@ -243,9 +243,9 @@ public class Clock : Control
         _attached = true;
         if (_timer == null)
         {
-            _timer = new DispatcherTimer();
+            _timer = new DispatcherTimer(this);
             _timer.Tick += OnTick;
-            _halfway = new DispatcherTimer { Interval = FlipTime / 2 };
+            _halfway = new DispatcherTimer(this) { Interval = FlipTime / 2 };
             _halfway.Tick += OnHalfway;
         }
 
@@ -526,7 +526,7 @@ public class Clock : Control
 
         if (shown is { } now && Running && _attached)
         {
-            if (LoopSignal.IsClaimed || System.Threading.SynchronizationContext.Current != null)
+            if (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null)
             {
                 var untilNext = UntilNextSecond(now);
                 var bySecond = !IsAnalog || _remaining != null;

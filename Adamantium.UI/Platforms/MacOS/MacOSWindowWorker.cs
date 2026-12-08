@@ -813,7 +813,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ? null
         : _accessibility ??= new MacOSAccessibility(
             () => (_window as UIComponent)?.GetAutomationPeer(), _view, ToAppKitPoints, ToDesktopPixels,
-            onMainThread: _platform.RunOnMainThread);
+            _window.Dispatcher.Loop, onMainThread: _platform.RunOnMainThread);
 
     // A rectangle on the desktop in pixels from the top, as AppKit takes it: in points, from the bottom.
     private CGRect ToAppKitPoints(Rect pixels)
