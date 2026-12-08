@@ -35,7 +35,7 @@ public class SlidePanelThemeSwapTests
     {
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(new AdamantiumDependencyContainer());
         _app.ThemeManager = _themes;
@@ -119,7 +119,7 @@ public class SlidePanelThemeSwapTests
         _themes.SetTheme(_themes["Graphite"]);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             await session.WaitForIdleAsync();
         }
 
@@ -166,7 +166,7 @@ public class SlidePanelThemeSwapTests
         _themes.SetTheme(_themes["macOS"]);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             await session.WaitForIdleAsync();
         }
 
@@ -206,7 +206,7 @@ public class SlidePanelThemeSwapTests
         _themes.SetTheme(_themes["macOS"]);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             await session.WaitForIdleAsync();
         }
 

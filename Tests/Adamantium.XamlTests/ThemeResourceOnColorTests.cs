@@ -162,7 +162,7 @@ public class ThemeResourceOnColorTests
 
         // A swap from a theme in force waits a frame for its busy overlay before it swaps the palette.
         _themes.SetTheme(other);
-        for (var frame = 0; frame < 20 && _themes.IsThemeChanging; frame++) AnimationManager.Tick(0.05);
+        for (var frame = 0; frame < 20 && _themes.IsThemeChanging; frame++) TreeLoop.Animations.Tick(0.05);
         Assert.That(stripes.Color1, Is.EqualTo(ColorOf(other.AccentFillColorDefault)), "the swapped theme's accent");
 
         other.AccentColor = new SolidColorBrush(Colors.DarkOrange);

@@ -61,7 +61,7 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private static void Release(Func<IUIComponent, bool> isDone)
     {
         DrainLoops();   // what a test posted to a loop that never ran
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var toolTip = SharedToolTip.GetValue(null);
         DiscardedVisuals.ReleaseNow(LayoutRoots.Select(root => root.Key)
             .Where(root => !ReferenceEquals(root, toolTip) && isDone(root)).ToList());

@@ -46,13 +46,13 @@ public class CommandBinding : Behavior
     protected override void OnAttached(IAdamantiumComponent adamantiumComponent)
     {
         CommandManager.GetCommandBindings(adamantiumComponent).Add(this);
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(this);
     }
 
     protected override void OnDetached(IAdamantiumComponent adamantiumComponent)
     {
         CommandManager.GetCommandBindings(adamantiumComponent).Remove(this);
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(this);
     }
 
     private static void OnHandlerChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -61,9 +61,9 @@ public class CommandBinding : Behavior
         binding._handlerRelay?.Detach();
         binding._handlerRelay = e.NewValue is ICommand handler
             ? new WeakCanExecuteChangedRelay<CommandBinding>(handler, binding,
-                static _ => CommandManager.InvalidateRequerySuggested())
+                static target => CommandManager.InvalidateRequerySuggested(target))
             : null;
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(binding);
     }
 
     internal void Ask(object sender, CanExecuteRoutedEventArgs e)

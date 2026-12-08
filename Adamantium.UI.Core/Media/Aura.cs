@@ -104,15 +104,23 @@ public sealed class Aura : AdamantiumComponent
         }
     }
 
-    // HOLD the shared flow clock while alive. It is reference-counted and only ticks for whoever asked - so without this
-    // the aura would read a phase that never advances unless an animated noise brush happened to be on screen, and it
-    // would breathe only by coincidence. Switched off it lets the clock go, rather than keeping a ticker for nothing.
+    // HOLD the flow clock of each instance drawing it while alive. A clock is reference-counted and only ticks for whoever
+    // asked - so without this the aura would read a phase that never advances unless an animated noise brush happened to
+    // be on screen, and it would breathe only by coincidence. Switched off it lets the clocks go, rather than keeping a
+    // ticker for nothing.
+    private readonly FlowClockHolds _clocks = new(static animations => animations.NoiseClock);
+
     private void UpdateClock(bool wasLiving)
     {
         if (IsLiving == wasLiving) return;
-        if (IsLiving) NoiseClock.Acquire();
-        else NoiseClock.Release();
+        _clocks.Flow(IsLiving);
     }
+
+    /// <summary><paramref name="element"/> glows with this aura now.</summary>
+    internal void JoinedBy(IFundamentalUIComponent element) => _clocks.Join(element);
+
+    /// <summary><paramref name="element"/> glows with this aura no more.</summary>
+    internal void LeftBy(IFundamentalUIComponent element) => _clocks.Leave(element);
 
     /// <summary>How fast it drifts. 0 holds the wander still - the same uneven glow, frozen.</summary>
     public double Flow

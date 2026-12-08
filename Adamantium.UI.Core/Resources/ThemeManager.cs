@@ -127,7 +127,15 @@ public class ThemeManager : IThemeManager
         if (oldTheme == null)
         {
             BeginContentCascade();
-            if (MinSwapSeconds > 0) AnimationManager.AddTicker(HoldTick);
+            if (MinSwapSeconds > 0) AppLoop?.Animations.AddTicker(HoldTick);
+            TryFinishSwap();
+            return;
+        }
+
+        // No loop to wait a frame on (no application): the swap goes through at once.
+        if (AppLoop is not { } loop)
+        {
+            BeginContentCascade();
             TryFinishSwap();
             return;
         }
@@ -135,14 +143,14 @@ public class ThemeManager : IThemeManager
         // A real swap: this frame only raises the busy overlay; the palette swap and re-style wait a frame so the spinner
         // is laid out and composited first.
         var contentStarted = false;
-        var raisedAt = AnimationManager.Ticks;
-        var recordedAt = Compositor.Recorded;
-        AnimationManager.AddTicker(dt =>
+        var raisedAt = loop.Animations.Ticks;
+        var recordedAt = loop.Compositor.Recorded;
+        loop.Animations.AddTicker(dt =>
         {
             _swapElapsed += dt;
             if (!contentStarted)
             {
-                if (!Compositor.RecordedSince(recordedAt, raisedAt)) return false;
+                if (!loop.Compositor.RecordedSince(recordedAt, raisedAt)) return false;
                 contentStarted = true;
                 BeginContentCascade();
             }
@@ -150,6 +158,9 @@ public class ThemeManager : IThemeManager
             return _swapArgs == null;   // done once the swap has completed (its args are cleared)
         });
     }
+
+    // The loop of the application the theme is of: its windows swap on it. (The theme becomes an instance's own later.)
+    private static DispatcherLoop AppLoop => UIAppContext.Current?.Dispatcher?.Loop;
 
     private bool HoldTick(double dt)
     {

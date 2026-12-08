@@ -52,6 +52,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         }
 
         TreeLoop.Of(element);
+        TreeLoop.GiveInstance(element, element.Dispatcher);
         element.ClaimRenderScope(_renderCache.Dirty);
         // Another tree than the one recorded, whose marks reached no scope: the whole of it, as a retargeted window.
         _renderCache.Dirty.MarkStructural();
@@ -112,6 +113,8 @@ internal sealed class OffscreenTestRenderer : IDisposable
     public bool RenderFrame(IRootVisualComponent root)
     {
         Claim(root);
+        // A frame runs what was posted to its instance's loop first, as the loop's own frame does.
+        (root as FundamentalUIComponent)?.Dispatcher?.Loop.Drain();
         var projection = root.GetProjectionMatrix();
         _renderCache.BuildFromVisualTree(root);
         if (_renderCache.NeedsTransformRebake)   // as the window renderer decides it

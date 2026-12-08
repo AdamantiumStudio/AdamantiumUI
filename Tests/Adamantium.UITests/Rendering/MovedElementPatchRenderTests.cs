@@ -25,7 +25,7 @@ public class MovedElementPatchRenderTests
     private const int Dim = 96;
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     private sealed class Scene : IDisposable
     {
@@ -292,8 +292,8 @@ public class MovedElementPatchRenderTests
 
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 9, Duration = TimeSpan.FromSeconds(1) });
-        Compositor.StartPending();
-        Assert.That(Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
+        TreeLoop.Compositor.StartPending();
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
         scene.Draw();
 
         transform.CancelAnimation(Transform.TranslateXProperty);

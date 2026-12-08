@@ -496,8 +496,8 @@ public class PlacementRenderTests
 
         turn.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 40, To = 41, Duration = TimeSpan.FromSeconds(10) });
-        Compositor.StartPending();
-        Assume.That(Compositor.EntryFor(turn), Is.Not.Null, "the slide must be composited");
+        TreeLoop.Compositor.StartPending();
+        Assume.That(TreeLoop.Compositor.EntryFor(turn), Is.Not.Null, "the slide must be composited");
         var slid = Draw();
         turn.CancelAnimation(Transform.TranslateXProperty);
 

@@ -207,7 +207,7 @@ public class Spectrum : MeasurableUIComponent
         }
 
         _isTicking = true;
-        AnimationManager.AddEndlessTicker(seconds =>
+        AddEndlessTicker(seconds =>
         {
             var goesOn = IsAttachedToVisualTree && Advance(seconds);
             _isTicking = goesOn;

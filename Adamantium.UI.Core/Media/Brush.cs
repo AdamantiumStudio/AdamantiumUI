@@ -208,6 +208,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       var firstOwner = false;
+      var joined = false;
 
       lock (_ownersLock)
       {
@@ -223,7 +224,14 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          {
             _ownersSnapshot = null;   // the map is what notifies them now - see RaiseChanged
             owner.NoteAttachedTo(this);
+            joined = true;
          }
+      }
+
+      if (joined)
+      {
+         OnOwnerJoined(owner);
+         if (WaitsToAnimate) Animation.AnimationManager.StartDeferred(this);
       }
 
       // OUTSIDE the map lock: nobody holds a brush's map and the global list at once.
@@ -255,14 +263,30 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
          Forget(owner);
       }
+
+      OnOwnerLeft(owner);
    }
 
    void IRenderAttachable.Release(AdamantiumComponent owner)
    {
       lock (_ownersLock)
       {
-         if (_owners != null && _owners.ContainsKey(owner)) Forget(owner);
+         if (_owners == null || !_owners.ContainsKey(owner)) return;
+         Forget(owner);
       }
+
+      OnOwnerLeft(owner);
+   }
+
+   /// <summary>An element draws with the brush now. Outside the brush's lock; any thread its attach came on.</summary>
+   private protected virtual void OnOwnerJoined(AdamantiumComponent owner)
+   {
+   }
+
+   /// <summary>An element draws with the brush no more: it gave it up, left, or was swept as gone. Outside the brush's
+   /// lock.</summary>
+   private protected virtual void OnOwnerLeft(AdamantiumComponent owner)
+   {
    }
 
    // Under the lock: the owner is out of the map, and the brush out of the owner's list.
@@ -318,6 +342,24 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       lock (_ownersLock) _sweepAt = Math.Max(16, _owners.Count * 2);
+   }
+
+   /// <summary>One of the elements drawing with the brush now; none while nothing does.</summary>
+   internal IFundamentalUIComponent AnyOwner
+   {
+      get
+      {
+         lock (_ownersLock)
+         {
+            if (_owners == null) return null;
+            foreach (var owner in _owners.Keys)
+            {
+               return owner as IFundamentalUIComponent;
+            }
+
+            return null;
+         }
+      }
    }
 
    /// <summary>How many of <paramref name="owner"/>'s render properties currently hold this brush.</summary>

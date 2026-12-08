@@ -27,10 +27,19 @@ public class AnimationTests
         return border;
     }
 
+    // A transform nobody's RenderTransform - so the loop thread animates it, not the render thread - inheriting from an
+    // element on screen: it animates in that element's instance.
+    private static Transform OnScreenTransform()
+    {
+        var transform = new Transform();
+        transform.InheritanceParent = OnScreen();
+        return transform;
+    }
+
     [Test]
     public void DoubleAnimation_InterpolatesAndCompletes()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         var completed = false;
 
         transform.BeginAnimation(Transform.TranslateXProperty,
@@ -39,11 +48,11 @@ public class AnimationTests
 
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "From is applied immediately");
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(0.5), "halfway, linear");
         Assert.That(completed, Is.False);
 
-        AnimationManager.Tick(0.6);   // total 1.1s -> finished
+        TreeLoop.Animations.Tick(0.6);   // total 1.1s -> finished
         Assert.That(transform.TranslateX, Is.EqualTo(100).Within(0.001), "final value held");
         Assert.That(completed, Is.True);
     }
@@ -51,35 +60,35 @@ public class AnimationTests
     [Test]
     public void DoubleAnimation_RestartReplacesInFlight()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 100, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() });
-        AnimationManager.Tick(0.5);   // ~50
+        TreeLoop.Animations.Tick(0.5);   // ~50
 
         // Re-target the same property: the in-flight animation is dropped and a fresh one starts from its From.
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 200, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() });
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "restarted from the new From");
 
-        AnimationManager.Tick(1.0);
+        TreeLoop.Animations.Tick(1.0);
         Assert.That(transform.TranslateX, Is.EqualTo(200).Within(0.001));
     }
 
     [Test]
     public void CancelAnimation_StopsAndRevertsToBaseValue()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         transform.TranslateX = 10;   // local base value
 
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 100, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() });
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(0.5), "animation overrides the local value while running");
 
         transform.CancelAnimation(Transform.TranslateXProperty);
         Assert.That(transform.TranslateX, Is.EqualTo(10).Within(0.001), "cancel releases the animation -> reverts to local base");
 
-        AnimationManager.Tick(0.5);   // further ticks must not move it
+        TreeLoop.Animations.Tick(0.5);   // further ticks must not move it
         Assert.That(transform.TranslateX, Is.EqualTo(10).Within(0.001), "no longer animating after cancel");
     }
 
@@ -93,61 +102,62 @@ public class AnimationTests
                 new DoubleTransition { Property = "TranslateX", Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() }
             }
         };
+        transform.InheritanceParent = OnScreen();
 
         transform.TranslateX = 100;   // base change 0 -> 100: the transition eases instead of snapping
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "starts from the current value (0), not the target");
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "halfway");
 
-        AnimationManager.Tick(0.6);
+        TreeLoop.Animations.Tick(0.6);
         Assert.That(transform.TranslateX, Is.EqualTo(100).Within(0.001), "settles at the new base value");
     }
 
     [Test]
     public void DoubleAnimation_AutoReverse_PingPongsAndEndsAtFrom()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 100, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing(),
                                   IterationCount = 2, AutoReverse = true });
 
-        AnimationManager.Tick(0.5);    // iteration 0 forward @0.5 -> 50
+        TreeLoop.Animations.Tick(0.5);    // iteration 0 forward @0.5 -> 50
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "first iteration plays forward");
 
-        AnimationManager.Tick(0.75);   // total 1.25 -> iteration 1 (reversed) @0.25 -> 75
+        TreeLoop.Animations.Tick(0.75);   // total 1.25 -> iteration 1 (reversed) @0.25 -> 75
         Assert.That(transform.TranslateX, Is.EqualTo(75).Within(1.0), "second iteration plays backwards");
 
-        AnimationManager.Tick(1.0);    // total 2.25 >= 2 iterations -> finished at From (even ping-pong count)
+        TreeLoop.Animations.Tick(1.0);    // total 2.25 >= 2 iterations -> finished at From (even ping-pong count)
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "ends back at From");
     }
 
     [Test]
     public void DoubleAnimation_Delay_HoldsFromThenAnimates()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 100, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing(),
                                   Delay = TimeSpan.FromSeconds(0.5) });
 
-        AnimationManager.Tick(0.4);    // within the delay -> holds From
+        TreeLoop.Animations.Tick(0.4);    // within the delay -> holds From
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "holds From during the delay");
 
-        AnimationManager.Tick(0.6);    // total 1.0 -> active 0.5 -> 50
+        TreeLoop.Animations.Tick(0.6);    // total 1.0 -> active 0.5 -> 50
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "animates after the delay");
     }
 
     [Test]
     public void DoubleAnimation_InfiniteIteration_NeverCompletes()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         var completed = false;
         transform.BeginAnimation(Transform.TranslateXProperty,
             new DoubleAnimation { From = 0, To = 100, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing(),
                                   IterationCount = double.PositiveInfinity },
             () => completed = true);
 
-        AnimationManager.Tick(10.5);   // many iterations later
+        TreeLoop.Animations.Tick(10.5);   // many iterations later
         Assert.That(completed, Is.False, "an infinite animation never fires completion");
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "still cycling (10.5 -> iteration 10 @0.5)");
 
@@ -157,7 +167,7 @@ public class AnimationTests
     [Test]
     public void Animation_KeyFrames_InterpolateThroughStops()
     {
-        var transform = new Transform();
+        var transform = OnScreenTransform();
         var anim = new Animation { Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() };
         anim.KeyFrames.Add(KeyFrameAt(0.0, 0.0));     // 0%   -> 0
         anim.KeyFrames.Add(KeyFrameAt(0.5, 100.0));   // 50%  -> 100
@@ -166,16 +176,16 @@ public class AnimationTests
 
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "starts at the first keyframe");
 
-        AnimationManager.Tick(0.25);   // between 0% and 50% -> 50
+        TreeLoop.Animations.Tick(0.25);   // between 0% and 50% -> 50
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "rises toward the middle keyframe");
 
-        AnimationManager.Tick(0.25);   // 50% -> 100
+        TreeLoop.Animations.Tick(0.25);   // 50% -> 100
         Assert.That(transform.TranslateX, Is.EqualTo(100).Within(1.0), "peaks at the middle keyframe");
 
-        AnimationManager.Tick(0.25);   // between 50% and 100% -> 50
+        TreeLoop.Animations.Tick(0.25);   // between 50% and 100% -> 50
         Assert.That(transform.TranslateX, Is.EqualTo(50).Within(1.0), "falls back toward the last keyframe");
 
-        AnimationManager.Tick(0.5);    // past the end -> last keyframe
+        TreeLoop.Animations.Tick(0.5);    // past the end -> last keyframe
         Assert.That(transform.TranslateX, Is.EqualTo(0).Within(0.001), "ends at the last keyframe");
     }
 
@@ -200,7 +210,7 @@ public class AnimationTests
         trigger.Apply(new SelfTriggerContext(border));   // condition not met yet (Width = NaN)
 
         border.Width = 200;   // condition becomes true -> EnterAction starts the animation
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "trigger enter action runs the animation");
     }
 
@@ -229,7 +239,7 @@ public class AnimationTests
         // The loading-skeleton pulse: EVERY loading list animates the SAME keyed theme brush (that is what makes a
         // screenful of cards cost one animation, not one per card). So two hosts running the same animation on it must
         // collapse to ONE, and the first host to stop must not kill the pulse the other still wants.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var sharedBrush = new SolidColorBrush(Colors.White);
         var run = new RunAnimationAction { TargetName = "SkeletonPulseFill", Animation = PulseOpacity() };
         var stop = new StopAnimationAction { TargetName = "SkeletonPulseFill" };
@@ -238,13 +248,13 @@ public class AnimationTests
 
         run.Invoke(listA);
         run.Invoke(listB);
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1), "one animation on the shared target, not one per host");
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(1), "one animation on the shared target, not one per host");
 
         stop.Invoke(listA);
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1), "the other host still wants it - keep pulsing");
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(1), "the other host still wants it - keep pulsing");
 
         stop.Invoke(listB);
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(0), "last host released -> the pulse stops");
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(0), "last host released -> the pulse stops");
     }
 
     [Test]
@@ -252,7 +262,7 @@ public class AnimationTests
     {
         // A theme/template swap deactivates a trigger whose condition still HOLDS, so its exit edge never comes. A
         // LOOPING animation started by the enter action would then tick forever against a brush nobody paints with.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var sharedBrush = new SolidColorBrush(Colors.White);
         var host = OnScreen();
 
@@ -261,16 +271,16 @@ public class AnimationTests
         var activator = trigger.Apply(new KeyedTargetContext(host, sharedBrush));
 
         host.Width = 200;   // condition met -> the looping pulse starts
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1));
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(1));
 
         activator.Deactivate();
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(0), "teardown must not leave a looping animation behind");
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(0), "teardown must not leave a looping animation behind");
     }
 
     [Test]
     public void Pulse_TakesItsRangeFromBindingsOnTheElementItRuns()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var border = OnScreen();
         border.DataContext = new Range { Low = 20, High = 80 };
         var pulse = new PulseAnimation { Property = "Height", Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() };
@@ -280,14 +290,14 @@ public class AnimationTests
         pulse.Apply(border);
         Assert.That(border.Height, Is.EqualTo(20).Within(0.001), "starts at the bound low end");
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "halfway to the bound high end");
     }
 
     [Test]
     public void ChangingABoundValueWhileItRuns_RestartsTheAnimationWhereItWas()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var border = OnScreen();
         var range = new Range { Low = 0, High = 100 };
         border.DataContext = range;
@@ -295,16 +305,16 @@ public class AnimationTests
         pulse.SetBinding(PulseAnimation.MinProperty, new Binding(nameof(Range.Low)));
         pulse.SetBinding(PulseAnimation.MaxProperty, new Binding(nameof(Range.High)));
         pulse.Apply(border);
-        AnimationManager.Tick(0.25);
+        TreeLoop.Animations.Tick(0.25);
         Assert.That(border.Height, Is.EqualTo(25).Within(1.0));
 
         range.High = 200;
         TreeLoop.Flush(border);
-        AnimationManager.Tick(0.0);
+        TreeLoop.Animations.Tick(0.0);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "the new range, at the same point of the cycle");
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1), "restarted in place, not started a second time");
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(1), "restarted in place, not started a second time");
 
-        AnimationManager.Tick(0.25);
+        TreeLoop.Animations.Tick(0.25);
         Assert.That(border.Height, Is.EqualTo(100).Within(1.0), "and it carries on from there");
     }
 
@@ -323,7 +333,7 @@ public class AnimationTests
     [Test]
     public void ADoubleAnimationInATrigger_AnimatesThePropertyItNames()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var border = OnScreen();
         var trigger = new PropertyTrigger { Property = "Width", Value = 200.0 };
         trigger.EnterActions.Add(new RunAnimationAction
@@ -336,7 +346,7 @@ public class AnimationTests
         trigger.Apply(new SelfTriggerContext(border));
 
         border.Width = 200;
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0));
     }
 
@@ -344,7 +354,7 @@ public class AnimationTests
     public void AStylesTrigger_GivesEveryElementAnAnimationOfItsOwn()
     {
         // One action for every element the style applies to: each runs a copy, so a binding reads that element's data.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var first = OnScreen();
         var second = OnScreen();
         first.DataContext = new Range { Low = 10, High = 20 };
@@ -361,7 +371,7 @@ public class AnimationTests
         {
             Assert.That(first.Height, Is.EqualTo(10).Within(0.001), "the first element pulses from its own low end");
             Assert.That(second.Height, Is.EqualTo(70).Within(0.001), "and the second from its own");
-            Assert.That(AnimationManager.ActiveCount, Is.EqualTo(2), "two animations, one per element");
+            Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(2), "two animations, one per element");
             Assert.That(pulse.InheritanceParent, Is.Null, "the style's own animation runs on no element");
         });
     }
@@ -370,7 +380,7 @@ public class AnimationTests
     public void AStylesTrigger_WithNothingBound_RunsTheOneAnimationOnEveryElement()
     {
         // Nothing to read from an element, so nothing to copy: one object, as many runs.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var first = OnScreen();
         var second = OnScreen();
         var grow = new DoubleAnimation { Property = "Height", From = 0, To = 100, Duration = TimeSpan.FromSeconds(1) };
@@ -379,7 +389,7 @@ public class AnimationTests
         run.Invoke(new StyleTriggerExecutionContext(first, null));
         run.Invoke(new StyleTriggerExecutionContext(second, null));
 
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(2));
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(2));
         Assert.That(grow.InheritanceParent, Is.Null, "an animation with no bindings takes no element as its parent");
     }
 
@@ -387,7 +397,7 @@ public class AnimationTests
     public void ChangingAFinishedAnimation_DoesNotRunItAgain()
     {
         // A completion handler that edits its own animation must not restart it - and so complete it - once more.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var border = OnScreen();
         var completions = 0;
         DoubleAnimation grow = null;
@@ -398,7 +408,7 @@ public class AnimationTests
             grow.To = 200;
         });
 
-        AnimationManager.Tick(1.5);
+        TreeLoop.Animations.Tick(1.5);
         Assert.That(completions, Is.EqualTo(1));
     }
 
@@ -423,21 +433,21 @@ public class AnimationTests
     [Test]
     public void ABoundDoubleAnimation_ChangedWhileItRuns_RestartsWhereItWas()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var border = OnScreen();
         var range = new Range { Low = 0, High = 100 };
         border.DataContext = range;
         var grow = new DoubleAnimation { Property = "Height", From = 0, Duration = TimeSpan.FromSeconds(1), Easing = new LinearEasing() };
         grow.SetBinding(DoubleAnimation.ToProperty, new Binding(nameof(Range.High)));
         grow.Apply(border);
-        AnimationManager.Tick(0.25);
+        TreeLoop.Animations.Tick(0.25);
         Assert.That(border.Height, Is.EqualTo(25).Within(1.0));
 
         range.High = 200;
         TreeLoop.Flush(border);
-        AnimationManager.Tick(0.0);
+        TreeLoop.Animations.Tick(0.0);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "the new end, at the same point");
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1));
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(1));
     }
 
     private sealed class Range : System.ComponentModel.INotifyPropertyChanged
@@ -514,6 +524,7 @@ public class AnimationTests
     {
         var presenter = new ContentPresenter
         {
+            Dispatcher = TreeLoop.Shared,
             ContentTransition = ContentTransition.SlideLeft,
             TransitionDuration = 0.2,
         };

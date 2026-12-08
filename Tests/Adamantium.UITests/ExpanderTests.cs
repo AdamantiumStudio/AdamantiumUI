@@ -180,13 +180,13 @@ public class ExpanderTests
 
         expander.IsExpanded = true;
         Assert.That(reveal.Visibility, Is.EqualTo(Visibility.Visible), "it is there to unfold");
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.Multiple(() =>
         {
             Assert.That(reveal.Progress, Is.InRange(0.01, 0.99), "half way, part of the content shows");
             Assert.That(turn.RotationAngle, Is.InRange(1, 89), "and the chevron is turning");
         });
-        AnimationManager.Tick(0.6);
+        TreeLoop.Animations.Tick(0.6);
         Assert.Multiple(() =>
         {
             Assert.That(reveal.Progress, Is.EqualTo(1));
@@ -194,9 +194,9 @@ public class ExpanderTests
         });
 
         expander.IsExpanded = false;
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(reveal.Visibility, Is.EqualTo(Visibility.Visible), "still folding away");
-        AnimationManager.Tick(0.6);
+        TreeLoop.Animations.Tick(0.6);
         Assert.Multiple(() =>
         {
             Assert.That(reveal.Progress, Is.EqualTo(0));
@@ -211,12 +211,12 @@ public class ExpanderTests
         var (expander, reveal, turn) = OnScreen(TimeSpan.FromSeconds(1));
         var root = (Rendering.TestRoot)expander.VisualParent;
         expander.IsExpanded = true;
-        AnimationManager.Tick(1.1);
+        TreeLoop.Animations.Tick(1.1);
 
         expander.IsExpanded = false;
-        AnimationManager.Tick(0.4);
+        TreeLoop.Animations.Tick(0.4);
         root.Remove(expander);
-        AnimationManager.CancelSubtree(expander);
+        TreeLoop.Animations.CancelSubtree(expander);
         root.Add(expander);
 
         Assert.Multiple(() =>
@@ -276,6 +276,7 @@ public class ExpanderTests
             Template = new ControlTemplate(() =>
             {
                 var header = new Border { Height = 20 };
+                turn.InheritanceParent = header;   // the glyph's turn, animated in the header's instance
                 var result = new TemplateResult { RootComponent = new StackPanel { Children = { header, reveal } } };
                 result.RegisterName("PART_Header", header);
                 result.RegisterName("PART_Reveal", reveal);

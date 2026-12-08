@@ -28,9 +28,15 @@ public interface IRenderUnit : IDisposable
     /// <summary>After <see cref="PreRender"/>: its picture waits for a frame submitted elsewhere.</summary>
     bool AwaitsFrame { get; }
 
-    /// <summary>What it draws changes with the shared noise clock alone - a stroke in an animated noise - so the surface
+    /// <summary>What it draws changes with its instance's noise clock alone - a stroke in an animated noise - so the surface
     /// wants the next frame while that clock moves.</summary>
     bool DrawsMoving => false;
+
+    /// <summary>The phase animated noise flows at in the frame about to be drawn - the clock of the unit's instance.
+    /// </summary>
+    void SetNoisePhase(double phase)
+    {
+    }
 
     /// <summary>Out-of-render-pass work recorded before BeginRendering (e.g. shared-surface latch copies).</summary>
     void PreRender();

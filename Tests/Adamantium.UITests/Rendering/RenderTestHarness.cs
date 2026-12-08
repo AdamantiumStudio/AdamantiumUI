@@ -17,6 +17,8 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
 {
     public TestRoot(double width = 800, double height = 600)
     {
+        // In the tests' instance, as a window is in its application's: what is in it animates there.
+        Dispatcher = TreeLoop.Shared;
         ClientWidth = width;
         ClientHeight = height;
     }
@@ -25,7 +27,12 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
     /// it is asked for instead of arriving later.</summary>
     public bool RendersOnce => true;
 
-    public void Add(IUIComponent child) => AddVisualChild(child);
+    // A visual child only - what a window's content is - so it is given the root's instance, as a window gives its own.
+    public void Add(IUIComponent child)
+    {
+        TreeLoop.GiveInstance(child, Dispatcher);
+        AddVisualChild(child);
+    }
     public void Remove(IUIComponent child) => RemoveVisualChild(child);
 
     /// <summary>Adds a child AT a position - what a virtualizing panel does when content scrolls in at the top, and the case

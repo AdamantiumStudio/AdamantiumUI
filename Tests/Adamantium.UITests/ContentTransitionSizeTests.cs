@@ -22,8 +22,8 @@ public class ContentTransitionSizeTests
         presenter.Dispatcher?.Loop.Drain();
         presenter.Measure(Host);
         presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
-        AnimationManager.Tick(tick);
-        Compositor.StartPending();
+        TreeLoop.Animations.Tick(tick);
+        TreeLoop.Compositor.StartPending();
     }
 
     [Test]
@@ -32,9 +32,9 @@ public class ContentTransitionSizeTests
         var presenter = new ContentPresenter
         {
             ContentTransition = ContentTransition.SlideLeft, TransitionDuration = 0.2,
-            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Dispatcher = TreeLoop.Shared
         };
-        var window = new Window { Width = 400, Height = 300, Content = presenter };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
         presenter.Content = new Border { Width = 100, Height = 900 };
         Frame(presenter, 0);

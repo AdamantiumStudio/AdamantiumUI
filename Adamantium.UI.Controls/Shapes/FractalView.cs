@@ -36,7 +36,7 @@ public class FractalView : Rectangle
 
     public FractalView()
     {
-        _zoom = new EasedValue(() => ZoomExp, ApplyZoomLevel) { Rate = SmoothRate, Tolerance = 1e-4 };
+        _zoom = new EasedValue(this, () => ZoomExp, ApplyZoomLevel) { Rate = SmoothRate, Tolerance = 1e-4 };
         PointerWheelChanged += OnWheel;
         AddHandler(Gestures.ManipulationEvent, new ManipulationEventHandler(OnManipulation));
     }

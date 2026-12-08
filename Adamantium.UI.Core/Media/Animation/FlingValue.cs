@@ -12,6 +12,7 @@ public sealed class FlingValue
 {
     private const double StuckChange = 1e-6;
 
+    private readonly IFundamentalUIComponent _owner;
     private readonly Func<double> _read;
     private readonly Action<double> _apply;
     private readonly Action _settled;
@@ -23,12 +24,15 @@ public sealed class FlingValue
     private bool _active;
     private bool _registered;
     private long _registeredAt;
+    private AnimationManager _registeredOn;
 
     /// <summary>Makes a fling that reads the value with <paramref name="read"/> and moves it with
     /// <paramref name="apply"/>; <paramref name="settled"/>, when given, is told when a coast comes to rest by itself -
-    /// not when it is stopped.</summary>
-    public FlingValue(Func<double> read, Action<double> apply, Action settled = null)
+    /// not when it is stopped. It ticks on the frames of
+    /// <paramref name="owner"/>'s instance.</summary>
+    public FlingValue(IFundamentalUIComponent owner, Func<double> read, Action<double> apply, Action settled = null)
     {
+        _owner = owner;
         _read = read;
         _apply = apply;
         _settled = settled;
@@ -84,14 +88,30 @@ public sealed class FlingValue
         _velocity = _trackedVelocity;
         _active = true;
 
-        if (!_registered || _registeredAt != AnimationManager.Resets)
-        {
-            _registered = true;
-            _registeredAt = AnimationManager.Resets;
-            AnimationManager.AddTicker(Advance);
-        }
+        Register();
 
         return true;
+    }
+
+    // On the animations of the owner's instance, once - again after they dropped every ticker, or for another instance;
+    // an owner in no instance's tree registers once it joins one.
+    private void Register()
+    {
+        if (AnimationManager.Of(_owner) is not { } animations)
+        {
+            _owner.PostToLoop(Register);
+            return;
+        }
+
+        if (_registered && ReferenceEquals(_registeredOn, animations) && _registeredAt == animations.Resets)
+        {
+            return;
+        }
+
+        _registered = true;
+        _registeredOn = animations;
+        _registeredAt = animations.Resets;
+        animations.AddTicker(Advance);
     }
 
     /// <summary>Stops where the value is now.</summary>

@@ -52,7 +52,7 @@ public class DeferredLoaderAnimationTests
     // The loader spins FOREVER, which is the point of it - so it is taken off the heartbeat here instead of ticking on
     // through everyone else's tests.
     [TearDown]
-    public void StopEverything() => AnimationManager.Reset();
+    public void StopEverything() => TreeLoop.Animations.Reset();
 
     [Test]
     public void ALoaderStartedWhileItsViewWasBeingBuilt_SpinsOnceTheViewIsUp()
@@ -60,26 +60,26 @@ public class DeferredLoaderAnimationTests
         var spin = new Transform();
         var loader = new Border { Width = 20, Height = 20, RenderTransform = spin };
         var action = Spin();
-        var running = AnimationManager.ActiveCount;   // the heartbeat is shared with whatever else is on it
+        var running = TreeLoop.Animations.ActiveCount;   // the heartbeat is shared with whatever else is on it
 
         // Exactly what a style's enter action does, on the thread that materializes the subtree - the loader is not in
         // any tree yet.
         Task.Run(() => action.Invoke(new PartContext(loader, spin))).Wait();
 
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(running),
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(running),
             "a subtree being built off the loop thread must put nothing on the heartbeat");
 
         new Rendering.TestRoot(100, 100).Add(loader);
 
-        Assert.That(AnimationManager.ActiveCount, Is.GreaterThan(running),
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.GreaterThan(running),
             "the request waited on the element that owns the transform - being up, the loader must be running");
 
         var before = spin.RotationAngle;
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed.TotalSeconds < 2 && Math.Abs(spin.RotationAngle - before) < 0.001)
         {
-            AnimationManager.Tick(0.05);
-            Compositor.StartPending();   // the frame is over
+            TreeLoop.Animations.Tick(0.05);
+            TreeLoop.Compositor.StartPending();   // the frame is over
             Thread.Sleep(1);
         }
 

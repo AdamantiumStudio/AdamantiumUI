@@ -10,6 +10,7 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class TimedEase
 {
+    private readonly IFundamentalUIComponent _owner;
     private readonly Action<double> _apply;
     private readonly Action _settled;
     private double _length;
@@ -17,12 +18,15 @@ public sealed class TimedEase
     private bool _active;
     private bool _registered;
     private long _registeredAt;
+    private AnimationManager _registeredOn;
     private int _run;
 
     /// <summary>Makes a move that writes each step with <paramref name="apply"/>, given how far along it is, eased, and
-    /// calls <paramref name="settled"/> once it ends by itself - not when it is stopped.</summary>
-    public TimedEase(Action<double> apply, Action settled = null)
+    /// calls <paramref name="settled"/> once it ends by itself - not when it is stopped. It ticks on the frames of
+    /// <paramref name="owner"/>'s instance.</summary>
+    public TimedEase(IFundamentalUIComponent owner, Action<double> apply, Action settled = null)
     {
+        _owner = owner;
         _apply = apply;
         _settled = settled;
     }
@@ -49,15 +53,30 @@ public sealed class TimedEase
         _length = seconds;
         _elapsed = 0;
         _active = true;
-        if (_registered && _registeredAt == AnimationManager.Resets)
+        Register();
+    }
+
+    // On the animations of the owner's instance, once - again after they dropped every ticker, or for another instance;
+    // an owner in no instance's tree registers once it joins one.
+    private void Register()
+    {
+        if (AnimationManager.Of(_owner) is not { } animations)
+        {
+            _owner.PostToLoop(Register);
+            return;
+        }
+
+        if (_registered && ReferenceEquals(_registeredOn, animations) && _registeredAt == animations.Resets)
         {
             return;
         }
 
         _registered = true;
-        _registeredAt = AnimationManager.Resets;
-        AnimationManager.AddTicker(Advance);
+        _registeredOn = animations;
+        _registeredAt = animations.Resets;
+        animations.AddTicker(Advance);
     }
+
 
     /// <summary>Stops where the move is now.</summary>
     public void Stop()

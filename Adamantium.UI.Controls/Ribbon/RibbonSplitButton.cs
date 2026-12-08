@@ -40,7 +40,7 @@ public class RibbonSplitButton : RibbonDropDownButton
             button.SetCurrentValue(IsCheckedProperty, false);
         }
 
-        CommandManager.InvalidateRequerySuggested(button);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(button);
     }
 
     private InputUIComponent _dropDownArea;

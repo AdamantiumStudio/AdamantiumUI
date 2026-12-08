@@ -20,6 +20,7 @@ public sealed class PanInertia
     private bool _springingX;
     private bool _springingY;
 
+    private readonly IFundamentalUIComponent _owner;
     private readonly Func<Vector2<double>> _read;
     private readonly Action<Vector2<double>> _apply;
     private readonly Action _settled;
@@ -32,12 +33,15 @@ public sealed class PanInertia
     private bool _active;
     private bool _registered;
     private long _registeredAt;
+    private AnimationManager _registeredOn;
 
     /// <summary>Makes inertia that reads the panned position with <paramref name="read"/> and moves it with
     /// <paramref name="apply"/>; <paramref name="settled"/>, when given, is told each time a flick or a glide comes to
-    /// rest by itself - not when it is stopped.</summary>
-    public PanInertia(Func<Vector2<double>> read, Action<Vector2<double>> apply, Action settled = null)
+    /// rest by itself - not when it is stopped. It ticks on the frames of
+    /// <paramref name="owner"/>'s instance.</summary>
+    public PanInertia(IFundamentalUIComponent owner, Func<Vector2<double>> read, Action<Vector2<double>> apply, Action settled = null)
     {
+        _owner = owner;
         _read = read;
         _apply = apply;
         _settled = settled;
@@ -161,15 +165,30 @@ public sealed class PanInertia
     private void Start()
     {
         _active = true;
-        if (_registered && _registeredAt == AnimationManager.Resets)
+        Register();
+    }
+
+    // On the animations of the owner's instance, once - again after they dropped every ticker, or for another instance;
+    // an owner in no instance's tree registers once it joins one.
+    private void Register()
+    {
+        if (AnimationManager.Of(_owner) is not { } animations)
+        {
+            _owner.PostToLoop(Register);
+            return;
+        }
+
+        if (_registered && ReferenceEquals(_registeredOn, animations) && _registeredAt == animations.Resets)
         {
             return;
         }
 
         _registered = true;
-        _registeredAt = AnimationManager.Resets;
-        AnimationManager.AddTicker(Advance);
+        _registeredOn = animations;
+        _registeredAt = animations.Resets;
+        animations.AddTicker(Advance);
     }
+
 
     private bool Advance(double seconds)
     {

@@ -729,16 +729,16 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     public InfiniteCanvas()
     {
         DataContextChanged += OnPanelDataChanged;
-        _zoom = new EasedValue(() => Math.Log(Math.Clamp(Scale, MinScale, MaxScale)), ApplyZoomLevel, RememberLayout);
-        _coast = new PanInertia(() => _travel, Travel, RememberLayout);
-        _glide = new PanInertia(() => Offset, to => SetCurrentValue(OffsetProperty, to), RememberLayout);
-        _flight = new TimedEase(StepFlight, RememberLayout);
-        _edgeCoast = new PanInertia(() => Offset, StretchTo, RememberLayout)
+        _zoom = new EasedValue(this, () => Math.Log(Math.Clamp(Scale, MinScale, MaxScale)), ApplyZoomLevel, RememberLayout);
+        _coast = new PanInertia(this, () => _travel, Travel, RememberLayout);
+        _glide = new PanInertia(this, () => Offset, to => SetCurrentValue(OffsetProperty, to), RememberLayout);
+        _flight = new TimedEase(this, StepFlight, RememberLayout);
+        _edgeCoast = new PanInertia(this, () => Offset, StretchTo, RememberLayout)
         {
             Edges = offset => ClampToPlane(offset, Scale),
             FarthestPast = FarthestPast
         };
-        _zoomCoast = new FlingValue(() => Math.Log(Math.Clamp(Scale, MinScale, MaxScale)), ApplyCoastedZoom,
+        _zoomCoast = new FlingValue(this, () => Math.Log(Math.Clamp(Scale, MinScale, MaxScale)), ApplyCoastedZoom,
             RememberLayout) { Friction = ZoomCoastFriction };
         Focusable = true;
         ClipToBounds = true;
@@ -1441,7 +1441,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         _spread?.RaiseCanExecuteChanged();
         _clear?.RaiseCanExecuteChanged();
         // ApplicationCommands.Undo and Redo answer from the history too.
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(this);
         OnCommandsAsk();
     }
 

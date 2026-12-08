@@ -34,7 +34,7 @@ public class SplashWindowTests
     {
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(new AdamantiumDependencyContainer());
         _app.ThemeManager = _themes;

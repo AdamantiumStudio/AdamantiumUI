@@ -27,7 +27,7 @@ public class SoftEdgeReflectionRenderTests
     public void SetUp() => _device = GpuTestDevice.Device;
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     // A 40x40 element at (4,4) painting its top half red and its bottom half lime, over blue.
     private static (TestRoot Root, TestControl Element) Element(Action<TestControl> set)

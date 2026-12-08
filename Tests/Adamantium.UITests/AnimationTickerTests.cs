@@ -11,19 +11,19 @@ public class AnimationTickerTests
 {
     [SetUp]
     [TearDown]
-    public void ResetAnimations() => AnimationManager.Reset();
+    public void ResetAnimations() => TreeLoop.Animations.Reset();
 
     [Test]
     public void ATickerThatThrows_IsStopped_AndTheOthersTickOn()
     {
         var thrown = 0;
         var ticked = 0;
-        AnimationManager.AddTicker(_ =>
+        TreeLoop.Animations.AddTicker(_ =>
         {
             thrown++;
             throw new InvalidOperationException("a ticker's own error");
         });
-        AnimationManager.AddTicker(_ =>
+        TreeLoop.Animations.AddTicker(_ =>
         {
             ticked++;
             return false;
@@ -31,10 +31,10 @@ public class AnimationTickerTests
 
         Assert.DoesNotThrow(() =>
         {
-            AnimationManager.Tick(0.016);
-            AnimationManager.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
         });
 
-        Assert.That((thrown, ticked, AnimationManager.ActiveCount), Is.EqualTo((1, 2, 1)));
+        Assert.That((thrown, ticked, TreeLoop.Animations.ActiveCount), Is.EqualTo((1, 2, 1)));
     }
 }

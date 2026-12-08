@@ -66,7 +66,7 @@ public class SandboxViewsReleaseTests
     private static WeakReference ShowAndLetGo(string text)
     {
         // A full preview starts its animation clock afresh, as the designer's does.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var load = AumlLoader.Load(text);
         if (load.Root is not IUIComponent root)
         {

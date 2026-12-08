@@ -47,7 +47,8 @@ public abstract class PropertyAnimation : Timeline
     }
 
     /// <inheritdoc />
-    protected override void Begin(AdamantiumComponent target, Action completed, double resumeElapsed)
+    protected override void Begin(AnimationManager animations, AdamantiumComponent target, Action completed,
+        double resumeElapsed)
     {
         var property = _property ?? target.GetProperty(Property);
         if (property == null)
@@ -56,6 +57,6 @@ public abstract class PropertyAnimation : Timeline
             return;
         }
 
-        AnimationManager.Begin(target, property, this, completed, resumeElapsed);
+        animations.Begin(target, property, this, completed, resumeElapsed);
     }
 }

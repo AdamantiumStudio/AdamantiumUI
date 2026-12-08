@@ -206,9 +206,9 @@ public sealed class DesignerSession : IDisposable
             // reconcile declined (root element type changed) -> fall through to a full rebuild
         }
 
-        // Full (re)build: drop any animations/images the previous tree left in the shared static clocks so the fresh
-        // tree starts clean and a later tick never advances stale animations bound to now-discarded controls.
-        AnimationManager.Reset();
+        // Full (re)build: drop any animations/images the previous tree left in the session's clocks so the fresh tree starts
+        // clean and a later tick never advances stale animations bound to now-discarded controls.
+        Animations.Reset();
         DesignTimeMediaClock.Reset();
 
         var load = AumlLoader.Load(
@@ -564,7 +564,7 @@ public sealed class DesignerSession : IDisposable
         if (resetCache) service.ResetFrameCache();
 
         // An animation started while the tree was built captured where its element stood before it was arranged.
-        Compositor.RefreshBases();
+        _app.Dispatcher.Loop.Compositor.RefreshBases();
 
         // One device + one presenter for the whole session: the service re-points/resizes to this window + scale (no
         // recreation), renders content + adorner overlays (its processor), and the frame is read from the resolve texture.
@@ -579,9 +579,12 @@ public sealed class DesignerSession : IDisposable
         _liveDesignWidth = designW;
         _liveDesignHeight = designH;
 
-        var animating = live && (AnimationManager.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
+        var animating = live && (Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
         return RenderResult.Ok([outPath], diagnostics, targetWidth, targetHeight, renderScale, designW, designH, animating);
     }
+
+    // The animations of the session's instance: its preview trees play in them.
+    private AnimationManager Animations => _app.Dispatcher.Loop.Animations;
 
     /// <summary>
     /// Advances the live preview by one frame: ticks the design-time animation clocks, re-lays-out and re-renders the
@@ -596,17 +599,17 @@ public sealed class DesignerSession : IDisposable
 
         const double dt = 1.0 / 60.0;
         _app.Dispatcher.Loop.Drain();
-        Compositor.StartPending();
-        AnimationManager.Tick(dt);
+        _app.Dispatcher.Loop.Compositor.StartPending();
+        Animations.Tick(dt);
         DesignTimeMediaClock.Tick(dt);                     // advance animated images by virtual time
         _lastWindow.Update(_app.ThemeManager, new AppTime());   // re-run layout for any animation-driven size change
-        Compositor.RefreshBases();
+        _app.Dispatcher.Loop.Compositor.RefreshBases();
 
         if (!_renderService.RenderHeadlessFrame(_liveWindow, _liveScale, new AppTime()))
             return RenderResult.Fail("render failed", null);
         _renderService.SaveFrameRaw(outPath);
 
-        var animating = AnimationManager.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
+        var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
             _liveDesignWidth, _liveDesignHeight, animating);
     }
@@ -1041,7 +1044,7 @@ public sealed class DesignerSession : IDisposable
         var hit = found is { } f ? new HitTestResult(f.Line, f.Column, 0, 0, 0, 0, f.File) : null;
         // Report the real animation state so the editor keeps streaming after a click - the selection frame persists on
         // the AdornerLayer, so the resumed stream's frames carry it; the preview doesn't freeze on selecting.
-        var animating = AnimationManager.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
+        var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
             _liveDesignWidth, _liveDesignHeight, animating: animating, hit: hit);
     }
@@ -1081,7 +1084,7 @@ public sealed class DesignerSession : IDisposable
             return RenderResult.Fail("render failed", null);
         _renderService.SaveFrameRaw(outPath);
 
-        var animating = AnimationManager.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
+        var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
             _liveDesignWidth, _liveDesignHeight, animating: animating);
     }
@@ -1121,7 +1124,7 @@ public sealed class DesignerSession : IDisposable
             return RenderResult.Fail("render failed", null);
         _renderService.SaveFrameRaw(outPath);
 
-        var animating = AnimationManager.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
+        var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
             _liveDesignWidth, _liveDesignHeight, animating: animating, handled: true);
     }

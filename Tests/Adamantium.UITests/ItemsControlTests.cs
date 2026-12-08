@@ -27,7 +27,7 @@ public class ItemsControlTests
 {
     // A drop gap slides the rows after it: the slides it started are not left running for the fixtures after it.
     [TearDown]
-    public void TearDown() => Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     private sealed class Person
     {

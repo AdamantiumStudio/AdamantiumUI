@@ -1885,7 +1885,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         if (_floatAnimating) return;
         _floatAnimating = true;
-        AnimationManager.AddTicker(dt =>
+        AddTicker(dt =>
         {
             var target = FloatTarget();
             var step = dt / FloatSeconds;
@@ -1905,7 +1905,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         InvalidateSurface();
         if (_blinking) return;
         _blinking = true;
-        AnimationManager.AddEndlessTicker(dt =>
+        AddEndlessTicker(dt =>
         {
             if (!IsFocused) { _blinking = false; return true; }
             _blinkAccum += dt;
@@ -1941,7 +1941,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
             tb.SetCurrentValue(SelectionLengthProperty, Math.Max(0, len - tb.SelectionStart));
         tb.UpdateFloatState();
         tb.InvalidateSurface(measure: true);
-        CommandManager.InvalidateRequerySuggested(tb);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(tb);
     }
 
     private void QueuePrimarySelection()
@@ -1960,7 +1960,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         if (a is not TextBoxBase box) return;
         box.InvalidateSurface();
         box.QueuePrimarySelection();
-        CommandManager.InvalidateRequerySuggested(box);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(box);
         if (AutomationEvents.IsListening && box.FindAutomationPeer() != null)
             AutomationEvents.Raise(box, AutomationEvent.TextSelectionChanged);
     }

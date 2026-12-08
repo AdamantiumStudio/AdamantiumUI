@@ -1113,7 +1113,7 @@ public class TabControl : Selector
         // Drives the bar while the tab settles; the ticker expires with the settle.
         var settleElapsed = 0.0;
         var settleDuration = ReorderAnimationDuration.TotalSeconds;
-        AnimationManager.AddTicker(dt =>
+        AddTicker(dt =>
         {
             UpdateIndicator(animate: false);
             settleElapsed += dt;

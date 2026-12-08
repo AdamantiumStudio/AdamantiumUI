@@ -84,7 +84,7 @@ public class AnimatableUIComponent : AdamantiumComponent, IAnimatableUIComponent
     public void CancelAnimation(AdamantiumProperty property)
     {
         ArgumentNullException.ThrowIfNull(property);
-        Media.Animation.AnimationManager.Cancel(this, property);
+        Media.Animation.AnimationManager.For(this, null)?.Cancel(this, property);
         // Release the animation-priority value (running or held-final) so the property reverts to its base value.
         ClearValue(property, ValuePriority.Animation);
     }

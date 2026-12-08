@@ -55,7 +55,7 @@ public class ClockTests
             _window = null;
         }
 
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private Clock Shown(Clock clock)
@@ -104,7 +104,7 @@ public class ClockTests
 
         foreach (var turn in new[] { clock.HourTurn, clock.MinuteTurn, clock.SecondTurn })
         {
-            Assert.That(Compositor.EntryFor(turn)?.Channel, Is.EqualTo(CompositorChannel.Transform));
+            Assert.That(TreeLoop.Compositor.EntryFor(turn)?.Channel, Is.EqualTo(CompositorChannel.Transform));
         }
     }
 
@@ -127,7 +127,7 @@ public class ClockTests
         clock.IsLive = false;
 
         Assert.That(clock.HourTurn.RotationAngle, Is.EqualTo(105.125).Within(0.01), "the turning hands let go");
-        Assert.That(Compositor.EntryFor(clock.SecondTurn), Is.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(clock.SecondTurn), Is.Null);
     }
 
     [Test]
@@ -139,7 +139,7 @@ public class ClockTests
         _window.Content = null;
         WindowExtension.UpdateTree(_window);
 
-        Assert.That(Compositor.EntryFor(minute), Is.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(minute), Is.Null);
     }
 
     [TestCase(ClockStyle.Text)]

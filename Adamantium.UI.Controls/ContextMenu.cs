@@ -356,7 +356,7 @@ public class ContextMenu : ItemsControl, IContextMenu
         if ((bool)e.NewValue)
         {
             menu.EnsureTemplate();
-            CommandManager.RequeryNow();
+            CommandManager.RequeryNow(menu);
             menu.Reach(0);
         }
 

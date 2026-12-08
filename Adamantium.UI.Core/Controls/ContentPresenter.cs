@@ -453,13 +453,13 @@ public class ContentPresenter : InputUIComponent
         if (_currentRoot == null && built?.RootComponent != null)
         {
             ShowLoadingVisual(content);
-            if (_currentRoot != null)
+            if (_currentRoot != null && Dispatcher?.Loop is { } loop)
             {
-                var shownAt = AnimationManager.Ticks;
-                var recordedAt = Compositor.Recorded;
-                AnimationManager.AddTicker(_ =>
+                var shownAt = loop.Animations.Ticks;
+                var recordedAt = loop.Compositor.Recorded;
+                loop.Animations.AddTicker(_ =>
                 {
-                    if (!Compositor.RecordedSince(recordedAt, shownAt)) return false;
+                    if (!loop.Compositor.RecordedSince(recordedAt, shownAt)) return false;
                     AdoptDeferred(token, owner, content, template, built, failure);
                     return true;
                 });

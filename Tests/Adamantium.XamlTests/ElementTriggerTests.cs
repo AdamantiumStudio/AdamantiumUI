@@ -53,7 +53,7 @@ public class ElementTriggerTests
     [Test]
     public void ElementLevelTrigger_AppliedOnAttach_FiresAnimationOnHover()
     {
-        var parent = new TestVisualRoot();
+        var parent = new TestVisualRoot { Dispatcher = TreeLoop.Shared };   // in the tests' instance, as a window
         var button = new Button { Width = 120 };
 
         // Mirror exactly what the codegen emits: string Value / string keyframe setters.
@@ -64,20 +64,20 @@ public class ElementTriggerTests
         trigger.EnterActions.Add(new RunAnimationAction { Animation = anim });
         button.Triggers.Add(trigger);
 
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
 
         // The real path: joining the tree -> SetParent -> OnAttachedToLogicalTree -> ApplyTriggers. Through Panel.Children,
         // so the button is parented in BOTH trees - which is what a control on screen actually is, and what the animation
         // waits for.
         parent.Children.Add(button);
-        Assert.That(AnimationManager.HasActiveAnimations, Is.False, "nothing animates before the condition is met");
+        Assert.That(TreeLoop.Animations.HasActiveAnimations, Is.False, "nothing animates before the condition is met");
 
         // Hover: IsPointerOver crosses to true -> the EnterAction must start the keyframe animation.
         Adamantium.UITests.PointerInput.Enter(button);
-        Assert.That(AnimationManager.HasActiveAnimations, Is.True,
+        Assert.That(TreeLoop.Animations.HasActiveAnimations, Is.True,
             "element-level trigger's EnterAction did not fire on hover");
 
-        AnimationManager.Tick(1.0);
+        TreeLoop.Animations.Tick(1.0);
         Assert.That(button.Width, Is.EqualTo(150).Within(0.001), "the animation did not drive Width to its end value");
     }
 

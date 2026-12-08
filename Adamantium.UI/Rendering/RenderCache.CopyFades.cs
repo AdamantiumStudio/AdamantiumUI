@@ -72,7 +72,7 @@ public partial class RenderCache
         {
             fades.Walk = _copyFadeWalk;
             fades.Restaled = false;
-            fades.Entry = fading is AdamantiumComponent target ? Compositor.EntryFor(target, CompositorChannel.Opacity) : null;
+            fades.Entry = fading is AdamantiumComponent target ? Dirty.Loop?.Compositor.EntryFor(target, CompositorChannel.Opacity) : null;
             fades.Period = PeriodOf(fades.Entry);
             fades.Phases = PhasesOf(fades.Period, stagger);
         }
@@ -142,7 +142,7 @@ public partial class RenderCache
     private void SettleCopyFades(IGraphicsDevice device, IUIComponent fading, float alpha)
     {
         if (!_copyFades.TryGetValue(fading, out var fades) || fades.Slots.Count == 0
-            || (fading is AdamantiumComponent target && PeriodOf(Compositor.EntryFor(target, CompositorChannel.Opacity)) > 0))
+            || (fading is AdamantiumComponent target && PeriodOf(Dirty.Loop?.Compositor.EntryFor(target, CompositorChannel.Opacity)) > 0))
         {
             return;
         }

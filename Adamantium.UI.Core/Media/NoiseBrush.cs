@@ -10,9 +10,10 @@ public sealed class NoiseBrush : Brush
 {
     public NoiseBrush() { }
 
-    // A frozen render snapshot (CreateClone) copies Animate but must NOT touch the shared NoiseClock ref-count - only a LIVE
+    // A frozen render snapshot (CreateClone) copies Animate but must NOT hold any flow clock - only a LIVE
     // brush is a real owner. Set true FIRST in CreateClone, before the clone's Animate is assigned. Mirrors FractalBrush.
     private bool _suppressClock;
+    private readonly FlowClockHolds _clocks = new(static animations => animations.NoiseClock);
 
     // PAINT, all of them: the noise field is fill-relative, so changing any of these re-colors the same pixels - never the
     // element's shape or its layout (see Brush.Opacity).
@@ -46,7 +47,7 @@ public sealed class NoiseBrush : Brush
     public static readonly AdamantiumProperty NoiseTypeProperty = AdamantiumProperty.Register(nameof(NoiseType),
         typeof(NoiseType), typeof(NoiseBrush), new PropertyMetadata(NoiseType.Simplex, PropertyMetadataOptions.AffectsPaint));
 
-    // Flow animation: with Animate on, the Worley feature points orbit over the shared NoiseClock time so the cells "flow"
+    // Flow animation: with Animate on, the Worley feature points orbit over the flow clock's time so the cells "flow"
     // in place (the classic animated-Voronoi look). The other noise types slowly drift instead. No re-bake - the shader
     // reads the clock each frame while the retained draw replays (like FractalBrush.Animate).
     public static readonly AdamantiumProperty AnimateProperty = AdamantiumProperty.Register(nameof(Animate),
@@ -169,7 +170,7 @@ public sealed class NoiseBrush : Brush
     public double PhaseOffset { get; private set; }
 
     /// <summary>When true, the noise flows over time (Worley feature points orbit -> cells flow in place; other types drift).
-    /// Ref-counts the shared <see cref="NoiseClock"/> so the render loop keeps presenting while it's on.</summary>
+    /// Holds the flow clock of each instance drawing it, so its render loop keeps presenting while it's on.</summary>
     public bool Animate
     {
         get => GetValue<bool>(AnimateProperty);
@@ -183,26 +184,27 @@ public sealed class NoiseBrush : Brush
                 if (!value)
                 {
                     // Pausing: remember the phase THIS brush was at - the shared clock minus its own offset.
-                    FrozenPhase = NoiseClock.Time - PhaseOffset;
+                    FrozenPhase = FlowTime - PhaseOffset;
                 }
                 else
                 {
                     // Resuming: the shared clock has kept running all this time (other animating brushes hold it alive),
                     // so continuing to read it raw would jump the field forward by the whole length of the pause. Take
                     // the offset that puts this brush back exactly where it stopped.
-                    PhaseOffset = NoiseClock.Time - FrozenPhase;
+                    PhaseOffset = FlowTime - FrozenPhase;
+                    _phaseAnchored = HasClock;
                 }
             }
             SetValue(AnimateProperty, value);
             if (_suppressClock || value == was) return;
             if (value)
             {
-                NoiseClock.Speed = FlowSpeed;   // seed the shared flow speed before the phase starts advancing
-                NoiseClock.Acquire();
+                GiveSpeed(FlowSpeed);   // seed the flow speed before the phase starts advancing
+                _clocks.Flow(true);
             }
             else
             {
-                NoiseClock.Release();
+                _clocks.Flow(false);
             }
         }
     }
@@ -216,7 +218,7 @@ public sealed class NoiseBrush : Brush
         {
             if (IsFrozen) return;
             SetValue(FlowSpeedProperty, value);
-            if (!_suppressClock && Animate) NoiseClock.Speed = value;
+            if (!_suppressClock && Animate) GiveSpeed(value);
         }
     }
 
@@ -230,6 +232,43 @@ public sealed class NoiseBrush : Brush
             if (IsFrozen) return;
             SetValue(UseFirePaletteProperty, value);
         }
+    }
+
+    /// <summary>The clock it flows with when an element draws it from code, which no property of the element holds - the
+    /// element holds the clock itself. A brush set on a property flows with its element's instance's clock without one.
+    /// </summary>
+    public FlowClock Clock { get; set; }
+
+    // The phase it flows at now: its own clock's, else its elements' instance's.
+    private double FlowTime => Clock?.Time ?? _clocks.Time;
+
+    // Whether there is a clock to read the phase from yet; and whether the flow's start was read from one. A brush made
+    // flowing before anything draws it starts from where its first element's clock stands, not from that clock's zero.
+    private bool HasClock => Clock != null || _clocks.HasInstance;
+    private bool _phaseAnchored;
+
+    private void GiveSpeed(double speed)
+    {
+        _clocks.Speed = speed;
+        if (Clock != null) Clock.Speed = speed;
+    }
+
+    // Each element drawing the brush holds its instance's clock while the brush flows.
+    private protected override void OnOwnerJoined(AdamantiumComponent owner)
+    {
+        if (_suppressClock || owner is not IFundamentalUIComponent element) return;
+
+        _clocks.Join(element);
+        if (Animate && !_phaseAnchored && HasClock)
+        {
+            PhaseOffset = FlowTime - FrozenPhase;
+            _phaseAnchored = true;
+        }
+    }
+
+    private protected override void OnOwnerLeft(AdamantiumComponent owner)
+    {
+        if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
     protected override Brush CreateClone() =>

@@ -12,13 +12,13 @@ public class PanInertiaTests
 
     private static void Settle()
     {
-        for (var i = 0; i < 600 && AnimationManager.HasActiveAnimations; i++)
+        for (var i = 0; i < 600 && TreeLoop.Animations.HasActiveAnimations; i++)
         {
-            AnimationManager.Tick(1.0 / 60.0);
+            TreeLoop.Animations.Tick(1.0 / 60.0);
         }
     }
 
-    private PanInertia Make() => new(() => _position,
+    private PanInertia Make() => new(TreeLoop.Owner(), () => _position,
         position => _position = new Vector2<double>(Math.Min(position.X, _limit), position.Y));
 
     private void Drag(PanInertia inertia, double pixelsPerMove, uint startTime, int moves)
@@ -35,7 +35,7 @@ public class PanInertiaTests
     [SetUp]
     public void Reset()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _position = Vector2<double>.Zero;
         _limit = double.PositiveInfinity;
     }
@@ -54,7 +54,7 @@ public class PanInertiaTests
         {
             Assert.That(_position.X, Is.GreaterThan(lifted + 50), "the content keeps moving the way it was dragged");
             Assert.That(inertia.IsActive, Is.False, "friction brings it to rest");
-            Assert.That(AnimationManager.HasActiveAnimations, Is.False);
+            Assert.That(TreeLoop.Animations.HasActiveAnimations, Is.False);
         });
     }
 
@@ -65,7 +65,7 @@ public class PanInertiaTests
         Drag(inertia, 10, 1000, 5);
 
         Assert.That(inertia.Release(1050 + 200), Is.False, "the speed before a pause is old news at the lift");
-        Assert.That(AnimationManager.HasActiveAnimations, Is.False);
+        Assert.That(TreeLoop.Animations.HasActiveAnimations, Is.False);
     }
 
     [Test]
@@ -101,7 +101,7 @@ public class PanInertiaTests
 
         inertia.GlideTo(inertia.Target + new Vector2<double>(0, 100));
         Assert.That(_position.Y, Is.EqualTo(0), "a glide does not jump");
-        AnimationManager.Tick(1.0 / 60.0);
+        TreeLoop.Animations.Tick(1.0 / 60.0);
         inertia.GlideTo(inertia.Target + new Vector2<double>(0, 100));
 
         Assert.That(inertia.Target.Y, Is.EqualTo(200), "the second notch adds to where the first was going");
@@ -115,7 +115,7 @@ public class PanInertiaTests
         var inertia = Make();
 
         inertia.GlideTo(new Vector2<double>(0, 50));
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         inertia.GlideTo(new Vector2<double>(0, 100));
         Settle();
 
@@ -128,7 +128,7 @@ public class PanInertiaTests
         var inertia = Make();
         Drag(inertia, 10, 1000, 5);
         inertia.Release(1050);
-        AnimationManager.Tick(1.0 / 60.0);
+        TreeLoop.Animations.Tick(1.0 / 60.0);
         var caught = _position;
 
         inertia.Stop();
@@ -138,7 +138,7 @@ public class PanInertiaTests
     }
 
     // An edge at x = 100 that a flick may run 20 past; y has no edges.
-    private PanInertia WithEdges(Action settled = null) => new(() => _position, position => _position = position, settled)
+    private PanInertia WithEdges(Action settled = null) => new(TreeLoop.Owner(), () => _position, position => _position = position, settled)
     {
         Edges = position => new Vector2<double>(Math.Min(position.X, 100), position.Y),
         FarthestPast = () => new Vector2<double>(20, 20)
@@ -156,7 +156,7 @@ public class PanInertiaTests
         var turnedAt = -1;
         for (var i = 0; i < 120; i++)
         {
-            AnimationManager.Tick(1.0 / 60.0);
+            TreeLoop.Animations.Tick(1.0 / 60.0);
             if (_position.X > farthest) farthest = _position.X;
             else if (turnedAt < 0) turnedAt = i;
         }
@@ -178,7 +178,7 @@ public class PanInertiaTests
         _position = new Vector2<double>(160, 7);
 
         inertia.Fling(Vector2<double>.Zero);
-        AnimationManager.Tick(1.0 / 60.0);
+        TreeLoop.Animations.Tick(1.0 / 60.0);
         var first = _position.X;
         Settle();
 
@@ -237,7 +237,7 @@ public class PanInertiaTests
         _position = new Vector2<double>(150, 0);
 
         inertia.Fling(Vector2<double>.Zero);
-        AnimationManager.Tick(1.0 / 60.0);
+        TreeLoop.Animations.Tick(1.0 / 60.0);
         inertia.Stop();
         Settle();
         Assert.That(settled, Is.EqualTo(0), "stopped, not come to rest");
@@ -258,7 +258,7 @@ public class PanInertiaTests
         _position = new Vector2<double>(160, 0);
 
         inertia.Fling(Vector2<double>.Zero);
-        for (var i = 0; i < 4; i++) AnimationManager.Tick(1.0 / 60.0);
+        for (var i = 0; i < 4; i++) TreeLoop.Animations.Tick(1.0 / 60.0);
         _position = new Vector2<double>(100, 0);   // what a clamped write by the owner does
         Settle();
 
@@ -269,7 +269,7 @@ public class PanInertiaTests
     public void AnEdgeFlickWhoseOwnerThrowsCanStartAgain()
     {
         var throws = true;
-        var inertia = new PanInertia(() => _position, position =>
+        var inertia = new PanInertia(TreeLoop.Owner(), () => _position, position =>
         {
             if (throws) throw new InvalidOperationException("owner");
             _position = position;
@@ -283,7 +283,7 @@ public class PanInertiaTests
         inertia.Fling(Vector2<double>.Zero);
         try
         {
-            AnimationManager.Tick(1.0 / 60.0);   // the heartbeat drops a ticker that throws
+            TreeLoop.Animations.Tick(1.0 / 60.0);   // the heartbeat drops a ticker that throws
         }
         catch (InvalidOperationException)
         {
@@ -300,7 +300,7 @@ public class PanInertiaTests
     [Test]
     public void AStepTheOwnerWillNotTakeEndsAnEdgeFlick()
     {
-        var inertia = new PanInertia(() => _position, _ => { })
+        var inertia = new PanInertia(TreeLoop.Owner(), () => _position, _ => { })
         {
             Edges = position => new Vector2<double>(Math.Min(position.X, 100), position.Y),
             FarthestPast = () => new Vector2<double>(20, 20)
@@ -308,7 +308,7 @@ public class PanInertiaTests
         _position = new Vector2<double>(150, 0);
 
         inertia.Fling(Vector2<double>.Zero);
-        AnimationManager.Tick(1.0 / 60.0);
+        TreeLoop.Animations.Tick(1.0 / 60.0);
 
         Assert.That(inertia.IsActive, Is.False);
     }

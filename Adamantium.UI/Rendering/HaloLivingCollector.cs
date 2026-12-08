@@ -16,6 +16,9 @@ namespace Adamantium.UI.Rendering;
 // skip the noise shader. Rects and ellipses compute distance, other geometry reads a per-segment field.
 internal sealed class HaloLivingCollector : ShapeSdfCollector<HaloLivingItem>
 {
+    /// <summary>What the cache's instance's flow clocks read for the frame being drawn.</summary>
+    internal FlowTimes Times { get; init; }
+
     public static bool Enabled = true;
 
     private ITexture _field;
@@ -66,7 +69,7 @@ internal sealed class HaloLivingCollector : ShapeSdfCollector<HaloLivingItem>
         // The shared flow clock, the same one the animated noise brushes advance on - so a breathing aura and a flowing
         // noise fill drift together rather than each on its own timebase.
         if (!EnsureEffectForDraw(device)) return;
-        Effect.Time.SetValue((float)NoiseClock.Time);
+        Effect.Time.SetValue((float)(Times?.Noise ?? 0));
 
         if (_field != null)
         {

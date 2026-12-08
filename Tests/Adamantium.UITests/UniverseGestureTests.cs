@@ -50,7 +50,7 @@ public class UniverseGestureTests
     {
         _output.Dispose();
         GestureEvent.HoldingTime = _holdingTime;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     [Test]

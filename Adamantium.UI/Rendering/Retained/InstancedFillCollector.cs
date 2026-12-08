@@ -26,6 +26,9 @@ namespace Adamantium.UI.Rendering.Retained;
 // Each flush draws one instanced call per key, then the deferred per-unit fringes and strokes on top. Render thread only.
 internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendingBatch
 {
+    /// <summary>What the cache's instance's flow clocks read for the frame being drawn.</summary>
+    internal FlowTimes Times { get; init; }
+
     // Master toggle for the general-geometry instancing path (off = solid arbitrary-geometry fills draw per-unit).
     public static bool Enabled = true;
 
@@ -1219,7 +1222,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         {
             SetupInstancedState(projection);
             var brush = Brush(projection);
-            brush.Time.SetValue((float)NoiseClock.Time);   // animated noise reads the shared flow clock
+            brush.Time.SetValue((float)(Times?.Noise ?? 0));   // animated noise reads its instance's flow clock
             brush.CurveTiled.SetValue(tiled);
             _device.SetScissors(rec.Scissor);
             for (var k = 0; k < rec.PatKeys.Count; k++)

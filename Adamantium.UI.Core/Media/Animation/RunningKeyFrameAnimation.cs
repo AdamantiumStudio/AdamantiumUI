@@ -11,6 +11,7 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// while this one keeps the property system in step on the loop thread.</summary>
 internal sealed class RunningKeyFrameAnimation : IRunningAnimation
 {
+    private readonly Compositor _compositor;
     private readonly AdamantiumComponent _target;
     private readonly AnimationCurve _curve;
     private readonly FillBehavior _fillBehavior;
@@ -22,8 +23,10 @@ internal sealed class RunningKeyFrameAnimation : IRunningAnimation
     // on screen. It must not keep a clock of its own - two clocks on one animation is two answers to "where is it now".
     private Compositor.Entry _composited;
 
-    public RunningKeyFrameAnimation(AdamantiumComponent target, Animation animation, Action completed, double resumeElapsed = 0)
-        : this(target, BuildCurve(target, animation), FillBehavior.HoldEnd, true, completed, resumeElapsed, animation)
+    public RunningKeyFrameAnimation(Compositor compositor, AdamantiumComponent target, Animation animation, Action completed,
+        double resumeElapsed = 0)
+        : this(compositor, target, BuildCurve(target, animation), FillBehavior.HoldEnd, true, completed, resumeElapsed,
+            animation)
     {
     }
 
@@ -32,9 +35,10 @@ internal sealed class RunningKeyFrameAnimation : IRunningAnimation
 
     /// <summary>Plays a ready curve. <paramref name="paintComposited"/> false keeps a paint curve on the loop thread, where
     /// the property it drives goes on changing as the animation plays.</summary>
-    public RunningKeyFrameAnimation(AdamantiumComponent target, AnimationCurve curve, FillBehavior fillBehavior,
-        bool paintComposited, Action completed, double resumeElapsed = 0, Timeline source = null)
+    public RunningKeyFrameAnimation(Compositor compositor, AdamantiumComponent target, AnimationCurve curve,
+        FillBehavior fillBehavior, bool paintComposited, Action completed, double resumeElapsed = 0, Timeline source = null)
     {
+        _compositor = compositor;
         Source = source;
         _target = target;
         _completed = completed;
@@ -43,7 +47,7 @@ internal sealed class RunningKeyFrameAnimation : IRunningAnimation
         _fillBehavior = fillBehavior;
         if (paintComposited || AnimationChannels.Of(target, curve) != CompositorChannel.Paint)
         {
-            _composited = Compositor.TryTakeOver(target, curve, resumeElapsed);
+            _composited = _compositor.TryTakeOver(target, curve, resumeElapsed);
         }
     }
 
@@ -74,7 +78,7 @@ internal sealed class RunningKeyFrameAnimation : IRunningAnimation
         if (_composited is { Channel: CompositorChannel.Paint } && _target is Brush { IsBakedIn: true })
         {
             _elapsedSeconds = _composited.Elapsed - deltaSeconds;
-            Compositor.Release(_composited);
+            _compositor.Release(_composited);
             _composited = null;
         }
 
@@ -116,7 +120,7 @@ internal sealed class RunningKeyFrameAnimation : IRunningAnimation
     {
         if (_composited != null)
         {
-            Compositor.Release(_composited);
+            _compositor.Release(_composited);
         }
     }
 

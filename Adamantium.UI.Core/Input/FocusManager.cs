@@ -325,7 +325,7 @@ public static class FocusManager
          focusedInScope.AddOrUpdate(scope, new WeakReference<IInputComponent>(current));
       }
 
-      CommandManager.InvalidateRequerySuggested();
+      CommandManager.InvalidateRequerySuggested((current ?? previous) as IFundamentalUIComponent);
    }
 
    // Last, once a move is over. Moved on again meanwhile by an element told of it, it is not told: the move that took

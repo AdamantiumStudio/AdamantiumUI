@@ -58,7 +58,7 @@ public class CalendarTests
     {
         (_window as HostWindow)?.Close();
         FocusManager.ResetFocus();
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private Calendar Shown(Calendar calendar, double width = double.NaN, double height = double.NaN)

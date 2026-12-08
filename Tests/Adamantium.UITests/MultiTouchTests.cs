@@ -42,7 +42,7 @@ public class MultiTouchTests
     public void TearDown()
     {
         Gestures.HoldingTime = _holdingTime;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     [Test]

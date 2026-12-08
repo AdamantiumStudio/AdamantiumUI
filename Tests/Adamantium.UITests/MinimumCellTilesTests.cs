@@ -203,7 +203,7 @@ public class MinimumCellTilesTests
     [Test]
     public void AHeldCard_TakesItsPulseAndStaggerFromTheListsData()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var ic = TiledList(budgetMs: 0, hold: true, skeleton: BoundSkeleton(), dataContext: new Garland());
         new Rendering.TestRoot((int)ViewW, (int)ViewH).Add(ic);
         LayoutManager.GetOrCreate(ic).ExecuteLayoutPass();
@@ -215,7 +215,7 @@ public class MinimumCellTilesTests
         pulse.SetBinding(PulseAnimation.MinProperty, new Binding(nameof(Garland.Low)));
         pulse.SetBinding(PulseAnimation.MaxProperty, new Binding(nameof(Garland.High)));
         pulse.Apply(fill);
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
 
         Assert.Multiple(() =>
         {

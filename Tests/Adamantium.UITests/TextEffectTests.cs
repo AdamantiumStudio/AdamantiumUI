@@ -301,7 +301,7 @@ public class TextEffectTests
             Assert.That(runBrush.IsBakedIn, Is.True);
             var curve = new AnimationCurve([new AnimationCurve.Track(Brush.OpacityProperty, [0, 1], [0, 1])], 1, 0,
                 double.PositiveInfinity, false, null);
-            Assert.That(Compositor.TryTakeOver(effectBrush, curve), Is.Null, "the effect would never see the frames");
+            Assert.That(TreeLoop.Compositor.TryTakeOver(effectBrush, curve), Is.Null, "the effect would never see the frames");
         });
 
         effect.Foreground = null;
@@ -372,7 +372,7 @@ public class TextEffectTests
         var brush = new SolidColorBrush(Colors.Red);
         var curve = new AnimationCurve([new AnimationCurve.Track(Brush.OpacityProperty, [0, 1], [0, 1])], 1, 0,
             double.PositiveInfinity, false, null);
-        var animation = new RunningKeyFrameAnimation(brush, curve, FillBehavior.HoldEnd, true, null);
+        var animation = new RunningKeyFrameAnimation(TreeLoop.Compositor, brush, curve, FillBehavior.HoldEnd, true, null);
         Assume.That(animation.IsComposited, Is.True, "the compositor took it");
         var text = new TextBlock { Text = "abc" };
 
@@ -857,7 +857,7 @@ public class TextEffectTests
             WindowExtension.UpdateTree(window);
         }
 
-        var before = AnimationManager.ActiveCount;
+        var before = TreeLoop.Animations.ActiveCount;
         effect.Transform.BeginAnimation(Transform.TranslateYProperty, new DoubleAnimation
         {
             From = 0,
@@ -865,11 +865,11 @@ public class TextEffectTests
             Duration = System.TimeSpan.FromSeconds(1),
             IterationCount = double.PositiveInfinity,
         });
-        Assume.That(AnimationManager.ActiveCount, Is.EqualTo(before + 1));
+        Assume.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(before + 1));
 
-        AnimationManager.CancelSubtree(window);
+        TreeLoop.Animations.CancelSubtree(window);
 
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(before));
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(before));
     }
 
     [Test]

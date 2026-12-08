@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Media.Animation;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
@@ -80,7 +81,20 @@ public sealed class DispatcherLoop
     {
         Bindings = new BindingUpdateQueue(this);
         RenderMarks = new RenderMarks(this);
+        Compositor = new Compositor(this);
+        Animations = new AnimationManager(this);
+        Requery = new Input.CommandRequery(this);
     }
+
+    /// <summary>The loop's ask for its command sources to ask their commands again.</summary>
+    internal Input.CommandRequery Requery { get; }
+
+    /// <summary>The loop's animations and tickers, advanced once a frame.</summary>
+    public AnimationManager Animations { get; }
+
+    /// <summary>The animations of the loop's instance the render thread plays, and the number of the frame being built.
+    /// </summary>
+    public Compositor Compositor { get; }
 
     /// <summary>The render marks of the loop's instance: its scopes, their clear, and its frame.</summary>
     public RenderMarks RenderMarks { get; }

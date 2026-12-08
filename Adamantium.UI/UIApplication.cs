@@ -1804,7 +1804,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return true;
         }
 
-        if (Marks.AnyHasWork || AnimationManager.IsSettling || Compositor.NeedsRecord
+        if (Marks.AnyHasWork || Animations.IsSettling || Compositor.NeedsRecord
             || requests != _frameRequestsRecorded)
         {
             return true;
@@ -1852,7 +1852,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        if (!Marks.AnyHasWork && !AnimationManager.HasActiveAnimations)
+        if (!Marks.AnyHasWork && !Animations.HasActiveAnimations)
         {
             Dispatcher.Loop.Wait(IdleWakeMs, cancellationTokenSource.Token);
         }
@@ -1889,6 +1889,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     // The render marks of the application's instance: its windows' and stages' scopes.
     private RenderMarks Marks => Dispatcher.Loop.RenderMarks;
+
+    // The application's instance's animations, and the animations of it the render thread plays.
+    private AnimationManager Animations => Dispatcher.Loop.Animations;
+
+    private Compositor Compositor => Dispatcher.Loop.Compositor;
 
     private void OnCycleFinishedInternal()
     {
@@ -2008,7 +2013,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return "bindings still to push";
         }
 
-        if (AnimationManager.IsSettling)
+        if (Animations.IsSettling)
         {
             return "a running animation";
         }
@@ -2460,7 +2465,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         Threading.Dispatcher.CurrentDispatcher?.DrainPending();
         // A stall moves animations by a sliver only; otherwise they burn their duration unseen and appear to jump.
         var animationStep = frameTime.FrameTime < StallFrameSeconds ? frameTime.FrameTime : StallAnimationStep;
-        AnimationManager.Tick(animationStep);
+        Animations.Tick(animationStep);
 
         EntityWorld.ServiceManager.Update(frameTime);
 
