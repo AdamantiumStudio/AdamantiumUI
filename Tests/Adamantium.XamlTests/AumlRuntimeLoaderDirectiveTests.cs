@@ -78,7 +78,7 @@ public class AumlRuntimeLoaderDirectiveTests
 
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = page };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
 
         Assert.Multiple(() =>
         {

@@ -91,7 +91,7 @@ public class ToggleButtonBindingTests
         Assert.That(model.IsOn, Is.True, "the click reached the model");
 
         model.IsOn = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         Assert.That(box.IsChecked, Is.False, "and the model still drives the box");
     }
 
@@ -106,9 +106,9 @@ public class ToggleButtonBindingTests
         var group = new RibbonGroup { Items = { first, second } };
 
         first.PerformClick();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(first);
         second.PerformClick();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(first);
 
         Assert.That(tools.Tool, Is.EqualTo(2));
         Assert.That(first.IsChecked, Is.False);

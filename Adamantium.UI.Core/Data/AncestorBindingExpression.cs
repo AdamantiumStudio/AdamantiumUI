@@ -363,7 +363,7 @@ public class AncestorBindingExpression : BindingExpressionBase
 
     private void DetachSource()
     {
-        BindingUpdateQueue.Remove(this);   // a re-resolve must not be applied to the old source by a later flush
+        Unqueue();   // a re-resolve must not be applied to the old source by a later flush
         if (_path != null)
         {
             _path.Forget();

@@ -207,7 +207,7 @@ public class ListBoxTests
         lb.SetBinding("SelectedItem", new Binding("Chosen") { Mode = BindingMode.TwoWay });
 
         vm.Chosen = "c";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(lb);
 
         Assert.Multiple(() =>
         {

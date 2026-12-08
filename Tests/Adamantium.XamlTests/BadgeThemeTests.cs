@@ -44,7 +44,7 @@ public class BadgeThemeTests
     {
         badge.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(badge);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(badge);
         badge.Measure(new Size<double>(double.PositiveInfinity, double.PositiveInfinity));
         badge.Arrange(new Rect(badge.DesiredSize));
         return badge;

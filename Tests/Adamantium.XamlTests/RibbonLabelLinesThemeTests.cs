@@ -63,7 +63,7 @@ public class RibbonLabelLinesThemeTests
     private void Relaid(RibbonGroup group)
     {
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(group);
         group.Measure(new Size<double>(1000, _band));
         group.Arrange(new Rect(0, 0, 1000, _band));
     }

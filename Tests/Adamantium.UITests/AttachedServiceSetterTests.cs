@@ -36,7 +36,7 @@ public class AttachedServiceSetterTests
         var tab = new TabItem { DataContext = new Page { Header = "Docking" } };
 
         new Setter("AutomationProperties.AutomationId", new Binding(nameof(Page.Header))).Apply(tab, new Style(), null);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(tab);
 
         Assert.That(AutomationProperties.GetAutomationId(tab), Is.EqualTo("Docking"));
     }

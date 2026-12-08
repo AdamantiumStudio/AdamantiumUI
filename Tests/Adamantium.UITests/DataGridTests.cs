@@ -1971,12 +1971,12 @@ public class DataGridTests
         // A SECOND color, still through the binding: naming one and then naming another has to land too, not only the
         // first one to arrive.
         washes.Match = Brushes.Yellow;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         Relayout(grid);
         Assert.That(grid.CellFor(0, 0).SearchMatchBrush, Is.EqualTo(Brushes.Yellow));
 
         washes.Match = null;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         grid.SearchCurrentMatchBrush = null;
         Relayout(grid);
 
@@ -4072,7 +4072,7 @@ public class DataGridTests
         Assert.That(switcher.Shown, Is.False, "the source learns the strip closed itself");
 
         switcher.Shown = true;          // and the switch has to be able to open it again
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         Assert.That(grid.ShowSearchPanel, Is.True, "nothing was left masking the binding");
     }
 

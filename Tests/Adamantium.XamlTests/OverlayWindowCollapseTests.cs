@@ -67,7 +67,7 @@ public class OverlayWindowCollapseTests
     {
         window.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
         // As its popup lays it out: at the size it asks for.
         window.Measure(new Size<double>(600, 400));
         window.Arrange(new Rect(0, 0, window.DesiredSize.Width, window.DesiredSize.Height));

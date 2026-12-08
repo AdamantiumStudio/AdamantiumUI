@@ -126,7 +126,7 @@ public partial class AudioPlayerThemeTests
         Assert.That(IsShown(close), Is.True);
 
         close.Command.Execute(close.CommandParameter);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(player);
 
         Assert.That(player.HasFailed, Is.False);
         Assert.That(IsShown(Part(player, "AudioFailedTitle")), Is.False);
@@ -227,7 +227,7 @@ public partial class AudioPlayerThemeTests
         Assert.That(IsShown(Part(player, "AudioSong")), Is.False);
 
         player.Sing("Artist - Song");
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(player);
 
         Assert.That(IsShown(Part(player, "AudioSong")), Is.True);
     }
@@ -260,7 +260,7 @@ public partial class AudioPlayerThemeTests
         player.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(player);
         say(player);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(player);
         player.Measure(new Size<double>(700, 600));
         player.Arrange(new Rect(0, 0, 700, 600));
         return player;

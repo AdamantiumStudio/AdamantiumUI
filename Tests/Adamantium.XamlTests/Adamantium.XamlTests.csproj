@@ -38,6 +38,8 @@
       <Compile Include="..\Adamantium.UI.WebView.Tests\NoDevices.cs" Link="WebView\NoDevices.cs" />
       <!-- What a test built goes with it. -->
       <Compile Include="..\ReleaseVisualsAttribute.cs" Link="ReleaseVisualsAttribute.cs" />
+      <!-- A test's tree run as its loop's frame would: posted work, then bindings. -->
+      <Compile Include="..\TreeLoop.cs" Link="TreeLoop.cs" />
     </ItemGroup>
 
     <ItemGroup>

@@ -15,8 +15,6 @@ namespace Adamantium.XamlTests;
 [TestFixture]
 public class LanguageFormatBindingTests
 {
-    private int _budget;
-
     private sealed class Reading
     {
         public double Value { get; set; } = 1234.5;
@@ -24,19 +22,11 @@ public class LanguageFormatBindingTests
         public DateTime At { get; set; } = new(2026, 10, 3, 17, 45, 0);
     }
 
-    [SetUp]
-    public void EveryUpdateInOneFlush()
-    {
-        _budget = BindingUpdateQueue.MaxAppliesPerFlush;
-        BindingUpdateQueue.MaxAppliesPerFlush = 0;
-    }
-
     [TearDown]
     public void BackToBase()
     {
         Languages.Current = null;
         Languages.SetFormat("en-GB", new LanguageFormat());
-        BindingUpdateQueue.MaxAppliesPerFlush = _budget;
     }
 
     [Test]
@@ -45,10 +35,10 @@ public class LanguageFormatBindingTests
         var text = Bound(new Binding { Path = new PropertyPath("Value"), StringFormat = "{0:N1}" });
 
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var russian = text.Text;
         Languages.Current = "en";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -125,7 +115,7 @@ public class LanguageFormatBindingTests
         var english = button.Content;
 
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.Multiple(() =>
         {

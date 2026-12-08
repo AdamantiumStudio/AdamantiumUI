@@ -56,7 +56,7 @@ public class SandboxViewsPropertyTraceTests
             {
                 window.ApplyCurrentTheme();
                 Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-                Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+                TreeLoop.Flush(window);
                 window.LayoutPopups();
             }
 

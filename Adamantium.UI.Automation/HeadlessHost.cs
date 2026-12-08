@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Adamantium.UI.Core;
-using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Extensions;
 
@@ -19,6 +19,9 @@ public sealed class HeadlessHost : IAutomationHost
 
     // The application the windows are listed in, until the host is done with them.
     private readonly IUIApplication _application = UIAppContext.Current;
+
+    // The host's own instance for windows of no application: what they post and bind runs as the host settles them.
+    private LoopDispatcher _ownLoop;
 
     /// <summary>Hosts <paramref name="windows"/> with a pointer of its own: a capture an earlier test left on the shared
     /// mouse device is let go. Under a platform - a <see cref="HeadlessApplication"/> - a window not yet initialized is
@@ -47,7 +50,7 @@ public sealed class HeadlessHost : IAutomationHost
             // the application's loop, which the host drains.
             if (window is FundamentalUIComponent { Dispatcher: null } element)
             {
-                element.Dispatcher = _application?.Dispatcher;
+                element.Dispatcher = _application?.Dispatcher ?? (_ownLoop ??= new LoopDispatcher());
             }
         }
     }
@@ -68,6 +71,7 @@ public sealed class HeadlessHost : IAutomationHost
         }
 
         _application?.Dispatcher?.Loop.Drain();
+        _ownLoop?.Loop.Drain();
         ReleaseDiscarded();
     }
 
@@ -87,11 +91,12 @@ public sealed class HeadlessHost : IAutomationHost
         for (var pass = 0; pass < SettlePasses; pass++)
         {
             _application?.Dispatcher?.Loop.Drain();
+            _ownLoop?.Loop.Drain();
             foreach (var window in _windows)
             {
                 (window as FundamentalUIComponent)?.ApplyCurrentTheme();
                 WindowExtension.UpdateTree(window);
-                BindingUpdateQueue.Flush();
+                window.Dispatcher?.Loop.Bindings.Flush();
                 window.LayoutPopups();
             }
         }

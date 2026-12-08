@@ -49,7 +49,7 @@ public class BindingTraceTests
         var target = new TextBlock { DataContext = new Model() };
 
         target.SetBinding("Text", new Binding("Text") { ElementName = "Missing" });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Text, Is.Not.EqualTo("from the view-model"));
     }
@@ -62,7 +62,7 @@ public class BindingTraceTests
         WindowExtension.UpdateTree(window);
 
         target.SetBinding("Text", new Binding("Text") { ElementName = "Missing" });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(_messages, Has.Some.Contains("'Missing'"));
     }
@@ -75,7 +75,7 @@ public class BindingTraceTests
         target.SetBinding("Text", new Binding("Text"));
 
         target.DataContext = new Model();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
@@ -90,8 +90,8 @@ public class BindingTraceTests
         var target = new TextBlock { DataContext = new Other() };
         target.SetBinding("Text", new Binding("Text"));
 
-        BindingUpdateQueue.Flush();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
+        TreeLoop.Flush(target);
 
         Assert.That(_messages, Has.Exactly(1).Contains("'Text'"));
     }
@@ -105,7 +105,7 @@ public class BindingTraceTests
         host.AddLogicalChild(definition);
 
         var e = definition.SetBinding("Minimum", new Ancestor { AncestorType = typeof(Grid), Path = "Width" });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(definition);
 
         Assert.Multiple(() =>
         {

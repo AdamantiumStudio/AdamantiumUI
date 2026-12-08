@@ -81,7 +81,7 @@ public class ExpanderDirectionThemeTests
 
         expander.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(expander);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(expander);
         expander.Measure(new Size<double>(400, 400));
         expander.Arrange(new Rect(0, 0, 400, 400));
         return expander;

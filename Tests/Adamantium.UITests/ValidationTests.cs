@@ -60,7 +60,7 @@ public class ValidationTests
         var (form, box) = Bound();
 
         form.Say(nameof(Form.Name), "Enter a name.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.Multiple(() =>
         {
@@ -75,10 +75,10 @@ public class ValidationTests
     {
         var (form, box) = Bound();
         form.Say(nameof(Form.Name), "Enter a name.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         form.Say(nameof(Form.Name));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.Multiple(() =>
         {
@@ -97,11 +97,11 @@ public class ValidationTests
         Assert.That(Validation.GetHasError(box), Is.True);
 
         form.Say(nameof(Form.Name), "Enter a name.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         Assert.That(Validation.GetHasError(box), Is.True);
 
         form.Say(nameof(Form.Name));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         Assert.That(Validation.GetHasError(box), Is.False);
     }
 
@@ -111,7 +111,7 @@ public class ValidationTests
         var (form, box) = Bound();
 
         form.Say(nameof(Form.Location), "Choose a location.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.That(Validation.GetHasError(box), Is.False);
     }
@@ -135,9 +135,9 @@ public class ValidationTests
 
         form.Say(nameof(Form.Name), "Enter a name.");
         form.Say(nameof(Form.Location), "Choose a location.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         form.Say(nameof(Form.Name));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.Multiple(() =>
         {
@@ -157,7 +157,7 @@ public class ValidationTests
 
         box.Text = "typed";
         form.Say(nameof(Form.Name), "Checked later.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.Multiple(() =>
         {
@@ -193,10 +193,10 @@ public class ValidationTests
     {
         var (form, box) = Bound();
         form.Say(nameof(Form.Name), "Enter a name.");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         box.DataContext = new Form();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.That(Validation.GetHasError(box), Is.False);
     }

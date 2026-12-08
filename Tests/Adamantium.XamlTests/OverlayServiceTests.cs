@@ -88,8 +88,9 @@ public class OverlayServiceTests
         views.RegisterFactory(viewModel.GetType(), () => new Grid());
 
         _ = new OverlayService(app, views, resolver).ShowOverlayAsync(viewModel.GetType());
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
-        return OverlayWindowManager.GetFor(host).Windows.Single();
+        var window = OverlayWindowManager.GetFor(host).Windows.Single();
+        TreeLoop.Flush(window);
+        return window;
     }
 
     [Test]
@@ -114,10 +115,10 @@ public class OverlayServiceTests
         var window = Shown(card);
 
         window.SetCurrentValue(OverlayWindow.IsCollapsedProperty, false);   // as the button does
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
         var told = card.IsCollapsed;
         card.IsCollapsed = true;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
 
         Assert.Multiple(() =>
         {
@@ -135,7 +136,7 @@ public class OverlayServiceTests
 
         window.IsCollapsed = true;
         window.IsCollapsed = false;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
 
         Assert.Multiple(() =>
         {

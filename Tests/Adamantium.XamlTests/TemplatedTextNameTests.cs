@@ -44,7 +44,7 @@ public class TemplatedTextNameTests
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         return ((ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(index)).GetAutomationPeer().Name;

@@ -116,7 +116,7 @@ public class BindingFallbackTests
         Assert.That(border.Background, Is.EqualTo(Brushes.Red), "the binding carried the brush over");
 
         painter.Brush = null;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
 
         Assert.That(border.Background, Is.Null, "...and carried the source's null back");
     }

@@ -50,7 +50,7 @@ public class GeneratedLabelForegroundTests
         var window = new VirtualWindow { Content = page, UseCustomChrome = false, ClientWidth = 400, ClientHeight = 300 };
         window.AttachContextAndInitialize(_app.UIContext);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
         window.Measure(new Size<double>(400, 300));
         window.Arrange(new Rect(0, 0, 400, 300));
 

@@ -60,7 +60,7 @@ public class SliderFillMeetsThumbTests(Type themeType)
 
         slider.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(slider);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(slider);
         slider.Measure(new Size<double>(Width, Height));
         slider.Arrange(new Rect(0, 0, Width, Height));
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(slider);

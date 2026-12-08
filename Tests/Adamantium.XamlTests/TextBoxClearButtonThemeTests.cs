@@ -47,7 +47,7 @@ public class TextBoxClearButtonThemeTests
     private static void Settle(TextBox box)
     {
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         box.Measure(new Size<double>(240, 40));
         box.Arrange(new Rect(0, 0, 240, 40));
     }

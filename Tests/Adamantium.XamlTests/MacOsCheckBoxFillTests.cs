@@ -59,13 +59,13 @@ public class MacOsCheckBoxFillTests
         var box = new CheckBox();
         box.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         box.Measure(new Size<double>(120, 24));
 
         var before = (box.Background as SolidColorBrush)?.Color;
 
         theme.ApplyVariant(ThemeVariant.Light);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         box.Measure(new Size<double>(120, 24));
 
         var after = (box.Background as SolidColorBrush)?.Color;
@@ -81,7 +81,7 @@ public class MacOsCheckBoxFillTests
         var box = new CheckBox();
         box.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         box.Measure(new Size<double>(120, 24));
 
         var brush = box.Background as SolidColorBrush;

@@ -243,7 +243,7 @@ public class ObservableResourceTests
         Assert.That(button.Content, Is.EqualTo("CUT"), "the resource the data names");
 
         command.Icon = "CopyIcon";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         Assert.That(button.Content, Is.EqualTo("COPY"), "another key named, another resource");
     }
 
@@ -259,7 +259,7 @@ public class ObservableResourceTests
         Assume.That(button.Content, Is.EqualTo("CUT"));
 
         command.Icon = key;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.That(button.Content, Is.Null, "the last command's icon stayed on");
     }
@@ -274,7 +274,7 @@ public class ObservableResourceTests
             .Apply(button, "Content");
 
         parent.DataContext = new Named { Icon = "CopyIcon" };
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(parent);
 
         Assert.That(button.Content, Is.EqualTo("COPY"));
     }
@@ -288,7 +288,7 @@ public class ObservableResourceTests
             "<Button xmlns=\"http://adamantium/ui\" Content=\"{ObservableResource Key={Binding Icon}}\"/>");
         var button = (Button)load.Root;
         button.DataContext = new Named { Icon = "CopyIcon" };
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.That(load.Diagnostics, Is.Empty);
         Assert.That(button.Content, Is.EqualTo("COPY"));
@@ -305,7 +305,7 @@ public class ObservableResourceTests
         var button = (Button)load.Root;
         var first = button.Content;
         button.Tag = "CopyIcon";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.Multiple(() =>
         {

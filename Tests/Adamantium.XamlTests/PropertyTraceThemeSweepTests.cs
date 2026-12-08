@@ -65,7 +65,7 @@ public class PropertyTraceThemeSweepTests
             var control = (MeasurableUIComponent)Activator.CreateInstance(type);
             control.ApplyCurrentTheme();
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(control);
             control.Measure(new Size<double>(400, 300));
             control.Arrange(new Rect(0, 0, 400, 300));
             return true;

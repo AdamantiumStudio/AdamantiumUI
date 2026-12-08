@@ -199,7 +199,7 @@ public class DockingRegionTests
 
 
             Languages.Current = "ru";
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(area.PaneById(nameof(Hierarchy)));
 
             Assert.That(area.PaneById(nameof(Hierarchy)).Header, Is.EqualTo("Иерархия"));
         }
@@ -367,7 +367,7 @@ public class DockingRegionTests
         region.Add(output);
 
         output.PaneZone = DockZone.Left;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(area.PaneById("output"));
 
         var group = area.Layout.FindGroup("output");
         area.Layout.CollapseGroup(group);

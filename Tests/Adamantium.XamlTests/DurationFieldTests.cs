@@ -68,7 +68,7 @@ public class DurationFieldTests
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
         }
     }
 

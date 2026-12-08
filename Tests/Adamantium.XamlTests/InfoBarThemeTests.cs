@@ -56,7 +56,7 @@ public class InfoBarThemeTests
     {
         bar.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(bar);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(bar);
         bar.Measure(new Size<double>(500, 400));
         bar.Arrange(new Rect(0, 0, 500, 400));
         return bar;

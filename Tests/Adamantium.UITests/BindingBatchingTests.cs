@@ -7,6 +7,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Dispatcher;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -45,7 +46,7 @@ public class BindingBatchingTests
         vm.Name = "B";
         Assert.That(target.Text, Is.EqualTo("A"), "a runtime source change must be batched, not applied synchronously");
 
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Text, Is.EqualTo("B"), "the per-frame flush applies the batched update");
     }
 
@@ -61,7 +62,7 @@ public class BindingBatchingTests
 
         for (var i = 1; i <= 5; i++) vm.Name = i.ToString();   // 5 rapid changes, all coalesced
 
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
@@ -82,7 +83,7 @@ public class BindingBatchingTests
         vm.Name = "B";
         target.SetCurrentValue(TextBlock.TextProperty, "stale");
         var kept = vm.Name;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
@@ -115,7 +116,7 @@ public class BindingBatchingTests
         target.SetBinding("Text", new Binding("Name") { Mode = BindingMode.TwoWay });
 
         vm.Name = "B";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         target.SetCurrentValue(TextBlock.TextProperty, "C");
 
         Assert.That(vm.Name, Is.EqualTo("C"));
@@ -137,37 +138,33 @@ public class BindingBatchingTests
     {
         const int n = 50;
         var converter = new CountingConverter();
+        var dispatcher = new LoopDispatcher();   // one instance's loop: the budget is its flush's
         var targets = new List<TextBlock>();
         var vms = new List<Vm>();
         for (var i = 0; i < n; i++)
         {
             var vm = new Vm { Name = "init" };
-            var t = new TextBlock { DataContext = vm };
+            var t = new TextBlock { DataContext = vm, Dispatcher = dispatcher };
             t.SetBinding("Text", new Binding("Name") { Converter = converter });
             vms.Add(vm);
             targets.Add(t);
         }
-        BindingUpdateQueue.Flush();   // clear any leftover from other tests; setup connects are synchronous anyway
 
         foreach (var vm in vms) vm.Name = "changed";   // n batched, coalesced dirty bindings
 
-        var savedCap = BindingUpdateQueue.MaxAppliesPerFlush;
-        try
+        var queue = dispatcher.Loop.Bindings;
+        queue.MaxAppliesPerFlush = 10;
+        var convertsBefore = converter.Count;
+        queue.Flush();
+
+        Assert.Multiple(() =>
         {
-            BindingUpdateQueue.MaxAppliesPerFlush = 10;
-            var convertsBefore = converter.Count;
-            BindingUpdateQueue.Flush();
+            Assert.That(converter.Count - convertsBefore, Is.EqualTo(10), "a flush applies at most the budget");
+            Assert.That(targets.Count(t => t.Text == "changed"), Is.EqualTo(10), "only the budgeted bindings updated this flush");
+        });
 
-            Assert.Multiple(() =>
-            {
-                Assert.That(converter.Count - convertsBefore, Is.EqualTo(10), "a flush applies at most the budget");
-                Assert.That(targets.Count(t => t.Text == "changed"), Is.EqualTo(10), "only the budgeted bindings updated this flush");
-            });
-
-            for (var f = 0; f < 10 && targets.Any(t => t.Text != "changed"); f++) BindingUpdateQueue.Flush();
-            Assert.That(targets.All(t => t.Text == "changed"), Is.True, "the over-budget remainder drains over subsequent flushes");
-        }
-        finally { BindingUpdateQueue.MaxAppliesPerFlush = savedCap; }
+        for (var f = 0; f < 10 && targets.Any(t => t.Text != "changed"); f++) queue.Flush();
+        Assert.That(targets.All(t => t.Text == "changed"), Is.True, "the over-budget remainder drains over subsequent flushes");
     }
 
     private sealed class SpanVm : INotifyPropertyChanged
@@ -199,21 +196,22 @@ public class BindingBatchingTests
         var vm = new SpanVm();
 
         // The first slider follows the ceiling, clamps its end against it, and publishes the clamped end.
-        var first = new RangeSlider { DataContext = vm, Minimum = 0 };
+        var dispatcher = new LoopDispatcher();   // both of one instance: one flush is theirs
+        var first = new RangeSlider { DataContext = vm, Minimum = 0, Dispatcher = dispatcher };
         first.SetBinding("Maximum", new Binding("Max"));
         first.SetBinding("UpperValue", new Binding("End") { Mode = BindingMode.TwoWay });
 
         // The second only reads that end. Its OWN ceiling is fixed, so nothing local can move its value: the new end can
         // reach it only through the view-model - which is exactly the second link of the chain.
-        var second = new RangeSlider { DataContext = vm, Minimum = 0, Maximum = 100 };
+        var second = new RangeSlider { DataContext = vm, Minimum = 0, Maximum = 100, Dispatcher = dispatcher };
         second.SetBinding("UpperValue", new Binding("End"));
-        BindingUpdateQueue.Flush();
+        dispatcher.Loop.Bindings.Flush();
         Assert.That(second.UpperValue, Is.EqualTo(100), "both start at the view-model's end");
 
         // One flush, two links: the ceiling reaches the first slider, whose clamp writes the end back, which must reach
         // the second before layout runs on it.
         vm.Max = 40;
-        BindingUpdateQueue.Flush();
+        dispatcher.Loop.Bindings.Flush();
 
         Assert.That(first.UpperValue, Is.EqualTo(40), "the first slider clamped its end to the new ceiling");
         Assert.That(second.UpperValue, Is.EqualTo(40),
@@ -226,9 +224,10 @@ public class BindingBatchingTests
     public void APassWhileRecording_LeavesTheWaitingBindings_ToTheNextPass()
     {
         var vm = new Vm { Name = "A" };
-        var target = new TextBlock { DataContext = vm };
+        var dispatcher = new LoopDispatcher();   // the target and the adorner of one instance
+        var target = new TextBlock { DataContext = vm, Dispatcher = dispatcher };
         target.SetBinding("Text", new Binding("Name"));
-        var adorner = new TextBlock();
+        var adorner = new TextBlock { Dispatcher = dispatcher };
 
         vm.Name = "B";
         LayoutManager.GetOrCreate(adorner).ExecuteLayoutPassWhileRecording();

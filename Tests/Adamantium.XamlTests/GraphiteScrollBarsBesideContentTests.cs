@@ -50,7 +50,7 @@ public class GraphiteScrollBarsBesideContentTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         return viewer;
@@ -143,7 +143,7 @@ public class GraphiteScrollBarsBesideContentTests
         for (var i = 0; i < 10; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
             seen.Add(Part(viewer, "PART_VerticalScrollBar").Visibility);
         }
 

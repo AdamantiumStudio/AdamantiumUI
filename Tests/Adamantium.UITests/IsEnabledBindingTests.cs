@@ -67,7 +67,10 @@ public class IsEnabledBindingTests
     {
         var stack = new StackPanel();
         stack.Children.Add(element);
-        _window = new Window { Width = 200, Height = 100, Content = stack };
+        _window = new Window
+        {
+            Width = 200, Height = 100, Content = stack, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         Settle();
         return element;
     }

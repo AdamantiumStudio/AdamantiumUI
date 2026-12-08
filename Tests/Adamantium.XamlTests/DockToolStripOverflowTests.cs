@@ -63,7 +63,7 @@ public class DockToolStripOverflowTests
     private static void Settle(PaneGroup group, Size<double> size)
     {
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(group);
         for (var pass = 0; pass < 3; pass++)
         {
             group.Measure(size);
@@ -292,7 +292,7 @@ public class DockToolStripOverflowTests
         for (var pass = 0; pass < 3; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
             window.Measure(new Size<double>(1000, 400));
             window.Arrange(new Rect(0, 0, 1000, 400));
         }

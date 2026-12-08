@@ -162,14 +162,14 @@ public class ExpanderTests
 
         // Source changes are batched and applied on the frame's flush - see BindingBatchingTests.
         model.Open = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(expander);
         Assert.That(expander.IsExpanded, Is.True, "the model opens it");
 
         expander.Toggle();
         Assert.That(model.Open, Is.False, "and a click writes back");
 
         model.Open = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(expander);
         Assert.That(expander.IsExpanded, Is.True, "the model still moves it AFTER a click - the binding survived");
     }
 

@@ -71,7 +71,11 @@ public class IsEnabledFromAncestorsTests
     {
         var panel = new StackPanel();
         foreach (var child in children) panel.Children.Add(child);
-        _window = new Window { Width = 300, Height = 200, Content = new StackPanel { Children = { panel } } };
+        _window = new Window
+        {
+            Width = 300, Height = 200, Content = new StackPanel { Children = { panel } },
+            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         Settle();
         return panel;
     }

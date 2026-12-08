@@ -44,7 +44,7 @@ public class PrintDialogMarginsListTests
         {
             window.ApplyCurrentTheme();
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 

@@ -70,7 +70,10 @@ public class TextLineTests
     {
         var block = new TextBlock { Text = "Dots", FontSize = 14 };
         var around = new Adamantium.UI.Controls.Decorators.Border { Height = 13, Child = block };
-        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around };
+        var window = new Adamantium.UI.Controls.Window
+        {
+            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
 
         Settle(window);
         var squashed = block.DesiredSize.Height;
@@ -115,7 +118,10 @@ public class TextLineTests
     {
         var presenter = new ContentPresenter { Content = "Dots" };
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 10, Child = presenter };
-        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around };
+        var window = new Adamantium.UI.Controls.Window
+        {
+            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
 
         Settle(window);
 
@@ -157,7 +163,10 @@ public class TextLineTests
         around.Children.Add(plain);
         around.Children.Add(trimmed);
 
-        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around };
+        var window = new Adamantium.UI.Controls.Window
+        {
+            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         Settle(window);
 
         Assert.That(trimmed.DesiredSize.Height, Is.EqualTo(plain.DesiredSize.Height),
@@ -170,7 +179,10 @@ public class TextLineTests
     {
         var block = new TextBlock { Text = "Dots" };
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 12, Child = block };
-        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around };
+        var window = new Adamantium.UI.Controls.Window
+        {
+            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
 
         // Through the ORDINARY passes and not a forced measure: a forced one re-measures whatever the state of the
         // dirty flags, which is exactly the thing being asked about.

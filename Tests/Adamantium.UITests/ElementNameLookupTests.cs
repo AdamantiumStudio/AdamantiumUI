@@ -29,7 +29,7 @@ public class ElementNameLookupTests
         for (var i = 0; i < 3; i++)
         {
             WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         Assert.That(target.Height, Is.EqualTo(42));
@@ -57,7 +57,7 @@ public class ElementNameLookupTests
             page.Children.Add(new ScrollViewer { Content = later });
 
             WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
 
             Assert.Multiple(() =>
             {
@@ -87,7 +87,7 @@ public class ElementNameLookupTests
             for (var i = 0; i < 3; i++)
             {
                 WindowExtension.UpdateTree(window);
-                BindingUpdateQueue.Flush();
+                TreeLoop.Flush(window);
             }
 
             Assert.That(messages, Has.Exactly(1).Contains("'Nowhere'"));

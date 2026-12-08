@@ -223,7 +223,7 @@ public class InheritedValueReachesWatchersTests
         {
             if (panel.LogicalParent is Border previous) previous.Child = null;
             host.Child = panel;
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(label);
 
             Assert.That(label.FontSize, Is.EqualTo(size), $"under the {size} host");
         }

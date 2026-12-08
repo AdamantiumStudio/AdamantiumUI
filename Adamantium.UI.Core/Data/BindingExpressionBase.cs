@@ -240,9 +240,9 @@ public abstract class BindingExpressionBase
    /// source living on another thread tells its changes there, and the target is its UI's to change.</summary>
    private protected bool OnUiThread => TargetLoop is not { IsClaimed: true } loop || loop.IsLoopThread;
 
-   /// <summary>The loop of the target's instance - the one a value waiting for the target wakes; none for a target in no
-   /// instance's tree.</summary>
-   internal Dispatcher.DispatcherLoop TargetLoop => (Target as IDispatcherComponent)?.Dispatcher?.Loop;
+   /// <summary>The loop of the target's instance - the one a value waiting for the target wakes; a target that is no
+   /// element (a brush, a row definition) is of its element's. None for a target in no instance's tree.</summary>
+   internal Dispatcher.DispatcherLoop TargetLoop => DataContextSource?.Dispatcher?.Loop;
 
    /// <summary>A property of a color, or of a color that may be none: a resource brush gives it the brush's color.
    /// </summary>
@@ -270,7 +270,56 @@ public abstract class BindingExpressionBase
       if (TargetProperty == null || (BindingBase?.IsImmediate == true && OnUiThread))
          ApplyPending();
       else
-         BindingUpdateQueue.Enqueue(this);
+         QueueUpdate();
+   }
+
+   /// <summary>The queue this waits in, to be taken out of when the binding closes or resolves again.</summary>
+   internal volatile BindingUpdateQueue QueuedIn;
+
+   // A turn held with the target's element while it is in no instance's tree, to queue this once it joins one: none,
+   // held and wanted, or held but taken back - a turn already held is reused, never held twice.
+   private const int NoTurn = 0, TurnWanted = 1, TurnTakenBack = 2;
+   private int _turn;
+
+   /// <summary>Queues the pending update for the flush of the target's loop - its element's, for a target that is no
+   /// element. An element in no instance's tree holds it until it joins one; a target with no element at all - a brush
+   /// standing alone - belongs to no instance and takes it at once.</summary>
+   private protected void QueueUpdate()
+   {
+      var element = DataContextSource;
+      if (element?.Dispatcher?.Loop is { } loop)
+      {
+         loop.Bindings.Enqueue(this);
+         return;
+      }
+
+      if (element == null)
+      {
+         ApplyPending();
+         return;
+      }
+
+      // Held already, wanted or taken back: wanted from now on.
+      if (System.Threading.Interlocked.Exchange(ref _turn, TurnWanted) == NoTurn)
+      {
+         element.PostToLoop(QueueOnJoining);
+      }
+   }
+
+   private void QueueOnJoining()
+   {
+      if (System.Threading.Interlocked.Exchange(ref _turn, NoTurn) == TurnWanted)
+      {
+         QueueUpdate();
+      }
+   }
+
+   /// <summary>Takes the pending update back: a closed binding, or one resolving again, is not applied by a later flush.
+   /// </summary>
+   private protected void Unqueue()
+   {
+      System.Threading.Interlocked.CompareExchange(ref _turn, TurnTakenBack, TurnWanted);
+      QueuedIn?.Remove(this);
    }
 
    // F2: apply the pending (coalesced) update - reads the CURRENT source value and pushes it to the target. Called by

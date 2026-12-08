@@ -192,7 +192,7 @@ public class ListBoxFollowsScrollTests
         for (var pass = 0; pass < 4; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
             UIAppContext.Current.Dispatcher.Loop.Drain();
         }
     }

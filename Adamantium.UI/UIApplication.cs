@@ -1997,7 +1997,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        if (!BindingUpdateQueue.IsEmpty)
+        if (!Dispatcher.Loop.Bindings.IsEmpty)
         {
             return "bindings still to push";
         }

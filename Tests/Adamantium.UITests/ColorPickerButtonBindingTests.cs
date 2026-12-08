@@ -56,9 +56,9 @@ public class ColorPickerButtonBindingTests
         Press(button);
         var clicked = button.IsOpen;
         source.Open = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         source.Open = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.Multiple(() =>
         {
@@ -77,9 +77,9 @@ public class ColorPickerButtonBindingTests
         button.SelectedColor = Colors.Blue;
         var chosen = button.IsIndeterminate;
         source.Mixed = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         source.Mixed = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.Multiple(() =>
         {

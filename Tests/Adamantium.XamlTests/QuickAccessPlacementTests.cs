@@ -51,7 +51,7 @@ public class QuickAccessPlacementTests
 
         ribbon.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
         ribbon.Arrange(new Rect(0, 0, 900, ribbon.DesiredSize.Height));
 
@@ -81,7 +81,7 @@ public class QuickAccessPlacementTests
 
         ribbon.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
         ribbon.Arrange(new Rect(0, 0, 900, ribbon.DesiredSize.Height));
 
@@ -125,7 +125,7 @@ public class QuickAccessPlacementTests
 
         ribbon.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
         ribbon.Arrange(new Rect(0, 0, 900, ribbon.DesiredSize.Height));
 
@@ -136,7 +136,7 @@ public class QuickAccessPlacementTests
         var macOs = new Adamantium.UI.Themes.MacOsTheme.MacOs();
         _app.ThemeManager.AddTheme(macOs.Name, macOs);
         _app.ThemeManager.SetTheme(macOs);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
         ribbon.Arrange(new Rect(0, 0, 900, ribbon.DesiredSize.Height));
 
@@ -164,7 +164,7 @@ public class QuickAccessPlacementTests
 
         cell.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(cell);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(cell);
         cell.Measure(new Size<double>(200, 200));
         cell.Arrange(new Rect(0, 0, 200, 200));
 
@@ -174,7 +174,7 @@ public class QuickAccessPlacementTests
         var macOs = new Adamantium.UI.Themes.MacOsTheme.MacOs();
         _app.ThemeManager.AddTheme(macOs.Name, macOs);
         _app.ThemeManager.SetTheme(macOs);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(cell);
         cell.Measure(new Size<double>(200, 200));
         cell.Arrange(new Rect(0, 0, 200, 200));
 

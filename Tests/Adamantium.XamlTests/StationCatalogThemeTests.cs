@@ -60,7 +60,7 @@ public class StationCatalogThemeTests
         {
             WindowExtension.UpdateTree(_window);
             _window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(_window.Width, _window.Height));
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
         }
     }
 

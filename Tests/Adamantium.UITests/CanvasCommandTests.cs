@@ -227,7 +227,7 @@ public class CanvasCommandTests
         var question = asked.Count > 0 ? asked[0].Content as CanvasQuestion : null;
         var title = asked.Count > 0 ? asked[0].Title : null;
         canvas.ClearTitle = "Empty the plane";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {

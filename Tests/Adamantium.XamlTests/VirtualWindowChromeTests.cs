@@ -49,7 +49,7 @@ public class VirtualWindowChromeTests
         var window = new VirtualWindow { Title = "Preview", UseCustomChrome = customChrome };
         window.AttachContextAndInitialize(_app.UIContext);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
         window.Measure(new Size<double>(800, 600));
         window.Arrange(new Rect(0, 0, 800, 600));
         return window;

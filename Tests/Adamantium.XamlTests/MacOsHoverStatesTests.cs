@@ -42,7 +42,7 @@ public class MacOsHoverStatesTests
         chip.ClassNames.Add(className);
         chip.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(chip);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(chip);
         chip.Measure(new Size<double>(40, 30));
         chip.Arrange(new Rect(0, 0, 40, 30));
 
@@ -51,7 +51,7 @@ public class MacOsHoverStatesTests
 
         var atRest = plate.Background;
         Adamantium.UITests.PointerInput.Enter(chip);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(chip);
 
         TestContext.WriteLine($"{className}: rest={atRest} hover={plate.Background} declared={chip.BackgroundPointerOver}");
 

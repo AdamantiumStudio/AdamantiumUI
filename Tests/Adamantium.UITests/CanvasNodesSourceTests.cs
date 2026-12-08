@@ -677,7 +677,7 @@ public class CanvasNodesSourceTests
         DiscardedVisuals.Drain(int.MaxValue);
         DiscardedVisuals.Drain(int.MaxValue);
         model.Title = "Lerp";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.That(control.Title, Is.EqualTo("Add"), "the control still follows the node");
     }
@@ -828,7 +828,7 @@ public class CanvasNodesSourceTests
         model.Inputs[2].Name = "Amount";
         nodes.Add(model);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         var node = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
 
@@ -838,7 +838,7 @@ public class CanvasNodesSourceTests
 
         model.Inputs.Move(3, 0);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         var sockets = new System.Collections.Generic.List<string>();
         foreach (var socket in model.Inputs) sockets.Add(socket.Name);
@@ -916,7 +916,7 @@ public class CanvasNodesSourceTests
 
         right.Inputs.Move(2, 0);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         var node = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Last().Element;
         var drawn = canvas.ItemsHere().OfType<ConnectionItem>().ToList();
@@ -1101,7 +1101,7 @@ public class CanvasNodesSourceTests
         nodes.Add(sink);
 
         sink.Inputs[0].Capacity = 5;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         var into = canvas.ItemOf(sink);
         var pin = ((CanvasNode)into.Element).InputPins[0];
@@ -1224,7 +1224,7 @@ public class CanvasNodesSourceTests
 
         var node = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {
@@ -1286,7 +1286,7 @@ public class CanvasNodesSourceTests
         Assert.That(node.Accent, Is.Null, "a node nobody colored was painted anyway");
 
         model.Accent = Colors.Red;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(node);
 
         Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.SolidColorBrush>(), "the color never reached the strip");
         Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Red));
@@ -1349,7 +1349,7 @@ public class CanvasNodesSourceTests
 
         // What the container shows is BOUND to the node, and a source change is applied once per frame - which a layout
         // pass does and a test has to ask for.
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(before.Element);
 
         var after = canvas.ItemsHere().OfType<ElementItem>().Single();
 
@@ -1378,7 +1378,7 @@ public class CanvasNodesSourceTests
                 Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay
             });
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         canvas.AskForNode(new Vector2<double>(0, 0));
         Pick(list);
@@ -1408,7 +1408,7 @@ public class CanvasNodesSourceTests
             RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent
         });
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(list);
     }
 
     // replaced and reshapes the node, and what the container draws follows.
@@ -1431,7 +1431,7 @@ public class CanvasNodesSourceTests
 
         // What the container shows is BOUND to the node, and a source change is applied once per frame - which a layout
         // pass does and a test has to ask for.
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(node);
 
         Assert.Multiple(() =>
         {

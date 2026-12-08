@@ -18,8 +18,12 @@ public class IconPresenterTests
     private static IconPresenter Shown(object icon, Brush stroke = null)
     {
         var presenter = new IconPresenter { Icon = icon, Stroke = stroke };
-        var window = new Window { Width = 100, Height = 100, Content = presenter };
+        var window = new Window
+        {
+            Width = 100, Height = 100, Content = presenter, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         WindowExtension.UpdateTree(window);
+        TreeLoop.Flush(window);
         return presenter;
     }
 
@@ -61,7 +65,10 @@ public class IconPresenterTests
     public void ANewColor_ReachesTheStroke()
     {
         var presenter = new IconPresenter { Icon = "M2,2 L14,14" };
-        var window = new Window { Width = 100, Height = 100, Content = presenter };
+        var window = new Window
+        {
+            Width = 100, Height = 100, Content = presenter, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         WindowExtension.UpdateTree(window);
         var stroke = new SolidColorBrush(Colors.Teal);
 

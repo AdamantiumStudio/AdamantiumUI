@@ -366,7 +366,7 @@ public class ContentPresenterTests
         var label = presenter.VisualChildren.OfType<TextBlock>().Single();
 
         presenter.TextTrimming = TextTrimming.CharEllipses;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(presenter);
 
         Assert.That(label.TextTrimming, Is.EqualTo(TextTrimming.CharEllipses));
     }
@@ -391,7 +391,7 @@ public class ContentPresenterTests
 
         presenter.Measure(slot);
         untrimmed.Measure(slot);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(presenter);
         presenter.Measure(slot);
         untrimmed.Measure(slot);
         var shown = presenter.VisualChildren.OfType<TextBlock>().Single();

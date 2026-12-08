@@ -39,7 +39,7 @@ public class StyleSetterBindingTests
         Assert.That(button.Content, Is.EqualTo("own"));
 
         words.Own = "own, later";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         Assert.That(button.Content, Is.EqualTo("own, later"), "and the element's binding is still alive");
     }
 
@@ -53,7 +53,7 @@ public class StyleSetterBindingTests
         Assert.That(button.Content, Is.EqualTo("styled"));
 
         words.Styled = "styled, later";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         Assert.That(button.Content, Is.EqualTo("styled, later"));
     }
 
@@ -78,7 +78,7 @@ public class StyleSetterBindingTests
 
         style.Detach(button);
         words.Styled = "styled, later";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Assert.That(button.Content, Is.Null, "the style left, and its value and its binding with it");
     }
@@ -109,7 +109,7 @@ public class StyleSetterBindingTests
         Assert.That(words.Checked, Is.True, "the control's answer reached the source");
 
         words.Checked = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(toggle);
         Assert.That(toggle.IsChecked, Is.False, "and the source still drives the control");
     }
 

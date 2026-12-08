@@ -244,7 +244,7 @@ public class CanvasViewportTests
         for (var pass = 0; pass < 3; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
             canvas.Measure(new Size<double>(WindowWidth, WindowHeight), force: true);
             canvas.Arrange(new Rect(0, 0, WindowWidth, WindowHeight));
         }

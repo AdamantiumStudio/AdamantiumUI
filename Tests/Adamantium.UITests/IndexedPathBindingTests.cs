@@ -17,7 +17,7 @@ public class IndexedPathBindingTests
     {
         var target = new Border();
         target.SetBinding("Width", new Binding(path) { Source = ship, Mode = mode });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         return target;
     }
 
@@ -66,7 +66,7 @@ public class IndexedPathBindingTests
         var target = Bound(ship, "Readings[1]");
 
         ship.Readings[1] = 25;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(25), "the collection said it changed and the binding did not look again");
     }
@@ -79,9 +79,9 @@ public class IndexedPathBindingTests
         var target = Bound(ship, "Parts[0].Mass");
 
         ship.Parts[0] = new IndexedPart { Mass = 150 };
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         old.Mass = 999;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(150), "the binding stayed on the part that was replaced");
     }
@@ -94,9 +94,9 @@ public class IndexedPathBindingTests
         var target = Bound(ship, "Rows[0][1]");
 
         ship.Rows[0] = [5, 6];
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         old[1] = 99;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(6), "the binding stayed on the row that was replaced");
     }
@@ -108,7 +108,7 @@ public class IndexedPathBindingTests
         var target = Bound(ship, "Readings[0]");
 
         ship.Readings.Insert(0, 5);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(5));
     }
@@ -126,7 +126,7 @@ public class IndexedPathBindingTests
         var target = Bound(ship, path, BindingMode.TwoWay);
 
         target.Width = 77;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(TreeChildResolver.ForValuePath(path)(ship), Is.EqualTo(77.0), "the write went nowhere");
     }
@@ -138,7 +138,7 @@ public class IndexedPathBindingTests
         var target = Bound(ship, "Points[0].Y", BindingMode.TwoWay);
 
         target.Width = 40;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(ship.Points[0].Y, Is.EqualTo(40), "the write landed in a copy of the point");
     }
@@ -214,10 +214,10 @@ public class IndexedPathBindingTests
         var source = new SenderlessSource { Value = 1 };
         var target = new Border();
         target.SetBinding("Width", new Binding("Value") { Source = source });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         source.Value = 2;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(2));
     }

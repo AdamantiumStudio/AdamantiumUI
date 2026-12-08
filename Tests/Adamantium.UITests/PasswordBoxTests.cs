@@ -78,7 +78,7 @@ public class PasswordBoxTests
         Type(box, "abc");
         var typed = account.Secret;
         account.Secret = "from the model";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
 
         Assert.Multiple(() =>
         {

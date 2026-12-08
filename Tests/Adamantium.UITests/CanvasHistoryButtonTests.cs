@@ -26,7 +26,7 @@ public class CanvasHistoryButtonTests
             Mode = BindingMode.OneWay
         });
 
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         return button;
     }
@@ -67,7 +67,8 @@ public class CanvasHistoryButtonTests
         var redo = Watching(history, nameof(CanvasHistory.CanRedo));
 
         history.Push(Step(scene));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(undo);
+        TreeLoop.Flush(redo);
 
         Assert.Multiple(() =>
         {
@@ -76,7 +77,8 @@ public class CanvasHistoryButtonTests
         });
 
         history.Undo(scene);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(undo);
+        TreeLoop.Flush(redo);
 
         Assert.Multiple(() =>
         {
@@ -85,7 +87,8 @@ public class CanvasHistoryButtonTests
         });
 
         history.Redo(scene);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(undo);
+        TreeLoop.Flush(redo);
 
         Assert.Multiple(() =>
         {

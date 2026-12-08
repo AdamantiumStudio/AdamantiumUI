@@ -91,7 +91,7 @@ public class ParkedContainerBindingTests
         Assert.That(revived, Is.SameAs(parked), "the same container comes back - or this test is not testing the case");
 
         rows[edge].Size = 777;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(revived);
 
         Assert.That(TemplatedBorder(revived)?.Width, Is.EqualTo(777).Within(0.5),
             "a revived container has to follow its item again - its bindings were closed when it was parked");
