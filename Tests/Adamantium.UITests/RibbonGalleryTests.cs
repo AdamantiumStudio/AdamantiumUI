@@ -116,12 +116,12 @@ public class RibbonGalleryTests
         var gallery = new RibbonGallery { GroupMemberPath = "Kind", ItemsSource = source };
         var window = new Window
         {
-            Width = 200, Height = 100, Content = gallery, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 200, Height = 100, Content = gallery, Dispatcher = TreeLoop.Shared
         };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.Close();
         window.Dispatcher.Loop.Drain();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         window.Dispatcher.Loop.RenderMarks.Clear();
         return new System.WeakReference(gallery);
     }

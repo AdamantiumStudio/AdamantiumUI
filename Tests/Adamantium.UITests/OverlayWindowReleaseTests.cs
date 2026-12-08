@@ -23,7 +23,7 @@ public class OverlayWindowReleaseTests
         Assume.That(scrim, Is.Not.Null, "with a dim behind it");
 
         window.Close();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

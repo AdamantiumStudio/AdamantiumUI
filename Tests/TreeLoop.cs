@@ -21,6 +21,12 @@ internal static class TreeLoop
     /// <summary>The compositor of <see cref="Shared"/>.</summary>
     public static Compositor Compositor => Shared.Loop.Compositor;
 
+    /// <summary>The discard queue of <see cref="Shared"/>: what a test drains in place of a frame.</summary>
+    public static DiscardQueue Discards => Shared.Loop.Discards;
+
+    /// <summary>The parked views of <see cref="Shared"/>.</summary>
+    public static Adamantium.UI.Core.Controls.ParkedVisuals Parked => Shared.Loop.Parked;
+
     /// <summary>Gives <paramref name="dispatcher"/> to every element under <paramref name="root"/>, itself included, that is
     /// in no instance: what a window gives the tree of its content - here for visual children only, which inherit none.
     /// </summary>

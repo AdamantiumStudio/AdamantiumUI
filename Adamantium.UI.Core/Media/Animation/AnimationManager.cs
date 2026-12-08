@@ -43,11 +43,6 @@ public sealed class AnimationManager
         FractalClock = new PhaseClock(this);
     }
 
-    static AnimationManager()
-    {
-        DiscardedVisuals.Discarded += StopReleased;
-    }
-
     /// <summary>The animations of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
     public static AnimationManager Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Animations;
 
@@ -77,23 +72,8 @@ public sealed class AnimationManager
 
     private Compositor Compositor => _loop.Compositor;
 
-    // Each element gone stops what its own instance runs for it: an element keeps its dispatcher once out of the tree.
-    private static void StopReleased(ReadOnlySpan<IFundamentalUIComponent> gone)
-    {
-        AnimationManager last = null;
-        foreach (var component in gone)
-        {
-            if (Of(component) is not { } animations || ReferenceEquals(animations, last))
-            {
-                continue;
-            }
-
-            last = animations;
-            animations.StopReleasedOf(gone);
-        }
-    }
-
-    private void StopReleasedOf(ReadOnlySpan<IFundamentalUIComponent> gone)
+    /// <summary>Stops what runs for the elements <paramref name="gone"/>, released by the loop's discard queue.</summary>
+    internal void StopReleasedOf(ReadOnlySpan<IFundamentalUIComponent> gone)
     {
         if (_active.Count == 0 && _holders.Count == 0)
         {

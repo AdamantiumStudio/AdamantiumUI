@@ -22,7 +22,7 @@ public class ClosedWindowDiscardTests
 
         window.Close();
         window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
@@ -43,7 +43,7 @@ public class ClosedWindowDiscardTests
 
         window.Close();
         window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(ring.IsDiscarded, Is.True);
     }
@@ -59,7 +59,7 @@ public class ClosedWindowDiscardTests
         var ring = (Adamantium.UI.Controls.Adorners.Adorner)layer.Adorners[0];
 
         layer.SetFocus(second);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(ring.IsDiscarded, Is.True);
     }
@@ -73,7 +73,7 @@ public class ClosedWindowDiscardTests
         var ring = RingOn(layer, first);
 
         layer.SetFocus(new Adamantium.UI.Controls.Buttons.Button());
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         first.Dispatcher?.Loop.RenderMarks.Clear();
         System.GC.Collect();
         System.GC.WaitForPendingFinalizers();
@@ -92,7 +92,7 @@ public class ClosedWindowDiscardTests
         var layer = new Adamantium.UI.Controls.Adorners.AdornerLayer();
         layer.SetFocus(other);
         layer.SetFocus(button);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         var ring = (Adamantium.UI.Controls.Adorners.Adorner)layer.Adorners[0];
 
         button.DataContext = "the button's";
@@ -116,7 +116,7 @@ public class ClosedWindowDiscardTests
 
         window.Close();
         window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(window.IsDiscarded, Is.False);
     }

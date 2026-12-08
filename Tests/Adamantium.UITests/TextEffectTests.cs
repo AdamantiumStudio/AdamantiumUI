@@ -601,7 +601,7 @@ public class TextEffectTests
         Hosted(second);
 
         DiscardedVisuals.Publish(first);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 
@@ -810,7 +810,7 @@ public class TextEffectTests
         Assume.That(brush.IsBakedIn, Is.True);
 
         DiscardedVisuals.Publish(box);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 
@@ -834,7 +834,7 @@ public class TextEffectTests
         Assume.That(shared.IsHeld, Is.True);
 
         DiscardedVisuals.Publish(text);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 

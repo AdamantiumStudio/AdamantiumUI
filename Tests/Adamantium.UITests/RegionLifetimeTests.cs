@@ -63,8 +63,8 @@ public class RegionLifetimeTests
 
     private static (Window Window, TabControl Host) WindowShowing(IRegion region)
     {
-        var host = new TabControl();
-        var window = new Window { Width = 200, Height = 100, Content = new StackPanel { Children = { host } } };
+        var host = new TabControl { Dispatcher = TreeLoop.Shared };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 200, Height = 100, Content = new StackPanel { Children = { host } } };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         new SelectorRegionAdapter(null).Attach(region, host);
         RegionHost.Track(region, host);
@@ -120,8 +120,8 @@ public class RegionLifetimeTests
         var region = manager.CreateRegion();
         var document = new Document();
         region.Activate(document);
-        var host = new TabControl();
-        var window = new Window { Width = 200, Height = 100, Content = host };
+        var host = new TabControl { Dispatcher = TreeLoop.Shared };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 200, Height = 100, Content = host };
         RegionHost.Attach(region, host, named: false);
 
         RegionHost.ReleaseRegionsIn(window, manager);
@@ -143,7 +143,7 @@ public class RegionLifetimeTests
         var pane = System.Linq.Enumerable.Single(area.Panes);
 
         region.Remove(document);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(pane.IsDiscarded, Is.True);
     }
@@ -153,16 +153,16 @@ public class RegionLifetimeTests
     [Test]
     public void AKeptPage_GoesWithTheControlThatKeptIt()
     {
-        var owner = new ContentControl();
+        var owner = new ContentControl { Dispatcher = TreeLoop.Shared };
         var page = new Border();
-        ParkedVisuals.Keep(owner, "page", page);
+        TreeLoop.Parked.Keep(owner, "page", page);
 
         DiscardedVisuals.Publish(owner);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {
-            Assert.That(ParkedVisuals.TryTake(owner, "page", null, out _, out _, out _, out _), Is.False);
+            Assert.That(TreeLoop.Parked.TryTake(owner, "page", null, out _, out _, out _, out _), Is.False);
             Assert.That(page.IsDiscarded, Is.True);
         });
     }

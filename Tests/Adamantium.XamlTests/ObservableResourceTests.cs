@@ -194,7 +194,7 @@ public class ObservableResourceTests
         Assert.That(Listeners(), Is.EqualTo(before + 1));
 
         DiscardedVisuals.Publish(button);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(Listeners(), Is.EqualTo(before));
     }

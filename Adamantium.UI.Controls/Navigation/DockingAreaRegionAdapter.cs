@@ -191,6 +191,8 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
         area.PaneClosed += OnPaneClosed;
         area.ActivePaneChanged += OnActivePaneChanged;
 
+        DiscardQueue discards = null;
+
         // ...and taken off again the moment this area is gone for good. Without it the adapter outlives its control: the
         // region goes on calling into an area nobody can see, which keeps its own layout, its own panes and its own idea
         // of what is open - and every document opened afterwards is added to that one as well as to the live one.
@@ -215,10 +217,32 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
             area.ActivePaneChanged -= OnActivePaneChanged;
             DockingRegion.Of(region).Detach(dockingHost);
             dockingHost.Release();
+            StopListening();
+        }
+
+        void StopListening()
+        {
+            if (discards != null) discards.Released -= Release;
             DiscardedVisuals.Discarded -= Release;
         }
 
+        // The area's instance's queue tells when it goes; until the area is in one, whichever queue releases it does.
         DiscardedVisuals.Discarded += Release;
+        area.RunOnLoop(Listen);
+
+        void Listen()
+        {
+            if (area.Dispatcher?.Loop is not { } loop)
+            {
+                area.PostToLoop(Listen);
+                return;
+            }
+
+            if (area.IsDiscarded) return;   // released already, or about to be, by whichever queue holds it
+            DiscardedVisuals.Discarded -= Release;
+            discards = loop.Discards;
+            discards.Released += Release;
+        }
 
         Sync();
         DockingRegion.Of(region).Attach(dockingHost);

@@ -249,7 +249,7 @@ public class CanvasCommandTests
         var dialog = Overlays(window)[0];
 
         dialog.Close();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(dialog.IsDiscarded, Is.True);
     }
@@ -261,7 +261,7 @@ public class CanvasCommandTests
         var dialog = Overlays(window)[0];
 
         DiscardedVisuals.PublishSubtree(canvas);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

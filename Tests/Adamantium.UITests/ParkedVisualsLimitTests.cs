@@ -15,20 +15,20 @@ public class ParkedVisualsLimitTests
     [TearDown]
     public void ResetStore()
     {
-        ParkedVisuals.Clear();
-        ParkedVisuals.Limit = 20;
+        TreeLoop.Parked.Clear();
+        TreeLoop.Parked.Limit = 20;
     }
 
     [Test]
     public void DefaultLimit_IsTwenty()
     {
-        Assert.That(ParkedVisuals.Limit, Is.EqualTo(20));
+        Assert.That(TreeLoop.Parked.Limit, Is.EqualTo(20));
     }
 
     [Test]
     public void Enabled_BeyondTheLimit_LetsTheOldestGo()
     {
-        ParkedVisuals.Limit = 3;
+        TreeLoop.Parked.Limit = 3;
         var held = TakeAll(Park(4, NavigationCacheMode.Enabled));
 
         Assert.That(held[0], Is.False, "the oldest must be the one let go");
@@ -38,10 +38,10 @@ public class ParkedVisualsLimitTests
     [Test]
     public void Enabled_LetGo_IsDiscarded()
     {
-        ParkedVisuals.Limit = 1;
+        TreeLoop.Parked.Limit = 1;
         var oldest = new ParkedView { Mode = NavigationCacheMode.Enabled };
-        ParkedVisuals.Keep(Owner, new object(), oldest);
-        ParkedVisuals.Keep(Owner, new object(), new ParkedView { Mode = NavigationCacheMode.Enabled });
+        TreeLoop.Parked.Keep(Owner, new object(), oldest);
+        TreeLoop.Parked.Keep(Owner, new object(), new ParkedView { Mode = NavigationCacheMode.Enabled });
 
         Assert.That(oldest.IsDiscarded, Is.True, "a view let go will never come back - its subscriptions must go too");
     }
@@ -49,7 +49,7 @@ public class ParkedVisualsLimitTests
     [Test]
     public void Required_IsNeverEvicted_HoweverManyArrive()
     {
-        ParkedVisuals.Limit = 1;
+        TreeLoop.Parked.Limit = 1;
         var held = TakeAll(Park(3, NavigationCacheMode.Required));
 
         Assert.That(held[0] && held[1] && held[2], Is.True,
@@ -61,7 +61,7 @@ public class ParkedVisualsLimitTests
     {
         var keys = Park(5, NavigationCacheMode.Enabled);
 
-        ParkedVisuals.Limit = 2;
+        TreeLoop.Parked.Limit = 2;
         var held = TakeAll(keys);
 
         Assert.That(held[0] || held[1] || held[2], Is.False,
@@ -78,7 +78,7 @@ public class ParkedVisualsLimitTests
         for (var i = 0; i < count; i++)
         {
             keys[i] = new object();
-            ParkedVisuals.Keep(Owner, keys[i], new ParkedView { Mode = mode });
+            TreeLoop.Parked.Keep(Owner, keys[i], new ParkedView { Mode = mode });
         }
 
         return keys;
@@ -90,7 +90,7 @@ public class ParkedVisualsLimitTests
         var held = new bool[keys.Length];
         for (var i = 0; i < keys.Length; i++)
         {
-            held[i] = ParkedVisuals.TryTake(Owner, keys[i], null, out _, out _, out _, out _);
+            held[i] = TreeLoop.Parked.TryTake(Owner, keys[i], null, out _, out _, out _, out _);
         }
 
         return held;

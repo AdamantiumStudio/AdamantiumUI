@@ -47,7 +47,7 @@ public class CanvasRevisitHistoryTests
     private static void Leave(InfiniteCanvas canvas)
     {
         DiscardedVisuals.Publish(canvas);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
     }
 
     private static GraphNode Made(string kind, double x)

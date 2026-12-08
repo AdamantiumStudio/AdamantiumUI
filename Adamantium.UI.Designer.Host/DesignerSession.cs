@@ -194,7 +194,7 @@ public sealed class DesignerSession : IDisposable
                 // nothing to rebuild them -> white screen). The changed control re-renders itself via its invalidation.
                 var reconciled = RenderTail(win, dw, dh, scale, outPath, live, rec.Diagnostics, resetCache: false);
                 // What the edit took out is released after the frame that drew it gone, as the loop releases after its frame.
-                DiscardedVisuals.ReleaseNow([]);
+                _app.Dispatcher.Loop.Discards.DrainAll();
                 return reconciled;
             }
 

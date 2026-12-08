@@ -898,7 +898,7 @@ public class ItemsControlTests
             Assert.That(wrapper.IsDiscarded, Is.True, "the container is gone for good");
             Assert.That(label.IsDiscarded, Is.False, "the item is the list's to show again");
         });
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
     }
 
     // The container goes, the item it showed stays: the container must not take the item down with it when its own
@@ -916,7 +916,7 @@ public class ItemsControlTests
         var wrapper = (ListBoxItem)lb.ItemContainerGenerator.ContainerFromIndex(0);
 
         lb.ItemContainerGenerator.Clear();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
@@ -937,7 +937,7 @@ public class ItemsControlTests
         generator.Clear();
 
         Assert.That(tail.IsDiscarded, Is.True);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
     }
 
     [Test]

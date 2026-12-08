@@ -45,7 +45,7 @@ public class RangeSliderTests
         Assume.That(badges, Has.Count.EqualTo(2), "a drag shows both badges");
 
         Adamantium.UI.Core.DiscardedVisuals.PublishSubtree(root);
-        while (Adamantium.UI.Core.DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(badges.TrueForAll(badge => badge.IsDiscarded), Is.True);
     }

@@ -84,7 +84,7 @@ public class ToolBarTrayTests
         var root = new Border
         {
             Width = width, Height = 300, Child = new StackPanel { Children = { tray } },
-            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()   // a window's tree is of an instance
+            Dispatcher = TreeLoop.Shared   // a window's tree is of an instance
         };
         Show(root);
         return root;
@@ -693,7 +693,7 @@ public class ToolBarTrayTests
         var bar = new ToolBar { Header = "Home", CommandWrapping = CommandWrapping.Wrap };
         var taken = WrapAndTakeOff(bar);
         // What the frame would let go of on its own: the queues of visuals taken off and of what to draw again.
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         bar.Dispatcher?.Loop.RenderMarks.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();

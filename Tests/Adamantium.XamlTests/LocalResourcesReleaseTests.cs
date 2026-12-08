@@ -54,7 +54,7 @@ public class LocalResourcesReleaseTests
         Assert.That(_rm.FindResource(owner, "Word"), Is.EqualTo("local"), "the element's own resource resolves");
 
         DiscardedVisuals.Publish(owner);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(_rm.FindResource(owner, "Word"), Is.Null, "the dictionary outlived the element that declared it");
     }
@@ -63,7 +63,7 @@ public class LocalResourcesReleaseTests
     public void ADiscardedOwnerIsNotKeptByTheResourceManager()
     {
         var gone = Discarded();
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
         for (var i = 0; i < 3; i++)
         {
             GC.Collect();

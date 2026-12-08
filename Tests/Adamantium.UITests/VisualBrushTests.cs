@@ -39,7 +39,7 @@ public class VisualBrushTests
     {
         var source = new Border();
         var gone = Drawn(source);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Adamantium.UI.Rendering.VisualBrushRaster.Ensure(new VisualBrush(source) { NeedsBake = false }, new Border());
 

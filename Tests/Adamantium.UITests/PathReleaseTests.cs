@@ -33,7 +33,7 @@ public class PathReleaseTests
     {
         var path = new Path { Data = icon };
         DiscardedVisuals.PublishSubtree(path);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         return new WeakReference(path);
     }
 }

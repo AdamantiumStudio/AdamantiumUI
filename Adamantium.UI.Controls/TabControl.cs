@@ -443,7 +443,7 @@ public class TabControl : Selector
     {
         SyncOpenOrder();
         var open = OpenTabs();
-        ParkedVisuals.ReleaseAbsent(this, content => Holds(open, content));
+        ParkedVisuals.Of(this)?.ReleaseAbsent(this, content => Holds(open, content));
     }
 
     // The hidden tabs come and go without a word from the items.

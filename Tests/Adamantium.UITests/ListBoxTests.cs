@@ -446,7 +446,7 @@ public class ListBoxTests
         Assert.That(lb.SelectedItem, Is.EqualTo("b"), "the list took the bound selection");
 
         DiscardedVisuals.Publish(lb);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(holder.Selection, Is.EqualTo(new[] { "b" }));
     }
@@ -462,7 +462,7 @@ public class ListBoxTests
         Assert.That(holder.Selection.ListBoxes, Is.EqualTo(1), "the list follows the bound selection");
 
         DiscardedVisuals.Publish(lb);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(holder.Selection.ListBoxes, Is.Zero, "a discarded list stops listening");
     }

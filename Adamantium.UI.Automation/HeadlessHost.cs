@@ -75,11 +75,11 @@ public sealed class HeadlessHost : IAutomationHost
         ReleaseDiscarded();
     }
 
-    private static void ReleaseDiscarded()
+    // What was discarded goes at once: the host draws no frames to release it between.
+    private void ReleaseDiscarded()
     {
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
-        {
-        }
+        _application?.Dispatcher?.Loop.Discards.DrainAll();
+        _ownLoop?.Loop.Discards.DrainAll();
     }
 
     public IReadOnlyList<IWindow> Windows => _windows;

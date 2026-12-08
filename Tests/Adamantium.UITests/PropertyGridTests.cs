@@ -493,7 +493,7 @@ public class PropertyGridTests
 
         source.Remove(item);
         Settle(grid);
-        while (DiscardedVisuals.Drain(64) > 0)
+        while (TreeLoop.Discards.Drain(64) > 0)
         {
         }
 
@@ -4078,7 +4078,7 @@ public class PropertyGridTests
 
         composite.IsExpanded = false;
         grid.Rebuild();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(row.IsDiscarded, Is.True);
     }

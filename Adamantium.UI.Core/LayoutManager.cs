@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Threading;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Diagnostics;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core;
 
@@ -11,9 +12,6 @@ namespace Adamantium.UI.Core;
 /// manager through <see cref="For"/>.</summary>
 public sealed class LayoutManager
 {
-    // Persistent per-root managers, keyed (weakly) by the top-most visual node so they are GC'd with their tree.
-    private static readonly ConditionalWeakTable<IUIComponent, LayoutManager> Managers = new();
-
     // Backstop against a node that re-dirties itself every time it is laid out: bail the drain loop after this many iterations.
     private const int MaxPassIterations = 100;
 
@@ -45,37 +43,93 @@ public sealed class LayoutManager
     private List<IUIComponent> PromoteBuffer => _promoteBuffer ??= new List<IUIComponent>();
     private System.Diagnostics.Stopwatch PassStopwatch => _passStopwatch ??= new System.Diagnostics.Stopwatch();
 
-    static LayoutManager()
-    {
-        DiscardedVisuals.Discarded += Forget;
-    }
-
     public LayoutManager(IUIComponent root)
     {
         _root = root ?? throw new ArgumentNullException(nameof(root));
     }
 
-    private static void Forget(ReadOnlySpan<IFundamentalUIComponent> gone)
+    /// <summary>Forgets the managers of the roots among <paramref name="gone"/>, released from <paramref name="loop"/>'s
+    /// queue: nothing lays them out again, and what they queued would hold their nodes.</summary>
+    internal static void Forget(DispatcherLoop loop, ReadOnlySpan<IFundamentalUIComponent> gone)
     {
         foreach (var component in gone)
         {
-            if (component is not IUIComponent root || !Managers.TryGetValue(root, out var manager))
+            if (component is IUIComponent root && loop.LayoutManagers.TryGetValue(root, out var manager))
             {
-                continue;
+                loop.LayoutManagers.Remove(root);
+                manager.Clear();
             }
 
-            Managers.Remove(root);
-            manager._toReadLanguage?.Clear();
-            manager._toStyle?.Clear();
-            manager._toMeasure?.Clear();
-            manager._toArrange?.Clear();
-            manager._toMeasureNextPass?.Clear();
-            manager._deferred?.Clear();
+            if (component is FundamentalUIComponent element) ForgetDetached(element);
         }
     }
 
+    /// <summary>Forgets the manager <paramref name="element"/> keeps as a root in no instance.</summary>
+    internal static void ForgetDetached(FundamentalUIComponent element)
+    {
+        Interlocked.Exchange(ref element.DetachedLayout, null)?.Clear();
+    }
+
+    /// <summary>Files the manager <paramref name="element"/> kept while in no instance with <paramref name="loop"/>, the
+    /// instance it joined: a root still, it is laid out by that loop from now on.</summary>
+    internal static void Adopt(FundamentalUIComponent element, DispatcherLoop loop)
+    {
+        if (Interlocked.Exchange(ref element.DetachedLayout, null) is not { } manager || element is not IUIComponent root)
+        {
+            return;
+        }
+
+        loop.LayoutManagers.AddOrUpdate(root, manager);
+    }
+
+    private void Clear()
+    {
+        _toReadLanguage?.Clear();
+        _toStyle?.Clear();
+        _toMeasure?.Clear();
+        _toArrange?.Clear();
+        _toMeasureNextPass?.Clear();
+        _deferred?.Clear();
+    }
+
+    // The manager of root - from its instance's loop; a root in no instance yet, a subtree being built, keeps its own
+    // until it joins one.
+    private static LayoutManager Find(IUIComponent root)
+    {
+        if (root.Dispatcher?.Loop is { } loop)
+        {
+            return loop.LayoutManagers.TryGetValue(root, out var manager) ? manager : null;
+        }
+
+        return (root as FundamentalUIComponent)?.DetachedLayout;
+    }
+
     /// <summary>Gets (creating once) the manager that owns the given root (a window at runtime, a subtree root in tests).</summary>
-    public static LayoutManager GetOrCreate(IUIComponent root) => Managers.GetValue(root, static r => new LayoutManager(r));
+    public static LayoutManager GetOrCreate(IUIComponent root)
+    {
+        if (root.Dispatcher?.Loop is { } loop)
+        {
+            return loop.LayoutManagers.GetValue(root, static r => new LayoutManager(r));
+        }
+
+        // In no instance yet: the root keeps its manager itself, and hands it to its loop once it joins one.
+        if (root is not FundamentalUIComponent element)
+        {
+            return new LayoutManager(root);
+        }
+
+        if (Volatile.Read(ref element.DetachedLayout) is { } kept)
+        {
+            return kept;
+        }
+
+        var made = new LayoutManager(root);
+        var held = Interlocked.CompareExchange(ref element.DetachedLayout, made, null) ?? made;
+
+        // Joined an instance meanwhile, on its loop: the adopt there may have run before this was stored.
+        if (root.Dispatcher?.Loop is { } joined) Adopt(element, joined);
+        return held;
+    }
 
     /// <summary>What this manager's queues are holding - what is still to do before its root has settled.</summary>
     public (int Style, int Language, int Measure, int Arrange, int NextPass, int Deferred) QueuedCounts()
@@ -88,12 +142,13 @@ public sealed class LayoutManager
     /// that has joined another tree, so what it queued would wait there, and be held, for as long as the root lives.</summary>
     public static void HandOver(IUIComponent formerRoot)
     {
-        if (!Managers.TryGetValue(formerRoot, out var manager))
+        if (Find(formerRoot) is not { } manager)
         {
             return;
         }
 
-        Managers.Remove(formerRoot);
+        if (formerRoot.Dispatcher?.Loop is { } loop) loop.LayoutManagers.Remove(formerRoot);
+        else if (formerRoot is FundamentalUIComponent element) Interlocked.CompareExchange(ref element.DetachedLayout, null, manager);
         Move(manager._toReadLanguage, static node => For(node).InvalidateLanguage(node));
         Move(manager._toStyle, static node => For(node).InvalidateStyle(node));
         Move(manager._toMeasure, static node => For(node).InvalidateMeasure(node));

@@ -320,7 +320,7 @@ public class TreeViewVirtualizationTests
         Assume.That(roots.Listeners, Is.GreaterThan(0), "and follows its roots");
 
         Adamantium.UI.Core.DiscardedVisuals.Publish(tree);
-        Adamantium.UI.Core.DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {

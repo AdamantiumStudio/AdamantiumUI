@@ -132,7 +132,7 @@ public class RibbonTabSetsTests
         Assume.That(modules.Listeners, Is.EqualTo(1), "the ribbon follows the modules");
 
         Adamantium.UI.Core.DiscardedVisuals.Publish(ribbon);
-        Adamantium.UI.Core.DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {
