@@ -18,3 +18,5 @@
 - `DispatcherLoop.PostOrRun`: posts to a loop, or runs at once where there is none.
 - `DispatcherTimer(IDispatcherComponent owner)`: a timer that ticks on its owner's loop, asked at each tick - a control
   made off the loop it then lives on still ticks there.
+- `IDispatcherComponent.PostToLoop`, `RunOnLoop` and `RequestFrame`: work for a component's loop, reached through the
+  interface.
