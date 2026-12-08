@@ -8,6 +8,8 @@ using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Adorners;
+using Adamantium.UI.Controls.DataGrid;
+using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
@@ -246,24 +248,32 @@ public static partial class DragDrop
     private static void OnSourceDown(object sender, PointerPressedEventArgs e)
     {
         if (e.ChangedButton != MouseButtons.Left || IsDragActive || sender is not IInputComponent input) return;
-
-        // One gesture at a time: a second pointer's press waits while the first still presses. A first one that is no
-        // longer pressing - its release went elsewhere, a finger that scrolled the list instead - is let go of here.
-        if (_source != null)
-        {
-            if (_pointer != null && !ReferenceEquals(_pointer, e.Pointer) && _pointer.Properties.Buttons != MouseButtons.None)
-            {
-                return;
-            }
-
-            Detach(_source);
-            _source = null;
-        }
-
+        if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
 
         // The press means a drag here, not a selection in the text it landed on.
         e.IsTakenForDrag = true;
+        Arm(input, e);
+    }
+
+    // One gesture at a time: a second pointer's press waits while the first still presses. A first one that is no
+    // longer pressing - its release went elsewhere, a finger that scrolled the list instead - is let go of here.
+    private static bool LetsGoOfEarlierPress(PointerPressedEventArgs e)
+    {
+        if (_source == null) return true;
+        if (_pointer != null && !ReferenceEquals(_pointer, e.Pointer) && _pointer.Properties.Buttons != MouseButtons.None)
+        {
+            return false;
+        }
+
+        Detach(_source);
+        _source = null;
+        return true;
+    }
+
+    // The press is followed until it is let go: moved far enough, it carries the source.
+    private static void Arm(IInputComponent input, PointerPressedEventArgs e)
+    {
         _pointer = e.Pointer;
         _source = input;
         _startScreen = DragPointer.GetScreenPosition();
@@ -517,7 +527,7 @@ public static partial class DragDrop
         ItemsControl list = null;
         for (var c = hit; c != null; c = c.VisualParent)
         {
-            if (c is ListBox or TreeView
+            if (c is ListBox or TreeView or TreeDataGrid
                 || c is ItemsControl { ItemsHostPanel: IDropGapPanel { SupportsDropGap: true } } gapList && GetAllowDrop(gapList)
                 && LiftedFrom(gapList) != null)
             {
@@ -538,6 +548,12 @@ public static partial class DragDrop
         if (list is TreeView tree)   // hierarchy: sibling-vs-child by the row zone (the hybrid tree-drop)
         {
             UpdateTreeDrop(tree, hit, host);
+            return;
+        }
+
+        if (list is TreeDataGrid grid)
+        {
+            UpdateRowDrop(grid, hit, host);
             return;
         }
 
@@ -653,6 +669,41 @@ public static partial class DragDrop
         }
 
         ShowIndicator(tree, host, rect, Orientation.Horizontal, frame);
+    }
+
+    // A table's rows: the half of the row under the cursor puts the drop before or after its record - DropTarget - with a
+    // caret across the visible width at that edge. A caption, a details panel or the space under the rows names no row.
+    private static void UpdateRowDrop(TreeDataGrid grid, IUIComponent hit, IAdornerHost host)
+    {
+        DataGridRow row = null;
+        for (var c = hit; c != null && !ReferenceEquals(c, grid); c = c.VisualParent)
+        {
+            if (c is DataGridRow found)
+            {
+                row = found;
+                break;
+            }
+        }
+
+        _insertIndex = -1;
+        _insertBefore = null;
+        _insertGroup = null;
+        if (row is not { IsGroup: false, IsRowDetails: false, Item: { } record } || !ReferenceEquals(row.Owner, grid))
+        {
+            _placement = DropPlacement.None;
+            _dropTarget = null;
+            ClearIndicatorVisual();
+            return;
+        }
+
+        const double thickness = 8.0;
+        var bounds = row.TransformBoundsToVisual(grid);
+        var after = DragPointer.GetPosition((IInputComponent)row).Y > row.RenderSize.Height / 2.0;
+        _dropTarget = record;
+        _placement = after ? DropPlacement.After : DropPlacement.Before;
+        var y = after ? bounds.Y + bounds.Height : bounds.Y;
+        var rect = new Rect(0, y - thickness / 2.0, grid.RenderSize.Width, thickness);
+        ShowIndicator(grid, host, rect, Orientation.Horizontal, frame: false);
     }
 
     // Create (or reuse) the themed cue and place it. Recreated only when the host, rect, or frame/caret mode changes.
@@ -1115,7 +1166,10 @@ public static partial class DragDrop
     private static void BeginDrag(object data = null)
     {
         _dragging = true;
-        _data = data != null ? AsPackage(data) : ResolveData((AdamantiumComponent)_source);
+        var records = data == null && _source is DataGridRow row ? RecordsCarriedFrom(row) : null;
+        _data = data != null ? AsPackage(data)
+            : records != null ? AsPackage(records)
+            : ResolveData((AdamantiumComponent)_source);
         // Decided ONCE, here: an external-capable source runs the whole gesture through the OS drag loop (so it can be
         // dropped into other applications), everything else stays on our own loop with its live CLR payload. Never
         // switched mid-drag - the platform loop is modal and has to own the gesture from the start.
@@ -1140,7 +1194,7 @@ public static partial class DragDrop
 
         // The ghost is a snapshot of every dragged element (the whole multi-selection), composited into a stack. Each bake
         // runs OFF the render thread (queued); the ghost appears once they've all arrived (a frame or two later).
-        _dragCount = GetGhostElements(_source).Count;   // selection size -> the multi-drag count badge
+        _dragCount = records?.Count ?? GetGhostElements(_source).Count;   // selection size -> the multi-drag count badge
         _ghostBakeScale = SourceRenderScale((IUIComponent)_source);   // the snapshot bakes at the source window's density
 
         // Ghost body: ONE representative snapshot - the source's custom DragTemplate if it declares one, else the dragged
@@ -1161,6 +1215,15 @@ public static partial class DragDrop
             Renderer?.RequestSnapshot(body[i], img => OnGhostPartReady(index, img));
         }
         if (badge != null) Renderer?.RequestSnapshot(badge, OnBadgeReady);
+    }
+
+    // A table's row carries the records of the selected rows when it is among them, else its own record.
+    private static IReadOnlyList<object> RecordsCarriedFrom(DataGridRow row)
+    {
+        if (row is not { Owner: { CanUserDragRows: true } grid, Item: { } record }) return null;
+
+        var selected = grid.SelectedItems.Cast<object>().ToList();
+        return selected.Count > 1 && selected.Any(item => ReferenceEquals(item, record)) ? selected : [record];
     }
 
     // Added after DragStarted and only if the source offered no files; the file is written lazily when a drop asks.
@@ -1186,6 +1249,56 @@ public static partial class DragDrop
     static DragDrop()
     {
         Keyboard.PreviewKeyDownEvent.RegisterClassHandler<WindowBase>(new KeyEventHandler(OnGlobalKeyDown));
+        TreeDataGrid.CanUserDragRowsProperty.Changed += OnCanUserDragRowsChanged;
+    }
+
+    /// <summary>Starts following what is dragged before any element asks for it: a table's
+    /// <see cref="TreeDataGrid.CanUserDragRows"/> is heard as it is set, which may be before anything touches this
+    /// class.</summary>
+    internal static void Start()
+    {
+    }
+
+    private static readonly PointerPressedEventHandler RowPressHandler = OnRowPressed;
+
+    // A table whose rows the user drags is told of the presses its rows took - handled ones too: the row has picked its
+    // cells by then, and a press it gave to a column's line or a cell's editor holds the pointer or the editor.
+    private static void OnCanUserDragRowsChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (sender is not TreeDataGrid grid) return;
+
+        grid.RemoveHandler(PointerEvents.PointerPressedEvent, RowPressHandler);
+        if (e.NewValue is true) grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
+    }
+
+    // A press on a record's row arms its drag. One does not that something took for itself - a column's line dragged in
+    // the row, a slider or a text box in a cell holding the pointer - nor one on a button in a cell (an expander, a check
+    // box), in the cell being edited, on a caption or a details panel; nor a double-click, nor Shift, which extends.
+    private static void OnRowPressed(object sender, PointerPressedEventArgs e)
+    {
+        const InputModifiers shift = InputModifiers.LeftShift | InputModifiers.RightShift;
+        if (e.ChangedButton != MouseButtons.Left || e.ClickCount > 1 || (e.Modifiers & shift) != 0 || IsDragActive ||
+            sender is not TreeDataGrid grid || e.Pointer.Captured != null)
+        {
+            return;
+        }
+
+        DataGridRow row = null;
+        // Where it landed, not the table the event is told to by now.
+        for (var at = e.OriginalSource as IUIComponent; at != null && !ReferenceEquals(at, grid); at = at.VisualParent)
+        {
+            if (at is DataGridCell { IsEditing: true } or ButtonBase) return;
+            if (at is DataGridRow found)
+            {
+                row = found;
+                break;
+            }
+        }
+
+        if (row is not { IsGroup: false, IsRowDetails: false, Item: not null } || !ReferenceEquals(row.Owner, grid)) return;
+        if (!LetsGoOfEarlierPress(e)) return;
+
+        Arm(row, e);
     }
 
     private static void OnGlobalKeyDown(object sender, KeyEventArgs e)

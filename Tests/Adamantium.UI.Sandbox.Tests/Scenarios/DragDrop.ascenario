@@ -41,6 +41,12 @@
   <Drop Target="id=DragDropDemoView/type=Tree>name=Folder A>name=Loose item" Onto="id=DragDropDemoView/type=Tree>name=Folder B" Side="After" />
   <Collapse Target="id=DragDropDemoView/type=Tree>name=Folder A" />
   <Expect Target="id=DragDropDemoView/type=Tree>type=TreeItem[2]" Name="Loose item" />
+  <!-- A table's rows into another order: below a row, and back above the first. -->
+  <Scroll Target="id=PlanetTable/name=Mercury" />
+  <Drop Target="id=PlanetTable/name=Mercury" Onto="id=PlanetTable/name=Earth" Side="After" />
+  <Expect Target="id=PlanetTable/type=DataItem[2]" Name="Mercury" />
+  <Drop Target="id=PlanetTable/name=Mercury" Onto="id=PlanetTable/name=Venus" Side="Before" />
+  <Expect Target="id=PlanetTable/type=DataItem[0]" Name="Mercury" />
   <!-- Into the window of its own, and back. -->
   <Invoke Target="id=DragDropDemoView/name=Open drop window (cross-window test)" />
   <Wait Target="id=DragDropWindow" />
