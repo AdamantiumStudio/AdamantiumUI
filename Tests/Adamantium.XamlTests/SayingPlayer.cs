@@ -27,6 +27,20 @@ internal sealed class SayingPlayer : AudioPlayerControl
         SetReadOnlyValue(StateProperty, AudioPlaybackState.Connecting);
     }
 
+    /// <summary>Playing, its sound coming as it should.</summary>
+    public void Play()
+    {
+        SetReadOnlyValue(StateProperty, AudioPlaybackState.Playing);
+        SetReadOnlyValue(IsPlayingProperty, true);
+    }
+
+    /// <summary>Playing, its sound waiting for its storage.</summary>
+    public void Buffer()
+    {
+        SetReadOnlyValue(StateProperty, AudioPlaybackState.Buffering);
+        SetReadOnlyValue(IsPlayingProperty, true);
+    }
+
     public void Reconnect(int attempt, int attempts)
     {
         SetReadOnlyValue(ReconnectAttemptProperty, attempt);
