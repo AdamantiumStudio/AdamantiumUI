@@ -53,13 +53,15 @@ public class MacOSPlatform : IApplicationPlatform
             ShowApplicationIcon();
         Desktop = new MacOSDisplays();
         Displays.Platform = Desktop;
+        // The system's settings - the double-click time, the key repeat, the user's languages - are read hidden too: reading
+        // them takes nothing from who sits at the computer.
+        var input = new MacOSInput(this);
+        PlatformSettings.Platform = input;
         // Hidden, it keeps from what is whose who sits at the computer: their cursor and keys, clipboard, and screen.
         if (!IsHidden)
         {
-            var input = new MacOSInput(this);
             Mouse.Platform = input;
             Core.Input.Keyboard.Platform = input;
-            PlatformSettings.Platform = input;
             Cursor.Platform = new MacOSCursors(this);
             Clipboard.Current = new MacOSClipboard(NSPasteboard.General);
             FileDialog.Platform = new MacOSFileDialog(this);
