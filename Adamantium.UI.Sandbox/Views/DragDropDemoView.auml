@@ -402,6 +402,48 @@
                     </TreeView>
                 </StackPanel>
             </Border>
+
+            <Border CornerRadius="8" Padding="12" Width="460" MinHeight="280" MarginLeft="16" BorderThickness="2">
+                <Border.Styles>
+                    <Style Selector="Border">
+                        <Setter Property="Background" Value="{ResourceReference CardBackgroundFillColorDefault}"/>
+                        <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
+                    </Style>
+                </Border.Styles>
+                <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,12,*">
+                    <TextBlock x:Name="PlanetsHeading" Grid.ColumnSpan="3" Text="{Localize DragDropStrings.TableRows}" Foreground="{ThemeResource AccentFillColorDefault}" MarginBottom="10"/>
+                    <TreeDataGrid Grid.Row="1"
+                                  AutomationProperties.AutomationId="PlanetTable"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=PlanetsHeading}"
+                                  ItemsSource="{Binding Planets}"
+                                  SelectionUnit="FullRow"
+                                  CanUserDragRows="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  DragDrop.AllowDrop="True"
+                                  DragDrop.DropCommand="{Binding DropPlanetsCommand}"
+                                  MaxHeight="230">
+                        <TreeDataGrid.Columns>
+                            <DataGridTextColumn Header="{Localize DragDropStrings.Planet}" Binding="{Binding Title}" Width="*" IsReadOnly="True"/>
+                        </TreeDataGrid.Columns>
+                    </TreeDataGrid>
+                    <TreeDataGrid Grid.Row="1" Grid.Column="2"
+                                  AutomationProperties.AutomationId="VisitedTable"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=PlanetsHeading}"
+                                  ItemsSource="{Binding Visited}"
+                                  SelectionUnit="FullRow"
+                                  CanUserDragRows="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  DragDrop.AllowDrop="True"
+                                  DragDrop.DropCommand="{Binding DropVisitedCommand}"
+                                  MaxHeight="230">
+                        <TreeDataGrid.Columns>
+                            <DataGridTextColumn Header="{Localize DragDropStrings.Visited}" Binding="{Binding Title}" Width="*" IsReadOnly="True"/>
+                        </TreeDataGrid.Columns>
+                    </TreeDataGrid>
+                </Grid>
+            </Border>
         </StackPanel>
     </StackPanel>
     </ScrollViewer>

@@ -40,7 +40,13 @@ public class MultiBindingTests
         object last = null;
         expression.ValueChanged += e => last = e.ProducedValue;
         expression.EstablishConnection();
-        current = () => last;
+        // With no target nothing holds the expression, and a source holds its bindings weakly: the reader keeps it
+        // alive, or a collection between two reads loses every change after it.
+        current = () =>
+        {
+            GC.KeepAlive(expression);
+            return last;
+        };
         return expression;
     }
 

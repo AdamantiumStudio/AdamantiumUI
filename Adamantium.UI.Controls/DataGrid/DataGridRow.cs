@@ -138,6 +138,8 @@ public class DataGridRow : Panel
     public DataGridRow()
     {
         AddHandler(Gestures.HoldingEvent, new HoldingEventHandler(OnHolding));
+        // Handled moves too: the drag of a row takes the moves that end its waiting press.
+        AddHandler(PointerEvents.PointerMovedEvent, new PointerEventHandler((_, e) => _tap.Move(e)), true);
     }
 
     /// <summary>Points the row at a flat row and refreshes its cells. Called on creation and on every reuse.</summary>
@@ -713,7 +715,12 @@ public class DataGridRow : Panel
         // A finger picks a cell on its tap, so scrolling the table through this row selects nothing; a finger's second
         // tap still opens the cell. Dragging a finger scrolls - it does not sweep a selection.
         // Measured in the table, so the table scrolling under a still finger is no drag.
-        if (e.ClickCount < 2 && _tap.Begin(e, (IInputComponent)Owner ?? this))
+        // A row the user drags, pressed already selected, waits too: the selection collapses on the release, so a drag
+        // carries all of it. Shift extends at once - no drag gesture.
+        var dragsRows = DragsRows;
+        var noShift = (e.Modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) == 0;
+        var waits = dragsRows && noShift && Owner.SelectedCells.ContainsRow(Owner.ItemContainerGenerator.IndexFromContainer(this));
+        if (e.ClickCount < 2 && _tap.Begin(e, (IInputComponent)Owner ?? this, waits))
         {
             _tapColumn = columnIndex;
             return;
@@ -723,10 +730,10 @@ public class DataGridRow : Panel
 
         // A double-click opens the cell for editing - the gesture every table uses, and the one that makes the editing
         // machinery reachable at all. A check box column is the exception: one click IS the edit. A read-only cell opens
-        // its record instead, when the table is asked to.
+        // its record instead, when the table is asked to. A row the user drags is moved, not swept.
         if (Owner.Columns[columnIndex].TogglesOnClick) Owner.ToggleFromRow(this, columnIndex);
         else if (e.ClickCount >= 2) Owner.DoubleClickFromRow(this, columnIndex, e.ClickCount);
-        else Owner.BeginDragSelect(control);
+        else if (!dragsRows) Owner.BeginDragSelect(control);
     }
 
     // The modifiers carried BY THE EVENT, captured when it was raised - handlers run later on the loop thread, and
@@ -742,7 +749,9 @@ public class DataGridRow : Panel
     // A finger held on a cell picks it before the lift opens the menu, so the menu is about the cell it was held on.
     private void OnHolding(object sender, HoldingEventArgs e)
     {
-        if (e.HoldingState == HoldingState.Started && _tap.End(e) && Owner != null && _tapColumn < Owner.Columns.Count)
+        // A row the user drags, held already selected, keeps the selection: the hold is what lets the finger carry it all.
+        if (e.HoldingState == HoldingState.Started && _tap.End(e) && Owner != null && _tapColumn < Owner.Columns.Count
+            && !(DragsRows && Owner.SelectedCells.ContainsRow(Owner.ItemContainerGenerator.IndexFromContainer(this))))
         {
             SelectCell(_tapColumn, _tap.Modifiers);
         }
@@ -770,13 +779,15 @@ public class DataGridRow : Panel
     // row of cells - a group's caption and a row's details draw no column lines.
     private bool ResizesColumns => Owner is { HeadersVisibility: not Visibility.Visible } && !IsGroup && !IsRowDetails;
 
+    // Whether this row is one the user drags: a record's, in a table that lets rows be dragged.
+    private bool DragsRows => Owner is { CanUserDragRows: true } && !IsGroup && !IsRowDetails;
+
     // Where the pointer is in the table's viewport, as the columns' lines are found: the row scrolls with the columns.
     private double ViewportX(PointerEventArgs e) => e.GetPosition(this).X - Owner.HorizontalOffset;
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        _tap.Move(e);
         if (ResizesColumns)
         {
             if (Owner.ColumnResize.IsResizing && ReferenceEquals(e.Pointer.Captured, this))

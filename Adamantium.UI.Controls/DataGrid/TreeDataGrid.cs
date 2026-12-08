@@ -367,15 +367,20 @@ public partial class TreeDataGrid : Selector
     private void OnFlatRowsChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
         RebuildRowExceptions();
+        _recordRows = null;
+        // Places forgotten: the application's records wait to be found again in the rows as they are now.
+        if (e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) AwaitListedRecords();
         var moved = e.Action switch
         {
-            NotifyCollectionChangedAction.Add when e.NewItems != null => FollowRowsIn(e.NewStartingIndex, e.NewItems.Count),
+            NotifyCollectionChangedAction.Add when e.NewItems != null => FollowRowsIn(e.NewStartingIndex, e.NewItems.Count) |
+                                                                         SelectAwaitedIn(e.NewStartingIndex, e.NewItems.Count),
             NotifyCollectionChangedAction.Remove when e.OldItems != null => FollowRowsOut(e.OldStartingIndex, e.OldItems.Count),
-            NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move => ForgetPlaces(),
+            NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move => ForgetPlaces() |
+                                                                                         SelectAwaitedIn(0, Rows?.Count ?? 0),
             _ => false
         };
 
-        if (moved) RefreshCellSelectionVisuals();
+        if (moved) RefreshFollowingRows();
     }
 
     // A record read again - it has children now, or none: its row shows the expander, or not.
@@ -681,7 +686,19 @@ public partial class TreeDataGrid : Selector
             flattener.RowReread -= OnRowReread;
             flattener.Clear();
         });
-        PutSelectionBack(held);
+        // The selection there was, and the application's records still waiting for their rows.
+        _recordRows = null;
+        _followingRows = true;
+        try
+        {
+            PutSelectionBack(held);
+        }
+        finally
+        {
+            _followingRows = false;
+        }
+
+        if (SelectAwaitedIn(0, Rows?.Count ?? 0)) RefreshFollowingRows();
         if (!sameRows) RefreshTotals();
 
         // The columns' Auto widths described the OLD data. Measuring them again against the rows on screen now is the
@@ -1614,6 +1631,21 @@ public partial class TreeDataGrid : Selector
         set => SetValue(CanUserChooseColumnsProperty, value);
     }
 
+    /// <summary>Whether the user drags rows: a row pressed and moved carries its record - or, pressed among the selected
+    /// rows, the records of them all, <see cref="SelectedItems"/> - as an <see cref="IReadOnlyList{T}"/> of records. A
+    /// press on a row already selected changes the selection only on its release, and a press no longer sweeps a
+    /// selection; Shift still extends it. Where the rows go is the application's: a table that takes the drop
+    /// (<c>DragDrop.AllowDrop</c>) marks the place between its rows and names the row and the side in its drop command.
+    /// </summary>
+    public static readonly AdamantiumProperty CanUserDragRowsProperty = AdamantiumProperty.Register(
+        nameof(CanUserDragRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
+
+    public bool CanUserDragRows
+    {
+        get => GetValue<bool>(CanUserDragRowsProperty);
+        set => SetValue(CanUserDragRowsProperty, value);
+    }
+
     /// <summary>Whether the headers offer filter funnels at all; it can only take a funnel away, never override a column's
     /// own <see cref="DataGridColumn.CanUserFilter"/>.</summary>
     public static readonly AdamantiumProperty CanUserFilterColumnsProperty = AdamantiumProperty.Register(
@@ -2465,6 +2497,9 @@ public partial class TreeDataGrid : Selector
 
         foreach (var added in e.NewItems?.OfType<DataGridColumn>() ?? Enumerable.Empty<DataGridColumn>())
             AddLogicalChild(added);
+
+        // Records the application chose while there were no columns to select their rows by.
+        if (SelectAwaitedIn(0, Rows?.Count ?? 0)) RefreshFollowingRows();
 
         if (IsEditing && (EditingColumn >= Columns.Count || !ReferenceEquals(Columns[EditingColumn], _editedColumn)))
         {
@@ -3475,8 +3510,9 @@ public partial class TreeDataGrid : Selector
             row.RefreshNumberSelection();
         }
 
-        // Every change of the selection or the active cell comes through here: SelectedItem follows it.
+        // Every change of the selection or the active cell comes through here: SelectedItem and SelectedItems follow it.
         SyncSelectedItem();
+        SyncSelectedItems();
     }
 
     /// <summary>The grid owns the keys that drive walking and editing: the arrows move the active cell (Shift extends

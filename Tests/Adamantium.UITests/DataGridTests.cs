@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using Adamantium.Core.Collections;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.DataGrid;
@@ -1390,6 +1391,197 @@ public class DataGridTests
             Assert.That(grid.ColumnResize.IsResizing, Is.False, "no drag begun");
         });
         PointerInput.Release(row);
+    }
+
+    // SelectedItems: the records of the selected rows, in row order, whatever order they were picked in.
+    [Test]
+    public void SelectedItems_AreTheSelectedRowsRecords_InRowOrder()
+    {
+        var grid = SelectableGrid(4);
+        var records = (List<Row>)grid.ItemsSource;
+
+        grid.SelectRow(2);
+        grid.SelectRow(0, add: true);
+        var picked = grid.SelectedItems;
+        var first = picked.Cast<object>().ToArray();
+        grid.SelectRow(3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new object[] { records[0], records[2] }));
+            Assert.That(grid.SelectedItems, Is.SameAs(picked), "once asked for, the same collection");
+            Assert.That(picked, Is.EqualTo(new object[] { records[3] }), "kept in step with the selection");
+        });
+    }
+
+    // Set by the model, its records' rows are selected whole, the last one active; changed, it selects again.
+    [Test]
+    public void SelectedItems_SetByTheModel_SelectsTheirRows_AndFollowsItsChanges()
+    {
+        var grid = SelectableGrid(5);
+        var records = (List<Row>)grid.ItemsSource;
+        var chosen = new TrackingCollection<object> { records[3], records[1] };
+
+        grid.SelectedItems = chosen;
+        var first = Enumerable.Range(0, 5).Where(grid.SelectedCells.ContainsRow).ToArray();
+        var active = grid.SelectedItem;
+        chosen.Add(records[4]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { 1, 3 }));
+            Assert.That(active, Is.SameAs(records[1]), "the last one named is where the keyboard goes");
+            Assert.That(grid.SelectedCells.ContainsRow(4), Is.True, "a record added to the collection is selected");
+        });
+    }
+
+    // Records chosen while the source is empty are selected as the first rows come in, and the collection follows the
+    // user's selection from then on.
+    [Test]
+    public void SelectedItems_SetWhileTheSourceIsEmpty_IsSelectedAsRowsComeIn()
+    {
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        var records = new TrackingCollection<Row>();
+        grid.ItemsSource = records;
+        var wanted = new Row { Name = "Wanted" };
+        var chosen = new TrackingCollection<object> { wanted };
+        grid.SelectedItems = chosen;
+
+        records.Add(wanted);
+        var selectedOnArrival = grid.SelectedCells.ContainsRow(0);
+        records.Add(new Row { Name = "Other" });
+        grid.SelectRow(1, add: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(selectedOnArrival, Is.True, "the record chosen, once it has a row");
+            Assert.That(chosen, Is.EqualTo(new object[] { wanted, records[1] }));
+        });
+    }
+
+    // Set before there are rows, the records are selected once the rows come - not emptied by a table with no rows yet.
+    [Test]
+    public void SelectedItems_SetBeforeTheRows_IsSelectedWhenTheyCome()
+    {
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        var records = Flat(3);
+        var chosen = new TrackingCollection<object> { records[2] };
+
+        grid.SelectedItems = chosen;
+        grid.ItemsSource = records;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.SelectedCells.ContainsRow(2), Is.True);
+            Assert.That(chosen, Is.EqualTo(new object[] { records[2] }));
+        });
+    }
+
+    // A record named before its row: rows that come first do not take it out - it is selected when its own comes.
+    [Test]
+    public void SelectedItems_ARecordNamedBeforeItsRow_WaitsThroughOtherRows()
+    {
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        var records = new TrackingCollection<Row>();
+        grid.ItemsSource = records;
+        var wanted = new Row { Name = "C" };
+        var chosen = new TrackingCollection<object> { wanted };
+        grid.SelectedItems = chosen;
+
+        records.Add(new Row { Name = "A" });
+        records.Add(new Row { Name = "B" });
+        var waiting = chosen.ToArray();
+        records.Add(wanted);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waiting, Is.EqualTo(new object[] { wanted }), "still named while its row has not come");
+            Assert.That(grid.SelectedCells.ContainsRow(2), Is.True, "selected as it comes");
+        });
+    }
+
+    // A selected record taken out of the source leaves the collection with its row.
+    [Test]
+    public void SelectedItems_ARecordRemovedFromTheSource_LeavesIt()
+    {
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        var records = new TrackingCollection<Row>(Flat(3));
+        grid.ItemsSource = records;
+        grid.SelectRow(0);
+        grid.SelectRow(1, add: true);
+        var gone = records[1];
+
+        records.Remove(gone);
+
+        Assert.That(grid.SelectedItems, Is.EqualTo(new object[] { records[0] }));
+    }
+
+    // A table whose rows are dragged: a press on a row among the selected keeps them all - a drag carries them - and the
+    // release without a move picks that row alone.
+    [Test]
+    public void DragRows_APressOnASelectedRow_KeepsTheSelection_UntilTheRelease()
+    {
+        var (grid, rows) = PressableGrid(4);
+        var records = (List<Row>)grid.ItemsSource;
+        grid.CanUserDragRows = true;
+        grid.SelectedItems = new TrackingCollection<object> { records[0], records[1] };
+
+        PressRow(rows[1]);
+        var held = grid.SelectedItems.Cast<object>().ToArray();
+        PointerInput.Release(rows[1]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo(new object[] { records[0], records[1] }), "pressed, both stay selected");
+            Assert.That(grid.SelectedItems, Is.EqualTo(new object[] { records[1] }), "released in place, only it");
+        });
+    }
+
+    // A press on a row of such a table moves it, so it sweeps no selection; without the switch it does.
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void DragRows_APressSweepsASelection_OnlyWhereRowsAreNotDragged(bool dragsRows, bool sweeps)
+    {
+        var (grid, rows) = PressableGrid(3);
+        grid.CanUserDragRows = dragsRows;
+
+        PressRow(rows[0]);
+        var sweeping = grid.IsDragSelecting;
+        PointerInput.Release(rows[0]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sweeping, Is.EqualTo(sweeps));
+            Assert.That(grid.SelectedCells.ContainsRow(0), Is.True, "the row pressed is selected either way");
+        });
+    }
+
+    // A table in a pointer root, laid out, and its realized rows.
+    private static (TreeDataGrid Grid, DataGridRow[] Rows) PressableGrid(int count)
+    {
+        var grid = SelectableGrid(count);
+        var root = new PointerRoot { Width = 400, Height = 200, ClientWidth = 400, ClientHeight = 200 };
+        root.Children.Add(grid);
+        root.Measure(new Size<double>(400, 200));
+        root.Arrange(new Rect(0, 0, 400, 200));
+        Relayout(grid);
+        var rows = Enumerable.Range(0, count)
+            .Select(i => (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(i))
+            .ToArray();
+        return (grid, rows);
+    }
+
+    // A mouse press inside the row's first cell, the pointer kept there for the release.
+    private static void PressRow(DataGridRow row)
+    {
+        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(50, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+            InputModifiers.LeftMouseButton, 0)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent,
+            Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton),
+            ClickCount = 1
+        });
     }
 
     // A visual root with a client viewport, as a window: the pointer's position is read against it.
