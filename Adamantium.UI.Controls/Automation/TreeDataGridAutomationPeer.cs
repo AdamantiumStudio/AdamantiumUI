@@ -67,7 +67,7 @@ public class TreeDataGridAutomationPeer : ItemsControlAutomationPeer, IGridProvi
         AddParts(children, "PART_SearchPanel", "PART_GroupPanel", "PART_SortPanel", "PART_ChooserButton");
         children.AddRange(GetColumnHeaders());
         children.AddRange(base.ChildrenCore());
-        AddParts(children, "PART_NewRow", "PART_Footer");
+        AddParts(children, "PART_EmptyRow", "PART_Footer");
         return children;
     }
 

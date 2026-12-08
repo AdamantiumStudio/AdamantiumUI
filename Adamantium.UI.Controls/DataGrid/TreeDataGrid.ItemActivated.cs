@@ -41,7 +41,7 @@ public partial class TreeDataGrid
 
     // Enter with nothing edited and nothing being filled in the new row's strip, on the active row of a record.
     private bool ActivateOnEnter() =>
-        !IsEditing && _newRow is not { IsFilling: true } && ActivatesItems && ActivateRow(ActiveRow);
+        !IsEditing && _emptyRow is not { IsFilling: true } && ActivatesItems && ActivateRow(ActiveRow);
 
     private bool ActivateRow(int index)
     {

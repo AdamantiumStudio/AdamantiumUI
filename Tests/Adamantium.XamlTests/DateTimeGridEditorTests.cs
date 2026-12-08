@@ -1262,7 +1262,7 @@ public class DateTimeGridEditorTests
     }
 
     [Test]
-    public void TheNewRowOfAnEmptyTable_ReadsAHiddenMemberAsTheRowDeclaresIt()
+    public void TheEmptyRowOfAnEmptyTable_ReadsAHiddenMemberAsTheRowDeclaresIt()
     {
         var times = new DataGridDateTimeColumn { Binding = new Binding(nameof(HidingRow.At)) };
         var grid = new TreeDataGrid { ItemsSource = new List<HidingRow>() };
@@ -1334,7 +1334,7 @@ public class DateTimeGridEditorTests
     public interface IRow : IDated;
 
     [Test]
-    public void TheNewRowOfAnEmptyTable_ReadsAMemberAnInterfaceDeclares()
+    public void TheEmptyRowOfAnEmptyTable_ReadsAMemberAnInterfaceDeclares()
     {
         var times = new DataGridDateTimeColumn { Binding = new Binding(nameof(IDated.Due)) };
         var grid = new TreeDataGrid { ItemsSource = new System.Collections.ObjectModel.ObservableCollection<IRow>() };
@@ -1466,7 +1466,7 @@ public class DateTimeGridEditorTests
     }
 
     [Test]
-    public void TheNewRowOfAnEmptyTable_EditsATimeInATimePicker()
+    public void TheEmptyRowOfAnEmptyTable_EditsATimeInATimePicker()
     {
         var times = new DataGridDateTimeColumn { Binding = new Binding(nameof(Clocked.At)) };
         var grid = new TreeDataGrid { ItemsSource = new List<Clocked>() };

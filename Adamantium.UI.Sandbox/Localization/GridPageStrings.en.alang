@@ -29,7 +29,7 @@
     <Phrase Key="Columns" Text="COLUMNS"/>
     <Phrase Key="ChooseColumns" Text="Let the user choose columns"/>
     <Phrase Key="FilterColumns" Text="Let the user filter columns"/>
-    <Phrase Key="NewRecordRow" Text="Row for a new record"/>
+    <Phrase Key="EmptyRow" Text="Empty row"/>
     <Phrase Key="SaveLayout" Text="Save layout"/>
     <Phrase Key="Restore" Text="Restore"/>
     <Phrase Key="Layout" Select="action" None="Nothing saved yet" Saved="Saved {bytes}" Restored="Restored {columns}"/>
