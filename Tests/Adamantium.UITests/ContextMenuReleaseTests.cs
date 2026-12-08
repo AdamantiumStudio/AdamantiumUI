@@ -26,8 +26,8 @@ public class ContextMenuReleaseTests
         var element = new Border { ContextMenu = menu };
 
         DiscardedVisuals.Publish(element);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(menu.IsDiscarded, Is.True);
     }
@@ -48,7 +48,7 @@ public class ContextMenuReleaseTests
         Assume.That(card.VisualParent, Is.SameAs(menu), "the menu's template is built");
 
         DiscardedVisuals.Publish(element);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(card.IsDiscarded, Is.True);
     }
@@ -64,8 +64,8 @@ public class ContextMenuReleaseTests
         Assume.That(menu.LogicalParent, Is.SameAs(element));
 
         DiscardedVisuals.Publish(element);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {

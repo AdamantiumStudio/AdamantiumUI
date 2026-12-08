@@ -102,7 +102,12 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// </summary>
     private protected virtual void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
     {
+        LayoutManager.Adopt(this, dispatcher.Loop);
     }
+
+    /// <summary>The layout manager this element keeps as a root in no instance - a subtree being built - until it joins
+    /// one and the loop keeps it (see <see cref="LayoutManager.GetOrCreate"/>).</summary>
+    internal LayoutManager DetachedLayout;
 
     /// <summary>Queues work for the loop of the element's instance - the next frame there; an element in no instance's
     /// tree keeps it until it joins one.</summary>
@@ -725,13 +730,14 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// came back still answering "destroyed" and was released under the user.</summary>
     public bool IsDiscarded => Lifecycle == VisualLifecycle.Discarded;
 
-    /// <summary>Which batch of <see cref="DiscardedVisuals"/> released this element, counted as
-    /// <see cref="DiscardedVisuals.ReleasedBatches"/> counts them; 0 while it is not released. A released element is
-    /// final - nothing brings it back - while a discarded one not yet released may still return to the tree.</summary>
+    /// <summary>Which batch of its instance's discard queue released this element, counted as
+    /// <see cref="DiscardQueue.ReleasedBatches"/> counts them; 0 while it is not released, past every count for one
+    /// released in no instance. A released element is final - nothing brings it back - while a discarded one not yet
+    /// released may still return to the tree.</summary>
     public long ReleasedInBatch { get; private set; }
 
-    /// <summary>When this element was discarded, counted as <see cref="DiscardedVisuals.Discards"/> counts them; 0 while
-    /// it is not.</summary>
+    /// <summary>When this element was discarded, counted as its instance's <see cref="DiscardQueue.Discards"/> counts
+    /// them; 0 while it is not, past every count for one discarded in no instance.</summary>
     public long DiscardedAt { get; private set; }
 
     /// <summary>Deliberately out of the tree and coming back - parked, or waiting in a container pool. Not dead, and
@@ -781,14 +787,28 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     public void MarkDiscarded()
     {
-        if (IsDiscarded || IsAwaitingReturn) return;
+        if (MarkDiscardedQueued() == false) DiscardedVisuals.ReleaseAlone([this]);
+    }
 
-        DiscardedAt = DiscardedVisuals.NextDiscard();
+    // Release is queued for idle time rather than done inside the frame; anything that comes back meanwhile is skipped -
+    // by the element's instance, or one in none by the instance whose loop discards it, as a panel letting go of content
+    // not shown yet. True when queued; false when there is no loop to queue for, and the caller releases it; null when
+    // it was discarded or set aside already.
+    internal bool? MarkDiscardedQueued()
+    {
+        if (IsDiscarded || IsAwaitingReturn) return null;
+
+        if ((_dispatcher?.Loop ?? Adamantium.UI.Core.Dispatcher.DispatcherLoop.OfThisThread) is not { } loop)
+        {
+            DiscardedAt = long.MaxValue;
+            Lifecycle = VisualLifecycle.Discarded;
+            return false;
+        }
+
+        DiscardedAt = loop.Discards.NextDiscard();
         Lifecycle = VisualLifecycle.Discarded;
-
-        // Release is queued for idle time rather than done inside the frame; anything that comes back meanwhile is
-        // skipped.
-        DiscardedVisuals.Enqueue(this);
+        loop.Discards.Enqueue(this);
+        return true;
     }
 
     /// <summary>Run the release for this element, from the queue drain. Re-reads the state first: between being queued

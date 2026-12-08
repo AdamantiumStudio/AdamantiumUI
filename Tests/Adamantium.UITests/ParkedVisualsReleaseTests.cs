@@ -18,7 +18,7 @@ public class ParkedVisualsReleaseTests
     [TearDown]
     public void ResetStore()
     {
-        ParkedVisuals.Clear();
+        TreeLoop.Parked.Clear();
     }
 
     [Test]
@@ -27,11 +27,11 @@ public class ParkedVisualsReleaseTests
         var key = new object();
         var child = new Border();
         var view = new ParkedView { Child = child };
-        ParkedVisuals.Keep(Owner, key, view);
+        TreeLoop.Parked.Keep(Owner, key, view);
 
-        ParkedVisuals.ReleaseAbsent(Owner, _ => false);
+        TreeLoop.Parked.ReleaseAbsent(Owner, _ => false);
 
-        Assert.That(ParkedVisuals.TryTake(Owner, key, null, out _, out _, out _, out _), Is.False);
+        Assert.That(TreeLoop.Parked.TryTake(Owner, key, null, out _, out _, out _, out _), Is.False);
         Assert.That(view.IsDiscarded, Is.True);
         Assert.That(child.IsDiscarded, Is.True);
     }
@@ -42,14 +42,14 @@ public class ParkedVisualsReleaseTests
         var released = new object();
         var kept = new object();
         var keptView = new ParkedView();
-        ParkedVisuals.Keep(Owner, released, new ParkedView());
-        ParkedVisuals.Keep(Owner, kept, keptView);
+        TreeLoop.Parked.Keep(Owner, released, new ParkedView());
+        TreeLoop.Parked.Keep(Owner, kept, keptView);
 
-        ParkedVisuals.ReleaseAbsent(Owner, key => key == kept);
+        TreeLoop.Parked.ReleaseAbsent(Owner, key => key == kept);
 
         Assert.That(keptView.IsAwaitingReturn, Is.True);
-        Assert.That(ParkedVisuals.TryTake(Owner, kept, null, out _, out _, out _, out _), Is.True);
-        Assert.That(ParkedVisuals.TryTake(Owner, released, null, out _, out _, out _, out _), Is.False);
+        Assert.That(TreeLoop.Parked.TryTake(Owner, kept, null, out _, out _, out _, out _), Is.True);
+        Assert.That(TreeLoop.Parked.TryTake(Owner, released, null, out _, out _, out _, out _), Is.False);
     }
 
     [Test]
@@ -57,11 +57,11 @@ public class ParkedVisualsReleaseTests
     {
         var key = new object();
         var otherOwner = new object();
-        ParkedVisuals.Keep(otherOwner, key, new ParkedView());
+        TreeLoop.Parked.Keep(otherOwner, key, new ParkedView());
 
-        ParkedVisuals.ReleaseAbsent(Owner, _ => false);
+        TreeLoop.Parked.ReleaseAbsent(Owner, _ => false);
 
-        Assert.That(ParkedVisuals.TryTake(otherOwner, key, null, out _, out _, out _, out _), Is.True);
+        Assert.That(TreeLoop.Parked.TryTake(otherOwner, key, null, out _, out _, out _, out _), Is.True);
     }
 
     // A second view parked for the same content - a page built late for a tab already left - takes the place of the
@@ -72,14 +72,14 @@ public class ParkedVisualsReleaseTests
         var key = new object();
         var first = new ParkedView();
         var second = new ParkedView();
-        ParkedVisuals.Keep(Owner, key, first);
+        TreeLoop.Parked.Keep(Owner, key, first);
 
-        ParkedVisuals.Keep(Owner, key, second);
+        TreeLoop.Parked.Keep(Owner, key, second);
 
         Assert.Multiple(() =>
         {
             Assert.That(first.IsDiscarded, Is.True, "the replaced view goes");
-            Assert.That(ParkedVisuals.TryTake(Owner, key, null, out var taken, out _, out _, out _), Is.True);
+            Assert.That(TreeLoop.Parked.TryTake(Owner, key, null, out var taken, out _, out _, out _), Is.True);
             Assert.That(taken, Is.SameAs(second));
         });
     }
@@ -93,17 +93,17 @@ public class ParkedVisualsReleaseTests
         var from = new object();
         var moving = new ParkedView();
         var there = new ParkedView();
-        ParkedVisuals.Keep(from, key, moving);
-        ParkedVisuals.Keep(Owner, key, there);
+        TreeLoop.Parked.Keep(from, key, moving);
+        TreeLoop.Parked.Keep(Owner, key, there);
 
-        ParkedVisuals.MoveOwner(from, Owner);
+        TreeLoop.Parked.MoveOwner(from, Owner);
 
         Assert.Multiple(() =>
         {
             Assert.That(there.IsDiscarded, Is.True, "the view it lands on goes");
-            Assert.That(ParkedVisuals.TryTake(Owner, key, null, out var taken, out _, out _, out _), Is.True);
+            Assert.That(TreeLoop.Parked.TryTake(Owner, key, null, out var taken, out _, out _, out _), Is.True);
             Assert.That(taken, Is.SameAs(moving), "the moved one waits there");
-            Assert.That(ParkedVisuals.Holds(Owner, key), Is.False, "and nothing else");
+            Assert.That(TreeLoop.Parked.Holds(Owner, key), Is.False, "and nothing else");
         });
     }
 
@@ -111,9 +111,9 @@ public class ParkedVisualsReleaseTests
     public void Clear_DiscardsWhatWasKept()
     {
         var view = new ParkedView();
-        ParkedVisuals.Keep(Owner, new object(), view);
+        TreeLoop.Parked.Keep(Owner, new object(), view);
 
-        ParkedVisuals.Clear();
+        TreeLoop.Parked.Clear();
 
         Assert.That(view.IsDiscarded, Is.True);
     }
@@ -126,7 +126,7 @@ public class ParkedVisualsReleaseTests
         var owner = new Border();
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
         var page = new object();
-        var first = new ContentPresenter { ContentTemplate = template, Content = page, TemplatedParent = owner };
+        var first = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = page, TemplatedParent = owner };
         first.Measure(new Size<double>(100, 100));
         var view = (ParkedView)first.VisualChildren.Single();
         Assume.That(view.TemplatedParent, Is.SameAs(first));
@@ -138,9 +138,9 @@ public class ParkedVisualsReleaseTests
         Assume.That(view.IsAwaitingReturn, "the page left is parked");
 
         DiscardedVisuals.Publish(first);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
-        var second = new ContentPresenter { ContentTemplate = template, Content = page, TemplatedParent = owner };
+        var second = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = page, TemplatedParent = owner };
         second.Measure(new Size<double>(100, 100));
 
         Assert.Multiple(() =>
@@ -158,10 +158,10 @@ public class ParkedVisualsReleaseTests
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
         var firstItem = new object();
         var secondItem = new object();
-        var owner = new TabControl();
+        var owner = new TabControl { Dispatcher = TreeLoop.Shared };
         owner.Items.Add(firstItem);
         owner.Items.Add(secondItem);
-        var presenter = new ContentPresenter { ContentTemplate = template, Content = firstItem, TemplatedParent = owner };
+        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = firstItem, TemplatedParent = owner };
         presenter.Measure(new Size<double>(100, 100));
         var firstPage = (ParkedView)presenter.VisualChildren.Single();
 
@@ -200,7 +200,7 @@ public class ParkedVisualsReleaseTests
         owner.Items.Remove(tab);
         var discardedWithTheTabAlive = view.IsDiscarded;
         DiscardedVisuals.Publish(tab);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
@@ -219,14 +219,14 @@ public class ParkedVisualsReleaseTests
         var (owner, tab, view, _) = TwoTabsAwayFromTheFirst();
 
         owner.Items.Remove(tab);
-        var elsewhere = new TabControl();
+        var elsewhere = new TabControl { Dispatcher = TreeLoop.Shared };
         elsewhere.Items.Add(tab);
 
         Assert.Multiple(() =>
         {
             Assert.That(view.IsDiscarded, Is.False);
             Assert.That(view.IsAwaitingReturn, Is.False, "no longer parked: the strip it waited for let it go");
-            Assert.That(ParkedVisuals.TryTake(owner, view, null, out _, out _, out _, out _), Is.False);
+            Assert.That(TreeLoop.Parked.TryTake(owner, view, null, out _, out _, out _, out _), Is.False);
         });
     }
 
@@ -241,7 +241,7 @@ public class ParkedVisualsReleaseTests
         {
             Assert.That(view.IsDiscarded, Is.False, "the element is whoever gave it's, to show again");
             Assert.That(view.IsAwaitingReturn, Is.False);
-            Assert.That(ParkedVisuals.TryTake(owner, view, null, out _, out _, out _, out _), Is.False, "nothing kept for it");
+            Assert.That(TreeLoop.Parked.TryTake(owner, view, null, out _, out _, out _, out _), Is.False, "nothing kept for it");
         });
     }
 
@@ -250,11 +250,11 @@ public class ParkedVisualsReleaseTests
     {
         var view = new ParkedView();
         var other = new Border();
-        var owner = new TabControl();
+        var owner = new TabControl { Dispatcher = TreeLoop.Shared };
         var tab = new TabItem { Content = view };
         owner.Items.Add(tab);
         owner.Items.Add(new TabItem { Content = other });
-        var presenter = new ContentPresenter { Content = view, TemplatedParent = owner };
+        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, Content = view, TemplatedParent = owner };
         presenter.Measure(new Size<double>(100, 100));
 
         presenter.Content = other;
@@ -268,7 +268,7 @@ public class ParkedVisualsReleaseTests
     public void OneTemplateOutsideAnOwnerOfItems_ReusesItsPage()
     {
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
-        var presenter = new ContentPresenter { ContentTemplate = template, Content = new object(), TemplatedParent = new Border() };
+        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = new object(), TemplatedParent = new Border() };
         presenter.Measure(new Size<double>(100, 100));
         var page = presenter.VisualChildren.Single();
 
@@ -280,7 +280,7 @@ public class ParkedVisualsReleaseTests
         {
             Assert.That(presenter.VisualChildren.Single(), Is.SameAs(page));
             Assert.That(((ParkedView)page).DataContext, Is.SameAs(next));
-            Assert.That(ParkedVisuals.TryTake(presenter.TemplatedParent, next, null, out _, out _, out _, out _), Is.False,
+            Assert.That(TreeLoop.Parked.TryTake(presenter.TemplatedParent, next, null, out _, out _, out _, out _), Is.False,
                 "nothing parked");
         });
     }
@@ -291,14 +291,14 @@ public class ParkedVisualsReleaseTests
         var key = new object();
         var other = new object();
         var view = new ParkedView();
-        ParkedVisuals.Keep(Owner, key, view);
+        TreeLoop.Parked.Keep(Owner, key, view);
 
-        ParkedVisuals.MoveOwner(Owner, other);
+        TreeLoop.Parked.MoveOwner(Owner, other);
 
         Assert.Multiple(() =>
         {
-            Assert.That(ParkedVisuals.TryTake(Owner, key, null, out _, out _, out _, out _), Is.False);
-            Assert.That(ParkedVisuals.TryTake(other, key, null, out var taken, out _, out _, out _), Is.True);
+            Assert.That(TreeLoop.Parked.TryTake(Owner, key, null, out _, out _, out _, out _), Is.False);
+            Assert.That(TreeLoop.Parked.TryTake(other, key, null, out var taken, out _, out _, out _), Is.True);
             Assert.That(taken, Is.SameAs(view));
         });
     }

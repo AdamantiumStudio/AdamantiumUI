@@ -465,8 +465,8 @@ public partial class RenderCache
     private RenderPacket RentPacket()
     {
         var packet = _spare.TryTake(out var spare) ? spare : new RenderPacket();
-        packet.ReleasedBatches = Core.DiscardedVisuals.ReleasedBatches;
-        packet.Discards = Core.DiscardedVisuals.Discards;
+        packet.ReleasedBatches = Dirty.Loop?.Discards.ReleasedBatches ?? 0;
+        packet.Discards = Dirty.Loop?.Discards.Discards ?? 0;
         packet.CompositorFrame = Dirty.Loop?.Compositor.Frame ?? 0;
         return packet;
     }

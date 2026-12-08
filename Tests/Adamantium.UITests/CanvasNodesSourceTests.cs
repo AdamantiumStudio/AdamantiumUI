@@ -653,7 +653,7 @@ public class CanvasNodesSourceTests
         Assume.That(scene.Items.Count, Is.GreaterThan(0), "the canvas put its nodes and the wire on the scene");
 
         DiscardedVisuals.Publish(canvas);
-        DiscardedVisuals.Drain(int.MaxValue);
+        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {
@@ -674,8 +674,8 @@ public class CanvasNodesSourceTests
         var control = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
 
         DiscardedVisuals.Publish(canvas);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
+        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
         model.Title = "Lerp";
         TreeLoop.Flush(canvas);
 

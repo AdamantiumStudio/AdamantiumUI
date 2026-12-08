@@ -20,7 +20,7 @@ public class ItemsControlOwnItemsDiscardTests
         list.Items.Add(item);
 
         DiscardedVisuals.Publish(list);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(item.IsDiscarded, Is.True);
     }
@@ -32,7 +32,7 @@ public class ItemsControlOwnItemsDiscardTests
         var list = new ItemsControl { ItemsSource = new List<object> { item } };
 
         DiscardedVisuals.Publish(list);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(item.IsDiscarded, Is.False, "the source's items are whoever handed them over's");
     }

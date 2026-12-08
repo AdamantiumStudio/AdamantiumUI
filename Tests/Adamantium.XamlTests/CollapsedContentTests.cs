@@ -183,8 +183,8 @@ public class CollapsedContentTests
 
         window.Content = null;
         DiscardedVisuals.Publish(button);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(text.LogicalParent, Is.Null, "a view kept by its view model would hold the dead control");
     }

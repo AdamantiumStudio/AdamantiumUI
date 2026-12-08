@@ -389,7 +389,7 @@ public class PointerDeviceTests
         }
 
         Assume.That(cue, Is.Not.Null, "the hold showed its cue");
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

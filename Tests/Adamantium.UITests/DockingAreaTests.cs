@@ -67,7 +67,7 @@ public class DockingAreaTests
         Assume.That(WindowListenersTo(window, area), Is.GreaterThan(0), "the area follows its window");
 
         DiscardedVisuals.Publish(area);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(WindowListenersTo(window, area), Is.Zero);
     }

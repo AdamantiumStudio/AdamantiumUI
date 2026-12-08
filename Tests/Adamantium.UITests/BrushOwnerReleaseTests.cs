@@ -22,7 +22,7 @@ public class BrushOwnerReleaseTests
         Assume.That(shared.IsOwnedBy(element), "painting with the brush makes the element its owner");
 
         DiscardedVisuals.Publish(element);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(shared.IsOwnedBy(element), Is.False);
     }
@@ -112,7 +112,7 @@ public class BrushOwnerReleaseTests
         Assume.That(shared.IsOwnedBy(element), "the element is an owner, though no property of it holds the brush");
 
         DiscardedVisuals.Publish(element);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(shared.IsOwnedBy(element), Is.False);
     }
@@ -159,7 +159,7 @@ public class BrushOwnerReleaseTests
         Assume.That(child.RenderAttachmentsReleased, Is.False, "coming back takes them again");
 
         DiscardedVisuals.Publish(child);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {

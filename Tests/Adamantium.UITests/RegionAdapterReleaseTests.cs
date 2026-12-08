@@ -103,7 +103,7 @@ public class RegionAdapterReleaseTests
     private static void Discard(IUIComponent host)
     {
         DiscardedVisuals.Publish(host);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
     }
 
     [Test]

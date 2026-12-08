@@ -92,7 +92,7 @@ public class MinimumCellTilesTests
         var card = ((IUIComponent)panel).VisualChildren.OfType<Border>().First();
 
         panel.Revirtualize();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(card.IsDiscarded, Is.True);
     }

@@ -156,7 +156,7 @@ public class CanvasInspectorChoiceTests
         Assume.That(hidden, Is.Not.Empty, "a node selected leaves the other kinds' sections out");
 
         DiscardedVisuals.PublishSubtree(canvas);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(hidden.TrueForAll(section => section.IsDiscarded), Is.True);
     }
@@ -182,7 +182,7 @@ public class CanvasInspectorChoiceTests
         Assume.That(parts, Is.Not.Empty, "the node is templated");
 
         DiscardedVisuals.Publish(canvas);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(parts.TrueForAll(part => part.IsDiscarded), Is.True);
     }

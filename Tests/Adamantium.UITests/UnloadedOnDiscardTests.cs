@@ -17,7 +17,7 @@ public class UnloadedOnDiscardTests
 {
     private static void Drain()
     {
-        while (DiscardedVisuals.Drain(64) > 0)
+        while (TreeLoop.Discards.Drain(64) > 0)
         {
         }
     }

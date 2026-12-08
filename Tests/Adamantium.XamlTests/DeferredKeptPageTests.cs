@@ -34,7 +34,7 @@ public class DeferredKeptPageTests
     [SetUp]
     public void Fresh()
     {
-        ParkedVisuals.Clear();
+        TreeLoop.Parked.Clear();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(new AdamantiumDependencyContainer());
@@ -70,7 +70,7 @@ public class DeferredKeptPageTests
             Assert.That(pages, Has.Length.EqualTo(2), "built twice");
             Assert.That(ShownPage(control), Is.SameAs(pages[0]), "the first page is shown");
             Assert.That(pages[1].IsDiscarded, Is.True, "the second copy is let go");
-            Assert.That(ParkedVisuals.Holds(control, "Two"), Is.False, "nothing kept beside it");
+            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing kept beside it");
         });
     }
 
@@ -89,7 +89,7 @@ public class DeferredKeptPageTests
         control.SelectedIndex = 1;
         Lay(control);
         builds.Open(1);
-        Assume.That(PumpUntil(control, () => ParkedVisuals.Holds(control, "Two")), Is.True, "the first page parked");
+        Assume.That(PumpUntil(control, () => TreeLoop.Parked.Holds(control, "Two")), Is.True, "the first page parked");
         Assume.That(builds.Started(2), Is.True, "the second build runs");
 
         control.SelectedIndex = -1;
@@ -107,7 +107,7 @@ public class DeferredKeptPageTests
             Assert.That(shown, Is.SameAs(pages[0]), "the first page taken up");
             Assert.That(ShownPage(control), Is.SameAs(pages[0]), "and still shown");
             Assert.That(pages[1].IsDiscarded, Is.True, "the late copy is let go");
-            Assert.That(ParkedVisuals.Holds(control, "Two"), Is.False, "nothing kept beside it");
+            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing kept beside it");
         });
     }
 
@@ -123,7 +123,7 @@ public class DeferredKeptPageTests
         Assume.That(builds.Started(1), Is.True, "the build runs");
 
         DiscardedVisuals.PublishSubtree(control);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 
@@ -135,7 +135,7 @@ public class DeferredKeptPageTests
         {
             Assert.That(page.IsDiscarded, Is.True, "let go");
             Assert.That(page.VisualParent, Is.Null, "hosted nowhere");
-            Assert.That(ParkedVisuals.Holds(control, "Two"), Is.False, "parked nowhere");
+            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "parked nowhere");
         });
     }
 

@@ -49,9 +49,10 @@ public sealed class ContentControlRegionAdapter : IRegionAdapter
         // follows reads as "coming back" and the renderer keeps what it built. Anything else is dropped, as before. The
         // view here is the CONTENT itself (a resolved view element), so the presenter cannot keep it for us - whoever
         // supplied it has to.
-        if (shown.ViewModel != null && content.Content is IUIComponent leaving && ParkedVisuals.ShouldKeep(leaving))
+        if (shown.ViewModel != null && content.Content is IUIComponent leaving && ParkedVisuals.ShouldKeep(leaving)
+            && ParkedVisuals.Of(content) is { } kept)
         {
-            ParkedVisuals.Keep(content, ParkKey(shown.ViewModel, shown.ViewKey), leaving);
+            kept.Keep(content, ParkKey(shown.ViewModel, shown.ViewKey), leaving);
         }
 
         shown.ViewModel = viewModel;
@@ -63,7 +64,8 @@ public sealed class ContentControlRegionAdapter : IRegionAdapter
         }
 
         // Returning: the parked view goes back in as it was - the rebuild it avoids is the pause this exists for.
-        if (ParkedVisuals.TryTake(content, ParkKey(viewModel, viewKey), content, out var parked, out _, out _, out _))
+        if (ParkedVisuals.Of(content) is { } parking
+            && parking.TryTake(content, ParkKey(viewModel, viewKey), content, out var parked, out _, out _, out _))
         {
             content.Content = parked;
             ParkedSubtree.Unpark(parked);

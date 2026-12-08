@@ -184,7 +184,7 @@ public class DockingSizingTests
 
         area.RemovePane("tool");
         Lay(area, 1000, 800);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(group.IsDiscarded, Is.True);
     }
@@ -199,7 +199,7 @@ public class DockingSizingTests
         Assume.That(workspace.IsReady, Is.True, "the area joined the workspace");
 
         DiscardedVisuals.PublishSubtree(area);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(workspace.IsReady, Is.False);
     }

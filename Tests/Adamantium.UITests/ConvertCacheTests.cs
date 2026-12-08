@@ -60,7 +60,7 @@ public class ConvertCacheTests
         var first = Bound(swatch, new ToBrush());
         var brush = new WeakReference(first.Background);
         Adamantium.UI.Core.DiscardedVisuals.Publish(first);
-        Adamantium.UI.Core.DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
         first.Dispatcher?.Loop.RenderMarks.Clear();
         return brush;
     }

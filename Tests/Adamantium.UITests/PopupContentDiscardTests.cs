@@ -29,7 +29,7 @@ public class PopupContentDiscardTests
         Assume.That(window.PopupLayer.HasPopups, Is.True, "the popup is shown");
 
         DiscardedVisuals.Publish(popup);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
@@ -47,7 +47,7 @@ public class PopupContentDiscardTests
         var popup = new Popup { Child = content };
 
         DiscardedVisuals.Publish(popup);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
@@ -75,7 +75,7 @@ public class PopupContentDiscardTests
         var popup = new Popup { Child = content };
 
         DiscardedVisuals.Publish(popup);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

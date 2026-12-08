@@ -148,7 +148,7 @@ public class DiscardedContainersReleaseTests
         for (var i = 0; i < 8; i++)
         {
             stage.Frame();
-            DiscardedVisuals.Drain(int.MaxValue);
+            TreeLoop.Discards.Drain(int.MaxValue);
         }
 
         for (var i = 0; i < 3; i++)

@@ -299,7 +299,7 @@ public class CompositorTests
         Assume.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null);
 
         DiscardedVisuals.Publish(element);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

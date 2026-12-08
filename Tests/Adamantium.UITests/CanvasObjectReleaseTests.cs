@@ -42,7 +42,7 @@ public class CanvasObjectReleaseTests
         var presenter = PresenterOf(scene);
 
         DiscardedVisuals.Publish(canvas);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(presenter.IsDiscarded, Is.True);
     }
@@ -56,7 +56,7 @@ public class CanvasObjectReleaseTests
         var presenter = PresenterOf(scene);
 
         objects.Remove(model);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(presenter.IsDiscarded, Is.False);
     }

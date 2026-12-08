@@ -25,7 +25,7 @@ public class HeadlessApplicationTests
 
         window.Close();
         UIAppContext.Current.Dispatcher.Loop.Drain();
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

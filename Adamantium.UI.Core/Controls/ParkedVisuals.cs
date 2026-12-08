@@ -6,26 +6,34 @@ using Adamantium.UI.Core.Templates;
 namespace Adamantium.UI.Core.Controls;
 
 /// <summary>
-/// The framework's one store of visuals kept between visits (<c>x:KeepAlive</c>): parking, the key each waits under,
-/// and the eviction that keeps it from being a leak. Callers differ only in the key they pass.
+/// A UI instance's store of visuals kept between visits (<c>x:KeepAlive</c>): parking, the key each waits under, and the
+/// eviction that keeps it from being a leak - its loop's (<see cref="Dispatcher.DispatcherLoop.Parked"/>). Callers differ
+/// only in the key they pass.
 /// </summary>
-public static class ParkedVisuals
+public sealed class ParkedVisuals
 {
-    private static int _limit = 20;
+    internal ParkedVisuals()
+    {
+    }
+
+    /// <summary>The parked views of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
+    public static ParkedVisuals Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Parked;
+
+    private int _limit = 20;
 
     // By owner as well as content: a tab's header and body show the same view model, and keyed by content alone the
     // header was handed the whole page. By the part too, within one owner: a control's header and body presenters show
     // the same content as well, and each parks and takes only its own.
     private readonly record struct Slot(object Owner, object Key, string Part);
 
-    private static readonly Dictionary<Slot, Entry> _kept = new();
+    private readonly Dictionary<Slot, Entry> _kept = new();
 
     // Oldest first.
-    private static readonly List<Slot> _evictable = [];
+    private readonly List<Slot> _evictable = [];
 
     /// <summary>How many <see cref="NavigationCacheMode.Enabled"/> visuals are kept before the oldest is let go;
     /// <see cref="NavigationCacheMode.Required"/> ones never count. Lowering it trims at once.</summary>
-    public static int Limit
+    public int Limit
     {
         get => _limit;
         set
@@ -45,7 +53,7 @@ public static class ParkedVisuals
     /// <summary>Parks <paramref name="root"/> under <paramref name="key"/>, letting go of another visual parked there
     /// before. Call before removing it, so the removal reads as "coming back"; the caller does the removing.
     /// <paramref name="part"/> names the part of the owner's template that parks it, which alone takes it back.</summary>
-    public static void Keep(object owner, object key, IUIComponent root, TemplateResult built = null, DataTemplate template = null,
+    public void Keep(object owner, object key, IUIComponent root, TemplateResult built = null, DataTemplate template = null,
         Mathematics.Size<double> hostSize = default, string part = null)
     {
         if (owner == null || key == null || root == null) return;
@@ -73,7 +81,7 @@ public static class ParkedVisuals
 
     /// <summary>Takes the visual kept under <paramref name="key"/>, if any, whichever part parked it. Not unparked here:
     /// attach it first, then <see cref="ParkedSubtree.Unpark"/>.</summary>
-    public static bool TryTake(object owner, object key, IUIComponent host, out IUIComponent root, out TemplateResult built,
+    public bool TryTake(object owner, object key, IUIComponent host, out IUIComponent root, out TemplateResult built,
         out DataTemplate template, out Mathematics.Size<double> hostSize)
     {
         root = null;
@@ -87,7 +95,7 @@ public static class ParkedVisuals
 
     /// <summary>Takes the visual <paramref name="part"/> of the owner's template kept under <paramref name="key"/>, if
     /// any - another part's is left where it waits.</summary>
-    public static bool TryTake(object owner, object key, string part, IUIComponent host, out IUIComponent root,
+    public bool TryTake(object owner, object key, string part, IUIComponent host, out IUIComponent root,
         out TemplateResult built, out DataTemplate template, out Mathematics.Size<double> hostSize)
     {
         root = null;
@@ -100,13 +108,13 @@ public static class ParkedVisuals
     }
 
     /// <summary>Whether <paramref name="part"/> of the owner's template keeps something under <paramref name="key"/>.</summary>
-    public static bool Holds(object owner, object key, string part) =>
+    public bool Holds(object owner, object key, string part) =>
         owner != null && key != null && _kept.ContainsKey(new Slot(owner, key, part));
 
     /// <summary>Whether something is kept under <paramref name="key"/> for <paramref name="owner"/>, by any part.</summary>
-    public static bool Holds(object owner, object key) => TryFind(owner, key, out _);
+    public bool Holds(object owner, object key) => TryFind(owner, key, out _);
 
-    private static bool TryFind(object owner, object key, out Slot found)
+    private bool TryFind(object owner, object key, out Slot found)
     {
         found = default;
         if (owner == null || key == null)
@@ -126,7 +134,7 @@ public static class ParkedVisuals
         return false;
     }
 
-    private static bool TryTake(Slot slot, IUIComponent host, out IUIComponent root, out TemplateResult built,
+    private bool TryTake(Slot slot, IUIComponent host, out IUIComponent root, out TemplateResult built,
         out DataTemplate template, out Mathematics.Size<double> hostSize)
     {
         root = null;
@@ -156,21 +164,21 @@ public static class ParkedVisuals
     /// <see cref="TryTake(object, object, IUIComponent, out IUIComponent, out TemplateResult, out DataTemplate, out Mathematics.Size{double})"/>
     /// handed back comes home to the same window and theme it
     /// left. Read straight after taking it, before it is attached.</summary>
-    public static bool IsUnchanged { get; private set; }
+    public bool IsUnchanged { get; private set; }
 
     /// <summary>Lets go, whatever their mode, of the visuals <paramref name="owner"/> kept for content it no longer
     /// <paramref name="holds"/> - a closed tab: nothing will come back for them. Built ones are discarded; a control's
     /// own content element only stops being parked, and goes with that control.</summary>
-    public static void ReleaseAbsent(object owner, Predicate<object> holds) =>
+    public void ReleaseAbsent(object owner, Predicate<object> holds) =>
         Release(slot => ReferenceEquals(slot.Owner, owner) && !holds(slot.Key));
 
     /// <summary>Lets go of what <paramref name="owner"/> kept under <paramref name="key"/>, by any part: the owner shows
     /// that content itself now, and nothing will come back for it there. A built one is discarded; a control's own
     /// content element only stops being parked.</summary>
-    public static void Release(object owner, object key) =>
+    public void Release(object owner, object key) =>
         Release(slot => ReferenceEquals(slot.Owner, owner) && Equals(slot.Key, key));
 
-    private static void Release(Predicate<Slot> which)
+    private void Release(Predicate<Slot> which)
     {
         List<Slot> gone = null;
         foreach (var slot in _kept.Keys)
@@ -197,7 +205,7 @@ public static class ParkedVisuals
     /// <summary>Stops keeping <paramref name="element"/>, kept as itself - a control's content element, parked while a
     /// host showed something else - now that the control was given other content: wherever it waited, it is only no
     /// longer parked, for whoever gave it to show again.</summary>
-    public static void Forget(IUIComponent element)
+    public void Forget(IUIComponent element)
     {
         if (element is not { IsParked: true }) return;
 
@@ -241,7 +249,7 @@ public static class ParkedVisuals
     /// <summary>Files everything kept under <paramref name="from"/> under <paramref name="to"/> instead: a view taken up
     /// by another host than the one that built it hands its parts to that host, and a presenter among those parts keeps
     /// what it parked under its templated parent.</summary>
-    public static void MoveOwner(object from, object to)
+    public void MoveOwner(object from, object to)
     {
         if (from == null || to == null || ReferenceEquals(from, to))
         {
@@ -287,14 +295,9 @@ public static class ParkedVisuals
         }
     }
 
-    static ParkedVisuals()
-    {
-        DiscardedVisuals.Discarded += ReleaseOwnedByReleased;
-    }
-
     // An owner released for good takes what it kept with it: nothing can ask for those by that owner again. They stayed
     // until evicted - a page kept as Required for ever - so a closed window's kept pages outlived it.
-    private static void ReleaseOwnedByReleased(ReadOnlySpan<IFundamentalUIComponent> gone)
+    internal void ReleaseOwnedByReleased(ReadOnlySpan<IFundamentalUIComponent> gone)
     {
         if (_kept.Count == 0) return;
 
@@ -311,7 +314,7 @@ public static class ParkedVisuals
     }
 
     /// <summary>Discards everything kept. For app shutdown and for tests, which must not inherit another test's cache.</summary>
-    public static void Clear()
+    public void Clear()
     {
         foreach (var entry in _kept.Values)
         {
@@ -323,7 +326,7 @@ public static class ParkedVisuals
         _evictable.Clear();
     }
 
-    private static void Evict()
+    private void Evict()
     {
         while (_evictable.Count > Limit)
         {

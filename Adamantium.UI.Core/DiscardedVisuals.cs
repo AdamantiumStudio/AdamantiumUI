@@ -1,58 +1,47 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 namespace Adamantium.UI.Core;
 
-/// <summary>Releases destroyed visuals in batches during idle time between frames, so subsystems keyed by them can let
-/// go. Deferred so teardown stays cheap and elements that came back meanwhile are skipped.</summary>
+/// <summary>Discards visuals: marks each one and hands it to the discard queue of its instance's loop
+/// (<see cref="Dispatcher.DispatcherLoop.Discards"/>), which releases it between frames - one in no instance to the queue
+/// of the loop discarding it. One discarded off every loop is released at once, with the others of its call - nothing
+/// showed it, and its bindings would otherwise hold their sources.</summary>
 public static class DiscardedVisuals
 {
-    /// <summary>A handler for <see cref="Discarded"/>. Its own delegate type because the batch is a
+    /// <summary>A handler for a released batch. Its own delegate type because the batch is a
     /// <see cref="ReadOnlySpan{T}"/>, and a ref struct cannot be a generic argument - there is no
     /// <c>Action&lt;ReadOnlySpan&lt;T&gt;&gt;</c>.</summary>
     public delegate void DiscardedHandler(ReadOnlySpan<IFundamentalUIComponent> gone);
 
-    /// <summary>Raised from the drain once per released batch. Handlers must not throw; the batch is a span so it cannot
-    /// be kept.</summary>
+    /// <summary>Raised once per released batch of any instance, on that instance's loop - what is not an instance's own
+    /// yet listens here: the pointer, the tool tip, the application's resources. An instance's own listens to its
+    /// queue's <see cref="DiscardQueue.Released"/>. Handlers must not throw; the batch is a span so it cannot be kept.
+    /// </summary>
     public static event DiscardedHandler Discarded;
 
-    // Waiting to be released. Elements only - what holds them is asked at drain time, not now.
-    private static readonly Queue<FundamentalUIComponent> Pending = new();
+    // The batch an element released alone, in no instance, is counted as: past every instance's count, so no render
+    // cache reads it as one it has seen.
+    private const long ReleasedAlone = long.MaxValue;
 
-    // Reused across drains: the batch handed to subscribers.
-    private static readonly List<IFundamentalUIComponent> Batch = new();
-
-    private static long _releasedBatches;
-
-    /// <summary>How many are still waiting. Zero means the last teardown has been fully paid for.</summary>
-    public static int PendingCount { get { lock (Pending) return Pending.Count; } }
-
-    /// <summary>Counts the batches released so far, so a reader holding visuals in a map of its own can tell, by one
-    /// comparison, that some of them may have died since it last looked.</summary>
-    public static long ReleasedBatches => System.Threading.Interlocked.Read(ref _releasedBatches);
-
-    private static long _discards;
-
-    /// <summary>Counts the elements discarded so far.</summary>
-    public static long Discards => System.Threading.Interlocked.Read(ref _discards);
-
-    internal static long NextDiscard() => System.Threading.Interlocked.Increment(ref _discards);
-
-    /// <summary>Called by <see cref="FundamentalUIComponent.MarkDiscarded"/> - the O(1) half of a teardown.</summary>
-    internal static void Enqueue(FundamentalUIComponent gone)
-    {
-        if (gone == null) return;
-        lock (Pending) Pending.Enqueue(gone);
-    }
+    internal static void Raise(ReadOnlySpan<IFundamentalUIComponent> gone) => Discarded?.Invoke(gone);
 
     /// <summary>Called by a teardown that has destroyed visuals: a control template being replaced, content being
-    /// released. Records the state on each one and queues it; nothing is released here.</summary>
+    /// released. Records the state on each one and queues it; nothing in an instance is released here.</summary>
     public static void Publish(ReadOnlySpan<IFundamentalUIComponent> gone)
     {
+        List<FundamentalUIComponent> alone = null;
         foreach (var component in gone)
         {
-            (component as FundamentalUIComponent)?.MarkDiscarded();
+            if (component is FundamentalUIComponent element && element.MarkDiscardedQueued() == false)
+            {
+                (alone ??= []).Add(element);
+            }
         }
+
+        // All marked before any is released, as a queue's batch is: a parent's release reads its children as gone.
+        if (alone != null) ReleaseAlone(CollectionsMarshal.AsSpan(alone));
     }
 
     /// <summary>The single-element case. The span is over the parameter itself - a local - so this allocates nothing
@@ -61,7 +50,7 @@ public static class DiscardedVisuals
     {
         if (gone == null) return;
 
-        Publish(System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref gone, 1));
+        Publish(MemoryMarshal.CreateReadOnlySpan(ref gone, 1));
     }
 
     /// <summary>Publishes <paramref name="root"/> and everything under it in the visual tree.</summary>
@@ -80,56 +69,39 @@ public static class DiscardedVisuals
                 gone.Add(fundamental);
             }
         });
-        Publish(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(gone));
+        Publish(CollectionsMarshal.AsSpan(gone));
     }
 
-    /// <summary>Publishes each of <paramref name="roots"/> with everything under it and releases the whole queue at once:
-    /// for a surface that draws no frames of its own to release between them - the designer, a headless build.</summary>
+    /// <summary>Publishes each of <paramref name="roots"/> with everything under it and releases the queues of their
+    /// instances at once: for a surface that draws no frames of its own to release between them - the designer, a
+    /// headless build.</summary>
     public static void ReleaseNow(IEnumerable<IUIComponent> roots)
     {
+        var loops = new HashSet<Dispatcher.DispatcherLoop>(ReferenceEqualityComparer.Instance);
         foreach (var root in roots)
         {
+            if (root.Dispatcher?.Loop is { } loop) loops.Add(loop);
             PublishSubtree(root);
         }
 
-        while (Drain(int.MaxValue) > 0)
+        foreach (var loop in loops)
         {
+            loop.Discards.DrainAll();
         }
     }
 
-    /// <summary>Releases up to <paramref name="budget"/> queued elements, skipping any that came back, and returns how
-    /// many were released.</summary>
-    public static int Drain(int budget)
+    /// <summary>Releases <paramref name="gone"/>, discarded off every loop, at once as one batch - their own bindings and
+    /// behaviors, and whatever listens to <see cref="Discarded"/>.</summary>
+    internal static void ReleaseAlone(ReadOnlySpan<FundamentalUIComponent> gone)
     {
-        if (budget <= 0) return 0;
-
-        Batch.Clear();
-        lock (Pending)
+        var batch = new IFundamentalUIComponent[gone.Length];
+        for (var i = 0; i < gone.Length; i++)
         {
-            while (Batch.Count < budget && Pending.Count > 0)
-            {
-                var candidate = Pending.Dequeue();
-                if (candidate.Lifecycle == VisualLifecycle.Discarded) Batch.Add(candidate);
-            }
+            gone[i].ReleaseFromQueue(ReleasedAlone);
+            LayoutManager.ForgetDetached(gone[i]);
+            batch[i] = gone[i];
         }
 
-        if (Batch.Count == 0) return 0;
-
-        // The element's own release first (its bindings and behaviors), then the subsystems keyed by it. In that
-        // order because a subsystem's sweep may read the element, and an element that has let go of its bindings is
-        // still a valid thing to read - whereas the reverse would have subsystems answering about an element whose
-        // sources are still live.
-        var batch = ReleasedBatches + 1;
-        foreach (var component in Batch)
-        {
-            ((FundamentalUIComponent)component).ReleaseFromQueue(batch);
-        }
-
-        Discarded?.Invoke(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Batch));
-        System.Threading.Interlocked.Increment(ref _releasedBatches);
-
-        var released = Batch.Count;
-        Batch.Clear();
-        return released;
+        Raise(batch);
     }
 }

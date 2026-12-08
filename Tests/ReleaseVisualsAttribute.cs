@@ -21,9 +21,12 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
                                                 BindingFlags.DeclaredOnly;
 
-    private static readonly IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =
-        (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)typeof(LayoutManager)
-            .GetField("Managers", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null);
+    private static readonly PropertyInfo LoopLayouts = typeof(Adamantium.UI.Core.Dispatcher.DispatcherLoop)
+        .GetProperty("LayoutManagers", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    // The roots laid out in the tests' instance - its application's, or the one the tests share.
+    private static IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =>
+        (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)LoopLayouts.GetValue(TreeLoop.Shared.Loop);
 
     // The process's one tool tip, shown in window after window.
     private static readonly FieldInfo SharedToolTip =

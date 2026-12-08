@@ -16,7 +16,7 @@ public class OrphanReleaseTests
     private static void Discard(IUIComponent element)
     {
         DiscardedVisuals.PublishSubtree(element);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
     }
 
     // A docking area shows its compass in a window of its own, hidden between drags. An area thrown away left that window
@@ -50,7 +50,7 @@ public class OrphanReleaseTests
         var area = Area(document, new Pane { Header = "other", Id = "other", Kind = PaneKind.Document });
 
         await area.ClosePaneAsync("scene");
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(document.IsDiscarded, Is.True);
     }
@@ -63,7 +63,7 @@ public class OrphanReleaseTests
         var tool = new Pane { Header = "output", Id = "output", Kind = PaneKind.Tool };
         var area = Area(tool, new Pane { Header = "errors", Id = "errors", Kind = PaneKind.Tool });
         await area.ClosePaneAsync("output");
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         Assume.That(tool.IsDiscarded, Is.False, "a tool put away is kept to come back");
 
         Discard(area);

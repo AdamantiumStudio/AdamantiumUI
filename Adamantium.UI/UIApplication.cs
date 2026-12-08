@@ -2472,7 +2472,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // Teardowns are paid here, a bounded number per frame and never on a stall, not in the frame that caused them.
         // A long frame spent WAITING is no stall: an idle window wakes a few times a second, and taking those wakes for
         // stalls left whatever it had let go - a removed panel and all it showed - unreleased until something moved.
-        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) DiscardedVisuals.Drain(DiscardReleasesPerFrame);
+        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) Dispatcher.Loop.Discards.Drain(DiscardReleasesPerFrame);
     }
 
     /// <summary>Draws every window due a frame; true when one did.</summary>

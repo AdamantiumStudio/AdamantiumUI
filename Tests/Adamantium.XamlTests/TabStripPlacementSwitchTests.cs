@@ -36,7 +36,7 @@ public class TabStripPlacementSwitchTests
     [SetUp]
     public void Fresh()
     {
-        ParkedVisuals.Clear();
+        TreeLoop.Parked.Clear();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(new AdamantiumDependencyContainer());
@@ -232,7 +232,7 @@ public class TabStripPlacementSwitchTests
         PumpUntil(control, () => false, seconds: 0.3);
 
         var built = pages.ToArray();
-        var parked = ParkedVisuals.TryTake(control, "Two", null, out _, out _, out _, out _);
+        var parked = TreeLoop.Parked.TryTake(control, "Two", null, out _, out _, out _, out _);
         Assert.Multiple(() =>
         {
             Assert.That(shown, Is.True, "the moved strip shows a page");
