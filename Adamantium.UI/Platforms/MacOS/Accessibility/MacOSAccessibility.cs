@@ -12,6 +12,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 
@@ -32,6 +33,8 @@ internal sealed class MacOSAccessibility : IDisposable
     private readonly IntPtr _container;
     private readonly Func<Rect, CGRect> _toPoints;
     private readonly Func<CGPoint, PixelPoint> _toPixels;
+    // The loop of the window's elements: work asked from its own thread runs at once.
+    private readonly DispatcherLoop _loop;
     private readonly Action<Action> _read;
     private readonly Action<Action> _act;
     private readonly Action<IntPtr, string> _notify;
@@ -56,6 +59,7 @@ internal sealed class MacOSAccessibility : IDisposable
     /// <param name="toPoints">A rectangle on screen in pixels, from the top, as AppKit's desktop has it: in points,
     /// from the bottom.</param>
     /// <param name="toPixels">The reverse, for a point.</param>
+    /// <param name="loop">The loop of the window's elements; work asked from its own thread runs at once.</param>
     /// <param name="post">Where the peers are read and acted on - the application's loop when null.</param>
     /// <param name="notify">Tells the system a notification of an element, which it is handed held and lets go of
     /// - on AppKit's thread, which <paramref name="onMainThread"/> runs work on, when null.</param>
@@ -64,7 +68,8 @@ internal sealed class MacOSAccessibility : IDisposable
     /// for a minute, to tell nothing while none is.</param>
     /// <param name="clock">What tells how long nothing was asked - the system's steady clock when null.</param>
     public MacOSAccessibility(Func<AutomationPeer> root, IntPtr container, Func<Rect, CGRect> toPoints,
-        Func<CGPoint, PixelPoint> toPixels, Action<Action> post = null, Action<IntPtr, string> notify = null,
+        Func<CGPoint, PixelPoint> toPixels, DispatcherLoop loop, Action<Action> post = null,
+        Action<IntPtr, string> notify = null,
         Action<Action> onMainThread = null, Func<bool> assistiveTechnologyOn = null, TimeProvider clock = null)
     {
         _assistiveTechnologyOn = assistiveTechnologyOn ?? (() => NSAccessibility.IsAssistiveTechnologyOn);
@@ -75,8 +80,9 @@ internal sealed class MacOSAccessibility : IDisposable
         _container = container;
         _toPoints = toPoints;
         _toPixels = toPixels;
-        _read = post ?? LoopSignal.PostBetweenFrames;
-        _act = post ?? LoopSignal.Post;
+        _loop = loop;
+        _read = post ?? loop.PostBetweenFrames;
+        _act = post ?? loop.Post;
         _notify = notify ?? ((element, name) => Notify(element, name, onMainThread));
     }
 
@@ -220,7 +226,7 @@ internal sealed class MacOSAccessibility : IDisposable
         Relay();
         try
         {
-            return LoopCall.Run(_read, read, CallTimeout);
+            return LoopCall.Run(_loop, _read, read, CallTimeout);
         }
         catch (Exception e)
         {

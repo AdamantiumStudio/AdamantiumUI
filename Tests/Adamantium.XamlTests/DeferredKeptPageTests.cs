@@ -183,10 +183,12 @@ public class DeferredKeptPageTests
 
     private static bool PumpUntil(MeasurableUIComponent control, Func<bool> done, double seconds = 5)
     {
+        // A root of the application's instance, as a window is: what it posts runs on the application's loop.
+        control.Dispatcher ??= UIAppContext.Current.Dispatcher;
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed.TotalSeconds < seconds)
         {
-            LoopSignal.Drain();
+            UIAppContext.Current.Dispatcher.Loop.Drain();
             Lay(control);
             if (done())
             {

@@ -471,7 +471,7 @@ public class MenuItem : ItemsControl, IHeaderedItemsControl
 
     private void StartCloseTimer()
     {
-        _closeTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(CloseDelayMs) };
+        _closeTimer ??= new DispatcherTimer(this) { Interval = TimeSpan.FromMilliseconds(CloseDelayMs) };
         _closeTimer.Tick -= OnCloseTick;
         _closeTimer.Tick += OnCloseTick;
         _closeTimer.Start(TimeSpan.FromMilliseconds(CloseDelayMs));

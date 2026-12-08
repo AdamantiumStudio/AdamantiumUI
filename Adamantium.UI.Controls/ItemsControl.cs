@@ -59,7 +59,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
 
     public ItemsControl()
     {
-        Items = new ItemCollection();
+        Items = new ItemCollection(() => Dispatcher?.Loop);
         Items.CollectionChanged += OnItemsCollectionChanged;
         ItemContainerGenerator = new ItemContainerGenerator(this);
         GroupHeaderGenerator = new GroupHeaderGenerator(this);
@@ -277,7 +277,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
         _pendingScroll = -1;
         if (arranging)
         {
-            LoopSignal.Post(() => ShowMadeRow(index));
+            PostToLoop(() => ShowMadeRow(index));
         }
         else
         {

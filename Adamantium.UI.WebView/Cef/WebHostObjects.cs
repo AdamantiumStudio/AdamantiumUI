@@ -151,13 +151,13 @@ internal sealed class WebHostObjects
 
     private static void OnLoop(Action action)
     {
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             action();
         }
         else
         {
-            LoopSignal.Post(action);
+            ApplicationLoop.Post(action);
         }
     }
 

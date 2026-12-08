@@ -111,7 +111,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     public void RequestFrame()
     {
         Interlocked.Increment(ref _frameRequests);
-        RenderSignal.Wake();
+        RenderSignal.Wake(Window?.Dispatcher?.Loop);
     }
 
     public void RequestScreenshot(Action<BitmapSource> onReady)
@@ -130,7 +130,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         // Answered by a frame that applied a record taken after this ask, so it shows what the window held when asked.
         _screenshots.Enqueue(new ScreenshotRequest(onReady, Interlocked.Read(ref _recordsTaken) + 1));
-        LoopSignal.Request();
+        Window?.Dispatcher?.Loop.Request();
         RequestFrame();
     }
 

@@ -14,6 +14,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class CanvasItemNamesTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static ShapeItem Box(string name) =>
         new(CanvasShape.Rectangle, new Rect(0, 0, 20, 10), Brushes.White, 1) { Name = name };
 
@@ -154,7 +162,7 @@ public class CanvasItemNamesTests
         scene.Add(Box("Bolts"));
         scene.Add(Box("Nuts"));
         scene.Add(Box("Bolt cover"));
-        var board = new DrawingBoard { Scene = scene };
+        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
         var inspector = new CanvasInspector { Canvas = board };
 
         board.SearchText = "bolt";
@@ -178,9 +186,9 @@ public class CanvasItemNamesTests
     public void TheInspectorsList_IsReadOnce_ForManyItemsPutIn()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene };
-        var inspector = new CanvasInspector { Canvas = board, ShowsStructure = true };
-        LoopSignal.Drain();
+        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
+        var inspector = new CanvasInspector { Canvas = board, ShowsStructure = true, Dispatcher = _loop.Dispatcher };
+        _loop.Drain();
         var before = inspector.Structure;
 
         for (var index = 0; index < 100; index++)
@@ -189,7 +197,7 @@ public class CanvasItemNamesTests
         }
 
         var meanwhile = inspector.Structure;
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -204,14 +212,14 @@ public class CanvasItemNamesTests
     public void TheInspectorsListNotShown_IsCounted_AndMadeWhenTurnedTo()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene };
-        var inspector = new CanvasInspector { Canvas = board, ShowsProperties = true };
-        LoopSignal.Drain();
+        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
+        var inspector = new CanvasInspector { Canvas = board, ShowsProperties = true, Dispatcher = _loop.Dispatcher };
+        _loop.Drain();
         var before = inspector.Structure;
 
         scene.Add(Box("Bolts"));
         scene.Add(Box("Nuts"));
-        LoopSignal.Drain();
+        _loop.Drain();
         var hidden = inspector.Structure;
         var counted = inspector.ItemCount;
 

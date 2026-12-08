@@ -1774,7 +1774,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         if (_settlePosted) return;
 
         _settlePosted = true;
-        LoopSignal.Post(_settleEdits ??= SettleEdits);
+        PostToLoop(_settleEdits ??= SettleEdits);
     }
 
     private bool _layersStale;

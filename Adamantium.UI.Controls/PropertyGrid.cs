@@ -284,7 +284,10 @@ public class PropertyGrid : Control
     public PropertyGrid()
     {
         Sections.CollectionChanged += OnSectionsChanged;
-        _sourceChanges = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(_ => Rebuild());
+        _sourceChanges = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(_ => Rebuild())
+        {
+            LoopOf = () => Dispatcher?.Loop
+        };
     }
 
     /// <summary>The sections, in display order. [Content], so an inspector is written as the list of sections it is.</summary>

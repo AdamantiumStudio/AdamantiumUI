@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Specialized;
 using System.Threading;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core;
 
@@ -23,15 +24,40 @@ internal sealed class CrossThreadChanges<T>
         _drain = Drain;
     }
 
-    // The thread attaching the receiver to a source. With the loop's own thread it is the receiver's: a view is built off
-    // the loop and then lives on it, and a change from either is applied at once.
-    public void TakeThisThread() => _uiThread = Environment.CurrentManagedThreadId;
+    // The thread attaching the receiver to a source. With the thread of the loop it lives on it is the receiver's: a view
+    // is built off the loop and then lives on it, and a change from either is applied at once.
+    public void TakeThisThread()
+    {
+        _uiThread = Environment.CurrentManagedThreadId;
+        NoteLoop();
+    }
+
+    // The loop of the thread that attached the receiver - told by the context a loop installs on its thread: where it
+    // lives when its owner names none. Not learned from a change: the thread raising one may be another instance's loop.
+    private DispatcherLoop _attachedOn;
+
+    private void NoteLoop()
+    {
+        if (DispatcherLoop.OfThisThread is { } here)
+        {
+            _attachedOn = here;
+        }
+    }
+
+    // The loop of the element the receiver belongs to - its instance's, once it is in a tree - asked at each change: an
+    // element is often built, and its source attached, off the loop it then lives on.
+    public Func<DispatcherLoop> LoopOf { get; set; }
+
+    // The loop changes from other threads are posted to.
+    private DispatcherLoop Loop => LoopOf?.Invoke() ?? _attachedOn;
 
     // Queues a change raised on another thread and returns true; on the receiver's own applies what is waiting - it came
-    // first - and returns false, for the caller to apply this one.
+    // first - and returns false, for the caller to apply this one. With no loop to carry it to - the receiver is of no
+    // instance - applied where it is.
     public bool Defer(T change)
     {
-        if (Environment.CurrentManagedThreadId == _uiThread || LoopSignal.IsLoopThread)
+        var loop = Loop;
+        if (Environment.CurrentManagedThreadId == _uiThread || loop is not { IsLoopThread: false })
         {
             if (_pending is { IsEmpty: false }) Drain();
             return false;
@@ -39,8 +65,23 @@ internal sealed class CrossThreadChanges<T>
 
         if (_pending == null) Interlocked.CompareExchange(ref _pending, new ConcurrentQueue<T>(), null);
         _pending.Enqueue(change);
-        Post();
+        Post(loop);
         return true;
+    }
+
+    // Queues a change for a later turn of the receiver's loop, even on its own thread - not inside what is under way; with
+    // no loop to wait for, applied now.
+    public void Later(T change)
+    {
+        if (Loop is not { } loop)
+        {
+            _apply(change);
+            return;
+        }
+
+        if (_pending == null) Interlocked.CompareExchange(ref _pending, new ConcurrentQueue<T>(), null);
+        _pending.Enqueue(change);
+        Post(loop);
     }
 
     // Whether changes from another thread wait to be applied: the receiver is behind its source.
@@ -52,9 +93,9 @@ internal sealed class CrossThreadChanges<T>
         if (_pending is { IsEmpty: false } pending) pending.Clear();
     }
 
-    private void Post()
+    private void Post(DispatcherLoop loop)
     {
-        if (Interlocked.Exchange(ref _posted, 1) == 0) LoopSignal.Post(_drain);
+        if (Interlocked.Exchange(ref _posted, 1) == 0) loop.Post(_drain);
     }
 
     private void Drain()
@@ -69,7 +110,7 @@ internal sealed class CrossThreadChanges<T>
         finally
         {
             // One that threw leaves the rest for the next frame rather than for the next change from the other thread.
-            if (!pending.IsEmpty) Post();
+            if (!pending.IsEmpty && Loop is { } loop) Post(loop);
         }
     }
 }

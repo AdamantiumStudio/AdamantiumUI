@@ -154,9 +154,6 @@ public sealed class DesignerSession : IDisposable
         // Live preview lets design-mode animations run (a one-shot render keeps them settled). Set before layout below.
         Design.IsLivePreview = live;
 
-        // This thread is the preview's loop: what is posted to the loop - a timer's tick - comes back to it.
-        LoopSignal.Claim();
-
         // Relative asset paths (e.g. <Image Source="Textures/foo.tga">) are loaded against the process working
         // directory, exactly as in the running app (which runs from its output dir). Point the CWD at the edited
         // file's project root so the live designer loads those assets straight from the project source.
@@ -166,6 +163,10 @@ public sealed class DesignerSession : IDisposable
         // Load the edited file's own project assembly so its types (clr-namespace: controls, behaviors) resolve, not just
         // engine types, and the first render boots the engine as that project's application.
         EnsureBooted(LoadProjectAssembly(aumlSourcePath));
+
+        // This thread is the preview's loop - the application's: what is posted to it - a timer's tick - comes back here.
+        _app.Dispatcher.Loop.Claim();
+        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(_app.Dispatcher.Loop));
 
         // Hot reload: an edit to a file we already have live -> reconcile the EXISTING tree in place (changed properties
         // re-applied so transitions ease, added/removed children spliced in) instead of rebuilding it. The animation
@@ -297,7 +298,7 @@ public sealed class DesignerSession : IDisposable
 
         // The work posted while the tree was built - its view model's own - runs as the loop would run it, on every
         // preview alike; then the tree is laid out again so that what it changed is in the frame.
-        LoopSignal.Drain();
+        _app.Dispatcher.Loop.Drain();
         window.Update(_app.ThemeManager, new AppTime());
 
         (designWidth, designHeight) = ShrinkToContent(window, authoredVisual, sizeSource, designWidth, designHeight);
@@ -328,7 +329,7 @@ public sealed class DesignerSession : IDisposable
 
         _lastHoverElement = null;
         window.Close();
-        LoopSignal.Drain();
+        _app.Dispatcher.Loop.Drain();
         DiscardedVisuals.ReleaseNow([window, .. _built.Select(pair => pair.Key)]);
         _built = new();
     }
@@ -594,7 +595,7 @@ public sealed class DesignerSession : IDisposable
             return RenderResult.Fail("no live session to advance", null);
 
         const double dt = 1.0 / 60.0;
-        LoopSignal.Drain();
+        _app.Dispatcher.Loop.Drain();
         Compositor.StartPending();
         AnimationManager.Tick(dt);
         DesignTimeMediaClock.Tick(dt);                     // advance animated images by virtual time

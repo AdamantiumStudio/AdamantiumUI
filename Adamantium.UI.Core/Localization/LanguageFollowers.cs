@@ -35,8 +35,14 @@ internal static class LanguageFollowers
             }
         }
 
-        // ...then every window, as a theme swap does, on the loop thread that owns the trees.
-        LoopSignal.RunOnLoop(UpdateTheWindows);
+        // ...then every window, as a theme swap does, on the loop thread of the application that owns them.
+        if (UIAppContext.Current?.Dispatcher?.Loop is { } loop)
+        {
+            loop.RunOnLoop(UpdateTheWindows);
+            return;
+        }
+
+        UpdateTheWindows();
     }
 
     // What is in each window reads the language on the next layout pass.

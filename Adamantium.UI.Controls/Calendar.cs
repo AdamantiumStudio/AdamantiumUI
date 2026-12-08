@@ -1382,7 +1382,7 @@ public class Calendar : Control
 
     private void WaitForMidnight()
     {
-        _midnight ??= new DispatcherTimer { Interval = TimeSpan.FromDays(1) };
+        _midnight ??= new DispatcherTimer(this) { Interval = TimeSpan.FromDays(1) };
         _midnight.Tick -= OnMidnight;
         _midnight.Tick += OnMidnight;
         _midnight.Start(UntilMidnight());

@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Collections;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Controls;
 
@@ -47,7 +48,7 @@ internal sealed class TreeFlattener
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
         Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null,
-        string isExpandedMember = null)
+        string isExpandedMember = null, Func<DispatcherLoop> loopOf = null)
     {
         _filter = filter;
         _childrenOf = childrenOf;
@@ -62,6 +63,8 @@ internal sealed class TreeFlattener
         _rereads = new CrossThreadChanges<object>(Reread);
         _expansions = new CrossThreadChanges<object>(FollowExpanded);
         _childCounts = new CrossThreadChanges<object>(RecheckFollowed);
+        // Changes from other threads are taken in on the loop of the control showing the rows.
+        _changes.LoopOf = _rereads.LoopOf = _expansions.LoopOf = _childCounts.LoopOf = loopOf;
         Rows.CollectionChanged += OnRowsShownChanged;
         if (WatchesNodes)
         {
@@ -216,7 +219,7 @@ internal sealed class TreeFlattener
         // again now it is followed, and put right on a later turn - not inside the rows' own change, which told of it.
         if (HasAny((IEnumerable)children) != row.HasChildren)
         {
-            LoopSignal.Post(() => RecheckFollowed(children));
+            _childCounts.Later(children);
         }
     }
 
@@ -732,6 +735,7 @@ internal sealed class TreeFlattener
         }
 
         var view = new CollectionView { Filter = _filter };
+        view.ShownOn(_changes.LoopOf);
         view.Source = children;
         return view;
     }

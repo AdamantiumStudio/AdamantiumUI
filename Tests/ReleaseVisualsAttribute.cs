@@ -60,16 +60,27 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
 
     private static void Release(Func<IUIComponent, bool> isDone)
     {
-        LoopSignal.Drain();   // what a test posted to a loop that never ran
+        DrainLoops();   // what a test posted to a loop that never ran
         AnimationManager.Reset();
         var toolTip = SharedToolTip.GetValue(null);
         DiscardedVisuals.ReleaseNow(LayoutRoots.Select(root => root.Key)
             .Where(root => !ReferenceEquals(root, toolTip) && isDone(root)).ToList());
-        LoopSignal.Drain();   // what letting go posted
+        DrainLoops();   // what letting go posted
         foreach (var scope in RenderDirtyRouter.All())
         {
             scope.Clear();
         }
+    }
+
+    // The loops of the trees still up, and the application's: each runs what was posted to it.
+    private static void DrainLoops()
+    {
+        foreach (var root in LayoutRoots.Select(root => root.Key).ToList())
+        {
+            root.Dispatcher?.Loop.Drain();
+        }
+
+        UIAppContext.Current?.Dispatcher?.Loop.Drain();
     }
 
     private static void ForgetFields(object fixture)

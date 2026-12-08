@@ -43,11 +43,18 @@ public sealed class HeadlessHost : IAutomationHost
         foreach (var window in _windows)
         {
             _application?.AddWindow(window);
+            // A window of the application's instance, as a platform window is once attached: what its tree posts runs on
+            // the application's loop, which the host drains.
+            if (window is FundamentalUIComponent { Dispatcher: null } element)
+            {
+                element.Dispatcher = _application?.Dispatcher;
+            }
         }
     }
 
     /// <summary>Closes the windows still open and takes them off the application's list, as a platform window leaves it
-    /// when closed.</summary>
+    /// when closed - and lets go of what they held, as the application's next frames would: a closed window posts its
+    /// discard to the application's loop, which no one drains once the host is done.</summary>
     public void Release()
     {
         foreach (var window in _windows)
@@ -59,6 +66,16 @@ public sealed class HeadlessHost : IAutomationHost
 
             _application?.RemoveWindow(window);
         }
+
+        _application?.Dispatcher?.Loop.Drain();
+        ReleaseDiscarded();
+    }
+
+    private static void ReleaseDiscarded()
+    {
+        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        {
+        }
     }
 
     public IReadOnlyList<IWindow> Windows => _windows;
@@ -69,7 +86,7 @@ public sealed class HeadlessHost : IAutomationHost
     {
         for (var pass = 0; pass < SettlePasses; pass++)
         {
-            LoopSignal.Drain();
+            _application?.Dispatcher?.Loop.Drain();
             foreach (var window in _windows)
             {
                 (window as FundamentalUIComponent)?.ApplyCurrentTheme();
@@ -79,10 +96,7 @@ public sealed class HeadlessHost : IAutomationHost
             }
         }
 
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
-        {
-        }
-
+        ReleaseDiscarded();
         return Task.CompletedTask;
     }
 

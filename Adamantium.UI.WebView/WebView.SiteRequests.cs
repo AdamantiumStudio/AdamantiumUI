@@ -16,7 +16,7 @@ public partial class WebView
             return false;
         }
 
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (request.IsAnswered)
             {
@@ -40,7 +40,7 @@ public partial class WebView
             return false;
         }
 
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (request.IsAnswered)
             {
@@ -64,7 +64,7 @@ public partial class WebView
             return false;
         }
 
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (!download.IsAsked)
             {

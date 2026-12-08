@@ -21,6 +21,14 @@ namespace Adamantium.UITests;
 // generator (no GPU/layout needed) - the initial on-attach highlight of own-container tabs is left to a visual run.
 public class TabControlTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static TabControl WithTabs(params (string header, string body)[] tabs)
     {
         var tc = new TabControl();
@@ -91,12 +99,12 @@ public class TabControlTests
     }
 
     // Tabs A to F bound through a view that shows B, D and F, D selected.
-    private static (TabControl Tabs, TabsVm Vm, CollectionView View) Filtered()
+    private (TabControl Tabs, TabsVm Vm, CollectionView View) Filtered()
     {
         var vm = new TabsVm();
         foreach (var name in new[] { "A", "B", "C", "D", "E", "F" }) vm.Tabs.Add(name);
         var view = new CollectionView(vm.Tabs);
-        var tabs = new TabControl { ItemsSource = view, SelectedItem = "D" };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = view, SelectedItem = "D" };
         view.Filter = tab => tab is "B" or "D" or "F";
         return (tabs, vm, view);
     }
@@ -205,7 +213,7 @@ public class TabControlTests
         vm.Tabs.Add(first);
         vm.Tabs.Add("other");
         vm.Tabs.Add(second);
-        var tabs = new TabControl { ItemsSource = new CollectionView(vm.Tabs) };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(vm.Tabs) };
 
         tabs.MoveItem(2, 1);
 
@@ -234,6 +242,7 @@ public class TabControlTests
         ContentPresenter presenter = null;
         var tabs = new TabControl
         {
+            Dispatcher = _loop.Dispatcher,
             ItemsSource = view,
             Template = new ControlTemplate(() =>
             {
@@ -274,11 +283,11 @@ public class TabControlTests
     public void ATabOpenedPastTheCap_OfAListOthersFollowToo_ClosesTheOldest()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { ItemsSource = new CollectionView(list), MaxOpenedTabs = 3, SelectedItem = "C" };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3, SelectedItem = "C" };
         var other = new CollectionView(list);
 
         Assert.DoesNotThrow(() => list.Add("D"));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -292,7 +301,7 @@ public class TabControlTests
     public void ATabPutBackAsTheCapClosesIt_DoesNotHoldTheLoop()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { ItemsSource = list, MaxOpenedTabs = 3, SelectedItem = "C" };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list, MaxOpenedTabs = 3, SelectedItem = "C" };
         var closed = 0;
         list.CollectionChanged += (_, e) =>
         {
@@ -300,7 +309,7 @@ public class TabControlTests
         };
 
         list.Add("D");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(closed, Is.LessThan(100));
         Assert.That(tabs.Items, Is.EqualTo(list));
@@ -310,7 +319,7 @@ public class TabControlTests
     public void TabsOfATrackingCollection_AreClosedAndMoved()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { ItemsSource = list };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list };
 
         tabs.CloseTab("B");
         tabs.MoveItem(0, 1);
@@ -324,7 +333,7 @@ public class TabControlTests
     public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbour()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { ItemsSource = list, SelectedItem = "B" };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list, SelectedItem = "B" };
         var asked = new System.Collections.Generic.List<object>();
         tabs.TabCloseRequested += (_, e) => asked.Add(e.Item);
 
@@ -345,10 +354,10 @@ public class TabControlTests
     public void SeveralTabsAddedAtOncePastTheCap_LeaveTheViewAndItsListAgreeing()
     {
         var list = new TrackingCollection<string>(["A", "B"]);
-        var tabs = new TabControl { ItemsSource = new CollectionView(list), MaxOpenedTabs = 3 };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3 };
 
         Assert.DoesNotThrow(() => list.AddRange(["C", "D", "E"]));
-        LoopSignal.Drain();
+        _loop.Drain();
         Assert.That(list, Has.Count.EqualTo(3));
         Assert.That(tabs.Items, Is.EqualTo(list));
     }
@@ -361,6 +370,7 @@ public class TabControlTests
         var told = new System.Collections.Generic.List<string>();
         var tabs = new TabControl
         {
+            Dispatcher = _loop.Dispatcher,
             ItemsSource = new CollectionView(list),
             CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(item =>
             {
@@ -370,7 +380,7 @@ public class TabControlTests
         };
 
         tabs.CloseTab("B");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(told, Is.EqualTo(new[] { "B" }));
     }
@@ -382,13 +392,14 @@ public class TabControlTests
         var told = new System.Collections.Generic.List<string>();
         var tabs = new TabControl
         {
+            Dispatcher = _loop.Dispatcher,
             ItemsSource = new CollectionView(list),
             CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(told.Add),
         };
         tabs.TabCloseRequested += (_, e) => e.Cancel = true;
 
         tabs.CloseTab("B");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(told, Is.Empty);
         Assert.That(list, Is.EqualTo(new[] { "A", "B" }));
@@ -399,14 +410,14 @@ public class TabControlTests
     {
         var vm = new TabsVm();
         foreach (var name in new[] { "A", "B", "C", "D" }) vm.Tabs.Add(name);
-        var tabs = new TabControl { ItemsSource = new CollectionView(vm.Tabs), SelectedItem = "D" };
+        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(vm.Tabs), SelectedItem = "D" };
         var keep = true;
         tabs.TabCloseRequested += (_, e) => e.Cancel = keep;
         tabs.MaxOpenedTabs = 2;
         keep = false;
 
         tabs.CloseTab("A");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(vm.Tabs, Is.EqualTo(new[] { "C", "D" }));
         Assert.That(tabs.Items, Is.EqualTo(new[] { "C", "D" }));
@@ -419,7 +430,7 @@ public class TabControlTests
         tabs.MaxOpenedTabs = 6;
 
         vm.Tabs.Add("hidden");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(string.Join(",", vm.Tabs), Is.EqualTo("B,C,D,E,F,hidden"));
     }
@@ -433,7 +444,7 @@ public class TabControlTests
         tabs.MoveItem(0, 1);
 
         vm.Tabs.Add("G");
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(vm.Tabs, Does.Not.Contain("A"));
         Assert.That(vm.Tabs, Does.Contain("B"));

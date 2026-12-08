@@ -486,7 +486,7 @@ public partial class WebView
         var ended = browser;
         var effects = e.Effects;
         e.Handled = true;
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (ReferenceEquals(ended, browser))
             {

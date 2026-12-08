@@ -69,7 +69,7 @@ internal sealed unsafe class WebViewResourceRequestHandler : CefObject
             // The request and the callback are kept until the view decides; they came with a reference each.
             handler.AddReference();
             handler.waiting[id] = new WebViewWaitingRequest(request, callback);
-            LoopSignal.Post(() => handler.Decide(asked, id));
+            ApplicationLoop.Post(() => handler.Decide(asked, id));
             waits = true;
         }
         catch (Exception exception)

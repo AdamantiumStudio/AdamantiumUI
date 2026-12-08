@@ -56,8 +56,11 @@ public sealed class Dispatcher : IDispatcher
         
     public DispatcherContext Context { get; private set; }
 
-    public Dispatcher(IApplicationPlatform appPlatform)
+    /// <param name="appPlatform">The platform whose messages this dispatcher answers.</param>
+    /// <param name="loop">The loop its windows' trees are of; a loop of its own when null.</param>
+    public Dispatcher(IApplicationPlatform appPlatform, DispatcherLoop loop = null)
     {
+        Loop = loop ?? new DispatcherLoop();
         MainThread = Thread.CurrentThread;
         this.appPlatform = appPlatform;
         executor = new DispatcherOperationExecutor(appPlatform);
@@ -179,9 +182,12 @@ public sealed class Dispatcher : IDispatcher
             action();
             return;
         }
-        Core.LoopSignal.Post(action);
+        Loop.Post(action);
     }
 
+    /// <summary>This dispatcher's loop: the channel its windows' work is posted to, its wakes and its thread.</summary>
+    public DispatcherLoop Loop { get; }
+
     /// <summary>Runs every queued action in order. MUST be called only from the UI loop thread (start of Update).</summary>
-    public void DrainPending() => Core.LoopSignal.Drain();
+    public void DrainPending() => Loop.Drain();
 }

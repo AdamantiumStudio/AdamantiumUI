@@ -202,7 +202,7 @@ public partial class WebView
         signInDialog.SetCurrentValue(WebViewSignInDialog.RememberProperty, false);
         signInDialog.SetCurrentValue(WebViewSignInDialog.IsOpenProperty, true);
         RaiseSignInCommands();
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             if (askedSignIns.Count > 0 && askedSignIns[0] == request && signInDialog != null)
             {

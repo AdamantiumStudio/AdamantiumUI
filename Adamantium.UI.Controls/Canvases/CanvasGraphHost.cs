@@ -502,7 +502,7 @@ internal sealed class CanvasGraphHost
         if (_wireOf.Count == 0 || _wiresOnTopPosted) return;
 
         _wiresOnTopPosted = true;
-        LoopSignal.Post(_putWiresOnTop ??= PutWiresOnTop);
+        _canvas.PostToLoop(_putWiresOnTop ??= PutWiresOnTop);
     }
 
     private bool _wiresOnTopPosted;
@@ -1056,7 +1056,7 @@ internal sealed class CanvasGraphHost
         if (_evicted.Count > 0 && !_evictedPosted)
         {
             _evictedPosted = true;
-            LoopSignal.Post(_takeEvicted ??= TakeEvicted);
+            _canvas.PostToLoop(_takeEvicted ??= TakeEvicted);
         }
     }
 

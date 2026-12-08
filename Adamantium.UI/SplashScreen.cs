@@ -175,13 +175,14 @@ internal sealed class SplashScreen : ISplashScreen
         (_platform as WaylandPlatform)?.Disconnect();
         (_platform as WindowsPlatform)?.Disconnect();
         _running = false;
-        LoopSignal.Request();
+        _application.Dispatcher?.Loop.Request();
     }
 
     private void Open()
     {
         _platform = CreatePlatform();
-        _dispatcher = new Threading.Dispatcher(_platform);
+        // Its own platform messages, but the application's loop: that loop lays the window out and draws it.
+        _dispatcher = new Threading.Dispatcher(_platform, _application.Dispatcher.Loop);
         if (_platform is WaylandPlatform wayland)
         {
             wayland.Dispatcher = _dispatcher;
@@ -237,7 +238,7 @@ internal sealed class SplashScreen : ISplashScreen
     {
         if (Window is { } window && Interlocked.Exchange(ref _closing, 1) == 0)
         {
-            LoopSignal.Post(() =>
+            _application.Dispatcher?.Loop.Post(() =>
             {
                 if (!window.IsClosed)
                 {

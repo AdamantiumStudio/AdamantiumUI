@@ -19,7 +19,7 @@ public class ContentTransitionSizeTests
 
     private static void Frame(ContentPresenter presenter, double tick)
     {
-        LoopSignal.Drain();
+        presenter.Dispatcher?.Loop.Drain();
         presenter.Measure(Host);
         presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
         AnimationManager.Tick(tick);
@@ -29,7 +29,11 @@ public class ContentTransitionSizeTests
     [Test]
     public void AfterAPageSlidOut_ThePresenterIsTheSizeOfThePageThatStayed()
     {
-        var presenter = new ContentPresenter { ContentTransition = ContentTransition.SlideLeft, TransitionDuration = 0.2 };
+        var presenter = new ContentPresenter
+        {
+            ContentTransition = ContentTransition.SlideLeft, TransitionDuration = 0.2,
+            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         var window = new Window { Width = 400, Height = 300, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
         presenter.Content = new Border { Width = 100, Height = 900 };

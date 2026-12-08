@@ -33,7 +33,7 @@ public static class BindingUpdateQueue
     public static void Enqueue(BindingExpressionBase expression)
     {
         lock (Sync) Dirty.Add(expression);
-        LoopSignal.Request();   // a value is waiting to be pushed to its target - the loop owes a frame (see LoopSignal)
+        expression.TargetLoop?.Request();   // a value is waiting to be pushed to its target - its loop owes a frame
     }
 
     /// <summary>Drops a (e.g. closed) expression so a dead binding is never applied.</summary>

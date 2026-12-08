@@ -21,7 +21,7 @@ public sealed class HeadlessApplication : IUIApplication, IUIContext, IWindowPla
 
     private HeadlessApplication()
     {
-        ResourceManager = new ResourceManager();
+        ResourceManager = new ResourceManager { Loop = Dispatcher.Loop };
         // What a closed window asks for on its way out, as UIApplication registers it.
         IDependencyContainer container = _container;
         container.RegisterInstance<IDependencyResolver>(container);
@@ -68,7 +68,8 @@ public sealed class HeadlessApplication : IUIApplication, IUIContext, IWindowPla
 
     public IGraphicsContext GraphicsContext => null;
 
-    public IDispatcher Dispatcher => null;
+    /// <summary>Only a loop: worked by whoever drains it - a test, or the thread drawing a game's scene.</summary>
+    public IDispatcher Dispatcher { get; } = new LoopDispatcher();
 
     public IUIContext UIContext => this;
 

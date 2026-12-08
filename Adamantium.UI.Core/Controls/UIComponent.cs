@@ -1786,6 +1786,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     internal void ClaimRenderScope(RenderDirtyScope scope)
     {
         _ownRenderScope = scope;
+        scope.ClaimedBy = this;
         if (ReferenceEquals(RenderScope, scope)) return;
 
         RenderScope = scope;

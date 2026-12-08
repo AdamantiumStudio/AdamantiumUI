@@ -16,6 +16,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeViewFilterTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static Predicate<object> NamedWith(params string[] names) =>
         node => names.Contains(((SearchedNode)node).Name);
 
@@ -192,7 +200,7 @@ public class TreeViewFilterTests
     [Test]
     public void AChildAddedOnAnotherThread_ComesThroughTheFilterOnTheUIThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var scene = new SearchedNode("scene");
         new SearchedNode("sky", scene);
         var flattener = Flattener(NamedWith("scene", "sky"), scene);
@@ -204,7 +212,7 @@ public class TreeViewFilterTests
             new SearchedNode("sky", scene);
         }).Wait();
         var beforeTheFrame = Shown(flattener);
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {

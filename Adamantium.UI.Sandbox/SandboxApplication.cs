@@ -172,6 +172,6 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
     {
         base.OnStartup();
         var engine = Container.Resolve<WebViewEngine>();
-        Core.LoopSignal.Post(engine.StartAhead);
+        Dispatcher.Loop.Post(engine.StartAhead);
     }
 }

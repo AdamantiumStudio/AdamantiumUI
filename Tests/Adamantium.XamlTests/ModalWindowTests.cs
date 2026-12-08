@@ -351,6 +351,7 @@ public class ModalWindowTests
 
     private sealed class InlineDispatcher : IDispatcher
     {
+        public DispatcherLoop Loop { get; } = new();
         public bool IsRunning => true;
         public void Run(CancellationToken token) { }
         public bool CheckAccess() => true;

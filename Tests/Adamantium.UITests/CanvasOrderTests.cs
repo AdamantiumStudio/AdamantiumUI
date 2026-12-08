@@ -11,6 +11,14 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class CanvasOrderTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     // The one part these are about: the place the canvas puts the layers it cuts from the scene. Built by hand rather
     // than taken from a theme, because the question is about order and not about how a theme dresses a canvas.
     private static Adamantium.UI.Core.Templates.ControlTemplate Template() =>
@@ -32,10 +40,11 @@ public class CanvasOrderTests
 
     // The INK too: a pen with no brush does not start a stroke at all, and a test that drew nothing would pass half its
     // assertions without ever having drawn.
-    private static DrawingBoard Canvas() => Canvas(new DrawingBoard { Ink = Brushes.Black });
+    private DrawingBoard Canvas() => Canvas(new DrawingBoard { Ink = Brushes.Black });
 
-    private static T Canvas<T>(T canvas) where T : InfiniteCanvas
+    private T Canvas<T>(T canvas) where T : InfiniteCanvas
     {
+        canvas.Dispatcher = _loop.Dispatcher;
         canvas.Scene = new CanvasScene();
         canvas.Template = Template();
 
@@ -177,7 +186,7 @@ public class CanvasOrderTests
     [Test]
     public void ItemsPutInOneByOne_AreLaidOutOnce()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var canvas = Canvas();
         var stack = (Adamantium.UI.Controls.Panels.Panel)canvas.GetTemplateChild("PART_Layers");
         canvas.Scene.Add(Ink());
@@ -190,7 +199,7 @@ public class CanvasOrderTests
         var laidOut = stack.Children.Count;
 
         canvas.Scene.Add(Ink());
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {

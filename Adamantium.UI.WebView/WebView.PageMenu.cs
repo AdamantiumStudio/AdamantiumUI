@@ -110,7 +110,7 @@ public partial class WebView
 
         if (pageTipTimer == null)
         {
-            pageTipTimer = new DispatcherTimer();
+            pageTipTimer = new DispatcherTimer(this);
             pageTipTimer.Tick += OnPageTipDue;
         }
 

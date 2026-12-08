@@ -234,7 +234,7 @@ internal sealed class WebViewDevToolsSocket : IDisposable
 
             var json = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
             message.SetLength(0);
-            LoopSignal.Post(() =>
+            ApplicationLoop.Post(() =>
             {
                 if (!stop.IsCancellationRequested && IsCurrent(connection))
                 {
@@ -263,7 +263,7 @@ internal sealed class WebViewDevToolsSocket : IDisposable
 
     // Queued as the front end's own messages are, so the page hears of the old one going before the new one speaks.
     private void PostFrontEndGone() =>
-        LoopSignal.Post(() =>
+        ApplicationLoop.Post(() =>
         {
             if (!stop.IsCancellationRequested)
             {

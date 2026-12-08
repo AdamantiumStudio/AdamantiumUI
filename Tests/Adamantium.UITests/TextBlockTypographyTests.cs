@@ -13,6 +13,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Media;
@@ -41,7 +42,7 @@ public class TextBlockTypographyTests
         while (!arrived() && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(10);
-            LoopSignal.Drain();
+            window.Dispatcher.Loop.Drain();
             WindowExtension.UpdateTree(window);
         }
 
@@ -52,7 +53,7 @@ public class TextBlockTypographyTests
     {
         host ??= new Border();
         host.Child = text;
-        var window = new Window { Width = 600, Height = 300, Content = host };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = host };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);

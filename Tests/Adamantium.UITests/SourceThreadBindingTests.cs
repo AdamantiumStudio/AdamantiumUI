@@ -82,11 +82,18 @@ public class SourceThreadBindingTests
     public void ClaimTheLoop()
     {
         BindingUpdateQueue.Flush();
-        LoopSignal.Claim();
+        _loop = new TestLoop();
+        _loop.Loop.Claim();
     }
 
     [TearDown]
-    public void LetTheLoopGo() => LoopSignal.Unclaim();
+    public void LetTheLoopGo()
+    {
+        _loop.Loop.Unclaim();
+        _loop.Dispose();
+    }
+
+    private TestLoop _loop;
 
     [Test]
     public void AWriteBack_WaitsForTheSourcesThread_AndTakesTheLatestValue()
@@ -163,7 +170,7 @@ public class SourceThreadBindingTests
     public void AChangeToldOnAnotherThread_ReachesAnImmediateBinding_OnTheFlush()
     {
         var model = new Model();
-        var target = new TextBlock();
+        var target = new TextBlock { Dispatcher = _loop.Dispatcher };
         target.SetBinding("Text", new Binding("Name") { Source = model, IsImmediate = true });
 
         Told(() => model.Name = "B");
@@ -229,7 +236,7 @@ public class SourceThreadBindingTests
     {
         var model = new ShoutingModel();
         var thread = new QueuedSourceThread();
-        var holder = new Border();
+        var holder = new Border { Dispatcher = _loop.Dispatcher };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;
@@ -290,7 +297,7 @@ public class SourceThreadBindingTests
         var first = new Model();
         var second = new Model();
         var thread = new QueuedSourceThread();
-        var holder = new Border { DataContext = first };
+        var holder = new Border { DataContext = first, Dispatcher = _loop.Dispatcher };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;
@@ -328,9 +335,9 @@ public class SourceThreadBindingTests
     }
 
     // A text block under a border that names the source's thread: the tree passes it down.
-    private static TextBlock Bound(object model, string path, ISourceThread thread)
+    private TextBlock Bound(object model, string path, ISourceThread thread)
     {
-        var holder = new Border();
+        var holder = new Border { Dispatcher = _loop.Dispatcher };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;

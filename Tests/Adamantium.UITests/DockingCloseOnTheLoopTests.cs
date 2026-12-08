@@ -104,9 +104,10 @@ public class DockingCloseOnTheLoopTests
 
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
-        // As the application's loop thread: claimed, with its own context.
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
-        LoopSignal.Claim();
+        // As the application's loop thread: claimed, with its own context - the tree's.
+        var testLoop = new TestLoop();
+        testLoop.Loop.Claim();
+        root.Dispatcher = testLoop.Dispatcher;
         try
         {
             var close = area.ClosePaneAsync("siege");
@@ -119,14 +120,14 @@ public class DockingCloseOnTheLoopTests
             var waited = Stopwatch.StartNew();
             while (!close.IsCompleted && waited.Elapsed < TimeSpan.FromSeconds(10))
             {
-                LoopSignal.Drain();
+                testLoop.Drain();
                 close.Wait(TimeSpan.FromMilliseconds(1));
             }
 
             Assert.That(close.IsCompleted, Is.True, "the close finishes");
             Assert.That(close.Result, Is.True, "don't save: it closes");
 
-            LoopSignal.Drain();
+            testLoop.Drain();
             Frame(root, cache);
             Frame(root, cache);
 
@@ -141,7 +142,8 @@ public class DockingCloseOnTheLoopTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            testLoop.Loop.Unclaim();
+            testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }
@@ -150,11 +152,12 @@ public class DockingCloseOnTheLoopTests
     [Test]
     public void SentToTheLoop_ItRunsThere_AndTheSenderWaitsForIt()
     {
-        var context = new LoopSynchronizationContext();
+        var dispatcherLoop = new Adamantium.UI.Core.Dispatcher.DispatcherLoop();
+        var context = new LoopSynchronizationContext(dispatcherLoop);
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(context);
-        LoopSignal.Claim();
+        dispatcherLoop.Claim();
         try
         {
             var ranOn = 0;
@@ -162,7 +165,7 @@ public class DockingCloseOnTheLoopTests
             var waited = Stopwatch.StartNew();
             while (!sent.IsCompleted && waited.Elapsed < TimeSpan.FromSeconds(10))
             {
-                LoopSignal.Drain();
+                dispatcherLoop.Drain();
                 sent.Wait(TimeSpan.FromMilliseconds(1));
             }
 
@@ -178,7 +181,7 @@ public class DockingCloseOnTheLoopTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            dispatcherLoop.Unclaim();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }

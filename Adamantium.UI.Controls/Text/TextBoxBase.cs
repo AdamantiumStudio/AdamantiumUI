@@ -1948,7 +1948,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         if (_primaryQueued || !HasSelection || !IsFocused || !GivesTextAway || Clipboard.PrimarySelection == null) return;
         _primaryQueued = true;
-        LoopSignal.Post(() =>
+        PostToLoop(() =>
         {
             _primaryQueued = false;
             if (HasSelection && IsFocused) Clipboard.PrimarySelection?.SetText(DisplayedText(SelectedText()));

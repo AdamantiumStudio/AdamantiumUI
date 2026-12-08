@@ -44,21 +44,25 @@ public class TimerTests
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        LoopSignal.Drain();
+        UIAppContext.Current.Dispatcher.Loop.Drain();
     }
 
     [TearDown]
     public void LetGo()
     {
         if (_window != null) _window.Content = null;
-        LoopSignal.Drain();
+        UIAppContext.Current.Dispatcher.Loop.Drain();
     }
 
     private T Shown<T>(T content) where T : MeasurableUIComponent
     {
         content.Width = 260;
         content.Height = 320;
-        _window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = content };
+        _window = new Window
+        {
+            Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = content,
+            Dispatcher = UIAppContext.Current.Dispatcher
+        };
         _window.ApplyCurrentTheme();
         Settle();
         return content;
@@ -79,7 +83,7 @@ public class TimerTests
         while (!until() && Environment.TickCount64 < deadline)
         {
             Thread.Sleep(20);
-            LoopSignal.Drain();
+            UIAppContext.Current.Dispatcher.Loop.Drain();
         }
 
         Settle();
@@ -116,7 +120,7 @@ public class TimerTests
     [Test]
     public void ACountdown_RunsDown_Pauses_AndResets()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.FromSeconds(30) });
@@ -130,7 +134,7 @@ public class TimerTests
             });
 
             Thread.Sleep(1200);
-            LoopSignal.Drain();
+            UIAppContext.Current.Dispatcher.Loop.Drain();
             timer.Pause();
             var paused = timer.Remaining;
             Thread.Sleep(300);
@@ -147,14 +151,14 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
     [Test]
     public void ACountdown_StopsAtZero_AndSaysSo()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.FromMilliseconds(400) });
@@ -174,7 +178,7 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
@@ -196,7 +200,7 @@ public class TimerTests
     [Test]
     public void WithLapsHidden_LapsAreStillTakenByTheCommand()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var stopwatch = Shown(new StopwatchTimer { ShowLaps = false });
@@ -208,14 +212,14 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
     [Test]
     public void AStopwatch_Counts_TakesLaps_AndResetsToNothing()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var stopwatch = Shown(new StopwatchTimer { ClockStyle = ClockStyle.SevenSegment });
@@ -253,14 +257,14 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
     [Test]
     public void APauseAfterZero_StillCompletes()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.FromMilliseconds(100) });
@@ -280,7 +284,7 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
@@ -346,7 +350,7 @@ public class TimerTests
     [Test]
     public void ALongCountdownOffTheTree_KeepsCounting()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.FromDays(60) });
@@ -358,7 +362,7 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
@@ -386,7 +390,7 @@ public class TimerTests
     [Test]
     public void StandingAtItsWholeLength_ACountdownShowsAFieldForIt_InPlaceOfItsClock()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.FromMinutes(3) });
@@ -444,7 +448,7 @@ public class TimerTests
         finally
         {
             FocusManager.ResetFocus();
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
@@ -492,7 +496,7 @@ public class TimerTests
     [Test]
     public void InFigures_TheUnseenFieldTakesNoRoom_SoNothingMovesOnStart()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = new CountdownTimer { ClockStyle = ClockStyle.SevenSegment, Duration = TimeSpan.FromSeconds(90), Width = 240 };
@@ -509,14 +513,14 @@ public class TimerTests
         }
         finally
         {
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 
     [Test]
     public void FromNoLength_APartTyped_LetsItStart()
     {
-        LoopSignal.Claim();
+        UIAppContext.Current.Dispatcher.Loop.Claim();
         try
         {
             var timer = Shown(new CountdownTimer { Duration = TimeSpan.Zero });
@@ -536,7 +540,7 @@ public class TimerTests
         finally
         {
             FocusManager.ResetFocus();
-            LoopSignal.Unclaim();
+            UIAppContext.Current.Dispatcher.Loop.Unclaim();
         }
     }
 

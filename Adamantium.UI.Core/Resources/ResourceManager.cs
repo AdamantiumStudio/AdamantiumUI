@@ -305,7 +305,20 @@ public class ResourceManager : IResourceManager
         _ => _localResources,
     };
 
-    public void NotifyResourcesChanged() => LoopSignal.RunOnLoop(NotifyResourcesChangedOnLoop);
+    /// <summary>The loop of the UI instance these resources are for: a change told from another thread is taken in there.
+    /// None for resources no instance uses yet.</summary>
+    public Dispatcher.DispatcherLoop Loop { get; set; }
+
+    public void NotifyResourcesChanged()
+    {
+        if (Loop is { } loop)
+        {
+            loop.RunOnLoop(NotifyResourcesChangedOnLoop);
+            return;
+        }
+
+        NotifyResourcesChangedOnLoop();
+    }
 
     private void NotifyResourcesChangedOnLoop()
     {

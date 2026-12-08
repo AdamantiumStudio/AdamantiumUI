@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Collections;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Controls;
 
@@ -26,6 +27,12 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
     public ItemCollection()
     {
         _changes = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(Apply);
+    }
+
+    /// <param name="loopOf">The loop of the control showing these - changes from other threads are taken in there.</param>
+    internal ItemCollection(Func<DispatcherLoop> loopOf) : this()
+    {
+        _changes.LoopOf = loopOf;
     }
 
     public event NotifyCollectionChangedEventHandler CollectionChanged;
@@ -80,7 +87,11 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
             if (source is INotifyCollectionChanged observable)
                 observable.CollectionChanged += OnSourceCollectionChanged;
             if (source is CollectionView view)
+            {
                 view.SourceTaken += OnSourceTaken;
+                // A view lives where it is shown.
+                view.ShownOn(_changes.LoopOf);
+            }
         }
 
         Raise(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));

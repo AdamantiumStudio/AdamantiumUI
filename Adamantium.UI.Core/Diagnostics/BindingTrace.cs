@@ -48,7 +48,7 @@ public static class BindingTrace
             Suspects.Add((expression, message));
         }
 
-        LoopSignal.Request();
+        expression.TargetLoop?.Request();
     }
 
     internal static (BindingExpressionBase Expression, string Message)[] TakeSuspects()
