@@ -1,5 +1,6 @@
 using Adamantium.Core.Collections;
 using Adamantium.Core.DependencyInjection;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
 
 namespace Adamantium.UI.Core.Resources;
@@ -43,6 +44,9 @@ public class ThemeManager : IThemeManager
     // while a swap is in flight.
     private List<IUIComponent> _swapping;
     private ThemeChangedEventArgs _swapArgs;
+
+    // The loops the swapping windows lay out on: each tells when one of its trees settles.
+    private List<DispatcherLoop> _settleLoops;
 
     /// <summary>A MINIMUM time the busy overlay stays up once a swap begins. 0 = finish the moment the cascade drains (the
     /// default). A UX floor stops a fast swap from flashing the overlay for a few frames; set higher to actually SEE the
@@ -193,7 +197,28 @@ public class ThemeManager : IThemeManager
         RenderDirty.ForceStructuralUntilSettled();
 
         if (_swapping.Count == 0) _cascadeSettled = true;
-        else LayoutManager.Quiescent += OnLayoutQuiescent;
+        else ListenForSettle();
+    }
+
+    private void ListenForSettle()
+    {
+        StopListeningForSettle();
+        _settleLoops = [];
+        foreach (var window in _swapping)
+        {
+            if (window.Dispatcher?.Loop is not { } loop || _settleLoops.Contains(loop)) continue;
+
+            _settleLoops.Add(loop);
+            loop.LayoutQuiescent += OnLayoutQuiescent;
+        }
+    }
+
+    private void StopListeningForSettle()
+    {
+        if (_settleLoops == null) return;
+
+        foreach (var loop in _settleLoops) loop.LayoutQuiescent -= OnLayoutQuiescent;
+        _settleLoops = null;
     }
 
     private void OnLayoutQuiescent(LayoutManager manager)
@@ -217,7 +242,7 @@ public class ThemeManager : IThemeManager
 
     private void CompleteSwap()
     {
-        LayoutManager.Quiescent -= OnLayoutQuiescent;
+        StopListeningForSettle();
 
         // The swap has drained: sweep brushes still holding the discarded elements (see Brush.SweepEveryBrush).
         Media.Brush.SweepEveryBrush();

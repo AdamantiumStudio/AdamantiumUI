@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
 
@@ -80,12 +81,13 @@ public class LayoutManagerTests
     public void Quiescent_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
-        var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200 };
+        var dispatcher = new LoopDispatcher();
+        var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = dispatcher };
         root.Children.Add(leaf);
 
         var settles = 0;
         void OnQuiescent(LayoutManager manager) => settles++;
-        LayoutManager.Quiescent += OnQuiescent;
+        dispatcher.Loop.LayoutQuiescent += OnQuiescent;
         try
         {
             WindowExtension.UpdateTree(root);   // lays the tree out: this pass DID work
@@ -109,7 +111,40 @@ public class LayoutManagerTests
         }
         finally
         {
-            LayoutManager.Quiescent -= OnQuiescent;
+            dispatcher.Loop.LayoutQuiescent -= OnQuiescent;
+        }
+    }
+
+    // Two instances' trees settle on their own loops: one going quiet tells nothing to the other's.
+    [Test]
+    public void Quiescent_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
+    {
+        var first = new LoopDispatcher();
+        var second = new LoopDispatcher();
+        var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = first };
+        var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = second };
+
+        var firstSettles = 0;
+        var secondSettles = 0;
+        void OnFirst(LayoutManager manager) => firstSettles++;
+        void OnSecond(LayoutManager manager) => secondSettles++;
+        first.Loop.LayoutQuiescent += OnFirst;
+        second.Loop.LayoutQuiescent += OnSecond;
+        try
+        {
+            WindowExtension.UpdateTree(firstRoot);
+            WindowExtension.UpdateTree(firstRoot);   // workless: the first tree settles
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstSettles, Is.EqualTo(1), "the settled tree's loop is told");
+                Assert.That(secondSettles, Is.EqualTo(0), "the other instance's loop is not");
+            });
+        }
+        finally
+        {
+            first.Loop.LayoutQuiescent -= OnFirst;
+            second.Loop.LayoutQuiescent -= OnSecond;
         }
     }
 
