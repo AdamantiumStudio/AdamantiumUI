@@ -53,13 +53,14 @@ public class MacOSPlatform : IApplicationPlatform
             ShowApplicationIcon();
         Desktop = new MacOSDisplays();
         Displays.Platform = Desktop;
-        // Hidden, it keeps from what is whose who sits at the computer: their cursor and keys, clipboard, and screen.
+        // Hidden, it reads only the user's languages: the cursor, keys, clipboard, screen and hand timings belong to who
+        // sits at the computer.
+        var input = new MacOSInput(this);
+        PlatformSettings.Platform = IsHidden ? new MacOSHiddenSettings(input) : input;
         if (!IsHidden)
         {
-            var input = new MacOSInput(this);
             Mouse.Platform = input;
             Core.Input.Keyboard.Platform = input;
-            PlatformSettings.Platform = input;
             Cursor.Platform = new MacOSCursors(this);
             Clipboard.Current = new MacOSClipboard(NSPasteboard.General);
             FileDialog.Platform = new MacOSFileDialog(this);

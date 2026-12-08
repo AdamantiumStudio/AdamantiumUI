@@ -10,7 +10,9 @@
   <Expect Target="id=Player/id=AudioTrackCount" Name="8" />
   <Expect Target="id=Player/id=AudioStationCount" Name="3 of them live" Offscreen="False" />
   <Expect Target="id=Player/id=AudioTotal" Offscreen="True" />
-  <!-- By its place: a station renames its row by the name it says once read. -->
+  <!-- By its place: a station renames its row by the name it says once read. The last row is brought into view, as a
+       person scrolls to it: in a shorter window it stands below the list's edge. -->
+  <Scroll Target="id=Player/id=AudioTracks>type=ListItem[7]" />
   <Expect Target="id=Player/id=AudioTracks>type=ListItem[7]/name=Live" Offscreen="False" />
   <Wait Target="id=Player/id=AudioTracks>type=ListItem[4]/name=0:05" Offscreen="False" />
   <Expect Target="id=Player/name=No sound" Offscreen="False" />

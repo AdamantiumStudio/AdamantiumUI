@@ -10,31 +10,41 @@ public static class PlatformSettings
    /// <summary>The platform that answers these, registered once at startup; null falls back to the defaults below.</summary>
    public static INativePlatformSettings Platform { get; set; }
 
+   // The desktop defaults, used until a platform says otherwise - and by one that keeps the user's own to itself.
+   internal const UInt32 DefaultDoubleClickTime = 500;
+   internal const double DefaultDragDistance = 4;
+   internal const UInt32 DefaultHoverTime = 400;
+   internal const UInt32 DefaultKeyRepeatDelay = 500;
+   internal const UInt32 DefaultKeyRepeatInterval = 33;
+
    /// <summary>Longest gap between two clicks that still counts as a double-click, in milliseconds. 500 is the default
    /// every desktop OS ships with, and what we use until a platform says otherwise.</summary>
-   public static UInt32 DoubleClickTime => Platform?.DoubleClickTime ?? 500;
+   public static UInt32 DoubleClickTime => Platform?.DoubleClickTime ?? DefaultDoubleClickTime;
 
    /// <summary>How far apart two clicks may land, PER AXIS, and still be one double-click. 4x4 is the desktop default.
    /// A platform reporting zero falls back to it: zero would mean no two clicks ever count as a double one.</summary>
    public static Size<double> DoubleClickSize =>
-      Platform?.DoubleClickSize is { Width: > 0, Height: > 0 } size ? size : new Size<double>(4, 4);
+      Platform?.DoubleClickSize is { Width: > 0, Height: > 0 } size
+         ? size
+         : new Size<double>(DefaultDragDistance, DefaultDragDistance);
 
    /// <summary>How far the pointer must travel, PER AXIS, before a press becomes a drag - the user's own setting, so a
    /// shaky hand or a high-DPI mouse doesn't turn every click into a drag. 4x4 is the desktop default.</summary>
-   public static Size<double> DragThreshold => Platform?.DragThreshold ?? new Size<double>(4, 4);
+   public static Size<double> DragThreshold =>
+      Platform?.DragThreshold ?? new Size<double>(DefaultDragDistance, DefaultDragDistance);
 
    /// <summary>How long the pointer must rest before it counts as a HOVER, in milliseconds - the user's dwell
    /// preference, and the pace for every "hold still and it opens" gesture. 400 is the desktop default; a platform
    /// reporting 0 (or none registered) falls back to it.</summary>
-   public static UInt32 HoverTime => Platform?.HoverTime is { } time and > 0 ? time : 400;
+   public static UInt32 HoverTime => Platform?.HoverTime is { } time and > 0 ? time : DefaultHoverTime;
 
    /// <summary>How long a held key waits before it repeats, in milliseconds. 500 until a platform says otherwise.
    /// </summary>
-   public static UInt32 KeyRepeatDelay => Platform?.KeyRepeatDelay is { } delay and > 0 ? delay : 500;
+   public static UInt32 KeyRepeatDelay => Platform?.KeyRepeatDelay is { } delay and > 0 ? delay : DefaultKeyRepeatDelay;
 
    /// <summary>How long between two repeats of a held key, in milliseconds; 0 when the user turned repeating off.
    /// 33 - thirty a second - while no platform is registered.</summary>
-   public static UInt32 KeyRepeatInterval => Platform?.KeyRepeatInterval ?? 33;
+   public static UInt32 KeyRepeatInterval => Platform?.KeyRepeatInterval ?? DefaultKeyRepeatInterval;
 
    /// <summary>The languages the user set up in the OS, in the user's order, as language tags ("ru-RU"); followed as the
    /// user adds and removes them, and cheap to ask on every use. None while no platform is registered or it does not
