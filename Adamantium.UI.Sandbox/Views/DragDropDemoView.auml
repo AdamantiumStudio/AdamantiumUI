@@ -418,8 +418,6 @@
                                   ItemsSource="{Binding Planets}"
                                   SelectionUnit="FullRow"
                                   CanUserDragRows="True"
-                                  CanUserAddRows="False"
-                                  CanUserDeleteRows="False"
                                   DragDrop.AllowDrop="True"
                                   DragDrop.DropCommand="{Binding DropPlanetsCommand}"
                                   MaxHeight="230">
@@ -433,8 +431,6 @@
                                   ItemsSource="{Binding Visited}"
                                   SelectionUnit="FullRow"
                                   CanUserDragRows="True"
-                                  CanUserAddRows="False"
-                                  CanUserDeleteRows="False"
                                   DragDrop.AllowDrop="True"
                                   DragDrop.DropCommand="{Binding DropVisitedCommand}"
                                   MaxHeight="230">

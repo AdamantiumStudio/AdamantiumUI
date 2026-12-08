@@ -31,6 +31,8 @@
                       CanUserChooseColumns="{Binding CanChooseColumns}"
                       CanUserFilterColumns="{Binding CanFilterColumns}"
                       ShowNewItemRow="{Binding ShowNewItemRow}"
+                      CanUserAddRows="True"
+                      CanUserDeleteRows="True"
                       NewRowHint="{Localize GridPageStrings.NewAssembly}"
                       SearchMatchBrush="{Binding SearchMatchBrush}"
                       SearchCurrentMatchBrush="{Binding SearchCurrentMatchBrush}"

@@ -167,6 +167,36 @@ public class DataGridThemePartsTests
         });
     }
 
+    // The blank row invites a record to be typed into it, so it stands only where one may be added from it: shown with
+    // adding off, a whole typed record was refused at Enter with nothing to say why.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheBlankRowStandsOnlyWhereARecordMayBeAdded(string name)
+    {
+        Use(name switch
+        {
+            "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+            "MacOs" => MacOs(),
+            _ => Fluent()
+        });
+        var grid = new TreeDataGrid { ShowNewItemRow = true };
+        grid.Columns.Add(new DataGridTextColumn { Binding = new Binding("Name") });
+        grid.ItemsSource = new[] { new Item { Name = "one" } };
+        Built(grid);
+        var band = (IUIComponent)grid.GetTemplateChild("PART_NewRowBand");
+        var withoutAdding = band.Visibility;
+
+        grid.CanUserAddRows = true;
+        Built(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withoutAdding, Is.EqualTo(Visibility.Collapsed), "adding is off by default");
+            Assert.That(band.Visibility, Is.EqualTo(Visibility.Visible), "and on, the row stands");
+        });
+    }
+
     private static DataGridColumnHeader FirstHeader(TreeDataGrid grid)
     {
         if (grid.GetTemplateChild("PART_Headers") is not IUIComponent strip) return null;
@@ -568,7 +598,10 @@ public class DataGridThemePartsTests
     public void TheNewRecordHintDoesNotWidenAnAutoColumn()
     {
         Use(Fluent());
-        var grid = new TreeDataGrid { Width = 400, ShowNewItemRow = true, NewRowHint = "Add a record with a very long hint" };
+        var grid = new TreeDataGrid
+        {
+            Width = 400, ShowNewItemRow = true, CanUserAddRows = true, NewRowHint = "Add a record with a very long hint"
+        };
         grid.Columns.Add(new DataGridTextColumn { Header = "Id", Binding = new Binding("Name"), Width = GridLength.Auto });
         grid.Columns.Add(new DataGridTextColumn { Header = "Value", Binding = new Binding("Name"), Width = new GridLength(1, GridUnitType.Star) });
         grid.ItemsSource = new Adamantium.Core.Collections.TrackingCollection<Item> { new Item { Name = "7" } };

@@ -2535,6 +2535,9 @@ public class DataGridTests
         var grid = Grid(
             new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
             new DataGridTextColumn { Binding = new Binding("Count"), Width = new GridLength(100) });
+        // A table whose records are edited here: added and deleted too, both off by default.
+        grid.CanUserAddRows = true;
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
         return (grid, items);
@@ -3438,6 +3441,7 @@ public class DataGridTests
 
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
         grid.ChildrenPath = "Children";
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
         grid.Expand(grid.Rows[0]);
@@ -3456,11 +3460,33 @@ public class DataGridTests
         Assert.That(items.Count, Is.EqualTo(1), "a root row goes from the source");
     }
 
+    // Off by default: a table shows its records, and adding or taking them away is the application's choice.
+    [Test]
+    public void ATable_NeitherDeletesNorAddsRows_UnlessAsked()
+    {
+        var items = new TrackingCollection<Editable> { new() { Name = "one" } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ItemsSource = items;
+        grid.ShowNewItemRow = true;
+        Relayout(grid);
+        grid.SelectCell(0, 0, extend: false, add: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.DeleteSelectedRows(), Is.False);
+            Assert.That(grid.AddRow(), Is.Null);
+            Assert.That(items.Count, Is.EqualTo(1));
+            Assert.That(grid.HasNewItemRow, Is.False, "no blank row to type a record into either");
+        });
+    }
+
     [Test]
     public void AHandlerCanRefuseADeleteAndSupplyANewRow()
     {
         var items = new ObservableCollection<Editable> { new() { Name = "one" } };
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.CanUserAddRows = true;
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
 

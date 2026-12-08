@@ -31,20 +31,21 @@ public class DataGridRowEventArgs : EventArgs
 public partial class TreeDataGrid
 {
     public static readonly AdamantiumProperty CanUserDeleteRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserDeleteRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(true));
+        nameof(CanUserDeleteRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty CanUserAddRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserAddRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(true));
+        nameof(CanUserAddRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
 
-    /// <summary>Whether <c>Delete</c> removes the selected rows. On by default, and harmless where it cannot be done:
-    /// a source that is not a mutable list simply refuses.</summary>
+    /// <summary>Whether <c>Delete</c> removes the selected rows. Off by default: a table shows records, and taking them
+    /// away is a choice the application makes for it. A source that is not a mutable list refuses even when on.</summary>
     public bool CanUserDeleteRows
     {
         get => GetValue<bool>(CanUserDeleteRowsProperty);
         set => SetValue(CanUserDeleteRowsProperty, value);
     }
 
-    /// <summary>Whether <c>Insert</c> adds a row beside the current one.</summary>
+    /// <summary>Whether <c>Insert</c> adds a row beside the current one, and <see cref="ShowNewItemRow"/>'s blank row
+    /// may stand. Off by default, as <see cref="CanUserDeleteRows"/>.</summary>
     public bool CanUserAddRows
     {
         get => GetValue<bool>(CanUserAddRowsProperty);
@@ -59,7 +60,8 @@ public partial class TreeDataGrid
     public event EventHandler<DataGridRowEventArgs> RowAdding;
 
     /// <summary>Removes every selected row, deepest first so an index cannot go stale under its own removal. Returns
-    /// false when nothing was removed - nothing selected, refused, or a source that cannot lose items.</summary>
+    /// false when nothing was removed - nothing selected, refused, or a source that cannot lose items, or
+    /// <see cref="CanUserDeleteRows"/> off: this is the user's Delete.</summary>
     public bool DeleteSelectedRows()
     {
         if (!CanUserDeleteRows || Rows is not { } rows) return false;
@@ -92,7 +94,8 @@ public partial class TreeDataGrid
     }
 
     /// <summary>Removes one row from the collection that owns it - the source at the top level, its parent's children
-    /// below. False when the row cannot be reached, a handler refused, or the collection is not a mutable list.</summary>
+    /// below. False when the row cannot be reached, a handler refused, or the collection is not a mutable list. The
+    /// application's own call: <see cref="CanUserDeleteRows"/> governs the user's Delete, not this.</summary>
     public bool DeleteRow(int index)
     {
         if (Rows is not { } rows || index < 0 || index >= rows.Count) return false;
@@ -117,7 +120,7 @@ public partial class TreeDataGrid
 
     /// <summary>Adds a row beside the current one - at the same level, right after it - and returns the item added, or
     /// null when nothing was. The application supplies the item through <see cref="RowAdding"/>; without a handler the
-    /// item type's parameterless constructor is used.</summary>
+    /// item type's parameterless constructor is used. The user's Insert: null while <see cref="CanUserAddRows"/> is off.</summary>
     public object AddRow()
     {
         if (!CanUserAddRows) return null;
