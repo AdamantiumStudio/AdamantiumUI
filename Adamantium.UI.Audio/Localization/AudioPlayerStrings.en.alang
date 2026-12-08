@@ -28,6 +28,7 @@
     <Phrase Key="BufferedFor" Text="buffer {seconds:F1} s"/>
     <Phrase Key="Connecting" Text="Connecting to the station…"/>
     <Phrase Key="ConnectingShort" Text="Connecting…"/>
+    <Phrase Key="Buffering" Text="Buffering…"/>
     <Phrase Key="PlaysBuffered" Text="what is buffered plays on"/>
     <Phrase Key="ReconnectingShort" Text="Reconnecting ({attempt} of {attempts})…"/>
     <Phrase Key="ReconnectingCount" Text="{attempt} of {attempts}"/>
