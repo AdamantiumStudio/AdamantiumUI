@@ -132,7 +132,7 @@ public partial class TreeDataGrid
         // Twice over or out of row order, the collection is put right once the application's own change is over - not
         // inside it, where its collection cannot be changed.
         if (list != null && !Holds(list, WantedInList(list, SelectedRecords())))
-            Core.LoopSignal.Post(SyncSelectedItems);
+            Dispatcher?.Loop?.Post(SyncSelectedItems);
     }
 
     // Rows come in: those of records waiting for them are selected as well.

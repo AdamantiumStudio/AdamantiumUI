@@ -1,9 +1,8 @@
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.DataGrid;
 using Adamantium.UI.Controls.Panels;
@@ -25,21 +24,15 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class TreeDataGridRowDragTests
 {
-    private sealed class Record
-    {
-        public string Name { get; init; }
-        public override string ToString() => Name;
-    }
-
     private Window _window;
     private TreeDataGrid _grid;
-    private List<Record> _records;
+    private List<DraggedRecord> _records;
 
     [SetUp]
     public void SetUp()
     {
         DragDrop.Start();
-        _records = Enumerable.Range(1, 4).Select(i => new Record { Name = $"Row {i}" }).ToList();
+        _records = Enumerable.Range(1, 4).Select(i => new DraggedRecord { Name = $"Row {i}" }).ToList();
         _grid = new TreeDataGrid
         {
             Width = 200, Height = 200, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left,
@@ -107,7 +100,7 @@ public class TreeDataGridRowDragTests
         var row = (DataGridRow)_grid.ItemContainerGenerator.ContainerFromIndex(index);
         IReadOnlyList<object> carried = null;
         DragDrop.SetDragStartedCommand(row,
-            new TestCommand(arg => carried = ((DragDropEventArgs)arg).Data?.Get<IReadOnlyList<object>>()));
+            new AdamantiumCommand<object>(arg => carried = ((DragDropEventArgs)arg).Data?.Get<IReadOnlyList<object>>()));
         var middle = row.TranslatePoint(new Vector2<double>(row.RenderSize.Width / 2, row.RenderSize.Height / 2), _window);
 
         Send(RawPointerEventType.Down, middle, InputModifiers.LeftMouseButton | keys, MouseButtons.Left);
@@ -117,12 +110,4 @@ public class TreeDataGridRowDragTests
 
     private void Send(RawPointerEventType type, Vector2<double> at, InputModifiers modifiers, MouseButtons changed = MouseButtons.None) =>
         PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, modifiers, 0) { ChangedButton = changed });
-
-    private sealed class TestCommand(Action<object> run) : ICommand
-    {
-        public bool CanExecute(object parameter = null) => true;
-        public void Execute(object parameter = null) => run(parameter);
-        public event EventHandler CanExecuteChanged;
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-    }
 }
