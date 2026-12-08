@@ -55,7 +55,7 @@ public class DeferredContentTests
         presenter.VisualChildren.OfType<IMeasurableComponent>().Any(c => c.DesiredSize == size);
 
     [SetUp]
-    public void Reset() => ParkedVisuals.Clear();
+    public void Reset() => TreeLoop.Parked.Clear();
 
     // The content asked for asynchronously still arrives, and it is the content that was asked for - not the loading
     // stand-in it replaces. The FIRST frame is allowed to show the spinner; that is the whole point, so what is pinned is

@@ -90,7 +90,7 @@ public class DepartedViewReleaseTests
 
     private static void Settle(Stage stage)
     {
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
         for (var i = 0; i < 3; i++)
         {
             stage.Frame();

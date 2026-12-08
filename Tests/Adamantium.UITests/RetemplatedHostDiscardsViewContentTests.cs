@@ -97,7 +97,7 @@ public class RetemplatedHostDiscardsViewContentTests
         }
 
         Settle(root);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

@@ -145,7 +145,7 @@ public class DrawingImageOwnerTests
         var drawing = new GeometryDrawing { Geometry = new RectangleGeometry(new Rect(0, 0, 16, 16)), Brush = brush };
         drawing.Attach(new Image());
         DiscardedVisuals.Publish(element);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 

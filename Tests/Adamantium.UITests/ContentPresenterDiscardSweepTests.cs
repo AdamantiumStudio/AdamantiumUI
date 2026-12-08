@@ -32,7 +32,7 @@ public class ContentPresenterDiscardSweepTests
         // that was not. Marked, then DRAINED: the sweep runs off the drain, not off the mark (teardown is paid for in
         // the loop's idle time, which is the whole reason the queue exists).
         DiscardedVisuals.Publish(body);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(VisualChildCount(presenter), Is.EqualTo(0),
             "a handle dropped without letting the child go leaves it in the tree, untracked and still drawn");
@@ -52,7 +52,7 @@ public class ContentPresenterDiscardSweepTests
         Assume.That(VisualChildCount(presenter), Is.EqualTo(2), "both are on screen while it slides");
 
         DiscardedVisuals.Publish(going);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

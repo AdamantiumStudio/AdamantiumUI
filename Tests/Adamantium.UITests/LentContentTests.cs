@@ -46,8 +46,8 @@ public class LentContentTests
         Assume.That(handed.VisualChildren, Does.Contain(holder.Page), "the binding handed the page in");
 
         DiscardedVisuals.Publish(popup);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {

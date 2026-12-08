@@ -189,19 +189,19 @@ public class TabControlTests
     [Test]
     public void AHiddenTab_KeepsItsPage_UntilItLeavesTheList()
     {
-        ParkedVisuals.Clear();
+        _loop.Dispatcher.Loop.Parked.Clear();
         var (tabs, vm, view) = Filtered();
         view.Filter = null;
-        ParkedVisuals.Keep(tabs, "A", new ParkedView());
+        _loop.Dispatcher.Loop.Parked.Keep(tabs, "A", new ParkedView());
 
         view.Filter = tab => tab is "B" or "D";
         view.Refresh();
-        Assert.That(ParkedVisuals.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
+        Assert.That(_loop.Dispatcher.Loop.Parked.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
 
-        ParkedVisuals.Keep(tabs, "A", kept);
+        _loop.Dispatcher.Loop.Parked.Keep(tabs, "A", kept);
         vm.Tabs.Remove("A");
-        Assert.That(ParkedVisuals.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
-        ParkedVisuals.Clear();
+        Assert.That(_loop.Dispatcher.Loop.Parked.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
+        _loop.Dispatcher.Loop.Parked.Clear();
     }
 
     [Test]
@@ -258,7 +258,7 @@ public class TabControlTests
         view.Filter = item => ReferenceEquals(item, second);
         tabs.SelectedItem = second;
         tabs.Measure(new Size<double>(101, 100));
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (_loop.Dispatcher.Loop.Discards.Drain(64) > 0) { }
 
         Assert.That(((IUIComponent)second).VisualParent, Is.SameAs(presenter));
         Assert.That(first.IsDiscarded, Is.False);

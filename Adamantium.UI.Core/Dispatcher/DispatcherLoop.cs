@@ -84,7 +84,19 @@ public sealed class DispatcherLoop
         Compositor = new Compositor(this);
         Animations = new AnimationManager(this);
         Requery = new Input.CommandRequery(this);
+        Discards = new DiscardQueue(this);
+        Parked = new Controls.ParkedVisuals();
     }
+
+    /// <summary>The loop's discarded elements, released in batches between its frames.</summary>
+    public DiscardQueue Discards { get; }
+
+    /// <summary>The views the loop's instance keeps between visits (<c>x:KeepAlive</c>).</summary>
+    public Controls.ParkedVisuals Parked { get; }
+
+    /// <summary>The layout managers of the loop's roots, kept weakly by root so they go with their trees.</summary>
+    internal System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; } =
+        new();
 
     /// <summary>The loop's ask for its command sources to ask their commands again.</summary>
     internal Input.CommandRequery Requery { get; }

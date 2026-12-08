@@ -21,7 +21,7 @@ public class PointerReleasesDiscardedTests
         pointer.LastClicked = button;
 
         DiscardedVisuals.Publish(button);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {

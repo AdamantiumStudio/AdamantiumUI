@@ -192,7 +192,7 @@ public class ContentPresenter : InputUIComponent
                       && !Design.IsDesignMode;
 
         // Decided here, while the content it was built for is still known.
-        var parkedKey = _currentRoot != null && ParkedVisuals.ShouldKeep(_currentRoot) && CanComeBack(_builtFor)
+        var parkedKey = _currentRoot != null && Parked != null && ParkedVisuals.ShouldKeep(_currentRoot) && CanComeBack(_builtFor)
             ? _builtFor
             : null;
 
@@ -237,8 +237,8 @@ public class ContentPresenter : InputUIComponent
 
     private void BuildCurrent(object newContent)
     {
-        if (ParkedVisuals.TryTake(ParkOwner, newContent, Part, this, out var parkedRoot, out var parkedBuilt,
-                out var parkedTemplate, out var parkedHostSize))
+        if (Parked is { } parked && parked.TryTake(ParkOwner, newContent, Part, this, out var parkedRoot,
+                out var parkedBuilt, out var parkedTemplate, out var parkedHostSize))
         {
             ShowParked(newContent, parkedRoot, parkedBuilt, parkedTemplate, parkedHostSize);
             return;
@@ -306,7 +306,7 @@ public class ContentPresenter : InputUIComponent
         Size<double> hostSize)
     {
         // Another window or theme: the attach below must revalidate every node the ordinary way.
-        if (!ParkedVisuals.IsUnchanged)
+        if (Parked?.IsUnchanged != true)
         {
             ParkedSubtree.Revalidate(root);
         }
@@ -314,7 +314,7 @@ public class ContentPresenter : InputUIComponent
         if (built?.HostComponent is { } builtBy && !ReferenceEquals(builtBy, this))
         {
             built.Rehost(this);
-            ParkedVisuals.MoveOwner(builtBy, this);
+            Parked?.MoveOwner(builtBy, this);
         }
 
         _currentRoot = root;
@@ -432,11 +432,10 @@ public class ContentPresenter : InputUIComponent
             // template went (the next one builds its own), or a view for that content is already kept or shown, which
             // it must not replace.
             if (built?.RootComponent is { } finished && ParkedVisuals.ShouldKeep(finished) && token > _abandonedThrough &&
-                owner is not FundamentalUIComponent { IsDiscarded: true } && OwnerHolds(owner, content) &&
-                !ParkedVisuals.Holds(owner, content, Part) && !Shows(content))
+                Parked is { } parked && owner is not FundamentalUIComponent { IsDiscarded: true } &&
+                OwnerHolds(owner, content) && !parked.Holds(owner, content, Part) && !Shows(content))
             {
-                ParkedVisuals.Keep(owner, content, finished, built, template, new Size<double>(Double.NaN, Double.NaN),
-                    Part);
+                parked.Keep(owner, content, finished, built, template, new Size<double>(Double.NaN, Double.NaN), Part);
                 return;
             }
 
@@ -471,7 +470,7 @@ public class ContentPresenter : InputUIComponent
 
         // Built while an earlier build for the same content was finishing - its tab left and entered again - and parked
         // when it landed: that one is shown, not a second copy.
-        if (ParkedVisuals.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
+        if (Parked is { } kept && kept.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
                 out var waitingTemplate, out var waitingHostSize))
         {
             DiscardUnshown(built);
@@ -529,7 +528,7 @@ public class ContentPresenter : InputUIComponent
             return;
 
         // Asked again: the content may have left its owner while the page slid out - a tab closed mid-transition.
-        if (_outgoingParkedKey != null && CanComeBack(_outgoingParkedKey))
+        if (_outgoingParkedKey != null && Parked != null && CanComeBack(_outgoingParkedKey))
             ParkCurrent(_outgoingParkedKey, _outgoingRoot, _outgoingTemplateResult, _outgoingTemplate);
         else Release(_outgoingRoot, _outgoingTemplateResult);
 
@@ -561,7 +560,7 @@ public class ContentPresenter : InputUIComponent
 
         // An owner thrown away with the template around it - a part of another control's template - takes no one back.
         if (_currentRoot == null || !ParkedVisuals.ShouldKeep(_currentRoot) || !CanComeBack(_builtFor) ||
-            ParkOwner is FundamentalUIComponent { IsDiscarded: true })
+            ParkOwner is FundamentalUIComponent { IsDiscarded: true } || Parked == null)
         {
             return;
         }
@@ -574,9 +573,12 @@ public class ContentPresenter : InputUIComponent
         _label = null;
     }
 
+    // The parked views of the presenter's instance.
+    private ParkedVisuals Parked => Dispatcher?.Loop.Parked;
+
     private void ParkCurrent(object key, IUIComponent root, TemplateResult built, DataTemplate template)
     {
-        ParkedVisuals.Keep(ParkOwner, key, root, built, template, _lastArrangeSize, Part);
+        Parked.Keep(ParkOwner, key, root, built, template, _lastArrangeSize, Part);
         RemoveVisualChild(root);
         Unhost(root);
     }

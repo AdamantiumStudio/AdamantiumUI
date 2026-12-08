@@ -343,7 +343,7 @@ public class RibbonApplicationMenuTests
 
         menu.SelectedItem = second;
         DiscardedVisuals.Publish(page);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
         menu.SelectedItem = first;
 
         source.Text = "second";
@@ -390,8 +390,8 @@ public class RibbonApplicationMenuTests
         menu.SelectedItem = other;
 
         DiscardedVisuals.Publish(row);
-        DiscardedVisuals.Drain(int.MaxValue);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(page.IsDiscarded, Is.True);
     }

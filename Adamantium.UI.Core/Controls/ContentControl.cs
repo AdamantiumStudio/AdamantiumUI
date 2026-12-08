@@ -45,7 +45,7 @@ public class ContentControl : Control, IContentControl
          {
             old.ContentOwner = null;
             // Parked as a tab's page while another was shown: not coming back for this control any more.
-            ParkedVisuals.Forget(old);
+            ParkedVisuals.Of(old)?.Forget(old);   // where it waits: its own instance's
          }
 
          if (e.NewValue is UIComponent content && !o.IsGivenByTemplate(ContentProperty))
@@ -229,7 +229,7 @@ public class ContentControl : Control, IContentControl
       if (content != null)
       {
          // Parked for a template that never came: shown here, it is waited for no more.
-         ParkedVisuals.Release(this, content);
+         ParkedVisuals.Of(this)?.Release(this, content);
          // Data with a template to show it is shown through it, as a template's presenter would.
          _currentVisualChild = content as IUIComponent
             ?? (ContentTemplate != null || ContentTemplateSelector != null

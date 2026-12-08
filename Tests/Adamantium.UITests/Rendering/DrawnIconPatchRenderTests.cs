@@ -299,7 +299,7 @@ public class DrawnIconPatchRenderTests
 
         row.Children.Remove(shapes);
         DiscardedVisuals.PublishSubtree(shapes);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
         scene.Draw();
         return new WeakReference(shapes);
     }

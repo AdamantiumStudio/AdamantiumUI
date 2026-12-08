@@ -850,9 +850,9 @@ public partial class RenderCache
             ForgetReleased();
         }
 
-        if (Core.DiscardedVisuals.ReleasedBatches != _liveReadReleasesSeen)
+        if ((Dirty.Loop?.Discards.ReleasedBatches ?? 0) is var releases && releases != _liveReadReleasesSeen)
         {
-            _liveReadReleasesSeen = Core.DiscardedVisuals.ReleasedBatches;
+            _liveReadReleasesSeen = releases;
             ForgetReleasedLiveReads();
         }
 

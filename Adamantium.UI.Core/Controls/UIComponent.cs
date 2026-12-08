@@ -1804,6 +1804,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     // A scope this root claimed before it was of an instance joins the instance now.
     private protected override void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
     {
+        base.OnJoinedInstance(dispatcher);
         if (_ownRenderScope is { Marks: null } scope) dispatcher.Loop.RenderMarks.Add(scope);
     }
 

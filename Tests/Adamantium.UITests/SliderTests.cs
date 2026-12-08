@@ -104,7 +104,7 @@ public class SliderTests
         Assume.That(badge, Is.Not.Null, "a drag shows the badge");
 
         DiscardedVisuals.PublishSubtree(root);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(badge.IsDiscarded, Is.True);
     }

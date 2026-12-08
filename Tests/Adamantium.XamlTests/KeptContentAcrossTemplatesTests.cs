@@ -31,7 +31,7 @@ public class KeptContentAcrossTemplatesTests
     [SetUp]
     public void Fresh()
     {
-        ParkedVisuals.Clear();
+        TreeLoop.Parked.Clear();
         Use(new Fluent());
     }
 
@@ -117,13 +117,13 @@ public class KeptContentAcrossTemplatesTests
 
         control.Template = null;
         Lay(control);
-        while (DiscardedVisuals.Drain(int.MaxValue) > 0)
+        while (TreeLoop.Discards.Drain(int.MaxValue) > 0)
         {
         }
 
         Assert.Multiple(() =>
         {
-            Assert.That(ParkedVisuals.TryTake(control, "Page", null, out _, out _, out _, out _), Is.False,
+            Assert.That(TreeLoop.Parked.TryTake(control, "Page", null, out _, out _, out _, out _), Is.False,
                 "nothing left parked");
             Assert.That(page.IsDiscarded, Is.True, "let go");
             Assert.That(page.VisualParent, Is.Null, "the presenter that went holds it no more");
@@ -174,7 +174,7 @@ public class KeptContentAcrossTemplatesTests
         {
             Assert.That(control.VisualChildren, Does.Contain(page), "the control shows it itself");
             Assert.That(page.IsParked, Is.False, "not left parked");
-            Assert.That(ParkedVisuals.TryTake(control, page, null, out _, out _, out _, out _), Is.False,
+            Assert.That(TreeLoop.Parked.TryTake(control, page, null, out _, out _, out _, out _), Is.False,
                 "nothing waits for it");
         });
     }
@@ -200,7 +200,7 @@ public class KeptContentAcrossTemplatesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ParkedVisuals.TryTake(control, "Page", null, out _, out _, out _, out _), Is.False,
+            Assert.That(TreeLoop.Parked.TryTake(control, "Page", null, out _, out _, out _, out _), Is.False,
                 "nothing left parked");
             Assert.That(page.IsDiscarded, Is.True, "let go");
         });
@@ -231,7 +231,7 @@ public class KeptContentAcrossTemplatesTests
         outer.Template = new ControlTemplate(() => new TemplateResult { RootComponent = new Adamantium.UI.Controls.Decorators.Border() });
         Lay(outer);
 
-        Assert.That(ParkedVisuals.TryTake(part, "Page", null, out _, out _, out _, out _), Is.False,
+        Assert.That(TreeLoop.Parked.TryTake(part, "Page", null, out _, out _, out _, out _), Is.False,
             "nothing parked under the part that went");
     }
 

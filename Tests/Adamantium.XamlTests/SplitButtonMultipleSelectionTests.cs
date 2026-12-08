@@ -345,7 +345,7 @@ public class SplitButtonMultipleSelectionTests
         _window.Content = null;
         Settle();
         DiscardedVisuals.PublishSubtree(button);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(applied.Listeners, Is.Zero);
     }

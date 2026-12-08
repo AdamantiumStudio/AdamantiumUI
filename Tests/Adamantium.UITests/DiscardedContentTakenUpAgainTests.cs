@@ -54,18 +54,18 @@ public class DiscardedContentTakenUpAgainTests
         var source = new Model();
         var label = new TextBlock();
         label.SetBinding(TextBlock.TextProperty, new Binding(nameof(Model.Name)) { Source = source });
-        return (new Border { Child = label }, label, source);
+        return (new Border { Dispatcher = TreeLoop.Shared, Child = label }, label, source);   // of an instance, as content is
     }
 
     [Test]
     public void ContentTakenUpBeforeItsRelease_ComesBackAlive()
     {
         var (body, label, source) = Body();
-        var root = new Root();
+        var root = new Root { Dispatcher = TreeLoop.Shared };
 
         DiscardedVisuals.Publish(new IFundamentalUIComponent[] { body, label });   // as a panel letting it go does
         root.Children.Add(body);                                                    // ...and another panel takes it up
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         source.Name = "second";
         TreeLoop.Flush(label);
@@ -84,16 +84,16 @@ public class DiscardedContentTakenUpAgainTests
     public void AReleasedElement_NamesTheBatchThatReleasedIt()
     {
         var (body, label, _) = Body();
-        var before = DiscardedVisuals.ReleasedBatches;
+        var before = TreeLoop.Discards.ReleasedBatches;
         Assume.That(label.ReleasedInBatch, Is.EqualTo(0));
 
         DiscardedVisuals.Publish(new IFundamentalUIComponent[] { body, label });
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {
             Assert.That(label.ReleasedInBatch, Is.EqualTo(before + 1));
-            Assert.That(DiscardedVisuals.ReleasedBatches, Is.EqualTo(label.ReleasedInBatch), "counted the same way");
+            Assert.That(TreeLoop.Discards.ReleasedBatches, Is.EqualTo(label.ReleasedInBatch), "counted the same way");
         });
     }
 
@@ -103,7 +103,7 @@ public class DiscardedContentTakenUpAgainTests
         var (body, label, source) = Body();
 
         DiscardedVisuals.Publish(new IFundamentalUIComponent[] { body, label });
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         source.Name = "second";
         TreeLoop.Flush(label);

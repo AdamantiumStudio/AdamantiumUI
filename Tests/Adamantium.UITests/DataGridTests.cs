@@ -2323,7 +2323,7 @@ public class DataGridTests
         Assert.That(items.HeardBy<TreeDataGrid>(), Is.EqualTo(1), "the table follows the collection while it is shown");
 
         DiscardedVisuals.Publish(grid);
-        DiscardedVisuals.Drain(int.MaxValue);
+        TreeLoop.Discards.Drain(int.MaxValue);
 
         Assert.That(items.HeardBy<TreeDataGrid>(), Is.Zero, "a discarded table stops listening");
     }
@@ -5389,7 +5389,7 @@ public class DataGridTests
         var chip = ChipsOf(GroupPanel(grid)).Single();
 
         grid.GroupBy(grid.Columns[0]);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(chip.IsDiscarded, Is.True);
     }
@@ -5412,7 +5412,7 @@ public class DataGridTests
         var chip = panel.Chips.Single();
 
         grid.RemoveSort(grid.Columns[0]);
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(chip.IsDiscarded, Is.True);
     }
@@ -5612,7 +5612,7 @@ public class DataGridTests
 
         grid.Columns.RemoveAt(grid.Columns.Count - 1);
         footer.Measure(new Size<double>(400, 24));
-        while (DiscardedVisuals.Drain(64) > 0) { }
+        while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.That(leaving.IsDiscarded, Is.True);
     }
