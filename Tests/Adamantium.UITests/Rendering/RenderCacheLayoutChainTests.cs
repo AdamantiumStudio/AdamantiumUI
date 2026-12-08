@@ -28,6 +28,7 @@ public class RenderCacheLayoutChainTests
     {
         _root = new TestRoot();
         _cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        _cache.DrawsTreeOf(_root);
         _host = new TestControl();
         _holder = new TestControl();
         _surface = new TestControl { RenderAction = s => s.DrawRectangle(Brushes.Red, Box) };
@@ -41,7 +42,7 @@ public class RenderCacheLayoutChainTests
     private void RenderFrame()
     {
         _cache.BuildFromVisualTree(_root);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
     }
 
     private void AssertEveryDrawnChainHasItsLayout(string because)
@@ -59,7 +60,7 @@ public class RenderCacheLayoutChainTests
     }
 
     [TearDown]
-    public void TearDown() => RenderDirty.Clear();
+    public void TearDown() => TreeLoop.MarksOf(_root).Clear();
 
     private void Step(string because, Action change)
     {
@@ -287,7 +288,7 @@ public class RenderCacheLayoutChainTests
             ParkedSubtree.Park(_host);
             _root.Remove(_host);
         });
-        Step("something unnamed changed while away", () => RenderDirty.MarkStructural());
+        Step("something unnamed changed while away", () => TreeLoop.MarksOf(_root).MarkStructural());
         Step("taken back", () =>
         {
             _root.Add(_host);
@@ -303,7 +304,7 @@ public class RenderCacheLayoutChainTests
             ParkedSubtree.Park(_host);
             _root.Remove(_host);
         });
-        Step("something unnamed moved while away", () => RenderDirty.MarkTransform(null));
+        Step("something unnamed moved while away", () => _cache.Dirty.MarkTransform(null));
         Step("taken back", () =>
         {
             _root.Add(_host);

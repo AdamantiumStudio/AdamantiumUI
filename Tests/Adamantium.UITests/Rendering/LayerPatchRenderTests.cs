@@ -35,7 +35,7 @@ public class LayerPatchRenderTests
         public void Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -119,7 +119,7 @@ public class LayerPatchRenderTests
     // do that.
     private static void AssertMatchesAFullWalk(Scene scene, byte[] patched, string because)
     {
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");

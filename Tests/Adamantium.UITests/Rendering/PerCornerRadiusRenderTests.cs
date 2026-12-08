@@ -42,7 +42,7 @@ public class PerCornerRadiusRenderTests
 
             var root = new VisualRoot(stage, Dim, Dim);
             Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
 
             using var img = renderer.RenderTarget.ResolveTexture.ToImage();
             var bytes = new byte[(int)img.TotalSizeInBytes];

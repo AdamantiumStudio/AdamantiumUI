@@ -1787,6 +1787,8 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
         _ownRenderScope = scope;
         scope.ClaimedBy = this;
+        // The stage draws this root's instance: its scope is that instance's, cleared and woken with it.
+        Dispatcher?.Loop.RenderMarks.Add(scope);
         if (ReferenceEquals(RenderScope, scope)) return;
 
         RenderScope = scope;

@@ -40,6 +40,21 @@ public sealed class RenderDirtyScope
     /// <summary>The root that claimed the scope for its stage (<c>UIComponent.ClaimRenderScope</c>).</summary>
     internal IFundamentalUIComponent ClaimedBy { get; set; }
 
+    /// <summary>The marks of the instance this scope is of - set when a root of it claims the scope; none before.</summary>
+    internal RenderMarks Marks { get; set; }
+
+    // The frame of the scope's instance: what tells a clear which paint marks arrived too late for the record.
+    private long Frame => Marks?.Frame ?? 0;
+
+    /// <summary>Its surface is gone: it leaves its instance, and its marks go - nothing records from them now, and an
+    /// element still naming the scope would keep everything marked in it alive.</summary>
+    public void Retire()
+    {
+        Marks?.Remove(this);
+        Marks = null;
+        Forget();
+    }
+
     // Monotonic test hook (like MeasurableUIComponent.TotalMeasureCalls): recycling-ring tests assert ZERO structural
     // marks per continuous-scroll step, which is how they catch attach/detach/Visibility churn headlessly.
     public long TotalStructuralMarks;
@@ -108,13 +123,13 @@ public sealed class RenderDirtyScope
     }
 
     /// <summary>A record of this scope begins: a paint mark taken from here on arrived too late for it, and outlives the
-    /// clears of this loop frame (<see cref="Media.Animation.Compositor.Frame"/>) - the next record takes it.</summary>
+    /// clears of this frame of its instance (<see cref="RenderMarks.Frame"/>) - the next record takes it.</summary>
     public void BeginRecord()
     {
         lock (_paintLock)
         {
             _recordStartMark = _paintMarks;
-            _recordFrame = Media.Animation.Compositor.Frame;
+            _recordFrame = Frame;
         }
 
         lock (_effectLock) _effectRecordStartMark = _effectMarks;
@@ -337,7 +352,7 @@ public sealed class RenderDirtyScope
     /// <summary>Called by the layout manager after a pass that found NO work (every queue empty) - the settle signal for
     /// <see cref="ForceStructuralUntilSettled"/>. The current frame's build stays forced (the final walk, which follows
     /// this pass and so sees every settle write); after it, forcing ends.</summary>
-    public void NotifyLayoutQuiescent()
+    public void NotifyLayoutSettled()
     {
         if (!_forceUntilSettled) return;
         _forceUntilSettled = false;
@@ -369,7 +384,7 @@ public sealed class RenderDirtyScope
         lock (_geometryLock) return GeometrySet.Contains(component);
     }
 
-    internal void Forget()
+    private void Forget()
     {
         _forgotten = true;
         Clear();
@@ -385,7 +400,7 @@ public sealed class RenderDirtyScope
         lock (_paintLock)
         {
             _paintCleared.Clear();
-            var keepAfter = _recordFrame == Media.Animation.Compositor.Frame ? _recordStartMark : long.MaxValue;
+            var keepAfter = _recordFrame == Frame ? _recordStartMark : long.MaxValue;
             foreach (var (component, mark) in PaintSet)
             {
                 if (mark <= keepAfter) _paintCleared.Add(component);
@@ -398,7 +413,7 @@ public sealed class RenderDirtyScope
         lock (_placementLock) PlacementSet.Clear();
         lock (_effectLock)
         {
-            var keepAfter = _recordFrame == Media.Animation.Compositor.Frame ? _effectRecordStartMark : long.MaxValue;
+            var keepAfter = _recordFrame == Frame ? _effectRecordStartMark : long.MaxValue;
             foreach (var (component, mark) in EffectSet)
             {
                 if (mark <= keepAfter) _effectsCleared.Add(component);

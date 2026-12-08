@@ -461,7 +461,7 @@ public class HaloRenderTests
         var root = new VisualRoot(stage, Dim, Dim);
 
         Assert.That(_renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         control.Aura = new Aura { Radius = 24, Color = Colors.Lime, Opacity = 1.0 };
         control.Invalidate();
@@ -474,7 +474,7 @@ public class HaloRenderTests
         Assert.That(beside.G, Is.GreaterThan(beside.R + 20),
             $"the aura is still painting the old color a frame later: {beside}");
 
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Assert.That(_renderer.RenderFrame(root), Is.True);
         Assert.That(DifferingPixels(patched, Snapshot()), Is.Zero,
             "the patched band must be exactly what a full walk paints");

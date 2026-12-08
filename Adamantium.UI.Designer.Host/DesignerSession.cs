@@ -1147,7 +1147,8 @@ public sealed class DesignerSession : IDisposable
     public void Dispose()
     {
         Retire(_lastWindow);
-        RenderDirty.Clear();   // no frame follows to consume what letting go marked
+        // No frame follows to consume what letting go marked in the window's instance.
+        (_lastWindow as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Clear();
         _lastWindow = null;
         _liveWindow = null;
         _renderService?.UnloadContent();

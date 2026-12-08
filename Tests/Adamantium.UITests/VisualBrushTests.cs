@@ -74,8 +74,7 @@ public class VisualBrushTests
     {
         var source = new Border();
         Adamantium.UI.Rendering.VisualBrushRaster.Ensure(new VisualBrush(source) { NeedsBake = false }, null);
-        VisualTreeNotifications.RaiseContentInvalidated(source);
-        RenderDirty.Clear();   // the frame that answers the change - its marks are not what is under test
+        VisualTreeNotifications.RaiseContentInvalidated(source);   // a source in no instance's tree keeps no mark
 
         return new System.WeakReference(source);
     }

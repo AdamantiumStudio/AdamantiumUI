@@ -77,6 +77,7 @@ public class RetemplatedContentPaintOrderTests
         root.Children.Add(branch);
         root.Children.Add(other);
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
         Frame(root, cache);
 
         // Later in the order, so the branch's new ranks are all above its old ones.
@@ -110,6 +111,7 @@ public class RetemplatedContentPaintOrderTests
         root.Children.Add(new Border { Background = new SolidColorBrush(Colors.Blue), Child = first });
         root.Children.Add(new Border { Background = new SolidColorBrush(Colors.Yellow), Child = second });
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
         Frame(root, cache);
 
         first.Children.Remove(bar);
@@ -136,6 +138,7 @@ public class RetemplatedContentPaintOrderTests
         var root = new Root { ClientWidth = 400, ClientHeight = 300 };
         root.Children.Add(host);
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
         Frame(root, cache);
 
         host.Template = Template(out var body, new SolidColorBrush(Colors.Gray));

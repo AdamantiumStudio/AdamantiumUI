@@ -34,7 +34,7 @@ public class HaloReleaseTests
         var element = new Border { Aura = aura, Shadow = shadow };
         DiscardedVisuals.Publish(element);
         while (DiscardedVisuals.Drain(64) > 0) { }
-        RenderDirty.Clear();
+        // An element in no instance's tree marks nothing, so there is no mark to clear.
 
         return new System.WeakReference(element);
     }

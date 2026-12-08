@@ -30,15 +30,16 @@ public class RenderCacheTests
         _root = new TestRoot();
         _factory = new FakeRenderUnitFactory();
         _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.DrawsTreeOf(_root);
     }
 
     private void RenderFrame()
     {
         _cache.BuildFromVisualTree(_root);
-        // RenderDirty is a GLOBAL set that the app clears ONCE after all windows record (UIApplication.DispatchRenderFrame),
-        // NOT inside ApplyFrame. With no UIApplication here, the harness must clear it, else every frame past the first
+        // The instance's marks are cleared ONCE after all its windows record (UIApplication.DispatchRenderFrame), NOT
+        // inside ApplyFrame. With no UIApplication here, the harness must clear them, else every frame past the first
         // still sees the initial marks and re-does a Full walk instead of Clean/Partial/Structural.
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
     }
 
     private static void DrawsRectangle(TestControl c, Brush brush = null) =>
@@ -108,7 +109,7 @@ public class RenderCacheTests
 
         // Frame 2: c now draws nothing and its Render escalates to a full walk; the discarded partial must give back the
         // dirty flag it consumed.
-        c.RenderAction = _ => RenderDirty.MarkStructural();
+        c.RenderAction = _ => TreeLoop.MarksOf(_root).MarkStructural();
         c.Invalidate();
         RenderFrame();
 
@@ -861,7 +862,8 @@ public class RenderCacheTests
     [Test]
     public void ALatePaintMark_IsKeptForTheFrameOfItsRecordOnly()
     {
-        var scope = new RenderDirtyScope();
+        var marks = new Adamantium.UI.Core.Dispatcher.LoopDispatcher().Loop.RenderMarks;
+        var scope = marks.Default;
         var late = new TestControl();
 
         scope.BeginRecord();
@@ -869,7 +871,7 @@ public class RenderCacheTests
         scope.Clear();
         Assert.That(scope.PaintCount, Is.EqualTo(1), "the clears of the record's frame keep it for the next record");
 
-        Adamantium.UI.Core.Media.Animation.Compositor.EndFrame();
+        marks.EndFrame();
         scope.Clear();
         Assert.That(scope.PaintCount, Is.Zero, "a later frame with no record of this scope clears it");
     }
@@ -885,12 +887,12 @@ public class RenderCacheTests
 
         _root.Remove(gone);
         _cache.RecordFrame(_root);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
 
         DrawsRectangle(kept, Brushes.Blue);
         kept.Invalidate();
         _cache.RecordFrame(_root);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
 
         _cache.ApplyFrame();
 
@@ -910,7 +912,7 @@ public class RenderCacheTests
 
         _root.Remove(other);
         _cache.RecordFrame(_root);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
         view.MarkDiscarded();
         _cache.ApplyFrame();
 

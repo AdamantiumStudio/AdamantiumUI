@@ -100,6 +100,7 @@ public class TileResizeRenderTests
     {
         var (root, ic, panel) = BuildTiles(6000, 24);
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
 
         for (var i = 0; i < 40; i++) { WindowExtension.UpdateTree(root); cache.BuildFromVisualTree(root); }
         AssertDrawnGeometryIsFresh(cache, "after the initial fill");
@@ -126,6 +127,7 @@ public class TileResizeRenderTests
     {
         var (root, ic, panel) = BuildTiles(2000, 24);
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
 
         for (var i = 0; i < 40; i++)
         {
@@ -141,9 +143,9 @@ public class TileResizeRenderTests
             panel.ItemWidth = cell;
             panel.ItemHeight = cell;
 
-            var marks0 = RenderDirty.TotalStructuralMarks;
+            var marks0 = cache.Dirty.TotalStructuralMarks;
             WindowExtension.UpdateTree(root);
-            var marks = RenderDirty.TotalStructuralMarks - marks0;   // did the collapse NAME anyone?
+            var marks = cache.Dirty.TotalStructuralMarks - marks0;   // did the collapse NAME anyone?
 
             cache.BuildFromVisualTree(root);
             TestContext.WriteLine($"step {step,2} cell={cell,-4} kind={cache.LastBuildKind,-10} structuralMarks={marks,-5} drawn={cache.PaintOrder.Count}");
@@ -157,13 +159,14 @@ public class TileResizeRenderTests
     {
         var (root, ic, panel) = BuildTiles(6000, 24);
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
-        for (var i = 0; i < 40; i++) { RenderDirty.Clear(); WindowExtension.UpdateTree(root); cache.BuildFromVisualTree(root); }
+        cache.DrawsTreeOf(root);
+        for (var i = 0; i < 40; i++) { TreeLoop.MarksOf(root).Clear(); WindowExtension.UpdateTree(root); cache.BuildFromVisualTree(root); }
 
         var fullWalks = 0;
         double w = ViewportW;
         for (var step = 0; step < 20; step++)
         {
-            RenderDirty.Clear();   // mirror the app's post-frame clear; the reference-order assert below re-dirties the global set
+            TreeLoop.MarksOf(root).Clear();   // mirror the app's post-frame clear; the reference-order assert below re-dirties the global set
             w += step % 2 == 0 ? 140 : -60;          // drag the window edge
             root.ClientWidth = w;
             root.Width = w;
@@ -191,12 +194,13 @@ public class TileResizeRenderTests
         panel.FillBindBudget = 0.0001;   // the floor below decides how many bind
         panel.ScrollBindBudget = 0.0001;
         var cache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        cache.DrawsTreeOf(root);
 
         var fillFrames = random.Next(1, 40);
         for (var i = 0; i < fillFrames; i++)
         {
             panel.MinBindsPerPass = random.Next(1, 400);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
             WindowExtension.UpdateTree(root);
             cache.BuildFromVisualTree(root);
         }
@@ -204,7 +208,7 @@ public class TileResizeRenderTests
         double w = ViewportW;
         for (var step = 0; step < 20; step++)
         {
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
             w += step % 2 == 0 ? 140 : -60;
             root.ClientWidth = w;
             root.Width = w;

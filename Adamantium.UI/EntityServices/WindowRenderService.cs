@@ -418,8 +418,8 @@ public class WindowRenderService : UiRenderService
         }
 
         // What changed is recorded now, as the loop clears after its draw; left, the marks would hold every element they
-        // name for the whole designer session.
-        RenderDirty.Clear();
+        // name for the whole designer session. The window's instance's marks.
+        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Clear();
         return true;
     }
 

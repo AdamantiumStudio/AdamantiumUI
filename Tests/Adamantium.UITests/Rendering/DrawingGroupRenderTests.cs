@@ -450,11 +450,11 @@ public class DrawingGroupRenderTests
         stage.Add(mover);
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         mover.Bounds = to;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var replayed = renderer.Cache.LastFrameReplayed;
 
         using var image = renderer.RenderTarget.ResolveTexture.ToImage();
@@ -555,11 +555,11 @@ public class DrawingGroupRenderTests
         list.Add(row);
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         list.Bounds = new Rect(40, 44, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var replayed = renderer.Cache.LastFrameReplayed;
         using var image = renderer.RenderTarget.ResolveTexture.ToImage();
         var bytes = new byte[(int)image.TotalSizeInBytes];
@@ -603,7 +603,7 @@ public class DrawingGroupRenderTests
         });
         var root = new VisualRoot(stage, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         Frame Shot()
         {
@@ -615,7 +615,7 @@ public class DrawingGroupRenderTests
 
         list.Bounds = new Rect(0, -200, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var outReplayed = renderer.Cache.LastFrameReplayed;
         Assert.That(renderer.RenderAgain(root), Is.True);
         var still = renderer.Cache.LastFrameReplayed;
@@ -624,7 +624,7 @@ public class DrawingGroupRenderTests
 
         list.Bounds = new Rect(40, 40, Dim, Dim);
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         var back = Shot();
 
         Assert.Multiple(() =>

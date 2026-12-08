@@ -65,7 +65,7 @@ public class AbuttingEdgeSeamRenderTests
         ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
         ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
         Assert.That(_renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         using var img = _renderer.RenderTarget.ResolveTexture.ToImage();
         var pixels = new byte[(int)img.TotalSizeInBytes];

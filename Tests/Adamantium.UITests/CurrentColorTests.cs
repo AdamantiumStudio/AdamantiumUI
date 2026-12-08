@@ -96,11 +96,12 @@ public class CurrentColorTests
         image.Render(first);
         Assume.That(ColorOf(first.Session.Geometries[0].Pen.Brush), Is.EqualTo(Colors.Red), "the window's color");
 
-        RenderDirty.Clear();
+        var marks = TreeLoop.MarksOf(window);
+        marks.Clear();
         window.Foreground = new SolidColorBrush(Colors.Blue);
 
         var dirty = new List<IUIComponent>();
-        RenderDirty.SnapshotGeometryInto(dirty);
+        marks.Default.SnapshotGeometryInto(dirty);
         Assert.That(dirty, Does.Contain(image), "a new color around the image did not ask it to draw again");
 
         var second = new Recorder();

@@ -131,7 +131,7 @@ public class TextCompositionRenderTests
             ((IMeasurableComponent)_root).Arrange(new Rect(0, 0, Width, Height));
             LayoutManager.For(_root).ExecuteLayoutPass();
             Assert.That(_renderer.RenderFrame(_root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(_root).Clear();
         }
 
         using var image = _renderer.RenderTarget.ResolveTexture.ToImage();

@@ -1802,7 +1802,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return true;
         }
 
-        if (RenderDirty.AnyHasWork || AnimationManager.IsSettling || Compositor.NeedsRecord
+        if (Marks.AnyHasWork || AnimationManager.IsSettling || Compositor.NeedsRecord
             || requests != _frameRequestsRecorded)
         {
             return true;
@@ -1850,7 +1850,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        if (!RenderDirty.AnyHasWork && !AnimationManager.HasActiveAnimations)
+        if (!Marks.AnyHasWork && !AnimationManager.HasActiveAnimations)
         {
             Dispatcher.Loop.Wait(IdleWakeMs, cancellationTokenSource.Token);
         }
@@ -1885,10 +1885,14 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         return Math.Min(ceiling, Math.Max(fastest, Math.Min(LowestLoopRate, ceiling)));
     }
 
+    // The render marks of the application's instance: its windows' and stages' scopes.
+    private RenderMarks Marks => Dispatcher.Loop.RenderMarks;
+
     private void OnCycleFinishedInternal()
     {
         Compositor.StartPending();
         Compositor.EndFrame();
+        Marks.EndFrame();
 
         // Snapshots are recorded here, on the loop thread, once the frame has settled; they are drawn on the render thread.
         _visualRenderer?.RecordPendingSnapshots();
@@ -1971,7 +1975,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return "a request that came after the frame was recorded";
         }
 
-        if (RenderDirty.AnyHasWork)
+        if (Marks.AnyHasWork)
         {
             return _unrecordedBecause ?? "a change not recorded yet";
         }
@@ -2095,7 +2099,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _recordedThisFrame = recordedAll;
 
         // Cleared here, on the loop thread: the render thread must never touch RenderDirty.
-        if (threaded && recordedAll) RenderDirty.Clear();
+        if (threaded && recordedAll) Marks.Clear();
     }
 
     // Returns whether the frame drew. Never clears RenderDirty: this may run on the render thread.
@@ -2157,7 +2161,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             DrawingRecovered();
             if (drewInline)
             {
-                RenderDirty.Clear();
+                Marks.Clear();
                 Compositor.FrameRecorded();
             }
 

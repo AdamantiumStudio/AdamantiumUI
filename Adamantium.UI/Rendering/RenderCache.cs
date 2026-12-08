@@ -192,8 +192,9 @@ public partial class RenderCache
     /// <summary>The dirty marks THIS cache builds from. A cache draws one surface - a window's content, a popup layer, an
     /// adorner layer - and each of those has its own marks (see RenderDirtyRouter), so "is there work?" is a question
     /// about this one, never about the application.
-    /// <para>Defaults to the window-content scope, which is where everything marks until a stage claims a subtree.</para></summary>
-    public Core.RenderDirtyScope Dirty { get; set; } = Core.RenderDirtyRouter.Default;
+    /// <para>A scope of its own until the surface's owner gives it one; a root claiming it makes it that root's
+    /// instance's.</para></summary>
+    public Core.RenderDirtyScope Dirty { get; set; } = new();
 
     // The detach generation the recorder has already reconciled (see CollectDeparted).
     private long _reconciledDetachGen;

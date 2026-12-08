@@ -84,7 +84,7 @@ public class ForwardWindowRenderer : WindowRendererBase
         // field read rather than by a search.
         if (window is Core.Controls.UIComponent root)
         {
-            _renderCache.Dirty = Core.RenderDirtyRouter.NewScope();
+            _renderCache.Dirty = new Core.RenderDirtyScope();
             root.ClaimRenderScope(_renderCache.Dirty);
         }
     }
@@ -99,8 +99,8 @@ public class ForwardWindowRenderer : WindowRendererBase
 
         DropVerifier();
 
-        Core.RenderDirtyRouter.Forget(_renderCache.Dirty);
-        _renderCache.Dirty = Core.RenderDirtyRouter.NewScope();
+        _renderCache.Dirty.Retire();
+        _renderCache.Dirty = new Core.RenderDirtyScope();
         root.ClaimRenderScope(_renderCache.Dirty);
         _renderCache.Dirty.MarkStructural();
     }
@@ -250,7 +250,7 @@ public class ForwardWindowRenderer : WindowRendererBase
         DropVerifier();
         _renderCache.DisposeUnits();
         _renderCache.DisposeDeviceResources();   // the batch rings + transform table: nothing else owns them
-        Core.RenderDirtyRouter.Forget(_renderCache.Dirty);   // ...and this window's marks: nobody records from them now
+        _renderCache.Dirty.Retire();   // ...and this window's marks: nobody records from them now
         base.Dispose();
     }
 

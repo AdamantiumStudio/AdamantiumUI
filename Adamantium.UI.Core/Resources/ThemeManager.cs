@@ -193,8 +193,9 @@ public class ThemeManager : IThemeManager
 
         // The restyle + resource re-resolution (brushes) settles over the next few frames through paths that don't all mark
         // the render dirty, so force full render walks until the layout signals the cascade has fully drained - otherwise
-        // re-styled controls stay blank until an unrelated mark (a mouse-over) forces a rebuild.
-        RenderDirty.ForceStructuralUntilSettled();
+        // re-styled controls stay blank until an unrelated mark (a mouse-over) forces a rebuild. In each swapping window's
+        // instance.
+        foreach (var window in _swapping) RenderDirty.ForceStructuralUntilSettled(window);
 
         if (_swapping.Count == 0) _cascadeSettled = true;
         else ListenForSettle();
@@ -286,9 +287,8 @@ public class ThemeManager : IThemeManager
         foreach (var window in UIAppContext.Current.Windows)
         {
             window.InvalidateStyles();
+            RenderDirty.ForceStructuralUntilSettled(window as IUIComponent);
         }
-
-        RenderDirty.ForceStructuralUntilSettled();
     }
 
     public void ApplyTheme(ITheme theme, IFundamentalUIComponent component)

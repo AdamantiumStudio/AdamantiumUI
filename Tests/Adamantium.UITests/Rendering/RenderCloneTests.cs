@@ -25,12 +25,13 @@ public class RenderCloneTests
         _root = new TestRoot();
         _factory = new FakeRenderUnitFactory();
         _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.DrawsTreeOf(_root);
     }
 
     private void RenderFrame()
     {
         _cache.BuildFromVisualTree(_root);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
         _cache.Render();
     }
 

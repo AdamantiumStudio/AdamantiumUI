@@ -554,7 +554,7 @@ public class CanvasOrderRenderTests
 
         // What a real frame does when it is finished. Left standing, the marks of this frame would make the next one
         // look like a frame that had been asked for again.
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         using var img = _renderer.RenderTarget.ResolveTexture.ToImage();
         var pixels = new byte[(int)img.TotalSizeInBytes];

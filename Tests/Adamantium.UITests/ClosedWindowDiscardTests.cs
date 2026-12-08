@@ -74,7 +74,7 @@ public class ClosedWindowDiscardTests
 
         layer.SetFocus(new Adamantium.UI.Controls.Buttons.Button());
         while (DiscardedVisuals.Drain(64) > 0) { }
-        RenderDirty.Clear();
+        first.Dispatcher?.Loop.RenderMarks.Clear();
         System.GC.Collect();
         System.GC.WaitForPendingFinalizers();
         System.GC.Collect();

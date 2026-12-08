@@ -125,7 +125,7 @@ public class ClipPlacementRenderTests
         ((IMeasurableComponent)_root).Measure(new Size<double>(Width, Height));
         ((IMeasurableComponent)_root).Arrange(new Rect(0, 0, Width, Height));
         Assert.That(_renderer.RenderFrame(_root), Is.True, "off-screen frame must render");
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(_root).Clear();
         return Shown();
     }
 

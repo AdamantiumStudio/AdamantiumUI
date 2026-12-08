@@ -98,12 +98,12 @@ public class AsyncGlyphFillTests
                 ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
                 ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
                 Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-                RenderDirty.MarkStructural();
+                TreeLoop.MarksOf(root).MarkStructural();
                 ink = Ink(Pixels(renderer));
                 if (ink > 0 && !FontAtlasStore.HasPendingGlyphs) break;
             }
 
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
             Assert.That(ink, Is.GreaterThan(0), "the letters have to appear once their glyphs have been rasterized");
         }
         finally
@@ -148,7 +148,7 @@ public class AsyncGlyphFillTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
             var renders = block.Renders;
             var walks = 0;
             var why = new List<string>();
@@ -161,7 +161,7 @@ public class AsyncGlyphFillTests
                 Adamantium.UI.Core.Diagnostics.FrameTrace.Refuser = null;
                 Adamantium.UI.Core.Diagnostics.FrameTrace.LayoutChangedBy = null;
                 Assert.That(renderer.RenderFrame(root), Is.True);
-                RenderDirty.Clear();
+                TreeLoop.MarksOf(root).Clear();
                 verifier.FrameDrawn(renderer.Cache);
                 if (!renderer.Cache.LastFrameReplayed)
                 {
@@ -213,7 +213,7 @@ public class AsyncGlyphFillTests
             ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
             ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
             Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
 
             Assert.That(Ink(Pixels(renderer)), Is.GreaterThan(0),
                 "a bake has only the frame it was asked for - its text cannot be left for later");

@@ -48,8 +48,9 @@ public static class VisualTreeNotifications
     /// <summary>An element that moves its whole subtree as one (a scrolling items host) moved.</summary>
     public static event Action<IUIComponent> SubtreeMoved;
 
-    /// <summary>A state swap has begun (a theme, a DPI change) and will settle over several passes.</summary>
-    public static event Action StateSwapStarted;
+    /// <summary>A state swap has begun in an element's tree (a theme, a DPI change) and will settle over several passes.
+    /// </summary>
+    public static event Action<IUIComponent> StateSwapStarted;
 
     public static void RaiseAttached(IUIComponent component) { if (component != null) Attached?.Invoke(component); }
     public static void RaiseDetached(IUIComponent component) { if (component != null) Detached?.Invoke(component); }
@@ -62,5 +63,5 @@ public static class VisualTreeNotifications
     public static void RaisePaintMirrored(IUIComponent component) { if (component != null) PaintMirrored?.Invoke(component); }
     public static void RaiseMoved(IUIComponent component) { if (component != null) Moved?.Invoke(component); }
     public static void RaiseSubtreeMoved(IUIComponent component) { if (component != null) SubtreeMoved?.Invoke(component); }
-    public static void RaiseStateSwapStarted() => StateSwapStarted?.Invoke();
+    public static void RaiseStateSwapStarted(IUIComponent component) { if (component != null) StateSwapStarted?.Invoke(component); }
 }

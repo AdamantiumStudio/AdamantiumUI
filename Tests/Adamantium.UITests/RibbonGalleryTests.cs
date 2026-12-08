@@ -122,7 +122,7 @@ public class RibbonGalleryTests
         window.Close();
         window.Dispatcher.Loop.Drain();
         while (DiscardedVisuals.Drain(64) > 0) { }
-        RenderDirty.Clear();
+        window.Dispatcher.Loop.RenderMarks.Clear();
         return new System.WeakReference(gallery);
     }
 

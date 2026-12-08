@@ -148,3 +148,15 @@ internal sealed class FakeRenderUnitFactory : IRenderUnitFactory
         return unit;
     }
 }
+
+/// <summary>A cache drawing a test's tree as a window's renderer draws its window: the root is of an instance, and its
+/// tree marks into the cache's scope.</summary>
+internal static class TreeDrawing
+{
+    public static void DrawsTreeOf(this Adamantium.UI.Rendering.RenderCache cache, UIComponent root)
+    {
+        TreeLoop.Of(root);
+        root.ClaimRenderScope(cache.Dirty);
+        cache.Dirty.MarkStructural();   // the whole tree, as a retargeted window's
+    }
+}

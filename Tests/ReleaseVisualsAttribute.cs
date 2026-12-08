@@ -66,10 +66,13 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
         DiscardedVisuals.ReleaseNow(LayoutRoots.Select(root => root.Key)
             .Where(root => !ReferenceEquals(root, toolTip) && isDone(root)).ToList());
         DrainLoops();   // what letting go posted
-        foreach (var scope in RenderDirtyRouter.All())
+        // The marks of the instances still up, and the application's.
+        foreach (var root in LayoutRoots.Select(root => root.Key).ToList())
         {
-            scope.Clear();
+            root.Dispatcher?.Loop.RenderMarks.Clear();
         }
+
+        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
     }
 
     // The loops of the trees still up, and the application's: each runs what was posted to it.

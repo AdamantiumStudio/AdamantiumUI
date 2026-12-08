@@ -34,7 +34,7 @@ public class ReissuedLayerNeighborRenderTests
         public void Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -131,7 +131,7 @@ public class ReissuedLayerNeighborRenderTests
     private static void AssertMatchesAFullWalk(Scene scene, string because)
     {
         var patched = Pixels(scene.Renderer);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");

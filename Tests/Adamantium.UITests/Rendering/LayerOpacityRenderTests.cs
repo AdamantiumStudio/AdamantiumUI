@@ -103,7 +103,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         Assert.That(renderer.Cache.LastDrawPath, Is.EqualTo(DrawPath.Replay), "nothing changed, so the stream is replayed");
@@ -192,9 +192,9 @@ public class LayerOpacityRenderTests
 
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, dim, dim) { ClearColor = Colors.Black };
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         using var img = renderer.RenderTarget.ResolveTexture.ToImage();
         var pixels = new byte[(int)img.TotalSizeInBytes];
@@ -230,12 +230,12 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Black };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         sibling.RenderAction = s => s.DrawRectangle(Brushes.Blue, new Rect(0, 0, 64, 20));
         sibling.Invalidate();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         Assert.That(renderer.Cache.LastFrameReplayed, Is.True, "the sibling is patched in, not walked");
         var (below, layer) = Pixels(renderer, (10, 50), (10, 10));
@@ -571,11 +571,11 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         mask.GradientStops[0].Color = Colors.Black;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         var (left, _) = Pixels(renderer, (6, 14), (6, 14));
         Assert.That(Red(left), Is.GreaterThan(225), "both ends are opaque now");
@@ -635,9 +635,9 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         Assert.Multiple(() =>
@@ -666,7 +666,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
         var early = Pixels(renderer);
 
@@ -695,7 +695,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
         var early = Pixels(renderer);
 
@@ -743,14 +743,14 @@ public class LayerOpacityRenderTests
         for (var frame = 0; frame < 3; frame++)
         {
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         mask.Color = Color.FromRgba(0, 0, 0, 128);
         for (var frame = 0; frame < 3; frame++)
         {
             Assert.That(renderer.RenderFrame(root), Is.True);
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(root).Clear();
         }
 
         var (inside, _) = Pixels(renderer, (12, 12), (12, 12));
@@ -774,13 +774,13 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Black };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         paint.Color = Colors.Lime;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         var (inside, _) = Pixels(renderer, (8, 14), (8, 14));
@@ -807,7 +807,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         Assert.Multiple(() =>
@@ -831,7 +831,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
         var early = Pixels(renderer);
 
@@ -871,7 +871,7 @@ public class LayerOpacityRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 128, 64) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
         var (single, both) = Pixels(renderer, (68 + 6, 20), (68 + 24, 20));
 

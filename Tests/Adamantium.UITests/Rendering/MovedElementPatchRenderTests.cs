@@ -38,7 +38,7 @@ public class MovedElementPatchRenderTests
         public void Draw()
         {
             Assert.That(Renderer.RenderFrame(Root), Is.True, "off-screen frame must render");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Dispose() => Renderer.Dispose();
@@ -100,7 +100,7 @@ public class MovedElementPatchRenderTests
 
     private static void AssertMatchesAFullWalk(Scene scene, byte[] patched, string because)
     {
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.False, "the reference frame has to actually walk");
@@ -256,7 +256,7 @@ public class MovedElementPatchRenderTests
             {
                 // The loop recorded a frame the render thread had not drawn yet: two packets are applied for one draw.
                 renderer.Cache.RecordFrame(scene.Root);
-                RenderDirty.Clear();
+                TreeLoop.MarksOf(scene.Root).Clear();
                 transform.TranslateX += 2;
             }
 
@@ -451,7 +451,7 @@ public class MovedElementPatchRenderTests
     {
         using var scene = NewScene();
         scene.Mover.ClipToBounds = true;
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         scene.Mover.Bounds = new Rect(48, 8, 24, 24);
@@ -492,7 +492,7 @@ public class MovedElementPatchRenderTests
 
         // Promote the rider and let a walk record the scene in its new shape, so what follows is a plain MOVE.
         scene.Rider.IsRenderMotionNode = true;
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
         scene.Draw();
 
         scene.Mover.Bounds = new Rect(48, 56, 24, 24);

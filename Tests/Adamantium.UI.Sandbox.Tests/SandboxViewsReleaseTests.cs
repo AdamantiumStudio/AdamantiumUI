@@ -86,11 +86,12 @@ public class SandboxViewsReleaseTests
 
         // The designer's frame consumes what changed; its next full preview lets the window go, and the frame of that
         // preview consumes what letting go marked.
-        RenderDirty.Clear();
+        var marks = window.Dispatcher?.Loop.RenderMarks;
+        marks?.Clear();
         window.Close();
         UIAppContext.Current?.Dispatcher?.Loop.Drain();
         DiscardedVisuals.ReleaseNow([window, .. load.SourceMap.Keys.OfType<IUIComponent>()]);
-        RenderDirty.Clear();
+        marks?.Clear();
         return new WeakReference(root);
     }
 }

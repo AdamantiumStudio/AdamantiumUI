@@ -338,10 +338,8 @@ public class BindingPathTests
     private static void Collect()
     {
         WindowExtension.UpdateTree(new Border());
-        foreach (var scope in RenderDirtyRouter.All())
-        {
-            scope.Clear();
-        }
+        // The test application's marks; a tree of an instance of its own goes with its instance.
+        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
 
         GC.Collect();
         GC.WaitForPendingFinalizers();

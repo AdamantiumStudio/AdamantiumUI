@@ -38,7 +38,7 @@ public class DepartedViewReleaseTests
 
     private sealed class Stage : IDisposable
     {
-        private readonly RenderDirtyScope _scope = RenderDirtyRouter.NewScope();
+        private readonly RenderDirtyScope _scope = new();
         private readonly OffscreenTestRenderer _renderer;
 
         public Root Root { get; } = new() { ClientWidth = Width, ClientHeight = Height };
@@ -50,6 +50,7 @@ public class DepartedViewReleaseTests
             _renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)),
                 Width, Height);
             Root.Children.Add(Presenter);
+            TreeLoop.Of(Root);   // a window's instance, which its scope is of
             Root.ClaimRenderScope(_scope);
             _renderer.Cache.Dirty = _scope;
         }
@@ -60,13 +61,13 @@ public class DepartedViewReleaseTests
             Root.Arrange(new Rect(0, 0, Width, Height));
             WindowExtension.UpdateTree(Root);
             Assert.That(_renderer.RenderFrame(Root), Is.True, "the frame must be drawn");
-            RenderDirty.Clear();
+            TreeLoop.MarksOf(Root).Clear();
         }
 
         public void Dispose()
         {
             _renderer.Dispose();
-            RenderDirtyRouter.Forget(_scope);
+            _scope.Retire();
         }
     }
 
@@ -134,7 +135,7 @@ public class DepartedViewReleaseTests
         using var stage = new Stage();
 
         var gone = ShownWithAMaterialThenReplaced(stage);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(stage.Root).MarkStructural();
         stage.Frame();
         Settle(stage);
 
@@ -147,7 +148,7 @@ public class DepartedViewReleaseTests
         using var stage = new Stage();
 
         var gone = ShownThenReplaced(stage);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(stage.Root).MarkStructural();
         stage.Frame();
         Settle(stage);
 

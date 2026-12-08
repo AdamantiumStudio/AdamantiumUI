@@ -49,7 +49,7 @@ public class WholeLayerReflectionRenderTests
     private static void Draw(OffscreenTestRenderer renderer, IRootVisualComponent root)
     {
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
     }
 
     private static byte[] Pixels(OffscreenTestRenderer renderer)
@@ -181,7 +181,7 @@ public class WholeLayerReflectionRenderTests
         Draw(renderer, root);
         var replayed = renderer.Cache.LastFrameReplayed;
         var drawn = Pixels(renderer);
-        RenderDirty.MarkStructural();
+        TreeLoop.MarksOf(root).MarkStructural();
         Draw(renderer, root);
         var walked = Pixels(renderer);
 

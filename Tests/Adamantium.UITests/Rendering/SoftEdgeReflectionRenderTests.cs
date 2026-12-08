@@ -82,9 +82,9 @@ public class SoftEdgeReflectionRenderTests
         var factory = new RenderUnitFactory(_device, resources);
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 128) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
         change();
         Assert.That(renderer.RenderFrame(root), Is.True);
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"soft_{Guid.NewGuid():N}.png");
@@ -584,11 +584,11 @@ public class SoftEdgeReflectionRenderTests
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 128) { ClearColor = Colors.Blue };
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         reflection.OffsetY = 20;
         Assert.That(renderer.RenderFrame(root), Is.True);
-        RenderDirty.Clear();
+        TreeLoop.MarksOf(root).Clear();
 
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"soft_{Guid.NewGuid():N}.png");
         renderer.Save(path, ImageFileType.Png);
@@ -1060,7 +1060,7 @@ public class SoftEdgeReflectionRenderTests
             e.IsLayer = kind == "layer";
         });
 
-        var px = RenderChanged(root, () => RenderDirty.MarkStructural(), (24, 30));
+        var px = RenderChanged(root, () => TreeLoop.MarksOf(root).MarkStructural(), (24, 30));
 
         Assert.That(Green(px[0]), Is.GreaterThan(240), "the lime half, still there");
     }

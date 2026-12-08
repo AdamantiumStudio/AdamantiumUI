@@ -186,17 +186,18 @@ public class LayoutPerfTests
         TestContext.WriteLine($"=== Recycling-ring invariants (6000 @24, fractional scroll, ring={baseline}) ===");
 
         var failures = new System.Collections.Generic.List<string>();
+        var marks = TreeLoop.MarksOf(root).Default;   // where the tree's structural marks go
         for (var step = 0; step < 30; step++)
         {
             var m0 = MeasurableUIComponent.TotalMeasureCalls;
-            var s0 = RenderDirty.TotalStructuralMarks;
+            var s0 = marks.TotalStructuralMarks;
 
             y += 7;                                           // fractional (sub-cell) scroll, CONTINUOUS (no Settle)
             panel.SetOffset(new Vector2<double>(0, (float)y));
             WindowExtension.UpdateTree(root);
 
             var measures = MeasurableUIComponent.TotalMeasureCalls - m0;
-            var structs = RenderDirty.TotalStructuralMarks - s0;
+            var structs = marks.TotalStructuralMarks - s0;
             var realized = ic.ItemContainerGenerator.RealizedCount;
             TestContext.WriteLine($"step {step,2}: realized={realized,-5} measures={measures,-5} struct={structs}");
 

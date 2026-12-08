@@ -40,7 +40,8 @@ public sealed partial class ControlProcessor
     private readonly List<UIRoot3D> _roots = [];
     private readonly List<ShownRoot> _shownRoots = [];
     private readonly Rect2D _keptScissor = new() { Offset = new Offset2D(), Extent = new Extent2D() };
-    private RenderDirtyScope _rootMarks = RenderDirtyRouter.NewScope();
+    // Of the overlay's instance once the overlay claims them.
+    private RenderDirtyScope _rootMarks = new();
     // The views handed from this thread to the trees' one: filled here, waiting for the loop, being laid out there.
     private readonly Lock _handover = new();
     private SceneView _filling = new();
@@ -87,7 +88,7 @@ public sealed partial class ControlProcessor
     {
         var overlay = _overlay;
         var marks = _rootMarks;
-        _rootMarks = RenderDirtyRouter.NewScope();
+        _rootMarks = new RenderDirtyScope();
         RunOnApplicationLoop(() =>
         {
             lock (_drawingGate)
@@ -100,7 +101,7 @@ public sealed partial class ControlProcessor
                 }
             }
 
-            RenderDirtyRouter.Forget(marks);
+            marks.Retire();
         });
     }
 

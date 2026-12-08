@@ -345,7 +345,7 @@ public sealed class LayoutManager
         // it is told on the root's loop, to whoever started the cascade there.
         if (!didWork)
         {
-            RenderDirty.NotifyLayoutQuiescent();
+            Loop?.RenderMarks.NotifyLayoutSettled();
             Loop?.NotifyLayoutSettled(this);
         }
 
