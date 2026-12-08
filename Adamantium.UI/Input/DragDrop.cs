@@ -672,7 +672,8 @@ public static partial class DragDrop
     }
 
     // A table's rows: the half of the row under the cursor puts the drop before or after its record - DropTarget - with a
-    // caret across the visible width at that edge. A caption, a details panel or the space under the rows names no row.
+    // caret across the visible width at that edge. Above the rows the drop goes before the first shown one, below them
+    // after the last; an empty table takes it first. A caption or a details panel names no row.
     private static void UpdateRowDrop(TreeDataGrid grid, IUIComponent hit, IAdornerHost host)
     {
         DataGridRow row = null;
@@ -688,17 +689,40 @@ public static partial class DragDrop
         _insertIndex = -1;
         _insertBefore = null;
         _insertGroup = null;
+        _placement = DropPlacement.None;
+        _dropTarget = null;
+        bool after;
+        if (row != null)
+        {
+            after = DragPointer.GetPosition((IInputComponent)row).Y > row.RenderSize.Height / 2.0;
+        }
+        else
+        {
+            // Off the rows: above them (the headers) the first shown row takes the drop, below the last one the last.
+            var shown = grid.ItemsHostPanel?.VisualChildren.OfType<DataGridRow>().Where(r => r.RenderSize.Height > 0).ToList();
+            if (shown is not { Count: > 0 })
+            {
+                // An empty table, like an empty list: its drag-over highlight is the cue, and the drop lands first.
+                _insertIndex = 0;
+                ClearIndicatorVisual();
+                return;
+            }
+
+            var pointer = DragPointer.GetPosition((IInputComponent)grid).Y;
+            var top = shown.MinBy(r => r.TransformBoundsToVisual(grid).Y);
+            var bottom = shown.MaxBy(r => r.TransformBoundsToVisual(grid).Bottom);
+            after = pointer >= bottom.TransformBoundsToVisual(grid).Bottom;
+            row = after ? bottom : pointer < top.TransformBoundsToVisual(grid).Y ? top : null;
+        }
+
         if (row is not { IsGroup: false, IsRowDetails: false, Item: { } record } || !ReferenceEquals(row.Owner, grid))
         {
-            _placement = DropPlacement.None;
-            _dropTarget = null;
             ClearIndicatorVisual();
             return;
         }
 
         const double thickness = 8.0;
         var bounds = row.TransformBoundsToVisual(grid);
-        var after = DragPointer.GetPosition((IInputComponent)row).Y > row.RenderSize.Height / 2.0;
         _dropTarget = record;
         _placement = after ? DropPlacement.After : DropPlacement.Before;
         var y = after ? bounds.Y + bounds.Height : bounds.Y;

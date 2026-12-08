@@ -87,26 +87,39 @@ public partial class DragDropDemoViewModel : TabPageViewModel
         new DragTreeNode("Loose item"),
     ]);
 
-    // A table whose rows are dragged into another order: the table names the row dropped on and the side, and the rows
-    // carried - the selection, when the pressed row was in it - are moved there.
+    // Two tables whose rows are dragged into another order or across: the table names the row dropped on and the side
+    // (an empty one, the first place), and the rows carried - the selection, when the pressed row was in it - move there.
     [Bindable] private ObservableCollection<DragTreeNode> _planets =
         new(new[] { "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn" }.Select(name => new DragTreeNode(name)));
+    [Bindable] private ObservableCollection<DragTreeNode> _visited = new();
 
     [Command]
-    private void DropPlanets(object arg)
+    private void DropPlanets(object arg) => MoveRows(arg, Planets);
+
+    [Command]
+    private void DropVisited(object arg) => MoveRows(arg, Visited);
+
+    private void MoveRows(object arg, ObservableCollection<DragTreeNode> into)
     {
-        if (arg is not DragDropEventArgs { DropTarget: DragTreeNode target } e ||
-            e.Data?.Get<IReadOnlyList<object>>() is not { } carried)
+        if (arg is not DragDropEventArgs e || e.Data?.Get<IReadOnlyList<object>>() is not { } carried) return;
+
+        var target = e.DropTarget as DragTreeNode;
+        var moving = carried.OfType<DragTreeNode>().Where(row => Planets.Contains(row) || Visited.Contains(row)).ToList();
+        if (moving.Count == 0 || (target == null ? e.InsertIndex < 0 : moving.Contains(target) || !into.Contains(target)))
         {
             return;
         }
 
-        var moving = carried.OfType<DragTreeNode>().Where(Planets.Contains).ToList();
-        if (moving.Count == 0 || moving.Contains(target)) return;
+        foreach (var row in moving)
+        {
+            Planets.Remove(row);
+            Visited.Remove(row);
+        }
 
-        foreach (var planet in moving) Planets.Remove(planet);
-        var at = Planets.IndexOf(target) + (e.Placement == DropPlacement.After ? 1 : 0);
-        foreach (var planet in moving) Planets.Insert(at++, planet);
+        var at = target == null
+            ? Math.Min(e.InsertIndex, into.Count)
+            : into.IndexOf(target) + (e.Placement == DropPlacement.After ? 1 : 0);
+        foreach (var row in moving) into.Insert(at++, row);
     }
 
     // OS interop. Everything dropped in from ANOTHER application lands here, and the

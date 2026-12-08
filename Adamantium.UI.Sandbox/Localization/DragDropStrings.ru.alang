@@ -23,8 +23,9 @@
     <Phrase Key="DragOut" Text="Вытащить в другое приложение"/>
     <Phrase Key="DragOutHint" Text="AllowExternalDrag отдаёт ОС весь жест вместе с призраком. Заметки несут ещё HTML и RTF — бросьте одну в WordPad, и форматирование сохранится. Файл пишется, только если бросок состоялся."/>
     <Phrase Key="TreeDwell" Text="Папки — задержитесь над папкой, и она раскроется"/>
-    <Phrase Key="TableRows" Text="Строки таблицы — перетащите в другом порядке"/>
+    <Phrase Key="TableRows" Text="Строки таблицы — переставьте их или перетащите в другую таблицу"/>
     <Phrase Key="Planet" Text="Планета"/>
+    <Phrase Key="Visited" Text="Посещённые"/>
 
     <Phrase Key="Window" Text="Окно перетаскивания"/>
     <Phrase Key="Wildlife" Text="Дикая природа"/>

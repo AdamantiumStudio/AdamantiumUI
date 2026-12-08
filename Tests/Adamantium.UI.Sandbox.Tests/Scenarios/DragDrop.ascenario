@@ -47,6 +47,16 @@
   <Expect Target="id=PlanetTable/type=DataItem[2]" Name="Mercury" />
   <Drop Target="id=PlanetTable/name=Mercury" Onto="id=PlanetTable/name=Venus" Side="Before" />
   <Expect Target="id=PlanetTable/type=DataItem[0]" Name="Mercury" />
+  <!-- Across into the empty table, then into the space under its one row; and both back. -->
+  <Drop Target="id=PlanetTable/name=Mercury" Onto="id=VisitedTable" />
+  <Expect Target="id=VisitedTable/type=DataItem[0]" Name="Mercury" />
+  <Expect Target="id=PlanetTable/type=DataItem[0]" Name="Venus" />
+  <Drop Target="id=PlanetTable/name=Venus" Onto="id=VisitedTable" />
+  <Expect Target="id=VisitedTable/type=DataItem[1]" Name="Venus" />
+  <Drop Target="id=VisitedTable/name=Venus" Onto="id=PlanetTable/name=Earth" Side="Before" />
+  <Drop Target="id=VisitedTable/name=Mercury" Onto="id=PlanetTable/name=Venus" Side="Before" />
+  <Expect Target="id=PlanetTable/type=DataItem[0]" Name="Mercury" />
+  <Expect Target="id=PlanetTable/type=DataItem[1]" Name="Venus" />
   <!-- Into the window of its own, and back. -->
   <Invoke Target="id=DragDropDemoView/name=Open drop window (cross-window test)" />
   <Wait Target="id=DragDropWindow" />
