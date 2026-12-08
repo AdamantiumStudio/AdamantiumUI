@@ -349,5 +349,7 @@ public partial class AudioPlayerControl
     }
 
     private bool IsTickNeeded() => _isShown &&
-        (State == AudioPlaybackState.Playing || IsLive && State == AudioPlaybackState.Paused);
+        (State == AudioPlaybackState.Playing ||
+         // A station's buffer fills while it waits: its seconds are shown going up.
+         IsLive && State is AudioPlaybackState.Paused or AudioPlaybackState.Buffering);
 }

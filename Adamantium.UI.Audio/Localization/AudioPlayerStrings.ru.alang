@@ -28,6 +28,7 @@
     <Phrase Key="BufferedFor" Text="буфер {seconds:F1} с"/>
     <Phrase Key="Connecting" Text="Подключение к станции…"/>
     <Phrase Key="ConnectingShort" Text="Подключение…"/>
+    <Phrase Key="Buffering" Text="Буферизация…"/>
     <Phrase Key="PlaysBuffered" Text="играет то, что в буфере"/>
     <Phrase Key="ReconnectingShort" Text="Переподключение ({attempt} из {attempts})…"/>
     <Phrase Key="ReconnectingCount" Text="{attempt} из {attempts}"/>

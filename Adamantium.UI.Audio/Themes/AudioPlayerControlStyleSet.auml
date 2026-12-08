@@ -67,6 +67,14 @@
                                                    Text="{Localize AudioPlayerStrings.Connecting}"
                                                    AutomationProperties.AutomationId="AudioConnecting"/>
                                     </StackPanel>
+                                    <!-- Of a file or a station: its sound waits for its storage. -->
+                                    <StackPanel x:Name="Buffering" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                                        <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="14" Height="14"
+                                                       IsActive="False" VerticalAlignment="Center"/>
+                                        <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                                   Text="{Localize AudioPlayerStrings.Buffering}"
+                                                   AutomationProperties.AutomationId="AudioBuffering"/>
+                                    </StackPanel>
                                     <TextBlock x:Name="Song" Text="{Ancestor local:AudioPlayerControl, StreamTitle}" FontSize="12"
                                                TextTrimming="CharEllipses" VerticalAlignment="Center"
                                                Foreground="{ObservableResource TextFillColorSecondary}"
@@ -233,10 +241,16 @@
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="True"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
                             <Setter TargetName="Screen" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
                             <Setter TargetName="Screen" Property="BorderBrush" Value="{ObservableResource SystemFillColorCautionBackground}"/>
                             <Setter TargetName="SongLine" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
                             <Setter TargetName="Marks" Property="Visibility" Value="Hidden"/>
@@ -625,6 +639,15 @@
                                            Text="{Localize AudioPlayerStrings.Connecting}"
                                            AutomationProperties.AutomationId="AudioConnecting"/>
                             </StackPanel>
+                            <!-- Of a file too, over its spectrum, silent meanwhile: its sound waits for its storage. -->
+                            <StackPanel x:Name="Buffering" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                        Visibility="Collapsed">
+                                <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12"
+                                               IsActive="False" VerticalAlignment="Center"/>
+                                <TextBlock FontSize="12" Foreground="{ObservableResource TextFillColorSecondary}"
+                                           Text="{Localize AudioPlayerStrings.Buffering}"
+                                           AutomationProperties.AutomationId="AudioBuffering"/>
+                            </StackPanel>
                             <Grid x:Name="Reconnecting"
                                   ColumnDefinitions="Auto,*"
                                   ColumnSpacing="6"
@@ -701,11 +724,20 @@
                             <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <!-- Before the song's: a song said keeps its place while the try is said over it. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
+                            <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="True"/>
+                        </DataTrigger>
+                        <!-- Before the song's: a song said keeps its place while the try is said over it - and over the
+                             wait for what comes. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
                             <Setter TargetName="Screen" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
                             <Setter TargetName="Screen" Property="BorderBrush" Value="{ObservableResource SystemFillColorCautionBackground}"/>
                             <Setter TargetName="LiveMarks" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
@@ -724,6 +756,7 @@
                             <Setter TargetName="Shown" Property="Visibility" Value="Hidden"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="ConnectingArc" Property="IsActive" Value="False"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Failure" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
@@ -916,6 +949,11 @@
                                                  Info="{Ancestor local:AudioPlayerControl, Info}"
                                                  AutomationProperties.AutomationId="AudioFormat"/>
                         <StackPanel x:Name="Times" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <!-- Its sound waits for its storage: the time stands, the arc turns before it. -->
+                            <BusyIndicator x:Name="Buffering" Classes="Arc" Width="12" Height="12" IsActive="False"
+                                           VerticalAlignment="Center" Visibility="Collapsed"
+                                           AutomationProperties.AutomationId="AudioBuffering"
+                                           AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
                             <TextBlock FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
                                        Foreground="{ThemeResource AccentFillColorDefault}"
                                        Text="{Ancestor local:AudioPlayerControl, Position, Converter={TimeSpanToClockTextConverter}}"
@@ -949,8 +987,15 @@
                             <Setter TargetName="Marks" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Times" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
-                        <!-- Connected to again, the try where its song is; the time goes on. -->
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Buffering" Property="IsActive" Value="True"/>
+                        </DataTrigger>
+                        <!-- Connected to again, the try where its song is - its arc says the wait too -; the time goes
+                             on. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="IsActive" Value="False"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
@@ -1103,6 +1148,11 @@
                                    AutomationProperties.AutomationId="AudioTime"/>
                         <BusyIndicator x:Name="Connecting" Classes="Arc" Width="12" Height="12" IsActive="False"
                                        VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <!-- Its sound waits for its storage: the time stands, the arc turns after it. -->
+                        <BusyIndicator x:Name="Buffering" Classes="Arc" Width="12" Height="12" IsActive="False"
+                                       VerticalAlignment="Center" Visibility="Collapsed"
+                                       AutomationProperties.AutomationId="AudioBuffering"
+                                       AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
                         <StackPanel x:Name="Reconnecting"
                                     Orientation="Horizontal"
                                     Spacing="6"
@@ -1140,8 +1190,15 @@
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="Connecting" Property="IsActive" Value="True"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Buffering" Property="IsActive" Value="True"/>
+                        </DataTrigger>
+                        <!-- After the wait's: the try's arc says it. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
                             <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Buffering" Property="IsActive" Value="False"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>

@@ -168,6 +168,40 @@ public partial class AudioPlayerThemeTests
         }
     }
 
+    // While a file's sound waits for its storage, the look says so, its time stays shown, and the button still pauses.
+    [TestCaseSource(nameof(Views))]
+    public void ASoundBuffering_IsSaid_AndThePlayButtonPauses(AudioPlayerView view)
+    {
+        var player = Laid(new SayingPlayer { View = view }, sayer =>
+        {
+            sayer.Title("Song");
+            sayer.Buffer();
+        });
+
+        Assert.That(IsShown(Part(player, "AudioBuffering")), Is.True);
+        Assert.That(IsShown(Part(player, "AudioTime")), Is.True);
+        Assert.That(AutomationProperties.GetName(Part(player, "AudioPlayPause")), Is.EqualTo("Pause"));
+
+        player.Play();
+        TreeLoop.Flush(player);
+        Assert.That(IsShown(Part(player, "AudioBuffering")), Is.False);
+    }
+
+    // A station that dropped and ran dry: the try is said, and the wait not said over it a second time.
+    [TestCaseSource(nameof(Views))]
+    public void AStationReconnecting_AndBuffering_SaysTheTryOnly(AudioPlayerView view)
+    {
+        var player = Laid(new SayingPlayer { View = view }, sayer =>
+        {
+            sayer.Live();
+            sayer.Buffer();
+            sayer.Reconnect(1, 5);
+        });
+
+        Assert.That(IsShown(Part(player, "AudioReconnecting")), Is.True);
+        Assert.That(IsShown(Part(player, "AudioBuffering")), Is.False);
+    }
+
     // Live, each look says so, and has no position to seek.
     [TestCaseSource(nameof(Views))]
     public void AStation_IsSaidLive_WithNoPosition(AudioPlayerView view)
