@@ -145,8 +145,12 @@ public sealed class VisualRenderer : IVisualRenderer
     {
         if (visual == null || onReady == null) return;
         _recordQueue.Enqueue(new SnapshotRequest(visual, null, 0, SnapshotContent.Subtree, onReady));
-        LoopSignal.Request();
+        WakeFor(visual);
     }
+
+    // The loop that takes the request: the visual's instance's, or the application's for one in no tree.
+    private static void WakeFor(IUIComponent visual) =>
+        (visual.Dispatcher ?? UIApplication.Current?.Dispatcher)?.Loop.Request();
 
     /// <summary>UI-thread API: a snapshot of <paramref name="region"/> of a LIVE element at <paramref name="scale"/>,
     /// unfaded, split as <see cref="RequestSnapshot(IUIComponent, Action{ImageSource})"/> is. An element in no tree has
@@ -156,7 +160,7 @@ public sealed class VisualRenderer : IVisualRenderer
     {
         if (visual == null || onReady == null) return;
         _recordQueue.Enqueue(new SnapshotRequest(visual, region, scale, content, onReady));
-        LoopSignal.Request();
+        WakeFor(visual);
     }
 
     /// <summary>Queue a DETACHED visual, split the same way
@@ -171,7 +175,7 @@ public sealed class VisualRenderer : IVisualRenderer
         }
 
         _detachedQueue.Enqueue((visual, size, scale, clearColor ?? Colors.Transparent, onReady));
-        LoopSignal.Request();
+        WakeFor(visual);
     }
 
     /// <summary>LOOP-thread half of a snapshot: read each queued live subtree and build its render cache (device-free), then hand the
@@ -231,7 +235,7 @@ public sealed class VisualRenderer : IVisualRenderer
 
             _drawQueue.Enqueue((built.Value.Cache, built.Value.Width, built.Value.Height, built.Value.Clear,
                 built.Value.Scale, onReady));
-            RenderSignal.Wake();
+            RenderSignal.Wake(UIApplication.Current?.Dispatcher?.Loop);
         }
         catch (Exception ex)
         {

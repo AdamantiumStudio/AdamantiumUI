@@ -1048,7 +1048,7 @@ public partial class RenderCache
             // skips the redundant upload (zero bytes move on an idle frame).
             if (InstancedFillCollector.Enabled)
             {
-                _instancedFill ??= Listed(new InstancedFillCollector(device, AskForFrame) { PrepareOverlay = PrepareOverlayForDraw });
+                _instancedFill ??= Listed(new InstancedFillCollector(device, AskForFrame ?? WakeLoop) { PrepareOverlay = PrepareOverlayForDraw });
                 _instancedFill.TransformsAddress = _transformTable.DeviceAddress;   // instance VS fetches its slot matrix
                 _instancedFill.Backdrop = _materialBatch;   // may be null: the material batch is made on first sight of one
                 _instancedFill.BeginFrame();
@@ -2265,7 +2265,7 @@ public partial class RenderCache
             System.Threading.Interlocked.Increment(ref _withheldFrames);
             device?.WithholdFrame();
             StreamStaleBecause("deferredForRoom");
-            Core.LoopSignal.Request();
+            Dirty.Loop?.Request();
             // The next frame, its buffers grown, draws it: nothing recorded owes the surface that frame.
             AskForFrame?.Invoke();
         }
@@ -2274,7 +2274,7 @@ public partial class RenderCache
         {
             _copyFadeNotLive = false;
             StreamStaleBecause("copyFadeSlot");
-            Core.LoopSignal.Request();
+            Dirty.Loop?.Request();
         }
 
         }
@@ -2363,7 +2363,7 @@ public partial class RenderCache
     private void StrokesStale(string reason)
     {
         StreamStaleBecause(reason);
-        Core.LoopSignal.Request();
+        Dirty.Loop?.Request();
     }
 
     // How many window units one local unit of `world` spans, on average over its two axes.

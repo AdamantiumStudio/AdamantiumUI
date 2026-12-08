@@ -166,8 +166,8 @@ internal sealed class UiaBridge
 
     public T Run<T>(Func<T> work)
     {
-        var dispatcher = Threading.Dispatcher.CurrentDispatcher;
-        if (dispatcher == null || dispatcher.UIThread == Thread.CurrentThread)
+        // The loop of the window's elements: asked from its own thread, answered at once.
+        if (Window.Dispatcher?.Loop is not { IsLoopThread: false } loop)
         {
             return work();
         }
@@ -175,7 +175,7 @@ internal sealed class UiaBridge
         T result = default;
         Exception failure = null;
         var done = new ManualResetEventSlim();
-        LoopSignal.PostAwaited(() =>
+        loop.PostAwaited(() =>
         {
             try
             {

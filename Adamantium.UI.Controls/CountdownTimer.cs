@@ -350,11 +350,11 @@ public class CountdownTimer : Control
         IsAtStart = !IsRunning && _left == Allowed(Duration);
         _clock?.Count(_left, -1, _since, Allowed(Duration));
         _tick?.Stop();
-        if (IsRunning && (LoopSignal.IsClaimed || System.Threading.SynchronizationContext.Current != null))
+        if (IsRunning && (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
         {
             if (_tick == null)
             {
-                _tick = new DispatcherTimer();
+                _tick = new DispatcherTimer(this);
                 _tick.Tick += OnTick;
             }
 

@@ -66,6 +66,10 @@ public class ToolTipServiceTests
         }
     }
 
+    // A window of the application, on its dispatcher as the context would put it: a theme swap hears it settle there.
+    private static Window AppWindow(object content) =>
+        new() { Width = 300, Height = 200, Content = content, Dispatcher = UIAppContext.Current.Dispatcher };
+
     private static void Drain()
     {
         while (DiscardedVisuals.Drain(64) > 0) { }
@@ -84,7 +88,7 @@ public class ToolTipServiceTests
         row.Children.Add(one);
         row.Children.Add(two);
 
-        var window = new Window { Width = 300, Height = 200, Content = row };
+        var window = AppWindow(row);
         Settle(window);
 
         return (one, first, two, second, window);
@@ -154,7 +158,7 @@ public class ToolTipServiceTests
         var row = new StackPanel();
         row.Children.Add(owner);
         row.Children.Add(shown);
-        var window = new Window { Width = 300, Height = 200, Content = row };
+        var window = AppWindow(row);
         _app.Windows = [window];
         Settle(window);
         ShowOnLayer(owner, window);
@@ -190,7 +194,7 @@ public class ToolTipServiceTests
         shownLink.Inlines.Add(new Run { Text = "link" });
         var shown = new TextBlock();
         shown.Inlines.Add(shownLink);
-        var window = new Window { Width = 300, Height = 200, Content = shown };
+        var window = AppWindow(shown);
         _app.Windows = [window];
         Settle(window);
         var popup = new Popup { Child = text, PlacementTarget = shown };

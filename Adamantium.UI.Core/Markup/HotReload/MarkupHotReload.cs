@@ -58,7 +58,9 @@ public static class MarkupHotReload
         }
     }
 
-    internal static Action<Action> Dispatch { get; set; } = LoopSignal.Post;
+    /// <summary>Where a reload is carried to the trees' thread: the application's loop, set by it as it starts; at once
+    /// with none.</summary>
+    internal static Action<Action> Dispatch { get; set; } = static action => action();
 
     /// <summary>Called by generated code once <paramref name="instance"/> is built from the markup file at
     /// <paramref name="path"/>, whose text had the <see cref="MarkupHash"/> <paramref name="hash"/>. An instance made after

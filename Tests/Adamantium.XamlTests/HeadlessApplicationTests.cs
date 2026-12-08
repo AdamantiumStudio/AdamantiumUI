@@ -20,11 +20,11 @@ public class HeadlessApplicationTests
     {
         HeadlessApplication.Start<Fluent>();
         var content = new Border();
-        var window = new Window { Width = 200, Height = 100, Content = content };
+        var window = new Window { Width = 200, Height = 100, Content = content, Dispatcher = UIAppContext.Current.Dispatcher };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
-        LoopSignal.Drain();
+        UIAppContext.Current.Dispatcher.Loop.Drain();
         while (DiscardedVisuals.Drain(64) > 0) { }
 
         Assert.Multiple(() =>

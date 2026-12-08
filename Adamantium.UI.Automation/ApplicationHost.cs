@@ -33,7 +33,7 @@ public sealed class ApplicationHost : IAutomationHost
     public async Task<T> RunOnLoopAsync<T>(Func<T> work, TimeSpan timeout)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        LoopSignal.PostAwaited(() =>
+        _application.Dispatcher.Loop.PostAwaited(() =>
         {
             try
             {

@@ -61,7 +61,7 @@ public class MarkupHotReloadTests
     {
         MarkupHotReload.Failed -= _failed;
         MarkupHotReload.Reset();
-        MarkupHotReload.Dispatch = LoopSignal.Post;
+        MarkupHotReload.Dispatch = UIAppContext.Current.Dispatcher.Loop.Post;
         MarkupHotReload.Mode = MarkupReloadMode.OnSave;
         Directory.Delete(_directory, true);
     }

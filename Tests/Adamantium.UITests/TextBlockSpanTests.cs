@@ -11,6 +11,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -24,7 +25,7 @@ public class TextBlockSpanTests
 {
     private static TextBlock Hosted(TextBlock text, Func<bool> arrived = null)
     {
-        var window = new Window { Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = new Border { Child = text } };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -36,7 +37,7 @@ public class TextBlockSpanTests
         while (arrived != null && !arrived() && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(10);
-            LoopSignal.Drain();
+            window.Dispatcher.Loop.Drain();
             WindowExtension.UpdateTree(window);
         }
 
@@ -77,7 +78,7 @@ public class TextBlockSpanTests
         });
         span.Inlines.Add(run);
         text.Inlines.Add(span);
-        var window = new Window { Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = new Border { Child = text } };
         WindowExtension.UpdateTree(window);
 
         var lines = At(text, 0).DecorationLines;

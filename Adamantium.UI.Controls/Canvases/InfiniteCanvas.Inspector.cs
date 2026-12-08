@@ -171,7 +171,7 @@ public partial class InfiniteCanvas
         }
 
         _searchWhenLaidOut = false;
-        LoopSignal.Post(() => SearchAsked?.Invoke(this, EventArgs.Empty));
+        PostToLoop(() => SearchAsked?.Invoke(this, EventArgs.Empty));
     }
 
     private bool _searchWhenLaidOut;

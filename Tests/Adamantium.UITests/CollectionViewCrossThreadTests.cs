@@ -18,12 +18,20 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class CollectionViewCrossThreadTests
 {
+    private TestLoop _loop;
+
+    [SetUp]
+    public void BeOnALoop() => _loop = new TestLoop();
+
+    [TearDown]
+    public void LeaveTheLoop() => _loop.Dispose();
+
     private static void OnAnotherThread(Action change) => Task.Run(change).Wait();
 
     [Test]
     public void AnItemAddedOnAnotherThread_ArrivesOnTheUIThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new TrackingCollection<string> { "a" };
         var view = new CollectionView(source);
         var raisedOn = -1;
@@ -34,7 +42,7 @@ public class CollectionViewCrossThreadTests
         Assert.That(view, Is.EqualTo(new[] { "a" }), "nothing changes under the UI thread");
         Assert.That(raisedOn, Is.EqualTo(-1));
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(view, Is.EqualTo(new[] { "a", "b" }));
         Assert.That(raisedOn, Is.EqualTo(Environment.CurrentManagedThreadId));
@@ -43,7 +51,7 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void ManyChangesOnAnotherThread_AreTakenInTheirOrder_ThroughTheFilter()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new TrackingCollection<int>();
         var view = new CollectionView(source) { Filter = item => (int)item % 3 != 0 };
 
@@ -54,7 +62,7 @@ public class CollectionViewCrossThreadTests
             source.Move(0, 10);
             source[5] = 100;
         });
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(view, Is.EqualTo(source.Where(item => item % 3 != 0).Cast<object>()));
     }
@@ -64,13 +72,13 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AViewRefreshedWhileAChangeWaits_ShowsTheItemOnce()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new TrackingCollection<string> { "a" };
         var view = new CollectionView(source);
 
         OnAnotherThread(() => source.Add("b"));
         view.Refresh();
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(view, Is.EqualTo(new[] { "a", "b" }));
     }
@@ -79,12 +87,12 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AListShowingTheView_GetsTheItemOnTheUIThread()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new TrackingCollection<string> { "a" };
         var list = new ItemsControl { ItemsSource = new CollectionView(source) };
 
         OnAnotherThread(() => source.Add("b"));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(list.Items, Is.EqualTo(new[] { "a", "b" }));
     }
@@ -97,7 +105,7 @@ public class CollectionViewCrossThreadTests
         var source = new TrackingCollection<string> { "a" };
         CollectionView view = null;
         OnAnotherThread(() => view = new CollectionView(source));
-        LoopSignal.Drain();
+        _loop.Drain();
 
         source.Add("b");
 
@@ -108,13 +116,13 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AChangeWaitingWhenTheSourceIsReplaced_IsDropped()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var first = new TrackingCollection<string> { "a" };
         var view = new CollectionView(first);
 
         OnAnotherThread(() => first.Add("b"));
         view.Source = new[] { "x" };
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(view, Is.EqualTo(new[] { "x" }));
     }
@@ -152,7 +160,7 @@ public class CollectionViewCrossThreadTests
     [Test]
     public void AnItemAddedAndChosenOnAnotherThread_IsChosenWhenItComesThroughTheView()
     {
-        LoopSignal.Drain();
+        _loop.Drain();
         var source = new TrackingCollection<string> { "a" };
         var list = new DropDown { ItemsSource = new CollectionView(source) };
 
@@ -161,7 +169,7 @@ public class CollectionViewCrossThreadTests
             source.Add("b");
             list.SelectedItem = "b";
         });
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(list.SelectedItem, Is.EqualTo("b"));
         Assert.That(list.SelectedIndex, Is.EqualTo(1));

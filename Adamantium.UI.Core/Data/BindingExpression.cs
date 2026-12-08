@@ -908,7 +908,7 @@ public class BindingExpression : BindingExpressionBase
       _delayed = true;
       if (_delay == null)
       {
-         _delay = new DispatcherTimer();
+         _delay = new DispatcherTimer(Target as IDispatcherComponent);
          _delay.Tick += OnDelayed;
       }
 

@@ -195,7 +195,7 @@ public class StationCatalog : Control
         if (!_searchOwed || _searchPosted || !IsAttachedToVisualTree) return;
 
         _searchPosted = true;
-        LoopSignal.Post(_runOwedSearch ??= RunOwedSearch);
+        PostToLoop(_runOwedSearch ??= RunOwedSearch);
     }
 
     // Owed still while there is no command to run: one bound later runs it.

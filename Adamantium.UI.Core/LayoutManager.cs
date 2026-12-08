@@ -70,6 +70,7 @@ public sealed class LayoutManager
             manager._toMeasure?.Clear();
             manager._toArrange?.Clear();
             manager._toMeasureNextPass?.Clear();
+            manager._deferred?.Clear();
         }
     }
 
@@ -80,7 +81,7 @@ public sealed class LayoutManager
     public (int Style, int Language, int Measure, int Arrange, int NextPass, int Deferred) QueuedCounts()
         => (_toStyle?.Count ?? 0, _toReadLanguage?.Count ?? 0, _toMeasure?.Count ?? 0, _toArrange?.Count ?? 0,
             _toMeasureNextPass?.Count ?? 0,
-            DeferredLanguage.Count + DeferredStyle.Count + DeferredMeasure.Count + DeferredArrange.Count);
+            _deferred?.Count ?? 0);
 
     /// <summary>Hands what waits in the manager of <paramref name="formerRoot"/> - a subtree built off the tree, now given
     /// a parent - to the managers its nodes belong to from now on, and forgets that manager. No pass ever runs on a root
@@ -97,6 +98,7 @@ public sealed class LayoutManager
         Move(manager._toStyle, static node => For(node).InvalidateStyle(node));
         Move(manager._toMeasure, static node => For(node).InvalidateMeasure(node));
         Move(manager._toArrange, static node => For(node).InvalidateArrange(node));
+        manager.TakeInDeferred();
         if (manager._toMeasureNextPass is not { Count: > 0 } nextPass)
         {
             return;
@@ -156,29 +158,26 @@ public sealed class LayoutManager
     }
 
     // Every invalidation owes the loop another pass, so wake it: layout is NOT covered by render-dirty marks, so without
-    // this the loop only woke on its 250 ms safety timeout and a tab's content crawled in at ~4 passes/sec. See LoopSignal.
+    // this the loop only woke on its 250 ms safety timeout and a tab's content crawled in at ~4 passes/sec.
     public void InvalidateStyle(IUIComponent node)
     {
-        LoopSignal.Request();
-        if (_deferInvalidations || OffPassThread) { DeferredStyle.Enqueue(node); return; }
+        Loop?.Request();
+        if (OffPassThread) { Defer(DeferredKind.Style, node); return; }
         ToStyle.Enqueue(node);
     }
 
     /// <summary>Has <paramref name="node"/> read the application language again on the next pass.</summary>
     public void InvalidateLanguage(IUIComponent node)
     {
-        LoopSignal.Request();
-        if (_deferInvalidations || OffPassThread) { DeferredLanguage.Enqueue(node); return; }
+        Loop?.Request();
+        if (OffPassThread) { Defer(DeferredKind.Language, node); return; }
         ToReadLanguage.Enqueue(node);
     }
 
     public void InvalidateMeasure(IUIComponent node)
     {
-        LoopSignal.Request();
-        // Parallel-rebind window: a rebind's synchronous writes flip AffectsMeasure -> InvalidateMeasure off worker threads,
-        // which would concurrently mutate this root's (non-thread-safe) DirtyQueue. Collect lock-free, replay when the pass
-        // ends (see BeginDeferredInvalidation).
-        if (_deferInvalidations || OffPassThread) { DeferredMeasure.Enqueue(node); return; }
+        Loop?.Request();
+        if (OffPassThread) { Defer(DeferredKind.Measure, node); return; }
         // A measure-invalid node also needs re-arranging: enqueue both so arrange re-runs after measure recomputes sizes.
         ToMeasure.Enqueue(node);
         ToArrange.Enqueue(node);
@@ -186,35 +185,66 @@ public sealed class LayoutManager
 
     public void InvalidateArrange(IUIComponent node)
     {
-        LoopSignal.Request();
-        if (_deferInvalidations || OffPassThread) { DeferredArrange.Enqueue(node); return; }
+        Loop?.Request();
+        if (OffPassThread) { Defer(DeferredKind.Arrange, node); return; }
         ToArrange.Enqueue(node);
     }
 
-    // True off the loop thread: deferred tab builds on a worker can reach these non-thread-safe queues.
-    private static bool OffPassThread => _loopThreadId != 0 && Environment.CurrentManagedThreadId != _loopThreadId;
+    // The loop of the root's instance, woken by every invalidation. None for a root in no instance's tree.
+    private Dispatcher.DispatcherLoop Loop => _root.Dispatcher?.Loop;
 
-    private static volatile int _loopThreadId;
+    // The thread that ran this root's last pass: it owns these queues. Only theirs - the loop's own thread is the loop's.
+    private volatile int _passThreadId;
 
-    // ---- Parallel-rebind deferred invalidation ----
-    // While a virtualizing panel rebinds+measures its (disjoint) tiles across cores, the only shared escape is the per-root
-    // DirtyQueue enqueue above; route those into these lock-free queues instead and replay on the coordinating thread once
-    // the parallel pass joins. Static: the flag toggles around a Parallel.ForEach (fork/join barrier), so one switch suffices.
-    private static volatile bool _deferInvalidations;
-    private static readonly System.Collections.Concurrent.ConcurrentQueue<IUIComponent> DeferredLanguage = new();
-    private static readonly System.Collections.Concurrent.ConcurrentQueue<IUIComponent> DeferredStyle = new();
-    private static readonly System.Collections.Concurrent.ConcurrentQueue<IUIComponent> DeferredMeasure = new();
-    private static readonly System.Collections.Concurrent.ConcurrentQueue<IUIComponent> DeferredArrange = new();
+    // True off the pass thread: deferred tab builds on a worker can reach these non-thread-safe queues.
+    private bool OffPassThread => _passThreadId != 0 && Environment.CurrentManagedThreadId != _passThreadId;
 
-    public static void BeginDeferredInvalidation() => _deferInvalidations = true;
-
-    public static void EndDeferredInvalidation()
+    // What an invalidation from another thread asked for, kept for the next pass on the root's own thread.
+    private enum DeferredKind
     {
-        _deferInvalidations = false;
-        while (DeferredLanguage.TryDequeue(out var n)) For(n).InvalidateLanguage(n);
-        while (DeferredStyle.TryDequeue(out var n)) For(n).InvalidateStyle(n);
-        while (DeferredMeasure.TryDequeue(out var n)) For(n).InvalidateMeasure(n);
-        while (DeferredArrange.TryDequeue(out var n)) For(n).InvalidateArrange(n);
+        Language,
+        Style,
+        Measure,
+        Arrange,
+    }
+
+    private readonly record struct DeferredInvalidation(DeferredKind Kind, IUIComponent Node);
+
+    // Made by the first invalidation from another thread: most roots never see one.
+    private System.Collections.Concurrent.ConcurrentQueue<DeferredInvalidation> _deferred;
+
+    private void Defer(DeferredKind kind, IUIComponent node)
+    {
+        if (_deferred == null)
+        {
+            System.Threading.Interlocked.CompareExchange(ref _deferred,
+                new System.Collections.Concurrent.ConcurrentQueue<DeferredInvalidation>(), null);
+        }
+
+        _deferred.Enqueue(new DeferredInvalidation(kind, node));
+    }
+
+    // What other threads invalidated since the last pass, on the root's own thread now - through whichever manager each
+    // node belongs to by now.
+    private void TakeInDeferred()
+    {
+        if (_deferred == null)
+        {
+            return;
+        }
+
+        while (_deferred.TryDequeue(out var deferred))
+        {
+            var node = deferred.Node;
+            var manager = For(node);
+            switch (deferred.Kind)
+            {
+                case DeferredKind.Language: manager.InvalidateLanguage(node); break;
+                case DeferredKind.Style: manager.InvalidateStyle(node); break;
+                case DeferredKind.Measure: manager.InvalidateMeasure(node); break;
+                default: manager.InvalidateArrange(node); break;
+            }
+        }
     }
 
     /// <summary>Requests <paramref name="node"/> be re-measured on the NEXT pass, not this one - a virtualizing panel
@@ -223,7 +253,7 @@ public sealed class LayoutManager
     public void InvalidateMeasureNextPass(IUIComponent node)
     {
         ToMeasureNextPass.Add(node);
-        LoopSignal.Request();
+        Loop?.Request();
     }
 
     /// <summary>Raised at the end of a pass that actually did work (queues drained) - layout settled for this frame. Not
@@ -235,14 +265,6 @@ public sealed class LayoutManager
     internal event EventHandler PlacesSettled;
 
     internal void OverlayArranged() => PlacesSettled?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>Raised after a pass that found NO work: every queue empty AND nothing re-dirtied, so this tree has SETTLED.</summary>
-    /// <remarks>
-    /// Distinct from <see cref="LayoutUpdated"/> (which fires after a pass that DID work - mid-cascade, just one of several).
-    /// A theme swap drains over several passes that each look "settled" in the LayoutUpdated sense; only a workless pass
-    /// proves nothing is left. Static because a settle concerns whoever started the cascade, not one root (see <see cref="IsSettled"/>).
-    /// </remarks>
-    public static event Action<LayoutManager> Quiescent;
 
     /// <summary>True when this root owes no layout work at all (nothing queued, nothing deferred to the next pass).</summary>
     public bool IsSettled => ToStyle.IsEmpty && ToReadLanguage.IsEmpty && ToMeasure.IsEmpty && ToArrange.IsEmpty && ToMeasureNextPass.Count == 0;
@@ -262,14 +284,10 @@ public sealed class LayoutManager
     {
         // WHO owns these queues: whoever runs the pass. Stamped here rather than configured, because that is the one
         // place the answer is a fact. Everything off this thread routes aside - see InvalidateMeasure.
-        _loopThreadId = Environment.CurrentManagedThreadId;
+        _passThreadId = Environment.CurrentManagedThreadId;
 
-        // ...and take in whatever arrived from another thread since the last pass. Same replay as the parallel-rebind
-        // window uses; the only difference is what put the nodes there.
-        while (DeferredLanguage.TryDequeue(out var deferred)) For(deferred).InvalidateLanguage(deferred);
-        while (DeferredStyle.TryDequeue(out var deferred)) For(deferred).InvalidateStyle(deferred);
-        while (DeferredMeasure.TryDequeue(out var deferred)) For(deferred).InvalidateMeasure(deferred);
-        while (DeferredArrange.TryDequeue(out var deferred)) For(deferred).InvalidateArrange(deferred);
+        // ...and take in whatever arrived from another thread since the last pass.
+        TakeInDeferred();
 
         // Apply this frame's batched (coalesced) binding updates BEFORE laying out, so their target writes and the
         // invalidations they trigger drain in this same pass. The global queue flushes once/frame (first root empties it).
@@ -322,11 +340,13 @@ public sealed class LayoutManager
         var settled = ToStyle.IsEmpty && ToReadLanguage.IsEmpty && ToMeasure.IsEmpty && ToArrange.IsEmpty;
 
         // A pass that found NOTHING to do is the "swap has settled" signal for RenderDirty.ForceStructuralUntilSettled
-        // (theme/DPI): every settle write flows through this pass, so a workless pass means the cascade is done.
+        // (theme/DPI): every settle write flows through this pass, so a workless pass means the cascade is done. Unlike
+        // LayoutUpdated (a pass that did work, one of a cascade's several), only a workless pass proves nothing is left;
+        // it is told on the root's loop, to whoever started the cascade there.
         if (!didWork)
         {
             RenderDirty.NotifyLayoutQuiescent();
-            Quiescent?.Invoke(this);
+            Loop?.NotifyLayoutSettled(this);
         }
 
         RuntimeStats.LastLayoutPassMs = PassStopwatch.Elapsed.TotalMilliseconds;

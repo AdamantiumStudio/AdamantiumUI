@@ -761,7 +761,7 @@ public class DataPager : Control
         {
             null => null,
             IPagedSource paged => paged,
-            IEnumerable items => new CollectionView(items),
+            IEnumerable items => ShownHere(new CollectionView(items)),
             _ => throw new ArgumentException(
                 $"DataPager.Source must be a collection or an {nameof(IPagedSource)}, and was given a " +
                 $"{source.GetType().Name}. Showing an empty pager instead would hide the mistake rather than report it.",
@@ -779,6 +779,13 @@ public class DataPager : Control
             : null);
         PagedSource = _paged;
         Refresh();
+    }
+
+    // A view the pager makes lives on the pager's loop: changes from other threads are taken in there.
+    private CollectionView ShownHere(CollectionView view)
+    {
+        view.ShownOn(() => Dispatcher?.Loop);
+        return view;
     }
 
     private void OnPagedPropertyChanged(object sender, PropertyChangedEventArgs e) => Refresh();

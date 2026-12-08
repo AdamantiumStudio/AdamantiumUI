@@ -88,7 +88,7 @@ public class SandboxViewsReleaseTests
         // preview consumes what letting go marked.
         RenderDirty.Clear();
         window.Close();
-        LoopSignal.Drain();
+        UIAppContext.Current?.Dispatcher?.Loop.Drain();
         DiscardedVisuals.ReleaseNow([window, .. load.SourceMap.Keys.OfType<IUIComponent>()]);
         RenderDirty.Clear();
         return new WeakReference(root);

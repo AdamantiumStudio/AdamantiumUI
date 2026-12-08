@@ -52,6 +52,91 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
         typeof(Boolean), typeof(FundamentalUIComponent), new PropertyMetadata(true));
 
+    /// <summary>The dispatcher of the UI instance the element belongs to: set on a root - a window, the scene's overlay - and
+    /// inherited by its whole tree, as the data context is.</summary>
+    public static readonly AdamantiumProperty DispatcherProperty = AdamantiumProperty.Register(nameof(Dispatcher),
+        typeof(Dispatcher.IDispatcher), typeof(FundamentalUIComponent),
+        new PropertyMetadata(null, PropertyMetadataOptions.Inherits, DispatcherChangedCallBack));
+
+    // The resolved dispatcher, kept in a field: the hottest paths there are - every mark, every invalidation - ask for it,
+    // some from other threads, and an inherited lookup is neither cheap nor safe off the element's thread.
+    private volatile Dispatcher.IDispatcher _dispatcher;
+
+    // Work posted while the element was in no instance's tree, run on the loop of the one it joins. One gate for all
+    // elements: posting before joining a tree is rare, and a lock of its own would cost every element a field.
+    private List<Action> _postedBeforeLoop;
+    private static readonly Lock PostedBeforeLoopGate = new();
+
+    private static void DispatcherChangedCallBack(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not FundamentalUIComponent element)
+        {
+            return;
+        }
+
+        // An element that leaves its tree still belongs to the instance it lived in, on its thread - a page built while its
+        // tab was away answers there: only joining another instance's tree changes it.
+        if (e.NewValue is not Dispatcher.IDispatcher dispatcher)
+        {
+            return;
+        }
+
+        lock (PostedBeforeLoopGate)
+        {
+            element._dispatcher = dispatcher;
+            if (element._postedBeforeLoop is not { } waiting)
+            {
+                return;
+            }
+
+            // Under the gate, so nothing posted meanwhile goes ahead of what waited.
+            element._postedBeforeLoop = null;
+            foreach (var action in waiting)
+            {
+                dispatcher.Loop.Post(action);
+            }
+        }
+    }
+
+    /// <summary>Queues work for the loop of the element's instance - the next frame there; an element in no instance's
+    /// tree keeps it until it joins one.</summary>
+    public void PostToLoop(Action action)
+    {
+        if (_dispatcher is { } dispatcher)
+        {
+            dispatcher.Loop.Post(action);
+            return;
+        }
+
+        lock (PostedBeforeLoopGate)
+        {
+            if (_dispatcher is { } joined)
+            {
+                joined.Loop.Post(action);
+                return;
+            }
+
+            (_postedBeforeLoop ??= []).Add(action);
+        }
+    }
+
+    /// <summary>Runs work on the loop thread of the element's instance: at once there, or for an element in no instance's
+    /// tree; posted to it from any other thread.</summary>
+    public void RunOnLoop(Action action)
+    {
+        if (_dispatcher is { } dispatcher)
+        {
+            dispatcher.Loop.RunOnLoop(action);
+            return;
+        }
+
+        action();
+    }
+
+    /// <summary>Asks the loop of the element's instance for a frame; nothing for an element in no instance's tree, which
+    /// nothing draws.</summary>
+    public void RequestFrame() => _dispatcher?.Loop.Request();
+
     private static void DataContextChangedCallBack(AdamantiumComponent adamantiumAdamantiumComponent, AdamantiumPropertyChangedEventArgs e)
     {
         var o = adamantiumAdamantiumComponent as FundamentalUIComponent;
@@ -496,6 +581,14 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     {
         get => GetValue(DataContextProperty);
         set => SetValue(DataContextProperty, value);
+    }
+
+    /// <summary>See <see cref="DispatcherProperty"/>: of the instance the element joined last - one that left its tree
+    /// keeps it; null for one that never joined any. Read from a field, on any thread.</summary>
+    public Dispatcher.IDispatcher Dispatcher
+    {
+        get => _dispatcher;
+        set => SetValue(DispatcherProperty, value);
     }
 
     private bool _viewModelApplied;

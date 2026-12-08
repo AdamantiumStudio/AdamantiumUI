@@ -42,13 +42,13 @@ internal sealed class WebScriptFunction : IWebScriptFunction
         }
 
         script.Append("])");
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             return browser.EvaluateInAsync(context, script.ToString());
         }
 
         var called = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        LoopSignal.Post(() => browser.EvaluateInAsync(context, script.ToString()).ContinueWith(answer =>
+        ApplicationLoop.Post(() => browser.EvaluateInAsync(context, script.ToString()).ContinueWith(answer =>
         {
             if (answer.IsCompletedSuccessfully)
             {
@@ -79,13 +79,13 @@ internal sealed class WebScriptFunction : IWebScriptFunction
         }
 
         var script = "window.adamantium&&window.adamantium.__letGo(" + number + ")";
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             browser.EvaluateInAsync(context, script).ContinueWith(answer => _ = answer.Exception, TaskScheduler.Default);
         }
         else
         {
-            LoopSignal.Post(() =>
+            ApplicationLoop.Post(() =>
                 browser.EvaluateInAsync(context, script).ContinueWith(answer => _ = answer.Exception, TaskScheduler.Default));
         }
     }

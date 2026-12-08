@@ -265,7 +265,7 @@ public class MacOSPlatform : IApplicationPlatform
             return;
 
         _cornerRadiusTaken = true;
-        LoopSignal.RunOnLoop(() =>
+        application.Dispatcher.Loop.RunOnLoop(() =>
         {
             WriteWindowCornerRadius(application, radius);
             application.ThemeManager.ThemeChanged += (_, _) => WriteWindowCornerRadius(application, radius);

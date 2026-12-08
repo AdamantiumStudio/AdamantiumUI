@@ -3,8 +3,8 @@ using System.Threading;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
-/// <summary>A timer whose <see cref="Tick"/> is raised on the application's loop once one has claimed it
-/// (<see cref="LoopSignal.Claim"/>) - one tick waiting at a time, none from before a <see cref="Stop"/> or
+/// <summary>A timer whose <see cref="Tick"/> is raised on the loop of its owner, or of the thread it was made on - one tick
+/// waiting at a time, none from before a <see cref="Stop"/> or
 /// <see cref="Start()"/>; otherwise through the <see cref="SynchronizationContext"/> captured at construction, or with none
 /// (headless) on the timer thread.</summary>
 public sealed class DispatcherTimer : IDisposable
@@ -18,12 +18,26 @@ public sealed class DispatcherTimer : IDisposable
     private int _queued;
     private long _dueAt;
 
+    // The loop of the thread the timer was made on, its ticks raised there when it has no owner; none off any loop.
+    private readonly DispatcherLoop _madeOn;
+    private readonly IDispatcherComponent _owner;
+
     public DispatcherTimer()
     {
         _syncContext = SynchronizationContext.Current;
+        _madeOn = DispatcherLoop.OfThisThread;
         _post = _ => RaiseTick();
         _timer = new Timer(OnTimerTick, null, Timeout.Infinite, Timeout.Infinite);
     }
+
+    /// <summary>A timer whose ticks are raised on the loop of <paramref name="owner"/>'s UI instance, asked at each tick: a
+    /// control is often made off the loop it then lives on.</summary>
+    public DispatcherTimer(IDispatcherComponent owner) : this()
+    {
+        _owner = owner;
+    }
+
+    private DispatcherLoop Loop => _owner?.Dispatcher?.Loop ?? _madeOn;
 
     public event EventHandler Tick;
 
@@ -97,7 +111,7 @@ public sealed class DispatcherTimer : IDisposable
     {
         var generation = Volatile.Read(ref _generation);
         if (!_isEnabled || System.Diagnostics.Stopwatch.GetTimestamp() < Volatile.Read(ref _dueAt)) return;
-        if (LoopSignal.IsClaimed)
+        if (Loop is { } loop)
         {
             if (Interlocked.Exchange(ref _queued, 1) == 0)
             {
@@ -107,7 +121,7 @@ public sealed class DispatcherTimer : IDisposable
                     return;
                 }
 
-                LoopSignal.Post(() => RaiseQueued(generation));
+                loop.Post(() => RaiseQueued(generation));
             }
         }
         else if (_syncContext != null && _syncContext != SynchronizationContext.Current)

@@ -310,7 +310,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         nameof(UnlimitedRefreshRate), typeof(bool), typeof(UIApplication), new PropertyMetadata(false, UnlimitedRefreshRateChanged));
 
     private static void RefreshRatesChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        LoopSignal.Request();
+        (component as UIApplication)?.Dispatcher?.Loop.Request();
 
     private static void UnlimitedRefreshRateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -327,7 +327,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        LoopSignal.Request();
+        application.Dispatcher?.Loop.Request();
     }
 
     /// <summary>The windows' <see cref="IWindow.UnlimitedRefreshRate"/> where they set none; false by default.</summary>
@@ -485,7 +485,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     public IResourceManager ResourceManager { get; }
     public IThemeManager ThemeManager { get; private set; }
-    public IDispatcher Dispatcher { get; private set; }
     public IUIContext UIContext { get; private set; }
 
     public Adamantium.Navigation.INavigationService Navigation { get; private set; }
@@ -504,7 +503,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             window.Hidden += OnWindowHidden;
         }
 
-        LoopSignal.Request();   // registered on the next frame; do not wait for the idle timeout
+        Dispatcher.Loop.Request();   // registered on the next frame; do not wait for the idle timeout
     }
 
     /// <summary>Tears the window down right away, never queued: a frame late, the render thread would draw into a
@@ -808,7 +807,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         MainWindow = null;
     }
     
-    private void OnDeviceLost(object sender, EventArgs e) => LoopSignal.Request();
+    private void OnDeviceLost(object sender, EventArgs e) => Dispatcher.Loop.Request();
 
     private void RecreateDevicesAndServices()
     {
@@ -962,7 +961,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // Before any view is made: a table may ask for its rows to be dragged as it is built.
         Input.DragDrop.Start();
         Threading.Dispatcher.Initialize(UIContext);
-        Dispatcher = Threading.Dispatcher.CurrentDispatcher;
+        TakeDispatcher(Threading.Dispatcher.CurrentDispatcher);
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.
         TakeFromBlueprint(EnableGraphicsDebugProperty, BlueprintAttribute is { EnableGraphicsDebug: true } ? true : null);
         TakeFromBlueprint(PresentPolicyProperty, BlueprintAttribute is { PresentPolicy: not Graphics.Core.Presentation.PresentPolicy.Inherit } early
@@ -1015,10 +1014,21 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
     }
 
+    // The application's own dispatcher, as an element's: what it holds takes it from here, and its resources and a
+    // markup reload are taken in on its loop.
+    private void TakeDispatcher(IDispatcher dispatcher)
+    {
+        Dispatcher = dispatcher;
+        ResourceManager.Loop = dispatcher.Loop;
+        Core.Markup.MarkupHotReload.Dispatch = dispatcher.Loop.Post;
+    }
+
     /// <summary>Sets the application up as <see cref="Run()"/> does - its themes and its services - with no window, loop or
     /// device of its own: for a host that builds this application's views without running it (the designer).</summary>
     public void InitializeWithoutRunning()
     {
+        // No pump of its own: only a loop, which the host works.
+        TakeDispatcher(new LoopDispatcher());
         ReadBlueprint();
         LoadThemes();
         LoadLanguage();
@@ -1103,7 +1113,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
 
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        LoopSignal.Post(() =>
+        Dispatcher.Loop.Post(() =>
         {
             try
             {
@@ -1402,7 +1412,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void OnAnotherCopyAsked(object sender, InstanceAskedEventArgs e)
     {
         var started = new AnotherCopyStartedEventArgs(e.Arguments, e.WorkingDirectory);
-        LoopSignal.Post(() =>
+        Dispatcher.Loop.Post(() =>
         {
             if (e.ActivationToken != null)
             {
@@ -1581,7 +1591,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             if (Interlocked.Exchange(ref _released, 1) == 0)
             {
                 Interlocked.Decrement(ref application._splashHolds);
-                LoopSignal.Request();
+                application.Dispatcher?.Loop.Request();
             }
         }
     }
@@ -1678,9 +1688,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void ApplicationLoopThread()
     {
         Dispatcher.UIThread = Thread.CurrentThread;
-        LoopSignal.Claim();
+        Dispatcher.Loop.Claim();
         // What follows an await on the loop goes on on the loop, where the tree is - not on the thread pool.
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext());
+        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(Dispatcher.Loop));
 
         while (!cancellationTokenSource.IsCancellationRequested)
         {
@@ -1700,7 +1710,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                     if (accumulatedFrameTime >= TimeStep)
                     {
                         Update(appTime);
-                        _requestsAtRecord = LoopSignal.Requests;
+                        _requestsAtRecord = Dispatcher.Loop.Requests;
                         _loadsAtRecord = BitmapImage.LoadsFinished;
                         RecordIfOwed(appTime);
                         UpdateAppTime(accumulatedFrameTime);
@@ -1712,7 +1722,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 else
                 {
                     Update(appTime);
-                    _requestsAtRecord = LoopSignal.Requests;
+                    _requestsAtRecord = Dispatcher.Loop.Requests;
                     _loadsAtRecord = BitmapImage.LoadsFinished;
                     RecordIfOwed(appTime);
                     UpdateAppTime(frameTime);
@@ -1760,7 +1770,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void RecordIfOwed(AppTime time)
     {
-        var requests = LoopSignal.FrameRequests;
+        var requests = Dispatcher.Loop.FrameRequests;
         if (!FrameOwed(requests))
         {
             return;
@@ -1838,13 +1848,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             var remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), due).TotalMilliseconds;
             if (remaining >= 1.0)
             {
-                LoopSignal.Pause(remaining, cancellationTokenSource.Token);
+                Dispatcher.Loop.Pause(remaining, cancellationTokenSource.Token);
             }
         }
 
         if (!RenderDirty.AnyHasWork && !AnimationManager.HasActiveAnimations)
         {
-            LoopSignal.Wait(IdleWakeMs, cancellationTokenSource.Token);
+            Dispatcher.Loop.Wait(IdleWakeMs, cancellationTokenSource.Token);
         }
 
         var start = Stopwatch.GetTimestamp();
@@ -1908,7 +1918,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             _idleFrame = -1;
         }
 
-        LoopSignal.Request();
+        Dispatcher.Loop.Request();
         return idle.Task;
     }
 
@@ -1948,7 +1958,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return "the start, until a window of the application's own has drawn and the splash window has closed";
         }
 
-        if (LoopSignal.HasPostedWork)
+        if (Dispatcher.Loop.HasPostedWork)
         {
             return "work posted to the loop";
         }
@@ -1958,7 +1968,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return "work invoked on the dispatcher - a window closing, say";
         }
 
-        if (LoopSignal.Requests != _requestsAtRecord)
+        if (Dispatcher.Loop.Requests != _requestsAtRecord)
         {
             return "a request that came after the frame was recorded";
         }
@@ -2131,7 +2141,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         {
             if (WaitsToRetryDrawing(Stopwatch.GetTimestamp()))
             {
-                LoopSignal.Request();
+                Dispatcher.Loop.Request();
                 return;
             }
 
@@ -2162,7 +2172,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _renderAppTime = appTime;
         Interlocked.Increment(ref _publishedFrame);
         Interlocked.Increment(ref _framesInFlight);
-        RenderSignal.Wake();
+        RenderSignal.Wake(Dispatcher.Loop);
     }
 
     private void CountWindowFrame()
@@ -2267,7 +2277,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (Volatile.Read(ref _recordSkipped))
         {
             Volatile.Write(ref _recordSkipped, false);
-            LoopSignal.Request();
+            Dispatcher.Loop.Request();
         }
 
         var withheld = Rendering.RenderCache.WithheldFrames;

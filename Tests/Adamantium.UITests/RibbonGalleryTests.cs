@@ -114,10 +114,13 @@ public class RibbonGalleryTests
     private static System.WeakReference Discarded(System.Collections.ObjectModel.ObservableCollection<Choice> source)
     {
         var gallery = new RibbonGallery { GroupMemberPath = "Kind", ItemsSource = source };
-        var window = new Window { Width = 200, Height = 100, Content = gallery };
+        var window = new Window
+        {
+            Width = 200, Height = 100, Content = gallery, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.Close();
-        LoopSignal.Drain();
+        window.Dispatcher.Loop.Drain();
         while (DiscardedVisuals.Drain(64) > 0) { }
         RenderDirty.Clear();
         return new System.WeakReference(gallery);

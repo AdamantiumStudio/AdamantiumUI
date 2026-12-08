@@ -409,7 +409,7 @@ public class ContentPresenter : InputUIComponent
 
                 // Posted before the next build may start: one left behind - its tab left and entered again - is adopted
                 // (parked) before the next build for that content is, which then takes the parked one up instead.
-                LoopSignal.Post(() => AdoptDeferred(token, owner, content, template, built, failure));
+                PostToLoop(() => AdoptDeferred(token, owner, content, template, built, failure));
             }
             finally
             {

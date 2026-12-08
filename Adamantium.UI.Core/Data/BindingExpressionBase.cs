@@ -236,9 +236,13 @@ public abstract class BindingExpressionBase
    /// </summary>
    private protected bool ValuePending;
 
-   /// <summary>Whether this runs on the UI's thread - the loop's, or any while no loop has claimed one. A source living on
-   /// another thread tells its changes there, and the target is the UI's to change.</summary>
-   private protected static bool OnUiThread => !LoopSignal.IsClaimed || LoopSignal.IsLoopThread;
+   /// <summary>Whether this runs on the target's thread - its instance's loop, or any while no loop has claimed it. A
+   /// source living on another thread tells its changes there, and the target is its UI's to change.</summary>
+   private protected bool OnUiThread => TargetLoop is not { IsClaimed: true } loop || loop.IsLoopThread;
+
+   /// <summary>The loop of the target's instance - the one a value waiting for the target wakes; none for a target in no
+   /// instance's tree.</summary>
+   internal Dispatcher.DispatcherLoop TargetLoop => (Target as IDispatcherComponent)?.Dispatcher?.Loop;
 
    /// <summary>A property of a color, or of a color that may be none: a resource brush gives it the brush's color.
    /// </summary>

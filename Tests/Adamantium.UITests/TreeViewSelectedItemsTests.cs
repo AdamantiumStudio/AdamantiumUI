@@ -3,6 +3,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
 
@@ -30,6 +31,7 @@ public class TreeViewSelectedItemsTests
 
     private static TreeView Tree(params Node[] roots) => new()
     {
+        Dispatcher = new LoopDispatcher(),
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Node.Children))
@@ -64,7 +66,7 @@ public class TreeViewSelectedItemsTests
 
         chosen.Add(light);
         chosen.Add(wing);
-        LoopSignal.Drain();
+        tree.Dispatcher.Loop.Drain();
         tree.SetRowExpanded(RowOf(tree, model), true);
 
         Assert.Multiple(() =>

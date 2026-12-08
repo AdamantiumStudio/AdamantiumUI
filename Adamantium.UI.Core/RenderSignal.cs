@@ -15,12 +15,13 @@ public static class RenderSignal
 
     public static void Detach() => Interlocked.Decrement(ref _renderThreads);
 
-    /// <summary>Wakes the render thread to look at its windows. Safe from any thread.</summary>
-    public static void Wake()
+    /// <summary>Wakes the render thread to look at its windows; with none, <paramref name="loop"/> - the loop of the
+    /// windows asking, which draws them then. Safe from any thread.</summary>
+    public static void Wake(Dispatcher.DispatcherLoop loop)
     {
         if (Volatile.Read(ref _renderThreads) == 0)
         {
-            LoopSignal.Request();
+            loop?.Request();
             return;
         }
 

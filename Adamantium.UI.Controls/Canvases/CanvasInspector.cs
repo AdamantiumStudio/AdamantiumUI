@@ -563,7 +563,7 @@ public class CanvasInspector : Control, ICanvasPart
         if (_listPosted) return;
 
         _listPosted = true;
-        LoopSignal.Post(_listPostedAction ??= ListPosted);
+        PostToLoop(_listPostedAction ??= ListPosted);
     }
 
     // Listed meanwhile - another canvas, a search - it is not listed again.

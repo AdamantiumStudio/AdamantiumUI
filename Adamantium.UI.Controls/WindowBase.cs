@@ -168,7 +168,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         base.OnGotFocus(e);
         if (OverlayWindowManager.FrontModalOver(this) is { } modal)
         {
-            LoopSignal.Post(() =>
+            PostToLoop(() =>
             {
                 if (modal.IsOpen)
                 {
@@ -481,7 +481,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         nameof(UnlimitedRefreshRate), typeof(bool?), typeof(WindowBase), new PropertyMetadata(null, UnlimitedRefreshRateChanged));
 
     private static void RefreshRatesChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        LoopSignal.Request();
+        (component as WindowBase)?.RequestFrame();
 
     private static void UnlimitedRefreshRateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -491,7 +491,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
 
         (component as WindowBase)?.Renderer?.InvalidatePresenter();
-        LoopSignal.Request();
+        (component as WindowBase)?.RequestFrame();
     }
 
     public uint? RefreshRate
@@ -529,7 +529,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             }
 
             System.Threading.Volatile.Write(ref _displayRefreshRate, value);
-            LoopSignal.Request();
+            RequestFrame();
         }
     }
 
@@ -1168,6 +1168,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     public void AttachContextAndInitialize(IUIContext context)
     {
         UIContext = context;
+        // The window is a root: its tree is its context's instance, and takes its dispatcher from here.
+        Dispatcher = context?.Dispatcher;
         InitializeComponent();
         // The root window has no logical parent, so OnAttachedToLogicalTree never fires for it - resolve its
         // x:ViewModel here, once its tree is built and the context is set. Nested views self-resolve on attach.
@@ -1706,7 +1708,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             finally
             {
                 dialogClosed?.TrySetResult();
-                LoopSignal.Post(DiscardClosed);
+                PostToLoop(DiscardClosed);
             }
             if (ownedFailure != null)
             {

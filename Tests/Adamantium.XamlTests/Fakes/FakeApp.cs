@@ -25,7 +25,8 @@ internal sealed class FakeApp(IDependencyResolver resolver) : AdamantiumComponen
     // an application that has no theme manager at all - it would exercise a path the real application never takes.
     public IThemeManager ThemeManager { get; set; }
     public IGraphicsContext GraphicsContext => null;
-    public IDispatcher Dispatcher { get; set; }
+    // Only a loop, as an application with no window has: the test works it.
+    public IDispatcher Dispatcher { get; set; } = new LoopDispatcher();
     public void AddWindow(IWindow window) => Windows = [.. Windows, window];
     public void RemoveWindow(IWindow window) => Windows = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(Windows, listed => !ReferenceEquals(listed, window)));
     public void SetActiveWindow(IWindow window) { }

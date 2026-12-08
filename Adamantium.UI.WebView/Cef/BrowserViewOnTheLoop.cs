@@ -120,27 +120,27 @@ internal sealed class BrowserViewOnTheLoop(IWebViewBrowserView view) : IWebViewB
     /// frame recorded.</summary>
     internal static void Tell(Action told)
     {
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             told();
             return;
         }
 
-        LoopSignal.PostBetweenFrames(told);
+        ApplicationLoop.PostBetweenFrames(told);
     }
 
     /// <summary>Asks the loop <paramref name="question"/> after what was told before it and waits for the answer;
     /// unanswered in time, <paramref name="unanswered"/> - the answer CEF would take with no view.</summary>
     internal static T Ask<T>(Func<T> question, T unanswered)
     {
-        if (LoopSignal.IsLoopThread)
+        if (ApplicationLoop.IsCurrent)
         {
             return question();
         }
 
         var answer = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         // In the same queue as what was told, so after it.
-        LoopSignal.PostBetweenFrames(() =>
+        ApplicationLoop.PostBetweenFrames(() =>
         {
             try
             {

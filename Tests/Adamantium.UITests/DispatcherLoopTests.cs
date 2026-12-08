@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
-using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -12,10 +12,27 @@ namespace Adamantium.UITests;
 /// later; ordinary posted work keeps waiting for the frame.
 /// </summary>
 [TestFixture]
-public class LoopSignalTests
+public class DispatcherLoopTests
 {
+    private DispatcherLoop _loop;
+
     [SetUp]
-    public void Empty() => LoopSignal.Drain();
+    public void MakeLoop() => _loop = new DispatcherLoop();
+
+    // A timer made on the loop's thread, as the application makes one: it knows its loop by the thread's context.
+    private DispatcherTimer TimerOnTheLoop(TimeSpan interval)
+    {
+        var before = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new Adamantium.UI.Core.LoopSynchronizationContext(_loop));
+        try
+        {
+            return new DispatcherTimer { Interval = interval };
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
+    }
 
     [Test]
     public void AwaitedWork_RunsDuringThePause_OnTheLoopThread()
@@ -27,32 +44,32 @@ public class LoopSignalTests
         var asker = Task.Run(() =>
         {
             Thread.Sleep(50);
-            LoopSignal.PostAwaited(() =>
+            _loop.PostAwaited(() =>
             {
                 ranOn = Thread.CurrentThread;
                 ranAt = clock.Elapsed.TotalMilliseconds;
             });
         });
 
-        LoopSignal.Pause(2000, CancellationToken.None);
+        _loop.Pause(2000, CancellationToken.None);
         asker.Wait();
 
         Assert.That(ranOn, Is.SameAs(loop));
         Assert.That(ranAt, Is.GreaterThan(0).And.LessThan(1000));
-        Assert.That(LoopSignal.HasPostedWork, Is.False);
+        Assert.That(_loop.HasPostedWork, Is.False);
     }
 
     [Test]
     public void PostedWork_WaitsForTheFrame()
     {
         var ran = false;
-        LoopSignal.Post(() => ran = true);
+        _loop.Post(() => ran = true);
 
-        LoopSignal.Pause(30, CancellationToken.None);
+        _loop.Pause(30, CancellationToken.None);
         Assert.That(ran, Is.False);
-        Assert.That(LoopSignal.HasPostedWork, Is.True);
+        Assert.That(_loop.HasPostedWork, Is.True);
 
-        LoopSignal.Drain();
+        _loop.Drain();
         Assert.That(ran, Is.True);
     }
 
@@ -69,9 +86,9 @@ public class LoopSignalTests
         AppDomain.CurrentDomain.FirstChanceException += count;
         try
         {
-            LoopSignal.Wait(20, CancellationToken.None);
-            LoopSignal.Wait(20, CancellationToken.None);
-            LoopSignal.Wait(20, CancellationToken.None);
+            _loop.Wait(20, CancellationToken.None);
+            _loop.Wait(20, CancellationToken.None);
+            _loop.Wait(20, CancellationToken.None);
             Thread.Sleep(100);
         }
         finally
@@ -85,18 +102,18 @@ public class LoopSignalTests
     [Test]
     public void APost_WakesASleepKeptFromBefore()
     {
-        LoopSignal.Wait(20, CancellationToken.None);
+        _loop.Wait(20, CancellationToken.None);
         var clock = Stopwatch.StartNew();
         var poster = Task.Run(() =>
         {
             Thread.Sleep(50);
-            LoopSignal.Post(() => { });
+            _loop.Post(() => { });
         });
 
-        LoopSignal.Wait(5000, CancellationToken.None);
+        _loop.Wait(5000, CancellationToken.None);
         var woke = clock.ElapsedMilliseconds;
         poster.Wait();
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(woke, Is.LessThan(2000));
     }
@@ -107,14 +124,14 @@ public class LoopSignalTests
         var loop = Thread.CurrentThread;
         Thread tickedOn = null;
         var ticks = 0;
-        var timer = new Adamantium.UI.Core.Dispatcher.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        var timer = TimerOnTheLoop(TimeSpan.FromMilliseconds(200));
         timer.Tick += (_, _) =>
         {
             tickedOn = Thread.CurrentThread;
             ticks++;
         };
 
-        LoopSignal.Claim();
+        _loop.Claim();
         try
         {
             timer.Start();
@@ -122,12 +139,12 @@ public class LoopSignalTests
             Assert.That(tickedOn, Is.Null, "not on the timer's own thread");
 
             timer.Interval = TimeSpan.FromHours(1);
-            LoopSignal.Drain();
+            _loop.Drain();
             timer.Stop();
         }
         finally
         {
-            LoopSignal.Unclaim();
+            _loop.Unclaim();
             timer.Dispose();
         }
 
@@ -139,23 +156,23 @@ public class LoopSignalTests
     public void ATickWaitingFromBeforeARestart_IsDropped()
     {
         var ticks = 0;
-        var timer = new Adamantium.UI.Core.Dispatcher.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
+        var timer = TimerOnTheLoop(TimeSpan.FromMilliseconds(5));
         timer.Tick += (_, _) => ticks++;
 
-        LoopSignal.Claim();
+        _loop.Claim();
         try
         {
             timer.Start();
-            SpinWait.SpinUntil(() => LoopSignal.HasPostedWork, 2000);
+            SpinWait.SpinUntil(() => _loop.HasPostedWork, 2000);
             timer.Stop();
             timer.Start(TimeSpan.FromSeconds(10));
 
-            LoopSignal.Drain();
+            _loop.Drain();
             timer.Stop();
         }
         finally
         {
-            LoopSignal.Unclaim();
+            _loop.Unclaim();
             timer.Dispose();
         }
 
@@ -168,27 +185,27 @@ public class LoopSignalTests
         var loop = Thread.CurrentThread;
         Thread ranOn = null;
         double ranAt = -1;
-        var frames = LoopSignal.FrameRequests;
+        var frames = _loop.FrameRequests;
         var clock = Stopwatch.StartNew();
         var poster = Task.Run(() =>
         {
             Thread.Sleep(50);
-            LoopSignal.PostBetweenFrames(() =>
+            _loop.PostBetweenFrames(() =>
             {
                 ranOn = Thread.CurrentThread;
                 ranAt = clock.Elapsed.TotalMilliseconds;
             });
         });
 
-        LoopSignal.Pause(2000, CancellationToken.None);
+        _loop.Pause(2000, CancellationToken.None);
         poster.Wait();
 
         Assert.Multiple(() =>
         {
             Assert.That(ranOn, Is.SameAs(loop));
             Assert.That(ranAt, Is.GreaterThan(0).And.LessThan(1000));
-            Assert.That(LoopSignal.HasPostedWork, Is.False);
-            Assert.That(LoopSignal.FrameRequests, Is.EqualTo(frames));
+            Assert.That(_loop.HasPostedWork, Is.False);
+            Assert.That(_loop.FrameRequests, Is.EqualTo(frames));
         });
     }
 
@@ -198,20 +215,20 @@ public class LoopSignalTests
         var loop = Thread.CurrentThread;
         Thread ranOn = null;
         double ranAt = -1;
-        var frames = LoopSignal.FrameRequests;
-        LoopSignal.Wait(20, CancellationToken.None);
+        var frames = _loop.FrameRequests;
+        _loop.Wait(20, CancellationToken.None);
         var clock = Stopwatch.StartNew();
         var poster = Task.Run(() =>
         {
             Thread.Sleep(50);
-            LoopSignal.PostBetweenFrames(() =>
+            _loop.PostBetweenFrames(() =>
             {
                 ranOn = Thread.CurrentThread;
                 ranAt = clock.Elapsed.TotalMilliseconds;
             });
         });
 
-        LoopSignal.Wait(400, CancellationToken.None);
+        _loop.Wait(400, CancellationToken.None);
         var slept = clock.ElapsedMilliseconds;
         poster.Wait();
 
@@ -220,8 +237,8 @@ public class LoopSignalTests
             Assert.That(ranOn, Is.SameAs(loop));
             Assert.That(ranAt, Is.GreaterThan(0).And.LessThan(250));
             Assert.That(slept, Is.GreaterThanOrEqualTo(350), "no pass of the loop is run for it");
-            Assert.That(LoopSignal.HasPostedWork, Is.False);
-            Assert.That(LoopSignal.FrameRequests, Is.EqualTo(frames));
+            Assert.That(_loop.HasPostedWork, Is.False);
+            Assert.That(_loop.FrameRequests, Is.EqualTo(frames));
         });
     }
 
@@ -236,7 +253,7 @@ public class LoopSignalTests
         {
             if (++runs < 2)
             {
-                LoopSignal.PostBetweenFrames(Turn);
+                _loop.PostBetweenFrames(Turn);
             }
             else
             {
@@ -244,12 +261,12 @@ public class LoopSignalTests
             }
         }
 
-        LoopSignal.PostBetweenFrames(Turn);
-        LoopSignal.Drain();
+        _loop.PostBetweenFrames(Turn);
+        _loop.Drain();
         Assert.That(runs, Is.EqualTo(1), "what the work posts again is left for the pause");
 
         clock.Start();
-        LoopSignal.Wait(300, CancellationToken.None);
+        _loop.Wait(300, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -263,23 +280,23 @@ public class LoopSignalTests
     [Test]
     public void AFrameAskedForWhileDrained_LeavesTheNextWakeHeard()
     {
-        LoopSignal.Post(LoopSignal.Request);
-        LoopSignal.Drain();
+        _loop.Post(_loop.Request);
+        _loop.Drain();
 
         double ranAt = -1;
         var clock = Stopwatch.StartNew();
         var poster = Task.Run(() =>
         {
             Thread.Sleep(50);
-            LoopSignal.PostBetweenFrames(() => ranAt = clock.Elapsed.TotalMilliseconds);
+            _loop.PostBetweenFrames(() => ranAt = clock.Elapsed.TotalMilliseconds);
             Thread.Sleep(50);
-            LoopSignal.Request();
+            _loop.Request();
         });
 
-        LoopSignal.Wait(5000, CancellationToken.None);
+        _loop.Wait(5000, CancellationToken.None);
         var woke = clock.ElapsedMilliseconds;
         poster.Wait();
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -295,19 +312,19 @@ public class LoopSignalTests
         void Turn()
         {
             Thread.Sleep(1);
-            if (keepGoing) LoopSignal.PostBetweenFrames(Turn);
+            if (keepGoing) _loop.PostBetweenFrames(Turn);
         }
 
-        LoopSignal.PostBetweenFrames(Turn);
+        _loop.PostBetweenFrames(Turn);
         var clock = Stopwatch.StartNew();
         // Paused aside, so a pause that never ends fails the test rather than holding it.
-        var pause = Task.Run(() => LoopSignal.Pause(50, CancellationToken.None));
+        var pause = Task.Run(() => _loop.Pause(50, CancellationToken.None));
         var ended = pause.Wait(5000);
         var paused = clock.ElapsedMilliseconds;
         keepGoing = false;
         pause.Wait();
-        LoopSignal.Drain();
-        LoopSignal.Drain();
+        _loop.Drain();
+        _loop.Drain();
 
         Assert.Multiple(() =>
         {
@@ -321,13 +338,13 @@ public class LoopSignalTests
     public void WorkBetweenFramesPostedByPostedWork_RunsInTheSameDrainAfterIt()
     {
         var order = "";
-        LoopSignal.Post(() =>
+        _loop.Post(() =>
         {
             order += "posted ";
-            LoopSignal.PostBetweenFrames(() => order += "between");
+            _loop.PostBetweenFrames(() => order += "between");
         });
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(order, Is.EqualTo("posted between"));
     }
@@ -336,11 +353,11 @@ public class LoopSignalTests
     public void AwaitedWork_LeftForTheFrame_IsRunByIt()
     {
         var ran = false;
-        LoopSignal.PostAwaited(() => ran = true);
+        _loop.PostAwaited(() => ran = true);
 
-        LoopSignal.Drain();
+        _loop.Drain();
 
         Assert.That(ran, Is.True);
-        Assert.That(LoopSignal.HasPostedWork, Is.False);
+        Assert.That(_loop.HasPostedWork, Is.False);
     }
 }

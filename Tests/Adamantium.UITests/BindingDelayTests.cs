@@ -66,11 +66,12 @@ public class BindingDelayTests
     public void Bind()
     {
         BindingUpdateQueue.Flush();
-        LoopSignal.Claim();
+        _loop = new TestLoop();
+        _loop.Loop.Claim();
         _item = new Item();
         _box = new TextBox { DataContext = _item };
         _other = new TextBox();
-        var panel = new StackPanel();
+        var panel = new StackPanel { Dispatcher = _loop.Dispatcher };
         panel.Children.Add(_box);
         panel.Children.Add(_other);
         _box.SetBinding("Text", new Binding("Name") { Mode = BindingMode.TwoWay, Delay = Delay });
@@ -82,13 +83,16 @@ public class BindingDelayTests
     {
         BindingEngine.ClearBindings(_box);
         FocusManager.Focus(null);
-        LoopSignal.Unclaim();
+        _loop.Loop.Unclaim();
+        _loop.Dispose();
     }
 
-    private static void Wait(int milliseconds)
+    private TestLoop _loop;
+
+    private void Wait(int milliseconds)
     {
         Thread.Sleep(milliseconds);
-        LoopSignal.Drain();
+        _loop.Drain();
         BindingUpdateQueue.Flush();
     }
 

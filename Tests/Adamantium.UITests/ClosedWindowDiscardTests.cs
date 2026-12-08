@@ -1,6 +1,7 @@
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -16,11 +17,11 @@ public class ClosedWindowDiscardTests
     public void AClosedWindow_IsDiscardedWithItsContent()
     {
         var content = new Border();
-        var window = new Window { Width = 200, Height = 100, Content = content };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 200, Height = 100,Content = content };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
-        LoopSignal.Drain();   // the discard runs on the loop thread, whichever thread closed the window
+        window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
         while (DiscardedVisuals.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
@@ -35,13 +36,13 @@ public class ClosedWindowDiscardTests
     public void AClosedWindow_DiscardsItsFocusRing()
     {
         var button = new Adamantium.UI.Controls.Buttons.Button();
-        var window = new Window { Width = 200, Height = 100, Content = button };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 200, Height = 100,Content = button };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.AdornerLayer.SetFocus(button);
         var ring = (Adamantium.UI.Controls.Adorners.Adorner)window.Adorners[0];
 
         window.Close();
-        LoopSignal.Drain();   // the discard runs on the loop thread, whichever thread closed the window
+        window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
         while (DiscardedVisuals.Drain(64) > 0) { }
 
         Assert.That(ring.IsDiscarded, Is.True);
@@ -110,11 +111,11 @@ public class ClosedWindowDiscardTests
     [Test]
     public void AWindowWhoseCloseIsCanceled_IsNotDiscarded()
     {
-        var window = new Window { Width = 200, Height = 100, Content = new Border() };
+        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 200, Height = 100,Content = new Border() };
         window.Closing += (_, e) => e.Cancel = true;
 
         window.Close();
-        LoopSignal.Drain();   // the discard runs on the loop thread, whichever thread closed the window
+        window.Dispatcher.Loop.Drain();   // the discard runs on the loop thread, whichever thread closed the window
         while (DiscardedVisuals.Drain(64) > 0) { }
 
         Assert.That(window.IsDiscarded, Is.False);
