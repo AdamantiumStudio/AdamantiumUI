@@ -468,7 +468,7 @@ public class DataGridCell : ContentControl
         for (IUIComponent node = this; node != null; node = node.VisualParent)
         {
             if (node is DataGridRow row) return row.Owner;
-            if (node is DataGridNewRowPresenter strip) return strip.Owner;
+            if (node is DataGridEmptyRowPresenter strip) return strip.Owner;
         }
 
         return null;

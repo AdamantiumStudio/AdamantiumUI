@@ -264,9 +264,9 @@ public partial class DataGridViewModel : TabPageViewModel
     /// back the rows the funnels had hidden.</summary>
     [Bindable] private bool _canFilterColumns = true;
 
-    /// <summary>Whether the table keeps a blank row at the bottom to type a new record into. Off to begin with, so the
-    /// difference it makes to the shape of the table can be seen by switching it on.</summary>
-    [Bindable] private bool _showNewItemRow;
+    /// <summary>Whether the table keeps an empty row at the bottom - this table adds rows, so a new record is typed into
+    /// it. Off to begin with, so the difference it makes to the shape of the table can be seen by switching it on.</summary>
+    [Bindable] private bool _showEmptyRow;
 
     /// <summary>Where this page keeps the saved arrangement. A FILE, not a field: the whole point of saving the
     /// columns is that the choice outlives the run, and a demo that only remembered it in memory would demonstrate

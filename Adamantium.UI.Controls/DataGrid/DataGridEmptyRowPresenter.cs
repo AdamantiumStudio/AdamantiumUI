@@ -4,20 +4,21 @@ using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Controls.DataGrid;
 
-/// <summary>The strip for a new record, placed by the same column layout as the rows. A strip outside the list, so it stays
-/// in view and out of sorting, filters and totals.</summary>
-public class DataGridNewRowPresenter : Panel
+/// <summary>The empty row under the records, placed by the same column layout as the rows. A strip outside the list, so it
+/// stays in view and out of sorting, filters and totals. Empty always - a placeholder; only where the table lets the user
+/// add rows is a new record typed into it.</summary>
+public class DataGridEmptyRowPresenter : Panel
 {
     /// <summary>It scrolls sideways with the columns, so a field that has slid past the left edge is CUT there rather
     /// than drawn over the table's frame - the same reason the header and the totals clip.</summary>
-    public DataGridNewRowPresenter()
+    public DataGridEmptyRowPresenter()
     {
         ClipToBounds = true;
     }
 
     private TreeDataGrid _owner;
 
-    /// <summary>The grid this strip adds to. Setting it REGISTERS the strip with that grid - which is what lets one
+    /// <summary>The grid this strip stands under. Setting it REGISTERS the strip with that grid - which is what lets one
     /// CommitEdit answer for the table and for this.</summary>
     public TreeDataGrid Owner
     {
@@ -26,7 +27,7 @@ public class DataGridNewRowPresenter : Panel
         {
             if (ReferenceEquals(_owner, value)) return;
             _owner = value;
-            _owner?.AdoptNewRow(this);
+            _owner?.AdoptEmptyRow(this);
         }
     }
 
@@ -94,15 +95,17 @@ public class DataGridNewRowPresenter : Panel
             // which is what reads it.
             cell.IsPlaceholder = !_typed.ContainsKey(column);
 
-            // NO record: the cells are attached to nothing, which is exactly what they stand for. The hint goes on the
-            // first column shown - a blank strip under the table is a gap, and nobody presses a gap.
+            // NO record: the cells are attached to nothing, which is exactly what they stand for. Where a record may be
+            // typed in, the hint goes on the first column shown - a blank strip under the table is a gap, and nobody
+            // presses a gap; where none may, the row is a placeholder and says nothing.
             cell.Attach(column, i, null);
             cell.IsEditing = ReferenceEquals(column, _editing);
 
             // What was typed in this column, or empty - never null, which would build no editor at all.
             cell.Content = _typed.TryGetValue(column, out var kept) ? kept
-                : !cell.IsEditing && _typed.Count == 0 && IsFirstShown(columns, i) ? Owner?.NewRowHint
-                : string.Empty;
+                : !cell.IsEditing && _typed.Count == 0 && Owner is { CanUserAddRows: true } && IsFirstShown(columns, i)
+                    ? Owner.EmptyRowHint
+                    : string.Empty;
         }
     }
 
@@ -151,17 +154,20 @@ public class DataGridNewRowPresenter : Panel
         }
 
         // ONE click, where the table wants two. There is nothing here to select, so the only thing a press can mean is
-        // "I am filling this in" - asking for a second click would be asking twice for one intention.
+        // "I am filling this in" - asking for a second click would be asking twice for one intention. A placeholder takes
+        // nothing: the press goes on to the table.
         Begin(cell.ColumnIndex);
-        e.Handled = true;
+        e.Handled = Owner is { CanUserAddRows: true };
     }
 
     /// <summary>Opens one field for typing, closing whatever the table had open - two editors at once is two current
-    /// cells at once. False when the column refuses edits.</summary>
+    /// cells at once. False when the column refuses edits, or the table does not let the user add rows: then the row is
+    /// only a placeholder.</summary>
     internal bool Begin(int column)
     {
         var columns = Owner?.Columns;
-        if (columns == null || column < 0 || column >= columns.Count || columns[column].IsReadOnly) return false;
+        if (columns == null || !Owner.CanUserAddRows || column < 0 || column >= columns.Count || columns[column].IsReadOnly)
+            return false;
 
         // Already open: a press inside it is a CARET, not a new edit. Re-opening would rebuild the editor and put the
         // caret back at the value's end - clicking into the middle of what you typed would jump away from where you
@@ -287,7 +293,7 @@ public class DataGridNewRowPresenter : Panel
 
         List<KeyValuePair<DataGridColumn, object>> values = [.. _typed];
 
-        if (Owner.CreateFromNewRow(values) == null) return false;
+        if (Owner.CreateFromEmptyRow(values) == null) return false;
 
         Clear();
         return true;

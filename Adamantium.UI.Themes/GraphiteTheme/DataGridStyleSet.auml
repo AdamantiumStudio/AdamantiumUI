@@ -11,7 +11,7 @@
         <Setter Property="BorderThickness" Value="{ResourceReference StrokeThin}"/>
         <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusSmall}"/>
         <Setter Property="RowHeight" Value="{ResourceReference RowHeight}"/>
-        <Setter Property="NewRowHint" Value="{Localize DataGridStrings.AddRecord}"/>
+        <Setter Property="EmptyRowHint" Value="{Localize DataGridStrings.AddRecord}"/>
         <!-- Where a dragged column would land - see Fluent's set. -->
         <Setter Property="DropIndicatorBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         <!-- No blank after the last row: this theme's horizontal bar takes a strip of its own below the rows rather than
@@ -87,14 +87,14 @@
                             </ScrollViewer>
 
                             <!-- The totals, outside the vertical scroller - see the macOS set. -->
-                            <!-- The strip a new record is typed into, ABOVE the totals and outside the vertical
-                                 scroller: it is not one of the rows, and nobody should have to scroll ten thousand of
-                                 them to add one. -->
-                            <Border x:Name="PART_NewRowBand" Grid.Row="5" Grid.ColumnSpan="2" Visibility="Collapsed"
+                            <!-- The empty row - where adding is on, a new record is typed into it - ABOVE the totals
+                                 and outside the vertical scroller: it is not one of the rows, and nobody should have to
+                                 scroll ten thousand of them to reach it. -->
+                            <Border x:Name="PART_EmptyRowBand" Grid.Row="5" Grid.ColumnSpan="2" Visibility="Collapsed"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{ObservableResource DataGridLineColor}"
                                     BorderThickness="0 1 0 0">
-                                <DataGridNewRowPresenter x:Name="PART_NewRow" Height="{TemplateBinding RowHeight}"/>
+                                <DataGridEmptyRowPresenter x:Name="PART_EmptyRow" Height="{TemplateBinding RowHeight}"/>
                             </Border>
 
                             <Border x:Name="PART_FooterBand" Grid.Row="6" Grid.ColumnSpan="2" Visibility="Collapsed"
@@ -128,14 +128,9 @@
                         <PropertyTrigger Property="HasTotals" Value="true">
                             <Setter TargetName="PART_FooterBand" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
-                        <!-- A blank row only where a record may be added from it. -->
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="ShowNewItemRow" Value="true"/>
-                                <Condition Property="CanUserAddRows" Value="true"/>
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="PART_NewRowBand" Property="Visibility" Value="Visible"/>
-                        </MultiTrigger>
+                        <PropertyTrigger Property="ShowEmptyRow" Value="true">
+                            <Setter TargetName="PART_EmptyRowBand" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
