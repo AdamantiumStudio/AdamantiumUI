@@ -59,12 +59,12 @@ public class ConvertBackUnsetTests
             Converter = new IsTool(),
             ConverterParameter = "Select"
         });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(toggle);
         var heard = false;
         toggle.PropertyChanged += (_, e) => heard |= e.Property == ToggleButton.IsCheckedProperty;
 
         toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(toggle);
 
         Assert.Multiple(() =>
         {

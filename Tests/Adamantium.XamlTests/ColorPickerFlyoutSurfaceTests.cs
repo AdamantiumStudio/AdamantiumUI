@@ -38,7 +38,7 @@ public class ColorPickerFlyoutSurfaceTests
         var picker = new ColorPicker();
         picker.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));
         picker.Arrange(new Rect(0, 0, 700, 400));
         return picker;

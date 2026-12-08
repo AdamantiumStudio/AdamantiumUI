@@ -52,7 +52,7 @@ public class CanvasPaneSizerTests
     {
         pane.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(pane);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(pane);
         pane.Measure(new Size<double>(600, 600));
         pane.Arrange(new Rect(0, 0, 600, 600));
         return pane;
@@ -499,7 +499,7 @@ public class CanvasPaneSizerTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 }

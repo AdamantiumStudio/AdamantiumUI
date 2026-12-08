@@ -171,7 +171,7 @@ public class ReadOnlyPropertyTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(() => BindingUpdateQueue.Flush(), Throws.Nothing);
+                Assert.That(() => TreeLoop.Flush(reporter), Throws.Nothing);
                 Assert.That(model.Error, Is.EqualTo("not an archive"));
             });
         }

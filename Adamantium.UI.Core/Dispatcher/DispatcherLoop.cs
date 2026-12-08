@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
+using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
@@ -74,6 +75,15 @@ public sealed class DispatcherLoop
 
     /// <summary>How many times a frame was asked for by <see cref="Request"/>; posted work does not count.</summary>
     public long FrameRequests => Interlocked.Read(ref _frameRequests);
+
+    public DispatcherLoop()
+    {
+        Bindings = new BindingUpdateQueue(this);
+    }
+
+    /// <summary>The loop's bindings waiting to push their values to their targets, applied before each layout pass.
+    /// </summary>
+    public BindingUpdateQueue Bindings { get; }
 
     /// <summary>Raised after a layout pass of one of the loop's trees found nothing to do: that tree has settled.</summary>
     public event Action<LayoutManager> LayoutSettled;

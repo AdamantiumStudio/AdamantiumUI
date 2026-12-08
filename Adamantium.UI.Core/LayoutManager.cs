@@ -276,8 +276,8 @@ public sealed class LayoutManager
     public void ExecuteLayoutPass() => ExecuteLayoutPass(appliesBindings: true);
 
     /// <summary>A pass run while the window's frame is being recorded - an adorner laid out by the stage that draws it.
-    /// The bindings waiting are left for the next frame's pass: the queue is every window's, and what they would move
-    /// now is marked after its window recorded, and lost when the frame's marks are cleared.</summary>
+    /// The bindings waiting are left for the next frame's pass: the queue is the loop's, for all its windows, and what
+    /// they would move now is marked after its window recorded, and lost when the frame's marks are cleared.</summary>
     public void ExecuteLayoutPassWhileRecording() => ExecuteLayoutPass(appliesBindings: false);
 
     private void ExecuteLayoutPass(bool appliesBindings)
@@ -290,10 +290,10 @@ public sealed class LayoutManager
         TakeInDeferred();
 
         // Apply this frame's batched (coalesced) binding updates BEFORE laying out, so their target writes and the
-        // invalidations they trigger drain in this same pass. The global queue flushes once/frame (first root empties it).
+        // invalidations they trigger drain in this same pass. The queue is the loop's: its first root's pass empties it.
         if (appliesBindings)
         {
-            BindingUpdateQueue.Flush();
+            Loop?.Bindings.Flush();
         }
 
         // Promote nodes that deferred to this pass. Snapshot+clear first: a promoted node may re-defer for the NEXT pass,

@@ -1,45 +1,65 @@
 using System.Collections.Generic;
+using System.Threading;
 using Adamantium.UI.Core.Diagnostics;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Data;
 
-/// <summary>Coalesces source-to-target binding pushes to one apply per binding per frame. <see cref="Flush"/> runs before
-/// layout and drains dependent chains; Enqueue is thread-safe.</summary>
-public static class BindingUpdateQueue
+/// <summary>A loop's bindings waiting to push their values: coalesced to one apply per binding per frame.
+/// <see cref="Flush"/> runs before layout on the loop's thread and drains dependent chains; queueing is thread-safe.
+/// </summary>
+public sealed class BindingUpdateQueue
 {
-    private static readonly object Sync = new();
-    private static readonly HashSet<BindingExpressionBase> Dirty = new();
-    private static readonly List<BindingExpressionBase> Batch = new();   // reused snapshot buffer
+    private readonly DispatcherLoop _loop;
+    private readonly Lock _sync = new();
+    private readonly HashSet<BindingExpressionBase> _dirty = new();
+    private readonly List<BindingExpressionBase> _batch = new();   // reused snapshot buffer
+
+    internal BindingUpdateQueue(DispatcherLoop loop)
+    {
+        _loop = loop;
+    }
 
     /// <summary>F2 budget: the maximum number of binding updates applied per <see cref="Flush"/> (i.e. per frame).
     /// Default 10000 - high enough that a normal frame's handful of updates never hit it, low enough to bound a binding
     /// storm (anything over the cap stays dirty and drains over later frames). Set to 0 to disable (apply all each
     /// frame), or raise/lower it (e.g. 50000) to taste.</summary>
-    public static int MaxAppliesPerFlush { get; set; } = 10000;
+    public int MaxAppliesPerFlush { get; set; } = 10000;
 
     /// <summary>True when no binding waits to push its value - over-budget leftovers included.</summary>
-    public static bool IsEmpty
+    public bool IsEmpty
     {
         get
         {
-            lock (Sync)
+            lock (_sync)
             {
-                return Dirty.Count == 0;
+                return _dirty.Count == 0;
             }
         }
     }
 
     /// <summary>Marks an expression for the next coalesced flush (deduped: enqueuing twice still applies once).</summary>
-    public static void Enqueue(BindingExpressionBase expression)
+    internal void Enqueue(BindingExpressionBase expression)
     {
-        lock (Sync) Dirty.Add(expression);
-        expression.TargetLoop?.Request();   // a value is waiting to be pushed to its target - its loop owes a frame
+        // Waiting in another loop's queue - its target joined this instance meanwhile: one queue holds it, the last.
+        if (expression.QueuedIn is { } previous && !ReferenceEquals(previous, this))
+        {
+            previous.Remove(expression);
+        }
+
+        lock (_sync)
+        {
+            _dirty.Add(expression);
+            expression.QueuedIn = this;
+        }
+
+        _loop.Request();   // a value is waiting to be pushed to its target - the loop owes a frame
     }
 
     /// <summary>Drops a (e.g. closed) expression so a dead binding is never applied.</summary>
-    public static void Remove(BindingExpressionBase expression)
+    internal void Remove(BindingExpressionBase expression)
     {
-        lock (Sync) Dirty.Remove(expression);
+        lock (_sync) _dirty.Remove(expression);
     }
 
     /// <summary>How many times a single <see cref="Flush"/> re-drains what its own applies dirtied. Deep enough for any
@@ -49,10 +69,10 @@ public static class BindingUpdateQueue
 
     /// <summary>Applies every pending binding update (coalesced), including the ones those applies dirty in turn, so the
     /// graph is settled before layout reads it.</summary>
-    public static void Flush()
+    public void Flush()
     {
         // The failures reported BEFORE this flush have had their frame to mend; what is still broken after it is broken.
-        var suspects = BindingTrace.TakeSuspects();
+        var suspects = BindingTrace.TakeSuspects(_loop);
 
         // Drain the cascade now so layout never sees one of two dependent bindings stale; the budget spans all rounds.
         var remaining = MaxAppliesPerFlush > 0 ? MaxAppliesPerFlush : int.MaxValue;
@@ -71,35 +91,44 @@ public static class BindingUpdateQueue
     }
 
     /// <summary>One coalesced pass over the currently-dirty expressions; returns how many were applied.</summary>
-    private static int FlushOnce(int budget)
+    private int FlushOnce(int budget)
     {
-        lock (Sync)
+        lock (_sync)
         {
-            if (Dirty.Count == 0) return 0;
-            Batch.Clear();
-            if (Dirty.Count > budget)
+            if (_dirty.Count == 0) return 0;
+            _batch.Clear();
+            if (_dirty.Count > budget)
             {
                 // Over budget: apply only the first N this flush; the rest stay dirty and drain over later frames.
-                foreach (var expression in Dirty)
+                foreach (var expression in _dirty)
                 {
-                    Batch.Add(expression);
-                    if (Batch.Count >= budget) break;
+                    _batch.Add(expression);
+                    if (_batch.Count >= budget) break;
                 }
-                foreach (var expression in Batch)
-                    Dirty.Remove(expression);
+                foreach (var expression in _batch)
+                    _dirty.Remove(expression);
             }
             else
             {
-                Batch.AddRange(Dirty);
-                Dirty.Clear();
+                _batch.AddRange(_dirty);
+                _dirty.Clear();
             }
         }
         // Apply OUTSIDE the lock: ApplyPending runs converters + SetValue and can re-enter Enqueue (dependent bindings),
-        // which would deadlock under the lock; those re-enqueues land in Dirty for the next round.
-        var count = Batch.Count;
-        foreach (var expression in Batch)
+        // which would deadlock under the lock; those re-enqueues land in _dirty for the next round.
+        var count = _batch.Count;
+        foreach (var expression in _batch)
+        {
+            // A target that joined another instance's tree meanwhile is that loop's to write.
+            if (expression.TargetLoop is { } loop && !ReferenceEquals(loop, _loop))
+            {
+                loop.Bindings.Enqueue(expression);
+                continue;
+            }
+
             expression.ApplyPending();   // diagnostics counted in UpdateTarget (the actual target write), not here
-        Batch.Clear();
+        }
+        _batch.Clear();
         return count;
     }
 }

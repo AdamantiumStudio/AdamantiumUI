@@ -29,6 +29,11 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- A test's tree run as its loop's frame would: posted work, then bindings. -->
+      <Compile Include="..\TreeLoop.cs" Link="TreeLoop.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
       <Content Include="Fonts\*.ttf;Fonts\*.txt">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>

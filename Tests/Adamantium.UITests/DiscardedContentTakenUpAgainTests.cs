@@ -68,7 +68,7 @@ public class DiscardedContentTakenUpAgainTests
         DiscardedVisuals.Drain(int.MaxValue);
 
         source.Name = "second";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(label);
 
         Assert.Multiple(() =>
         {
@@ -106,7 +106,7 @@ public class DiscardedContentTakenUpAgainTests
         DiscardedVisuals.Drain(int.MaxValue);
 
         source.Name = "second";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(label);
 
         Assert.Multiple(() =>
         {

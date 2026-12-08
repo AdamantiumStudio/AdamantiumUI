@@ -31,7 +31,7 @@ public class ConvertCacheTests
     {
         var border = new Border { DataContext = swatch };
         border.SetBinding("Background", new Binding("Color") { Converter = converter, ConverterParameter = parameter });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
         return border;
     }
 

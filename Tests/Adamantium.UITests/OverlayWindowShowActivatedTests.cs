@@ -204,7 +204,7 @@ public class OverlayWindowShowActivatedTests
         overlay.IsCollapsed = true;
         overlay.IsCollapsed = false;
         panel.Width = 260;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(overlay);
 
         Assert.That(overlay.Height, Is.EqualTo(260));
     }

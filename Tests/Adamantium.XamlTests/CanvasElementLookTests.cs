@@ -136,7 +136,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         return (canvas, button, Found<CanvasInspector>(canvas).Canvas?.Inspector);
@@ -153,7 +153,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         return (window, canvas);
@@ -176,7 +176,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var background = Row(canvas, "Background");
@@ -188,7 +188,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         Assert.That(Row(canvas, "Background"), Is.SameAs(background),
@@ -211,7 +211,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var background = Row(canvas, "Background");
@@ -231,7 +231,7 @@ public class CanvasElementLookTests
         grid.Write(foreground, Colors.Lime);
         grid.Write(border, Colors.Cyan);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.Multiple(() =>
         {
@@ -266,7 +266,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         Assert.That(item.Painted, Is.SameAs(button), "the panel is pointed at the host, not at the control in it");
@@ -278,13 +278,13 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         grid.Write(Row(canvas, "Background"), Colors.Tomato);
         grid.Write(Row(canvas, "Top left"), 10.0);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.Multiple(() =>
         {
@@ -314,7 +314,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         Assert.That(item.Label, Is.EqualTo("Press me"), "the label was read off the host, not off the control");
@@ -341,7 +341,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         item.Angle = 90;
@@ -351,7 +351,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         Assert.Multiple(() =>
@@ -388,7 +388,7 @@ public class CanvasElementLookTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var corner = Row(canvas, "Top left");
@@ -396,7 +396,7 @@ public class CanvasElementLookTests
         Assert.That(corner, Is.Not.Null, "no corner row");
 
         grid.Write(corner, 12.0);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.That(button.CornerRadius.TopLeft, Is.EqualTo(12).Within(1e-9),
             "the corner row did not reach the control");

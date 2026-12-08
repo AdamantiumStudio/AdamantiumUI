@@ -65,7 +65,6 @@ public class BindingDelayTests
     [SetUp]
     public void Bind()
     {
-        BindingUpdateQueue.Flush();
         _loop = new TestLoop();
         _loop.Loop.Claim();
         _item = new Item();
@@ -93,7 +92,7 @@ public class BindingDelayTests
     {
         Thread.Sleep(milliseconds);
         _loop.Drain();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
     }
 
     // Typed, as a text box writes what is typed: under the binding, which goes on showing its source.
@@ -184,7 +183,7 @@ public class BindingDelayTests
         var first = new Item();
         var second = new Item();
         var chooser = new Chooser { Selected = first };
-        var box = new TextBox { DataContext = chooser };
+        var box = new TextBox { DataContext = chooser, Dispatcher = _loop.Dispatcher };
         box.SetBinding("Text", new Binding("Selected.Name") { Mode = BindingMode.TwoWay, Delay = Delay });
         try
         {

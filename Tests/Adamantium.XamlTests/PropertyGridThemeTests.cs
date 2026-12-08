@@ -68,7 +68,7 @@ public class PropertyGridThemeTests
 
         grid.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         grid.Measure(new Size<double>(360, 400));
         grid.Arrange(new Rect(0, 0, 360, 400));
         return grid;
@@ -137,7 +137,7 @@ public class PropertyGridThemeTests
         var grid = Built();
         grid.SearchText = "scale";
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         var search = (Adamantium.UI.Controls.Text.TextBox)grid.GetTemplateChild("PART_Search");
         var clear = search.GetTemplateChild("PART_ClearButton") as Adamantium.UI.Controls.Primitives.ButtonBase;
@@ -340,7 +340,7 @@ public class PropertyGridThemeTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var presenter = (IUIComponent)drop.GetTemplateChild("PART_ContentPresenter");
@@ -386,7 +386,7 @@ public class PropertyGridThemeTests
         for (var i = 0; i < 8; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var row = FirstRow(grid);

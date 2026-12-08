@@ -98,6 +98,7 @@ public class ToolBarVerticalFormTests
         side.Window = new Window
         {
             Width = 600, Height = height, DataContext = side.Data,
+            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher(),
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { side.Tray } }
         };
         Show(side);

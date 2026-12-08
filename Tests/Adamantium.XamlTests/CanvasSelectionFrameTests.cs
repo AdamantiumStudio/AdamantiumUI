@@ -72,7 +72,7 @@ public class CanvasSelectionFrameTests
         for (var pass = 0; pass < 2; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(canvas);
             canvas.Measure(new Size<double>(900, 600), force: true);
             canvas.Arrange(new Rect(0, 0, 900, 600));
         }

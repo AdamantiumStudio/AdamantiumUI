@@ -50,7 +50,10 @@ public class ContextMenuDeferredCardTests
         menu.Items.Add(new MenuItem { Header = "Add to quick access" });
         menu.Items.Add(new MenuItem { Header = "Remove" });
 
-        var window = new Window { Width = 400, Height = 300, Content = menu };
+        var window = new Window
+        {
+            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         return (menu, window);
@@ -125,7 +128,10 @@ public class ContextMenuDeferredCardTests
     public void AMenuWithNoRows_StaysShut()
     {
         var menu = new ContextMenu { Template = DeferredCardTemplate(), ItemsSource = System.Array.Empty<MenuItem>() };
-        var window = new Window { Width = 400, Height = 300, Content = menu };
+        var window = new Window
+        {
+            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         OpenAndPass(menu, window);
@@ -170,7 +176,10 @@ public class ContextMenuDeferredCardTests
         var rows = new Rows();
         var menu = new ContextMenu { Template = DeferredCardTemplate(), DataContext = rows };
         menu.SetBinding(nameof(ContextMenu.ItemsSource), new Binding(nameof(Rows.Items)));
-        var window = new Window { Width = 400, Height = 300, Content = menu };
+        var window = new Window
+        {
+            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         rows.Items = [new MenuItem { Header = "Rename" }, new MenuItem { Header = "Delete" }];

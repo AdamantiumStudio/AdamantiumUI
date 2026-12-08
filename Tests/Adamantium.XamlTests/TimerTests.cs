@@ -73,7 +73,7 @@ public class TimerTests
         for (var i = 0; i < 4; i++)
         {
             WindowExtension.UpdateTree(_window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
         }
     }
 

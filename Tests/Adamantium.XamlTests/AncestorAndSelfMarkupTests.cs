@@ -61,7 +61,7 @@ public class AncestorAndSelfMarkupTests
         var panel = Load("<Border x:Name=\"Late\" x:Load=\"{Ancestor StackPanel, IsEnabled}\"/>", "IsEnabled=\"False\"");
         var before = HasBorder(panel);
         panel.IsEnabled = true;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(panel);
 
         Assert.Multiple(() =>
         {

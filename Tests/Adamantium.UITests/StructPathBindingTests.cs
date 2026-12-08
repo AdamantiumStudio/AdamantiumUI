@@ -51,7 +51,7 @@ public class StructPathBindingTests
         var border = Bound(camera, "Where.X");
 
         camera.Where = new Vector2<double>(360, 40);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
 
         Assert.That(border.Width, Is.EqualTo(360), "the row is reading a copy taken when it was bound");
     }
@@ -63,7 +63,7 @@ public class StructPathBindingTests
         var border = Bound(camera, "Where.X");
 
         border.Width = 500;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
 
         Assert.Multiple(() =>
         {
@@ -87,7 +87,7 @@ public class StructPathBindingTests
         Assert.That(border.Width, Is.EqualTo(30));
 
         border.Width = 90;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
 
         Assert.Multiple(() =>
         {
@@ -109,7 +109,7 @@ public class StructPathBindingTests
         var border = Bound(placed, "Position.Y");
 
         border.Width = 90;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
 
         Assert.That(placed.Position, Is.EqualTo(new WorldPosition(1e9, 90, 3)));
     }

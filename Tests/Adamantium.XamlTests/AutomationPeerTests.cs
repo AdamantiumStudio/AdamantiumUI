@@ -59,7 +59,7 @@ public class AutomationPeerTests
         {
             window.ApplyCurrentTheme();
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
             window.LayoutPopups();
         }
 
@@ -197,11 +197,11 @@ public class AutomationPeerTests
         var value = (IValueProvider)box.GetAutomationPeer().GetPattern(PatternId.Value);
 
         value.SetValue("typed");
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         Assert.That(model.Text, Is.EqualTo("typed"), "written back to the source");
 
         model.Text = "changed";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         Assert.That(value.Value, Is.EqualTo("changed"), "and the binding was not cut");
     }
 
@@ -241,7 +241,7 @@ public class AutomationPeerTests
         {
             window.ApplyCurrentTheme();
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var command = Descendants(window.GetAutomationPeer()).Single(peer => peer.AutomationId == "OpenRibbon");

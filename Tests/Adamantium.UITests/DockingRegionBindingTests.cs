@@ -116,7 +116,7 @@ public class DockingRegionBindingTests
         region.Add(inspector);
 
         inspector.PaneTitle = "Inspector - Camera";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(area.PaneById("inspector"));
 
         Assert.That(area.PaneById("inspector").Header, Is.EqualTo("Inspector - Camera"));
     }
@@ -139,7 +139,7 @@ public class DockingRegionBindingTests
         region.Add(inspector);
 
         inspector.PaneZone = DockZone.Left;
-        BindingUpdateQueue.Flush();   // a source change reaches its target on the next frame
+        TreeLoop.Flush(area.PaneById("inspector"));   // a source change reaches its target on the next frame
 
         Assert.Multiple(() =>
         {
@@ -170,7 +170,7 @@ public class DockingRegionBindingTests
         region.Add(inspector);
 
         inspector.PaneZone = DockZone.Left;
-        BindingUpdateQueue.Flush();   // a source change reaches its target on the next frame
+        TreeLoop.Flush(area.PaneById("inspector"));   // a source change reaches its target on the next frame
 
         Assert.Multiple(() =>
         {

@@ -68,7 +68,7 @@ public class DottedPathBindingTests
     {
         var picker = new ColorPickerButton { DataContext = scene };
         picker.SetBinding("SelectedColor", new Binding("Light.Color") { Mode = BindingMode.TwoWay, Converter = new VectorToColor() });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
 
         return picker;
     }
@@ -80,7 +80,7 @@ public class DottedPathBindingTests
         var picker = Bound(scene);
 
         scene.Light = new Light { Color = new Vector3F(1, 0, 0) };
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
 
         Assert.That(picker.SelectedColor, Is.EqualTo(Red), "the path was bound while Light was null and never looked again");
     }
@@ -95,15 +95,15 @@ public class DottedPathBindingTests
 
         scene.Light = null;
         scene.Light = second;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         Assert.That(picker.SelectedColor, Is.EqualTo(Green));
 
         first.Color = new Vector3F(0, 0, 1);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         Assert.That(picker.SelectedColor, Is.EqualTo(Green), "the old light is still being listened to");
 
         picker.SetCurrentValue(ColorPickerButton.SelectedColorProperty, Red);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         Assert.Multiple(() =>
         {
             Assert.That(second.Color, Is.EqualTo(new Vector3F(1, 0, 0)), "the pick went nowhere");
@@ -121,16 +121,16 @@ public class DottedPathBindingTests
         var scene = new Scene { Light = first };
         var button = Bound(scene);
         var popup = new Popup { TemplatedParent = button };
-        var flyout = new ColorPicker { DataContext = button, TemplatedParent = popup };
+        var flyout = new ColorPicker { DataContext = button, TemplatedParent = popup, Dispatcher = button.Dispatcher };
         flyout.SetBinding("SelectedColor", new Binding("SelectedColor") { Mode = BindingMode.TwoWay });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(flyout);
 
         flyout.SetCurrentValue(ColorPicker.SelectedColorProperty, Green);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(flyout);
         Assert.That(first.Color, Is.EqualTo(new Vector3F(0, 1, 0)), "the pick did not reach the light");
 
         scene.Light = second;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         Assert.Multiple(() =>
         {
             Assert.That(button.SelectedColor, Is.EqualTo(new Color(255, 255, 255, 255)), "the button still shows the last pick");

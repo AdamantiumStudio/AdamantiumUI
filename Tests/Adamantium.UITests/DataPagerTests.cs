@@ -438,7 +438,7 @@ public class DataPagerTests
 
         pager.DataContext = source;
         pager.SetBinding(DataPager.PageSizesProperty, new Binding(nameof(StepsHolder.Steps)));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(pager);
 
         Assert.That(pager.PageSizes, Is.EqualTo(new[] { 15, 30, 60, 120 }),
             "the bound progression never reached the control");

@@ -277,7 +277,7 @@ public class CanvasToolRailTests
         string Said(int at) => (rail.Children[at] as ToggleButton)?.Content as string;
         var english = new[] { Said(0), Said(1) };
         Adamantium.Localization.Languages.Current = "ru";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(rail);
         var russian = new[] { Said(0), Said(1) };
         Adamantium.Localization.Languages.Current = null;
 

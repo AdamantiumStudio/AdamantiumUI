@@ -52,20 +52,10 @@ public class LocalizeMarkupTests
         },
         new Dictionary<string, string> { ["RootNamespace"] = "Test.Designer" }));
 
-    private int _budget;
-
-    [SetUp]
-    public void EveryUpdateInOneFlush()
-    {
-        _budget = BindingUpdateQueue.MaxAppliesPerFlush;
-        BindingUpdateQueue.MaxAppliesPerFlush = 0;
-    }
-
     [TearDown]
     public void BackToBase()
     {
         Languages.Current = null;
-        BindingUpdateQueue.MaxAppliesPerFlush = _budget;
     }
 
     [Test]
@@ -156,11 +146,11 @@ public class LocalizeMarkupTests
         root.Children.Add(control);
         root.Measure(new Size<double>(300, 100), force: true);
         root.Arrange(new Rect(0, 0, 300, 100));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(root);
 
         var first = text?.Text;
         control.Content = 3;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -232,10 +222,10 @@ public class LocalizeMarkupTests
 
         var first = text.Text;
         page.Number = 3;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var moved = text.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -282,7 +272,7 @@ public class LocalizeMarkupTests
 
         var english = text.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -329,7 +319,7 @@ public class LocalizeMarkupTests
 
         var english = text.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -350,11 +340,11 @@ public class LocalizeMarkupTests
 
         var one = text.Text;
         files.Number = 2;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var two = text.Text;
         Languages.Current = "ru";
         files.Number = 5;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -376,10 +366,10 @@ public class LocalizeMarkupTests
 
         var on = text.Text;
         state.On = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var off = text.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -430,14 +420,14 @@ public class LocalizeMarkupTests
         root.Children.Add(control);
         root.Measure(new Size<double>(300, 100), force: true);
         root.Arrange(new Rect(0, 0, 300, 100));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(root);
 
         var first = text?.Text;
         control.Content = 3;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var moved = text?.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -457,7 +447,7 @@ public class LocalizeMarkupTests
 
         var english = text.Text;
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -528,13 +518,13 @@ public class LocalizeMarkupTests
 
         var none = text.Text;
         module.Phrases = DesignerTable();
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var russian = text.Text;
         Languages.Current = "en";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var english = text.Text;
         module.Phrases = null;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -556,7 +546,7 @@ public class LocalizeMarkupTests
         var text = (TextBlock)load.Root;
         text.DataContext = new Speaker { Name = "Close", Phrases = table };
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -616,7 +606,7 @@ public class LocalizeMarkupTests
         var english = text.Text;
 
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -643,14 +633,14 @@ public class LocalizeMarkupTests
         text.SetBinding(TextBlock.TextProperty, localize);
 
         kind.Word = "Close";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var known = text.Text;
         kind.Word = "Brush";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
         var unknown = text.Text;
         kind.Word = "Close";
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(text);
 
         Assert.Multiple(() =>
         {
@@ -694,7 +684,7 @@ public class LocalizeMarkupTests
         });
 
         Languages.Current = "ru";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(close);
 
         Assert.Multiple(() =>
         {

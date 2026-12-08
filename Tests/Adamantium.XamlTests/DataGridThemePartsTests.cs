@@ -47,7 +47,7 @@ public class DataGridThemePartsTests
     {
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(control);
         control.Measure(new Size<double>(400, 300));
         control.Arrange(new Rect(0, 0, 400, 300));
         return control;
@@ -259,7 +259,7 @@ public class DataGridThemePartsTests
 
         grid.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         grid.Measure(new Size<double>(600, 300));
         grid.Arrange(new Rect(0, 0, 600, 300));
 
@@ -336,7 +336,7 @@ public class DataGridThemePartsTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(grid);
         }
 
         var scroll = (ScrollViewer)grid.GetTemplateChild("PART_ScrollHost");
@@ -373,7 +373,7 @@ public class DataGridThemePartsTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(grid);
         }
 
         var scroll = (ScrollViewer)grid.GetTemplateChild("PART_ScrollHost");
@@ -494,7 +494,7 @@ public class DataGridThemePartsTests
         // Its cell's text grows after the grid was laid out - a binding applied a frame later - and the layout manager
         // re-measures only the text, with what it was given last, going up only as far as desired sizes change.
         item.Name = "a much longer name";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         for (var pass = 0; pass < 4; pass++)
             Adamantium.UI.Core.LayoutManager.For(window).ExecuteLayoutPass();
 
@@ -547,7 +547,7 @@ public class DataGridThemePartsTests
             items.Add(new Item { Name = name });
         for (var pass = 0; pass < 6; pass++)
         {
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(grid);
             Adamantium.UI.Core.LayoutManager.For(window).ExecuteLayoutPass();
         }
 
@@ -609,7 +609,7 @@ public class DataGridThemePartsTests
     {
         for (var i = 0; i < 3; i++)
         {
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
     }

@@ -81,7 +81,11 @@ public class ToolBarTrayTests
 
     private static Border Shown(ToolBarTray tray, double width)
     {
-        var root = new Border { Width = width, Height = 300, Child = new StackPanel { Children = { tray } } };
+        var root = new Border
+        {
+            Width = width, Height = 300, Child = new StackPanel { Children = { tray } },
+            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()   // a window's tree is of an instance
+        };
         Show(root);
         return root;
     }

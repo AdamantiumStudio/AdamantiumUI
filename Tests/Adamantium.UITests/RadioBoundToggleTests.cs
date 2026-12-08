@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Dispatcher;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -57,7 +58,8 @@ public class RadioBoundToggleTests
         return button;
     }
 
-    private static void Settle() => BindingUpdateQueue.Flush();
+    // Both buttons are of one instance, as in a window: one flush is theirs.
+    private static void Settle(RadioButton button) => TreeLoop.Flush(button);
 
     // A group name is app-wide, so each test needs its own.
     private static (Faces Faces, RadioButton Drawing, RadioButton Graph) Pair(string group)
@@ -65,8 +67,11 @@ public class RadioBoundToggleTests
         var faces = new Faces();
         var drawing = Bound(faces, nameof(Faces.IsDrawing), group);
         var graph = Bound(faces, nameof(Faces.IsGraph), group);
+        var dispatcher = new LoopDispatcher();
+        drawing.Dispatcher = dispatcher;
+        graph.Dispatcher = dispatcher;
 
-        Settle();
+        Settle(drawing);
 
         return (faces, drawing, graph);
     }
@@ -83,7 +88,7 @@ public class RadioBoundToggleTests
         });
 
         graph.PerformClick();
-        Settle();
+        Settle(drawing);
 
         Assert.Multiple(() =>
         {
@@ -94,7 +99,7 @@ public class RadioBoundToggleTests
 
         // ...and BACK, which is what stops working when the cleared button pushes itself on again.
         drawing.PerformClick();
-        Settle();
+        Settle(drawing);
 
         Assert.Multiple(() =>
         {
@@ -110,7 +115,7 @@ public class RadioBoundToggleTests
         var (faces, drawing, graph) = Pair("Faces.Standing");
 
         drawing.PerformClick();
-        Settle();
+        Settle(drawing);
 
         Assert.Multiple(() =>
         {

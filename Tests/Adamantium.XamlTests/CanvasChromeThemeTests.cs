@@ -56,7 +56,7 @@ public class CanvasChromeThemeTests
 
         canvas.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
         canvas.Measure(new Size<double>(900, 600));
         canvas.Arrange(new Rect(0, 0, 900, 600));
 
@@ -209,7 +209,7 @@ public class CanvasChromeThemeTests
 
         rail.Orientation = Orientation.Horizontal;
         canvas.Width = 160;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
         canvas.Measure(new Size<double>(160, 600));
         canvas.Arrange(new Rect(0, 0, 160, 600));
 
@@ -242,7 +242,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var commands = new List<object>();
@@ -288,7 +288,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var inspector = Piece<CanvasInspector>(canvas);
@@ -327,7 +327,7 @@ public class CanvasChromeThemeTests
         scene.Add(two);
         canvas.SelectMany(new ICanvasItem[] { one, two }, false);
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {
@@ -363,7 +363,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var numbers = new List<NumericProperty>();
@@ -381,7 +381,7 @@ public class CanvasChromeThemeTests
 
         // ...AND THEY FOLLOW IT. A binding read once is the same as a value written in the theme.
         canvas.ShowsNumberButtons = false;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {
@@ -415,7 +415,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var numbers = new List<NumericProperty>();
@@ -434,7 +434,7 @@ public class CanvasChromeThemeTests
 
         // ...and it is a matter of TASTE, so it is the application's to change.
         canvas.NumberButtonsPlacement = NumericButtonsPlacement.Split;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {
@@ -463,7 +463,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var grids = new List<PropertyGrid>();
@@ -480,7 +480,7 @@ public class CanvasChromeThemeTests
         });
 
         canvas.ResetButton = ResetButtonState.WhenModified;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.Multiple(() =>
         {
@@ -584,7 +584,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 
@@ -850,7 +850,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var inspector = Piece<CanvasInspector>(canvas);
@@ -870,7 +870,7 @@ public class CanvasChromeThemeTests
         canvas.Scene.Add(new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 40, 30),
             Adamantium.UI.Core.Media.Brushes.White, 2));
 
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         Assert.That(canvas.ExportSvgCommand.CanExecute(null), Is.True, "a drawing could not be exported");
 
@@ -904,7 +904,7 @@ public class CanvasChromeThemeTests
         for (var i = 0; i < 4; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         var stack = canvas.GetTemplateChild("PART_Layers") as Adamantium.UI.Controls.Panels.Panel;
@@ -1642,7 +1642,7 @@ public class CanvasChromeThemeTests
         var question = new CanvasQuestion { Kind = kind, Count = count };
         question.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(question);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(question);
         question.Measure(new Size<double>(400, 300));
         question.Arrange(new Rect(0, 0, 400, 300));
         return question;
@@ -1705,7 +1705,7 @@ public class CanvasChromeThemeTests
 
         UIAppContext.Current.Dispatcher.Loop.Drain();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
         canvas.Measure(new Size<double>(900, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 900, 600));
     }
@@ -1741,7 +1741,7 @@ public class CanvasChromeThemeTests
         var canvas = Built("Fluent");
 
         canvas.ShowsViewBar = false;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
 
         foreach (var pane in Panes(canvas))
         {

@@ -42,7 +42,7 @@ public class SelfBindingExpression : BindingExpressionBase
 
     public override void CloseConnection()
     {
-        BindingUpdateQueue.Remove(this);
+        Unqueue();
         _path?.Forget();
         _connected = false;
     }

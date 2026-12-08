@@ -182,11 +182,11 @@ public class RibbonApplicationMenuTests
         Assert.That(state.IsOpen, Is.False, "the view model hears the menu close");
 
         state.IsOpen = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(menu);
         Assert.That(menu.IsOpen, Is.True, "and opens it again");
 
         state.IsOpen = false;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(menu);
         Assert.That(menu.IsOpen, Is.False, "and puts it away");
     }
 
@@ -347,7 +347,7 @@ public class RibbonApplicationMenuTests
         menu.SelectedItem = first;
 
         source.Text = "second";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(page);
 
         Assert.Multiple(() =>
         {

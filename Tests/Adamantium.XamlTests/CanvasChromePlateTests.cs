@@ -48,7 +48,7 @@ public class CanvasChromePlateTests
     {
         pane.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(pane);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(pane);
         ((IMeasurableComponent)pane).Measure(new Size<double>(600, 600));
         ((IMeasurableComponent)pane).Arrange(new Rect(0, 0, 600, 600));
         return pane;
@@ -131,7 +131,7 @@ public class CanvasChromePlateTests
         var canvas = new DrawingBoard { Scene = new CanvasScene() };
         canvas.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(canvas);
         var grip = (Adamantium.UI.Controls.Primitives.ButtonBase)canvas.GetTemplateChild("PART_OverlayGrip");
         grip.ApplyCurrentTheme();
 

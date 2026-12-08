@@ -48,7 +48,7 @@ public class CanvasWheelTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 

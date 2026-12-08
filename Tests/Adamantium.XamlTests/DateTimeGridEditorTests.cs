@@ -93,7 +93,7 @@ public class DateTimeGridEditorTests
         for (var i = 0; i < 6; i++)
         {
             WindowExtension.UpdateTree(_window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
             ((IMeasurableComponent)_window.Content).Measure(new Size<double>(900, 600));
             ((IMeasurableComponent)_window.Content).Arrange(new Rect(0, 0, 900, 600));
         }

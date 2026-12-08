@@ -219,7 +219,7 @@ public class DockingUnsavedTests
         var script = await docking.OpenDocumentAsync<Script>("main.cs");
 
         script.IsDirty = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(area.PaneById("main.cs"));
 
         Assert.Multiple(() =>
         {

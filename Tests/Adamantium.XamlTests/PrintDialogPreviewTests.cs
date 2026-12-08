@@ -98,7 +98,7 @@ public partial class PrintDialogPreviewTests(string themeName)
         {
             window.ApplyCurrentTheme();
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 

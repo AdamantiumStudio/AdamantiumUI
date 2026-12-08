@@ -61,7 +61,7 @@ public class CanvasConnectionTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
 
         return (left, right, layer, window);
@@ -74,7 +74,7 @@ public class CanvasConnectionTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 

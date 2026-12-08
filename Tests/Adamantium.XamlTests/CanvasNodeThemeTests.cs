@@ -44,7 +44,7 @@ public class CanvasNodeThemeTests
     {
         node.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(node);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(node);
         node.Measure(new Size<double>(600, 600));
         node.Arrange(new Rect(0, 0, 600, 600));
         return node;
@@ -55,7 +55,7 @@ public class CanvasNodeThemeTests
         for (var i = 0; i < 6; i++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(window);
         }
     }
 

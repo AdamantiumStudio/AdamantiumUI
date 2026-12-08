@@ -59,7 +59,7 @@ public class TabForegroundFollowsSelectionTests
     // What a frame does, to the extent this seam depends on it: drain the coalesced binding updates, then lay out.
     private static void Frame(TabItem tab)
     {
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(tab);
         tab.Measure(new Size<double>(200, 32));
     }
 
@@ -147,7 +147,7 @@ public class TabForegroundFollowsSelectionTests
         presenter.Foreground = new SolidColorBrush(green);
         // A source change on an ELEMENT source is coalesced into the per-frame binding queue, so a test has to stand in
         // for the frame that would drain it.
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(presenter);
         presenter.Measure(new Size<double>(200, 32));
 
         Assert.That(ColorOf(presenter.VisualChildren.OfType<TextBlock>().First().Foreground), Is.EqualTo(green),
@@ -179,7 +179,7 @@ public class TabForegroundFollowsSelectionTests
         Assume.That(ColorOf(label.Foreground), Is.EqualTo(red), "precondition: the label starts in the presenter's color");
 
         presenter.Foreground = new SolidColorBrush(green);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(presenter);
         presenter.Measure(new Size<double>(200, 32));
 
         Assert.That(ColorOf(presenter.VisualChildren.OfType<TextBlock>().First().Foreground), Is.EqualTo(green),

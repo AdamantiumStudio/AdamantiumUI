@@ -69,7 +69,7 @@ public class PropertyGridInLayoutTests
     {
         ((Adamantium.UI.Core.FundamentalUIComponent)root).ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(root);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(root);
         ((IMeasurableComponent)root).Measure(size);
         ((IMeasurableComponent)root).Arrange(new Rect(0, 0, size.Width, size.Height));
     }

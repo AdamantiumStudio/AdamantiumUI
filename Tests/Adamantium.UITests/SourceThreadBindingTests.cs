@@ -81,7 +81,6 @@ public class SourceThreadBindingTests
     [SetUp]
     public void ClaimTheLoop()
     {
-        BindingUpdateQueue.Flush();
         _loop = new TestLoop();
         _loop.Loop.Claim();
     }
@@ -175,7 +174,7 @@ public class SourceThreadBindingTests
 
         Told(() => model.Name = "B");
         var beforeFlush = target.Text;
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -197,7 +196,7 @@ public class SourceThreadBindingTests
         BindingEngine.GetBindingExpression(target, TextBlock.TextProperty).UpdateTarget();
         var meanwhile = target.Text;
         thread.RunAll();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -218,10 +217,10 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         Told(() => model.Name = "X");
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
         var meanwhile = target.Text;
         thread.RunAll();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -244,7 +243,7 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "b");
         thread.RunAll();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -266,7 +265,7 @@ public class SourceThreadBindingTests
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         var waiting = thread.Waiting;
         thread.RunAll();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -285,7 +284,7 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         thread.RunAll();
-        BindingUpdateQueue.Flush();
+        _loop.Loop.Bindings.Flush();
 
         Assert.That(target.Text, Is.EqualTo("A"));
     }
@@ -330,7 +329,7 @@ public class SourceThreadBindingTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Name, Is.EqualTo("B"));
-            Assert.That(BindingUpdateQueue.IsEmpty, Is.True);
+            Assert.That(_loop.Loop.Bindings.IsEmpty, Is.True);
         });
     }
 

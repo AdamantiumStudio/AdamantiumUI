@@ -328,10 +328,10 @@ public class AudioPlayerControlTests
         Assert.That(choice.Track, Is.SameAs(tracks[1]));
 
         choice.Track = tracks[2];
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(_control);
         Assert.That(_player.CurrentTrack, Is.SameAs(tracks[2]));
         choice.Position = TimeSpan.FromSeconds(2);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(_control);
         Assert.That(_playback.Position, Is.EqualTo(TimeSpan.FromSeconds(2)));
     }
 

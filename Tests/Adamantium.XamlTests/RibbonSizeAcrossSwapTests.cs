@@ -48,7 +48,7 @@ public class RibbonSizeAcrossSwapTests
     private static void Lay(MeasurableUIComponent c)
     {
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(c);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(c);
         c.Measure(new Size<double>(300, 120));
         c.Arrange(new Rect(0, 0, 300, 120));
     }
@@ -121,7 +121,7 @@ public class RibbonSizeAcrossSwapTests
         // test harness has none. So the per-element step the cascade performs is applied directly - which is the seam
         // this test is about: a part that is re-styled has to say its picture is stale.
         button.ApplyCurrentTheme();
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
 
         Adamantium.UI.Core.VisualTreeNotifications.ContentInvalidated -= WatchGeometry;
         Adamantium.UI.Core.VisualTreeNotifications.PaintInvalidated -= WatchPaint;
@@ -179,7 +179,7 @@ public class RibbonSizeAcrossSwapTests
         var macOs = new Adamantium.UI.Themes.MacOsTheme.MacOs();
         _app.ThemeManager.AddTheme(macOs.Name, macOs);
         _app.ThemeManager.SetTheme(macOs);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(button);
         Lay(button);
 
         TestContext.WriteLine($"after:  button={Ink(button)} icon={Ink(button.GetTemplateChild("PART_Icon"))} " +

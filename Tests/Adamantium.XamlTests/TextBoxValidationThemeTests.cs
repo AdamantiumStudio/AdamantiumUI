@@ -70,7 +70,7 @@ public class TextBoxValidationThemeTests
     {
         box.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(box);
         box.Measure(new Size<double>(200, 40));
         box.Arrange(new Rect(0, 0, 200, 40));
     }

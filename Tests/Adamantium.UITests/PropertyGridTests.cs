@@ -769,7 +769,7 @@ public class PropertyGridTests
         Assert.That(RowsOf(grid, name).Count, Is.EqualTo(2), "the node's sockets are not shown at all");
 
         node.Inputs.Add(new Graph.GraphSocket { Name = "Amount" });
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         var rows = RowsOf(grid, name);
 
@@ -1902,7 +1902,7 @@ public class PropertyGridTests
     {
         for (var pass = 0; pass < 10; pass++)
         {
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(grid);
             grid.Measure(new Size<double>(400, 400), force: true);
             grid.Arrange(new Rect(0, 0, 400, 400));
         }
@@ -2281,7 +2281,7 @@ public class PropertyGridTests
     {
         grid.Measure(new Size<double>(400, 400), force: true);
         grid.Arrange(new Rect(0, 0, 400, 400));
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
     }
 
     // Rows are REUSED as the grid rebuilds, and a line that reads nothing - an item's name - has to show nothing. One
@@ -2508,7 +2508,7 @@ public class PropertyGridTests
         var grid = Built(Section(target, name));
 
         target.Name = "moved elsewhere";
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.That(RowOf(grid, name).Value, Is.EqualTo("moved elsewhere"));
     }
@@ -2582,7 +2582,7 @@ public class PropertyGridTests
         Languages.Current = "ru";
         var grid = Built(Section(target, mass));
         TemplateRows(grid);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.That(TextsIn(RowOf(grid, mass)), Does.Contain("523,599"));
     }
@@ -2599,7 +2599,7 @@ public class PropertyGridTests
         grid.SelectedObjects = new object[] { new Target { Scale = 1 }, new Target { Scale = 2 } };
         Settle(grid);
         TemplateRows(grid);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         var texts = TextsIn(RowOf(grid, mass));
         Assert.Multiple(() =>
@@ -2682,10 +2682,10 @@ public class PropertyGridTests
 
         var grid = Built(section);
         grid.DataContext = new Model { Materials = choices };
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         material.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Materials"));
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
 
         Assert.That(material.ItemsSource, Is.EquivalentTo(choices),
             "the definition reached the view-model through the tree it stands in");
@@ -2708,7 +2708,7 @@ public class PropertyGridTests
 
         // ...and the same line, pointed at something that says no, is not built at all.
         target.IsEnabled = false;
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(grid);
         grid.Rebuild();
 
         Assert.That(RowsOf(grid, scale), Is.Empty, "the line stayed after the object it is about said it should not");

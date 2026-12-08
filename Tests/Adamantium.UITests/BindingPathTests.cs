@@ -152,7 +152,7 @@ public class BindingPathTests
                 break;
         }
 
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         return target;
     }
 
@@ -165,7 +165,7 @@ public class BindingPathTests
         Assert.That(target.Width, Is.EqualTo(10));
 
         leaf.Value = 20;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(20));
     }
@@ -178,11 +178,11 @@ public class BindingPathTests
         var target = Bound(kind, new Holder { Item = middle }, "Item.Inner.Value");
 
         middle.Inner = Node(link, 30);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(30), "the replaced middle was not noticed");
 
         old.Value = 99;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(30), "the old leaf is still listened to");
     }
 
@@ -194,11 +194,11 @@ public class BindingPathTests
         var target = Bound(kind, holder, "Item.Inner.Value");
 
         holder.Item = Node(link, inner: Node(link, 40));
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(40), "the replaced first link was not noticed");
 
         oldMiddle.Inner = Node(link, 77);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(40), "the old middle is still listened to");
     }
 
@@ -209,7 +209,7 @@ public class BindingPathTests
         var target = Bound(kind, new Holder { Item = middle }, "Item.Inner.Value");
 
         middle.Inner = Node(link, 50);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.That(target.Width, Is.EqualTo(50));
     }
@@ -222,10 +222,10 @@ public class BindingPathTests
         var target = Bound(kind, new Holder { Item = middle }, "Item.Inner.Value", BindingMode.TwoWay);
         var current = Node(link, 30);
         middle.Inner = current;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         target.Width = 60;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
@@ -337,7 +337,6 @@ public class BindingPathTests
     // consumed. Until then both hold what changed, whatever the bindings do.
     private static void Collect()
     {
-        BindingUpdateQueue.Flush();
         WindowExtension.UpdateTree(new Border());
         foreach (var scope in RenderDirtyRouter.All())
         {
@@ -359,17 +358,17 @@ public class BindingPathTests
         Assert.That(target.Width, Is.EqualTo(5));
 
         first.Offset = new Vector2<double>(6, 0);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(6), "a new struct on the same link was not noticed");
 
         var next = Node(link);
         next.Offset = new Vector2<double>(7, 0);
         holder.Item = next;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.That(target.Width, Is.EqualTo(7), "the replaced link before the struct was not noticed");
 
         target.Width = 8;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(target);
         Assert.Multiple(() =>
         {
             Assert.That(next.Offset.X, Is.EqualTo(8), "the write did not reach the struct");

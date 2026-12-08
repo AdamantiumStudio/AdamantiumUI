@@ -119,6 +119,12 @@ public class PopupLayer
         if (content == null) return;
 
         var root = content as IRootVisualComponent ?? (Owner as IUIComponent)?.RootVisual ?? Owner as IRootVisualComponent;
+        // ...and so is its instance: no parent hands it the window's dispatcher, so the layer does.
+        if (content.Dispatcher == null && (root as IDispatcherComponent)?.Dispatcher is { } dispatcher)
+        {
+            content.Dispatcher = dispatcher;
+        }
+
         content.AttachToRoot(root, ownsLayout: true);
     }
 

@@ -49,7 +49,7 @@ public class MacOsTabStripTests
 
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(control);
         control.Measure(new Size<double>(600, 400));
         control.Arrange(new Rect(0, 0, 600, 400));
         return control;
@@ -113,7 +113,7 @@ public class MacOsTabStripTests
         };
         group.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(group);
         group.Measure(new Size<double>(300, 400));
         group.Arrange(new Rect(0, 0, 300, 400));
 
@@ -138,7 +138,7 @@ public class MacOsTabStripTests
         var picker = new ColorPicker();
         picker.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));
         picker.Arrange(new Rect(0, 0, 700, 400));
 
@@ -163,7 +163,7 @@ public class MacOsTabStripTests
         var picker = new ColorPicker();
         picker.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));
         picker.Arrange(new Rect(0, 0, 700, 400));
 

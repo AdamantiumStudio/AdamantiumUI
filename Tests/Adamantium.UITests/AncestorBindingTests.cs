@@ -121,7 +121,7 @@ public class AncestorBindingTests
         Assert.That(leaf.Width, Is.EqualTo(1d));
 
         panel.Width = 42;
-        BindingUpdateQueue.Flush();                   // source changes are batched per frame - flush to apply now
+        TreeLoop.Flush(leaf);                   // source changes are batched per frame - flush to apply now
         Assert.That(leaf.Width, Is.EqualTo(42d));
     }
 
@@ -207,7 +207,7 @@ public class AncestorBindingTests
             WindowExtension.UpdateTree(window);
 
             var e = leaf.SetBinding("Width", new Ancestor { AncestorType = typeof(Grid), Path = "Width" });
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(leaf);
 
             Assert.Multiple(() =>
             {
@@ -263,7 +263,7 @@ public class AncestorBindingTests
             DiscardedVisuals.PublishSubtree(page);
 
             var binding = leaf.SetBinding("Width", new Ancestor { AncestorType = typeof(Grid), Path = "Width", Logical = true });
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(leaf);
 
             Assert.Multiple(() =>
             {
@@ -298,7 +298,7 @@ public class AncestorBindingTests
         var grid = new Grid { Width = 3, Children = { control } };
         var window = new Window { Width = 200, Height = 100, Content = grid };
         WindowExtension.UpdateTree(window);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(line);
 
         Assert.That(e.Status, Is.EqualTo(BindingStatus.Active));
         Assert.That(line.Step, Is.EqualTo(3d));
@@ -323,7 +323,7 @@ public class AncestorBindingTests
         Assert.That(e.Status, Is.EqualTo(BindingStatus.NotAttached), "precondition: the template is not built yet");
 
         control.Visibility = Adamantium.UI.Core.Visibility.Visible;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(line);
 
         Assert.That(e.Status, Is.EqualTo(BindingStatus.Active));
         Assert.That(line.Step, Is.EqualTo(3d));
@@ -348,7 +348,7 @@ public class AncestorBindingTests
         Assert.That(leaf.Width, Is.EqualTo(1d));
 
         leaf.Height = 33;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(leaf);
         Assert.That(leaf.Width, Is.EqualTo(33d));
     }
 
@@ -401,7 +401,7 @@ public class AncestorBindingTests
         Assert.That(leaf.Text, Is.EqualTo("Alice"));
 
         vm.Name = "Bob";                             // leaf-owner (the VM) INotifyPropertyChanged is observed
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(leaf);
         Assert.That(leaf.Text, Is.EqualTo("Bob"));
     }
 
@@ -449,7 +449,7 @@ public class AncestorBindingTests
         var first = leaf.Text;
         panel.Width = 20;
         leaf.Height = 4;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(leaf);
 
         Assert.Multiple(() =>
         {
@@ -495,7 +495,7 @@ public class AncestorBindingTests
 
             new Ancestor { AncestorType = typeof(Grid), Path = "Width", Logical = true }.CreateExpression(leaf, null)
                 .EstablishConnection();
-            BindingUpdateQueue.Flush();
+            TreeLoop.Flush(leaf);
 
             Assert.That(messages, Has.Some.Contains("{Ancestor} on TextBlock (read by a trigger or another binding): no Grid"));
         }

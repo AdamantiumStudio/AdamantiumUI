@@ -60,7 +60,10 @@ public class RibbonApplicationMenuDeferredPageTests
         menu.Items.Add(new RibbonApplicationMenuItem { Content = "Open", PageContent = "open page" });
         menu.Items.Add(new RibbonApplicationMenuItem { Content = "Save" });
 
-        var window = new Window { Width = 800, Height = 600, Content = menu };
+        var window = new Window
+        {
+            Width = 800, Height = 600, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+        };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         return (menu, window);

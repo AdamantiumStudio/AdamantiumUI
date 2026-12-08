@@ -302,7 +302,7 @@ public class BindingExpression : BindingExpressionBase
       if (BindingBase?.IsImmediate == true && OnUiThread)
          ApplyPending();
       else
-         BindingUpdateQueue.Enqueue(this);
+         QueueUpdate();
    }
 
    private void ShowErrors()
@@ -371,7 +371,7 @@ public class BindingExpression : BindingExpressionBase
 
    private void ReleaseSource()
    {
-      BindingUpdateQueue.Remove(this);   // F2: a closed binding must not be applied by a later flush
+      Unqueue();   // F2: a closed binding must not be applied by a later flush
       _reconnectPending = false;
       if (_observed != null)
       {
@@ -770,7 +770,7 @@ public class BindingExpression : BindingExpressionBase
 
       _changedElsewhere = true;
       ValuePending = true;
-      BindingUpdateQueue.Enqueue(this);
+      QueueUpdate();
    }
 
    // A source on another thread moves on its own all the time - a game world's, each frame - and an edit typed meanwhile

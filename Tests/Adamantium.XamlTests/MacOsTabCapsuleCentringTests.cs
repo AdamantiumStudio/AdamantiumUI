@@ -51,7 +51,7 @@ public class MacOsTabCapsuleCenteringTests
         control.SelectedIndex = 0;
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(control);
         // The chevron is what a strip full of tabs puts beside them, and it is the tallest thing in that row - so it
         // is part of the geometry being asked about. Revealed by hand because the control shows it post-layout, only
         // once the strip actually overflows.
@@ -114,7 +114,7 @@ public class MacOsTabCapsuleCenteringTests
         control.Items.Add(new TabItem { Header = "One" });
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(control);
 
         var chevron = (Adamantium.UI.Controls.Primitives.ToggleButton)control.GetTemplateChild("PART_TabOverflow");
         chevron.Visibility = Visibility.Visible;

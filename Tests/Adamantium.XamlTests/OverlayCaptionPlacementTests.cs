@@ -47,7 +47,7 @@ public class OverlayCaptionPlacementTests
         };
         window.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(window);
         window.Measure(new Size<double>(400, 200));
         window.Arrange(new Rect(0, 0, 400, 200));
         return window;

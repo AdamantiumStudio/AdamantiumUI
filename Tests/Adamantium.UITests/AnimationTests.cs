@@ -299,7 +299,7 @@ public class AnimationTests
         Assert.That(border.Height, Is.EqualTo(25).Within(1.0));
 
         range.High = 200;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
         AnimationManager.Tick(0.0);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "the new range, at the same point of the cycle");
         Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1), "restarted in place, not started a second time");
@@ -434,7 +434,7 @@ public class AnimationTests
         Assert.That(border.Height, Is.EqualTo(25).Within(1.0));
 
         range.High = 200;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(border);
         AnimationManager.Tick(0.0);
         Assert.That(border.Height, Is.EqualTo(50).Within(1.0), "the new end, at the same point");
         Assert.That(AnimationManager.ActiveCount, Is.EqualTo(1));

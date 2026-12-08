@@ -93,7 +93,7 @@ public class MovedTabKeepsItsBindingsTests
         WindowExtension.UpdateTree(root);
 
         model.Name = "second";
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(root);
 
         Assert.Multiple(() =>
         {

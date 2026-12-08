@@ -58,7 +58,7 @@ public class CanvasInspectorPanelTests
         for (var pass = 0; pass < 3; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
-            Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+            TreeLoop.Flush(_window);
             canvas.Measure(new Size<double>(width, Height), force: true);
             canvas.Arrange(new Rect(0, 0, width, Height));
         }

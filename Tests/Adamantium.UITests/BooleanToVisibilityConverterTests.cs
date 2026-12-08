@@ -69,14 +69,14 @@ public class BooleanToVisibilityConverterTests
         var shown = new Border { DataContext = source };
         shown.SetBinding(UIComponent.VisibilityProperty,
             new Binding(nameof(Switch.IsOn)) { Mode = BindingMode.TwoWay, Converter = new BooleanToVisibilityConverter() });
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(shown);
         var whenOff = shown.Visibility;
         source.IsOn = true;
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(shown);
         var whenOn = shown.Visibility;
 
         shown.SetCurrentValue(UIComponent.VisibilityProperty, Visibility.Collapsed);
-        BindingUpdateQueue.Flush();
+        TreeLoop.Flush(shown);
 
         Assert.Multiple(() =>
         {

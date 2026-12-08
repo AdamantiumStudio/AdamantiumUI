@@ -205,7 +205,7 @@ public class DeferredKeptPageTests
     {
         control.ApplyCurrentTheme();
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
-        Adamantium.UI.Core.Data.BindingUpdateQueue.Flush();
+        TreeLoop.Flush(control);
         control.Measure(new Size<double>(600, 400), force: true);
         control.Arrange(new Rect(0, 0, 600, 400));
     }
