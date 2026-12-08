@@ -266,14 +266,6 @@ public sealed class LayoutManager
 
     internal void OverlayArranged() => PlacesSettled?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Raised after a pass that found NO work: every queue empty AND nothing re-dirtied, so this tree has SETTLED.</summary>
-    /// <remarks>
-    /// Distinct from <see cref="LayoutUpdated"/> (which fires after a pass that DID work - mid-cascade, just one of several).
-    /// A theme swap drains over several passes that each look "settled" in the LayoutUpdated sense; only a workless pass
-    /// proves nothing is left. Static because a settle concerns whoever started the cascade, not one root (see <see cref="IsSettled"/>).
-    /// </remarks>
-    public static event Action<LayoutManager> Quiescent;
-
     /// <summary>True when this root owes no layout work at all (nothing queued, nothing deferred to the next pass).</summary>
     public bool IsSettled => ToStyle.IsEmpty && ToReadLanguage.IsEmpty && ToMeasure.IsEmpty && ToArrange.IsEmpty && ToMeasureNextPass.Count == 0;
 
@@ -348,11 +340,13 @@ public sealed class LayoutManager
         var settled = ToStyle.IsEmpty && ToReadLanguage.IsEmpty && ToMeasure.IsEmpty && ToArrange.IsEmpty;
 
         // A pass that found NOTHING to do is the "swap has settled" signal for RenderDirty.ForceStructuralUntilSettled
-        // (theme/DPI): every settle write flows through this pass, so a workless pass means the cascade is done.
+        // (theme/DPI): every settle write flows through this pass, so a workless pass means the cascade is done. Unlike
+        // LayoutUpdated (a pass that did work, one of a cascade's several), only a workless pass proves nothing is left;
+        // it is told on the root's loop, to whoever started the cascade there.
         if (!didWork)
         {
             RenderDirty.NotifyLayoutQuiescent();
-            Quiescent?.Invoke(this);
+            Loop?.NotifyLayoutSettled(this);
         }
 
         RuntimeStats.LastLayoutPassMs = PassStopwatch.Elapsed.TotalMilliseconds;
