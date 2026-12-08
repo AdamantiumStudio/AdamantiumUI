@@ -30,8 +30,10 @@
                       ShowSearchPanel="{Binding ShowSearchPanel}"
                       CanUserChooseColumns="{Binding CanChooseColumns}"
                       CanUserFilterColumns="{Binding CanFilterColumns}"
-                      ShowNewItemRow="{Binding ShowNewItemRow}"
-                      NewRowHint="{Localize GridPageStrings.NewAssembly}"
+                      ShowEmptyRow="{Binding ShowEmptyRow}"
+                      CanUserAddRows="True"
+                      CanUserDeleteRows="True"
+                      EmptyRowHint="{Localize GridPageStrings.NewAssembly}"
                       SearchMatchBrush="{Binding SearchMatchBrush}"
                       SearchCurrentMatchBrush="{Binding SearchCurrentMatchBrush}"
                       ValidationErrorBrush="{Binding ValidationErrorBrush}"
@@ -200,10 +202,10 @@
                      one that cannot be narrowed at all. -->
                 <CheckBox Content="{Localize GridPageStrings.FilterColumns}" Margin="0,0,0,6"
                           IsChecked="{Binding CanFilterColumns, Mode=TwoWay}"/>
-                <!-- The blank row at the very bottom. Scroll to the end, type into it, press Enter - the record is made
-                     THEN, not a keystroke earlier, so Escape leaves nothing behind. -->
-                <CheckBox Content="{Localize GridPageStrings.NewRecordRow}" Margin="0,0,0,6"
-                          IsChecked="{Binding ShowNewItemRow, Mode=TwoWay}"/>
+                <!-- The empty row at the very bottom. This table lets rows be added, so a record is typed into it: type,
+                     press Enter - the record is made THEN, not a keystroke earlier, so Escape leaves nothing behind. -->
+                <CheckBox Content="{Localize GridPageStrings.EmptyRow}" Margin="0,0,0,6"
+                          IsChecked="{Binding ShowEmptyRow, Mode=TwoWay}"/>
                 <!-- The arrangement written to a FILE and read back - what makes choosing columns worth anything.
                      Hide a column, drag a header, widen one, pin one, sort by one; save; put it all back wrong;
                      restore. -->

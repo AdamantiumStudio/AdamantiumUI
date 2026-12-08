@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.DataGrid;
 
@@ -31,25 +32,31 @@ public class DataGridRowEventArgs : EventArgs
 public partial class TreeDataGrid
 {
     public static readonly AdamantiumProperty CanUserDeleteRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserDeleteRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(true));
+        nameof(CanUserDeleteRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty CanUserAddRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserAddRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(true));
+        nameof(CanUserAddRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false, OnCanUserAddRowsChanged));
 
-    /// <summary>Whether <c>Delete</c> removes the selected rows. On by default, and harmless where it cannot be done:
-    /// a source that is not a mutable list simply refuses.</summary>
+    /// <summary>Whether <c>Delete</c> removes the selected rows. Off by default: a table shows records, and taking them
+    /// away is a choice the application makes for it. A source that is not a mutable list refuses even when on.</summary>
     public bool CanUserDeleteRows
     {
         get => GetValue<bool>(CanUserDeleteRowsProperty);
         set => SetValue(CanUserDeleteRowsProperty, value);
     }
 
-    /// <summary>Whether <c>Insert</c> adds a row beside the current one.</summary>
+    /// <summary>Whether <c>Insert</c> adds a row beside the current one, and a new record is typed into
+    /// <see cref="ShowEmptyRow"/>'s empty row - off, that row is only a placeholder. Off by default, as
+    /// <see cref="CanUserDeleteRows"/>.</summary>
     public bool CanUserAddRows
     {
         get => GetValue<bool>(CanUserAddRowsProperty);
         set => SetValue(CanUserAddRowsProperty, value);
     }
+
+    // The empty row's hint comes and goes with it.
+    private static void OnCanUserAddRowsChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
+        ((d as TreeDataGrid)?._emptyRow as IMeasurableComponent)?.InvalidateMeasure();
 
     /// <summary>Raised before a row is removed. Cancel to keep it - a record with children, one the server owns.</summary>
     public event EventHandler<DataGridRowEventArgs> RowDeleting;
@@ -59,7 +66,8 @@ public partial class TreeDataGrid
     public event EventHandler<DataGridRowEventArgs> RowAdding;
 
     /// <summary>Removes every selected row, deepest first so an index cannot go stale under its own removal. Returns
-    /// false when nothing was removed - nothing selected, refused, or a source that cannot lose items.</summary>
+    /// false when nothing was removed - nothing selected, refused, or a source that cannot lose items, or
+    /// <see cref="CanUserDeleteRows"/> off: this is the user's Delete.</summary>
     public bool DeleteSelectedRows()
     {
         if (!CanUserDeleteRows || Rows is not { } rows) return false;
@@ -92,7 +100,8 @@ public partial class TreeDataGrid
     }
 
     /// <summary>Removes one row from the collection that owns it - the source at the top level, its parent's children
-    /// below. False when the row cannot be reached, a handler refused, or the collection is not a mutable list.</summary>
+    /// below. False when the row cannot be reached, a handler refused, or the collection is not a mutable list. The
+    /// application's own call: <see cref="CanUserDeleteRows"/> governs the user's Delete, not this.</summary>
     public bool DeleteRow(int index)
     {
         if (Rows is not { } rows || index < 0 || index >= rows.Count) return false;
@@ -117,7 +126,7 @@ public partial class TreeDataGrid
 
     /// <summary>Adds a row beside the current one - at the same level, right after it - and returns the item added, or
     /// null when nothing was. The application supplies the item through <see cref="RowAdding"/>; without a handler the
-    /// item type's parameterless constructor is used.</summary>
+    /// item type's parameterless constructor is used. The user's Insert: null while <see cref="CanUserAddRows"/> is off.</summary>
     public object AddRow()
     {
         if (!CanUserAddRows) return null;
@@ -144,12 +153,12 @@ public partial class TreeDataGrid
         return item;
     }
 
-    /// <summary>Makes the record the placeholder row was standing in for, writes what was just typed into it, and adds
-    /// it at the END of the top level - where the blank row was. Null when nothing was made: no mutable source, a
-    /// handler that refused, or an item type that cannot be built and was not supplied.
+    /// <summary>Makes a record from what was typed into the empty row and adds it at the END of the top level - where the
+    /// empty row stands. Null when nothing was made: no mutable source, a handler that refused, or an item type that
+    /// cannot be built and was not supplied.
     /// <para>The same RowAdding the Insert gesture raises, so an application answers for both in one place.</para>
     /// </summary>
-    internal object CreateFromNewRow(IEnumerable<KeyValuePair<DataGridColumn, object>> values)
+    internal object CreateFromEmptyRow(IEnumerable<KeyValuePair<DataGridColumn, object>> values)
     {
         if (!CanUserAddRows || Roots(out _) is not { IsReadOnly: false } owner) return null;
 

@@ -167,6 +167,42 @@ public class DataGridThemePartsTests
         });
     }
 
+    // The empty row stands wherever it is asked for, and stays empty: with adding off it is a placeholder - no hint, and
+    // nothing to type into; adding on, it says what it is for and takes a record.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheEmptyRowIsAPlaceholder_UnlessRowsMayBeAdded(string name)
+    {
+        Use(name switch
+        {
+            "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+            "MacOs" => MacOs(),
+            _ => Fluent()
+        });
+        var grid = new TreeDataGrid { ShowEmptyRow = true, EmptyRowHint = "Add a record" };
+        grid.Columns.Add(new DataGridTextColumn { Binding = new Binding("Name") });
+        grid.ItemsSource = new[] { new Item { Name = "one" } };
+        Built(grid);
+        var band = (IUIComponent)grid.GetTemplateChild("PART_EmptyRowBand");
+        var row = (DataGridEmptyRowPresenter)grid.GetTemplateChild("PART_EmptyRow");
+        var placeholderShown = band.Visibility;
+        var placeholderSays = row.CellAt(0).Content;
+        var placeholderTakes = row.Begin(0);
+
+        grid.CanUserAddRows = true;
+        Built(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(placeholderShown, Is.EqualTo(Visibility.Visible), "the row stands with adding off");
+            Assert.That(placeholderSays, Is.EqualTo(string.Empty), "empty, with no hint");
+            Assert.That(placeholderTakes, Is.False, "and nothing is typed into it");
+            Assert.That(row.CellAt(0).Content, Is.EqualTo("Add a record"), "adding on, it says what it is for");
+            Assert.That(row.Begin(0), Is.True, "and takes a record");
+        });
+    }
+
     private static DataGridColumnHeader FirstHeader(TreeDataGrid grid)
     {
         if (grid.GetTemplateChild("PART_Headers") is not IUIComponent strip) return null;
@@ -565,10 +601,13 @@ public class DataGridThemePartsTests
 
     // The strip for a new record shows a hint in its first cell: no record's value, so no width for an Auto column.
     [Test]
-    public void TheNewRecordHintDoesNotWidenAnAutoColumn()
+    public void TheEmptyRowHintDoesNotWidenAnAutoColumn()
     {
         Use(Fluent());
-        var grid = new TreeDataGrid { Width = 400, ShowNewItemRow = true, NewRowHint = "Add a record with a very long hint" };
+        var grid = new TreeDataGrid
+        {
+            Width = 400, ShowEmptyRow = true, CanUserAddRows = true, EmptyRowHint = "Add a record with a very long hint"
+        };
         grid.Columns.Add(new DataGridTextColumn { Header = "Id", Binding = new Binding("Name"), Width = GridLength.Auto });
         grid.Columns.Add(new DataGridTextColumn { Header = "Value", Binding = new Binding("Name"), Width = new GridLength(1, GridUnitType.Star) });
         grid.ItemsSource = new Adamantium.Core.Collections.TrackingCollection<Item> { new Item { Name = "7" } };

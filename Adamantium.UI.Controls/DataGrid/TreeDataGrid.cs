@@ -847,7 +847,7 @@ public partial class TreeDataGrid : Selector
     {
         (_headers as IMeasurableComponent)?.InvalidateMeasure();
         (_footer as IMeasurableComponent)?.InvalidateMeasure();
-        (_newRow as IMeasurableComponent)?.InvalidateMeasure();
+        (_emptyRow as IMeasurableComponent)?.InvalidateMeasure();
     }
 
     /// <summary>Keeps only rows the predicate accepts - AND their ancestors, because a match nobody can reach is not a
@@ -1124,41 +1124,42 @@ public partial class TreeDataGrid : Selector
         ApplyGrouping();
     }
 
-    /// <summary>Whether the table keeps a blank row at the bottom for a record that does not exist yet - what most
-    /// people look for first, and the only way to fill a table that is empty. Off by default: it changes the SHAPE of
-    /// the table, and a table that grew a row nobody asked for would be a surprise. Needs
-    /// <see cref="CanUserAddRows"/> as well - a table that refuses new records must not offer a place to type one.
-    /// </summary>
-    public static readonly AdamantiumProperty ShowNewItemRowProperty = AdamantiumProperty.Register(
-        nameof(ShowNewItemRow), typeof(bool), typeof(TreeDataGrid),
-        new PropertyMetadata(false, OnShowNewItemRowChanged));
+    /// <summary>Whether the table keeps an empty row at the bottom. Empty always - a placeholder under the records; where
+    /// <see cref="CanUserAddRows"/> is on as well, a new record is typed into it, and it is the only way to fill a table
+    /// that is empty. Off by default: it changes the SHAPE of the table, and a table that grew a row nobody asked for
+    /// would be a surprise.</summary>
+    public static readonly AdamantiumProperty ShowEmptyRowProperty = AdamantiumProperty.Register(
+        nameof(ShowEmptyRow), typeof(bool), typeof(TreeDataGrid),
+        new PropertyMetadata(false, OnShowEmptyRowChanged));
 
-    public bool ShowNewItemRow
+    public bool ShowEmptyRow
     {
-        get => GetValue<bool>(ShowNewItemRowProperty);
-        set => SetValue(ShowNewItemRowProperty, value);
+        get => GetValue<bool>(ShowEmptyRowProperty);
+        set => SetValue(ShowEmptyRowProperty, value);
     }
 
-    /// <summary>What the blank row says while it is empty. A row that looks like a gap at the end of the table is a row
-    /// nobody presses. The theme says it in the application's language.</summary>
-    public static readonly AdamantiumProperty NewRowHintProperty = AdamantiumProperty.Register(
-        nameof(NewRowHint), typeof(string), typeof(TreeDataGrid),
-        new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender, OnNewRowHintChanged));
+    /// <summary>What the empty row says while a record may be typed into it. A row that looks like a gap at the end of
+    /// the table is a row nobody presses. The theme says it in the application's language. A placeholder row - adding
+    /// off - says nothing.</summary>
+    public static readonly AdamantiumProperty EmptyRowHintProperty = AdamantiumProperty.Register(
+        nameof(EmptyRowHint), typeof(string), typeof(TreeDataGrid),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender, OnEmptyRowHintChanged));
 
-    public string NewRowHint
+    public string EmptyRowHint
     {
-        get => GetValue<string>(NewRowHintProperty);
-        set => SetValue(NewRowHintProperty, value);
+        get => GetValue<string>(EmptyRowHintProperty);
+        set => SetValue(EmptyRowHintProperty, value);
     }
 
-    private static void OnShowNewItemRowChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
+    private static void OnShowEmptyRowChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
         (d as TreeDataGrid)?.RebuildFlattener();
 
-    private static void OnNewRowHintChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e) =>
-        (d as TreeDataGrid)?.RefreshRealizedRows();
-
-    /// <summary>Whether the strip for a new record is standing right now.</summary>
-    internal bool HasNewItemRow => ShowNewItemRow && CanUserAddRows;
+    private static void OnEmptyRowHintChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not TreeDataGrid grid) return;
+        grid.RefreshRealizedRows();
+        (grid._emptyRow as IMeasurableComponent)?.InvalidateMeasure();
+    }
 
     /// <summary>Blank space after the last row so it scrolls clear of a horizontal scrollbar laid over the rows; added only
     /// when the table can scroll sideways. A theme whose bar takes a strip of its own below the rows sets it to 0.</summary>
@@ -1172,11 +1173,11 @@ public partial class TreeDataGrid : Selector
         set => SetValue(EndPaddingProperty, value);
     }
 
-    /// <summary>The strip for a new record, registered by the template. Its edit is the grid's edit - one CommitEdit
-    /// answers for both - because a table with two independent editors open is a table with two current cells.</summary>
-    internal void AdoptNewRow(DataGridNewRowPresenter strip) => _newRow = strip;
+    /// <summary>The empty row, registered by the template. Its edit is the grid's edit - one CommitEdit answers for both -
+    /// because a table with two independent editors open is a table with two current cells.</summary>
+    internal void AdoptEmptyRow(DataGridEmptyRowPresenter strip) => _emptyRow = strip;
 
-    private DataGridNewRowPresenter _newRow;
+    private DataGridEmptyRowPresenter _emptyRow;
 
     /// <summary>Ungroups everything.</summary>
     public void ClearGrouping()
@@ -2482,7 +2483,7 @@ public partial class TreeDataGrid : Selector
             if (outermost)
             {
                 _reorderingColumns = false;
-                _newRow?.OnColumnsChanged();
+                _emptyRow?.OnColumnsChanged();
             }
         }
     }
@@ -2508,7 +2509,7 @@ public partial class TreeDataGrid : Selector
 
         if (!_reorderingColumns)
         {
-            _newRow?.OnColumnsChanged();
+            _emptyRow?.OnColumnsChanged();
         }
 
         ResetAutoWidths();
@@ -2675,7 +2676,7 @@ public partial class TreeDataGrid : Selector
         base.OnApplyTemplate();
         if (GetTemplateChild("PART_Headers") is DataGridHeadersPresenter headers) headers.Owner = this;
         if (GetTemplateChild("PART_Footer") is DataGridFooterPresenter footer) footer.Owner = this;
-        if (GetTemplateChild("PART_NewRow") is DataGridNewRowPresenter newRow) newRow.Owner = this;
+        if (GetTemplateChild("PART_EmptyRow") is DataGridEmptyRowPresenter emptyRow) emptyRow.Owner = this;
         if (GetTemplateChild("PART_SortPanel") is DataGridSortPanel sortPanel) sortPanel.Owner = this;
         if (GetTemplateChild("PART_GroupPanel") is DataGridGroupPanel groupPanel) groupPanel.Owner = this;
         if (GetTemplateChild("PART_SearchPanel") is DataGridSearchPanel searchPanel) searchPanel.Owner = this;
@@ -2751,7 +2752,7 @@ public partial class TreeDataGrid : Selector
 
         _barStrip = bar;
         EndBefore(_headers, bar);
-        EndBefore(_newRow, bar);
+        EndBefore(_emptyRow, bar);
         EndBefore(_footer, bar);
         InvalidateMeasure();
     }
@@ -3166,7 +3167,7 @@ public partial class TreeDataGrid : Selector
     {
         // The strip MAKES THE RECORD and goes no further: there is no cell below a record that does not exist yet, and
         // the strip is where the next one gets typed anyway.
-        if (!IsEditing && _newRow is { IsFilling: true })
+        if (!IsEditing && _emptyRow is { IsFilling: true })
         {
             return CommitEdit();
         }
@@ -3232,7 +3233,7 @@ public partial class TreeDataGrid : Selector
     public bool StepCell(int delta)
     {
         if (delta == 0) return false;
-        if (_newRow is { IsEditing: true }) return _newRow.Step(delta);
+        if (_emptyRow is { IsEditing: true }) return _emptyRow.Step(delta);
 
         var rows = Rows;
         if (rows == null || rows.Count == 0 || Columns.Count == 0) return false;
@@ -3286,7 +3287,7 @@ public partial class TreeDataGrid : Selector
     // replace it.
     private void OnTextInput(object sender, TextInputEventArgs e)
     {
-        if (e.Handled || IsEditing || _newRow is { IsEditing: true }) return;
+        if (e.Handled || IsEditing || _emptyRow is { IsEditing: true }) return;
         if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0])) return;
 
         // AFTER the edit is opened, and it has to be: opening one detaches whatever editor the cell had, and detaching
@@ -3572,7 +3573,7 @@ public partial class TreeDataGrid : Selector
                 e.Handled = Undo();
                 break;
 
-            case Key.Escape when IsEditing || _newRow is { IsFilling: true }:
+            case Key.Escape when IsEditing || _emptyRow is { IsFilling: true }:
                 CancelEdit();
                 e.Handled = true;
                 break;
@@ -3666,7 +3667,7 @@ public partial class TreeDataGrid : Selector
     // does that, a commit creates).
     internal void FinishEditOnFocusLoss()
     {
-        if (_newRow is { IsEditing: true }) _newRow.Close();
+        if (_emptyRow is { IsEditing: true }) _emptyRow.Close();
         else if (IsEditing) CommitEdit();
     }
 
@@ -3675,7 +3676,7 @@ public partial class TreeDataGrid : Selector
     // otherwise leave a record behind at every step, and only Enter says the record was meant.
     internal void FinishEditOnChoice()
     {
-        if (_newRow is { IsEditing: true }) return;
+        if (_emptyRow is { IsEditing: true }) return;
         if (IsEditing) CommitEdit();
     }
 
@@ -3685,9 +3686,9 @@ public partial class TreeDataGrid : Selector
     {
         // The strip for a new record commits through here too: one entry point, so an application that closes an edit
         // does not have to know WHICH of the two was open.
-        if (!IsEditing && _newRow is { IsFilling: true })
+        if (!IsEditing && _emptyRow is { IsFilling: true })
         {
-            return _newRow.Commit();
+            return _emptyRow.Commit();
         }
 
         return CommitCellEdit();
@@ -3750,9 +3751,9 @@ public partial class TreeDataGrid : Selector
     /// <summary>Leaves edit mode without writing anything.</summary>
     public void CancelEdit()
     {
-        if (!IsEditing && _newRow is { IsFilling: true })
+        if (!IsEditing && _emptyRow is { IsFilling: true })
         {
-            _newRow.Cancel();
+            _emptyRow.Cancel();
             return;
         }
 

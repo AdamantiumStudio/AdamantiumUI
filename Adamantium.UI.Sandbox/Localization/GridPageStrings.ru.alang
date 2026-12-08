@@ -29,7 +29,7 @@
     <Phrase Key="Columns" Text="СТОЛБЦЫ"/>
     <Phrase Key="ChooseColumns" Text="Пользователь выбирает столбцы"/>
     <Phrase Key="FilterColumns" Text="Пользователь фильтрует столбцы"/>
-    <Phrase Key="NewRecordRow" Text="Строка для новой записи"/>
+    <Phrase Key="EmptyRow" Text="Пустая строка"/>
     <Phrase Key="SaveLayout" Text="Сохранить вид"/>
     <Phrase Key="Restore" Text="Восстановить"/>
     <Phrase Key="Layout" Select="action" None="Пока ничего не сохранено" Saved="Сохранено: {bytes}" Restored="Восстановлено: {columns}"/>

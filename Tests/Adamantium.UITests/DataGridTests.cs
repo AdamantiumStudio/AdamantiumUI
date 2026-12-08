@@ -2535,6 +2535,9 @@ public class DataGridTests
         var grid = Grid(
             new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
             new DataGridTextColumn { Binding = new Binding("Count"), Width = new GridLength(100) });
+        // A table whose records are edited here: added and deleted too, both off by default.
+        grid.CanUserAddRows = true;
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
         return (grid, items);
@@ -3438,6 +3441,7 @@ public class DataGridTests
 
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
         grid.ChildrenPath = "Children";
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
         grid.Expand(grid.Rows[0]);
@@ -3456,11 +3460,34 @@ public class DataGridTests
         Assert.That(items.Count, Is.EqualTo(1), "a root row goes from the source");
     }
 
+    // Off by default: a table shows its records, and adding or taking them away is the application's choice.
+    [Test]
+    public void ATable_NeitherDeletesNorAddsRows_UnlessAsked()
+    {
+        var items = new TrackingCollection<Editable> { new() { Name = "one" } };
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.ItemsSource = items;
+        grid.ShowEmptyRow = true;
+        Relayout(grid);
+        grid.SelectCell(0, 0, extend: false, add: false);
+        var strip = EmptyRow(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.DeleteSelectedRows(), Is.False);
+            Assert.That(grid.AddRow(), Is.Null);
+            Assert.That(items.Count, Is.EqualTo(1));
+            Assert.That(strip.Begin(0), Is.False, "the empty row is only a placeholder - no record is typed into it");
+        });
+    }
+
     [Test]
     public void AHandlerCanRefuseADeleteAndSupplyANewRow()
     {
         var items = new ObservableCollection<Editable> { new() { Name = "one" } };
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
+        grid.CanUserAddRows = true;
+        grid.CanUserDeleteRows = true;
         grid.ItemsSource = items;
         Relayout(grid);
 
@@ -6575,9 +6602,9 @@ public class DataGridTests
         Assert.That(grid.EditingColumn, Is.EqualTo(1), "the open editor stands");
     }
 
-    private static DataGridNewRowPresenter NewRow(TreeDataGrid grid)
+    private static DataGridEmptyRowPresenter EmptyRow(TreeDataGrid grid)
     {
-        var strip = new DataGridNewRowPresenter { Owner = grid };
+        var strip = new DataGridEmptyRowPresenter { Owner = grid };
         strip.Measure(new Size<double>(400, 26));
         strip.Arrange(new Rect(0, 0, 400, 26));
         return strip;
@@ -6586,11 +6613,11 @@ public class DataGridTests
     // OUTSIDE the list, which is the whole point of it being a strip: the table keeps exactly the rows its source has,
     // so nothing has to be kept out of the sort, the filters, the totals, the file or the clipboard.
     [Test]
-    public void TheNewRowStrip_AddsNoRowAndNoRecord()
+    public void TheEmptyRowStrip_AddsNoRowAndNoRecord()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         Assert.Multiple(() =>
         {
@@ -6606,8 +6633,8 @@ public class DataGridTests
     public void TypingIntoTheStrip_MakesTheRecord_OnCommit()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         Assert.That(strip.Begin(0), Is.True, "the field opens");
         strip.CellAt(0).EditedValue = "made here";
@@ -6630,8 +6657,8 @@ public class DataGridTests
     public void TheStripsValues_FollowTheirColumns_WhenOneIsInsertedBefore()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "named";
         strip.Begin(1);
@@ -6655,8 +6682,8 @@ public class DataGridTests
     public void RemovingTheColumnOfTheOpenField_TakesItsValueWithIt()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "gone";
         var name = grid.Columns[0];
@@ -6685,8 +6712,8 @@ public class DataGridTests
     public void MovingTheColumnOfTheOpenField_KeepsTheFieldOpen()
     {
         var (grid, _) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "typing";
 
@@ -6707,8 +6734,8 @@ public class DataGridTests
     public void ACellOfTheTable_IsCommittedAndCanceledBeforeWhatTheStripKeeps()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "half";
         strip.Close();
@@ -6736,8 +6763,8 @@ public class DataGridTests
     public void MovingAColumn_DoesNotMakeARecordOutOfTheStrip()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "half";
         strip.Close();
@@ -6763,8 +6790,8 @@ public class DataGridTests
     public void LeavingTheStrip_WithoutCommitting_MakesNothing()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "never mind";
@@ -6783,15 +6810,31 @@ public class DataGridTests
     public void AStripField_HoldsSomethingForItsTemplateToBuild()
     {
         var (grid, _) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        grid.NewRowHint = "add one";
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        grid.EmptyRowHint = "add one";
+        var strip = EmptyRow(grid);
 
         Assert.Multiple(() =>
         {
             Assert.That(strip.CellAt(0).Content, Is.EqualTo("add one"), "the hint on the first column shown");
             Assert.That(strip.CellAt(1).Content, Is.EqualTo(string.Empty), "and empty, not null, on the rest");
         });
+    }
+
+    // The hint comes from the theme through {Localize}, so it changes under a laid-out table when the language does -
+    // and the strip reads it only when measured.
+    [Test]
+    public void TheEmptyRowHint_FollowsAChangeAfterLayout()
+    {
+        var (grid, _) = EditableGrid();
+        grid.ShowEmptyRow = true;
+        grid.EmptyRowHint = "add one";
+        var strip = EmptyRow(grid);
+
+        grid.EmptyRowHint = "добавить";
+        strip.Measure(new Size<double>(400, 26));
+
+        Assert.That(strip.CellAt(0).Content, Is.EqualTo("добавить"));
     }
 
     // Escape ends the strip's edit the same way it ends the table's. It used to be asked of the table's own IsEditing
@@ -6801,8 +6844,8 @@ public class DataGridTests
     public void Escape_EndsTheStripsEditToo()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "never mind";
@@ -6822,8 +6865,8 @@ public class DataGridTests
     public void ChoosingFromAList_InTheStrip_MakesNothingUntilTheCommit()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "picked";
@@ -6870,8 +6913,8 @@ public class DataGridTests
     public void FocusLeavingTheStrip_MakesNothing_AndKeepsWhatWasTyped()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "clicked away";
@@ -6892,9 +6935,9 @@ public class DataGridTests
     public void Escape_EmptiesTheWholeStrip()
     {
         var (grid, _) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        grid.NewRowHint = "add one";
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        grid.EmptyRowHint = "add one";
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "never mind";
@@ -6928,10 +6971,11 @@ public class DataGridTests
             new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
             new DataGridCheckBoxColumn { Binding = new Binding("Done"), Width = new GridLength(60) });
         grid.ItemsSource = items;
-        grid.ShowNewItemRow = true;
+        grid.ShowEmptyRow = true;
+        grid.CanUserAddRows = true;
         Relayout(grid);
 
-        var strip = NewRow(grid);
+        var strip = EmptyRow(grid);
         var box = grid.Columns[1];
 
         Assert.Multiple(() =>
@@ -6952,8 +6996,8 @@ public class DataGridTests
     public void TheStrip_KeepsEveryFieldFilledIn_NotOnlyTheOneOpen()
     {
         var (grid, items) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "both";
@@ -6978,8 +7022,8 @@ public class DataGridTests
     public void AStripField_OpenedAgain_StillHoldsWhatWasTypedInIt()
     {
         var (grid, _) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "typed once";
@@ -6999,8 +7043,8 @@ public class DataGridTests
     public void Tab_WalksTheStripsFields_AndKeepsWhatIsInThem()
     {
         var (grid, _) = EditableGrid();
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         strip.Begin(0);
         strip.CellAt(0).EditedValue = "kept";
@@ -7028,10 +7072,11 @@ public class DataGridTests
             new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
             new DataGridCheckBoxColumn { Binding = new Binding("Done"), Width = new GridLength(60) });
         grid.ItemsSource = items;
-        grid.ShowNewItemRow = true;
+        grid.ShowEmptyRow = true;
+        grid.CanUserAddRows = true;
         Relayout(grid);
 
-        var strip = NewRow(grid);
+        var strip = EmptyRow(grid);
 
         strip.Begin(1);
         strip.CellAt(1).EditedValue = true;
@@ -7072,8 +7117,8 @@ public class DataGridTests
     {
         var (grid, _) = EditableGrid();
         grid.Columns[0].IsReadOnly = true;
-        grid.ShowNewItemRow = true;
-        var strip = NewRow(grid);
+        grid.ShowEmptyRow = true;
+        var strip = EmptyRow(grid);
 
         Assert.That(strip.Begin(0), Is.False);
     }
