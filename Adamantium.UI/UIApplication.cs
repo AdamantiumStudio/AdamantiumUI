@@ -958,6 +958,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
         _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
+        // Before any view is made: a table may ask for its rows to be dragged as it is built.
+        Input.DragDrop.Start();
         Threading.Dispatcher.Initialize(UIContext);
         TakeDispatcher(Threading.Dispatcher.CurrentDispatcher);
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.

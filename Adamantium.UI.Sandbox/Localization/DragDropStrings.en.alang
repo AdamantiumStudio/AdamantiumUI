@@ -23,6 +23,9 @@
     <Phrase Key="DragOut" Text="Drag out to another app"/>
     <Phrase Key="DragOutHint" Text="AllowExternalDrag hands the whole gesture to the OS, ghost image and all. The notes also carry HTML and RTF - drop one into WordPad and the formatting survives. The file is written only if the drop lands."/>
     <Phrase Key="TreeDwell" Text="Folders — dwell on one to auto-expand"/>
+    <Phrase Key="TableRows" Text="Table rows — drag them into another order or the other table"/>
+    <Phrase Key="Planet" Text="Planet"/>
+    <Phrase Key="Visited" Text="Visited"/>
 
     <Phrase Key="Window" Text="Drag &amp; Drop — second window"/>
     <Phrase Key="Wildlife" Text="Wildlife"/>
