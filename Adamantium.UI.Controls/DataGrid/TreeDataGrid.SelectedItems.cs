@@ -1,6 +1,6 @@
 using System.Collections;
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using Adamantium.Core.Collections;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -51,7 +51,7 @@ public partial class TreeDataGrid
             SyncingSelection = true;
             try
             {
-                items = new ObservableCollection<object>(SelectedRecords());
+                items = new TrackingCollection<object>(SelectedRecords());
                 SetCurrentValue(SelectedItemsProperty, items);
             }
             finally
@@ -131,8 +131,10 @@ public partial class TreeDataGrid
 
         // Twice over or out of row order, the collection is put right once the application's own change is over - not
         // inside it, where its collection cannot be changed.
-        if (list != null && !Holds(list, WantedInList(list, SelectedRecords())))
-            Dispatcher?.Loop?.Post(SyncSelectedItems);
+        if (list == null) return;
+
+        var held = Snapshot(list);
+        if (!Holds(held, WantedInList(held, SelectedRecords()))) Dispatcher?.Loop?.Post(SyncSelectedItems);
     }
 
     // Rows come in: those of records waiting for them are selected as well.
@@ -223,8 +225,10 @@ public partial class TreeDataGrid
         // A selection changed by anyone - not just following its rows - is the choice now: nothing waits any more.
         if (!_followingRows) _awaitedRecords.Clear();
 
-        var wanted = WantedInList(list, SelectedRecords());
-        if (Holds(list, wanted)) return;
+        // Read once: the collection itself is touched only where it changes - each read of a collection that locks costs.
+        var held = new List<object>(Snapshot(list));
+        var wanted = WantedInList(held, SelectedRecords());
+        if (Holds(held, wanted)) return;
 
         var nested = SyncingSelection;
         SyncingSelection = true;
@@ -232,35 +236,50 @@ public partial class TreeDataGrid
         {
             var keep = new HashSet<object>(wanted, ReferenceEqualityComparer.Instance);
             var leaving = 0;
-            foreach (var record in list)
+            foreach (var record in held)
             {
                 if (record == null || !keep.Contains(record)) leaving++;
             }
 
-            var coming = wanted.Count - (list.Count - leaving);
+            var coming = wanted.Count - (held.Count - leaving);
             if (leaving + Math.Max(coming, 0) > RefillAbove)
             {
                 list.Clear();
-                foreach (var record in wanted) list.Add(record);
+                if (list is AdamantiumCollection<object> own) own.AddRange(wanted);
+                else foreach (var record in wanted) list.Add(record);
                 return;
             }
 
-            // What is not wanted goes, and a record there twice keeps its first place only.
+            // What is not wanted goes, and a record there twice keeps its first place only - from the end, so the places
+            // still to go stay where they were.
             var kept = new HashSet<object>(ReferenceEqualityComparer.Instance);
-            for (var i = 0; i < list.Count;)
+            var going = new List<int>();
+            for (var i = 0; i < held.Count; i++)
             {
-                if (list[i] != null && keep.Contains(list[i]) && kept.Add(list[i])) i++;
-                else list.RemoveAt(i);
+                if (held[i] == null || !keep.Contains(held[i]) || !kept.Add(held[i])) going.Add(i);
+            }
+
+            for (var i = going.Count - 1; i >= 0; i--)
+            {
+                list.RemoveAt(going[i]);
+                held.RemoveAt(going[i]);
             }
 
             // In order: each record put where it stands, moved there when it stands elsewhere.
             for (var i = 0; i < wanted.Count; i++)
             {
                 var record = wanted[i];
-                if (i < list.Count && ReferenceEquals(list[i], record)) continue;
+                if (i < held.Count && ReferenceEquals(held[i], record)) continue;
 
-                if (!kept.Add(record)) list.RemoveAt(IndexOfFrom(list, record, i));
+                if (!kept.Add(record))
+                {
+                    var from = IndexOfFrom(held, record, i);
+                    list.RemoveAt(from);
+                    held.RemoveAt(from);
+                }
+
                 list.Insert(i, record);
+                held.Insert(i, record);
             }
         }
         finally
@@ -271,7 +290,7 @@ public partial class TreeDataGrid
 
     // What the collection should hold: the selected rows' records in row order, then those still waiting for their rows,
     // where they stand in it now.
-    private List<object> WantedInList(IList list, List<object> records)
+    private List<object> WantedInList(IEnumerable list, List<object> records)
     {
         if (_awaitedRecords.Count == 0) return records;
 
@@ -285,8 +304,16 @@ public partial class TreeDataGrid
         return wanted;
     }
 
+    // The collection's items, copied out at once.
+    private static object[] Snapshot(IList list)
+    {
+        var items = new object[list.Count];
+        list.CopyTo(items, 0);
+        return items;
+    }
+
     // Whether the list already holds exactly these records, in this order.
-    private static bool Holds(IList list, List<object> records)
+    private static bool Holds(IReadOnlyList<object> list, List<object> records)
     {
         if (list.Count != records.Count) return false;
 
@@ -299,7 +326,7 @@ public partial class TreeDataGrid
     }
 
     // Where this very record stands in the list, from start on.
-    private static int IndexOfFrom(IList list, object record, int start)
+    private static int IndexOfFrom(List<object> list, object record, int start)
     {
         for (var i = start; i < list.Count; i++)
         {

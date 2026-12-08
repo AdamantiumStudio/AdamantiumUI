@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
+using Adamantium.Core.Collections;
 using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
@@ -68,7 +68,7 @@ public class TreeDataGridRowDragTests
     [Test]
     public void ARowPressedAmongTheSelected_CarriesThemAll()
     {
-        _grid.SelectedItems = new ObservableCollection<object> { _records[0], _records[2] };
+        _grid.SelectedItems = new TrackingCollection<object> { _records[0], _records[2] };
 
         var carried = CarriedByDragFrom(2);
 

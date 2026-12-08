@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using Adamantium.Core.Collections;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.DataGrid;
@@ -1419,7 +1420,7 @@ public class DataGridTests
     {
         var grid = SelectableGrid(5);
         var records = (List<Row>)grid.ItemsSource;
-        var chosen = new ObservableCollection<object> { records[3], records[1] };
+        var chosen = new TrackingCollection<object> { records[3], records[1] };
 
         grid.SelectedItems = chosen;
         var first = Enumerable.Range(0, 5).Where(grid.SelectedCells.ContainsRow).ToArray();
@@ -1440,10 +1441,10 @@ public class DataGridTests
     public void SelectedItems_SetWhileTheSourceIsEmpty_IsSelectedAsRowsComeIn()
     {
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
-        var records = new ObservableCollection<Row>();
+        var records = new TrackingCollection<Row>();
         grid.ItemsSource = records;
         var wanted = new Row { Name = "Wanted" };
-        var chosen = new ObservableCollection<object> { wanted };
+        var chosen = new TrackingCollection<object> { wanted };
         grid.SelectedItems = chosen;
 
         records.Add(wanted);
@@ -1464,7 +1465,7 @@ public class DataGridTests
     {
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
         var records = Flat(3);
-        var chosen = new ObservableCollection<object> { records[2] };
+        var chosen = new TrackingCollection<object> { records[2] };
 
         grid.SelectedItems = chosen;
         grid.ItemsSource = records;
@@ -1481,10 +1482,10 @@ public class DataGridTests
     public void SelectedItems_ARecordNamedBeforeItsRow_WaitsThroughOtherRows()
     {
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
-        var records = new ObservableCollection<Row>();
+        var records = new TrackingCollection<Row>();
         grid.ItemsSource = records;
         var wanted = new Row { Name = "C" };
-        var chosen = new ObservableCollection<object> { wanted };
+        var chosen = new TrackingCollection<object> { wanted };
         grid.SelectedItems = chosen;
 
         records.Add(new Row { Name = "A" });
@@ -1504,7 +1505,7 @@ public class DataGridTests
     public void SelectedItems_ARecordRemovedFromTheSource_LeavesIt()
     {
         var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) });
-        var records = new ObservableCollection<Row>(Flat(3));
+        var records = new TrackingCollection<Row>(Flat(3));
         grid.ItemsSource = records;
         grid.SelectRow(0);
         grid.SelectRow(1, add: true);
@@ -1523,7 +1524,7 @@ public class DataGridTests
         var (grid, rows) = PressableGrid(4);
         var records = (List<Row>)grid.ItemsSource;
         grid.CanUserDragRows = true;
-        grid.SelectedItems = new ObservableCollection<object> { records[0], records[1] };
+        grid.SelectedItems = new TrackingCollection<object> { records[0], records[1] };
 
         PressRow(rows[1]);
         var held = grid.SelectedItems.Cast<object>().ToArray();

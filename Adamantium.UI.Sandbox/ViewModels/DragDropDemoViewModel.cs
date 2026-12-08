@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Adamantium.Core.Collections;
 using Adamantium.MVVM;
 using Adamantium.Navigation;
 using Adamantium.UI.Controls;
@@ -89,9 +90,9 @@ public partial class DragDropDemoViewModel : TabPageViewModel
 
     // Two tables whose rows are dragged into another order or across: the table names the row dropped on and the side
     // (an empty one, the first place), and the rows carried - the selection, when the pressed row was in it - move there.
-    [Bindable] private ObservableCollection<DragTreeNode> _planets =
+    [Bindable] private TrackingCollection<DragTreeNode> _planets =
         new(new[] { "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn" }.Select(name => new DragTreeNode(name)));
-    [Bindable] private ObservableCollection<DragTreeNode> _visited = new();
+    [Bindable] private TrackingCollection<DragTreeNode> _visited = new();
 
     [Command]
     private void DropPlanets(object arg) => MoveRows(arg, Planets);
@@ -99,7 +100,7 @@ public partial class DragDropDemoViewModel : TabPageViewModel
     [Command]
     private void DropVisited(object arg) => MoveRows(arg, Visited);
 
-    private void MoveRows(object arg, ObservableCollection<DragTreeNode> into)
+    private void MoveRows(object arg, TrackingCollection<DragTreeNode> into)
     {
         if (arg is not DragDropEventArgs e || e.Data?.Get<IReadOnlyList<object>>() is not { } carried) return;
 
