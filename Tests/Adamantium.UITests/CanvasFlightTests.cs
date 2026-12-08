@@ -13,16 +13,18 @@ namespace Adamantium.UITests;
 public class CanvasFlightTests
 {
     [SetUp]
-    public void FreshClock() => AnimationManager.Reset();
+    public void FreshClock() => TreeLoop.Animations.Reset();
 
     [TearDown]
-    public void StopTheClock() => AnimationManager.Reset();
+    public void StopTheClock() => TreeLoop.Animations.Reset();
 
     private static InfiniteCanvas Sized()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene(), Width = 400, Height = 300 };
         var holder = new Canvas();
         holder.Children.Add(canvas);
+
+        holder.Dispatcher = TreeLoop.Shared;
 
         var root = new VisualRoot(holder, 400, 300);
         ((IMeasurableComponent)root).Measure(new Size<double>(400, 300));
@@ -33,7 +35,7 @@ public class CanvasFlightTests
 
     private static void Frames(int count)
     {
-        for (var i = 0; i < count; i++) AnimationManager.Tick(1 / 60.0);
+        for (var i = 0; i < count; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
     private static Vector2<double> Middle(Rect box) => new(box.X + box.Width / 2, box.Y + box.Height / 2);

@@ -175,7 +175,7 @@ public class ZoomBox : ContentControl
 
     public ZoomBox()
     {
-        _zoom = new EasedValue(() => Math.Log(Math.Clamp(ScaleX, MinScale, MaxScale)), ApplyZoomLevel);
+        _zoom = new EasedValue(this, () => Math.Log(Math.Clamp(ScaleX, MinScale, MaxScale)), ApplyZoomLevel);
         ZoomInCommand = new AdamantiumCommand(() => ZoomTo(ScaleX * ZoomStep), () => ScaleX < MaxScale);
         ZoomOutCommand = new AdamantiumCommand(() => ZoomTo(ScaleX / ZoomStep), () => ScaleX > MinScale);
         ResetZoomCommand = new AdamantiumCommand(() =>

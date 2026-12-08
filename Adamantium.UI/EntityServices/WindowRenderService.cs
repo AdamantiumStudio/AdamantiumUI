@@ -228,7 +228,7 @@ public class WindowRenderService : UiRenderService
         _trailing = presenter.NeedsRebuild;
         var rebuild = !windowRenderer.IsRendererUpToDate || _trailing || _pendingRenderer != null
                       || recorded >= MaxRecordedFrames;
-        var news = requests != _seenRequests || HasRecordedChange || Compositor.IsPlayingIn(Window)
+        var news = requests != _seenRequests || HasRecordedChange || Window?.Dispatcher?.Loop.Compositor.IsPlayingIn(Window) == true
                    || presenter.LastPresenterState is PresenterState.OutOfDate or PresenterState.Suboptimal
                    || Graphics.Fonts.FontAtlasStore.HasPendingGlyphs;
         var due = rebuild || _unlimited ? now : Pacer.Due(now, news);

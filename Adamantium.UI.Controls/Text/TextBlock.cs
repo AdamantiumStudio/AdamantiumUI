@@ -2580,7 +2580,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _selectedIn = _lastText;
         ListenToTheWindow();
         InvalidateRender(false);
-        CommandManager.InvalidateRequerySuggested(this);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(this);
     }
 
     private void ListenToTheWindow()
@@ -2757,7 +2757,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _selectedIn = null;
         _selectionContext = null;
         InvalidateRender(false);
-        CommandManager.InvalidateRequerySuggested(this);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(this);
     }
 
     private CaretPosition PositionAt(double x, double y)

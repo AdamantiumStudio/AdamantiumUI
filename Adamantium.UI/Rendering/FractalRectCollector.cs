@@ -18,6 +18,9 @@ namespace Adamantium.UI.Rendering;
 // here. Segment/buffer/overlap/retain machinery comes from SdfBatchCollector; this adds the fractal bake + the Fractal pass.
 internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
 {
+    /// <summary>What the cache's instance's flow clocks read for the frame being drawn.</summary>
+    internal FlowTimes Times { get; init; }
+
     public static bool Enabled = true;
 
     // Only zoom past this uses the perturbation deep path; below it the proven float shader path is unchanged (and a
@@ -128,7 +131,7 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
     protected override void DrawSegment(IGraphicsDevice device, Buffer<FractalRectItem> buffer, uint count, uint firstInstance, Matrix4x4F projection)
     {
         if (!EnsureEffectForDraw(device)) return;
-        Effect.Time.SetValue((float)FractalClock.Time);
+        Effect.Time.SetValue((float)(Times?.Fractal ?? 0));
 
         // Publish the reference-orbit buffer (perturbation deep path). Uploaded ONCE per frame on the first segment; the
         // shader only dereferences Orbits when an instance's Ref.z (deep flag) is set, so 0 is safe when none are deep.

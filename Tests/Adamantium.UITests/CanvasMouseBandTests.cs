@@ -16,14 +16,14 @@ public class CanvasMouseBandTests
     private const uint Step = 10;
 
     [SetUp]
-    public void FreshClock() => AnimationManager.Reset();
+    public void FreshClock() => TreeLoop.Animations.Reset();
 
     [TearDown]
     public void LetThePointerGo()
     {
         Mouse.Pointer.Capture(null);
         Mouse.Pointer.ScreenPosition = default;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private static InfiniteCanvas Sized(Rect plane)
@@ -31,6 +31,8 @@ public class CanvasMouseBandTests
         var canvas = new InfiniteCanvas { Scene = new CanvasScene(), Width = 400, Height = 300, PlaneBounds = plane };
         var holder = new Canvas();
         holder.Children.Add(canvas);
+
+        holder.Dispatcher = TreeLoop.Shared;
 
         var root = new VisualRoot(holder, 400, 300);
         ((IMeasurableComponent)root).Measure(new Size<double>(400, 300));
@@ -43,7 +45,7 @@ public class CanvasMouseBandTests
 
     private static void Frames(int count)
     {
-        for (var i = 0; i < count; i++) AnimationManager.Tick(1 / 60.0);
+        for (var i = 0; i < count; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
     private static void Press(InfiniteCanvas canvas, int x, uint at)

@@ -30,20 +30,31 @@ public class MovingContentFrameTests
     {
         _renderer?.Dispose();
         _renderer = null;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
-    private bool Moves(System.Action<IDrawingSession> draw, Aura aura = null)
+    // Drawn from code, its fills flow with a clock the control holds itself and gives them.
+    private bool Moves(System.Func<FlowClock, System.Action<IDrawingSession>> draw, Aura aura = null,
+        FlowClockKind kind = FlowClockKind.Noise)
     {
-        var control = new TestControl { RenderAction = s => draw(s), Aura = aura };
+        var control = new TestControl { Dispatcher = TreeLoop.Shared, Aura = aura };
+        var clock = new FlowClock(control, kind);
+        clock.Hold();
+        var drawing = draw(clock);
+        control.RenderAction = s => drawing(s);
         control.Bounds = new Rect(0, 0, 40, 40);
         control.RenderSize = new Size<double>(40, 40);
         control.RenderTransform = new Transform { TranslateX = 28, TranslateY = 28 };
         var root = new VisualRoot(control, Dim, Dim);
         Assert.That(_renderer.RenderFrame(root), Is.True);
         Assert.That(_renderer.RenderFrame(root), Is.True);
-        return _renderer.Cache.Moves;
+        var moves = _renderer.Cache.Moves;
+        clock.LetGo();
+        return moves;
     }
+
+    // A fill that draws no clock: the control's clock is held all the same.
+    private bool Moves(System.Action<IDrawingSession> draw, Aura aura = null) => Moves(_ => draw, aura);
 
     private static Aura Living(double flow) => new() { Radius = 12, Turbulence = 1, Flow = flow, Color = Colors.Red };
 
@@ -65,11 +76,11 @@ public class MovingContentFrameTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Moves(s => s.DrawRectangle(new NoiseBrush { Animate = true }, new Rect(0, 0, 40, 40))), Is.True);
+            Assert.That(Moves(clock => s => s.DrawRectangle(new NoiseBrush { Clock = clock, Animate = true }, new Rect(0, 0, 40, 40))), Is.True);
             Assert.That(Moves(s => s.DrawRectangle(new NoiseBrush(), new Rect(0, 0, 40, 40))), Is.False, "a still noise");
             Assert.That(Moves(s => s.DrawRectangle(new PatternBrush { Pattern = PatternType.Hatch }, new Rect(0, 0, 40, 40))),
                 Is.False, "a pattern's pack is not a noise's flag");
-            Assert.That(Moves(s => s.DrawGeometry(new NoiseBrush { Animate = true },
+            Assert.That(Moves(clock => s => s.DrawGeometry(new NoiseBrush { Clock = clock, Animate = true },
                 new EllipseGeometry(new Rect(0, 0, 40, 40)))), Is.True, "a tessellated shape");
         });
     }
@@ -79,7 +90,8 @@ public class MovingContentFrameTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Moves(s => s.DrawRectangle(new FractalBrush { Animate = true }, new Rect(0, 0, 40, 40))), Is.True);
+            Assert.That(Moves(clock => s => s.DrawRectangle(new FractalBrush { Clock = clock, Animate = true }, new Rect(0, 0, 40, 40)),
+                kind: FlowClockKind.Fractal), Is.True);
             Assert.That(Moves(s => s.DrawRectangle(new FractalBrush(), new Rect(0, 0, 40, 40))), Is.False);
         });
     }
@@ -88,17 +100,19 @@ public class MovingContentFrameTests
     [Test]
     public void AFlowAtSpeedZero_AsksForNothing()
     {
-        Assert.That(Moves(s => s.DrawRectangle(new NoiseBrush { Animate = true, FlowSpeed = 0 }, new Rect(0, 0, 40, 40))),
+        Assert.That(Moves(clock => s =>
+                s.DrawRectangle(new NoiseBrush { Clock = clock, Animate = true, FlowSpeed = 0 }, new Rect(0, 0, 40, 40))),
             Is.False);
     }
 
     [Test]
     public void AfterTheAnimationsAreReset_AClockStartsAgain()
     {
-        _ = new NoiseBrush { Animate = true };
-        AnimationManager.Reset();
+        var before = new FlowClock(new TestControl { Dispatcher = TreeLoop.Shared }, FlowClockKind.Noise);
+        before.Hold();
+        TreeLoop.Animations.Reset();
 
-        Assert.That(Moves(s => s.DrawRectangle(new NoiseBrush { Animate = true }, new Rect(0, 0, 40, 40))), Is.True,
+        Assert.That(Moves(clock => s => s.DrawRectangle(new NoiseBrush { Clock = clock, Animate = true }, new Rect(0, 0, 40, 40))), Is.True,
             "the reset dropped the ticker; a new animating brush has to be able to start it");
     }
 

@@ -19,6 +19,6 @@ public class StopAnimationAction : ITriggerAction
         // pulsed by every loading list - stops only once the last of them lets go. A single-host target stops right here,
         // as before.
         if (context.FindTarget(TargetName) is AdamantiumComponent target)
-            AnimationManager.Release(target, context.HostComponent);
+            AnimationManager.For(target, context.HostComponent)?.Release(target, context.HostComponent);
     }
 }

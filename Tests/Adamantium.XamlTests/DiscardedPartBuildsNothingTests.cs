@@ -70,7 +70,7 @@ public class DiscardedPartBuildsNothingTests
         themes.SetTheme(graphite);
         for (var frame = 0; frame < 100 && themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             await session.WaitForIdleAsync();
         }
 

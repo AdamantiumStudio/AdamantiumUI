@@ -48,7 +48,7 @@ public class ToolTipServiceTests
     public void PutAway()
     {
         Call("Hide");
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();   // a swap left unsettled takes its ticker with it
+        TreeLoop.Animations.Reset();   // a swap left unsettled takes its ticker with it
     }
 
     private static void Call(string method, params object[] arguments) =>
@@ -122,11 +122,11 @@ public class ToolTipServiceTests
 
         var graphite = new Graphite();
         _themes.AddTheme(graphite.Name, graphite);
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _themes.SetTheme(graphite);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             Settle(window);
         }
 
@@ -166,11 +166,11 @@ public class ToolTipServiceTests
 
         var graphite = new Graphite();
         _themes.AddTheme(graphite.Name, graphite);
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _themes.SetTheme(graphite);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             Settle(window);
         }
 
@@ -204,11 +204,11 @@ public class ToolTipServiceTests
 
         var graphite = new Graphite();
         _themes.AddTheme(graphite.Name, graphite);
-        Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _themes.SetTheme(graphite);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)
         {
-            Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+            TreeLoop.Animations.Tick(0.05);
             Settle(window);
         }
 

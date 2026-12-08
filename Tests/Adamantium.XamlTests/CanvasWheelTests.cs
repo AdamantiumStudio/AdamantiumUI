@@ -95,7 +95,7 @@ public class CanvasWheelTests
 
     private static void Glide()
     {
-        for (var i = 0; i < 60; i++) Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(1 / 60.0);
+        for (var i = 0; i < 60; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
     private static (DrawingBoard Canvas, ScrollViewer Scroller, StackPanel Rows) Listed(int count)

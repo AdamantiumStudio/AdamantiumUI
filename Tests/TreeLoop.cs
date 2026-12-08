@@ -1,11 +1,47 @@
+using System.Collections.Generic;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Media.Animation;
 
 /// <summary>Runs a test's tree as its loop's next frame would, short of layout: the work posted to the loop, then the
 /// bindings waiting. A tree built in no instance is given one first - the test's application's, as joining one of its
-/// windows would, or a loop of its own.</summary>
+/// windows would, or the tests' own.</summary>
 internal static class TreeLoop
 {
+    private static IDispatcher _tests;
+
+    /// <summary>The instance a test's trees are in: its application's, or - for tests with none - the one instance the
+    /// tests share, as every test shared the one process-wide loop before instances had their own.</summary>
+    public static IDispatcher Shared => UIAppContext.Current?.Dispatcher ?? (_tests ??= new LoopDispatcher());
+
+    /// <summary>The animations of <see cref="Shared"/>: what a test ticks.</summary>
+    public static AnimationManager Animations => Shared.Loop.Animations;
+
+    /// <summary>The compositor of <see cref="Shared"/>.</summary>
+    public static Compositor Compositor => Shared.Loop.Compositor;
+
+    /// <summary>Gives <paramref name="dispatcher"/> to every element under <paramref name="root"/>, itself included, that is
+    /// in no instance: what a window gives the tree of its content - here for visual children only, which inherit none.
+    /// </summary>
+    public static void GiveInstance(IUIComponent root, IDispatcher dispatcher)
+    {
+        var pending = new Stack<IUIComponent>();
+        pending.Push(root);
+        while (pending.TryPop(out var element))
+        {
+            if (element is FundamentalUIComponent { Dispatcher: null } fundamental) fundamental.Dispatcher = dispatcher;
+            foreach (var child in element.VisualChildren)
+            {
+                pending.Push(child);
+            }
+        }
+    }
+
+    /// <summary>An element in <see cref="Shared"/>: what owns a ticker, or names the instance a command ask is for, where a
+    /// test has no element of its own to give.</summary>
+    public static IFundamentalUIComponent Owner() => new UIComponent { Dispatcher = Shared };
+
     /// <summary>Applies the bindings waiting in the tree of <paramref name="element"/>.</summary>
     public static void Flush(IFundamentalUIComponent element)
     {
@@ -34,8 +70,8 @@ internal static class TreeLoop
             root = parent;
         }
 
-        // The test's application's instance, as a window of it would give; a loop of its own where there is none.
-        var given = UIAppContext.Current?.Dispatcher ?? new LoopDispatcher();
+        // The test's application's instance, as a window of it would give; the tests' own where there is none.
+        var given = Shared;
         ((FundamentalUIComponent)root).Dispatcher = given;
         return given.Loop;
     }

@@ -490,7 +490,7 @@ public class Transform : AnimatableUIComponent
 
         // The render thread is drawing this matrix, so this write is only a mirror; if it has not applied it recently,
         // fall through and re-bake.
-        if (Media.Animation.Compositor.Mirrored(this)) return;
+        if (Media.Animation.Compositor.Of(Data.BindingExpressionBase.NearestElement(this))?.Mirrored(this) == true) return;
 
         // A transform moves its owner without changing geometry: mark just the motion node, else the owner's Transform
         // mark. With no owner to name - held by a drawing - every scope of the instance its holder draws in re-captures.

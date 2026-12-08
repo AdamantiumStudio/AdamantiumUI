@@ -29,7 +29,7 @@ public class LayerOpacityRenderTests
     public void SetUp() => _device = GpuTestDevice.Device;
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     // Two 20x20 red squares overlapping by 10 px, in a group at half opacity, over blue.
     private static (TestRoot Root, TestControl Group) Overlap(bool layer)
@@ -660,8 +660,8 @@ public class LayerOpacityRenderTests
         var (root, group) = Overlap(layer: true);
         group.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(2) });
-        var entry = Compositor.EntryFor(group);
-        Compositor.StartPending();
+        var entry = TreeLoop.Compositor.EntryFor(group);
+        TreeLoop.Compositor.StartPending();
 
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
@@ -688,9 +688,9 @@ public class LayerOpacityRenderTests
         var child = (TestControl)System.Linq.Enumerable.First(group.VisualChildren);
         child.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 1.0, Duration = TimeSpan.FromSeconds(2) });
-        var entry = Compositor.EntryFor(child);
+        var entry = TreeLoop.Compositor.EntryFor(child);
         Assume.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity), "the child's fade is composited");
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };
@@ -824,9 +824,9 @@ public class LayerOpacityRenderTests
         var (root, group) = Overlap(layer: true);
         group.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(2) });
-        var entry = Compositor.EntryFor(group);
+        var entry = TreeLoop.Compositor.EntryFor(group);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity));
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Blue };

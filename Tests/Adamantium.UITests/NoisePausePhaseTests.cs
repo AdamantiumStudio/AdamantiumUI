@@ -1,3 +1,4 @@
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Rendering;
@@ -5,9 +6,9 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>The phase a noise brush flows at across a pause. The clock is SHARED and keeps advancing while ANY brush
-/// animates, so these hold a second brush animating throughout - which is the case the sandbox hits (a wall of animated
-/// swatches sits on the same tab as the one being paused).</summary>
+/// <summary>The phase a noise brush flows at across a pause. The clock is the instance's, SHARED by its brushes, and keeps
+/// advancing while ANY brush it draws animates, so these hold a second brush animating throughout - which is the case the
+/// sandbox hits (a wall of animated swatches sits on the same tab as the one being paused).</summary>
 [TestFixture]
 public class NoisePausePhaseTests
 {
@@ -16,23 +17,33 @@ public class NoisePausePhaseTests
     {
         Assert.That(PatternBrushRecord.TryDescribe(brush, out var record), Is.True);
         if (!brush.Animate) return record.FrozenPhase;
-        return NoiseClock.Time - record.PhaseOffset;
+        return TreeLoop.Animations.NoiseClock.Time - record.PhaseOffset;
+    }
+
+    // A flowing noise brush an element in the tests' instance paints with: that element holds the instance's clock.
+    private static NoiseBrush Painted()
+    {
+        var element = new Border();
+        new Rendering.TestRoot(10, 10).Add(element);
+        var brush = new NoiseBrush { Animate = true };
+        element.Background = brush;
+        return brush;
     }
 
     [Test]
     public void PausedNoise_HoldsItsPhase_WhileTheSharedClockKeepsRunning()
     {
-        var other = new NoiseBrush { Animate = true };   // holds the clock alive
-        var brush = new NoiseBrush { Animate = true };
+        var other = Painted();   // holds the clock alive
+        var brush = Painted();
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         var running = ShaderPhase(brush);
         brush.Animate = false;
 
         // The frame it stops on is the frame it was showing - pausing must not jump the field either.
         Assert.That(ShaderPhase(brush), Is.EqualTo(running).Within(1e-9));
 
-        AnimationManager.Tick(2.0);
+        TreeLoop.Animations.Tick(2.0);
 
         Assert.That(ShaderPhase(brush), Is.EqualTo(running).Within(1e-9));
         other.Animate = false;
@@ -41,14 +52,14 @@ public class NoisePausePhaseTests
     [Test]
     public void ResumingNoise_ContinuesFromWhereItStopped_NotFromTheSharedClock()
     {
-        var other = new NoiseBrush { Animate = true };
-        var brush = new NoiseBrush { Animate = true };
+        var other = Painted();
+        var brush = Painted();
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         brush.Animate = false;
         var stopped = ShaderPhase(brush);
 
-        AnimationManager.Tick(2.0);   // the pause the shared clock runs straight through
+        TreeLoop.Animations.Tick(2.0);   // the pause the shared clock runs straight through
         brush.Animate = true;
 
         Assert.That(ShaderPhase(brush), Is.EqualTo(stopped).Within(1e-9));
@@ -58,18 +69,18 @@ public class NoisePausePhaseTests
     [Test]
     public void RepeatedPauses_DoNotAccumulateDrift()
     {
-        var other = new NoiseBrush { Animate = true };
-        var brush = new NoiseBrush { Animate = true };
+        var other = Painted();
+        var brush = Painted();
 
-        AnimationManager.Tick(0.25);
+        TreeLoop.Animations.Tick(0.25);
         var flowed = 0.25;
 
         for (var i = 0; i < 4; i++)
         {
             brush.Animate = false;
-            AnimationManager.Tick(1.0);   // pause: must not add to the brush's own phase
+            TreeLoop.Animations.Tick(1.0);   // pause: must not add to the brush's own phase
             brush.Animate = true;
-            AnimationManager.Tick(0.25);  // running: must
+            TreeLoop.Animations.Tick(0.25);  // running: must
             flowed += 0.25;
         }
 
@@ -80,10 +91,10 @@ public class NoisePausePhaseTests
     [Test]
     public void RunningNoise_StillAdvances()
     {
-        var brush = new NoiseBrush { Animate = true };
+        var brush = Painted();
 
         var before = ShaderPhase(brush);
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
 
         Assert.That(ShaderPhase(brush), Is.EqualTo(before + 0.5).Within(1e-9));
         brush.Animate = false;

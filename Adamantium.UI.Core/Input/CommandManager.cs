@@ -46,26 +46,6 @@ public static class CommandManager
 
     private static readonly Dictionary<Type, List<CommandBinding>> ClassCommandBindings = new();
     private static readonly Dictionary<Type, List<KeyBinding>> ClassInputBindings = new();
-    // Only while still asked for: a menu opened since may have asked right away. The ticker is let go first, so an ask
-    // made while the sources answer waits for the next frame.
-    private static readonly Func<double, bool> RequeryOnFrame = _ =>
-    {
-        requeryTickerSet = false;
-        if (requeryPending)
-        {
-            RequeryNow();
-        }
-
-        return true;
-    };
-
-    private static bool requeryPending;
-
-    // One ticker at a time, so the sources ask at most once a frame; one set before a reset of the animations was
-    // dropped with them (AnimationManager.Reset).
-    private static bool requeryTickerSet;
-    private static long requeryTickerSetOnReset;
-
     private static bool registered;
     private static bool windowKeysRegistered;
     private static readonly object HostsLock = new();
@@ -89,41 +69,35 @@ public static class CommandManager
     }
 
     /// <summary>Raised when command sources should ask their commands again: after
-    /// <see cref="InvalidateRequerySuggested()"/>, at most once a frame.</summary>
+    /// <see cref="InvalidateRequerySuggested"/>, at most once a frame of the instance asked in. A source answers on its own
+    /// instance's loop.</summary>
     public static event EventHandler RequerySuggested;
 
     /// <summary>Where a command goes when neither a target nor a source is named: the keyboard focus.</summary>
     public static IInputComponent DefaultTarget => FocusManager.Focused;
 
-    /// <summary>Has command sources ask again on the next frame - what a control calls when what it would answer has
-    /// changed, as a selection that becomes empty. Costs nothing while no source listens.</summary>
-    public static void InvalidateRequerySuggested()
+    /// <summary>Has command sources ask again on the next frame of <paramref name="element"/>'s instance - what a control
+    /// calls when what it would answer has changed, as a selection that becomes empty. Costs nothing while no source
+    /// listens; nothing for an element in no instance's tree, whose sources ask as they go up.</summary>
+    public static void InvalidateRequerySuggested(IFundamentalUIComponent element)
     {
         if (RequerySuggested == null)
         {
             return;
         }
 
-        requeryPending = true;
-        if (requeryTickerSet && requeryTickerSetOnReset == AnimationManager.Resets)
-        {
-            return;
-        }
-
-        requeryTickerSet = true;
-        requeryTickerSetOnReset = AnimationManager.Resets;
-        AnimationManager.AddTicker(RequeryOnFrame);
+        element?.Dispatcher?.Loop.Requery.Ask();
     }
 
     /// <summary>What a control calls when what it would answer has changed: sources ask again when it is the element
-    /// with the focus in its scope, where commands from around it go.</summary>
-    public static void InvalidateRequerySuggested(IUIComponent changed)
+    /// with the focus in its scope, or one named as their target - where commands from around it go.</summary>
+    public static void InvalidateRequerySuggestedIfTargeted(IUIComponent changed)
     {
         if (changed is IInputComponent element &&
             (ReferenceEquals(FocusManager.GetFocusedElement(FocusManager.GetFocusScope(changed)), element) ||
              NamedTargets.TryGetValue(changed, out _)))
         {
-            InvalidateRequerySuggested();
+            InvalidateRequerySuggested(changed);
         }
     }
 
@@ -140,16 +114,19 @@ public static class CommandManager
             NamedTargets.TryAdd(target, null);
         }
 
-        InvalidateRequerySuggested();
+        InvalidateRequerySuggested(element as IFundamentalUIComponent);
     }
 
     /// <summary>Has command sources ask again at once - what a menu does as it opens, so its rows say what holds that
-    /// moment: the clipboard changes without telling anyone.</summary>
-    public static void RequeryNow()
+    /// moment: the clipboard changes without telling anyone. What <paramref name="element"/>'s instance waited to ask on
+    /// its next frame is asked now.</summary>
+    public static void RequeryNow(IFundamentalUIComponent element)
     {
-        requeryPending = false;
-        RequerySuggested?.Invoke(null, EventArgs.Empty);
+        element?.Dispatcher?.Loop.Requery.Done();
+        RaiseRequerySuggested();
     }
+
+    internal static void RaiseRequerySuggested() => RequerySuggested?.Invoke(null, EventArgs.Empty);
 
     /// <summary>The bindings set on <paramref name="element"/> itself, made on first ask.</summary>
     public static List<CommandBinding> GetCommandBindings(IAdamantiumComponent element)

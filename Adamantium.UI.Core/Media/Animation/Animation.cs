@@ -22,10 +22,11 @@ public class Animation : Timeline
     protected virtual void Prepare() { }
 
     /// <inheritdoc />
-    protected override void Begin(AdamantiumComponent target, Action completed, double resumeElapsed)
+    protected override void Begin(AnimationManager animations, AdamantiumComponent target, Action completed,
+        double resumeElapsed)
     {
         Prepare();
-        AnimationManager.BeginKeyFrame(target, this, completed, resumeElapsed);
+        animations.BeginKeyFrame(target, this, completed, resumeElapsed);
     }
 
     /// <inheritdoc />

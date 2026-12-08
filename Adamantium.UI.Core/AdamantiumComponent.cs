@@ -500,6 +500,10 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
         RunSetValueSequence(property, after, ValuePriority.Inherited, true,
             new InheritedChange(ReadBeforeInheritedChange(property, metadata, before), before, after, epoch));
 
+    /// <summary>Whether an animation waits for this component, held by no element, to be taken (see
+    /// <see cref="Media.Animation.AnimationManager.StartDeferred"/>).</summary>
+    internal bool WaitsToAnimate { get; set; }
+
     /// <summary>
     /// Gets or sets the parent object that <see cref="AdamantiumProperty"/> values are inherited from.
     /// </summary>
@@ -540,6 +544,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
                 inheritanceParent = value;
 
                 inheritanceParent?.AddInheritanceChild(this);
+                if (value != null && WaitsToAnimate) Media.Animation.AnimationManager.StartDeferred(this);
 
                 // A different parent brings a different set of inherited values to this whole subtree - the caches below
                 // are stale by construction, and one bump says so to all of them.
@@ -1477,7 +1482,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
         // changed AND only the color changed", which is a contradiction; the stronger (geometry) claim wins.
         else if (metadata.AffectsPaint)
         {
-            if (element != null && Media.Animation.Compositor.DrawsOpacity(this, property))
+            if (Media.Animation.Compositor.Of(element)?.DrawsOpacity(this, property) == true)
             {
                 VisualTreeNotifications.RaisePaintMirrored(element);
             }

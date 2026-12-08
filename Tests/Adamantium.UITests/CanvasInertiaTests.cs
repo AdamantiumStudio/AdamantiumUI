@@ -15,14 +15,14 @@ public class CanvasInertiaTests
     private const uint Step = 10;
 
     [SetUp]
-    public void FreshClock() => AnimationManager.Reset();
+    public void FreshClock() => TreeLoop.Animations.Reset();
 
     [TearDown]
     public void LetThePointerGo()
     {
         Mouse.Pointer.Capture(null);
         Mouse.Pointer.ScreenPosition = default;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private static InfiniteCanvas Sized()
@@ -30,6 +30,8 @@ public class CanvasInertiaTests
         var canvas = new InfiniteCanvas { Scene = new CanvasScene(), Width = 400, Height = 300 };
         var holder = new Canvas();
         holder.Children.Add(canvas);
+
+        holder.Dispatcher = TreeLoop.Shared;
 
         var root = new VisualRoot(holder, 400, 300);
         ((IMeasurableComponent)root).Measure(new Size<double>(400, 300));
@@ -66,7 +68,7 @@ public class CanvasInertiaTests
 
     private static void Frames(int count)
     {
-        for (var i = 0; i < count; i++) AnimationManager.Tick(1 / 60.0);
+        for (var i = 0; i < count; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
     [Test]

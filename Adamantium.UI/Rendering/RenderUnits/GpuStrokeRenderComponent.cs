@@ -856,6 +856,10 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     /// <summary>Whether its brush flows with the shared noise clock.</summary>
     internal bool DrawsMoving => _pen.Brush is NoiseBrush { Animate: true };
 
+    /// <summary>The phase an animated noise flows at for the frame being drawn, given by the cache before it renders.
+    /// </summary>
+    internal double NoisePhase { get; set; }
+
     /// <summary>Where a picture brush finds its texture; none, and a picture stroke draws nothing.</summary>
     internal IResourceFactory ResourceFactory { get; set; }
 
@@ -920,7 +924,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         _effect.PColor3.SetValue(c3);
         _effect.PNoise.SetValue(record.Noise);
         _effect.PAnim.SetValue(new Vector4F((float)record.PhaseOffset, (float)record.FrozenPhase, 0, 0));
-        _effect.Time.SetValue((float)NoiseClock.Time);   // an animated noise reads the shared flow clock
+        _effect.Time.SetValue((float)NoisePhase);   // an animated noise reads its instance's flow clock
         opaque = elementAlpha > 0f && c1.W >= 1f && c2.W >= 1f && (c3.W <= 0f || c3.W >= 1f);
     }
 

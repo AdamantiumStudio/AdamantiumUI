@@ -36,7 +36,7 @@ public class CanvasTrackpadTests
     {
         Send(RawTrackpadEventType.Completed, ManipulationKinds.Pan);
         Send(RawTrackpadEventType.Completed, ManipulationKinds.Pinch);
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     [Test]

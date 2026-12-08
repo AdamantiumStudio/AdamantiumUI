@@ -393,7 +393,7 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
             $"gpuWait {avgWait,5:F2}  present {avgPresent,5:F2}  gc {avgGc,5:F2} ms\n" +
             $"processors {avgProcs,4:F1}    other {other,4:F1} ms\n" +
             $"measure/arrange  {measure - _lastMeasure} / {arrange - _lastArrange}\n" +
-            $"bindings {bindings - _lastBindings}    anim {AnimationManager.ActiveCount}" +
+            $"bindings {bindings - _lastBindings}    anim {AnimationManager.Of(_target)?.ActiveCount ?? 0}" +
             VerificationLine();
 
         // Dumps the in-memory frame ring once a second (four refresh windows) - one file write, not one per frame.

@@ -21,7 +21,7 @@ public class WholeLayerReflectionRenderTests
     private const int H = 128;
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     private static TestControl Placed(Rect bounds) =>
         new() { Bounds = bounds, RenderSize = new Size<double>(bounds.Width, bounds.Height) };

@@ -8,9 +8,10 @@ public sealed class FractalBrush : Brush
 {
     public FractalBrush() { }
 
-    // A frozen render snapshot (CreateClone) copies Animate but must NOT touch the shared FractalClock ref-count - only a
+    // A frozen render snapshot (CreateClone) copies Animate but must NOT hold any morph clock - only a
     // LIVE brush is a real owner. Set true FIRST in CreateClone, before the clone's Animate is assigned.
     private bool _suppressClock;
+    private readonly FlowClockHolds _clocks = new(static animations => animations.FractalClock);
 
     // PAINT, all of them: the fractal is fill-relative, so changing any of these re-colors the same pixels - never a
     // shape or layout change (see Brush.Opacity).
@@ -166,7 +167,7 @@ public sealed class FractalBrush : Brush
     }
 
     /// <summary>When true, <see cref="C"/> drifts on its own every frame so the (Julia) set morphs in real time. Ref-counts
-    /// the shared <see cref="FractalClock"/> so the render loop keeps presenting while it's on.</summary>
+    /// the morph clock of each instance drawing it, so its render loop keeps presenting while it's on.</summary>
     public bool Animate
     {
         get => GetValue<bool>(AnimateProperty);
@@ -178,12 +179,12 @@ public sealed class FractalBrush : Brush
             if (_suppressClock || value == was) return;
             if (value)
             {
-                FractalClock.Speed = MorphSpeed;   // seed the shared morph speed before the phase starts advancing
-                FractalClock.Acquire();
+                GiveSpeed(MorphSpeed);   // seed the morph speed before the phase starts advancing
+                _clocks.Flow(true);
             }
             else
             {
-                FractalClock.Release();
+                _clocks.Flow(false);
             }
         }
     }
@@ -197,8 +198,30 @@ public sealed class FractalBrush : Brush
         {
             if (IsFrozen) return;
             SetValue(MorphSpeedProperty, value);
-            if (!_suppressClock && Animate) FractalClock.Speed = value;
+            if (!_suppressClock && Animate) GiveSpeed(value);
         }
+    }
+
+    /// <summary>The clock it flows with when an element draws it from code, which no property of the element holds - the
+    /// element holds the clock itself. A brush set on a property flows with its element's instance's clock without one.
+    /// </summary>
+    public FlowClock Clock { get; set; }
+
+    private void GiveSpeed(double speed)
+    {
+        _clocks.Speed = speed;
+        if (Clock != null) Clock.Speed = speed;
+    }
+
+    // Each element drawing the brush holds its instance's clock while the brush flows.
+    private protected override void OnOwnerJoined(AdamantiumComponent owner)
+    {
+        if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Join(element);
+    }
+
+    private protected override void OnOwnerLeft(AdamantiumComponent owner)
+    {
+        if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
     protected override Brush CreateClone() =>

@@ -15,6 +15,9 @@ namespace Adamantium.UI.Rendering;
 // Procedural pattern and noise rounded-rect fills in one instanced draw, for PatternBrush and NoiseBrush.
 internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
 {
+    /// <summary>What the cache's instance's flow clocks read for the frame being drawn.</summary>
+    internal FlowTimes Times { get; init; }
+
     public override bool ReadsFadeSlot => true;
 
     public static bool Enabled = true;
@@ -97,7 +100,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
     protected override void DrawSegment(IGraphicsDevice device, Buffer<PatternRectItem> buffer, uint count, uint firstInstance, Matrix4x4F projection)
     {
         if (!EnsureEffectForDraw(device)) return;
-        Effect.Time.SetValue((float)NoiseClock.Time);
+        Effect.Time.SetValue((float)(Times?.Noise ?? 0));
         base.DrawSegment(device, buffer, count, firstInstance, projection);
     }
 

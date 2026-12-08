@@ -122,7 +122,7 @@ public partial class AnimationsViewModel : TabPageViewModel
     {
         if (SharedPulseRunning)
         {
-            AnimationManager.Cancel(SharedPulse);
+            AnimationManager.For(SharedPulse, null)?.Cancel(SharedPulse);
             SharedPulseRunning = false;
             return;
         }

@@ -323,7 +323,7 @@ public class Waveform : RangeBase
         }
 
         _isTicking = true;
-        AnimationManager.AddTicker(_ =>
+        AddTicker(_ =>
         {
             InvalidateRender(false);
             var goesOn = IsAttachedToVisualTree && Peaks is { IsComplete: false };

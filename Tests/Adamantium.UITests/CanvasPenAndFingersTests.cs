@@ -58,7 +58,7 @@ public class CanvasPenAndFingersTests
         }
 
         Gestures.HoldingTime = _holdingTime;
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private StrokeItem[] Strokes => [.. _scene.Items.OfType<StrokeItem>()];

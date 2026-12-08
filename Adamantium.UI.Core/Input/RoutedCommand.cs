@@ -25,7 +25,7 @@ public class RoutedCommand : ICommand
     public IReadOnlyList<KeyGesture> InputGestures { get; }
 
     /// <summary>Raised when what elements say of it may have changed - the focus moved, or one called
-    /// <see cref="CommandManager.InvalidateRequerySuggested()"/>; at most once a frame.</summary>
+    /// <see cref="CommandManager.InvalidateRequerySuggested"/>; at most once a frame.</summary>
     public event EventHandler CanExecuteChanged
     {
         add => CommandManager.RequerySuggested += value;
@@ -43,7 +43,18 @@ public class RoutedCommand : ICommand
 
     public void Execute(object parameter = null) => Execute(parameter, CommandManager.DefaultTarget);
 
-    public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+    /// <summary>Has sources ask again in the instance of the focus, where it goes when no target is named; with no focus,
+    /// no instance's frame to wait for, they ask at once - each on its own loop.</summary>
+    public void RaiseCanExecuteChanged()
+    {
+        if (CommandManager.DefaultTarget is IFundamentalUIComponent focused)
+        {
+            CommandManager.InvalidateRequerySuggested(focused);
+            return;
+        }
+
+        CommandManager.RequeryNow(null);
+    }
 
     public override string ToString() => $"{OwnerType.Name}.{Name}";
 }

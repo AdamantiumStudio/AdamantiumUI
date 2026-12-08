@@ -143,7 +143,7 @@ internal sealed class FrameVerifier : IRenderCacheObserver
         _animated.Clear();
         _animated.UnionWith(_animatedBefore);
         _animatedBefore.Clear();
-        Compositor.CollectOwners(_animatedBefore);
+        Compositor.Of(_root)?.CollectOwners(_animatedBefore);
         _animated.UnionWith(_animatedBefore);
         _stack.Push((_root, false));
 

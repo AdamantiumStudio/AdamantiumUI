@@ -339,7 +339,7 @@ public partial class AudioPlayerControl
             return;
 
         _isTicking = true;
-        AnimationManager.AddEndlessTicker(_ =>
+        AddEndlessTicker(_ =>
         {
             TellPosition();
             var goesOn = IsTickNeeded();

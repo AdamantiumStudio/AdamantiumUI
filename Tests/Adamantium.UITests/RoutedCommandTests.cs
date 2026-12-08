@@ -127,7 +127,7 @@ public class RoutedCommandTests
     public void ACommandRunInAnOverlayWindow_GoesToTheFieldWithTheHostsFocus()
     {
         var (outer, inner, field) = Tree();
-        var host = new Window { Width = 400, Height = 300, Content = outer };
+        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = outer };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
         var ran = new List<object>();
         CommandManager.GetCommandBindings(inner).Add(new CommandBinding(Shout, (s, _) => ran.Add(s)));
@@ -160,7 +160,7 @@ public class RoutedCommandTests
         var ribbon = new StackPanel { Children = { opener } };
         CommandManager.SetCommandTarget(ribbon, inner);
         outer.Children.Add(ribbon);
-        var host = new Window { Width = 400, Height = 300, Content = outer };
+        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = outer };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
         var ran = new List<object>();
         CommandManager.GetCommandBindings(inner).Add(new CommandBinding(Shout, (s, _) => ran.Add(s)));
@@ -280,14 +280,14 @@ public class RoutedCommandTests
         var heard = 0;
         EventHandler listener = (_, _) => heard++;
         var handler = new AdamantiumCommand(() => { });
-        var binding = new CommandBinding { Command = Shout, Handler = handler };
+        var binding = new CommandBinding { Dispatcher = TreeLoop.Shared, Command = Shout, Handler = handler };
         Shout.CanExecuteChanged += listener;
         try
         {
-            AnimationManager.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
             var before = heard;
             handler.RaiseCanExecuteChanged();
-            AnimationManager.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That(heard - before, Is.EqualTo(1));
             GC.KeepAlive(binding);
@@ -306,11 +306,11 @@ public class RoutedCommandTests
         Shout.CanExecuteChanged += listener;
         try
         {
-            CommandManager.InvalidateRequerySuggested();
-            CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
             var before = heard;
-            AnimationManager.Tick(0.016);
-            AnimationManager.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That((before, heard), Is.EqualTo((0, 1)));
         }
@@ -328,11 +328,11 @@ public class RoutedCommandTests
         Shout.CanExecuteChanged += listener;
         try
         {
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Reset();
-            AnimationManager.Tick(0.016);
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Tick(0.016);
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Reset();
+            TreeLoop.Animations.Tick(0.016);
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That(heard, Is.EqualTo(1));
         }
@@ -351,10 +351,10 @@ public class RoutedCommandTests
         Shout.CanExecuteChanged += listener;
         try
         {
-            CommandManager.InvalidateRequerySuggested();
-            CommandManager.RequeryNow();
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Tick(0.016);
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            CommandManager.RequeryNow(TreeLoop.Owner());
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That(heard, Is.EqualTo(2), "the one made at once and one on the frame");
         }
@@ -372,24 +372,24 @@ public class RoutedCommandTests
         EventHandler listener = (_, _) =>
         {
             heard++;
-            CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         };
         Shout.CanExecuteChanged += listener;
         try
         {
-            CommandManager.InvalidateRequerySuggested();
-            CommandManager.RequeryNow();
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Tick(0.016);
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            CommandManager.RequeryNow(TreeLoop.Owner());
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Tick(0.016);
             var inTheFrame = heard;
-            AnimationManager.Tick(0.016);
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That((inTheFrame, heard), Is.EqualTo((2, 3)), "once at once, once a frame");
         }
         finally
         {
             Shout.CanExecuteChanged -= listener;
-            AnimationManager.Reset();
+            TreeLoop.Animations.Reset();
         }
     }
 
@@ -402,10 +402,10 @@ public class RoutedCommandTests
         Shout.CanExecuteChanged += listener;
         try
         {
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Reset();
-            CommandManager.InvalidateRequerySuggested();
-            AnimationManager.Tick(0.016);
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Reset();
+            CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+            TreeLoop.Animations.Tick(0.016);
 
             Assert.That(heard, Is.EqualTo(1));
         }

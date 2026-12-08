@@ -299,7 +299,7 @@ public class ThemeResourceOnDrawingTests
     private Theme Swap(Theme theme)
     {
         Install(theme);
-        for (var frame = 0; frame < 20 && _themes.IsThemeChanging; frame++) AnimationManager.Tick(0.05);
+        for (var frame = 0; frame < 20 && _themes.IsThemeChanging; frame++) TreeLoop.Animations.Tick(0.05);
         Assert.That(_themes.IsThemeChanging, Is.False, "the swap should have finished");
         return theme;
     }

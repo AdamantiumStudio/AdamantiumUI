@@ -53,7 +53,7 @@ public class TouchScrollTests
     }
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     [Test]
     public void AFingerDraggedFromAButton_ScrollsAndDoesNotClick()

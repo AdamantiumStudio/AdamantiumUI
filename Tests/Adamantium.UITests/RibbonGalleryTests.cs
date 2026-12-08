@@ -307,8 +307,8 @@ public class RibbonGalleryTests
         var before = (three.IsSelected, four.IsSelected);
 
         current = "item 4";
-        CommandManager.InvalidateRequerySuggested();
-        AnimationManager.Tick(0.016);
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
+        TreeLoop.Animations.Tick(0.016);
         var followed = (three.IsSelected, four.IsSelected);
         gallery.SelectedItem = "item 1";
 

@@ -143,6 +143,30 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// nothing draws.</summary>
     public void RequestFrame() => _dispatcher?.Loop.Request();
 
+    /// <inheritdoc />
+    public void AddTicker(Func<double, bool> advance)
+    {
+        if (_dispatcher is { } dispatcher)
+        {
+            dispatcher.Loop.Animations.AddTicker(advance);
+            return;
+        }
+
+        PostToLoop(() => _dispatcher.Loop.Animations.AddTicker(advance));
+    }
+
+    /// <inheritdoc />
+    public void AddEndlessTicker(Func<double, bool> advance)
+    {
+        if (_dispatcher is { } dispatcher)
+        {
+            dispatcher.Loop.Animations.AddEndlessTicker(advance);
+            return;
+        }
+
+        PostToLoop(() => _dispatcher.Loop.Animations.AddEndlessTicker(advance));
+    }
+
     private static void DataContextChangedCallBack(AdamantiumComponent adamantiumAdamantiumComponent, AdamantiumPropertyChangedEventArgs e)
     {
         var o = adamantiumAdamantiumComponent as FundamentalUIComponent;

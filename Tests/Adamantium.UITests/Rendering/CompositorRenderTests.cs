@@ -34,12 +34,12 @@ public class CompositorRenderTests
     [SetUp]
     public void SetUp()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _device = GpuTestDevice.Device;
     }
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();
+    public void TearDown() => TreeLoop.Animations.Reset();
 
     // A cache that draws only when asked - the one every snapshot shares - has no next frame soon, so whatever it remembers
     // about the frame it just drew outlives the tree it drew. It kept the elements the compositor moved, and held a page
@@ -67,7 +67,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("TranslateX", 32.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         Assert.That(Held(renderer.Cache, "_compositedFallback"), Is.EqualTo(1), "the frame must have composited the slide");
@@ -116,14 +116,14 @@ public class CompositorRenderTests
             }
         };
         slide.Apply(transform);
-        Compositor.StartPending();   // the frame that started it is recorded: its clock starts
+        TreeLoop.Compositor.StartPending();   // the frame that started it is recorded: its clock starts
 
-        Assert.That(Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var first = Sample(renderer, out var bg);
 
-        // The loop thread is STALLED here: no AnimationManager.Tick, no layout, no re-record of our own doing. Only time
+        // The loop thread is STALLED here: no TreeLoop.Animations.Tick, no layout, no re-record of our own doing. Only time
         // passes - and the only thing that may act on it is the render thread.
         Thread.Sleep(400);
 
@@ -153,6 +153,7 @@ public class CompositorRenderTests
         var transform = new Transform();
         var card = new Adamantium.UI.Controls.Decorators.Border
         {
+            Dispatcher = TreeLoop.Shared,
             Width = 24,
             Height = 24,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -175,8 +176,8 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("TranslateX", 32.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
-        Assert.That(Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
+        TreeLoop.Compositor.StartPending();
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null, "the slide must be composited");
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var before = LitPixels(renderer, out var startsAt);
@@ -247,7 +248,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("TranslateX", 32.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var before = Row(renderer, 32);
@@ -307,7 +308,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("TranslateX", 32.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var before = Row(renderer, 32);
@@ -382,7 +383,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("RotationAngle", 360.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         // Horizontal: (22,32) is inside the bar, (32,22) is above it.
         Assert.That(renderer.RenderFrame(root), Is.True);
@@ -393,7 +394,7 @@ public class CompositorRenderTests
         // Wait for the ANGLE, not for a duration. Rendering a frame and reading it back costs a couple of hundred
         // milliseconds here, and pinning the test to a sleep instead of to the thing it asserts about is how a test starts
         // failing on a slower machine for no reason. The loop thread is still never ticked.
-        var entry = Compositor.EntryFor(transform);
+        var entry = TreeLoop.Compositor.EntryFor(transform);
         while (entry.Elapsed < 1.0) Thread.Sleep(5);   // a quarter of a four-second turn = 90 degrees
 
         Assert.That(renderer.RenderFrame(root), Is.True);
@@ -419,16 +420,18 @@ public class CompositorRenderTests
         control.RenderSize = new Size<double>(40, 40);
         root.Add(control);
 
-        new PulseAnimation { Property = "Opacity", Min = 0.1, Max = 0.9, Duration = System.TimeSpan.FromSeconds(4) }.Apply(brush);
-        Compositor.StartPending();
-        Assert.That(Compositor.EntryFor(brush), Is.Not.Null, "a brush-opacity pulse must be composited");
+        // Painted from code, the brush is no element's: the control drawing it is what the pulse plays for.
+        new PulseAnimation { Property = "Opacity", Min = 0.1, Max = 0.9, Duration = System.TimeSpan.FromSeconds(4) }
+            .Apply(brush, host: control);
+        TreeLoop.Compositor.StartPending();
+        Assert.That(TreeLoop.Compositor.EntryFor(brush), Is.Not.Null, "a brush-opacity pulse must be composited");
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var early = Center(renderer);
 
         // Wait for the opacity to climb toward its peak - by ELAPSED, not a fixed sleep, so the test isn't hostage to how
         // long a frame takes. The loop thread is never ticked.
-        var entry = Compositor.EntryFor(brush);
+        var entry = TreeLoop.Compositor.EntryFor(brush);
         while (entry.Elapsed < 1.8) Thread.Sleep(5);   // ~0.9 of a 4-second pulse to Max: near the top
 
         Assert.That(renderer.RenderFrame(root), Is.True);
@@ -454,9 +457,9 @@ public class CompositorRenderTests
 
         control.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty,
             new DoubleAnimation { From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4) });
-        var entry = Compositor.EntryFor(control);
+        var entry = TreeLoop.Compositor.EntryFor(control);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity), "an element's fade must be composited");
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);
         var early = Center(renderer);
@@ -468,7 +471,7 @@ public class CompositorRenderTests
 
         // A loop tick writes the same value into the property and marks the element; the render thread must keep fading
         // it afterwards rather than be pinned to what that tick wrote.
-        AnimationManager.Tick(0.0);
+        TreeLoop.Animations.Tick(0.0);
         Assert.That(renderer.RenderFrame(root), Is.True);
         var mirrored = Center(renderer);
 
@@ -480,7 +483,7 @@ public class CompositorRenderTests
     [Test]
     public void AChildAddedUnderAHiddenParent_IsNotDrawn()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         // Not black: a frame of one color is saved in a form the loader does not read.
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
@@ -551,7 +554,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("RotationAngle", 360.0) } }
             }
         }.Apply(spin);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
         Assert.That(renderer.RenderFrame(root), Is.True);
         Assert.That(Held(renderer.Cache, "_compositedFallback"), Is.EqualTo(1), "the spin must be composited");
 
@@ -612,7 +615,7 @@ public class CompositorRenderTests
                 new KeyFrame { Cue = new Cue(1), Setters = { new Setter("TranslateX", 32.0) } }
             }
         }.Apply(transform);
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(drawing.RenderFrame(root), Is.True);
         Assert.That(other.RenderFrame(elsewhere), Is.True);
@@ -665,7 +668,7 @@ public class CompositorRenderTests
             }.Apply(target);
         }
 
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(drawing.RenderFrame(root), Is.True);
         Assert.That(other.RenderFrame(elsewhere), Is.True);
@@ -686,7 +689,7 @@ public class CompositorRenderTests
     [Test]
     public void AChildRaisedWhileItsParentIsHidden_IsOnTopOnceShown()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -717,7 +720,7 @@ public class CompositorRenderTests
     [Test]
     public void AChildMovedUnderAHiddenParent_TakesItsPlaceThereOnceShown()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -755,7 +758,7 @@ public class CompositorRenderTests
     private (OffscreenTestRenderer Renderer, TestRoot Root, TestControl Strip, TestControl Page, TestControl Holder,
         TestControl Red) RenumberStand()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Navy };
 
@@ -846,7 +849,7 @@ public class CompositorRenderTests
     // four seconds, endlessly.
     private (OffscreenTestRenderer Renderer, TestRoot Root, Compositor.Entry Fade) Garland(bool endless = true)
     {
-        AnimationManager.Reset();   // the heartbeat is shared with every fixture that ran before
+        TreeLoop.Animations.Reset();   // the heartbeat is shared with every fixture that ran before
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         var renderer = new OffscreenTestRenderer(_device, factory, 64, 64) { ClearColor = Colors.Black };
 
@@ -866,9 +869,9 @@ public class CompositorRenderTests
             {
                 From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4), IterationCount = endless ? double.PositiveInfinity : 1
             });
-        var entry = Compositor.EntryFor(fill);
+        var entry = TreeLoop.Compositor.EntryFor(fill);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity));
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Assert.That(renderer.RenderFrame(root), Is.True);   // the fade's slots are made here...
         TreeLoop.MarksOf(root).Clear();
@@ -895,7 +898,7 @@ public class CompositorRenderTests
     {
         // A garland that GROWS after it settled (a list scrolled onto more pending slots), by a thousand copies: each new
         // one takes the slot of its phase and runs its stagger behind, like the ones that were there.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 128, 128) { ClearColor = Colors.Black };
 
@@ -939,8 +942,8 @@ public class CompositorRenderTests
             {
                 From = 0.1, To = 0.9, Duration = TimeSpan.FromSeconds(4), IterationCount = double.PositiveInfinity
             });
-        var entry = Compositor.EntryFor(fill);
-        Compositor.StartPending();
+        var entry = TreeLoop.Compositor.EntryFor(fill);
+        TreeLoop.Compositor.StartPending();
         Settle();
 
         card.RenderClones = Cells(1300);
@@ -975,7 +978,7 @@ public class CompositorRenderTests
         var (renderer, root, _) = Garland();
         using var __ = renderer;
 
-        AnimationManager.Tick(0.0);
+        TreeLoop.Animations.Tick(0.0);
         Assert.That(renderer.RenderFrame(root), Is.True);
 
         Assert.That(renderer.Cache.LastDrawPath, Is.EqualTo(DrawPath.Replay),
@@ -992,7 +995,7 @@ public class CompositorRenderTests
         var (early, _, late) = Copies(renderer);
         Assert.That(early, Is.GreaterThan(late + 20), "mid-pulse the copies stand apart");
 
-        AnimationManager.Cancel(entry.Target);
+        TreeLoop.Animations.Cancel(entry.Target);
         Assert.That(renderer.RenderFrame(root), Is.True);
         TreeLoop.MarksOf(root).Clear();
         Assert.That(renderer.RenderFrame(root), Is.True);
@@ -1024,7 +1027,7 @@ public class CompositorRenderTests
     {
         // The sandbox's Skeletons stand, end to end: a held list draws one card at every slot, the card's fill pulses,
         // and every copy on screen pulses with it.
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 200, 120) { ClearColor = Colors.Black };
 
@@ -1060,9 +1063,9 @@ public class CompositorRenderTests
         var fill = card.Children[0];
         new PulseAnimation { Property = "Opacity", Min = 0.1, Max = 0.9, Duration = TimeSpan.FromSeconds(1) }
             .Apply((AdamantiumComponent)fill);
-        var entry = Compositor.EntryFor((AdamantiumComponent)fill, CompositorChannel.Opacity);
+        var entry = TreeLoop.Compositor.EntryFor((AdamantiumComponent)fill, CompositorChannel.Opacity);
         Assert.That(entry, Is.Not.Null, "the fill's pulse is composited");
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         int RedOfTheSixthCard()
         {

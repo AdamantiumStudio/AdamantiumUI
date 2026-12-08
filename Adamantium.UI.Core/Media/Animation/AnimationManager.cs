@@ -1,114 +1,166 @@
 using System;
 using System.Collections.Generic;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Media.Animation;
 
 // (RenderDirty lives in the Adamantium.UI.Core namespace - same assembly.)
 
 /// <summary>
-/// The animation heartbeat: holds the running animations and advances them once per frame. The application loop calls
-/// <see cref="Tick"/> with the frame delta (see UIApplication.Update); animations register themselves via
-/// <see cref="AnimatableUIComponent.BeginAnimation"/>. Minimal and allocation-light - finished animations are removed in
+/// The animation heartbeat of one UI instance: holds its running animations and advances them once per frame of its loop.
+/// The loop calls <see cref="Tick"/> with the frame delta (see UIApplication.Update); animations register themselves via
+/// <see cref="AnimatableUIComponent.BeginAnimation"/>, tickers through the element they belong to
+/// (<see cref="IDispatcherComponent.AddTicker"/>). Minimal and allocation-light - finished animations are removed in
 /// place, so an idle UI does no per-frame work.
 /// </summary>
-public static class AnimationManager
+public sealed class AnimationManager
 {
-    private static readonly List<IRunningAnimation> Active = new();
+    private readonly DispatcherLoop _loop;
+    private readonly List<IRunningAnimation> _active = new();
 
-    // Membership mirror of Active, for the O(1) "was this canceled mid-tick?" check. Tick used List.Contains, which is
+    // Membership mirror of _active, for the O(1) "was this canceled mid-tick?" check. Tick used List.Contains, which is
     // a LINEAR scan - so a scene with N running animations cost O(N^2) comparisons PER FRAME (measured: 4606 pulsing
-    // loading cards -> ~21M comparisons -> ~143 ms/frame, the bulk of the 60k-grid stall). Every mutation of Active goes
+    // loading cards -> ~21M comparisons -> ~143 ms/frame, the bulk of the 60k-grid stall). Every mutation of _active goes
     // through the two helpers below so the two stay in lock-step.
-    private static readonly HashSet<IRunningAnimation> ActiveSet = new();
+    private readonly HashSet<IRunningAnimation> _activeSet = new();
 
-    // Reused tick snapshot (Active.ToArray() allocated a fresh array every frame; see the iteration note in Tick).
-    private static readonly List<IRunningAnimation> TickBuffer = new();
-    private static long _ticks;
-    private static long _resets;
+    // Reused tick snapshot (_active.ToArray() allocated a fresh array every frame; see the iteration note in Tick).
+    private readonly List<IRunningAnimation> _tickBuffer = new();
+    private long _ticks;
+    private long _resets;
 
-    /// <summary>How many times <see cref="Tick"/> has run.</summary>
-    public static long Ticks => _ticks;
+    private readonly HashSet<object> _released = new(ReferenceEqualityComparer.Instance);
+    private readonly List<AdamantiumComponent> _unheldTargets = new();
 
-    /// <summary>How many times <see cref="Reset"/> has dropped every ticker - a ticker registered before the last one is
-    /// gone.</summary>
-    internal static long Resets => _resets;
+    // A target (a shared theme brush) may be animated by many trigger hosts; it stops only when the last host releases it.
+    // Retain is idempotent per host.
+    private readonly Dictionary<AdamantiumComponent, HashSet<object>> _holders = new();
 
-    private static readonly HashSet<object> Released = new(ReferenceEqualityComparer.Instance);
-    private static readonly List<AdamantiumComponent> UnheldTargets = new();
+    internal AnimationManager(DispatcherLoop loop)
+    {
+        _loop = loop;
+        NoiseClock = new PhaseClock(this);
+        FractalClock = new PhaseClock(this);
+    }
 
     static AnimationManager()
     {
         DiscardedVisuals.Discarded += StopReleased;
     }
 
+    /// <summary>The animations of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
+    public static AnimationManager Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Animations;
+
+    /// <summary>The animations <paramref name="target"/> plays among: those of the instance of
+    /// <see cref="ElementOf"/>.</summary>
+    public static AnimationManager For(AdamantiumComponent target, IFundamentalUIComponent host) =>
+        Of(ElementOf(target, host));
+
+    /// <summary>The element whose instance <paramref name="target"/> animates in: its nearest element; for a target no
+    /// element holds (a shared brush), <paramref name="host"/> - a trigger's - or else an element painting with it.
+    /// </summary>
+    public static IFundamentalUIComponent ElementOf(AdamantiumComponent target, IFundamentalUIComponent host) =>
+        Data.BindingExpressionBase.NearestElement(target) ?? host ?? (target as Brush)?.AnyOwner;
+
+    /// <summary>How many times <see cref="Tick"/> has run.</summary>
+    public long Ticks => _ticks;
+
+    /// <summary>How many times <see cref="Reset"/> has dropped every ticker - a ticker registered before the last one is
+    /// gone.</summary>
+    public long Resets => _resets;
+
+    /// <summary>The phase the instance's animated noise flows at (noise brushes, a living aura).</summary>
+    internal PhaseClock NoiseClock { get; }
+
+    /// <summary>The phase the instance's animated fractals morph at.</summary>
+    internal PhaseClock FractalClock { get; }
+
+    private Compositor Compositor => _loop.Compositor;
+
+    // Each element gone stops what its own instance runs for it: an element keeps its dispatcher once out of the tree.
     private static void StopReleased(ReadOnlySpan<IFundamentalUIComponent> gone)
     {
-        if (Active.Count == 0 && Holders.Count == 0)
+        AnimationManager last = null;
+        foreach (var component in gone)
+        {
+            if (Of(component) is not { } animations || ReferenceEquals(animations, last))
+            {
+                continue;
+            }
+
+            last = animations;
+            animations.StopReleasedOf(gone);
+        }
+    }
+
+    private void StopReleasedOf(ReadOnlySpan<IFundamentalUIComponent> gone)
+    {
+        if (_active.Count == 0 && _holders.Count == 0)
         {
             return;
         }
 
         foreach (var component in gone)
         {
-            Released.Add(component);
+            _released.Add(component);
         }
 
-        RemoveWhere(a => a.DirtyTarget is { } target && Released.Contains(target));
+        RemoveWhere(a => a.DirtyTarget is { } target && _released.Contains(target));
 
-        foreach (var (target, holders) in Holders)
+        foreach (var (target, holders) in _holders)
         {
-            holders.RemoveWhere(Released.Contains);
-            if (holders.Count == 0 || Released.Contains(target))
+            holders.RemoveWhere(_released.Contains);
+            if (holders.Count == 0 || _released.Contains(target))
             {
-                UnheldTargets.Add(target);
+                _unheldTargets.Add(target);
             }
         }
 
-        foreach (var target in UnheldTargets)
+        foreach (var target in _unheldTargets)
         {
-            Holders.Remove(target);
+            _holders.Remove(target);
             Cancel(target);
         }
 
-        UnheldTargets.Clear();
-        Released.Clear();
+        _unheldTargets.Clear();
+        _released.Clear();
     }
 
-    private static void Add(IRunningAnimation animation)
+    private void Add(IRunningAnimation animation)
     {
-        Active.Add(animation);
-        ActiveSet.Add(animation);
+        _active.Add(animation);
+        _activeSet.Add(animation);
     }
 
-    private static void Remove(IRunningAnimation animation)
+    private void Remove(IRunningAnimation animation)
     {
-        if (ActiveSet.Remove(animation)) Active.Remove(animation);
+        if (_activeSet.Remove(animation)) _active.Remove(animation);
     }
 
     /// <summary>Removes every matching animation (one compaction pass); returns how many went.</summary>
-    private static int RemoveWhere(Predicate<IRunningAnimation> match) => Active.RemoveAll(a =>
+    private int RemoveWhere(Predicate<IRunningAnimation> match) => _active.RemoveAll(a =>
     {
         if (!match(a)) return false;
-        ActiveSet.Remove(a);
+        _activeSet.Remove(a);
         (a as RunningKeyFrameAnimation)?.ReleaseComposited();
         return true;
     });
 
     /// <summary>True while any animation is in flight - the live designer polls this to decide whether to keep ticking.</summary>
-    public static bool HasActiveAnimations => Active.Count > 0;
+    public bool HasActiveAnimations => _active.Count > 0;
 
     /// <summary>How many animations/tickers are running right now (incl. scroll-inertia tickers) - for diagnostics.</summary>
-    public static int ActiveCount => Active.Count;
+    public int ActiveCount => _active.Count;
 
     /// <summary>Drops every running animation without firing completion callbacks. The live designer calls this when it
-    /// builds a fresh preview tree, so animations bound to the previous (discarded) tree don't linger in this shared
-    /// static manager and get advanced against dead controls on the next tick.</summary>
-    public static void Reset()
+    /// builds a fresh preview tree, so animations bound to the previous (discarded) tree don't linger and get advanced
+    /// against dead controls on the next tick.</summary>
+    public void Reset()
     {
         _resets++;
-        Active.Clear();
-        ActiveSet.Clear();
-        Holders.Clear();
+        _active.Clear();
+        _activeSet.Clear();
+        _holders.Clear();
         Compositor.Reset();
         NoiseClock.Reset();
         FractalClock.Reset();
@@ -117,20 +169,20 @@ public static class AnimationManager
     /// <summary>Registers a custom per-frame ticker driven by the same heartbeat as animations: <paramref name="advance"/>
     /// is called each frame with the frame delta and returns true when it's done (then it's dropped). Used for
     /// physics-style updates that aren't a property animation - e.g. scroll inertia.</summary>
-    public static void AddTicker(Func<double, bool> advance) => Add(new DelegateTicker(advance, false));
+    public void AddTicker(Func<double, bool> advance) => Add(new DelegateTicker(advance, false));
 
     /// <summary>Registers a ticker that runs until something else ends it (a caret blinking while focused, playback that
     /// loops) rather than settling by itself: the application counts as idle while it runs. <paramref name="advance"/>
     /// still returns true to stop.</summary>
-    public static void AddEndlessTicker(Func<double, bool> advance) => Add(new DelegateTicker(advance, true));
+    public void AddEndlessTicker(Func<double, bool> advance) => Add(new DelegateTicker(advance, true));
 
     /// <summary>True while an animation that finishes on its own is still running - a transition, a fade, inertia. Endless
     /// ones do not count.</summary>
-    public static bool IsSettling
+    public bool IsSettling
     {
         get
         {
-            foreach (var animation in Active)
+            foreach (var animation in _active)
             {
                 if (!animation.IsEndless)
                 {
@@ -143,7 +195,7 @@ public static class AnimationManager
     }
 
     /// <summary>Advances every running animation by <paramref name="deltaSeconds"/>. Called once per frame.</summary>
-    public static void Tick(double deltaSeconds)
+    public void Tick(double deltaSeconds)
     {
         _ticks++;
 
@@ -152,21 +204,21 @@ public static class AnimationManager
         // stalled the render thread's copy cannot go stale: no loop, no layout.
         Compositor.RefreshBases();
 
-        if (Active.Count == 0) return;
+        if (_active.Count == 0) return;
 
         // Advance a SNAPSHOT: a finishing animation's completion callback may start OR cancel animations (e.g. a tab
-        // drag settling then committing the reorder + clearing transforms), which mutates Active. Iterating Active
+        // drag settling then committing the reorder + clearing transforms), which mutates _active. Iterating _active
         // directly would corrupt the loop (skip/re-advance/out-of-range). A finished animation is removed via Remove
         // (a no-op if a callback already canceled it); animations started during a callback are advanced next tick.
-        TickBuffer.Clear();
-        TickBuffer.AddRange(Active);
-        foreach (var animation in TickBuffer)
+        _tickBuffer.Clear();
+        _tickBuffer.AddRange(_active);
+        foreach (var animation in _tickBuffer)
         {
-            // An earlier animation's completion callback may have CANCELED this one (removed it from Active). Don't
+            // An earlier animation's completion callback may have CANCELED this one (removed it from _active). Don't
             // advance a canceled animation: its Advance would re-write the Animation-priority value the cancel just
-            // cleared, and - being gone from Active - nothing would clear it again (a stuck offset). O(1) via the set
+            // cleared, and - being gone from _active - nothing would clear it again (a stuck offset). O(1) via the set
             // mirror: this ran on EVERY animation of every frame, so a linear scan made the tick quadratic.
-            if (!ActiveSet.Contains(animation)) continue;
+            if (!_activeSet.Contains(animation)) continue;
             // Safety net: mark the animation's target per component, never a global flag, which would disable partial
             // renders. Delegate tickers have no target.
             if (animation.DirtyTarget is { } dirtyTarget && animation is not RunningKeyFrameAnimation { IsComposited: true })
@@ -202,7 +254,7 @@ public static class AnimationManager
     // by the element that owns it - see DeferIfOutOfTree.
 
     // Starts requested while out of the tree, run when the element goes up (a trigger's enter action fires only once);
-    // weak keys.
+    // weak keys. What an element asked for before it is in any instance: no instance's to keep.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AdamantiumComponent, List<Action>> Deferred = new();
 
     private static void Defer(AdamantiumComponent target, Action start)
@@ -222,7 +274,16 @@ public static class AnimationManager
         return true;
     }
 
-    /// <summary>Runs what was asked for while <paramref name="target"/> was outside the tree. Called as it attaches.</summary>
+    /// <summary>Keeps <paramref name="start"/> until <paramref name="target"/> - held by no element yet, so in no instance -
+    /// is taken: given a parent to inherit from, or painted with.</summary>
+    internal static void DeferUntilHeld(AdamantiumComponent target, Action start)
+    {
+        target.WaitsToAnimate = true;
+        Defer(target, start);
+    }
+
+    /// <summary>Runs what was asked for while <paramref name="target"/> was outside the tree, or held by nothing. Called as
+    /// it attaches, or is taken.</summary>
     public static void StartDeferred(AdamantiumComponent target)
     {
         if (target == null || !Deferred.TryGetValue(target, out var pending)) return;
@@ -236,18 +297,18 @@ public static class AnimationManager
         }
 
         Deferred.Remove(target);
+        target.WaitsToAnimate = false;
         foreach (var start in starts) start();
     }
 
-    internal static void Begin(AdamantiumComponent target, AdamantiumProperty property, PropertyAnimation animation, Action completed,
+    internal void Begin(AdamantiumComponent target, AdamantiumProperty property, PropertyAnimation animation, Action completed,
         double resumeElapsed = 0)
     {
-        if (DeferIfOutOfTree(target, target, () => Begin(target, property, animation, completed, resumeElapsed))) return;
-
         // Re-animating the same property restarts from the new animation - drop the in-flight one once this one has taken
         // its place on the render thread.
         IRunningAnimation running = animation.Curve(property) is { } curve
-            ? new RunningKeyFrameAnimation(target, curve, animation.FillBehavior, false, completed, resumeElapsed, animation)
+            ? new RunningKeyFrameAnimation(Compositor, target, curve, animation.FillBehavior, false, completed, resumeElapsed,
+                animation)
             : new RunningAnimation(target, property, animation, completed, resumeElapsed);
         RemoveWhere(a => a.Animates(target, property));
         if (!running.Advance(0))   // apply the From value immediately so there is no one-frame flash before the first tick
@@ -258,11 +319,9 @@ public static class AnimationManager
 
     /// <summary>Starts a keyframe <see cref="Animation"/> on <paramref name="target"/>, dropping any in-flight animation
     /// that drives one of the same properties.</summary>
-    internal static void BeginKeyFrame(AdamantiumComponent target, Animation animation, Action completed, double resumeElapsed = 0)
+    internal void BeginKeyFrame(AdamantiumComponent target, Animation animation, Action completed, double resumeElapsed = 0)
     {
-        if (DeferIfOutOfTree(target, target, () => BeginKeyFrame(target, animation, completed, resumeElapsed))) return;
-
-        var running = new RunningKeyFrameAnimation(target, animation, completed, resumeElapsed);
+        var running = new RunningKeyFrameAnimation(Compositor, target, animation, completed, resumeElapsed);
         foreach (var property in running.Properties)
             RemoveWhere(a => a.Animates(target, property));
         if (!running.Advance(0))   // apply the start values immediately so there is no one-frame flash
@@ -273,9 +332,9 @@ public static class AnimationManager
 
     /// <summary>The elapsed time of the animation currently running on <paramref name="target"/> (any property), or null if
     /// none - so a re-templated trigger can hand the phase to its successor (see RunAnimationAction). Loop thread.</summary>
-    internal static double? GetElapsed(AdamantiumComponent target)
+    internal double? GetElapsed(AdamantiumComponent target)
     {
-        foreach (var a in Active)
+        foreach (var a in _active)
         {
             if (a is RunningKeyFrameAnimation rk && rk.AnimatesTarget(target))
             {
@@ -293,9 +352,9 @@ public static class AnimationManager
 
     /// <summary>The elapsed time of <paramref name="animation"/> running on <paramref name="target"/>, or null if it is not
     /// running there. Loop thread.</summary>
-    internal static double? ElapsedOf(Timeline animation, AdamantiumComponent target)
+    internal double? ElapsedOf(Timeline animation, AdamantiumComponent target)
     {
-        foreach (var a in Active)
+        foreach (var a in _active)
         {
             if (a is RunningKeyFrameAnimation rk && ReferenceEquals(rk.Source, animation) && rk.AnimatesTarget(target))
             {
@@ -313,20 +372,20 @@ public static class AnimationManager
 
     /// <summary>Stops the animation (if any) running on <paramref name="property"/> of <paramref name="target"/> without
     /// firing its completion callback. Returns true if one was running. The caller releases the held animation value.</summary>
-    internal static bool Cancel(AdamantiumComponent target, AdamantiumProperty property) =>
+    internal bool Cancel(AdamantiumComponent target, AdamantiumProperty property) =>
         RemoveWhere(a => a.Animates(target, property)) > 0;
 
     /// <summary>Stops EVERY animation running on <paramref name="target"/> (any property), without firing completions -
     /// the WPF <c>StopStoryboard</c> analog. Used to end a looping animation on demand (e.g. a StopAnimationAction, or a
     /// recycled loading card whose pulse must stop once its real item has loaded). The held Animation-priority values
     /// stay until the caller/property system releases them.</summary>
-    public static void Cancel(AdamantiumComponent target) => RemoveWhere(a => a.AnimatesTarget(target));
+    public void Cancel(AdamantiumComponent target) => RemoveWhere(a => a.AnimatesTarget(target));
 
     /// <summary>Stops everything running anywhere under <paramref name="root"/> - what parking a whole page needs. ONE
     /// pass over what is actually running, asking each animation whether its target sits in that subtree: a page has a
     /// thousand realized rows and hardly any of them animate, so asking every ROW instead cost a scan of the running list
     /// per row and dwarfed the work it was meant to save.</summary>
-    public static void CancelSubtree(IUIComponent root)
+    public void CancelSubtree(IUIComponent root)
     {
         if (root == null) return;
 
@@ -343,31 +402,26 @@ public static class AnimationManager
         return false;
     }
 
-    // --- Shared-target ownership -------------------------------------------------------------------------------------
-    // A target (a shared theme brush) may be animated by many trigger hosts; it stops only when the last host releases it.
-    // Retain is idempotent per host.
-    private static readonly Dictionary<AdamantiumComponent, HashSet<object>> Holders = new();
-
     /// <summary>Records that <paramref name="holder"/> wants an animation running on <paramref name="target"/>.</summary>
-    public static void Retain(AdamantiumComponent target, object holder)
+    public void Retain(AdamantiumComponent target, object holder)
     {
         if (target == null || holder == null) return;
-        if (!Holders.TryGetValue(target, out var holders)) 
-            Holders[target] = holders = new HashSet<object>();
+        if (!_holders.TryGetValue(target, out var holders))
+            _holders[target] = holders = new HashSet<object>();
         holders.Add(holder);
     }
 
     /// <summary>Releases <paramref name="holder"/>'s claim on <paramref name="target"/> and stops the target's animations
     /// once nobody holds it any more. A release with no recorded holder still cancels (a Stop that was never preceded by
     /// a Run behaves exactly as <see cref="Cancel(AdamantiumComponent)"/>).</summary>
-    public static void Release(AdamantiumComponent target, object holder)
+    public void Release(AdamantiumComponent target, object holder)
     {
         if (target == null) return;
-        if (Holders.TryGetValue(target, out var holders) && holder != null)
+        if (_holders.TryGetValue(target, out var holders) && holder != null)
         {
             holders.Remove(holder);
             if (holders.Count > 0) return;   // another host still wants it - keep it running
-            Holders.Remove(target);
+            _holders.Remove(target);
         }
         Cancel(target);
     }

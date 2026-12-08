@@ -110,6 +110,7 @@ public partial class RenderCache
                         }
 
                         RefreshOverlayFade(op.Unit);
+                        op.Unit.SetNoisePhase(_flowTimes.Noise);
                         op.Unit.Render();
                         _unitDrewMoving |= op.Unit.DrawsMoving;
                         break;
@@ -172,6 +173,8 @@ public partial class RenderCache
     {
         RepointIfItMoved(unit);
         RefreshOverlayFade(unit);
+        unit.SetNoisePhase(_flowTimes.Noise);
+        _unitDrewMoving |= unit.DrawsMoving;
     }
 
     // Re-points a record-time-baked draw only for movers whose batched half moved this frame too: the compositor,
@@ -246,7 +249,8 @@ public partial class RenderCache
             {
                 BatchId = (byte)(inner ? 11 : 10),
                 Layer = inner ? BatchLayer.HaloLivingOver : BatchLayer.HaloLivingUnder,
-                TransformsAddress = _transformTable?.DeviceAddress ?? 0
+                TransformsAddress = _transformTable?.DeviceAddress ?? 0,
+                Times = _flowTimes
             });
             batch.BeginFrame(device);
         }

@@ -28,13 +28,13 @@ public class ScrollRubberBandTests
     [SetUp]
     public void SetUp()
     {
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
         _rows = new StackPanel();
         for (var i = 0; i < 10; i++) _rows.Children.Add(new Button { Height = 100 });
 
         // Ten 100-high rows in a 300-high viewport: 700 to scroll down, nothing across.
         _scroller = new ScrollContentPresenter { Content = _rows, Width = 100, Height = 300 };
-        _window = new Window { Width = 100, Height = 300, Content = _scroller };
+        _window = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 300, Content = _scroller };
         Layout();
     }
 
@@ -44,7 +44,7 @@ public class ScrollRubberBandTests
         // The pointer device outlives the test: a finger left down would make the next test's finger a second one.
         Finger(RawPointerEventType.Up, 0, 100000);
         Mouse.Pointer.Capture(null);
-        AnimationManager.Reset();
+        TreeLoop.Animations.Reset();
     }
 
     private void Layout()
@@ -59,7 +59,7 @@ public class ScrollRubberBandTests
     {
         for (var i = 0; i < count; i++)
         {
-            AnimationManager.Tick(1 / 60.0);
+            TreeLoop.Animations.Tick(1 / 60.0);
             Layout();
         }
     }

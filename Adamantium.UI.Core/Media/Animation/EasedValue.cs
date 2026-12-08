@@ -11,6 +11,7 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class EasedValue
 {
+    private readonly IFundamentalUIComponent _owner;
     private readonly Func<double> _read;
     private readonly Action<double> _apply;
     private readonly Action _settled;
@@ -18,11 +19,14 @@ public sealed class EasedValue
     private bool _active;
     private bool _registered;
     private long _registeredAt;
+    private AnimationManager _registeredOn;
 
     /// <summary>Makes an ease that reads the live value with <paramref name="read"/>, writes each step with
-    /// <paramref name="apply"/> and calls <paramref name="settled"/> once the value comes to rest.</summary>
-    public EasedValue(Func<double> read, Action<double> apply, Action settled = null)
+    /// <paramref name="apply"/> and calls <paramref name="settled"/> once the value comes to rest. It ticks on the frames of
+    /// <paramref name="owner"/>'s instance.</summary>
+    public EasedValue(IFundamentalUIComponent owner, Func<double> read, Action<double> apply, Action settled = null)
     {
+        _owner = owner;
         _read = read;
         _apply = apply;
         _settled = settled;
@@ -53,15 +57,30 @@ public sealed class EasedValue
 
         _target = clamped;
         _active = true;
-        if (_registered && _registeredAt == AnimationManager.Resets)
+        Register();
+    }
+
+    // On the animations of the owner's instance, once - again after they dropped every ticker, or for another instance;
+    // an owner in no instance's tree registers once it joins one.
+    private void Register()
+    {
+        if (AnimationManager.Of(_owner) is not { } animations)
+        {
+            _owner.PostToLoop(Register);
+            return;
+        }
+
+        if (_registered && ReferenceEquals(_registeredOn, animations) && _registeredAt == animations.Resets)
         {
             return;
         }
 
         _registered = true;
-        _registeredAt = AnimationManager.Resets;
-        AnimationManager.AddTicker(Advance);
+        _registeredOn = animations;
+        _registeredAt = animations.Resets;
+        animations.AddTicker(Advance);
     }
+
 
     /// <summary>Adds <paramref name="delta"/> to the target - one wheel notch, one press of a plus button.</summary>
     public void EaseBy(double delta, double minimum = double.NegativeInfinity, double maximum = double.PositiveInfinity) =>

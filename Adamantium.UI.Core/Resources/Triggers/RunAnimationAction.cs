@@ -59,9 +59,18 @@ public class RunAnimationAction : IUndoableTriggerAction, ITargetedTriggerAction
         }
 
         // Claim the target for this trigger's HOST before starting: a SHARED target (a keyed theme brush every loading
-        // list pulses) must keep running until the last host stops it (see AnimationManager.Retain/Release).
-        Media.Animation.AnimationManager.Retain(animTarget, context.HostComponent);
-        AnimationFor(context).Apply(animTarget, resumeElapsed: resume);
+        // list pulses) must keep running until the last host stops it (see AnimationManager.Retain/Release). Claimed in
+        // the instance it plays in: a host in none yet starts once it joins one.
+        if (Media.Animation.AnimationManager.For(animTarget, context.HostComponent) is { } animations)
+        {
+            animations.Retain(animTarget, context.HostComponent);
+        }
+        else if (context.HostComponent is { } host)
+        {
+            host.PostToLoop(() => Start(context, animTarget));
+            return;
+        }
+        AnimationFor(context).Apply(animTarget, resumeElapsed: resume, host: context.HostComponent);
     }
 
     private Media.Animation.Timeline AnimationFor(ITriggerExecutionContext context)
@@ -93,12 +102,13 @@ public class RunAnimationAction : IUndoableTriggerAction, ITargetedTriggerAction
 
         // Remember where it was so the successor (a re-template re-Invokes right after) resumes the phase. Only when it was
         // actually running (GetElapsed non-null), so a not-running teardown leaves nothing stale behind.
-        var elapsed = Media.Animation.AnimationManager.GetElapsed(animTarget);
+        var animations = Media.Animation.AnimationManager.For(animTarget, context.HostComponent);
+        var elapsed = animations?.GetElapsed(animTarget);
         if (elapsed.HasValue)
         {
             ResumePhase.GetValue(context.HostComponent, static _ => new Dictionary<RunAnimationAction, double>())[this] = elapsed.Value;
         }
 
-        Media.Animation.AnimationManager.Release(animTarget, context.HostComponent);
+        animations?.Release(animTarget, context.HostComponent);
     }
 }

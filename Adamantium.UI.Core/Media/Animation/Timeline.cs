@@ -27,6 +27,8 @@ public abstract class Timeline : AdamantiumComponent
 
     private WeakReference<AdamantiumComponent> _target;
     private Action _completed;
+    // The instance it last played in: a timing changed while it runs restarts it there.
+    private AnimationManager _animations;
 
     /// <summary>How long one iteration takes.</summary>
     public TimeSpan Duration
@@ -67,8 +69,11 @@ public abstract class Timeline : AdamantiumComponent
     /// (never, for an infinite animation). The target is any <see cref="AdamantiumComponent"/> - a UI element OR a
     /// non-visual component such as a <c>GradientStop</c> (whose owning element repaints via its brush subscription).
     /// The target is also what the animation's own bindings resolve against; an animation without bindings never takes
-    /// it as a parent.</summary>
-    public void Apply(AdamantiumComponent target, Action completed = null, double resumeElapsed = 0)
+    /// it as a parent. It plays in the instance of the target's nearest element - or, for a target no element holds (a
+    /// shared brush), of <paramref name="host"/>, else of an element painting with it; a target out of the tree starts once
+    /// it goes up, one held by nothing once it is taken.</summary>
+    public void Apply(AdamantiumComponent target, Action completed = null, double resumeElapsed = 0,
+        IFundamentalUIComponent host = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (!ReferenceEquals(InheritanceParent, target) && Data.BindingEngine.HasBindings(this))
@@ -85,7 +90,36 @@ public abstract class Timeline : AdamantiumComponent
 
         _target = new WeakReference<AdamantiumComponent>(target);
         _completed = completed;
-        Begin(target, completed, resumeElapsed);
+        if (AnimationManager.DeferIfOutOfTree(target, target, () => BeginIn(target, host, completed, resumeElapsed)))
+        {
+            return;
+        }
+
+        BeginIn(target, host, completed, resumeElapsed);
+    }
+
+    // In the instance of the element it is held by; held by none yet, it waits to be taken, and an element in no instance's
+    // tree yet waits to join one - as a binding of such an element waits.
+    private void BeginIn(AdamantiumComponent target, IFundamentalUIComponent host, Action completed, double resumeElapsed)
+    {
+        if (AnimationManager.ElementOf(target, host) is not { } element)
+        {
+            AnimationManager.DeferUntilHeld(target, () => BeginIn(target, host, completed, resumeElapsed));
+            return;
+        }
+
+        if (AnimationManager.Of(element) is not { } animations)
+        {
+            element.PostToLoop(() => BeginIn(target, host, completed, resumeElapsed));
+            return;
+        }
+
+        // On the instance's loop: a start that waited may be let go on whatever thread took its target.
+        element.RunOnLoop(() =>
+        {
+            _animations = animations;
+            Begin(animations, target, completed, resumeElapsed);
+        });
     }
 
     /// <summary>A copy of this animation: the same values, the same bindings and the same content, running on its own.
@@ -113,8 +147,10 @@ public abstract class Timeline : AdamantiumComponent
         return copy;
     }
 
-    /// <summary>Plays the animation on <paramref name="target"/>, <paramref name="resumeElapsed"/> seconds in.</summary>
-    protected abstract void Begin(AdamantiumComponent target, Action completed, double resumeElapsed);
+    /// <summary>Plays the animation on <paramref name="target"/> among <paramref name="animations"/>,
+    /// <paramref name="resumeElapsed"/> seconds in.</summary>
+    protected abstract void Begin(AnimationManager animations, AdamantiumComponent target, Action completed,
+        double resumeElapsed);
 
     /// <summary>A new, empty instance for <see cref="Clone"/>; a type without a parameterless constructor overrides it.</summary>
     protected virtual Timeline CreateInstance() => (Timeline)Activator.CreateInstance(GetType());
@@ -135,10 +171,10 @@ public abstract class Timeline : AdamantiumComponent
     protected static void OnTimingChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var timeline = (Timeline)component;
-        if (timeline._target != null && timeline._target.TryGetTarget(out var target)
-            && AnimationManager.ElapsedOf(timeline, target) is { } elapsed && !timeline.HasEndedAt(elapsed))
+        if (timeline._target != null && timeline._target.TryGetTarget(out var target) && timeline._animations is { } animations
+            && animations.ElapsedOf(timeline, target) is { } elapsed && !timeline.HasEndedAt(elapsed))
         {
-            timeline.Begin(target, timeline._completed, elapsed);
+            timeline.Begin(animations, target, timeline._completed, elapsed);
         }
     }
 

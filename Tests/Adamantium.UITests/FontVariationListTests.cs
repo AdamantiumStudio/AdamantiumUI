@@ -99,9 +99,9 @@ public class FontVariationListTests
         new Rendering.TestRoot(100, 100).Add(text);
 
         text.FontVariations = FontVariationList.Parse("wght=700");
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         var halfway = text.FontVariations.Apply(regular);
-        AnimationManager.Tick(0.6);
+        TreeLoop.Animations.Tick(0.6);
 
         Assert.Multiple(() =>
         {

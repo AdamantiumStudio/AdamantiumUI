@@ -30,7 +30,7 @@ public class DeferredAnimationTests
     }
 
     [TearDown]
-    public void StopEverything() => AnimationManager.Reset();
+    public void StopEverything() => TreeLoop.Animations.Reset();
 
     // The whole point, in one test: the animation is started on a thread that is materializing a subtree - so it must not
     // touch the heartbeat there - and once the element is in the tree it advances.
@@ -40,29 +40,29 @@ public class DeferredAnimationTests
         var border = new Border { Width = 20, Height = 20 };
 
         // What this test is about is what materializing ADDS, so it is measured as a difference. The animation manager
-        // is global and shared by every fixture in the run - asserting an absolute zero here made the test's verdict
+        // is the tests' shared instance's, ticked by every fixture in the run - asserting an absolute zero here made the test's verdict
         // depend on whoever ran before it, which is a coin toss, not a check.
-        var before = AnimationManager.ActiveCount;
+        var before = TreeLoop.Animations.ActiveCount;
 
         // Exactly what a trigger's enter action does, on the thread that builds the subtree - which reaches the element
         // before it is in any tree.
         Task.Run(() => Spin().Apply(border)).Wait();
 
-        Assert.That(AnimationManager.ActiveCount, Is.EqualTo(before),
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(before),
             "a subtree being built off the loop thread must not put anything on the heartbeat");
 
         var root = new StackPanel();
         root.Children.Add(border);
-        var host = new Adamantium.UI.Controls.Window { Width = 100, Height = 100 };
+        var host = new Adamantium.UI.Controls.Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100 };
         host.Content = root;
         ((Adamantium.UI.Core.IMeasurableComponent)host).Measure(new Size<double>(100, 100));
 
-        Assert.That(AnimationManager.ActiveCount, Is.GreaterThan(before),
+        Assert.That(TreeLoop.Animations.ActiveCount, Is.GreaterThan(before),
             "the request waited for the element to go up - it must be running now");
 
         var opacity = border.Opacity;
-        Compositor.StartPending();   // the frame that put it up is over
-        AnimationManager.Tick(0.3);
+        TreeLoop.Compositor.StartPending();   // the frame that put it up is over
+        TreeLoop.Animations.Tick(0.3);
         Assert.That(border.Opacity, Is.Not.EqualTo(opacity), "...and running means advancing");
     }
 }

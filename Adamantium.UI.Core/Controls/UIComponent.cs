@@ -402,7 +402,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         // Field mirror, read in the hot bake/snapshot-capture path instead of GetValue (a lock + a box - see
         // hot-paths-must-not-use-property-system). Resolved value, NOT e.NewValue: a trigger-exit writes UnsetValue.
         component._opacity = component.GetValue<Double>(OpacityProperty);
-        if (!Core.Media.Animation.Compositor.DrawsOpacity(component, OpacityProperty))
+        if (Core.Media.Animation.Compositor.Of(component)?.DrawsOpacity(component, OpacityProperty) != true)
         {
             component.InvalidatePaint();
         }
@@ -473,7 +473,12 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         if (e.NewValue is Aura aura)
         {
             aura.Changed += component.OnHaloChanged;
-            component.Follow(AuraProperty, () => aura.Changed -= component.OnHaloChanged);
+            aura.JoinedBy(component);
+            component.Follow(AuraProperty, () =>
+            {
+                aura.Changed -= component.OnHaloChanged;
+                aura.LeftBy(component);
+            });
         }
         else
         {
@@ -1818,7 +1823,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         // ONE pass over what is actually running, not a Cancel per node: a parked page has a thousand realized rows and
         // almost none of them animate, so asking each one cost O(rows x running) for nothing. Measured on the Layout tab
         // at the smallest tile - it ate the whole gain of keeping the view.
-        Core.Media.Animation.AnimationManager.CancelSubtree(this);
+        Core.Media.Animation.AnimationManager.Of(this)?.CancelSubtree(this);
     }
 
     protected void SetVisualParent(IUIComponent parent)

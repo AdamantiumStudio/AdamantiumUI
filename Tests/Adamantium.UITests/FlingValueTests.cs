@@ -9,7 +9,7 @@ public class FlingValueTests
 {
     private static void Frames(int count)
     {
-        for (var i = 0; i < count; i++) AnimationManager.Tick(1 / 60.0);
+        for (var i = 0; i < count; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
     [Test]
@@ -17,7 +17,7 @@ public class FlingValueTests
     {
         var value = 0.0;
         var rested = 0;
-        var fling = new FlingValue(() => value, v => value = v, () => rested++);
+        var fling = new FlingValue(TreeLoop.Owner(), () => value, v => value = v, () => rested++);
 
         for (uint at = 0; at <= 50; at += 10)
         {
@@ -48,7 +48,7 @@ public class FlingValueTests
     {
         var value = 0.0;
         var rested = 0;
-        var fling = new FlingValue(() => value, v => value = v, () => rested++);
+        var fling = new FlingValue(TreeLoop.Owner(), () => value, v => value = v, () => rested++);
 
         fling.Track(0);
         value = 1;
@@ -64,7 +64,7 @@ public class FlingValueTests
     public void ASlowReleaseDoesNotCoast()
     {
         var value = 0.0;
-        var fling = new FlingValue(() => value, v => value = v);
+        var fling = new FlingValue(TreeLoop.Owner(), () => value, v => value = v);
 
         fling.Track(0);
         value = 0.001;
@@ -78,7 +78,7 @@ public class FlingValueTests
     {
         var at = Vector2<double>.Zero;
         var rested = 0;
-        var pan = new PanInertia(() => at, v => at = v, () => rested++);
+        var pan = new PanInertia(TreeLoop.Owner(), () => at, v => at = v, () => rested++);
 
         for (uint t = 0; t <= 50; t += 10)
         {

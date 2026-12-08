@@ -56,7 +56,9 @@ public class Marquee : InputUIComponent
     // How long the content was laid out last, along the way it runs: another length begins its run anew.
     private double _laidLength = -1;
     private bool _isTicking;
-    // AnimationManager.Resets when the ticker was added: a reset drops every ticker, and this one is added again.
+    // The animations the ticker was added to, and their Resets then: a reset drops every ticker, and this one is added
+    // again.
+    private AnimationManager _tickingOn;
     private long _tickingSince;
 
     public Marquee()
@@ -333,18 +335,20 @@ public class Marquee : InputUIComponent
 
     private void Tick()
     {
-        if (_isTicking && _tickingSince == AnimationManager.Resets || !WantsFrames)
+        if (!WantsFrames || AnimationManager.Of(this) is not { } animations
+            || _isTicking && ReferenceEquals(_tickingOn, animations) && _tickingSince == animations.Resets)
         {
             return;
         }
 
         _isTicking = true;
-        _tickingSince = AnimationManager.Resets;
+        _tickingOn = animations;
+        _tickingSince = animations.Resets;
         var since = _tickingSince;
-        AnimationManager.AddEndlessTicker(seconds =>
+        animations.AddEndlessTicker(seconds =>
         {
             // One added again after a reset: the dropped one, were it called, leaves it to that one.
-            if (since != _tickingSince)
+            if (!ReferenceEquals(animations, _tickingOn) || since != _tickingSince)
             {
                 return true;
             }

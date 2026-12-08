@@ -17,6 +17,14 @@ public interface IDispatcherComponent
     /// <summary>Asks the loop of the component's instance for a frame; nothing for one in no instance's tree.</summary>
     void RequestFrame();
 
+    /// <summary>Has <paramref name="advance"/> called on each frame of the component's instance with the frame's delta,
+    /// until it returns true; one in no instance's tree starts it once it joins one.</summary>
+    void AddTicker(Func<double, bool> advance);
+
+    /// <summary>As <see cref="AddTicker"/>, for a ticker that runs until something else ends it (a caret blinking, playback
+    /// that loops): the instance counts as idle while it runs.</summary>
+    void AddEndlessTicker(Func<double, bool> advance);
+
     void VerifyAccess();
 
     bool CheckAccess();

@@ -339,6 +339,11 @@ public abstract class RenderUnit<TPayload> : DeferredDisposableObject, IRenderUn
 
     public bool DrawsMoving => StrokeRenderer is GpuStrokeRenderComponent { DrawsMoving: true };
 
+    public void SetNoisePhase(double phase)
+    {
+        if (StrokeRenderer is GpuStrokeRenderComponent stroke) stroke.NoisePhase = phase;
+    }
+
     /// <summary>Places what was just built in the walk - after this frame's <see cref="PreRender"/>, inside the pass - and
     /// fills its fringe's and stroke's buffers, which would otherwise be drawn from unwritten memory. Their writes are
     /// the host's, so the pass need not be left for them.</summary>

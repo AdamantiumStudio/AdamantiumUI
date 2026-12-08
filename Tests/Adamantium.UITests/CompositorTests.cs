@@ -22,11 +22,14 @@ public class CompositorTests
     private readonly List<Compositor.Entry> _view = new();
 
     [TearDown]
-    public void TearDown() => AnimationManager.Reset();   // a static manager: leave nothing running for the next test
+    public void TearDown() => TreeLoop.Animations.Reset();   // the tests' shared instance: leave nothing running for the next test
 
     private static (Border Element, Transform Transform) Spinner()
     {
-        var element = new Border { Width = 40, Height = 40, RenderTransformOrigin = new Vector2<double>(0.5, 0.5) };
+        var element = new Border
+        {
+            Dispatcher = TreeLoop.Shared, Width = 40, Height = 40, RenderTransformOrigin = new Vector2<double>(0.5, 0.5)
+        };
         var transform = new Transform();
         element.RenderTransform = transform;
 
@@ -53,7 +56,7 @@ public class CompositorTests
 
         Spin().Apply(transform);
 
-        var entry = Compositor.EntryFor(transform);
+        var entry = TreeLoop.Compositor.EntryFor(transform);
         Assert.That(entry, Is.Not.Null, "a pure transform animation must be composited");
         Assert.That(entry.Owner, Is.SameAs(element));
     }
@@ -76,14 +79,14 @@ public class CompositorTests
     {
         var (_, transform) = Spinner();
         Spin().Apply(transform);
-        Compositor.StartPending();   // the frame that started it is recorded: its clock starts
+        TreeLoop.Compositor.StartPending();   // the frame that started it is recorded: its clock starts
 
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         var before = _view[0].Local;
 
         Thread.Sleep(60);   // the loop thread is "stuck": nobody ticks AnimationManager
 
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
 
         Assert.That(_view[0].Local, Is.Not.EqualTo(before), "the render thread must keep the spinner turning on its own");
     }
@@ -95,12 +98,12 @@ public class CompositorTests
         // where it left off, which would snap the element back by however long the stall lasted.
         var (_, transform) = Spinner();
         Spin().Apply(transform);
-        Compositor.StartPending();   // the frame that started it is recorded: its clock starts
+        TreeLoop.Compositor.StartPending();   // the frame that started it is recorded: its clock starts
 
         Thread.Sleep(120);
 
-        var entry = Compositor.EntryFor(transform);
-        AnimationManager.Tick(0.0);          // a loop tick that brings NO time of its own
+        var entry = TreeLoop.Compositor.EntryFor(transform);
+        TreeLoop.Animations.Tick(0.0);          // a loop tick that brings NO time of its own
         var elapsed = entry.Elapsed;         // read right after: the mirror used a value no older than this
 
         var expected = elapsed % 1.0 * 360.0;   // a one-second spin, 0 -> 360
@@ -115,12 +118,12 @@ public class CompositorTests
     {
         var (_, transform) = Spinner();
         Spin().Apply(transform);
-        Assert.That(Compositor.EntryFor(transform), Is.Not.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null);
 
-        AnimationManager.Cancel(transform);
+        TreeLoop.Animations.Cancel(transform);
 
-        Assert.That(Compositor.EntryFor(transform), Is.Null, "a stopped animation must not keep playing on screen");
-        Assert.That(Compositor.Tick(_view), Is.False);
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Null, "a stopped animation must not keep playing on screen");
+        Assert.That(TreeLoop.Compositor.Tick(_view), Is.False);
     }
 
     // A record made before the cancel stays on screen until a later one is applied, and the spinner in it keeps turning:
@@ -130,14 +133,14 @@ public class CompositorTests
     {
         var (_, transform) = Spinner();
         Spin().Apply(transform);
-        var recorded = Compositor.Frame;
-        Compositor.EndFrame();
+        var recorded = TreeLoop.Compositor.Frame;
+        TreeLoop.Compositor.EndFrame();
 
-        AnimationManager.Cancel(transform);
+        TreeLoop.Animations.Cancel(transform);
 
-        Assert.That(Compositor.Tick(_view, recorded), Is.True, "the frame drawing the earlier record still shows the spinner");
-        Assert.That(Compositor.Tick(_view, Compositor.Frame), Is.False, "a record made after the cancel no longer plays it");
-        Assert.That(Compositor.Tick(_view, recorded), Is.False, "and once one is drawn, the animation is gone");
+        Assert.That(TreeLoop.Compositor.Tick(_view, recorded), Is.True, "the frame drawing the earlier record still shows the spinner");
+        Assert.That(TreeLoop.Compositor.Tick(_view, TreeLoop.Compositor.Frame), Is.False, "a record made after the cancel no longer plays it");
+        Assert.That(TreeLoop.Compositor.Tick(_view, recorded), Is.False, "and once one is drawn, the animation is gone");
     }
 
     // A theme swap restarts the overlay's spinner in the very frame it holds the loop thread for a second: the window,
@@ -147,20 +150,20 @@ public class CompositorTests
     {
         var (_, transform) = Spinner();
         Spin().Apply(transform);
-        Compositor.StartPending();
-        var recorded = Compositor.Frame;
-        Compositor.EndFrame();
+        TreeLoop.Compositor.StartPending();
+        var recorded = TreeLoop.Compositor.Frame;
+        TreeLoop.Compositor.EndFrame();
         Thread.Sleep(40);
 
         Spin().Apply(transform);
 
-        Compositor.Tick(_view, recorded);
+        TreeLoop.Compositor.Tick(_view, recorded);
         Assert.That(_view, Has.Count.EqualTo(1), "one animation per record");
         Assert.That(_view[0].Elapsed, Is.GreaterThan(0.02), "the spinner on screen keeps turning");
 
-        Compositor.Tick(_view, Compositor.Frame);
+        TreeLoop.Compositor.Tick(_view, TreeLoop.Compositor.Frame);
         Assert.That(_view, Has.Count.EqualTo(1));
-        Assert.That(_view[0], Is.SameAs(Compositor.EntryFor(transform)), "a record of the restart plays the restart");
+        Assert.That(_view[0], Is.SameAs(TreeLoop.Compositor.EntryFor(transform)), "a record of the restart plays the restart");
     }
 
     [Test]
@@ -180,8 +183,8 @@ public class CompositorTests
 
         grow.Apply(element);
 
-        Assert.That(Compositor.EntryFor(element), Is.Null);
-        Assert.That(Compositor.Tick(_view), Is.False);
+        Assert.That(TreeLoop.Compositor.EntryFor(element), Is.Null);
+        Assert.That(TreeLoop.Compositor.Tick(_view), Is.False);
     }
 
     [Test]
@@ -189,13 +192,13 @@ public class CompositorTests
     {
         // A Transform that is nobody's RenderTransform moves nothing, so there is no element to promote and no matrix to
         // write. It stays on the loop thread rather than being silently dropped.
-        var transform = new Transform();
+        var transform = new Transform { InheritanceParent = new Border { Dispatcher = TreeLoop.Shared } };
 
         Spin().Apply(transform);
 
-        Assert.That(Compositor.EntryFor(transform), Is.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Null);
 
-        AnimationManager.Tick(0.5);
+        TreeLoop.Animations.Tick(0.5);
         Assert.That(transform.RotationAngle, Is.EqualTo(180.0).Within(1.0), "and the loop thread still animates it");
     }
 
@@ -211,7 +214,7 @@ public class CompositorTests
 
         transform.BeginAnimation(Transform.TranslateXProperty, Over(0, 100, 1));
 
-        var entry = Compositor.EntryFor(transform);
+        var entry = TreeLoop.Compositor.EntryFor(transform);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Transform), "a slide is a transform: the render thread plays it");
         Assert.That(entry.Owner, Is.SameAs(element));
     }
@@ -224,10 +227,10 @@ public class CompositorTests
         var (_, transform) = Spinner();
         transform.BeginAnimation(Transform.TranslateXProperty, Over(0, 100, 1));
         transform.BeginAnimation(Transform.ScaleXProperty, Over(1, 3, 1));
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Thread.Sleep(300);
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
 
         Assert.That(_view, Has.Count.EqualTo(2), "the second animation pushed the first one out");
         var local = _view[0].Local;
@@ -247,7 +250,7 @@ public class CompositorTests
 
         AnimationTime.Pass(0.3);
 
-        Assert.That(Compositor.Tick(_view), Is.True);
+        Assert.That(TreeLoop.Compositor.Tick(_view), Is.True);
         Assert.That(_view, Has.Count.EqualTo(1), "the finished animation let go of its own entry only");
         Assert.That(_view[0].Curve.Tracks[0].Property, Is.EqualTo(Transform.ScaleXProperty));
         Assert.That(element.IsRenderMotionNode, Is.True, "the one still playing keeps the element a motion node");
@@ -268,7 +271,7 @@ public class CompositorTests
         Assert.That(loop.M41, Is.EqualTo(-20f + 20f).Within(0.01), "a doubled width about the center, then half a width on");
 
         transform.BeginAnimation(Transform.ShiftXProperty, Over(0.5, 0.5, 1));
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         Assert.That(_view[0].Local.M41, Is.EqualTo(loop.M41).Within(0.01), "the render thread composes the same move");
         Assert.That(_view[0].Local.M11, Is.EqualTo(loop.M11).Within(0.01));
     }
@@ -278,11 +281,11 @@ public class CompositorTests
     {
         var (element, transform) = Spinner();
         transform.BeginAnimation(Transform.TranslateXProperty, Over(0, 100, 5));
-        Assert.That(Compositor.EntryFor(transform), Is.Not.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null);
 
-        AnimationManager.CancelSubtree(element);
+        TreeLoop.Animations.CancelSubtree(element);
 
-        Assert.That(Compositor.EntryFor(transform), Is.Null, "a parked page must not keep playing on the render thread");
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Null, "a parked page must not keep playing on the render thread");
         Assert.That(element.IsRenderMotionNode, Is.False);
     }
 
@@ -293,15 +296,15 @@ public class CompositorTests
     {
         var (element, transform) = Spinner();
         transform.BeginAnimation(Transform.TranslateXProperty, Over(0, 100, 5));
-        Assume.That(Compositor.EntryFor(transform), Is.Not.Null);
+        Assume.That(TreeLoop.Compositor.EntryFor(transform), Is.Not.Null);
 
         DiscardedVisuals.Publish(element);
         while (DiscardedVisuals.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
         {
-            Assert.That(Compositor.EntryFor(transform), Is.Null, "the render thread still plays it");
-            Assert.That(AnimationManager.ActiveCount, Is.EqualTo(0), "the heartbeat still advances it");
+            Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Null, "the render thread still plays it");
+            Assert.That(TreeLoop.Animations.ActiveCount, Is.EqualTo(0), "the heartbeat still advances it");
         });
     }
 
@@ -315,7 +318,7 @@ public class CompositorTests
         AnimationTime.Pass(0.3);
 
         Assert.That(transform.TranslateX, Is.EqualTo(7), "Stop returns the property to the value under the animation");
-        Assert.That(Compositor.EntryFor(transform), Is.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(transform), Is.Null);
         Assert.That(element.IsRenderMotionNode, Is.False, "and the element is no longer a motion node");
     }
 
@@ -328,12 +331,12 @@ public class CompositorTests
         transform.BeginAnimation(Transform.TranslateXProperty, Over(0, 100, 1));
 
         Thread.Sleep(300);   // the frame that builds the page
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         Assert.That(_view[0].Local.M41, Is.EqualTo(0).Within(0.5), "the slide waits at its start until that frame is recorded");
 
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
         Thread.Sleep(100);
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         Assert.That(_view[0].Local.M41, Is.InRange(2.0, 90.0), "and then plays from there, on the render thread");
     }
 
@@ -342,7 +345,7 @@ public class CompositorTests
     private static Border AttachedBorder()
     {
         var border = new Border { Width = 20, Height = 20 };
-        var host = new Window { Width = 100, Height = 100, Content = border };
+        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100, Content = border };
         ((IMeasurableComponent)host).Measure(new Size<double>(100, 100));
         return border;
     }
@@ -354,15 +357,15 @@ public class CompositorTests
 
         element.BeginAnimation(Adamantium.UI.Core.Controls.UIComponent.OpacityProperty, Over(0, 1, 1));
 
-        var entry = Compositor.EntryFor(element);
+        var entry = TreeLoop.Compositor.EntryFor(element);
         Assert.That(entry?.Channel, Is.EqualTo(CompositorChannel.Opacity));
-        Compositor.StartPending();
+        TreeLoop.Compositor.StartPending();
 
         Thread.Sleep(300);
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         Assert.That(_view[0].Alpha, Is.GreaterThan(0.2f), "the render thread fades it with the loop thread idle");
 
-        AnimationManager.Tick(0.0);
+        TreeLoop.Animations.Tick(0.0);
         Assert.That(element.Opacity, Is.EqualTo(_view[0].Alpha).Within(0.05),
             "the property follows what is on screen, so bindings and triggers still see the fade");
     }
@@ -374,8 +377,8 @@ public class CompositorTests
         // so they pulse too instead of holding the start until their turn comes.
         var element = AttachedBorder();
         new PulseAnimation { Property = "Opacity", Min = 0.2, Max = 0.8, Duration = System.TimeSpan.FromSeconds(1) }.Apply(element);
-        var entry = Compositor.EntryFor(element);
-        Compositor.StartPending();
+        var entry = TreeLoop.Compositor.EntryFor(element);
+        TreeLoop.Compositor.StartPending();
         Thread.Sleep(300);
 
         var period = entry.Curve.Period;
@@ -392,7 +395,13 @@ public class CompositorTests
     // it is NOT mirrored to the property system (color touches neither layout nor hit-test) - the loop thread stops touching
     // it entirely, which is the whole point: it was the per-tick republish + mark-every-card that cost the most.
 
-    private static SolidColorBrush PulsingBrush() => new(Colors.White) { Opacity = 0.05 };
+    // Painted on screen, so the pulse plays in the painter's instance.
+    private static SolidColorBrush PulsingBrush()
+    {
+        var brush = new SolidColorBrush(Colors.White) { Opacity = 0.05 };
+        AttachedBorder().Background = brush;
+        return brush;
+    }
 
     private static PulseAnimation Pulse() => new()
     {
@@ -409,7 +418,7 @@ public class CompositorTests
 
         Pulse().Apply(brush);
 
-        var entry = Compositor.EntryFor(brush);
+        var entry = TreeLoop.Compositor.EntryFor(brush);
         Assert.That(entry, Is.Not.Null, "a brush-opacity pulse must be composited");
         Assert.That(entry.Channel, Is.EqualTo(CompositorChannel.Paint));
     }
@@ -420,13 +429,13 @@ public class CompositorTests
         var brush = PulsingBrush();
         brush.ForRendering();   // a drawn brush has a snapshot; the payloads do this
         Pulse().Apply(brush);
-        Compositor.StartPending();   // the frame that started it is recorded: its clock starts
+        TreeLoop.Compositor.StartPending();   // the frame that started it is recorded: its clock starts
 
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         var first = brush.Snapshot.Opacity;
 
         Thread.Sleep(120);   // the loop thread never ticks
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         var later = brush.Snapshot.Opacity;
 
         Assert.That(later, Is.Not.EqualTo(first), "the render thread must keep the published snapshot breathing on its own");
@@ -443,6 +452,7 @@ public class CompositorTests
         // unfrozen clone). And, like every paint animation, it is NOT mirrored: the live property stays at its base.
         var brush = new RadialGradientBrush { RadiusX = 0.2 };
         brush.ForRendering();
+        AttachedBorder().Background = brush;
         new Animation
         {
             Duration = System.TimeSpan.FromSeconds(1),
@@ -454,13 +464,13 @@ public class CompositorTests
             }
         }.Apply(brush);
 
-        Assert.That(Compositor.EntryFor(brush), Is.Not.Null, "a double paint property must be taken over");
-        Compositor.StartPending();
+        Assert.That(TreeLoop.Compositor.EntryFor(brush), Is.Not.Null, "a double paint property must be taken over");
+        TreeLoop.Compositor.StartPending();
 
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         var first = ((RadialGradientBrush)brush.Snapshot).RadiusX;
         Thread.Sleep(120);
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         var later = ((RadialGradientBrush)brush.Snapshot).RadiusX;
 
         Assert.That(later, Is.Not.EqualTo(first), "the render thread must animate the radius on the published snapshot");
@@ -472,12 +482,12 @@ public class CompositorTests
     {
         var brush = PulsingBrush();
         Pulse().Apply(brush);
-        Assert.That(Compositor.EntryFor(brush), Is.Not.Null);
+        Assert.That(TreeLoop.Compositor.EntryFor(brush), Is.Not.Null);
 
-        AnimationManager.Cancel(brush);
+        TreeLoop.Animations.Cancel(brush);
 
-        Assert.That(Compositor.EntryFor(brush), Is.Null);
-        Assert.That(Compositor.Tick(_view), Is.False);
+        Assert.That(TreeLoop.Compositor.EntryFor(brush), Is.Null);
+        Assert.That(TreeLoop.Compositor.Tick(_view), Is.False);
     }
 
     [Test]
@@ -488,12 +498,12 @@ public class CompositorTests
         var brush = PulsingBrush();
         brush.ForRendering();
         Pulse().Apply(brush);
-        Compositor.Tick(_view);
+        TreeLoop.Compositor.Tick(_view);
         Assert.That(((SolidColorBrush)brush.Snapshot).Color, Is.EqualTo(Colors.White));
 
         brush.Color = Colors.Red;      // the recolor, on the loop thread
-        AnimationManager.Tick(0.0);    // a loop frame re-captures the base
-        Compositor.Tick(_view);        // the render thread rebuilds the snapshot from it
+        TreeLoop.Animations.Tick(0.0);    // a loop frame re-captures the base
+        TreeLoop.Compositor.Tick(_view);        // the render thread rebuilds the snapshot from it
 
         Assert.That(((SolidColorBrush)brush.Snapshot).Color, Is.EqualTo(Colors.Red),
             "the new base color must reach the animated snapshot");

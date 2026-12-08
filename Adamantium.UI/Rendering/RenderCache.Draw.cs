@@ -683,12 +683,25 @@ public partial class RenderCache
     // A unit drawn on its own this frame drew something that flows with the noise clock (see IRenderUnit.DrawsMoving).
     private bool _unitDrewMoving;
 
+    // What the instance's flow clocks read, taken once a frame: the batches and units read the same.
+    private readonly FlowTimes _flowTimes = new();
+
+    private void TakeFlowTimes()
+    {
+        var animations = Dirty.Loop?.Animations;
+        _flowTimes.Noise = animations?.NoiseClock.Time ?? 0;
+        _flowTimes.Fractal = animations?.FractalClock.Time ?? 0;
+    }
+
     // Only while its clock moves: a stopped one draws the same picture again.
-    private bool DrewMoving() =>
-        (Core.Media.NoiseClock.Advancing && (_haloLivingUnder?.DrewMoving == true || _haloLivingOver?.DrewMoving == true
-                                  || _patternBatch?.DrewMoving == true || _instancedFill?.DrewMoving == true
-                                  || _unitDrewMoving))
-        || (Core.Media.FractalClock.Advancing && _fractalBatch?.DrewMoving == true);
+    private bool DrewMoving()
+    {
+        var animations = Dirty.Loop?.Animations;
+        return (animations?.NoiseClock.Advancing == true
+                && (_haloLivingUnder?.DrewMoving == true || _haloLivingOver?.DrewMoving == true
+                    || _patternBatch?.DrewMoving == true || _instancedFill?.DrewMoving == true || _unitDrewMoving))
+               || (animations?.FractalClock.Advancing == true && _fractalBatch?.DrewMoving == true);
+    }
 
     /// <summary>Renders every cached unit with no scissor management. Used by GPU-free tests (no device).</summary>
     public void Render() => Render(null, default);
@@ -707,6 +720,7 @@ public partial class RenderCache
         DrawWalkMs = 0;
         _traceWhy = 0;
         ForgetMoving();
+        TakeFlowTimes();
         try
         {
             RenderCore(device, fullScissor);
@@ -1011,8 +1025,8 @@ public partial class RenderCache
             _polygonBatch ??= Listed(new RegularPolygonCollector { BatchId = 12, Layer = BatchLayer.Polygon });
             _gradientRectBatch ??= Listed(new GradientRectCollector { BatchId = 3, Layer = BatchLayer.GradientRect });
             _gradientEllipseBatch ??= Listed(new GradientEllipseCollector { BatchId = 4, Layer = BatchLayer.GradientEllipse });
-            _patternBatch ??= Listed(new PatternRectCollector { BatchId = 5, Layer = BatchLayer.Pattern });
-            _fractalBatch ??= Listed(new FractalRectCollector { BatchId = 6, Layer = BatchLayer.Fractal });
+            _patternBatch ??= Listed(new PatternRectCollector { BatchId = 5, Layer = BatchLayer.Pattern, Times = _flowTimes });
+            _fractalBatch ??= Listed(new FractalRectCollector { BatchId = 6, Layer = BatchLayer.Fractal, Times = _flowTimes });
             _canvasGridBatch ??= Listed(new CanvasGridCollector { BatchId = 14, Layer = BatchLayer.CanvasGrid });
             _inkBatch ??= Listed(new InkCollector { BatchId = 15, Layer = BatchLayer.Ink });
             _arrowBatch ??= Listed(new CanvasArrowCollector { BatchId = 16, Layer = BatchLayer.Arrow });
@@ -1048,7 +1062,7 @@ public partial class RenderCache
             // skips the redundant upload (zero bytes move on an idle frame).
             if (InstancedFillCollector.Enabled)
             {
-                _instancedFill ??= Listed(new InstancedFillCollector(device, AskForFrame ?? WakeLoop) { PrepareOverlay = PrepareOverlayForDraw });
+                _instancedFill ??= Listed(new InstancedFillCollector(device, AskForFrame ?? WakeLoop) { PrepareOverlay = PrepareOverlayForDraw, Times = _flowTimes });
                 _instancedFill.TransformsAddress = _transformTable.DeviceAddress;   // instance VS fetches its slot matrix
                 _instancedFill.Backdrop = _materialBatch;   // may be null: the material batch is made on first sight of one
                 _instancedFill.BeginFrame();
@@ -2161,6 +2175,7 @@ public partial class RenderCache
             // it (see ExecuteOps). It costs the group its rect-only slot patch, not the node its move.
             if (_recording) group.NotBatchable($"perUnitDraw<{unit.GetType().Name}>");
             RefreshOverlayFade(unit);   // the chain from the table, as the replay does it - see RefreshOverlayFade
+            unit.SetNoisePhase(_flowTimes.Noise);
             unit.Render();
             _unitDrewMoving |= unit.DrawsMoving;
             if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder });
@@ -2376,7 +2391,8 @@ public partial class RenderCache
     {
         _traceComposited = 0;
         if (device == null || _transformTable == null) return;
-        if (!Compositor.Tick(_compositedBuf, _appliedCompositorFrame))   // recomposes matrices AND republishes paint snapshots
+        if (Dirty.Loop?.Compositor is not { } compositor
+            || !compositor.Tick(_compositedBuf, _appliedCompositorFrame))   // recomposes matrices AND republishes paint snapshots
         {
             if (_compositedOwners.Count > 0) _compositedOwners.Clear();
             _carriedNodes.Clear();

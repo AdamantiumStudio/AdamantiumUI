@@ -106,7 +106,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
 
     public ScrollContentPresenter()
     {
-        _inertia = new PanInertia(() => Shown, ShowAt) { Edges = Ends, FarthestPast = FarthestPast };
+        _inertia = new PanInertia(this, () => Shown, ShowAt) { Edges = Ends, FarthestPast = FarthestPast };
 
         // The whole point of the presenter: the overflowing content is scissored to this viewport (see the renderer's
         // per-unit clip, which intersects every ClipToBounds ancestor).

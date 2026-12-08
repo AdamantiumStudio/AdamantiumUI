@@ -115,7 +115,7 @@ public class CommandSourceTests
         var clicked = toggle.IsChecked;
 
         on = false;
-        CommandManager.InvalidateRequerySuggested(field);
+        CommandManager.InvalidateRequerySuggestedIfTargeted(field);
         Requery();
 
         Assert.Multiple(() =>
@@ -273,7 +273,7 @@ public class CommandSourceTests
         gallery.PickFromContainer(cube);
 
         allowed = "cube";
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         Requery();
 
         Assert.Multiple(() =>
@@ -330,11 +330,11 @@ public class CommandSourceTests
         var listed = (box.SelectedValue, box.DisplayContent);
 
         size = 10.5;
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         Requery();
         var unlisted = (box.SelectedItem, box.DisplayContent);
         size = null;
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         Requery();
         var mixed = box.DisplayContent;
         box.SelectedIndex = 1;
@@ -369,7 +369,7 @@ public class CommandSourceTests
         var shown = (box.Value, box.IsEnabled);
 
         width = 64;
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         Requery();
         var integer = box.Value;
         box.Value = 80;
@@ -377,7 +377,7 @@ public class CommandSourceTests
         box.Maximum = 50;
         width = null;
         can = false;
-        CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested(TreeLoop.Owner());
         Requery();
         var none = (box.Value, box.IsEnabled);
         box.Command = null;
@@ -498,7 +498,7 @@ public class CommandSourceTests
             root.Children.Add(part);
         }
 
-        var window = new Window { Width = 400, Height = 300, Content = root };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = root };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         Assert.That(((IUIComponent)root).IsAttachedToVisualTree, Is.True, "shown in a window");
     }
@@ -511,6 +511,6 @@ public class CommandSourceTests
 
     private static void Requery()
     {
-        AnimationManager.Tick(0.016);
+        TreeLoop.Animations.Tick(0.016);
     }
 }

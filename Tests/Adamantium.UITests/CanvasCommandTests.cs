@@ -23,7 +23,7 @@ public class CanvasCommandTests
     private static (T Canvas, CanvasScene Scene) Stage<T>() where T : InfiniteCanvas, new()
     {
         var canvas = new T();
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
@@ -162,7 +162,7 @@ public class CanvasCommandTests
 
     private static void Settle()
     {
-        for (var i = 0; i < 40; i++) Adamantium.UI.Core.Media.Animation.AnimationManager.Tick(0.05);
+        for (var i = 0; i < 40; i++) TreeLoop.Animations.Tick(0.05);
     }
 
     // ASKING BEFORE DELETING is the canvas's own, under a switch. Off, it deletes; on, it asks in its own chrome and
@@ -211,7 +211,7 @@ public class CanvasCommandTests
     public void TheQuestionIsAskedInTheOverlayDialog()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         canvas.Measure(new Size<double>(800, 600), force: true);
@@ -273,7 +273,7 @@ public class CanvasCommandTests
     private static (InfiniteCanvas Canvas, Window Window) Asking()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
-        var window = new Window { Width = 800, Height = 600, Content = canvas };
+        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));

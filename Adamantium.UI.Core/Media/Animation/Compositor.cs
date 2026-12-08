@@ -9,8 +9,18 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// by the render thread; transform values are mirrored back for hit-testing, paint values are not.</summary>
 /// <remarks>The render thread reads only an immutable <see cref="Basis"/>; a taken-over element becomes a motion node, so
 /// moving it is one matrix write (see <see cref="TryTakeOver"/>).</remarks>
-public static class Compositor
+public sealed class Compositor
 {
+    private readonly Dispatcher.DispatcherLoop _loop;
+
+    internal Compositor(Dispatcher.DispatcherLoop loop)
+    {
+        _loop = loop;
+    }
+
+    /// <summary>The compositor of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
+    public static Compositor Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Compositor;
+
     /// <summary>Everything the matrix needs that the curve does NOT animate - the element's base transform values, its layout
     /// position, and the size the render-transform origin resolves against. Immutable, published by the loop thread whenever
     /// layout changes; the render thread only ever reads the reference.
@@ -250,24 +260,24 @@ public static class Compositor
     // Guarded by itself: the loop thread adds/removes, the render thread iterates. Both are rare-to-modest operations (an
     // animation starting is not a per-frame event), so a plain lock is right - a lock-free structure here would buy nothing
     // and cost the ability to reason about it.
-    private static readonly object Gate = new();
-    private static readonly List<Entry> Entries = new();
-    private static readonly List<Entry> Retiring = new();
-    private static int _opacityEntries;
-    private static long _frame;
-    private static long _recorded;
-    private static long _recordedFrame = -1;
+    private readonly object _gate = new();
+    private readonly List<Entry> _entries = new();
+    private readonly List<Entry> _retiring = new();
+    private int _opacityEntries;
+    private long _frame;
+    private long _recorded;
+    private long _recordedFrame = -1;
 
     // A record this many loop frames older than the newest is never drawn again, so what it alone still played can go.
     private const long StaleRecordFrames = 600;
 
     /// <summary>Whether the render thread plays an animation in <paramref name="root"/>'s tree - or in a root shown in it,
     /// an overlay window - or of a brush, which any tree may paint with.</summary>
-    public static bool IsPlayingIn(IRootVisualComponent root)
+    public bool IsPlayingIn(IRootVisualComponent root)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            return PlaysIn(Entries, root) || PlaysIn(Retiring, root);
+            return PlaysIn(_entries, root) || PlaysIn(_retiring, root);
         }
     }
 
@@ -287,19 +297,19 @@ public static class Compositor
 
     /// <summary>Whether an animation waits for a record to be drawn: one taken over since the last record does not play
     /// before it, one released plays on until it.</summary>
-    public static bool NeedsRecord
+    public bool NeedsRecord
     {
         get
         {
             var recorded = Interlocked.Read(ref _recordedFrame);
-            lock (Gate)
+            lock (_gate)
             {
-                if (Retiring.Count > 0)
+                if (_retiring.Count > 0)
                 {
                     return true;
                 }
 
-                foreach (var entry in Entries)
+                foreach (var entry in _entries)
                 {
                     if (entry.TakenInFrame > recorded)
                     {
@@ -313,26 +323,26 @@ public static class Compositor
     }
 
     /// <summary>The loop frame being built. A render packet carries the number of the frame that recorded it.</summary>
-    public static long Frame => Interlocked.Read(ref _frame);
+    public long Frame => Interlocked.Read(ref _frame);
 
     /// <summary>How many loop frames have been recorded and handed to the render thread; 0 under a host that records none.</summary>
-    public static long Recorded => Interlocked.Read(ref _recorded);
+    public long Recorded => Interlocked.Read(ref _recorded);
 
     /// <summary>Ends the loop frame. Loop thread, once the frame is recorded.</summary>
-    public static void EndFrame()
+    public void EndFrame()
     {
         var frame = Interlocked.Increment(ref _frame);
-        lock (Gate)
+        lock (_gate)
         {
-            for (var i = Retiring.Count - 1; i >= 0; i--)
+            for (var i = _retiring.Count - 1; i >= 0; i--)
             {
-                if (Retiring[i].RetiredInFrame < frame - StaleRecordFrames) Retiring.RemoveAt(i);
+                if (_retiring[i].RetiredInFrame < frame - StaleRecordFrames) _retiring.RemoveAt(i);
             }
         }
     }
 
     /// <summary>The loop frame has been recorded and handed to the render thread. Loop thread.</summary>
-    public static void FrameRecorded()
+    public void FrameRecorded()
     {
         Interlocked.Exchange(ref _recordedFrame, Frame);
         Interlocked.Increment(ref _recorded);
@@ -341,12 +351,12 @@ public static class Compositor
     /// <summary>Whether a frame recorded after <paramref name="recorded"/> was read has been handed to the render thread -
     /// what has to happen before the loop thread starts work that holds it, so what it put up first is on screen. Under a
     /// host that records nothing, two updates after <paramref name="ticks"/> stand for it.</summary>
-    public static bool RecordedSince(long recorded, long ticks) =>
-        Recorded > 0 ? Recorded > recorded : AnimationManager.Ticks >= ticks + 2;
+    public bool RecordedSince(long recorded, long ticks) =>
+        Recorded > 0 ? Recorded > recorded : _loop.Animations.Ticks >= ticks + 2;
 
     /// <summary>Hand an animation to the render thread, if it can play it. Loop thread, when the animation starts. Returns
     /// null when it cannot - the caller then keeps the animation on the loop thread, as before.</summary>
-    public static Entry TryTakeOver(AdamantiumComponent target, AnimationCurve curve, double resumeElapsed = 0)
+    public Entry TryTakeOver(AdamantiumComponent target, AnimationCurve curve, double resumeElapsed = 0)
     {
         var channel = AnimationChannels.Of(target, curve);
         Entry entry;
@@ -396,13 +406,13 @@ public static class Compositor
                 return null;
         }
 
-        lock (Gate)
+        lock (_gate)
         {
             // Re-animating the same target replaces it; carry a running compositor-promotion across the swap so it isn't
             // lost (the node stays a motion node, and the LAST Release un-promotes it).
-            for (var i = Entries.Count - 1; i >= 0; i--)
+            for (var i = _entries.Count - 1; i >= 0; i--)
             {
-                var e = Entries[i];
+                var e = _entries[i];
                 if (!ReferenceEquals(e.Target, target)
                     || (entry.Channel == CompositorChannel.Transform && !SharesAProperty(e.Curve, curve)))
                 {
@@ -419,13 +429,13 @@ public static class Compositor
                     _opacityEntries--;
                 }
 
-                Entries.RemoveAt(i);
+                _entries.RemoveAt(i);
                 e.RetiredInFrame = Frame;
-                Retiring.Add(e);
+                _retiring.Add(e);
             }
 
             entry.TakenInFrame = Frame;
-            Entries.Add(entry);
+            _entries.Add(entry);
             if (entry.Channel == CompositorChannel.Opacity)
             {
                 _opacityEntries++;
@@ -436,17 +446,17 @@ public static class Compositor
 
     /// <summary>Stop compositing the one animation <paramref name="entry"/> plays (it was canceled or finished), after its
     /// last value was written to the property. Loop thread.</summary>
-    public static void Release(Entry entry)
+    public void Release(Entry entry)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            if (!Entries.Remove(entry))
+            if (!_entries.Remove(entry))
             {
                 return;
             }
 
             entry.RetiredInFrame = Frame;
-            Retiring.Add(entry);
+            _retiring.Add(entry);
             if (entry.Channel == CompositorChannel.Opacity)
             {
                 _opacityEntries--;
@@ -468,7 +478,7 @@ public static class Compositor
                 return;
             }
 
-            if (Entries.Find(e => ReferenceEquals(e.Target, entry.Target)) is { } sibling)
+            if (_entries.Find(e => ReferenceEquals(e.Target, entry.Target)) is { } sibling)
             {
                 sibling.Promoted |= entry.Promoted;
                 return;
@@ -514,30 +524,30 @@ public static class Compositor
 
     /// <summary>Starts the clock of every animation taken over since the last call. Loop thread, once a frame is recorded:
     /// the frame that builds what an animation moves then does not spend its duration before any of it is shown.</summary>
-    public static void StartPending()
+    public void StartPending()
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 entry.Start();
             }
         }
     }
 
-    public static void Reset()
+    public void Reset()
     {
-        lock (Gate)
+        lock (_gate)
         {
-            Entries.Clear();
-            Retiring.Clear();
+            _entries.Clear();
+            _retiring.Clear();
             _opacityEntries = 0;
         }
     }
 
     /// <summary>Whether <paramref name="property"/> is <paramref name="target"/>'s own opacity and the render thread is
     /// drawing it right now, so the loop thread's mirrored write of it needs no re-paint. Loop thread.</summary>
-    public static bool DrawsOpacity(AdamantiumComponent target, AdamantiumProperty property)
+    public bool DrawsOpacity(AdamantiumComponent target, AdamantiumProperty property)
     {
         if (System.Threading.Volatile.Read(ref _opacityEntries) == 0
             || AnimationChannels.Of(target, property) != CompositorChannel.Opacity)
@@ -545,9 +555,9 @@ public static class Compositor
             return false;
         }
 
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (entry.Channel == CompositorChannel.Opacity && ReferenceEquals(entry.Target, target))
                 {
@@ -559,12 +569,12 @@ public static class Compositor
         return false;
     }
 
-    internal static bool Mirrored(Transform transform)
+    internal bool Mirrored(Transform transform)
     {
         var drawn = false;
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (ReferenceEquals(entry.Target, transform))
                 {
@@ -580,11 +590,11 @@ public static class Compositor
     /// <summary>Re-capture every entry's base from the live tree. Loop thread, once per frame: layout may have moved or
     /// resized a transformed element, or a theme swap may have recolored an animating brush - the render thread reads only
     /// these captured bases, so this is where such changes reach it. Reading the live tree here is the loop thread's right.</summary>
-    public static void RefreshBases()
+    public void RefreshBases()
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (entry.Channel == CompositorChannel.Transform)
                 {
@@ -604,22 +614,22 @@ public static class Compositor
     /// Every animation of one transform lands in its one matrix. An animation plays only for a caller drawing a record made
     /// between its start and its stop; <paramref name="drawnFrame"/> is that record's frame. False = nothing is composited,
     /// and <paramref name="into"/> is empty.</summary>
-    public static bool Tick(List<Entry> into, long drawnFrame)
+    public bool Tick(List<Entry> into, long drawnFrame)
     {
         into.Clear();
-        lock (Gate)
+        lock (_gate)
         {
-            for (var i = Retiring.Count - 1; i >= 0; i--)
+            for (var i = _retiring.Count - 1; i >= 0; i--)
             {
-                if (Retiring[i].RetiredInFrame <= drawnFrame) Retiring.RemoveAt(i);
+                if (_retiring[i].RetiredInFrame <= drawnFrame) _retiring.RemoveAt(i);
             }
 
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (entry.TakenInFrame <= drawnFrame) into.Add(entry);
             }
 
-            foreach (var retiring in Retiring)
+            foreach (var retiring in _retiring)
             {
                 if (retiring.TakenInFrame <= drawnFrame) into.Add(retiring);
             }
@@ -631,9 +641,9 @@ public static class Compositor
     }
 
     /// <summary><see cref="Tick(List{Entry}, long)"/> for a caller drawing the newest record.</summary>
-    public static bool Tick(List<Entry> into) => Tick(into, Frame);
+    public bool Tick(List<Entry> into) => Tick(into, Frame);
 
-    private static void Recompose(List<Entry> into)
+    private void Recompose(List<Entry> into)
     {
         for (var i = 0; i < into.Count; i++)
         {
@@ -687,11 +697,11 @@ public static class Compositor
 
     /// <summary>Whether the render thread is playing this target; if so, the loop thread's mirror writes must not
     /// invalidate its render.</summary>
-    public static bool Owns(AdamantiumComponent target)
+    public bool Owns(AdamantiumComponent target)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
                 if (ReferenceEquals(entry.Target, target))
                     return true;
             return false;
@@ -700,11 +710,11 @@ public static class Compositor
 
     /// <summary>Adds every element whose transform or opacity the render thread is playing to <paramref name="into"/>:
     /// what it draws with runs ahead of the element's own values by design.</summary>
-    public static void CollectOwners(ISet<IUIComponent> into)
+    public void CollectOwners(ISet<IUIComponent> into)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (entry.Owner != null)
                 {
@@ -715,11 +725,11 @@ public static class Compositor
     }
 
     /// <summary>The entry playing <paramref name="target"/>, or null if the render thread isn't playing it.</summary>
-    public static Entry EntryFor(AdamantiumComponent target)
+    public Entry EntryFor(AdamantiumComponent target)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
                 if (ReferenceEquals(entry.Target, target))
                     return entry;
             return null;
@@ -727,11 +737,11 @@ public static class Compositor
     }
 
     /// <summary>The entry playing <paramref name="channel"/> on <paramref name="target"/>, or null.</summary>
-    public static Entry EntryFor(AdamantiumComponent target, CompositorChannel channel)
+    public Entry EntryFor(AdamantiumComponent target, CompositorChannel channel)
     {
-        lock (Gate)
+        lock (_gate)
         {
-            foreach (var entry in Entries)
+            foreach (var entry in _entries)
             {
                 if (entry.Channel == channel && ReferenceEquals(entry.Target, target))
                 {

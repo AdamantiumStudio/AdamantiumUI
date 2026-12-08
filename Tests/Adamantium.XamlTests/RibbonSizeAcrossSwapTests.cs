@@ -43,7 +43,7 @@ public class RibbonSizeAcrossSwapTests
     // A real swap defers its work onto a TICKER, and with no frames in a test that ticker outlives the fixture - the
     // global animation manager is shared, so the next fixture's "nothing is running" starts at two.
     [TearDown]
-    public void StopEverything() => Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+    public void StopEverything() => TreeLoop.Animations.Reset();
 
     private static void Lay(MeasurableUIComponent c)
     {

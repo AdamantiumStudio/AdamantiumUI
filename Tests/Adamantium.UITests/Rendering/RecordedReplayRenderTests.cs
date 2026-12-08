@@ -133,9 +133,9 @@ public class RecordedReplayRenderTests
         using var scene = NewScene();
         DrawUntilExecuted(scene);
 
-        var clock = typeof(NoiseClock).GetProperty(nameof(NoiseClock.Time))!;
-        var was = NoiseClock.Time;
-        clock.SetValue(null, was + 1.5);
+        var clock = TreeLoop.Animations.NoiseClock;
+        var was = clock.Time;
+        clock.Time = was + 1.5;
         try
         {
             scene.Draw();
@@ -146,7 +146,7 @@ public class RecordedReplayRenderTests
         }
         finally
         {
-            clock.SetValue(null, was);
+            clock.Time = was;
         }
     }
 

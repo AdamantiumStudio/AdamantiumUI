@@ -27,7 +27,7 @@ public class ColorPaletteTests
     }
 
     [TearDown]
-    public void StopEverything() => Adamantium.UI.Core.Media.Animation.AnimationManager.Reset();
+    public void StopEverything() => TreeLoop.Animations.Reset();
 
     private void Use(Theme theme)
     {
