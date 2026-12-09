@@ -28,7 +28,7 @@ public class GraphiteScrollBarsBesideContentTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -46,9 +46,11 @@ public class GraphiteScrollBarsBesideContentTests
             Content = new Border { Width = contentWidth, Height = contentHeight }
         };
         var window = new Window { Width = 800, Height = 600, Content = viewer };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -138,10 +140,12 @@ public class GraphiteScrollBarsBesideContentTests
             Content = new KeepsProportions()
         };
         var window = new Window { Width = 800, Height = 600, Content = viewer };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         var seen = new System.Collections.Generic.List<Visibility>();
         for (var i = 0; i < 10; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
             seen.Add(Part(viewer, "PART_VerticalScrollBar").Visibility);

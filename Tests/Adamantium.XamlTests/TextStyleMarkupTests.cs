@@ -101,6 +101,7 @@ public class TextStyleResourceTests
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -123,6 +124,7 @@ public class TextStyleResourceTests
         resources.Add("Size", 12.0);
         Adamantium.UI.Core.Resources.ResourceContext.SetResources(panel, resources);
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = panel };
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var switched = new CharacterStyle();
         resources["Emphasis"] = switched;
@@ -163,6 +165,7 @@ public class TextStyleResourceTests
         };
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -223,6 +226,7 @@ public class TextStyleResourceTests
         {
             for (var i = 0; i < 5; i++)
             {
+                TreeLoop.Of(window);
                 Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             }
         }
@@ -248,6 +252,7 @@ public class TextStyleResourceTests
         resources.Add("Size", 24.0);
         Adamantium.UI.Core.Resources.ResourceContext.SetResources(panel, resources);
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = panel };
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var late = new CharacterStyle();
         Adamantium.UI.Core.Resources.ResourceResolver.SetDeferred(late, nameof(CharacterStyle.FontSize), "Size");
@@ -266,8 +271,10 @@ public class TextStyleResourceTests
             var run = new Run { Text = "x" };
             Adamantium.UI.Core.Resources.ResourceResolver.SetDeferred(run, nameof(Run.CharacterStyle), "Emphasis");
             text.Inlines.Add(run);
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             text.Inlines.Remove(run);
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             references[i] = new System.WeakReference(run);
         }
@@ -284,6 +291,7 @@ public class TextStyleResourceTests
         resources.Add("Emphasis", new CharacterStyle { FontSize = 20 });
         Adamantium.UI.Core.Resources.ResourceContext.SetResources(panel, resources);
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = panel };
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var references = AddedAndRemoved(text, window);
         System.GC.Collect();

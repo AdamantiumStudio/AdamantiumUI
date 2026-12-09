@@ -31,7 +31,7 @@ public class CanvasSelectionFrameTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
 
         _app.ThemeManager = themes;
@@ -41,6 +41,7 @@ public class CanvasSelectionFrameTests
 
         var scene = new CanvasScene();
         var canvas = new InfiniteCanvas { Width = 900, Height = 600, Scene = scene };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
 
         strokes = [];
@@ -71,6 +72,7 @@ public class CanvasSelectionFrameTests
     {
         for (var pass = 0; pass < 2; pass++)
         {
+            TreeLoop.Of(canvas);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
             TreeLoop.Flush(canvas);
             canvas.Measure(new Size<double>(900, 600), force: true);

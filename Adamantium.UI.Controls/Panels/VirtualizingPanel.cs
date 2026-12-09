@@ -42,7 +42,9 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
 
     public override void InvalidateMeasure()
     {
-        if (_inLayout) return;
+        // Only where the size does not depend on the children - a virtualizing host: a strip of every tab, as wide as
+        // its widest, has to hear that one turned its label.
+        if (_inLayout && IsMeasureBoundary) return;
         base.InvalidateMeasure();
     }
 

@@ -40,7 +40,7 @@ public class NumericUpDownPlacementThemeTests
             _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
         };
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -49,9 +49,11 @@ public class NumericUpDownPlacementThemeTests
 
     private static void Show(Window window)
     {
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
         }
     }
@@ -180,10 +182,12 @@ public class NumericUpDownPlacementThemeTests
         var lit = unit.Foreground;
 
         box.IsEnabled = false;
+        TreeLoop.Of(window);
         WindowExtension.UpdateTree(window);
         var dimmed = unit.Foreground;
         var numberDimmed = number.Foreground;
         box.IsEnabled = true;
+        TreeLoop.Of(window);
         WindowExtension.UpdateTree(window);
 
         Assert.Multiple(() =>

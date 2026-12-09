@@ -30,7 +30,13 @@ public static class ResourceContext
             return;
         }
 
-        var manager = UIAppContext.Current.ResourceManager;
+        // In no instance yet: its resources go to the one it joins (see Join).
+        if (ResourcesOf(element) is not { } manager)
+        {
+            return;
+        }
+
+        if (element is FundamentalUIComponent given) given.ResourcesGivenTo = manager;
         var wasScope = manager.HasStylesOf(element);
         if (old?.Source != null)
         {
@@ -93,7 +99,12 @@ public static class ResourceContext
             return;
         }
 
-        var manager = UIAppContext.Current.ResourceManager;
+        if (ResourcesOf(element) is not { } manager)
+        {
+            return;
+        }
+
+        if (element is FundamentalUIComponent given) given.ResourcesGivenTo = manager;
         var wasScope = manager.HasStylesOf(element);
         if (old != null)
         {
@@ -118,12 +129,6 @@ public static class ResourceContext
 
     private static void ReleaseDiscarded(ReadOnlySpan<IFundamentalUIComponent> gone)
     {
-        var manager = UIAppContext.Current?.ResourceManager;
-        if (manager == null)
-        {
-            return;
-        }
-
         foreach (var component in gone)
         {
             if (component is not AdamantiumComponent element || element is ITheme)
@@ -132,6 +137,11 @@ public static class ResourceContext
             }
 
             if (GetSource(element) == null && GetResources(element) == null)
+            {
+                continue;
+            }
+
+            if (ResourcesOf(element) is not { } manager)
             {
                 continue;
             }
@@ -155,5 +165,56 @@ public static class ResourceContext
     }
 
     internal static void RegisterResources(AdamantiumComponent element, ResourceDictionary resources) =>
-        UIAppContext.Current.ResourceManager.AddSource(element, resources, GetScope(element));
+        ResourcesOf(element)?.AddSource(element, resources, GetScope(element));
+
+    /// <summary>Gives the resources of <paramref name="element"/>, set while it was in no instance, to the one it joined.
+    /// </summary>
+    internal static void Join(FundamentalUIComponent element)
+    {
+        var link = GetSource(element);
+        var resources = GetResources(element);
+        if (link?.Source == null && resources == null || element.ResourceManager is not { } manager)
+        {
+            return;
+        }
+
+        // Back in the instance it gave them to - a tab entered again: they are there already.
+        if (ReferenceEquals(element.ResourcesGivenTo, manager))
+        {
+            return;
+        }
+
+        // ...and out of the instance it leaves.
+        if (element.ResourcesGivenTo is { } left)
+        {
+            left.ForgetGlobalSourceOwner(element);
+            if (HoldsScopedResources(element)) left.RemoveSources(element);
+        }
+
+        if (link?.Source != null) manager.AddSource(element, link.Source, link.Scope);
+        if (resources != null) manager.AddSource(element, resources, GetScope(element));
+        element.ResourcesGivenTo = manager;
+        RestyleScope(element, manager.HasStylesOf(element));
+    }
+
+    /// <summary>The resources of the instance a component is of: its element's, for one that hangs under an element (a
+    /// brush an element paints with); otherwise its own (<see cref="ResourcesOf"/>), and for one of nothing - a brush of a
+    /// dictionary - those of the instance whose loop builds it.</summary>
+    internal static IResourceManager ResourcesFor(IAdamantiumComponent component)
+    {
+        if (Data.BindingExpressionBase.NearestElement(component) is { } element) return ResourcesOf(element);
+
+        return ResourcesOf(component) ?? Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager;
+    }
+
+    /// <summary>The resources of the instance <paramref name="owner"/> is of - an element's, a theme's, an application's
+    /// own; null while it is in none.</summary>
+    internal static IResourceManager ResourcesOf(IAdamantiumComponent owner) => owner switch
+    {
+        IUIApplication application => application.ResourceManager,
+        FundamentalUIComponent element => element.ResourceManager,
+        Theme theme => theme.Resources,
+        Media.Brush brush => brush.ResourcesOfItsInstance,
+        _ => null,
+    };
 }

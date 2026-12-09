@@ -35,7 +35,7 @@ public class CanvasTextureTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -46,6 +46,8 @@ public class CanvasTextureTests
     private static (Window Window, InfiniteCanvas Canvas) Stage()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
+
+        TreeLoop.Of(canvas);
 
         canvas.ApplyCurrentTheme();
 
@@ -60,6 +62,7 @@ public class CanvasTextureTests
     {
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

@@ -33,6 +33,7 @@ public class LocalResourcesReleaseTests
     private static Border WithLocalResources()
     {
         var owner = new Border();
+        TreeLoop.Of(owner);
         var resources = new ResourceDictionary();
         resources.Add("Word", "local");
         ResourceContext.SetResources(owner, resources);

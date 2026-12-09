@@ -50,6 +50,7 @@ public class PanelRenderTests
         var grid = (Grid)stack.Children[1];
         var host = new Border { Width = 400, Height = 400, Child = stack };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 
         Assert.Multiple(() =>
@@ -77,6 +78,7 @@ public class PanelRenderTests
 
         var presenter = new ContentPresenter { Content = new object(), ContentTemplate = template };
         var host = new Border { Width = 400, Height = 400, Child = presenter };
+
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 

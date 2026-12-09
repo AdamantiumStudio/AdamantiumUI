@@ -124,6 +124,8 @@ public static class BindingEngine
             foreach (var e in map.Values) e.EstablishConnection();
         if (_owned.TryGetValue(target, out var owned))
             foreach (var e in owned.Values) e.EstablishConnection();
+        Resources.ThemeResource.ConnectWhereUnconnected(target);
+        Resources.ObservableResource.ConnectWhereUnconnected(target);
     }
 
     public static void ClearBinding(IAdamantiumComponent target, AdamantiumProperty targetProperty)

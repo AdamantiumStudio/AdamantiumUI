@@ -34,7 +34,7 @@ public class ThemeVariantSwitchCostTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         SystemAppearance.PrefersDark = false;
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
     }
 
     private static readonly Color LightBg = Color.FromRgba(243, 243, 243, 255);
@@ -65,14 +65,14 @@ public class ThemeVariantSwitchCostTests
     public void SwitchingVariant_DoesNotMoveTheThemeVersion()
     {
         var theme = CurrentTwoVariantTheme();
-        var before = ThemeManager.Version;
+        var before = _themes.Version;
 
         Assert.That(_themes.SetVariant(ThemeVariant.Dark), Is.True);
 
         // The version is how a parked subtree asks "did the theme change while I was away". After a VARIANT change the
         // answer must be no: it is holding the very brushes whose color changed, so it is already correct, and saying
         // yes would make it re-style a whole tab for nothing.
-        Assert.That(ThemeManager.Version, Is.EqualTo(before));
+        Assert.That(_themes.Version, Is.EqualTo(before));
     }
 
     [Test]
@@ -93,6 +93,7 @@ public class ThemeVariantSwitchCostTests
     {
         var theme = CurrentTwoVariantTheme();
         var element = new Border();
+        TreeLoop.Of(element);
         element.ApplyCurrentTheme();
         Assume.That(element.IsStyleApplied, Is.True, "precondition: the element starts styled");
 

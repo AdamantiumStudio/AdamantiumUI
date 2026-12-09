@@ -365,6 +365,7 @@ public class Grid: Panel
             maxSize = Math.Max(0, maxSize - padding);
 
             segment.Min = minSize;
+            segment.BaseMin = minSize;
             segment.Max = maxSize;
             segment.Floor = Math.Min(Math.Max(def.MinHeight - padding, 0), maxSize);
             segment.Margin = margin;
@@ -421,6 +422,7 @@ public class Grid: Panel
             maxSize = Math.Max(0, maxSize - padding);
 
             segment.Min = minSize;
+            segment.BaseMin = minSize;
             segment.Max = maxSize;
             segment.Floor = Math.Min(Math.Max(def.MinWidth - padding, 0), maxSize);
             segment.Margin = margin;
@@ -825,7 +827,7 @@ public class Grid: Panel
                // Pixel rows are fixed by their definition - content does not resize them. Auto/Star rows grow to fit
                // the LARGEST child in the row (hence Math.Max, not an overwrite that lets the last child win).
                if (!row.IsPixel)
-                  row.Min = Math.Max(row.Min, ClampSegment(desired.Height, 0, row.Max));
+                  Give(row, cell, desired.Height, ignoreStarSize, isRow: true);
             }
             else
             {
@@ -838,7 +840,7 @@ public class Grid: Panel
             if (cell.ColSpan == 1)
             {
                if (!col.IsPixel)
-                  col.Min = Math.Max(col.Min, ClampSegment(desired.Width, 0, col.Max));
+                  Give(col, cell, desired.Width, ignoreStarSize, isRow: false);
             }
             else
             {
@@ -846,7 +848,65 @@ public class Grid: Panel
             }
          }
       }
+
+      if (!ignoreStarSize) RebuildTracks();
       CalculateSpan();
+   }
+
+   // A track grows to its largest child. A child measured twice in one measure - provisionally before the stars had a
+   // size, then for real - gives its track its real answer, not the larger of the two: a provisional answer read from a
+   // stale cache (a strip whose tabs had just turned their labels) held the track at the old width.
+   private void Give(GridSegment segment, GridCell cell, double size, bool provisional, bool isRow)
+   {
+      var given = ClampSegment(size, 0, segment.Max);
+      var replaces = isRow ? cell.HeightProvisional : cell.WidthProvisional;
+      if (isRow)
+      {
+         cell.GaveHeight = given;
+         cell.HeightProvisional = provisional;
+      }
+      else
+      {
+         cell.GaveWidth = given;
+         cell.WidthProvisional = provisional;
+      }
+
+      if (replaces && !provisional)
+      {
+         segment.Rebuilds = true;
+         _tracksToRebuild = true;
+      }
+      else
+      {
+         segment.Min = Math.Max(segment.Min, given);
+      }
+   }
+
+   private bool _tracksToRebuild;
+
+   // The tracks a real answer replaced a provisional one in, again from their definitions, the spans they took and what
+   // each child gives them now: once a pass, before its spans are shared out.
+   private void RebuildTracks()
+   {
+      if (!_tracksToRebuild) return;
+
+      _tracksToRebuild = false;
+      foreach (var segment in rowSegments) if (segment.Rebuilds) segment.Min = Math.Max(segment.BaseMin, segment.SpanMin);
+      foreach (var segment in colSegments) if (segment.Rebuilds) segment.Min = Math.Max(segment.BaseMin, segment.SpanMin);
+
+      foreach (var list in cellsDictionary.Values)
+      {
+         foreach (var cell in list)
+         {
+            if (cell.RowSpan == 1 && rowSegments[cell.RowIndex] is { Rebuilds: true } row)
+               row.Min = Math.Max(row.Min, cell.GaveHeight);
+            if (cell.ColSpan == 1 && colSegments[cell.ColumnIndex] is { Rebuilds: true } col)
+               col.Min = Math.Max(col.Min, cell.GaveWidth);
+         }
+      }
+
+      foreach (var segment in rowSegments) segment.Rebuilds = false;
+      foreach (var segment in colSegments) segment.Rebuilds = false;
    }
 
    private void RegisterSpan(SpanData span, double value)
@@ -916,6 +976,7 @@ public class Grid: Panel
                if (size > span.Segments[i].Min)
                {
                   span.Segments[i].Min = size;
+                  span.Segments[i].SpanMin = Math.Max(span.Segments[i].SpanMin, size);
                }
 
                controlSize -= span.Segments[i].Min;
@@ -1041,6 +1102,12 @@ public class Grid: Panel
       public double Max;
       //Contains biggest measured size of GridSegment, excluding padding and margin
       public double Min;
+      //The definition's own minimum Min starts from, before any child is measured
+      public double BaseMin;
+      //What the spans over it gave it, kept when the track is rebuilt (see Grid.RebuildTracks)
+      public double SpanMin;
+      //A real answer replaced a provisional one in it: rebuilt once the pass is measured
+      public bool Rebuilds;
       //Last Measured size value. Used for storing temp values
       public double MeasuredSize;
       //The definition's own minimum, excluding padding: a star is not shared less
@@ -1079,6 +1146,9 @@ public class Grid: Panel
       public void Set(double size, double min, double max, GridUnitType originalType, int index)
       {
          Min = min;
+         BaseMin = min;
+         SpanMin = 0;
+         Rebuilds = false;
          Max = max;
          Floor = 0;
          MeasuredSize = size;
@@ -1112,9 +1182,20 @@ public class Grid: Panel
 
       public int GroupIndex;
 
+      // What the child last gave its row and its column (span 1), and whether that was only the provisional answer of
+      // the pass before the stars had a size: the real pass's answer takes its place.
+      public double GaveHeight;
+      public double GaveWidth;
+      public bool HeightProvisional;
+      public bool WidthProvisional;
+
       // Filled rather than constructed - see GridSegment.Set.
       public void Set(int rowIndex, int columnIndex, int rowSpan, int colSpan, int childIndex)
       {
+         GaveHeight = 0;
+         GaveWidth = 0;
+         HeightProvisional = false;
+         WidthProvisional = false;
          RowIndex = rowIndex;
          ColumnIndex = columnIndex;
          RowSpan = rowSpan;

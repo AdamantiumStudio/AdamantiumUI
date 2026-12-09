@@ -39,7 +39,7 @@ public class PropertyGridInLayoutTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -68,6 +68,7 @@ public class PropertyGridInLayoutTests
     private static void Lay(IUIComponent root, Size<double> size)
     {
         ((Adamantium.UI.Core.FundamentalUIComponent)root).ApplyCurrentTheme();
+        TreeLoop.Of(root);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(root);
         TreeLoop.Flush(root);
         ((IMeasurableComponent)root).Measure(size);

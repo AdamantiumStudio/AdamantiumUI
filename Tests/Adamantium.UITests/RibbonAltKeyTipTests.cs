@@ -75,6 +75,7 @@ public class RibbonAltKeyTipTests
             ribbon.Visibility = Visibility.Collapsed;
         }
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var down = Alt(window, Keyboard.PreviewKeyDownEvent);
         Alt(window, Keyboard.PreviewKeyUpEvent);

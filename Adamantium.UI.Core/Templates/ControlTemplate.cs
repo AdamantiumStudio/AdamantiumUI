@@ -57,7 +57,7 @@ public class ControlTemplate : UiTemplate
                     // A ControlTemplate trigger watches the TEMPLATED CONTROL (templatedParent) - like WPF - not the
                     // template root: state like IsPointerOver/IsPressed lives on the control, and the root (often a plain
                     // Border) may not even track it. TargetName still resolves against the template's named parts.
-                    var context = new TemplateTriggerExecutionContext(templatedParent, UIAppContext.Current.ThemeManager.CurrentTheme, result);
+                    var context = new TemplateTriggerExecutionContext(templatedParent, Resources.ThemeContext.InstanceThemeOf(templatedParent as IFundamentalUIComponent), result);
                     var activator = trigger.Apply(context);
                     result.Activators.Add(activator);
                 }

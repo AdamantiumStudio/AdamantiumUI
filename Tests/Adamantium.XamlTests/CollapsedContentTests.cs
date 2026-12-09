@@ -31,7 +31,7 @@ public class CollapsedContentTests
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -42,6 +42,7 @@ public class CollapsedContentTests
     private static Window Shown(IUIComponent content)
     {
         var window = new Window { Width = 400, Height = 300, Content = content };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         Settle(window);
         return window;
@@ -51,6 +52,7 @@ public class CollapsedContentTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

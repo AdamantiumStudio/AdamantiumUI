@@ -33,7 +33,7 @@ public class ScrollBarsOnDemandThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -51,9 +51,11 @@ public class ScrollBarsOnDemandThemeTests
             Content = new Border { Width = 100, Height = contentHeight }
         };
         var window = new Window { Width = 800, Height = 600, Content = viewer };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

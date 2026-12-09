@@ -11,6 +11,8 @@ public class MaterialVariantTintTests
 {
     private FakeApp _app;
 
+    private System.IDisposable _loopThread;
+
     [OneTimeSetUp]
     public void EnsureAppContext()
     {
@@ -21,6 +23,9 @@ public class MaterialVariantTintTests
         Adamantium.UI.Core.UIAppContext.Initialize(_app, null);
     }
 
+    [TearDown]
+    public void LeaveTheLoopThread() => _loopThread?.Dispose();
+
     [SetUp]
     public void Fresh()
     {
@@ -28,11 +33,12 @@ public class MaterialVariantTintTests
         typeof(Adamantium.UI.Core.UIAppContext)
             .GetProperty(nameof(Adamantium.UI.Core.UIAppContext.Current))
             .SetValue(null, _app);
+        _loopThread = TreeLoop.AsLoopThread();
     }
 
     private (Color OnDark, Color OnLight) TintAcrossVariants(Theme theme, string key)
     {
-        var themes = new ThemeManager(new Adamantium.Core.DependencyInjection.AdamantiumDependencyContainer());
+        var themes = new ThemeManager(Adamantium.UI.Core.UIAppContext.Current.ResourceManager, () => Adamantium.UI.Core.UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
@@ -77,7 +83,7 @@ public class MaterialVariantTintTests
     public void TheTint_IsThePalettesOwnColor()
     {
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
-        var themes = new ThemeManager(new Adamantium.Core.DependencyInjection.AdamantiumDependencyContainer());
+        var themes = new ThemeManager(Adamantium.UI.Core.UIAppContext.Current.ResourceManager, () => Adamantium.UI.Core.UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);

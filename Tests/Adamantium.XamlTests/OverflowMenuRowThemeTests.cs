@@ -61,7 +61,7 @@ public class OverflowMenuRowThemeTests
         icons.Add(nameof(TestIcon), TestIcon);
         _app.ResourceManager.AddSource(new Window(), icons, ResourceScope.Global);
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -77,7 +77,9 @@ public class OverflowMenuRowThemeTests
 
     private static T Built<T>(T control, double width, double height) where T : MeasurableUIComponent
     {
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         control.Measure(new Size<double>(width, height));
@@ -95,7 +97,9 @@ public class OverflowMenuRowThemeTests
         var window = new Window { Width = 240, Height = 32, Content = row };
         for (var i = 0; i < 3; i++)
         {
+            TreeLoop.Of(window);
             window.ApplyCurrentTheme();
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

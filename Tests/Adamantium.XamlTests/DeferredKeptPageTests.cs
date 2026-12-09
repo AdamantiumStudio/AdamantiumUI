@@ -37,7 +37,7 @@ public class DeferredKeptPageTests
         TreeLoop.Parked.Clear();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
@@ -74,8 +74,8 @@ public class DeferredKeptPageTests
         });
     }
 
-    // Laid out before it joins an instance - a page set up before it is hosted: its page is not built there and then on the
-    // laying thread, but in the background of the instance it joins.
+    // Laid out before it joins an instance - a page set up before it is hosted: it has no theme there, so nothing of it is
+    // built on the laying thread; its page is built in the background of the instance it joins.
     [Test]
     public void TabsLaidOutBeforeJoiningAnInstance_BuildTheirPageInItsBackground()
     {
@@ -86,7 +86,7 @@ public class DeferredKeptPageTests
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         control.Measure(new Size<double>(600, 400), force: true);
         control.Arrange(new Rect(0, 0, 600, 400));
-        var presenterAlone = control.GetTemplateChild("PART_SelectedContentHost") is IUIComponent { Dispatcher: null };
+        var unstyledAlone = control.Template == null;
         var shownWhileAlone = ShownPage(control);
 
         control.Dispatcher = UIAppContext.Current.Dispatcher;
@@ -94,7 +94,7 @@ public class DeferredKeptPageTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(presenterAlone, Is.True, "its presenter was in no instance");
+            Assert.That(unstyledAlone, Is.True, "in no instance it wears no theme");
             Assert.That(shownWhileAlone, Is.Null, "not built there and then");
             Assert.That(builds.Pages, Has.Length.EqualTo(1), "built once it joined");
             Assert.That(ShownPage(control), Is.SameAs(builds.Pages[0]), "and shown");
@@ -230,7 +230,9 @@ public class DeferredKeptPageTests
 
     private static void Lay(MeasurableUIComponent control)
     {
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         control.Measure(new Size<double>(600, 400), force: true);

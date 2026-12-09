@@ -1000,7 +1000,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         return ready;
     }
 
-    private static FontFamily Installed(FontFamily family) => family.IsInstalled ? family : DefaultFontFamily;
+    private FontFamily Installed(FontFamily family) => family.IsInstalled ? family : DefaultFontFamily;
 
     /// <summary>Asks to be told, on the loop, when a font file finishes loading: <see cref="OnFontsArrived"/>.
     /// <paramref name="loadsSeen"/> is <see cref="TypefaceStore.LoadedCount"/> read before the fonts were asked for, so
@@ -1252,18 +1252,11 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
 
     #endregion
 
-    private static FontFamily _defaultFontFamilyOverride;
-
-    /// <summary>The fallback font used when no <see cref="FontFamily"/> is set anywhere up the tree. By default it is the
-    /// CURRENT THEME's <see cref="Theme.FontFamily"/> - the theme owns the look; assign this to override globally
-    /// regardless of theme. The per-platform default itself lives in the theme (<see cref="Theme.SystemDefaultFontFamily"/>).</summary>
-    public static FontFamily DefaultFontFamily
-    {
-        get => _defaultFontFamilyOverride
-            ?? UIAppContext.Current?.ThemeManager?.CurrentTheme?.FontFamily
-            ?? Theme.SystemDefaultFontFamily;   // no theme yet (e.g. headless tests)
-        set => _defaultFontFamilyOverride = value;
-    }
+    /// <summary>The fallback font used when no <see cref="FontFamily"/> is set anywhere up the tree: the
+    /// <see cref="Theme.FontFamily"/> of the current theme of the element's instance - the theme owns the look. The
+    /// per-platform default itself lives in the theme (<see cref="Theme.SystemDefaultFontFamily"/>).</summary>
+    public FontFamily DefaultFontFamily =>
+        ThemeManager?.CurrentTheme?.FontFamily ?? Theme.SystemDefaultFontFamily;   // in no instance, or no theme yet
 
     public UIComponent()
     {

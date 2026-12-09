@@ -30,7 +30,7 @@ public class FluentColorPickerRingTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -52,6 +52,7 @@ public class FluentColorPickerRingTests
         var window = new Window { Width = 800, Height = 500, Content = picker };
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -67,17 +68,19 @@ public class FluentColorPickerRingTests
         var picker = Built(gray);
         var area = (MeasurableUIComponent)picker.GetTemplateChild("PART_SVArea");
         var ring = (MeasurableUIComponent)picker.GetTemplateChild("PART_SVThumb");
+        // Against the window, which the pointer is located in: the window's own frame stands around the picker.
+        var window = (Adamantium.UI.Core.IInputComponent)picker.RootVisual;
 
-        var onRing = Origin(ring, picker);
-        Assert.That(onRing.X + 2, Is.LessThan(Origin(area, picker).X), "the press point is not outside the square");
+        var onRing = Origin(ring, null);
+        Assert.That(onRing.X + 2, Is.LessThan(Origin(area, null).X), "the press point is not outside the square");
 
         var held = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton);
-        PointerDevice.Current.SetExternalMousePosition(picker, new PixelPoint(onRing.X + 2, onRing.Y + ring.ActualHeight / 2));
+        PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(onRing.X + 2, onRing.Y + ring.ActualHeight / 2));
         ((IObservableComponent)picker).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0) { RoutedEvent = PointerEvents.PointerPressedEvent, Properties = held });
 
-        var corner = Origin(area, picker);
-        PointerDevice.Current.SetExternalMousePosition(picker, new PixelPoint(corner.X + area.ActualWidth, corner.Y));
+        var corner = Origin(area, null);
+        PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(corner.X + area.ActualWidth, corner.Y));
         ((IObservableComponent)picker).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,

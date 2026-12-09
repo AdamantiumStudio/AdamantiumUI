@@ -35,7 +35,7 @@ public class ListBoxEdgeTests
             _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
         };
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -46,11 +46,14 @@ public class ListBoxEdgeTests
     {
         // The window themed first, as an app's is: the list joins a tree whose theme resources are there.
         var window = new Window { Width = 400, Height = 300 };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.Content = list;
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

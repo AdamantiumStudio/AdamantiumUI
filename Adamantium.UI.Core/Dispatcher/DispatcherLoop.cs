@@ -88,6 +88,13 @@ public sealed class DispatcherLoop
         Parked = new Controls.ParkedVisuals();
     }
 
+    /// <summary>The themes of the loop's instance: given by whoever makes the instance, and its own - another instance's
+    /// theme changing leaves it as it is.</summary>
+    public Resources.IThemeManager ThemeManager { get; set; }
+
+    /// <summary>The resources of the loop's instance, given with its <see cref="ThemeManager"/>.</summary>
+    public Resources.IResourceManager ResourceManager { get; set; }
+
     /// <summary>The values the loop's bindings converted, kept per source.</summary>
     internal ConvertedValues Converted { get; } = new();
 

@@ -48,7 +48,7 @@ public class SplitButtonMultipleSelectionTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var theme = made();
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -71,6 +71,7 @@ public class SplitButtonMultipleSelectionTests
         };
         ran = runs;
         _window = new Window { Width = 800, Height = 600, Content = button };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         FocusManager.Focus(button, NavigationMethod.Tab);
@@ -88,6 +89,7 @@ public class SplitButtonMultipleSelectionTests
     {
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             _window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(_window.Width, _window.Height));
             TreeLoop.Flush(_window);
@@ -271,6 +273,7 @@ public class SplitButtonMultipleSelectionTests
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
         };
         _window = new Window { Width = 800, Height = 600, Content = button };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
 
@@ -326,6 +329,7 @@ public class SplitButtonMultipleSelectionTests
             SelectedItems = applied,
         };
         _window = new Window { Width = 400, Height = 300, Content = button };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         Assert.That(applied.Listeners, Is.EqualTo(1));
@@ -385,6 +389,7 @@ public class SplitButtonMultipleSelectionTests
         };
         button.Items.Add(row);
         _window = new Window { Width = 800, Height = 600, Content = button };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         Open(button);

@@ -26,7 +26,7 @@ public class DropDownItemDisabledThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -42,7 +42,9 @@ public class DropDownItemDisabledThemeTests
 
     private static string TextColorOf(DropDownItem row)
     {
+        TreeLoop.Of(row);
         row.ApplyCurrentTheme();
+        TreeLoop.Of(row);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(row);
         row.Measure(new Size<double>(200, 40));
         row.Arrange(new Rect(0, 0, 200, 40));

@@ -418,7 +418,7 @@ public sealed class LayoutManager
 
         // Coalesced resource-change notification: the style drain may have loaded a new theme's dictionaries, so fire
         // ResourcesChanged once, here, after they're present. No-op (a flag read) when nothing changed.
-        UIAppContext.Current?.ResourceManager?.FlushResourceChanges();
+        Loop?.ResourceManager?.FlushResourceChanges();
     }
 
     internal static bool HasCollapsedAncestor(IUIComponent node)

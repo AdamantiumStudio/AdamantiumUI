@@ -404,6 +404,10 @@ public class ContentPresenter : InputUIComponent
                     return;
                 }
 
+                // Built for the loop, as on its thread: what of the view is no element - a selector, a brush of its
+                // resources - is of the loop's instance.
+                var context = System.Threading.SynchronizationContext.Current;
+                System.Threading.SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
                 try
                 {
                     built = template.Build(this);
@@ -411,6 +415,10 @@ public class ContentPresenter : InputUIComponent
                 catch (Exception e)
                 {
                     failure = e;
+                }
+                finally
+                {
+                    System.Threading.SynchronizationContext.SetSynchronizationContext(context);
                 }
 
                 // Posted before the next build may start: one left behind - its tab left and entered again - is adopted

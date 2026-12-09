@@ -30,7 +30,7 @@ public class TemplatedTextNameTests
         _app.ResourceManager = new ResourceManager();
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -40,9 +40,11 @@ public class TemplatedTextNameTests
     private static string NameOfRow(ListBox list, int index)
     {
         var window = new Window { Width = 400, Height = 300, Content = list };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

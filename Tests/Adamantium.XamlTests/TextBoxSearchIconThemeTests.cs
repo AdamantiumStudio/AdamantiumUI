@@ -28,7 +28,7 @@ public class TextBoxSearchIconThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -38,7 +38,9 @@ public class TextBoxSearchIconThemeTests
 
     private static TextBox Built(TextBox box)
     {
+        TreeLoop.Of(box);
         box.ApplyCurrentTheme();
+        TreeLoop.Of(box);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
         TreeLoop.Flush(box);
         box.Measure(new Size<double>(240, 40));

@@ -214,7 +214,7 @@ public abstract class TriggerActivatorBase : ITriggerActivator
                 // Context.Theme is captured when the trigger is wired up - which for an inline <X.Styles> happens during
                 // construction, before the element is themed, so it can be null. Fall back to the current theme (the
                 // trigger fires later, once live).
-                var theme = Context.Theme ?? UIAppContext.Current?.ThemeManager?.CurrentTheme;
+                var theme = Context.Theme ?? ThemeContext.InstanceThemeOf(element ?? Context.HostComponent as IFundamentalUIComponent);
                 // Tree-scoped from the target when there IS a tree position, so a Local resource is reachable; by key
                 // alone for a non-element target (an Aura, a Shadow), which has nowhere to be scoped from.
                 object resource = null;

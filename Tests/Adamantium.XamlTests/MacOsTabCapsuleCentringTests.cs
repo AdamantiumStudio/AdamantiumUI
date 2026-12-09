@@ -31,7 +31,7 @@ public class MacOsTabCapsuleCenteringTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -49,7 +49,9 @@ public class MacOsTabCapsuleCenteringTests
         control.Items.Add(new TabItem { Header = "One" });
         control.Items.Add(new TabItem { Header = "Two" });
         control.SelectedIndex = 0;
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         // The chevron is what a strip full of tabs puts beside them, and it is the tallest thing in that row - so it
@@ -112,7 +114,9 @@ public class MacOsTabCapsuleCenteringTests
     {
         var control = new TabControl();
         control.Items.Add(new TabItem { Header = "One" });
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
 

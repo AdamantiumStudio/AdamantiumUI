@@ -19,6 +19,8 @@ public class ResourceManager : IResourceManager
         ResourcesChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public IThemeManager ThemeManager { get; set; }
+
     public ResourceManager()
     {
         _localResources = new ResourceProvider();
@@ -77,7 +79,7 @@ public class ResourceManager : IResourceManager
         // The APPLICATION theme's palette - the right answer when there is no requester, since with nobody to scope
         // from the application's theme is the only theme in force. Before the Theme scope, as the requester-aware lookup
         // asks them: otherwise a key both declare would have one value here and another there.
-        if (UIAppContext.Current?.ThemeManager?.CurrentTheme is Theme current
+        if (ThemeManager?.CurrentTheme is Theme current
             && current.PaletteValue(name) is { } fromPalette)
         {
             return fromPalette;
@@ -110,7 +112,9 @@ public class ResourceManager : IResourceManager
 
         // The palette of the theme in force at this element, after Local dictionaries and before the global scope;
         // per requester, since subtrees may show different variants.
-        if (ThemeContext.For(requester) is Theme scoped && scoped.PaletteValue(name) is { } fromPalette)
+        // A requester in no instance yet is answered with these resources' own theme: it is asking them.
+        if ((ThemeContext.For(requester) ?? ThemeManager?.CurrentTheme) is Theme scoped
+            && scoped.PaletteValue(name) is { } fromPalette)
             return fromPalette;
 
         var themeResource = FindResourceInScope(name, ResourceScope.Theme);
@@ -334,7 +338,7 @@ public class ResourceManager : IResourceManager
     public bool SetResourceInScope(string name, object value, ResourceScope scope = ResourceScope.Local)
     {
         // The current theme's palette first, as FindResource reads it first: a palette entry is in no dictionary.
-        if (scope == ResourceScope.Theme && UIAppContext.Current?.ThemeManager?.CurrentTheme is Theme current
+        if (scope == ResourceScope.Theme && ThemeManager?.CurrentTheme is Theme current
             && current.SetPaletteValue(name, value))
         {
             _resourcesDirty = true;

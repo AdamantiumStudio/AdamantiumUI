@@ -26,6 +26,8 @@ public class ThemeResourceOnColorTests
     private FakeApp _app;
     private ThemeManager _themes;
 
+    private System.IDisposable _loopThread;
+
     [OneTimeSetUp]
     public void EnsureAppContext()
     {
@@ -33,13 +35,17 @@ public class ThemeResourceOnColorTests
         UIAppContext.Initialize(_app, null);
     }
 
+    [TearDown]
+    public void LeaveTheLoopThread() => _loopThread?.Dispose();
+
     [SetUp]
     public void Fresh()
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
+        _loopThread = TreeLoop.AsLoopThread();
     }
 
     [Test]
@@ -105,6 +111,7 @@ public class ThemeResourceOnColorTests
         _app.ResourceManager.AddSource(new PatternBrush(), dictionary, ResourceScope.Global);
         Assume.That(_app.ResourceManager.FindResource("ColorProbe"), Is.SameAs(probe), "and is found");
         var swatch = new Adamantium.UI.Controls.ColorPaletteSwatch();
+        TreeLoop.Of(swatch);
 
         new ObservableResource("ColorProbe").Apply(swatch, nameof(Adamantium.UI.Controls.ColorPaletteSwatch.Color));
 
@@ -118,6 +125,7 @@ public class ThemeResourceOnColorTests
     {
         var theme = Install(new Fluent());
         var swatch = new Adamantium.UI.Controls.ColorPaletteSwatch();
+        TreeLoop.Of(swatch);
 
         new ThemeResource("AccentFillColorDefault").Apply(swatch, nameof(Adamantium.UI.Controls.ColorPaletteSwatch.Color));
 

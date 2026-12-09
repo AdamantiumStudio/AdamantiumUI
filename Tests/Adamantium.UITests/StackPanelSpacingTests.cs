@@ -32,6 +32,7 @@ public class StackPanelSpacingTests
         var stack = Stack(10, 20, 20, 20);
         var host = new Border { Width = 200, Height = 400, Child = stack };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 
         var children = stack.Children;
@@ -50,6 +51,7 @@ public class StackPanelSpacingTests
         stack.Children[1].Visibility = Visibility.Collapsed;
         var host = new Border { Width = 200, Height = 400, Child = stack };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 
         // The survivors sit as if the middle one had never been declared - one gap between them, not two.
@@ -62,6 +64,7 @@ public class StackPanelSpacingTests
     {
         var stack = Stack(0, 20, 20, 20);
         var host = new Border { Width = 200, Height = 400, Child = stack };
+
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 

@@ -55,7 +55,7 @@ public class ThemeStyleSetTests
     [Test]
     public void TheManagersSet_ReachesEveryTheme_EachWithItsOwnInstance()
     {
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var first = new Theme("first");
         var second = new Theme("second");
         manager.AddTheme(first.Name, first);
@@ -71,7 +71,7 @@ public class ThemeStyleSetTests
     [Test]
     public void AThemeAddedLater_GetsTheSetToo()
     {
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         manager.AddStyleSet<LibraryStyleSet>();
 
         var later = new Theme("later");
@@ -83,7 +83,7 @@ public class ThemeStyleSetTests
     [Test]
     public void AddingTheSetTwice_AddsItOnce()
     {
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var theme = new Theme("once");
         manager.AddTheme(theme.Name, theme);
 
@@ -101,6 +101,10 @@ public class ThemeStyleSetTests
         }
     }
 
+    // The sets of this test: libraries' controls give every theme theirs too (FundamentalUIComponent.AddStyleSetToThemes).
+    private static Type[] Own(Theme theme) =>
+        theme.StyleSets.Select(set => set.GetType()).Where(type => type.DeclaringType == typeof(ThemeStyleSetTests)).ToArray();
+
     private class Dusk() : Theme("dusk");
 
     private sealed class Midnight : Dusk;
@@ -108,7 +112,7 @@ public class ThemeStyleSetTests
     [Test]
     public void ASetPerTheme_GoesToTheThemesItNames_AndTheirsDerived_TheOtherSetToTheRest()
     {
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var plain = new Theme("plain");
         var dusk = new Dusk();
         manager.AddTheme(plain.Name, plain);
@@ -120,9 +124,9 @@ public class ThemeStyleSetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(plain.StyleSets.Select(set => set.GetType()), Is.EqualTo(new[] { typeof(LibraryStyleSet) }));
-            Assert.That(dusk.StyleSets.Select(set => set.GetType()), Is.EqualTo(new[] { typeof(DuskStyleSet) }));
-            Assert.That(midnight.StyleSets.Select(set => set.GetType()), Is.EqualTo(new[] { typeof(DuskStyleSet) }),
+            Assert.That(Own(plain), Is.EqualTo(new[] { typeof(LibraryStyleSet) }));
+            Assert.That(Own(dusk), Is.EqualTo(new[] { typeof(DuskStyleSet) }));
+            Assert.That(Own(midnight), Is.EqualTo(new[] { typeof(DuskStyleSet) }),
                 "a theme added later, of a type deriving from the one named");
         });
     }
@@ -130,7 +134,7 @@ public class ThemeStyleSetTests
     [Test]
     public void TheSameSetAddedWithOtherSetsPerTheme_Throws_AndWithTheSameOnes_AddsNothing()
     {
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var dusk = new Dusk();
         manager.AddTheme(dusk.Name, dusk);
         manager.AddStyleSet<LibraryStyleSet>(new Dictionary<Type, Type> { [typeof(Dusk)] = typeof(DuskStyleSet) });
@@ -139,7 +143,7 @@ public class ThemeStyleSetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(dusk.StyleSets, Has.Count.EqualTo(1));
+            Assert.That(Own(dusk), Has.Length.EqualTo(1));
             Assert.Throws<InvalidOperationException>(() => manager.AddStyleSet<LibraryStyleSet>());
             Assert.Throws<ArgumentException>(() =>
                 manager.AddStyleSet<DuskStyleSet>(new Dictionary<Type, Type> { [typeof(Dusk)] = typeof(Border) }));

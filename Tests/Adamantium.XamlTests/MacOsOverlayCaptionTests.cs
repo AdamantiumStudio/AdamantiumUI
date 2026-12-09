@@ -27,7 +27,7 @@ public class MacOsOverlayCaptionTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -39,7 +39,9 @@ public class MacOsOverlayCaptionTests
     private static OverlayWindow Built(bool canPin, bool canClose = true)
     {
         var window = new OverlayWindow { Title = "probe", CanPin = canPin, CanClose = canClose };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
         window.Measure(new Size<double>(400, 200));

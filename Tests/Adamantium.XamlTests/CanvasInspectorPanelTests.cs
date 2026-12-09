@@ -38,13 +38,14 @@ public class CanvasInspectorPanelTests
         };
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(made.Name, made);
         themes.SetTheme(made);
 
         var canvas = new T { Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         _window = new Window { Width = Width, Height = Height, Content = canvas };
         Settle(canvas);
@@ -57,6 +58,7 @@ public class CanvasInspectorPanelTests
     {
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(_window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
             canvas.Measure(new Size<double>(width, Height), force: true);

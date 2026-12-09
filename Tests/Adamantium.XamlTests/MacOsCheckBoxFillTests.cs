@@ -27,7 +27,7 @@ public class MacOsCheckBoxFillTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
     }
@@ -57,7 +57,9 @@ public class MacOsCheckBoxFillTests
         theme.ApplyVariant(ThemeVariant.Dark);
 
         var box = new CheckBox();
+        TreeLoop.Of(box);
         box.ApplyCurrentTheme();
+        TreeLoop.Of(box);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
         TreeLoop.Flush(box);
         box.Measure(new Size<double>(120, 24));
@@ -79,7 +81,9 @@ public class MacOsCheckBoxFillTests
         Assert.That(theme.ApplyVariant(variant), Is.True, $"the theme accepted the {variant} variant");
 
         var box = new CheckBox();
+        TreeLoop.Of(box);
         box.ApplyCurrentTheme();
+        TreeLoop.Of(box);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
         TreeLoop.Flush(box);
         box.Measure(new Size<double>(120, 24));

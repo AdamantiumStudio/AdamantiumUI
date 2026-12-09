@@ -31,7 +31,7 @@ public class CanvasChromeThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -54,7 +54,10 @@ public class CanvasChromeThemeTests
 
         var canvas = new T { Width = 900, Height = 600 };
 
+        TreeLoop.Of(canvas);
+
         canvas.ApplyCurrentTheme();
+        TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
         TreeLoop.Flush(canvas);
         canvas.Measure(new Size<double>(900, 600));
@@ -241,6 +244,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -287,6 +291,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -362,6 +367,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -414,6 +420,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -462,6 +469,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -583,6 +591,7 @@ public class CanvasChromeThemeTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -849,6 +858,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -903,6 +913,7 @@ public class CanvasChromeThemeTests
 
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -1640,7 +1651,9 @@ public class CanvasChromeThemeTests
     private static CanvasQuestion Asked(CanvasQuestionKind kind, int count)
     {
         var question = new CanvasQuestion { Kind = kind, Count = count };
+        TreeLoop.Of(question);
         question.ApplyCurrentTheme();
+        TreeLoop.Of(question);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(question);
         TreeLoop.Flush(question);
         question.Measure(new Size<double>(400, 300));
@@ -1704,6 +1717,7 @@ public class CanvasChromeThemeTests
         }
 
         UIAppContext.Current.Dispatcher.Loop.Drain();
+        TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
         TreeLoop.Flush(canvas);
         canvas.Measure(new Size<double>(900, 600), force: true);

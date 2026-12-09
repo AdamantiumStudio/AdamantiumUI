@@ -35,7 +35,7 @@ public class OverlayWindowCollapseTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -65,7 +65,9 @@ public class OverlayWindowCollapseTests
 
     private static void Settle(OverlayWindow window)
     {
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
         // As its popup lays it out: at the size it asks for.

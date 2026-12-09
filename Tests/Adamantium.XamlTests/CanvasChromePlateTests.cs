@@ -29,7 +29,7 @@ public class CanvasChromePlateTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -46,7 +46,9 @@ public class CanvasChromePlateTests
 
     private static CanvasPane Built(CanvasPane pane)
     {
+        TreeLoop.Of(pane);
         pane.ApplyCurrentTheme();
+        TreeLoop.Of(pane);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(pane);
         TreeLoop.Flush(pane);
         ((IMeasurableComponent)pane).Measure(new Size<double>(600, 600));
@@ -129,10 +131,13 @@ public class CanvasChromePlateTests
     {
         Use(ThemeNamed(theme), variant);
         var canvas = new DrawingBoard { Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
+        TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
         TreeLoop.Flush(canvas);
         var grip = (Adamantium.UI.Controls.Primitives.ButtonBase)canvas.GetTemplateChild("PART_OverlayGrip");
+        TreeLoop.Of(grip);
         grip.ApplyCurrentTheme();
 
         Assert.That(Solid(grip.Background), Is.True);

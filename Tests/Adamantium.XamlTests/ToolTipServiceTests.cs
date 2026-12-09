@@ -35,7 +35,7 @@ public class ToolTipServiceTests
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -61,6 +61,7 @@ public class ToolTipServiceTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

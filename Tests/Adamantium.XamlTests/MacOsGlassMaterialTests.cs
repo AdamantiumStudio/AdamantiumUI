@@ -34,7 +34,7 @@ public class MacOsGlassMaterialTests
 
     private MaterialBrush Surface(string key)
     {
-        var themes = new ThemeManager(new Adamantium.Core.DependencyInjection.AdamantiumDependencyContainer());
+        var themes = new ThemeManager(Adamantium.UI.Core.UIAppContext.Current.ResourceManager, () => Adamantium.UI.Core.UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
 
         var theme = new MacOs();
@@ -50,7 +50,7 @@ public class MacOsGlassMaterialTests
     // The same key resolved tree-scoped from an element, as templates do, which must agree with the manager's answer.
     private MaterialBrush SurfaceFromAnElement(string key)
     {
-        var themes = new ThemeManager(new Adamantium.Core.DependencyInjection.AdamantiumDependencyContainer());
+        var themes = new ThemeManager(Adamantium.UI.Core.UIAppContext.Current.ResourceManager, () => Adamantium.UI.Core.UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
 
         var theme = new MacOs();

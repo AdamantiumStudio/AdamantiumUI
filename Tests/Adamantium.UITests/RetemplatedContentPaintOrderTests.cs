@@ -58,6 +58,7 @@ public class RetemplatedContentPaintOrderTests
             root.Arrange(new Rect(0, 0, 400, 300));
         }
 
+
         WindowExtension.UpdateTree(root);
         cache.RecordFrame(root);
         cache.ApplyFrame();

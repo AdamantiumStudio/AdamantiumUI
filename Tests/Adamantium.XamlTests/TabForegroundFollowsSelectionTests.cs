@@ -31,7 +31,7 @@ public class TabForegroundFollowsSelectionTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
     }
@@ -51,6 +51,7 @@ public class TabForegroundFollowsSelectionTests
     private static TabItem LiveTab()
     {
         var tab = new TabItem { Header = "Shapes" };
+        TreeLoop.Of(tab);
         tab.ApplyCurrentTheme();
         Frame(tab);
         return tab;
@@ -200,6 +201,7 @@ public class TabForegroundFollowsSelectionTests
             HeaderTemplate = new Adamantium.UI.Core.Templates.DataTemplate(() =>
                 new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = new TextBlock { Text = "Shapes" } })
         };
+        TreeLoop.Of(tab);
         tab.ApplyCurrentTheme();
         Frame(tab);
         var resting = ColorOf(LabelOf(tab).Foreground);
@@ -222,6 +224,7 @@ public class TabForegroundFollowsSelectionTests
         Frame(tab);
 
         Use(Build("Graphite"));
+        TreeLoop.Of(tab);
         tab.ApplyCurrentTheme();
         Frame(tab);
 

@@ -147,6 +147,7 @@ public class StyleAncestorSelectorTests
         var button = new Button();
         var panel = new StackPanel { Children = { button } };
         border.Child = panel;
+        TreeLoop.Of(button);
         button.ApplyCurrentTheme();
         Assume.That(button.IsStyleApplied, Is.True, "styled under the Border");
 

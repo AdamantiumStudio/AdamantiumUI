@@ -47,7 +47,7 @@ public class ScopedStyleTests
 
     private void UseTheme(Theme theme)
     {
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -77,6 +77,7 @@ public class ScopedStyleTests
     private static Window Show(IUIComponent content)
     {
         var window = new Window { Width = 400, Height = 300, Content = content };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         Settle(window);
         return window;
@@ -86,6 +87,7 @@ public class ScopedStyleTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

@@ -40,6 +40,11 @@ public class ThemeResourceExpression : BindingExpressionBase
         _theme = ThemeAtTarget();
         if (_theme == null || TargetProperty == null || string.IsNullOrEmpty(_key))
         {
+            if (_theme == null && TargetProperty != null && !string.IsNullOrEmpty(_key))
+            {
+                _waitsForInstance = true;
+                ConnectOnJoining();
+            }
             _theme = null;
             return;
         }
@@ -131,6 +136,8 @@ public class ThemeResourceExpression : BindingExpressionBase
 
     public override void CloseConnection()
     {
+        _waitsForInstance = false;
+        StopWaitingToConnect();
         FollowColorOf(null);
         if (_theme != null)
         {
@@ -165,7 +172,13 @@ public class ThemeResourceExpression : BindingExpressionBase
     private AdamantiumComponent ThemeAtTarget() =>
         (DataContextSource is { } element
             ? Resources.ThemeContext.For(element)
-            : UIAppContext.Current?.ThemeManager?.CurrentTheme) as AdamantiumComponent;
+            : Resources.ResourceContext.ResourcesFor(Target)?.ThemeManager?.CurrentTheme) as AdamantiumComponent;
+
+    // Applied in no instance, it found no theme - not closed, nor of a theme without the key.
+    private bool _waitsForInstance;
+
+    /// <summary>Applied in no instance, it has no theme yet.</summary>
+    internal bool IsUnconnected => !_released && _waitsForInstance;
 
     /// <summary>Connects again if the theme in force at the target is another one now - for a component outside the
     /// tree, which no restyle reaches, when a scope's values reach it.</summary>

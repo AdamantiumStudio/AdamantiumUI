@@ -22,7 +22,7 @@ public class ScrollIntoViewTests
         UIAppContext.Initialize(_app, null);
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -34,6 +34,7 @@ public class ScrollIntoViewTests
     private static Window Shown(ListBox list)
     {
         var window = new Window { Width = 400, Height = 400, Content = list };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 6; i++) WindowExtension.UpdateTree(window);
         return window;

@@ -58,7 +58,7 @@ public class DateTimeGridEditorTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -75,6 +75,7 @@ public class DateTimeGridEditorTests
     private T Shown<T>(T content) where T : UIComponent
     {
         _window = new Window { Width = 900, Height = 600, ClientWidth = 900, ClientHeight = 600, Content = content };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         return content;
@@ -92,6 +93,7 @@ public class DateTimeGridEditorTests
     {
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
             ((IMeasurableComponent)_window.Content).Measure(new Size<double>(900, 600));

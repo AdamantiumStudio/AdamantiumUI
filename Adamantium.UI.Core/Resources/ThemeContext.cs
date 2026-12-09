@@ -58,7 +58,7 @@ public static class ThemeContext
                 element.InvalidateStyles();
 
                 // The variant the system just left, still read by what is outside the tree under the follower.
-                if ((GetTheme(element) ?? UIAppContext.Current?.ThemeManager?.CurrentTheme) is Theme theme
+                if ((GetTheme(element) ?? InstanceThemeOf(element)) is Theme theme
                     && theme.ExistingSiblingFor(theme.ResolveSystemVariant(!SystemAppearance.PrefersDark)) is { } wasShown)
                     (left ??= []).Add(wasShown);
             }
@@ -93,11 +93,11 @@ public static class ThemeContext
     /// <paramref name="component"/> is styled and resolved against.</summary>
     public static ITheme For(IFundamentalUIComponent component)
     {
-        if (_scopeCount == 0) return UIAppContext.Current?.ThemeManager?.CurrentTheme;
+        if (_scopeCount == 0) return InstanceThemeOf(component);
 
         var element = ScopeAnchor(component);
         var theme = (element?.GetValue(ThemeProperty) as ITheme)
-                    ?? UIAppContext.Current?.ThemeManager?.CurrentTheme;
+                    ?? InstanceThemeOf(component);
 
         if (theme is not Theme concrete) return theme;
 
@@ -137,9 +137,9 @@ public static class ThemeContext
         // when the element attached, so without this a scope could be SET before anything was shown but never SWITCHED.
         if (element is IUIComponent visual) ResourceResolver.ReResolveSubtree(visual);
 
-        // ...and live {ObservableResource}s, which re-resolve only on this app-wide event; outside the scope they get the
-        // same answer.
-        UIAppContext.Current?.ResourceManager?.NotifyResourcesChanged();
+        // ...and live {ObservableResource}s, which re-resolve only on this instance-wide event; outside the scope they get
+        // the same answer.
+        element.ResourceManager?.NotifyResourcesChanged();
 
         // ...and again when the subtree enters the tree, since parts resolved during the build could not see the scope yet.
         if (element is IUIComponent tracked) HookScopeAttach(tracked);
@@ -152,5 +152,10 @@ public static class ThemeContext
     }
 
     private static void OnScopeAttached(object sender, VisualTreeAttachmentEventArgs e) =>
-        UIAppContext.Current?.ResourceManager?.NotifyResourcesChanged();
+        (sender as FundamentalUIComponent)?.ResourceManager?.NotifyResourcesChanged();
+
+    /// <summary>The current theme of the instance <paramref name="component"/> is of, whatever scope it is under; null
+    /// while it is in none.</summary>
+    internal static ITheme InstanceThemeOf(IFundamentalUIComponent component) =>
+        (component as FundamentalUIComponent)?.ThemeManager?.CurrentTheme;
 }

@@ -29,7 +29,7 @@ public class ExpanderThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -39,7 +39,9 @@ public class ExpanderThemeTests
 
     private static Expander Built(Expander expander)
     {
+        TreeLoop.Of(expander);
         expander.ApplyCurrentTheme();
+        TreeLoop.Of(expander);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(expander);
         TreeLoop.Flush(expander);
         expander.Measure(new Size<double>(400, 400));

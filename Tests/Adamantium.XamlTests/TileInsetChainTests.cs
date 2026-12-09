@@ -41,7 +41,7 @@ public class TileInsetChainTests
     [TestCase("macOS")]
     public void AListThatDeclaresNoRowMarginGetsTheWholeCell(string which)
     {
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ITheme theme = which == "macOS"
             ? new Adamantium.UI.Themes.MacOsTheme.MacOs()
@@ -70,7 +70,7 @@ public class TileInsetChainTests
     [TestCase("macOS")]
     public void WhatEatsTheCell(string which)
     {
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ITheme theme = which == "macOS"
             ? new Adamantium.UI.Themes.MacOsTheme.MacOs()
@@ -137,7 +137,9 @@ public class TileInsetChainTests
 
     private static void Lay(ListBox list)
     {
+        TreeLoop.Of(list);
         list.ApplyCurrentTheme();
+        TreeLoop.Of(list);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(list);
         TreeLoop.Flush(list);
         list.Measure(new Size<double>(800, 600));

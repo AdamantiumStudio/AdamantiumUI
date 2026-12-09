@@ -59,7 +59,7 @@ public class TextBoxValidationThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -68,7 +68,9 @@ public class TextBoxValidationThemeTests
 
     private static void Lay(TextBox box)
     {
+        TreeLoop.Of(box);
         box.ApplyCurrentTheme();
+        TreeLoop.Of(box);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(box);
         TreeLoop.Flush(box);
         box.Measure(new Size<double>(200, 40));

@@ -45,7 +45,7 @@ public class InfoBarThemeTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var theme = made();
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -54,7 +54,9 @@ public class InfoBarThemeTests
 
     private static InfoBar Laid(InfoBar bar)
     {
+        TreeLoop.Of(bar);
         bar.ApplyCurrentTheme();
+        TreeLoop.Of(bar);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(bar);
         TreeLoop.Flush(bar);
         bar.Measure(new Size<double>(500, 400));

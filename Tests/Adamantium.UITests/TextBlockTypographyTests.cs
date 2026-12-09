@@ -201,7 +201,7 @@ public class TextBlockTypographyTests
             FontSynthesis = FontSynthesis.Weight | FontSynthesis.Style
         };
         var text = Hosted(new TextBlock { Text = "synthesized" }, host);
-        var regular = new TextBlock().ResolveFont(UIComponent.DefaultFontFamily);
+        var regular = new TextBlock().ResolveFont(text.DefaultFontFamily);
 
         Assert.That(text.TextShaping(regular).Synthesis, Is.EqualTo(FontSynthesis.Weight | FontSynthesis.Style),
             "a regular face set for bold italic text is thickened and slanted");
@@ -218,7 +218,7 @@ public class TextBlockTypographyTests
         text.Inlines.Add(new Run { Text = "plain " });
         text.Inlines.Add(new Run { Text = "missing", FontFamily = missing });
         HostedUntil(text, () => text.Layout != null);
-        var standard = new TextBlock().ResolveFont(UIComponent.DefaultFontFamily);
+        var standard = new TextBlock().ResolveFont(text.DefaultFontFamily);
 
         Assert.Multiple(() =>
         {
@@ -248,17 +248,19 @@ public class TextBlockTypographyTests
     [Test]
     public void ADefaultFamilyTheSystemDoesNotHave_StillGivesAFace()
     {
-        UIComponent.DefaultFontFamily = new FontFamily("No Such Default 91aa");
-        try
-        {
-            var font = new TextBlock().ResolveFont(new FontFamily("No Such Family 4f2c"));
+        // An instance whose theme's font is missing too.
+        var resources = new ResourceManager();
+        var themes = new ThemeManager(resources, null);
+        var theme = new Theme("Missing font") { FontFamily = new FontFamily("No Such Default 91aa") };
+        themes.AddTheme(theme.Name, theme);
+        themes.SetTheme(theme);
+        var dispatcher = new LoopDispatcher();
+        dispatcher.Loop.ResourceManager = resources;
+        dispatcher.Loop.ThemeManager = themes;
 
-            Assert.That(font.FullName, Is.EqualTo(Theme.SystemDefaultFontFamily.Fonts[0].FullName));
-        }
-        finally
-        {
-            UIComponent.DefaultFontFamily = null;
-        }
+        var font = new TextBlock { Dispatcher = dispatcher }.ResolveFont(new FontFamily("No Such Family 4f2c"));
+
+        Assert.That(font.FullName, Is.EqualTo(Theme.SystemDefaultFontFamily.Fonts[0].FullName));
     }
 
     // A font with optical sizes is set in an instance of its own for the text's size.

@@ -25,7 +25,7 @@ public class TextBaselineTests
         UIAppContext.Initialize(app, null);
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, app);
         app.Windows = [];
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         app.ThemeManager = themes;
         ((FakeContext)app.UIContext).ThemeEngine = themes;
         var fluent = new Fluent();

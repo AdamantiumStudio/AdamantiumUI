@@ -81,4 +81,19 @@ internal static class TreeLoop
         ((FundamentalUIComponent)root).Dispatcher = given;
         return given.Loop;
     }
+
+    /// <summary>Makes the calling thread the loop thread of <see cref="Shared"/> until disposed, as the loop's own thread
+    /// is: what a test builds there that is no element - a brush, a drawing of a dictionary - is of that instance.
+    /// </summary>
+    public static System.IDisposable AsLoopThread()
+    {
+        var before = System.Threading.SynchronizationContext.Current;
+        System.Threading.SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(Shared.Loop));
+        return new Restore(before);
+    }
+
+    private sealed class Restore(System.Threading.SynchronizationContext before) : System.IDisposable
+    {
+        public void Dispose() => System.Threading.SynchronizationContext.SetSynchronizationContext(before);
+    }
 }

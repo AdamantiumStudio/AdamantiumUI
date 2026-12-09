@@ -56,6 +56,7 @@ public class ElementNameLookupTests
             NameScope.Register(page, "Later", later);
             page.Children.Add(new ScrollViewer { Content = later });
 
+
             WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
 

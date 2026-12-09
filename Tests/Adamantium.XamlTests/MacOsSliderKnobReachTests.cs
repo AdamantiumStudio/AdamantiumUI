@@ -31,7 +31,7 @@ public class MacOsSliderKnobReachTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -51,7 +51,9 @@ public class MacOsSliderKnobReachTests
             Minimum = 0, Maximum = 100, Value = value, Width = Width, Height = Height,
             TickFrequency = 1, IsSnapToTickEnabled = snap
         };
+        TreeLoop.Of(slider);
         slider.ApplyCurrentTheme();
+        TreeLoop.Of(slider);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(slider);
         TreeLoop.Flush(slider);
         slider.Measure(new Size<double>(Width, Height));

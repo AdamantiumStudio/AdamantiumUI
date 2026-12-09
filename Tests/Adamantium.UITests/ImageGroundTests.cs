@@ -34,6 +34,7 @@ public class ImageGroundTests
         var recorder = new Recorder();
         var window = new Window { Width = 400, Height = 300, Content = image };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         image.Render(recorder);

@@ -47,7 +47,7 @@ public class ThemeManagerLifetimeTests
         var previous = (_app.ThemeManager, ((FakeContext)_app.UIContext).ThemeEngine, _app.ResourceManager);
         _app.ResourceManager = new ResourceManager();
         current.SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.GraphiteTheme.Graphite();

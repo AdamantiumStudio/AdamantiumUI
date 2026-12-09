@@ -21,6 +21,7 @@ public class HeadlessApplicationTests
         HeadlessApplication.Start<Fluent>();
         var content = new Border();
         var window = new Window { Width = 200, Height = 100, Content = content, Dispatcher = UIAppContext.Current.Dispatcher };
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
@@ -47,10 +48,12 @@ public class HeadlessApplicationTests
             var calendar = new Calendar { DisplayDate = new System.DateTime(2026, 10, 1) };
             var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = calendar };
             window.AttachContextAndInitialize(application);
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             var before = calendar.HeaderText;
 
             Adamantium.Localization.Languages.Current = "ru-RU";
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             var unlisted = calendar.HeaderText;
             await using var session = AutomationSession.InProcess(window);

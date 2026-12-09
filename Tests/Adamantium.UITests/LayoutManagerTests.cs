@@ -97,14 +97,17 @@ public class LayoutManagerTests
                 Assert.That(LayoutManager.For(root).IsSettled, Is.True, "...though it left nothing queued");
             });
 
+
             WindowExtension.UpdateTree(root);   // nothing dirty -> workless pass
             Assert.That(settles, Is.EqualTo(1), "a workless pass IS the settle");
 
             leaf.Width = 80;
             Assert.That(LayoutManager.For(root).IsSettled, Is.False, "an invalidated tree owes layout work");
 
+
             WindowExtension.UpdateTree(root);   // re-lays it out: work again
             Assert.That(settles, Is.EqualTo(1), "still not settled - the cascade was doing work");
+
 
             WindowExtension.UpdateTree(root);
             Assert.That(settles, Is.EqualTo(2), "settled once the work ran out");
@@ -238,6 +241,7 @@ public class LayoutManagerTests
         leaf.Width = 80;                       // invalidated while DETACHED -> enqueued into no queue a pass will drain
         host.Child = subtree;                  // re-hosted into the new template
 
+
         WindowExtension.UpdateTree(root);
 
         Assert.Multiple(() =>
@@ -262,6 +266,7 @@ public class LayoutManagerTests
         LayoutManager.For(leaf).InvalidateMeasureNextPass(leaf);
         Assert.That(leaf.MeasureOverrideCount, Is.EqualTo(before), "the deferral alone must not measure anything yet");
 
+
         WindowExtension.UpdateTree(root);   // promotes the deferral -> one re-measure
         Assert.That(leaf.MeasureOverrideCount, Is.EqualTo(before + 1), "the next pass promoted the deferral into a re-measure");
 
@@ -282,6 +287,7 @@ public class LayoutManagerTests
         stack.Children.Add(a);
         stack.Children.Add(b);
         var root = new Border { Width = 200, Height = 200, Child = stack };
+
 
         WindowExtension.UpdateTree(root);
         var bSlotY = b.Bounds.Y;
@@ -369,8 +375,10 @@ public class LayoutManagerTests
         var fired = 0;
         manager.LayoutUpdated += (_, _) => fired++;
 
+
         WindowExtension.UpdateTree(root);   // first pass does work
         Assert.That(fired, Is.EqualTo(1), "LayoutUpdated should fire once when the first pass settles");
+
 
         WindowExtension.UpdateTree(root);   // clean frame: nothing to do
         Assert.That(fired, Is.EqualTo(1), "LayoutUpdated must NOT fire on a clean frame");
@@ -394,6 +402,7 @@ public class LayoutManagerTests
             stack.Children.Add(child);
         }
         var root = new Border { Width = 100, Height = 5000, Child = stack };
+
 
         WindowExtension.UpdateTree(root);   // settle the 500-node tree
 

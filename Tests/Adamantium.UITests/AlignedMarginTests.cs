@@ -143,6 +143,7 @@ public class AlignedMarginTests
         var track = new Border { Width = 38, Height = 22, CornerRadius = new CornerRadius(11), Child = host };
         var root = new Border { Width = 200, Height = 100, Child = track };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(root);
         var off = child.Bounds;
 

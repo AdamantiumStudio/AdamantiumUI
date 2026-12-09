@@ -85,6 +85,7 @@ public class DockRedockLayoutTests
         area.Children.Add(Group(DockZone.Center, "scene", "game"));
         var root = Rooted(area);
 
+
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
 
@@ -101,12 +102,14 @@ public class DockRedockLayoutTests
         area.Children.Add(Group(DockZone.Right, "inspector"));
         var root = Rooted(area);
 
+
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
 
         var documents = area.Layout.FindGroup("scene");
         Assert.That(area.Layout.MovePane("inspector", documents, DockZone.Center), Is.True, "the model accepted the move");
         area.Rebuild();
+
 
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
@@ -132,11 +135,13 @@ public class DockRedockLayoutTests
         area.Children.Add(Group(DockZone.Bottom, "console"));
         var root = Rooted(area);
 
+
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
 
         area.Layout.MovePane("console", area.Layout.FindGroup("scene"), DockZone.Center);
         area.Rebuild();
+
 
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
@@ -155,6 +160,7 @@ public class DockRedockLayoutTests
         area.Children.Add(Group(DockZone.Center, "scene", "game", "console"));
         var root = Rooted(area);
 
+
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
 
@@ -164,6 +170,7 @@ public class DockRedockLayoutTests
 
         group.ItemsPanel = null;        // Style.Detach: the setter's value is removed
         group.ItemsPanel = template;    // Style.Attach: the theme puts it back
+
 
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);

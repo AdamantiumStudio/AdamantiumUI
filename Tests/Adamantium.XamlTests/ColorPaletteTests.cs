@@ -33,7 +33,7 @@ public class ColorPaletteTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -49,7 +49,9 @@ public class ColorPaletteTests
 
     private static void Lay(MeasurableUIComponent component)
     {
+        TreeLoop.Of(component);
         component.ApplyCurrentTheme();
+        TreeLoop.Of(component);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(component);
         TreeLoop.Flush(component);
         component.Measure(new Size<double>(600, 400));
@@ -179,6 +181,7 @@ public class ColorPaletteTests
         var standard = Below(palette).OfType<ColorPaletteSwatch>().First(s => s.Color == Color.FromRgba(255, 0, 0));
         standard.PerformClick();
         palette.RecentPlaces[1].PerformClick();
+        TreeLoop.Of(palette);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(palette);
         var shown = Below(palette).OfType<ColorPaletteSwatch>().Where(s => s.Color == c || s.Color == a).ToList();
 

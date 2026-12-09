@@ -45,7 +45,7 @@ public class StationCatalogThemeTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var theme = made();
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -58,6 +58,7 @@ public class StationCatalogThemeTests
     {
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             _window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(_window.Width, _window.Height));
             TreeLoop.Flush(_window);
@@ -67,6 +68,7 @@ public class StationCatalogThemeTests
     private StationCatalog Shown(StationCatalog catalog)
     {
         _window = new Window { Width = 900, Height = 500, Content = catalog, Dispatcher = UIAppContext.Current.Dispatcher };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         return catalog;

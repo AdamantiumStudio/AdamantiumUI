@@ -30,7 +30,7 @@ public class ColorPickerBindingTraceTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -55,6 +55,7 @@ public class ColorPickerBindingTraceTests
             var window = new Window { Width = 800, Height = 500, Content = picker };
             for (var i = 0; i < 4; i++)
             {
+                TreeLoop.Of(window);
                 Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
                 TreeLoop.Flush(window);
             }
@@ -128,6 +129,7 @@ public class ColorPickerBindingTraceTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

@@ -30,7 +30,7 @@ public partial class AudioPlayerThemeTests
         UIAppContext.Initialize(_app, null);
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -291,7 +291,9 @@ public partial class AudioPlayerThemeTests
 
     private static SayingPlayer Laid(SayingPlayer player, Action<SayingPlayer> say)
     {
+        TreeLoop.Of(player);
         player.ApplyCurrentTheme();
+        TreeLoop.Of(player);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(player);
         say(player);
         TreeLoop.Flush(player);

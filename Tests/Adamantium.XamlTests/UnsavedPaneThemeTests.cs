@@ -32,7 +32,7 @@ public class UnsavedPaneThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -41,6 +41,7 @@ public class UnsavedPaneThemeTests
 
     private static void Settle(IUIComponent control)
     {
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         ((IMeasurableComponent)control).Measure(new Size<double>(600, 400));
@@ -59,6 +60,7 @@ public class UnsavedPaneThemeTests
         var group = new PaneGroup();
         group.Items.Add(changed);
         group.Items.Add(saved);
+        TreeLoop.Of(group);
         group.ApplyCurrentTheme();
         Settle(group);
 
@@ -82,6 +84,7 @@ public class UnsavedPaneThemeTests
         Use(theme);
 
         var question = new UnsavedQuestion { Count = 1, Subject = "main.cs" };
+        TreeLoop.Of(question);
         question.ApplyCurrentTheme();
         Settle(question);
 

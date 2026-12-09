@@ -7,12 +7,19 @@ namespace Adamantium.UI.Core.Resources;
 
 public class ThemeManager : IThemeManager
 {
-    private IDependencyResolver dependencyResolver;
     private readonly Dictionary<string, ITheme> _themesMap;
-    private Dictionary<StyleSelector, IUIComponent> components;
-    private TrackingCollection<ITheme> _themes;
-    private IResourceManager _resourceManager;
-    private readonly List<(Type Default, IReadOnlyDictionary<Type, Type> ByTheme)> _styleSetsOfEveryTheme = [];
+    private readonly TrackingCollection<ITheme> _themes;
+    private readonly IResourceManager _resourceManager;
+    private readonly Func<IEnumerable<IRootVisualComponent>> _roots;
+
+    // The style sets this manager's application gives every theme, and how many of the libraries' (shared by every
+    // instance) its themes have taken.
+    private readonly StyleSetsOfEveryTheme _styleSetsOfEveryTheme = new();
+    private int _sharedStyleSetsTaken;
+    private readonly Lock _styleSetsGate = new();
+
+    // Versions are drawn from one sequence, so an element styled by another instance's manager never matches this one's.
+    private static int _versions;
 
     public IReadOnlyList<ITheme> Themes => _themes;
 
@@ -21,14 +28,22 @@ public class ThemeManager : IThemeManager
     private bool _followingSystem;
     private ThemeManagerSystemFollower _systemFollower;
 
-    public ThemeManager(IDependencyResolver dependencyResolver)
+    /// <summary>A theme manager whose themes' palettes and dictionaries go to <paramref name="resources"/>: the two are an
+    /// instance's together. <paramref name="roots"/> gives the roots of the instance's trees - an application's windows -
+    /// which a theme swap restyles and waits on.</summary>
+    public ThemeManager(IResourceManager resources, Func<IEnumerable<IRootVisualComponent>> roots)
     {
-        this.dependencyResolver = dependencyResolver;
+        _roots = roots;
         _themes = new TrackingCollection<ITheme>();
         _themesMap = new Dictionary<string, ITheme>();
-        components = new Dictionary<StyleSelector, IUIComponent>();
-        _resourceManager = UIAppContext.Current.ResourceManager;
+        _resourceManager = resources;
+        resources.ThemeManager = this;
+        Version = Interlocked.Increment(ref _versions);
+        PaletteVersion = Version;
     }
+
+    /// <summary>The resources the themes' palettes and dictionaries go to.</summary>
+    public IResourceManager ResourceManager => _resourceManager;
 
     internal void OnSystemAppearanceChanged()
     {
@@ -58,13 +73,9 @@ public class ThemeManager : IThemeManager
     private bool _cascadeSettled;  // has every swapping window's layout drained?
     private ITheme _pendingOld;    // outgoing theme whose palette a deferred swap must still deactivate
 
-    /// <summary>Bumped on every theme swap. A cheap way to ask "did the theme change while I was away?" - a parked view
-    /// that comes back at the same version needs none of the revalidation a returning view otherwise does.</summary>
-    public static int Version { get; private set; }
+    public int Version { get; private set; }
 
-    /// <summary>Bumped whenever the palette is repainted (variant switch or swap), unlike <see cref="Version"/>; lets a
-    /// returning parked subtree check for repaints.</summary>
-    public static int PaletteVersion { get; private set; }
+    public int PaletteVersion { get; private set; }
 
     /// <summary>Switch the current theme's variant. See <see cref="IThemeManager.SetVariant"/> for why this is not a
     /// theme swap: everything a swap is expensive FOR - rebuilt templates, re-applied styles, a property write per
@@ -83,8 +94,8 @@ public class ThemeManager : IThemeManager
             _followingSystem = true;
             _systemFollower ??= new ThemeManagerSystemFollower(this);
             if (!theme.ApplyVariant(resolved)) return false;
-            PaletteVersion++;
-            UIAppContext.Current?.ResourceManager?.NotifyResourcesChanged();
+            PaletteVersion = Interlocked.Increment(ref _versions);
+            _resourceManager.NotifyResourcesChanged();
             return true;
         }
 
@@ -92,12 +103,12 @@ public class ThemeManager : IThemeManager
         _systemFollower?.Stop();
         _systemFollower = null;
         if (!theme.ApplyVariant(variant)) return false;
-        PaletteVersion++;
+        PaletteVersion = Interlocked.Increment(ref _versions);
 
         // A variant rewrites the palette, so everything holding a LIVE reference to a keyed resource has to re-resolve.
         // Solid fills came through without this because the brush OBJECT survives a variant and tells its owners itself;
         // a raw COLOR has no such thread - a gradient stop is handed a value, and only this tells it there is a new one.
-        UIAppContext.Current?.ResourceManager?.NotifyResourcesChanged();
+        _resourceManager.NotifyResourcesChanged();
 
         // Nothing else: recolored brushes notify their owners, including inheritors (see InheritedBrushRepaintTests).
         return true;
@@ -107,8 +118,8 @@ public class ThemeManager : IThemeManager
     {
         if (CurrentTheme == theme) return;
 
-        Version++;
-        PaletteVersion++;   // a swap replaces the palette, which is a repaint by any other name
+        Version = Interlocked.Increment(ref _versions);
+        PaletteVersion = Version;   // a swap replaces the palette, which is a repaint by any other name
         var oldTheme = CurrentTheme;
         CurrentTheme = theme;
 
@@ -159,8 +170,8 @@ public class ThemeManager : IThemeManager
         });
     }
 
-    // The loop of the application the theme is of: its windows swap on it. (The theme becomes an instance's own later.)
-    private static DispatcherLoop AppLoop => UIAppContext.Current?.Dispatcher?.Loop;
+    // The loop of the instance the themes are of: its trees swap on it.
+    private DispatcherLoop AppLoop => _resourceManager.Loop;
 
     private bool HoldTick(double dt)
     {
@@ -192,14 +203,13 @@ public class ThemeManager : IThemeManager
             Data.ThemeResourceExpression.Retarget(left);
         }
 
-        var windows = UIAppContext.Current.Windows;
         _swapping = [];
-        foreach (var window in windows)
+        foreach (var root in _roots?.Invoke() ?? [])
         {
-            if (window is AdamantiumComponent scoped && ThemeContext.GetTheme(scoped) != null) continue;
+            if (root is AdamantiumComponent scoped && ThemeContext.GetTheme(scoped) != null) continue;
 
-            if (window is IUIComponent visual) _swapping.Add(visual);
-            window.InvalidateStyles();
+            if (root is IUIComponent visual) _swapping.Add(visual);
+            root.InvalidateStyles();
         }
 
         // The restyle + resource re-resolution (brushes) settles over the next few frames through paths that don't all mark
@@ -293,12 +303,12 @@ public class ThemeManager : IThemeManager
         }
 
         theme.VariantRoot.RefreshFromMarkup();
-        PaletteVersion++;
-        _resourceManager?.NotifyResourcesChanged();
-        foreach (var window in UIAppContext.Current.Windows)
+        PaletteVersion = Interlocked.Increment(ref _versions);
+        _resourceManager.NotifyResourcesChanged();
+        foreach (var root in _roots?.Invoke() ?? [])
         {
-            window.InvalidateStyles();
-            RenderDirty.ForceStructuralUntilSettled(window as IUIComponent);
+            root.InvalidateStyles();
+            RenderDirty.ForceStructuralUntilSettled(root as IUIComponent);
         }
     }
 
@@ -347,6 +357,7 @@ public class ThemeManager : IThemeManager
 
     public Style[] FindStylesForComponent(IFundamentalUIComponent component)
     {
+        TakeSharedStyleSets();
         if (CurrentTheme == null) return [];
 
         var styles = CurrentTheme.FindStylesForComponent(component);
@@ -360,16 +371,34 @@ public class ThemeManager : IThemeManager
     {
         if (!_themesMap.TryAdd(name, theme)) return;
 
+        (theme as Theme)?.BelongTo(_resourceManager);
         theme.Initialize();
-        lock (_styleSetsOfEveryTheme)
+        lock (_styleSetsGate)
         {
-            foreach (var (fallback, byTheme) in _styleSetsOfEveryTheme)
-            {
-                theme.AddStyleSet((StyleSet)Activator.CreateInstance(StyleSetFor(theme, fallback, byTheme)));
-            }
+            foreach (var set in _styleSetsOfEveryTheme.From(0)) theme.AddStyleSet(set.MakeFor(theme));
+            foreach (var set in StyleSetsOfEveryTheme.Shared.From(0)[.._sharedStyleSetsTaken]) theme.AddStyleSet(set.MakeFor(theme));
+            _themes.Add(theme);
         }
 
-        _themes.Add(theme);
+        TakeSharedStyleSets();
+    }
+
+    /// <summary>Gives the themes the style sets libraries added since this manager last looked (see
+    /// <see cref="FundamentalUIComponent.AddStyleSetToThemes{T}()"/>).</summary>
+    internal void TakeSharedStyleSets()
+    {
+        if (Volatile.Read(ref _sharedStyleSetsTaken) == StyleSetsOfEveryTheme.Shared.Count) return;
+
+        lock (_styleSetsGate)
+        {
+            var added = StyleSetsOfEveryTheme.Shared.From(_sharedStyleSetsTaken);
+            foreach (var set in added)
+            {
+                foreach (var theme in _themes) theme.AddStyleSet(set.MakeFor(theme));
+            }
+
+            Volatile.Write(ref _sharedStyleSetsTaken, _sharedStyleSetsTaken + added.Length);
+        }
     }
 
     public void AddStyleSet<T>() where T : StyleSet, new() => AddStyleSet(typeof(T));
@@ -381,56 +410,13 @@ public class ThemeManager : IThemeManager
 
     private void AddStyleSet(Type styleSetType, IReadOnlyDictionary<Type, Type> byTheme)
     {
-        foreach (var (theme, styleSet) in byTheme ?? new Dictionary<Type, Type>())
+        lock (_styleSetsGate)
         {
-            if (!typeof(StyleSet).IsAssignableFrom(styleSet) || styleSet.GetConstructor(Type.EmptyTypes) == null)
-            {
-                throw new ArgumentException(
-                    $"The style set for {theme.Name}, {styleSet.Name}, must be a StyleSet made without arguments.",
-                    nameof(byTheme));
-            }
+            if (!_styleSetsOfEveryTheme.Add(styleSetType, byTheme)) return;
+
+            var set = new StyleSetOfEveryTheme(styleSetType, byTheme);
+            foreach (var theme in _themes) theme.AddStyleSet(set.MakeFor(theme));
         }
-
-        lock (_styleSetsOfEveryTheme)
-        {
-            if (_styleSetsOfEveryTheme.FirstOrDefault(entry => entry.Default == styleSetType) is { Default: not null } added)
-            {
-                if (!SameSets(added.ByTheme, byTheme))
-                {
-                    throw new InvalidOperationException(
-                        $"{styleSetType.Name} was added already, with other style sets for some themes.");
-                }
-
-                return;
-            }
-
-            _styleSetsOfEveryTheme.Add((styleSetType, byTheme));
-            foreach (var theme in _themes)
-            {
-                theme.AddStyleSet((StyleSet)Activator.CreateInstance(StyleSetFor(theme, styleSetType, byTheme)));
-            }
-        }
-    }
-
-    private static bool SameSets(IReadOnlyDictionary<Type, Type> left, IReadOnlyDictionary<Type, Type> right) =>
-        (left?.Count ?? 0) == (right?.Count ?? 0) &&
-        (left ?? new Dictionary<Type, Type>()).All(pair =>
-            right != null && right.TryGetValue(pair.Key, out var other) && other == pair.Value);
-
-    private static Type StyleSetFor(ITheme theme, Type fallback, IReadOnlyDictionary<Type, Type> byTheme)
-    {
-        if (byTheme != null)
-        {
-            for (var type = theme.GetType(); type != null; type = type.BaseType)
-            {
-                if (byTheme.TryGetValue(type, out var styleSet))
-                {
-                    return styleSet;
-                }
-            }
-        }
-
-        return fallback;
     }
 
     public void RemoveTheme(string name)
@@ -451,6 +437,7 @@ public class ThemeManager : IThemeManager
     /// no ancestor declares a scope of its own. See <see cref="ThemeContext"/>.</summary>
     public void ApplyCurrentTheme(IFundamentalUIComponent control)
     {
+        TakeSharedStyleSets();
         ApplyTheme(ThemeContext.For(control) ?? CurrentTheme, control);
     }
 

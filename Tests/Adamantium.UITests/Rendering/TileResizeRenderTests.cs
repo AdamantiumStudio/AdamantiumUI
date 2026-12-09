@@ -113,6 +113,7 @@ public class TileResizeRenderTests
             panel.ItemWidth = cell;
             panel.ItemHeight = cell;
 
+
             WindowExtension.UpdateTree(root);
             cache.BuildFromVisualTree(root);
 
@@ -171,6 +172,7 @@ public class TileResizeRenderTests
             root.ClientWidth = w;
             root.Width = w;
 
+
             WindowExtension.UpdateTree(root);
             cache.BuildFromVisualTree(root);
             if (cache.LastBuildKind == RenderBuildKind.Full) fullWalks++;
@@ -213,6 +215,7 @@ public class TileResizeRenderTests
             root.ClientWidth = w;
             root.Width = w;
             panel.MinBindsPerPass = random.Next(1, 400);
+
 
             WindowExtension.UpdateTree(root);
             cache.BuildFromVisualTree(root);
