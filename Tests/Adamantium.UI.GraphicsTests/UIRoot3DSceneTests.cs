@@ -44,6 +44,7 @@ public class UIRoot3DSceneTests
     private OffscreenOutput _output;
     private RenderingService _rendering;
     private ControlProcessor _controls;
+    private GamesUniverseUI _given;
 
     [SetUp]
     public void MakeUniverse()
@@ -53,7 +54,9 @@ public class UIRoot3DSceneTests
         var host = new HeadlessPlatform();
         registry.RegisterInstance<IOutputFactory>(host);
         registry.RegisterInstance<IWindowingPlatform>(host);
-        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService());
+        // Given its instance of the UI as it is made, as a game makes its universe: one extending the default.
+        _given = new GamesUniverseUI();
+        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService()).WithUI(_given);
         _universe.InitializeUniverse();
         _universe.FrameMode = FrameMode.Continuous;
         _universe.EntityWorld.CreateService<TransformService>(_universe.EntityWorld);
@@ -234,30 +237,26 @@ public class UIRoot3DSceneTests
         });
     }
 
-    // A plate lives in the universe's own instance of the UI: it starts on the theme the application wears, as a theme of
-    // its own, and the application's theme changing leaves it as it is - the scene is the game's.
+    // A universe's instance starts on the theme the application wears, as a theme of its own, and the application's theme
+    // changing leaves it as it is - the scene is the game's.
     [Test]
-    public void APlate_WearsItsUniversesOwnTheme_StartedOnTheApplicationsOne()
+    public void AUniversesInstance_StartsOnTheApplicationsTheme_AsItsOwn()
     {
         var before = UIAppContext.Current;
         var platform = UIAppContext.PlatformService;
         var application = HeadlessApplication.Start<Graphite>();
         try
         {
-            var root = AddPlate(WorldPosition.Zero, Red);
-            Draw("root3d-own-instance.png");
-            var themes = UniverseUI.Of(_universe.EntityWorld).ThemeManager;
-            var started = root.ThemeManager.CurrentTheme;
+            var ui = new UniverseUI();
+            var started = ui.ThemeManager.CurrentTheme;
 
             application.UseTheme(new Fluent());
-            RunFrame();
 
             Assert.Multiple(() =>
             {
-                Assert.That(root.ThemeManager, Is.SameAs(themes), "the universe's themes");
-                Assert.That(root.ThemeManager, Is.Not.SameAs(application.ThemeManager), "not the application's");
+                Assert.That(ui.ThemeManager, Is.Not.SameAs(application.ThemeManager), "not the application's themes");
                 Assert.That(started.Name, Is.EqualTo("Graphite"), "started on the application's");
-                Assert.That(root.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
+                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
             });
         }
         finally
@@ -273,7 +272,7 @@ public class UIRoot3DSceneTests
     {
         var root = AddPlate(WorldPosition.Zero, Red);
         Draw("root3d-theme-before.png");
-        var themes = UniverseUI.Of(_universe.EntityWorld).ThemeManager;
+        var themes = _given.ThemeManager;
         var other = themes.Themes.First(theme => !ReferenceEquals(theme, themes.CurrentTheme));
 
         themes.SetTheme(other);
@@ -298,7 +297,7 @@ public class UIRoot3DSceneTests
         Draw("root3d-theme-plate.png");
         _universe.EntityWorld.EntityManager.RemoveEntity(root.Owner);
         RunFrame();
-        var themes = UniverseUI.Of(_universe.EntityWorld).ThemeManager;
+        var themes = _given.ThemeManager;
         var other = themes.Themes.First(theme => !ReferenceEquals(theme, themes.CurrentTheme));
 
         themes.SetTheme(other);
@@ -335,30 +334,48 @@ public class UIRoot3DSceneTests
         });
     }
 
-    // A game gives the world an instance of its own, extending the one the processor would make: its plates live there.
+    // The instance runs by the universe's frames, once each, however many outputs draw its plates.
     [Test]
-    public void APlate_LivesInTheInstanceTheGameGave()
+    public void TheInstance_RunsOncePerUniverseFrame_WithTwoOutputs()
     {
-        var games = new GamesUniverseUI();
-        _universe.EntityWorld.Satellites.Add<IUniverseUI>(games);
-        var root = AddPlate(WorldPosition.Zero, Red);
+        AddPlate(WorldPosition.Zero, Red);
+        var second = new OffscreenOutput(Size, Size);
+        _universe.AddOutput(second);
+        RunFrame();
+        var rendering = _universe.CreateRenderService<RenderingService>(second);
+        rendering.AttachProcessor(new ForwardPlusRenderingProcessor());
+        rendering.AttachProcessor(new ControlProcessor());
+        second.Camera.Owner.Transform.Position = new WorldPosition(0, 0, -10);
+        second.Camera.SetFreeLookAt(WorldPosition.Zero);
+        RunFrame();
+        var begun = _given.FramesBegun;
+        var ended = _given.FramesEnded;
 
-        Draw("root3d-games-instance.png");
+        for (var frame = 0; frame < 5; frame++)
+        {
+            RunFrame();
+        }
 
         Assert.Multiple(() =>
         {
-            Assert.That(UniverseUI.Of(_universe.EntityWorld), Is.SameAs(games));
-            Assert.That(root.ThemeManager, Is.SameAs(games.ThemeManager));
+            Assert.That(_given.FramesBegun - begun, Is.EqualTo(5), "begun once a universe frame");
+            Assert.That(_given.FramesEnded - ended, Is.EqualTo(5), "and ended once");
         });
     }
 
-    // A universe whose scene shows no plate makes no instance of the UI: no themes built for nothing.
+    // The universe is given its instance as it is made - here one extending the default -, and its plates live there.
     [Test]
-    public void AUniverse_ShowingNoPlate_MakesNoInstance()
+    public void APlate_LivesInTheInstanceTheUniverseWasGiven()
     {
-        Draw("root3d-empty.png");
+        var root = AddPlate(WorldPosition.Zero, Red);
 
-        Assert.That(_universe.EntityWorld.Satellites.TryGet(out IUniverseUI _), Is.False);
+        Draw("root3d-given-instance.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_universe.EntityWorld.Satellites.Get<IUniverseUI>(), Is.SameAs(_given));
+            Assert.That(root.ThemeManager, Is.SameAs(_given.ThemeManager));
+        });
     }
 
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene

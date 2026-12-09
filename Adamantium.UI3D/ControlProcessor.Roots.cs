@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
 using Adamantium.Vulkan.Core;
+using Serilog;
 
 namespace Adamantium.UI3D;
 
@@ -26,39 +27,48 @@ public sealed partial class ControlProcessor
     private RenderDirtyScope _rootMarks = new();
     // Where this frame sees the shown roots' entities' points.
     private readonly List<RootPoint> _points = [];
-    // Held while the drawing records or is made again: a device change may make it again on another thread.
-    private readonly Lock _drawingGate = new();
     private SceneOverlay _overlay;
-    // The universe's instance of the UI, once a root was first shown: until then nothing is laid out.
+    // The instance of the UI the universe was given as it was made: none, and no root is drawn.
     private IUniverseUI _ui;
     // What the roots' trees are built with and kept in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
     private volatile bool _drawsRoots;
 
+    // The instance of the UI the universe was given as it was made (WithUI), taken as the processor is attached.
+    private void TakeUniverseUI()
+    {
+        if (_ui != null || EntityWorld == null)
+        {
+            return;
+        }
+
+        if (EntityWorld.Satellites.TryGet(out IUniverseUI ui))
+        {
+            _ui = ui;
+            return;
+        }
+
+        Log.Logger.Warning("The universe was made with no instance of the UI (WithUI): its scene's controls are not drawn");
+    }
+
     private void CreateRootResources()
     {
-        lock (_drawingGate)
-        {
-            _rootUnits = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
-                UIDepthTest.Scene);
-            _rootDrawing = new RenderCache(new DrawingContext(), _rootUnits) { Dirty = _rootMarks };
-            // A new drawing has recorded nothing: the next record is the whole tree.
-            _rootMarks.MarkStructural();
-        }
+        _rootUnits = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
+            UIDepthTest.Scene);
+        _rootDrawing = new RenderCache(new DrawingContext(), _rootUnits) { Dirty = _rootMarks };
+        // A new drawing has recorded nothing: the next record is the whole tree.
+        _rootMarks.MarkStructural();
     }
 
     private void DisposeRootResources()
     {
-        lock (_drawingGate)
-        {
-            _rootDrawing?.DisposeUnits();
-            _rootDrawing?.DisposeDeviceResources();
-            _rootUnits?.Dispose();
-            _rootDrawing = null;
-            _rootUnits = null;
-            _drawsRoots = false;
-        }
+        _rootDrawing?.DisposeUnits();
+        _rootDrawing?.DisposeDeviceResources();
+        _rootUnits?.Dispose();
+        _rootDrawing = null;
+        _rootUnits = null;
+        _drawsRoots = false;
     }
 
     // The roots let go of, on the universe's thread - they can stand in another drawing - and the marks with them: attached
@@ -82,22 +92,20 @@ public sealed partial class ControlProcessor
 
         ui.Dispatcher.Loop.RunOnLoop(() =>
         {
-            lock (_drawingGate)
+            overlay?.Children.Clear();
+            if (ReferenceEquals(_overlay, overlay))
             {
-                overlay?.Children.Clear();
-                if (ReferenceEquals(_overlay, overlay))
-                {
-                    _overlay = null;
-                    _roots.Clear();
-                }
+                _overlay = null;
+                _roots.Clear();
             }
 
             marks.Retire();
         });
     }
 
-    /// <summary>Sees where the roots' entities stand, has the roots laid out, stood over them and recorded in the
-    /// universe's frame, and readies what was recorded to be drawn, before the frame's rendering begins.</summary>
+    /// <summary>Sees where the roots' entities stand, has the roots laid out, stood over them and recorded in the frame of
+    /// the universe's instance of the UI, and readies what was recorded to be drawn, before the frame's rendering begins.
+    /// </summary>
     public override void PreRender()
     {
         var camera = Window?.Camera;
@@ -107,23 +115,19 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        See(scene, camera);
-        // Made once a root is first shown - or already, by the game asking for it to change its theme.
-        if (_ui == null && _points.Count > 0)
-        {
-            _ui = UniverseUI.Of(EntityWorld);
-        }
-
         if (_ui is { } ui)
         {
-            ui.BeginFrame();
+            See(scene, camera);
+            // Working as the instance's loop while it lays out and records: what is made there answers there.
+            var before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(ui.Dispatcher.Loop));
             try
             {
                 LayOut(camera, ui);
             }
             finally
             {
-                ui.EndFrame();
+                SynchronizationContext.SetSynchronizationContext(before);
             }
         }
 
@@ -162,29 +166,26 @@ public sealed partial class ControlProcessor
     // where the camera does not see it - and recorded. On the universe's thread.
     private void LayOut(Camera camera, IUniverseUI ui)
     {
-        lock (_drawingGate)
+        var drawing = _rootDrawing;
+        var shows = drawing != null && Gather(ui);
+        if (drawing == null || _overlay == null)
         {
-            var drawing = _rootDrawing;
-            var shows = drawing != null && Gather(ui);
-            if (drawing == null || _overlay == null)
-            {
-                _drawsRoots = false;
-                return;
-            }
-
-            // Laid out even with nothing in it: a theme swap waits for the layout of what it restyles to settle.
-            var scale = camera.PixelsPerPoint;
-            _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
-            if (!shows)
-            {
-                _drawsRoots = false;
-                return;
-            }
-
-            Stand(scale);
-            drawing.RecordFrame(_overlay);
-            _drawsRoots = _shownRoots.Count > 0;
+            _drawsRoots = false;
+            return;
         }
+
+        // Laid out even with nothing in it: a theme swap waits for the layout of what it restyles to settle.
+        var scale = camera.PixelsPerPoint;
+        _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
+        if (!shows)
+        {
+            _drawsRoots = false;
+            return;
+        }
+
+        Stand(scale);
+        drawing.RecordFrame(_overlay);
+        _drawsRoots = _shownRoots.Count > 0;
     }
 
     // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.

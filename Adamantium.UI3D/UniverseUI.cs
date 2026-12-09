@@ -12,8 +12,8 @@ namespace Adamantium.UI3D;
 /// <summary>The instance of the UI a universe's scene controls live in: their loop - run by the universe's frames, on its
 /// thread - and the themes and resources they wear. It starts on the theme the process's application wears, or the
 /// platform's in a process with none - a game's -, and changes only by its own command: the editor's theme changing
-/// leaves the scene as it is. Open to be extended: a game gives the world its own, under <see cref="IUniverseUI"/>, before
-/// its first scene control is shown.</summary>
+/// leaves the scene as it is. A universe is given one as it is made (<see cref="UniverseUIBuilder"/>); open to be
+/// extended.</summary>
 public class UniverseUI : IUniverseUI
 {
     // As the application's frames: a stall moves animations by a sliver only, and teardowns are paid a bounded number at
@@ -28,8 +28,6 @@ public class UniverseUI : IUniverseUI
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
     private readonly Stopwatch _clock = new();
-    // The universe's thread's own context, given back as each frame ends.
-    private SynchronizationContext _contextBefore;
 
     public UniverseUI()
     {
@@ -55,15 +53,10 @@ public class UniverseUI : IUniverseUI
     /// <inheritdoc />
     public IDispatcher Dispatcher => _dispatcher;
 
-    /// <summary>The instance of <paramref name="world"/>'s universe, made on its first asking - where a game changes the
-    /// theme its scene's controls wear.</summary>
-    public static IUniverseUI Of(EntityWorld world) =>
-        world.Satellites.GetOrAdd<IUniverseUI>(static () => new UniverseUI());
-
     /// <inheritdoc />
-    /// <remarks>As the application begins a frame of its loop: the universe's thread takes the loop on the first one and
-    /// works as the loop's until the frame ends - what is made there answers there - then the loop runs what was posted
-    /// to it, plays its animations and lets go of what was discarded.</remarks>
+    /// <remarks>As the application begins a frame of its loop: the universe's thread takes the loop on the first one, then,
+    /// working as the loop's - what is made there answers there -, runs what was posted to it, plays its animations and
+    /// lets go of what was discarded.</remarks>
     public virtual void BeginFrame()
     {
         var loop = _dispatcher.Loop;
@@ -73,21 +66,28 @@ public class UniverseUI : IUniverseUI
             _clock.Start();
         }
 
-        _contextBefore = SynchronizationContext.Current;
+        var before = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
-        var step = _clock.Elapsed.TotalSeconds;
-        _clock.Restart();
-        loop.Drain();
-        loop.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
-        if (step < StallFrameSeconds)
+        try
         {
-            loop.Discards.Drain(DiscardReleasesPerFrame);
+            var step = _clock.Elapsed.TotalSeconds;
+            _clock.Restart();
+            loop.Drain();
+            loop.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
+            if (step < StallFrameSeconds)
+            {
+                loop.Discards.Drain(DiscardReleasesPerFrame);
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
         }
     }
 
     /// <inheritdoc />
     /// <remarks>As the application ends a cycle: the animations the render thread plays start, what waits on a recorded
-    /// frame - a theme swap putting its busy look up first - goes on, and the thread is its own again.</remarks>
+    /// frame - a theme swap putting its busy look up first - goes on.</remarks>
     public virtual void EndFrame()
     {
         var loop = _dispatcher.Loop;
@@ -95,8 +95,6 @@ public class UniverseUI : IUniverseUI
         loop.Compositor.EndFrame();
         loop.RenderMarks.EndFrame();
         loop.Compositor.FrameRecorded();
-        SynchronizationContext.SetSynchronizationContext(_contextBefore);
-        _contextBefore = null;
     }
 
     /// <inheritdoc />
