@@ -87,9 +87,11 @@ public class ThemeManager : IThemeManager
         if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
         {
             // Answered here, as on the loop: whether the theme has that variant to apply.
-            if (CurrentTheme is not Theme asked) return false;
+            if (CurrentTheme is not Theme asked)
+                return false;
             var applied = variant.FollowsSystem ? asked.ResolveSystemVariant(SystemAppearance.PrefersDark) : variant;
-            if ((variant.FollowsSystem && applied.IsUnspecified) || !asked.Declares(applied)) return false;
+            if ((variant.FollowsSystem && applied.IsUnspecified) || !asked.Declares(applied))
+                return false;
 
             elsewhere.Post(() => SetVariant(variant));
             return true;
@@ -287,7 +289,8 @@ public class ThemeManager : IThemeManager
         StopListeningForSettle();
 
         // The swap has drained: sweep brushes still holding the discarded elements (see Brush.SweepEveryBrush).
-        if (AppLoop is { } swept) Media.Brush.SweepEveryBrush(swept);
+        if (AppLoop is { } swept)
+            Media.Brush.SweepEveryBrush(swept);
 
         var args = _swapArgs;
         _swapping = null;

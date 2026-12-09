@@ -5,14 +5,6 @@ using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Localization;
 
-/// <summary>How a binding follows the language: the loop whose instance it follows it in, and whether it waits for its
-/// element to join one.</summary>
-internal sealed class LanguageFollowing
-{
-    public DispatcherLoop In;
-    public bool WaitsToJoin;
-}
-
 /// <summary>The bindings of one instance that write again when the application's language changes - a {Localize}, a value
 /// written in the language's culture - kept by its loop. Held weakly: a binding dropped without closing is not kept alive
 /// by the language.</summary>
@@ -39,7 +31,8 @@ internal sealed class LanguageFollowers
     private static void FollowIn(BindingExpressionBase binding, DispatcherLoop loop)
     {
         var following = binding.Language;
-        if (loop != null && ReferenceEquals(loop, following.In)) return;
+        if (loop != null && ReferenceEquals(loop, following.In))
+            return;
 
         Leave(binding);
         if (loop != null)
@@ -50,7 +43,8 @@ internal sealed class LanguageFollowers
             return;
         }
 
-        if (following.WaitsToJoin || binding.DataContextSource is not FundamentalUIComponent element) return;
+        if (following.WaitsToJoin || binding.DataContextSource is not FundamentalUIComponent element)
+            return;
 
         following.WaitsToJoin = true;
         element.PostToLoop(() => Join(binding, following));
@@ -61,10 +55,12 @@ internal sealed class LanguageFollowers
     private static void Join(BindingExpressionBase binding, LanguageFollowing following)
     {
         following.WaitsToJoin = false;
-        if (!ReferenceEquals(binding.Language, following)) return;
+        if (!ReferenceEquals(binding.Language, following))
+            return;
 
         FollowIn(binding, LoopOf(binding));
-        if (following.In != null) binding.OnLanguageChanged();
+        if (following.In != null)
+            binding.OnLanguageChanged();
     }
 
     // The instance of the binding's element; for one of no element - a column's header, an object of a dictionary - the
@@ -74,7 +70,8 @@ internal sealed class LanguageFollowers
 
     private static void Leave(BindingExpressionBase binding)
     {
-        if (binding.Language is not { In: { } loop } following) return;
+        if (binding.Language is not { In: { } loop } following)
+            return;
 
         loop.LanguageFollowers._followers.Remove(binding);
         following.In = null;
@@ -87,7 +84,8 @@ internal sealed class LanguageFollowers
     {
         foreach (var follower in _followers.Select(follower => follower.Value).ToList())
         {
-            if (!follower.TryGetTarget(out var binding) || binding.Language == null) continue;
+            if (!follower.TryGetTarget(out var binding) || binding.Language == null)
+                continue;
 
             // Its element moved into another instance's tree: that one follows the language for it, on its thread.
             if (binding.TargetLoop is { } moved && !ReferenceEquals(moved, loop))

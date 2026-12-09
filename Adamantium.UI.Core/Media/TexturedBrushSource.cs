@@ -18,13 +18,13 @@ internal static class TexturedBrushSource
         var load = bitmap.LoadTask;
         if (load == null || load.IsCompleted) return;
 
+        // The continuation lands on a thread-pool thread; the repaint belongs to the loop that asked for it.
+        var loop = Dispatcher.DispatcherLoop.OfThisThread;
         load.ContinueWith(_ =>
         {
-            // The continuation lands on a thread-pool thread; the repaint belongs to the thread that owns the brush.
-            var dispatcher = UIAppContext.Current?.Dispatcher;
-            if (dispatcher != null)
+            if (loop != null)
             {
-                dispatcher.Post(repaint);
+                loop.Post(repaint);
             }
             else
             {

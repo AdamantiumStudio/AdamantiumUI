@@ -85,7 +85,8 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
         IRenderAttachable[] taken;
         lock (AttachedToGate)
         {
-            if (_attachedToCount == 0) return;
+            if (_attachedToCount == 0)
+                return;
             taken = _attachedTo[.._attachedToCount];
         }
 

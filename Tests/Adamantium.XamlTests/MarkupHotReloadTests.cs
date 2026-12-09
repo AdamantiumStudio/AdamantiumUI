@@ -384,6 +384,49 @@ public class MarkupHotReloadTests
         }
     }
 
+    // An instance of another UI instance - a scene's controls, on a thread of its own - takes a save on its own loop, not
+    // where the application applies its windows'.
+    [Test]
+    public async Task ASave_LandsOnAnInstanceOfAnotherUiInstance_OnItsOwnLoop()
+    {
+        var panel = Built(Panel("Before"));
+        var edited = (TextBlock)panel.Children[0];
+        var dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher();
+        panel.Dispatcher = dispatcher;
+        int? writtenOn = null;
+        edited.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBlock.TextProperty)
+                writtenOn = Environment.CurrentManagedThreadId;
+        };
+        var loopThread = 0;
+        using var stop = new CancellationTokenSource();
+        var thread = new Thread(() =>
+        {
+            loopThread = Environment.CurrentManagedThreadId;
+            dispatcher.Loop.Claim();
+            while (!stop.IsCancellationRequested)
+            {
+                dispatcher.Loop.Drain();
+                Thread.Sleep(1);
+            }
+        });
+        thread.Start();
+        while (!dispatcher.Loop.IsClaimed) await Task.Delay(1);
+
+        File.WriteAllText(_file, Panel("After"));
+        var reports = await MarkupHotReload.ApplyAsync([_file]);
+        stop.Cancel();
+        thread.Join();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reports.Single().Applied, Is.True, string.Join(" | ", reports.Single().Messages));
+            Assert.That(edited.Text, Is.EqualTo("After"));
+            Assert.That(writtenOn, Is.EqualTo(loopThread), "on the loop of its UI instance, not where the application applies");
+        });
+    }
+
     private StackPanel Built(string markup)
     {
         return Built<StackPanel>(markup);

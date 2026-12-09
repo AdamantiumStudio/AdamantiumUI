@@ -218,7 +218,8 @@ internal static class DrawingImageRaster
             return;
         }
 
-        var dispatcher = UIAppContext.Current?.Dispatcher;
+        // Baked on the loop of the instance the picture is shown in.
+        var dispatcher = owner?.Dispatcher;
         if (dispatcher == null)
         {
             _pending.TryRemove(key, out _);

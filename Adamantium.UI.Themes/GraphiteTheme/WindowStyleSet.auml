@@ -33,9 +33,12 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Window">
+                    <!-- Rounded as the system rounds the window - the radius the platform writes, none where it does not
+                         round - so the outline follows the corner instead of being cut off by it. -->
                     <Border x:Name="PART_WindowBorder" Background="{TemplateBinding Background}"
                             BorderThickness="{ResourceReference WindowBorderThickness}"
-                            BorderBrush="{ObservableResource ControlStrokeColorDefault}">
+                            BorderBrush="{ObservableResource ControlStrokeColorDefault}"
+                            CornerRadius="{ObservableResource WindowCornerRadius}" ClipToBounds="True">
                         <Grid RowDefinitions="Auto,*">
                             <!-- The caption's height comes from the WINDOW (Window.TitleBarHeight), so code that needs
                                  it reads one property instead of measuring a template part. -->
@@ -110,6 +113,7 @@
         <!-- Native frame (custom chrome off): hide the custom caption; the OS draws its own title bar. -->
         <PropertyTrigger Property="UseCustomChrome" Value="false">
             <Setter TargetName="PART_TitleBar" Property="Visibility" Value="Collapsed"/>
+            <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
         </PropertyTrigger>
         <!-- Grip-only resize mode: show the corner grip (the only sizing affordance; edge borders are off there). -->
         <PropertyTrigger Property="ResizeMode" Value="CanResizeWithGrip">
@@ -134,6 +138,7 @@
         <!-- Over the whole screen: its content alone, no outline round it. -->
         <PropertyTrigger Property="State" Value="FullScreen">
             <Setter TargetName="PART_WindowBorder" Property="BorderThickness" Value="0"/>
+            <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
             <!-- The content takes the whole screen, and a caption brought down lies over it instead of pushing it. -->
             <Setter TargetName="PART_ContentPresenter" Property="Grid.Row" Value="0"/>
             <Setter TargetName="PART_ContentPresenter" Property="Grid.RowSpan" Value="2"/>

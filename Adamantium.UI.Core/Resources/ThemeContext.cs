@@ -70,14 +70,16 @@ public static class ThemeContext
     /// - is kept by the instance it is in, once, from the moment it asks or joins one.</summary>
     internal static void Join(FundamentalUIComponent element, Dispatcher.DispatcherLoop loop)
     {
-        if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem) return;
+        if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem)
+            return;
 
         var followers = loop.SystemFollowers;
         lock (followers)
         {
             foreach (var follower in followers)
             {
-                if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element)) return;
+                if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element))
+                    return;
             }
 
             followers.Add(new WeakReference<FundamentalUIComponent>(element));
@@ -142,7 +144,8 @@ public static class ThemeContext
 
         // An element that asks to follow the OS has to be found again when the OS changes its mind: recorded where it says
         // so, or as it joins an instance.
-        if (element.Dispatcher?.Loop is { } loop) Join(element, loop);
+        if (element.Dispatcher?.Loop is { } loop)
+            Join(element, loop);
 
         element.InvalidateStyles();
 

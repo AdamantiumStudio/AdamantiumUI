@@ -163,7 +163,8 @@ public class RenderTargetPanel : Grid
    // the mark to before the next record.
    private void InvalidateAfterSourceChange()
    {
-      if (UIAppContext.Current != null) PostToLoop(() => InvalidateRender(false));
+      if (Dispatcher != null)
+          PostToLoop(() => InvalidateRender(false));
       else InvalidateRender(false);
    }
 

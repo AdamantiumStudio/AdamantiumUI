@@ -4,8 +4,8 @@ using Adamantium.UI.Core.Resources;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
-/// <summary>What the whole process tells - the OS appearance, the application's language - carried to every loop, each on
-/// its own thread, for its own instance's trees. The loops are held weakly, so a loop gone takes nothing with it.</summary>
+/// <summary>What the whole process tells - the OS appearance, the application's language, its code updated - carried to
+/// every loop, each on its own thread, for its own instance's trees. The loops are held weakly, so a loop gone takes nothing with it.</summary>
 internal static class ProcessWideChanges
 {
     private static readonly ConditionalWeakTable<DispatcherLoop, object> Loops = new();
@@ -23,6 +23,9 @@ internal static class ProcessWideChanges
 
     /// <summary>Has <paramref name="loop"/> hear what the process tells from now on.</summary>
     public static void Hear(DispatcherLoop loop) => Loops.TryAdd(loop, null);
+
+    /// <summary>Has every loop do <paramref name="work"/> on its own thread - for its own instance's trees.</summary>
+    public static void TellEveryLoop(Action<DispatcherLoop> work) => Tell(work);
 
     private static void Tell(Action<DispatcherLoop> work)
     {
