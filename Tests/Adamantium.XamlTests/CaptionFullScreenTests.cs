@@ -13,7 +13,7 @@ namespace Adamantium.XamlTests;
 
 /// <summary>The caption as its platform has it: the maximize button takes a full screen of its own where that is the way
 /// (macOS), a double-click does what the desktop is set to, and over a full screen the caption comes down when the pointer
-/// reaches the top edge.</summary>
+/// reaches the top edge - unless the system shows its own there, as macOS does under its menu bar.</summary>
 [TestFixture]
 public class CaptionFullScreenTests
 {
@@ -131,6 +131,7 @@ public class CaptionFullScreenTests
     public void OverAFullScreen_TheCaptionComesDownAtTheTopEdge_OverTheContent_AndGoesBelow(string theme)
     {
         var window = Shown(theme);
+        TitleBarOf(window).RevealsOverFullScreen = true;
         window.State = WindowState.FullScreen;
         Laid(window);
         var titleBar = TitleBarOf(window);
@@ -152,5 +153,20 @@ public class CaptionFullScreenTests
             Assert.That(contentTopWithIt, Is.EqualTo(contentTop), "over the content, not pushing it");
             Assert.That(titleBar.Visibility, Is.EqualTo(Visibility.Collapsed), "and it goes once the pointer is below");
         });
+    }
+
+    // Where the system shows the window's own title bar over a full screen - macOS, under its menu bar - this one stays up.
+    [Test]
+    public void OverAFullScreen_WhereTheSystemShowsItsOwnCaption_ThisOneStaysUp()
+    {
+        var window = Shown("MacOs");
+        TitleBarOf(window).RevealsOverFullScreen = false;
+        window.State = WindowState.FullScreen;
+        Laid(window);
+
+        MoveTo(window, 0);
+        Laid(window);
+
+        Assert.That(TitleBarOf(window).Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 }

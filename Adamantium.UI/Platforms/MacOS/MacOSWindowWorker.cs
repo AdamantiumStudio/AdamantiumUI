@@ -1027,6 +1027,27 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _restoreFrame = NSWindow.FrameOf(_nsWindow);
     }
 
+    // Over a full screen AppKit brings the window's own title bar down under the menu bar: a window drawing its caption
+    // itself shows the system's there, and hides it again as it leaves.
+    internal void OnEnteringFullScreen()
+    {
+        OnLeavingNormal();
+        if (DrawsItsCaption)
+        {
+            MacOSSystemCaption.Show(_nsWindow);
+        }
+    }
+
+    internal void OnExitingFullScreen()
+    {
+        if (DrawsItsCaption)
+        {
+            NSWindow.HideTitleBar(_nsWindow);
+        }
+    }
+
+    private bool DrawsItsCaption => _window.UseCustomChrome && _window.ActivateOnShow;
+
     internal void OnResized()
     {
         var bounds = NSView.BoundsOf(_view);

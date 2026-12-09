@@ -134,6 +134,17 @@ public class TitleBar : Control
         set => SetValue(MaximizeButtonActionProperty, value);
     }
 
+    /// <summary>Whether this title bar comes down over a full screen at the pointer, or the system shows its own there -
+    /// macOS brings the window's own title bar down under its menu bar.</summary>
+    public static readonly AdamantiumProperty RevealsOverFullScreenProperty = AdamantiumProperty.Register(
+        nameof(RevealsOverFullScreen), typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsMacOS()));
+
+    public bool RevealsOverFullScreen
+    {
+        get => GetValue<bool>(RevealsOverFullScreenProperty);
+        set => SetValue(RevealsOverFullScreenProperty, value);
+    }
+
     // MahApps-style caption command bars: a collection of WindowCommand items shown LEFT (after the title) and RIGHT
     // (before the min/max/close buttons). Bindable from a view-model; the Window forwards its own collections here.
     public static readonly AdamantiumProperty LeftWindowCommandsProperty = AdamantiumProperty.Register(nameof(LeftWindowCommands),
@@ -423,7 +434,7 @@ public class TitleBar : Control
     // Over a full screen: down at the top edge, up again once the pointer is below the caption.
     private void OnWindowPointerMoved(object sender, PointerEventArgs e)
     {
-        if (!IsWindowFullScreen || _window == null)
+        if (!IsWindowFullScreen || !RevealsOverFullScreen || _window == null)
         {
             return;
         }
