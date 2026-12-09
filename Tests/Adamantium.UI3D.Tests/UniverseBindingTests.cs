@@ -146,6 +146,41 @@ public class UniverseBindingTests
         Assert.That(written?.Text, Is.EqualTo("30"), "in the frame the plate's template is built");
     }
 
+    [Test]
+    public void ABindingOfAContext_WaitingForItsTree_WaitsOnce()
+    {
+        var panel = new UI.Controls.Panels.StackPanel();
+        var before = AttachHandlers(panel);
+
+        panel.SetBinding(nameof(panel.DataContext), new UniverseBinding { Component = typeof(Health) });
+
+        Assert.That(AttachHandlers(panel) - before, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void WrittenWithNoPlateAboveIt_ItSaysSo()
+    {
+        var alone = new TextBlock();
+        _overlay.Children.Add(alone);
+        Frame();
+
+        alone.SetBinding(nameof(TextBlock.Text), new UniverseBinding(nameof(Entity.Name)));
+        var expression = UI.Core.Data.BindingEngine.GetBindingExpression(alone, TextBlock.TextProperty);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(expression?.Status, Is.EqualTo(UI.Core.Data.BindingStatus.PathError));
+            Assert.That(expression?.Failure, Does.Contain("no UIRoot3D above it"));
+        });
+    }
+
+    private static int AttachHandlers(UI.Core.Controls.UIComponent element)
+    {
+        var field = typeof(UI.Core.Controls.UIComponent).GetField(nameof(element.AttachedToVisualTreeEvent),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        return (field?.GetValue(element) as Delegate)?.GetInvocationList().Length ?? 0;
+    }
+
     private void Bind(UniverseBinding binding) => _shown.SetBinding(nameof(TextBlock.Text), binding);
 
     // A frame of the universe: the instance's loop runs, then the plates are laid out.

@@ -52,4 +52,31 @@ public class DerivedBindingMarkupTests
             Assert.That(text.Text, Is.EqualTo("Box"));
         });
     }
+
+    // As an element, and as an input of a MultiBinding: wherever markup takes a binding.
+    [TestCase("<TextBlock><TextBlock.Text><app:KindBinding Path=\"Name\" Mode=\"OneWay\"/></TextBlock.Text></TextBlock>",
+        "Box")]
+    [TestCase("<TextBlock><TextBlock.Text><MultiBinding StringFormat=\"{}{0} {1}\"><app:KindBinding Path=\"Name\"/>" +
+              "<Binding Path=\"Name\"/></MultiBinding></TextBlock.Text></TextBlock>", "Box Box")]
+    public void ADerivedBinding_IsTakenWhereverABindingIs(string written, string shown)
+    {
+        const string Prefix = "xmlns:app=\"clr-namespace:Adamantium.XamlTests;assembly=Adamantium.XamlTests\"";
+        var compiled = AumlCodegenHarness.Project(new Dictionary<string, string>
+        {
+            ["MainWindow.auml"] = AumlCodegenHarness.WindowHeader + Prefix + ">" + written + "</Window>",
+        }, references: [Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(KindBinding).Assembly.Location)]);
+        var loaded = AumlLoader.Load(written.Replace("<TextBlock>", "<TextBlock xmlns=\"http://adamantium/ui\" " + Prefix + ">"));
+        var text = (TextBlock)loaded.Root;
+        if (text != null)
+        {
+            text.DataContext = new { Name = "Box" };
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(compiled.Errors, Is.Empty, AumlCodegenHarness.Errors(compiled.Errors));
+            Assert.That(compiled.Source, Does.Contain("new global::Adamantium.XamlTests.KindBinding()"));
+            Assert.That(text?.Text, Is.EqualTo(shown), string.Join(" | ", loaded.Diagnostics));
+        });
+    }
 }

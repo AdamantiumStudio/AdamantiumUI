@@ -620,8 +620,15 @@ public class BindingExpression : BindingExpressionBase
       return true;
    }
 
+   // Waits on one element at a time, once: asked again for the same one, it already waits.
    private void AwaitAttach(IUIComponent anchor)
    {
+      if (ReferenceEquals(_awaitingAttach, anchor))
+      {
+         return;
+      }
+
+      StopAwaitingAttach();
       _awaitingAttach = anchor;
       anchor.AttachedToVisualTreeEvent += OnAnchorAttached;
    }

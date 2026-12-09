@@ -9,9 +9,13 @@
   (`IUniverseUI.AttachResourcesOf` / `DetachResourcesOf`).
 - Markup writes a binding of a type deriving from `Binding` as it writes a `Binding`: path, mode and the rest as on any
   binding, the type's own properties as on any extension; compiled and loaded alike.
-- `BindingExpression.SourceRoot()`, `Reconnect()` and `ReconnectOnceInTree()`, for a binding to another kind of source;
-  `Binding.CopiedBindingInto` for such a binding's `Clone`.
+- `BindingExpression.SourceRoot()`, `Reconnect()` and `ReconnectOnceInTree()`, for a binding to another kind of source,
+  which says it cannot resolve through `Fail` and `Place`; `Binding.CopiedBindingInto` for such a binding's `Clone`.
 - `Adamantium.UI3D` is in the `http://adamantium/ui` namespace of markup.
+
+### Fixed
+
+- A binding of `DataContext` waiting for its element to join a tree no longer waits twice, leaving a handler behind.
 
 ### Changed
 

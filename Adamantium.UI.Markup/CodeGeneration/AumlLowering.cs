@@ -414,8 +414,7 @@ public class AumlLowering
                 }
                 else if (value is AumlAstMarkupExtensionNode extension)
                 {
-                    // A binding of a type deriving from Binding - a library's own kind of source - is written as one.
-                    switch (DerivedBindingType(extension) != null ? "Binding" : extension.TypeReference.Name)
+                    switch (extension.TypeReference.Name)
                     {
                         case "ResourceReference":
                         {
@@ -486,7 +485,7 @@ public class AumlLowering
                             BuildValue observable;
                             string key;
                             string keyed = null;
-                            if (MarkupBindings.IsBinding(keyValue))
+                            if (MarkupBindings.IsBinding(keyValue, Metadata.TypeResolver))
                             {
                                 // A failure names the binding as it is written: {Binding}, {Self}, ...
                                 key = "{" + ((keyValue as AumlAstMarkupExtensionNode)?.TypeReference?.Name
@@ -576,6 +575,9 @@ public class AumlLowering
                             }
                             break;
                         }
+                        // A binding of a type deriving from Binding - a library's own kind of source - is written as one.
+                        case var _ when DerivedBindingType(extension) != null:
+                            goto case "Binding";
                         // Any other extension - an application's own - gives the property what its ProvideObject gives,
                         // told the element and the property it is written on, as WPF's ProvideValue is.
                         default:
@@ -679,7 +681,7 @@ public class AumlLowering
                     {
                         // <X.Y><Binding/></X.Y> or <X.Y><MultiBinding>...</MultiBinding></X.Y> -> a live binding, unless the
                         // property itself holds a binding object (e.g. DataTrigger.Binding), in which case assign it.
-                        if (MarkupBindings.IsBinding(propertyValue))
+                        if (MarkupBindings.IsBinding(propertyValue, Metadata.TypeResolver))
                         {
                             var bindingVar = EmitBinding(propertyValue, diagnostics, isResource);
                             if (IsBindingTypedProperty(resolvedType))
@@ -1053,7 +1055,8 @@ public class AumlLowering
                     break;
                 // Read by the control as a {Binding} on each item - a HierarchicalDataTemplate's ItemsSource - so an
                 // {Ancestor} or a {Self} would be taken and then passed over.
-                case AumlAstMarkupExtensionNode me when me.TypeReference?.Name is "Binding" or "MultiBinding":
+                case AumlAstMarkupExtensionNode me when me.TypeReference?.Name is "Binding" or "MultiBinding"
+                                                         || DerivedBindingType(me) != null:
                     _writer.Add(new AssignStep(template, name, EmitBinding(me, diagnostics, isResource)));
                     break;
                 case AumlAstObjectNode obj:
@@ -1317,19 +1320,9 @@ public class AumlLowering
         }
     }
 
-    // The type of a binding written under a name of its own - a type deriving from Binding, as a library's binding to its
-    // own kind of source - or null for Binding itself, the other bindings markup knows and any other extension.
-    private IResolvedType DerivedBindingType(AumlAstMarkupExtensionNode extension)
-    {
-        if (extension.TypeReference?.Name is null or "Binding" or "MultiBinding" or "Ancestor" or "Self" or "TemplateBinding")
-        {
-            return null;
-        }
-
-        var type = Metadata.TypeResolver.ResolveAssembly(extension.TypeReference.Assembly)?.Types
-            .FirstOrDefault(candidate => candidate.Name == extension.TypeReference.Name);
-        return type != null && type.InheritsFrom(BindingFullName) ? type : null;
-    }
+    // The type of a binding written under a name of its own, deriving from Binding; null for any other extension.
+    private IResolvedType DerivedBindingType(AumlAstMarkupExtensionNode extension) =>
+        MarkupBindings.DerivedBindingType(extension.TypeReference, Metadata.TypeResolver);
 
     // ---- bindings -------------------------------------------------------------------------------------------------
 
@@ -1508,7 +1501,7 @@ public class AumlLowering
 
         BuildValue Followed(IAumlAstValueNode value) => value switch
         {
-            _ when MarkupBindings.IsBinding(value) => EmitBinding(value, diagnostics, isResource),
+            _ when MarkupBindings.IsBinding(value, Metadata.TypeResolver) => EmitBinding(value, diagnostics, isResource),
             AumlAstMarkupExtensionNode { TypeReference.Name: "TemplateBinding" } templateBinding =>
                 CurrentTemplate == null && !isResource
                     ? ReportOutsideTemplate(diagnostics, templateBinding)
@@ -1652,23 +1645,52 @@ public class AumlLowering
 
     private BuildValue EmitBindingFromMarkup(AumlAstMarkupExtensionNode me, IDiagnosticSink diagnostics, bool isResource)
     {
-        var name = GenerateNextElementName("binding");
         var derived = DerivedBindingType(me);
-        _writer.Add(new DeclareStep(name, new NewValue(Type(derived != null ? Qualified(derived.FullName) : BindingFqn))));
+        var name = DeclareBinding(derived);
         foreach (var arg in me.Arguments)
         {
-            var property = string.IsNullOrEmpty(arg.Name) ? "Path" : arg.Name;
-            if (derived != null && DeclaresBeyondBinding(derived, property))
+            EmitBindingArgument(name, derived, me.TypeReference.Name, string.IsNullOrEmpty(arg.Name) ? "Path" : arg.Name,
+                arg.Value, diagnostics, isResource);
+        }
+
+        return Variable(name);
+    }
+
+    private BuildValue EmitBindingFromObject(AumlAstObjectNode obj, IDiagnosticSink diagnostics, bool isResource)
+    {
+        var derived = MarkupBindings.DerivedBindingType(obj.TypeReference, Metadata.TypeResolver);
+        var name = DeclareBinding(derived);
+        foreach (var child in obj.Children)
+        {
+            if (child is AumlAstPropertyNode { Property: AumlAstPropertyReference pref } pn && pn.Values.Count > 0)
             {
-                EmitExtensionArgument(Variable(name), me.TypeReference.Name, property, arg.Value, diagnostics, isResource);
-            }
-            else
-            {
-                EmitBindingProperty(name, property, arg.Value, isMulti: false, diagnostics, isResource);
+                EmitBindingArgument(name, derived, obj.TypeReference.Name, pref.Name, pn.Values[0], diagnostics, isResource);
             }
         }
 
         return Variable(name);
+    }
+
+    // A binding made: of its own type when it derives from Binding.
+    private string DeclareBinding(IResolvedType derived)
+    {
+        var name = GenerateNextElementName("binding");
+        _writer.Add(new DeclareStep(name, new NewValue(Type(derived != null ? Qualified(derived.FullName) : BindingFqn))));
+        return name;
+    }
+
+    // What every Binding says, as on any binding; a property a derived binding's type adds, as on any extension.
+    private void EmitBindingArgument(string binding, IResolvedType derived, string written, string property,
+        IAumlAstValueNode value, IDiagnosticSink diagnostics, bool isResource)
+    {
+        if (derived != null && DeclaresBeyondBinding(derived, property))
+        {
+            EmitExtensionArgument(Variable(binding), written, property, value, diagnostics, isResource);
+        }
+        else
+        {
+            EmitBindingProperty(binding, property, value, isMulti: false, diagnostics, isResource);
+        }
     }
 
     // Whether the property is one a binding's own type adds to what every Binding has.
@@ -1681,16 +1703,6 @@ public class AumlLowering
         }
 
         return binding.GetMemberByName(property) != null && type?.GetMemberByName(property) == null;
-    }
-
-    private BuildValue EmitBindingFromObject(AumlAstObjectNode obj, IDiagnosticSink diagnostics, bool isResource)
-    {
-        var name = GenerateNextElementName("binding");
-        _writer.Add(new DeclareStep(name, new NewValue(Type(BindingFqn))));
-        foreach (var child in obj.Children)
-            if (child is AumlAstPropertyNode { Property: AumlAstPropertyReference pref } pn && pn.Values.Count > 0)
-                EmitBindingProperty(name, pref.Name, pn.Values[0], isMulti: false, diagnostics, isResource);
-        return Variable(name);
     }
 
     private BuildValue EmitMultiBindingFromMarkup(AumlAstMarkupExtensionNode me, IDiagnosticSink diagnostics, bool isResource)
@@ -1712,7 +1724,7 @@ public class AumlLowering
     // An input that is not a binding - an Ancestor or a Self written as an element, say - is reported, not dropped.
     private void AddMultiBindingInput(MemberValue bindings, IAumlAstNode input, IDiagnosticSink diagnostics, bool isResource)
     {
-        if (MarkupBindings.IsBinding(input))
+        if (MarkupBindings.IsBinding(input, Metadata.TypeResolver))
         {
             _writer.Add(Invoke(bindings, "Add", EmitBinding(input, diagnostics, isResource)));
             return;

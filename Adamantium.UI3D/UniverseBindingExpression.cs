@@ -35,9 +35,10 @@ internal sealed class UniverseBindingExpression : BindingExpression
         Watch(PlateAbove());
         if (_entity == null)
         {
-            if (_plate == null)
+            // In a tree with no plate above it: written outside the scene's controls.
+            if (_plate == null && !ReconnectOnceInTree())
             {
-                ReconnectOnceInTree();
+                Fail($"{Place}: no UIRoot3D above it - a UniverseBinding binds the controls of a plate to its entity.");
             }
 
             return null;
