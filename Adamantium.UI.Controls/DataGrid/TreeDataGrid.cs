@@ -1839,7 +1839,7 @@ public partial class TreeDataGrid : Selector
     // interface is touched from here, which is the whole reason this is allowed.
     private void WalkSearchAway(int run, List<object> items)
     {
-        var loop = UIAppContext.Current?.Dispatcher;
+        var loop = Dispatcher;
         if (loop == null)
         {
             // Nothing to come back to - a test, a grid built by hand. Then it is simply done here and now.
@@ -1916,7 +1916,7 @@ public partial class TreeDataGrid : Selector
     {
         if (run != _searchRun) return;
 
-        var loop = UIAppContext.Current?.Dispatcher;
+        var loop = Dispatcher;
 
         do
         {

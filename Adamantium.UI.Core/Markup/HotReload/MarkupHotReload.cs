@@ -164,7 +164,7 @@ public static class MarkupHotReload
         var saved = tracked.Where(file => IsNewSave(file.Path, file.Taken)).Select(file => file.Path).ToList();
 
         Log.Logger.Information("Markup hot reload: the application's code was updated; {Count} saved file(s) to apply", saved.Count);
-        Dispatch(RefreshWindows);
+        Dispatcher.ProcessWideChanges.TellEveryLoop(RefreshRoots);
         return ApplyAsync(saved);
     }
 
@@ -192,11 +192,12 @@ public static class MarkupHotReload
     private static void DropApplied() =>
         Changed.RemoveWhere(path => Taken.TryGetValue(path, out var taken) && !IsNewSave(path, taken));
 
-    private static void RefreshWindows()
+    // On the loop: its trees are measured again, as the code that lays them out may have changed.
+    private static void RefreshRoots(Dispatcher.DispatcherLoop loop)
     {
-        foreach (var window in UIAppContext.Current?.Windows ?? [])
+        foreach (var root in loop.LayoutManagers.Select(entry => entry.Key).ToList())
         {
-            if (window is not IUIComponent root)
+            if (root.VisualParent != null)
             {
                 continue;
             }
@@ -307,16 +308,23 @@ public static class MarkupHotReload
                 return Fail(file, diagnostics);
             }
 
-            var applied = new TaskCompletionSource<MarkupReloadReport>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Each instance takes it on the loop of the UI instance it is in.
             var hash = MarkupHash.Of(text);
-            Dispatch(() => applied.SetResult(ApplyOnLoop(file, edited, hash, diagnostics)));
+            if (!IsFollowed(file))
+            {
+                return Forgotten(file, diagnostics);
+            }
+
+            var applying = file.CommitAndTakeByLoop(edited, hash)
+                .Select(group => ApplyOnItsLoop(file, group.Loop, group.Instances, edited)).ToList();
             try
             {
-                return await applied.Task.WaitAsync(LoopPatience).ConfigureAwait(false);
+                var applied = await Task.WhenAll(applying).WaitAsync(LoopPatience).ConfigureAwait(false);
+                return Report(file, applied, diagnostics);
             }
             catch (TimeoutException)
             {
-                diagnostics.Add("the application's loop did not take the change");
+                diagnostics.Add("a loop did not take the change");
                 return Fail(file, diagnostics);
             }
         }
@@ -326,32 +334,82 @@ public static class MarkupHotReload
         }
     }
 
-    private static MarkupReloadReport ApplyOnLoop(TrackedMarkup file, LoweredDocument edited, string hash, List<string> diagnostics)
+    // What one loop made of the edit: how many of its instances took it, what it said, and what failed.
+    private readonly record struct Applied(int Count, List<string> Diagnostics, Exception Failure);
+
+    // On the loop: its instances take the edit, and a style or resource edit restyles that UI instance's theme. Those
+    // built on no loop are applied where the application applies them.
+    private static Task<Applied> ApplyOnItsLoop(TrackedMarkup file, Dispatcher.DispatcherLoop loop, List<object> instances,
+        LoweredDocument edited)
+    {
+        var done = new TaskCompletionSource<Applied>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void Apply()
+        {
+            var diagnostics = new List<string>();
+            if (!IsFollowed(file))
+            {
+                done.SetResult(new Applied(0, diagnostics, null));
+                return;
+            }
+
+            try
+            {
+                var count = file.Apply(instances, edited, diagnostics);
+                if (count > 0 && edited.EntityType is EntityType.StyleSet or EntityType.ResourceDictionary or EntityType.ThemeVariant)
+                {
+                    var themes = loop != null ? loop.ThemeManager : UIAppContext.Current?.ThemeManager;
+                    (themes as Resources.ThemeManager)?.RefreshFromMarkup();
+                }
+
+                done.SetResult(new Applied(count, diagnostics, null));
+            }
+            catch (Exception exception)
+            {
+                done.SetResult(new Applied(0, diagnostics, exception));
+            }
+        }
+
+        if (loop != null)
+        {
+            loop.RunOnLoop(Apply);
+        }
+        else
+        {
+            Dispatch(Apply);
+        }
+
+        return done.Task;
+    }
+
+    private static MarkupReloadReport Report(TrackedMarkup file, Applied[] applied, List<string> diagnostics)
     {
         if (!IsFollowed(file))
         {
             return Forgotten(file, diagnostics);
         }
 
-        int count;
-        try
+        foreach (var one in applied)
         {
-            count = file.Apply(edited, hash, diagnostics);
-            if (count > 0 && edited.EntityType is EntityType.StyleSet or EntityType.ResourceDictionary or EntityType.ThemeVariant)
-            {
-                (UIAppContext.Current?.ThemeManager as Resources.ThemeManager)?.RefreshFromMarkup();
-            }
+            diagnostics.AddRange(one.Diagnostics);
+            if (one.Failure != null) diagnostics.Add(one.Failure.Message);
         }
-        catch (Exception exception)
+
+        if (applied.Any(one => one.Failure != null))
         {
-            diagnostics.Add(exception.Message);
             return Fail(file, diagnostics);
         }
 
+        var count = applied.Sum(one => one.Count);
         var report = new MarkupReloadReport(file.Path, true, count, diagnostics);
         Log.Logger.Information("Markup hot reload: {File} applied to {Count} instance(s)", file.Path, count);
         LogProblems(file.Path, diagnostics);
-        Raise(Reloaded, report);
+
+        // Told on the application's loop, as ever.
+        Dispatch(() =>
+        {
+            if (IsFollowed(file)) Raise(Reloaded, report);
+        });
         return report;
     }
 

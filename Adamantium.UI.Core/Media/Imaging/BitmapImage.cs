@@ -97,12 +97,16 @@ public sealed class BitmapImage : BitmapSource
       set => SetValue(ApplyColorProfileProperty, value);
    }
 
+   // The loop that asked for the picture last: a reload is applied there.
+   private Dispatcher.DispatcherLoop _answerTo;
+
    private void StartLoad(Uri uri)
    {
       var file = FileOf(uri, out var error);
       lock (_loading)
       {
          var generation = ++_loadGeneration;
+         _answerTo = Dispatcher.DispatcherLoop.OfThisThread;
          if (file == null)
          {
             LoadError = error;
@@ -533,14 +537,16 @@ public sealed class BitmapImage : BitmapSource
          first = _rawBitmap == null;
       }
 
-      var dispatcher = UIAppContext.Current?.Dispatcher;
-      if (first || dispatcher is not { IsRunning: true })
+      // A reload is applied on the loop that asked for it, which draws with the picture; a first load, or one asked for
+      // off any running loop, at once.
+      var loop = _answerTo;
+      if (first || loop is not { IsClaimed: true })
       {
          return Task.FromResult(Apply(read, failed, generation));
       }
 
       var applied = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
-      dispatcher.Post(() => applied.SetResult(Apply(read, failed, generation)));
+      loop.Post(() => applied.SetResult(Apply(read, failed, generation)));
       return applied.Task;
    }
 

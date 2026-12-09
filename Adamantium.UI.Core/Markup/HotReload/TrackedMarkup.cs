@@ -7,7 +7,8 @@ namespace Adamantium.UI.Core.Markup;
 internal sealed class TrackedMarkup(string path, string builtText, string builtHash)
 {
     private readonly object _sync = new();
-    private readonly List<WeakReference<object>> _instances = [];
+    // Each instance with the loop it was built on: one of no element is followed there.
+    private readonly List<(WeakReference<object> Instance, Dispatcher.DispatcherLoop BuiltOn)> _instances = [];
     private readonly ConditionalWeakTable<object, BuildPlan> _planOf = new();
     private LoweredDocument _built;
     private LoweredDocument _current;
@@ -23,10 +24,11 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     {
         lock (_sync)
         {
-            _instances.RemoveAll(reference => !reference.TryGetTarget(out _));
+            _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
+            var builtOn = Dispatcher.DispatcherLoop.OfThisThread;
             if (_current == null || hash == builtHash)
             {
-                _instances.Add(new WeakReference<object>(instance));
+                _instances.Add((new WeakReference<object>(instance), builtOn));
                 if (_current != null)
                 {
                     ReconcileGuarded(instance, _current, diagnostics);
@@ -37,7 +39,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
 
             if (hash == _currentHash)
             {
-                _instances.Add(new WeakReference<object>(instance));
+                _instances.Add((new WeakReference<object>(instance), builtOn));
                 _planOf.AddOrUpdate(instance, _current.Plan);
                 return;
             }
@@ -55,25 +57,57 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
         }
     }
 
-    public int Apply(LoweredDocument edited, string hash, List<string> diagnostics)
+    /// <summary>The edit is what the file is now - an instance made from here on takes it - and the live instances made
+    /// before, to take it each on its loop: the loop of the UI instance it is in, an element's, else the loop it was built
+    /// on; null for those built on none. In one step, so no instance falls between.</summary>
+    public List<(Dispatcher.DispatcherLoop Loop, List<object> Instances)> CommitAndTakeByLoop(LoweredDocument edited,
+        string hash)
+    {
+        lock (_sync)
+        {
+            _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
+            _current = edited;
+            _currentHash = hash;
+            var groups = new List<(Dispatcher.DispatcherLoop Loop, List<object> Instances)>();
+            foreach (var (reference, builtOn) in _instances)
+            {
+                if (!reference.TryGetTarget(out var instance)) continue;
+
+                var loop = (instance as FundamentalUIComponent)?.Dispatcher?.Loop ?? builtOn;
+                var at = groups.FindIndex(group => ReferenceEquals(group.Loop, loop));
+                if (at < 0)
+                {
+                    groups.Add((loop, [instance]));
+                }
+                else
+                {
+                    groups[at].Instances.Add(instance);
+                }
+            }
+
+            return groups;
+        }
+    }
+
+    /// <summary>Applies <paramref name="edited"/> to <paramref name="instances"/>, on the loop they are of; how many took
+    /// it.</summary>
+    public int Apply(IEnumerable<object> instances, LoweredDocument edited, List<string> diagnostics)
     {
         lock (_sync)
         {
             var applied = 0;
-            foreach (var reference in _instances)
+            foreach (var instance in instances)
             {
-                if (reference.TryGetTarget(out var instance) && ReconcileGuarded(instance, edited, diagnostics))
+                if (ReconcileGuarded(instance, edited, diagnostics))
                 {
                     applied++;
                 }
             }
 
-            _instances.RemoveAll(reference => !reference.TryGetTarget(out _));
-            _current = edited;
-            _currentHash = hash;
             return applied;
         }
     }
+
 
     private bool ReconcileGuarded(object instance, LoweredDocument edited, List<string> diagnostics)
     {

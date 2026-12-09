@@ -69,7 +69,9 @@ internal static class VisualBrushRaster
             return;
         }
 
-        var dispatcher = UIAppContext.Current?.Dispatcher;
+        // The picture is taken on the loop of the source's instance, which owns its tree; for a source in no tree, of the
+        // instance it is shown in.
+        var dispatcher = visual.Dispatcher ?? owner?.Dispatcher;
         if (dispatcher == null)
         {
             return;
@@ -226,6 +228,17 @@ internal static class VisualBrushRaster
         return source;
     }
 
+    // The instance a source in no tree is shown in: of the elements painting from it.
+    private static Core.Dispatcher.IDispatcher ShownIn(Source source)
+    {
+        foreach (var entry in source.Snapshot())
+        {
+            if (entry.Owner?.Dispatcher is { } dispatcher) return dispatcher;
+        }
+
+        return null;
+    }
+
     // The element that changed is rarely the SOURCE itself - it is usually something inside it - so the walk goes up
     // from the change looking for a watched source. Bounded by the tree's depth, and only listened to once some visual
     // brush has asked for a picture.
@@ -245,7 +258,7 @@ internal static class VisualBrushRaster
 
             // Fills are re-routed only by the brush's Changed; posted once per source, since raising it inside the render
             // walk would loop. Marked only once there is somewhere to post: a mark with no wake to clear it is for good.
-            var dispatcher = UIAppContext.Current?.Dispatcher;
+            var dispatcher = node.Dispatcher ?? ShownIn(source);
             if (dispatcher != null && Interlocked.CompareExchange(ref source.Waking, 1, 0) == 0)
             {
                 var awake = node;

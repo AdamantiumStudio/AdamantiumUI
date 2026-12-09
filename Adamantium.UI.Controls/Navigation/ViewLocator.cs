@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Controls.Navigation;
@@ -6,14 +7,16 @@ namespace Adamantium.UI.Controls.Navigation;
 /// convention (searched in the view-model's assembly first, then all loaded assemblies, cached per type).</summary>
 public sealed class ViewLocator : IViewLocator
 {
-    private readonly Dictionary<Type, Type> _map = new();
-    private readonly Dictionary<Type, Func<IUIComponent>> _factories = new();
-    private readonly Dictionary<Type, Type> _conventionCache = new();
-    private readonly Dictionary<string, Type> _keys = new();
+    // Asked by every UI instance of the application, on its own thread, and by the background builds of views: the
+    // convention cache is written by any of them.
+    private readonly ConcurrentDictionary<Type, Type> _map = new();
+    private readonly ConcurrentDictionary<Type, Func<IUIComponent>> _factories = new();
+    private readonly ConcurrentDictionary<Type, Type> _conventionCache = new();
+    private readonly ConcurrentDictionary<string, Type> _keys = new();
 
     // The several-views-per-view-model map, keyed by (view-model, key). Separate from _map on purpose: _map answers
     // "the view for this model", and that question still has to have ONE answer for everything that does not name a key.
-    private readonly Dictionary<(Type, string), Type> _keyedViews = new();
+    private readonly ConcurrentDictionary<(Type, string), Type> _keyedViews = new();
 
     public void Register(Type viewModelType, Type viewType) => _map[viewModelType] = viewType;
     public void Register<TViewModel, TView>() where TView : class, IUIComponent => _map[typeof(TViewModel)] = typeof(TView);
@@ -41,10 +44,7 @@ public sealed class ViewLocator : IViewLocator
     {
         if (viewModelType == null) return null;
         if (_map.TryGetValue(viewModelType, out var mapped)) return mapped;
-        if (_conventionCache.TryGetValue(viewModelType, out var cached)) return cached;
-        var byConvention = ResolveByConvention(viewModelType);
-        _conventionCache[viewModelType] = byConvention;
-        return byConvention;
+        return _conventionCache.GetOrAdd(viewModelType, ResolveByConvention);
     }
 
     public IUIComponent CreateViewInstance(Type viewType)
