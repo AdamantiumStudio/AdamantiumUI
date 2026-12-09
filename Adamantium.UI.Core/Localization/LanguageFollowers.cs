@@ -1,10 +1,17 @@
 using System.Linq;
 using System.Runtime.CompilerServices;
-using Adamantium.Localization;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Localization;
+
+/// <summary>How a binding follows the language: the loop whose instance it follows it in, and whether it waits for its
+/// element to join one.</summary>
+internal sealed class LanguageFollowing
+{
+    public DispatcherLoop In;
+    public bool WaitsToJoin;
+}
 
 /// <summary>The bindings of one instance that write again when the application's language changes - a {Localize}, a value
 /// written in the language's culture - kept by its loop. Held weakly: a binding dropped without closing is not kept alive
@@ -15,59 +22,49 @@ internal sealed class LanguageFollowers
     // over, when what they hold may be finalized already.
     private readonly ConditionalWeakTable<BindingExpressionBase, WeakReference<BindingExpressionBase>> _followers = new();
 
-    /// <summary>Has <paramref name="binding"/> follow the language in the instance of its element - as it is written now,
-    /// in the language now; one of an element in no instance follows it in the one the element joins, written again
-    /// there if the language changed meanwhile.</summary>
+    /// <summary>Has <paramref name="binding"/> follow the language in the instance of its element; one of an element in no
+    /// instance follows it in the one the element joins, and writes again there.</summary>
     public static void Follow(BindingExpressionBase binding)
     {
-        // The language it was first written in: connected again later, it may keep what it wrote then.
-        if (!binding.FollowsLanguage) binding.LanguageHeard = Languages.Current;
-        binding.FollowsLanguage = true;
+        binding.Language ??= new LanguageFollowing();
         FollowIn(binding, LoopOf(binding));
     }
 
     public static void Unfollow(BindingExpressionBase binding)
     {
-        binding.FollowsLanguage = false;
         Leave(binding);
+        binding.Language = null;
     }
 
     private static void FollowIn(BindingExpressionBase binding, DispatcherLoop loop)
     {
-        if (loop != null && ReferenceEquals(loop, binding.FollowsLanguageIn)) return;
+        var following = binding.Language;
+        if (loop != null && ReferenceEquals(loop, following.In)) return;
 
         Leave(binding);
         if (loop != null)
         {
             loop.LanguageFollowers._followers.GetValue(binding,
                 static follower => new WeakReference<BindingExpressionBase>(follower));
-            binding.FollowsLanguageIn = loop;
+            following.In = loop;
             return;
         }
 
-        if (binding.WaitsForLanguageLoop || binding.DataContextSource is not FundamentalUIComponent element) return;
+        if (following.WaitsToJoin || binding.DataContextSource is not FundamentalUIComponent element) return;
 
-        binding.WaitsForLanguageLoop = true;
-        element.PostToLoop(() => CatchUp(binding));
+        following.WaitsToJoin = true;
+        element.PostToLoop(() => Join(binding, following));
     }
 
-    // The element joined an instance: the binding follows the language there, and says again what it wrote in another.
-    private static void CatchUp(BindingExpressionBase binding)
+    // The element joined an instance: the binding follows the language there, and writes again - the language may have
+    // changed while it waited. Not one closed meanwhile.
+    private static void Join(BindingExpressionBase binding, LanguageFollowing following)
     {
-        binding.WaitsForLanguageLoop = false;
-        if (!binding.FollowsLanguage) return;
+        following.WaitsToJoin = false;
+        if (!ReferenceEquals(binding.Language, following)) return;
 
         FollowIn(binding, LoopOf(binding));
-        if (binding.FollowsLanguageIn == null || binding.LanguageHeard == Languages.Current) return;
-
-        binding.LanguageHeard = Languages.Current;
-        binding.OnLanguageChanged();
-    }
-
-    private static void Write(BindingExpressionBase binding)
-    {
-        binding.LanguageHeard = Languages.Current;
-        binding.OnLanguageChanged();
+        if (following.In != null) binding.OnLanguageChanged();
     }
 
     // The instance of the binding's element; for one of no element - a column's header, an object of a dictionary - the
@@ -77,8 +74,10 @@ internal sealed class LanguageFollowers
 
     private static void Leave(BindingExpressionBase binding)
     {
-        binding.FollowsLanguageIn?.LanguageFollowers._followers.Remove(binding);
-        binding.FollowsLanguageIn = null;
+        if (binding.Language is not { In: { } loop } following) return;
+
+        loop.LanguageFollowers._followers.Remove(binding);
+        following.In = null;
     }
 
     /// <summary>On <paramref name="loop"/>'s thread: its bindings write in the new language first, so what follows the
@@ -88,17 +87,17 @@ internal sealed class LanguageFollowers
     {
         foreach (var follower in _followers.Select(follower => follower.Value).ToList())
         {
-            if (!follower.TryGetTarget(out var binding)) continue;
+            if (!follower.TryGetTarget(out var binding) || binding.Language == null) continue;
 
             // Its element moved into another instance's tree: that one follows the language for it, on its thread.
             if (binding.TargetLoop is { } moved && !ReferenceEquals(moved, loop))
             {
                 FollowIn(binding, moved);
-                moved.RunOnLoop(() => Write(binding));
+                moved.RunOnLoop(binding.OnLanguageChanged);
                 continue;
             }
 
-            Write(binding);
+            binding.OnLanguageChanged();
         }
 
         foreach (var root in loop.LayoutManagers.Select(entry => entry.Key).ToList())

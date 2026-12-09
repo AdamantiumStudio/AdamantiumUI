@@ -257,13 +257,9 @@ public abstract class BindingExpressionBase
    /// element (a brush, a row definition) is of its element's. None for a target in no instance's tree.</summary>
    internal Dispatcher.DispatcherLoop TargetLoop => DataContextSource?.Dispatcher?.Loop;
 
-   /// <summary>Whether this binding writes again when the language changes; the loop whose instance it follows it in,
-   /// once its element is in one; the language it last wrote in; and whether it waits for its element to join one.
-   /// </summary>
-   internal bool FollowsLanguage;
-   internal Dispatcher.DispatcherLoop FollowsLanguageIn;
-   internal string LanguageHeard;
-   internal bool WaitsForLanguageLoop;
+   /// <summary>How this binding follows the language, if it writes again when it changes; null for the most, which do
+   /// not.</summary>
+   internal Localization.LanguageFollowing Language;
 
    /// <summary>A property of a color, or of a color that may be none: a resource brush gives it the brush's color.
    /// </summary>

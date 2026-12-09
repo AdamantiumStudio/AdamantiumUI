@@ -266,7 +266,7 @@ public class InstanceFollowsTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(binding.FollowsLanguageIn, Is.SameAs(secondRoot.Dispatcher.Loop), "followed where it is now");
+                Assert.That(binding.Language?.In, Is.SameAs(secondRoot.Dispatcher.Loop), "followed where it is now");
                 Assert.That(text.Text, Is.Not.EqualTo("1,234.5"), "and written in the new language there");
             });
         }
