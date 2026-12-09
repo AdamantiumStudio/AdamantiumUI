@@ -115,6 +115,8 @@
     <!-- ── Shape ──────────────────────────────────────────────────────────────────────────────────────────────────
          One radius for everything a hand touches, a larger one for a SURFACE that floats above the window, and the
          tab's top-only pair - a tab is joined to the strip below it, so rounding its bottom would cut it loose. -->
+    <!-- The window's corners: square unless the platform says how it rounds windows (macOS writes its radius). -->
+    <CornerRadius x:Key="WindowCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="CornerRadiusDefault">4</CornerRadius>
     <CornerRadius x:Key="CornerRadiusSurface">8</CornerRadius>
     <CornerRadius x:Key="CornerRadiusTabTop">4 4 0 0</CornerRadius>

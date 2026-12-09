@@ -1,6 +1,7 @@
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
+using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
@@ -98,6 +99,33 @@ public class VirtualWindowChromeTests
             Assert.That(border.BorderThickness, Is.Not.EqualTo(new Thickness(0)), "back, its outline with it");
             Assert.That(titleBar.IsWindowFullScreen, Is.False);
             Assert.That(titleBar.Visibility, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
+    // A window is rounded as the platform rounds it - its radius written into the theme, as macOS writes its own - and
+    // square where none is written, so its outline follows the corner the system cuts instead of being cut off by it.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void AWindow_IsRoundedAsThePlatformRoundsIt(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild("PART_WindowBorder");
+        var unwritten = border.CornerRadius;
+
+        _app.ResourceManager.SetResourceInScope("WindowCornerRadius", new CornerRadius(12), ResourceScope.Theme);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        TreeLoop.Flush(window);
+        var written = border.CornerRadius;
+        window.State = WindowState.FullScreen;
+        var overTheScreen = border.CornerRadius;
+        window.State = WindowState.Normal;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unwritten, Is.EqualTo(new CornerRadius(0)), "square where the platform says nothing");
+            Assert.That(written, Is.EqualTo(new CornerRadius(12)), "rounded as the platform says");
+            Assert.That(overTheScreen, Is.EqualTo(new CornerRadius(0)), "square over the whole screen");
+            Assert.That(border.CornerRadius, Is.EqualTo(new CornerRadius(12)), "and rounded again back from it");
         });
     }
 
