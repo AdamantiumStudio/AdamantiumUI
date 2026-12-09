@@ -12,8 +12,9 @@ namespace Adamantium.UI3D;
 /// <summary>The instance of the UI a universe's scene controls live in: their loop - run by the universe's frames, on its
 /// thread - and the themes and resources they wear. It starts on the theme the process's application wears, or the
 /// platform's in a process with none - a game's -, and changes only by its own command: the editor's theme changing
-/// leaves the scene as it is.</summary>
-public sealed class UniverseUI
+/// leaves the scene as it is. Open to be extended: a game adds its own to the world's satellites, under this type,
+/// before its first scene control is shown.</summary>
+public class UniverseUI : IUniverseUI
 {
     // As the application's frames: a stall moves animations by a sliver only, and teardowns are paid a bounded number at
     // a time and never on a stall.
@@ -30,7 +31,7 @@ public sealed class UniverseUI
     // The universe's thread's own context, given back as each frame ends.
     private SynchronizationContext _contextBefore;
 
-    private UniverseUI()
+    public UniverseUI()
     {
         var loop = _dispatcher.Loop;
         var resources = new ResourceManager { Loop = loop };
@@ -45,10 +46,10 @@ public sealed class UniverseUI
         _themes.SetTheme(StartingTheme());
     }
 
-    /// <summary>The themes the scene's controls wear: change them here, as the game says.</summary>
+    /// <inheritdoc />
     public IThemeManager ThemeManager => _themes;
 
-    /// <summary>The resources the scene's controls find theirs in.</summary>
+    /// <inheritdoc />
     public IResourceManager ResourceManager => _themes.ResourceManager;
 
     /// <summary>The dispatcher of the scene's controls: what joins the scene's overlay takes it.</summary>
@@ -56,7 +57,10 @@ public sealed class UniverseUI
 
     /// <summary>The instance of <paramref name="world"/>'s universe, made on its first asking - where a game changes the
     /// theme its scene's controls wear.</summary>
-    public static UniverseUI Of(EntityWorld world) => world.Satellites.GetOrAdd(static () => new UniverseUI());
+    public static IUniverseUI Of(EntityWorld world) => Instance(world);
+
+    /// <summary>The instance the processor runs: the one the game gave the world, or one made here.</summary>
+    internal static UniverseUI Instance(EntityWorld world) => world.Satellites.GetOrAdd(static () => new UniverseUI());
 
     /// <summary>Begins a frame of the universe, as the application begins one of its loop: its thread takes the loop on
     /// the first one and works as the loop's until the frame ends - what is made there answers there - then the loop runs

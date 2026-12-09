@@ -335,6 +335,23 @@ public class UIRoot3DSceneTests
         });
     }
 
+    // A game gives the world an instance of its own, extending the one the processor would make: its plates live there.
+    [Test]
+    public void APlate_LivesInTheInstanceTheGameGave()
+    {
+        var games = new GamesUniverseUI();
+        _universe.EntityWorld.Satellites.Add<UniverseUI>(games);
+        var root = AddPlate(WorldPosition.Zero, Red);
+
+        Draw("root3d-games-instance.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(UniverseUI.Of(_universe.EntityWorld), Is.SameAs(games));
+            Assert.That(root.ThemeManager, Is.SameAs(games.ThemeManager));
+        });
+    }
+
     // A universe whose scene shows no plate makes no instance of the UI: no themes built for nothing.
     [Test]
     public void AUniverse_ShowingNoPlate_MakesNoInstance()
