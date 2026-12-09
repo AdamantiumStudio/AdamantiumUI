@@ -40,6 +40,7 @@ public sealed partial class ControlProcessor : RenderingProcessor
         DisposeRootResources();
         _sprites = new SpriteBatch(GraphicsDevice);
         _fonts = new FontRenderer(GraphicsDevice);
+        TakeUniverseUI();
         CreateRootResources();
         base.CreateDeviceResources();
     }

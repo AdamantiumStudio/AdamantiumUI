@@ -3,35 +3,18 @@ using Adamantium.ECS.Components;
 using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
-using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
 using Adamantium.Vulkan.Core;
+using Serilog;
 
 namespace Adamantium.UI3D;
 
 // The scene's UIRoot3D trees: ordinary 2D controls, laid out and drawn by the 2D renderer as one window's content is -
-// one tree, one layout, one drawing - each root standing over its entity at its own depth. Laid out and recorded on the
-// thread that owns the trees, as a window's are: here, in a game's process, whose application is made here; on the loop
-// of the process's own application otherwise - the editor's - from what this thread saw of the scene. Drawn here.
+// one tree, one layout, one drawing - each root standing over its entity at its own depth. They live in the universe's
+// own instance of the UI, laid out, recorded and drawn in its frames, on its thread.
 public sealed partial class ControlProcessor
 {
-    // Where a shown root's entity's point fell on the screen, in the viewport's pixels, at what depth - null pixel when the
-    // camera does not see it.
-    private readonly record struct RootPoint(UIRoot3D Root, Vector2F? Pixel, float Depth);
-
-    // What this thread saw of the scene for one layout: the shown roots and the camera's view.
-    private sealed class SceneView
-    {
-        public readonly List<RootPoint> Points = [];
-        public float Width;
-        public float Height;
-        public float Scale;
-    }
-
-    // A root drawn this layout, and the order it is drawn in: those seen through walls first, then the farthest.
-    private readonly record struct ShownRoot(UIRoot3D Root, bool ThroughWalls, float Depth);
-
     // The nearest depth a root stands at, short of 1, the nearest the overlay's projection keeps.
     private const float NearestDepth = 0.999f;
 
@@ -42,72 +25,87 @@ public sealed partial class ControlProcessor
     private readonly Rect2D _keptScissor = new() { Offset = new Offset2D(), Extent = new Extent2D() };
     // Of the overlay's instance once the overlay claims them.
     private RenderDirtyScope _rootMarks = new();
-    // The views handed from this thread to the trees' one: filled here, waiting for the loop, being laid out there.
-    private readonly Lock _handover = new();
-    private SceneView _filling = new();
-    private SceneView _waiting = new();
-    private SceneView _layingOut = new();
-    private bool _viewWaits;
-    private int _layoutPosted;
-    // Held while the drawing records or is made again, which happen on different threads in the editor.
-    private readonly Lock _drawingGate = new();
+    // Where this frame sees the shown roots' entities' points.
+    private readonly List<RootPoint> _points = [];
     private SceneOverlay _overlay;
+    // The instance of the UI the universe was given as it was made: none, and no root is drawn.
+    private IUniverseUI _ui;
     // What the roots' trees are built with and kept in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
     private volatile bool _drawsRoots;
 
+    // The instance of the UI the universe was given as it was made (WithUI), taken as the processor is attached.
+    private void TakeUniverseUI()
+    {
+        if (_ui != null || EntityWorld == null)
+        {
+            return;
+        }
+
+        if (EntityWorld.Satellites.TryGet(out IUniverseUI ui))
+        {
+            _ui = ui;
+            return;
+        }
+
+        Log.Logger.Warning("The universe was made with no instance of the UI (WithUI): its scene's controls are not drawn");
+    }
+
     private void CreateRootResources()
     {
-        lock (_drawingGate)
-        {
-            _rootUnits = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
-                UIDepthTest.Scene);
-            _rootDrawing = new RenderCache(new DrawingContext(), _rootUnits) { Dirty = _rootMarks };
-            // A new drawing has recorded nothing: the next record is the whole tree.
-            _rootMarks.MarkStructural();
-        }
+        _rootUnits = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
+            UIDepthTest.Scene);
+        _rootDrawing = new RenderCache(new DrawingContext(), _rootUnits) { Dirty = _rootMarks };
+        // A new drawing has recorded nothing: the next record is the whole tree.
+        _rootMarks.MarkStructural();
     }
 
     private void DisposeRootResources()
     {
-        lock (_drawingGate)
-        {
-            _rootDrawing?.DisposeUnits();
-            _rootDrawing?.DisposeDeviceResources();
-            _rootUnits?.Dispose();
-            _rootDrawing = null;
-            _rootUnits = null;
-            _drawsRoots = false;
-        }
+        _rootDrawing?.DisposeUnits();
+        _rootDrawing?.DisposeDeviceResources();
+        _rootUnits?.Dispose();
+        _rootDrawing = null;
+        _rootUnits = null;
+        _drawsRoots = false;
     }
 
-    // The roots let go of, on the trees' thread - they can stand in another drawing - and the marks with them: attached
+    // The roots let go of, on the universe's thread - they can stand in another drawing - and the marks with them: attached
     // again, the processor gathers them anew under marks of its own.
     private void ForgetRoots()
     {
         var overlay = _overlay;
         var marks = _rootMarks;
         _rootMarks = new RenderDirtyScope();
-        RunOnApplicationLoop(() =>
+        var ui = _ui;
+        if (ui == null)
         {
-            lock (_drawingGate)
+            return;
+        }
+
+        // Forgotten by the instance at once: a theme swap restyles it no more, though the loop may not run again.
+        if (overlay != null)
+        {
+            ui.Forget(overlay);
+        }
+
+        ui.Dispatcher.Loop.RunOnLoop(() =>
+        {
+            overlay?.Children.Clear();
+            if (ReferenceEquals(_overlay, overlay))
             {
-                overlay?.Children.Clear();
-                if (ReferenceEquals(_overlay, overlay))
-                {
-                    _overlay = null;
-                    _roots.Clear();
-                }
+                _overlay = null;
+                _roots.Clear();
             }
 
             marks.Retire();
         });
     }
 
-    /// <summary>Sees where the roots' entities stand, has the roots laid out, stood over them and recorded - here in a
-    /// game, on the application's loop otherwise - and readies what was recorded to be drawn, before the frame's
-    /// rendering begins.</summary>
+    /// <summary>Sees where the roots' entities stand, has the roots laid out, stood over them and recorded in the frame of
+    /// the universe's instance of the UI, and readies what was recorded to be drawn, before the frame's rendering begins.
+    /// </summary>
     public override void PreRender()
     {
         var camera = Window?.Camera;
@@ -117,15 +115,20 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        if (UseApplication())
+        if (_ui is { } ui)
         {
-            See(scene, camera, _filling);
-            LayOut(_filling);
-        }
-        else
-        {
-            See(scene, camera, _filling);
-            HandOver();
+            See(scene, camera);
+            // Working as the instance's loop while it lays out and records: what is made there answers there.
+            var before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(ui.Dispatcher.Loop));
+            try
+            {
+                LayOut(camera, ui);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(before);
+            }
         }
 
         var drawing = _rootDrawing;
@@ -138,43 +141,10 @@ public sealed partial class ControlProcessor
         drawing.PreRender();
     }
 
-    // The application the trees are styled in: the process's own, or one with no window made here when it has none - a
-    // game's. Whether the trees are this thread's: the application was made here, so no other loop runs, and its posted
-    // work - fonts come late - runs here first.
-    private static bool UseApplication()
-    {
-        SceneApplication.StartIfNone();
-        if (!SceneApplication.MadeHere)
-        {
-            return false;
-        }
-
-        ApplicationLoop.Drain();
-        return true;
-    }
-
-    // The loop of the process's application, whose dispatcher the trees take until the universe has an instance of the
-    // UI of its own.
-    private static DispatcherLoop ApplicationLoop => UIAppContext.Current?.Dispatcher?.Loop;
-
-    private static void RunOnApplicationLoop(Action action)
-    {
-        if (ApplicationLoop is { } loop)
-        {
-            loop.RunOnLoop(action);
-            return;
-        }
-
-        action();
-    }
-
     // The roots of the shown entities, where their points fall on the screen and how deep.
-    private static void See(Scene scene, Camera camera, SceneView view)
+    private void See(Scene scene, Camera camera)
     {
-        view.Points.Clear();
-        view.Scale = camera.PixelsPerPoint;
-        view.Width = camera.Width;
-        view.Height = camera.Height;
+        _points.Clear();
         var forward = camera.Forward.As<float>();
         var viewProjection = camera.ViewProjectionMatrix;
         foreach (var root in scene.Components.Of<UIRoot3D>())
@@ -187,70 +157,42 @@ public sealed partial class ControlProcessor
             var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
             var seen = ScreenPlacement.TryProject(inRender, forward, viewProjection, camera.Width, camera.Height,
                 root.FarthestDistance, out var pixel);
-            view.Points.Add(new RootPoint(root, seen ? new Vector2F(pixel.X, pixel.Y) : null,
+            _points.Add(new RootPoint(root, seen ? new Vector2F(pixel.X, pixel.Y) : null,
                 root.ShowsThroughWalls ? 1 : pixel.Z));
         }
     }
 
-    // The view just seen handed to the application's loop, which lays out the newest one it finds when it gets to it.
-    private void HandOver()
-    {
-        lock (_handover)
-        {
-            (_filling, _waiting) = (_waiting, _filling);
-            _viewWaits = true;
-        }
-
-        if (Interlocked.Exchange(ref _layoutPosted, 1) == 0)
-        {
-            ApplicationLoop?.Post(LayOutWaiting);
-        }
-    }
-
-    // On the application's loop.
-    private void LayOutWaiting()
-    {
-        Volatile.Write(ref _layoutPosted, 0);
-        lock (_handover)
-        {
-            if (!_viewWaits)
-            {
-                return;
-            }
-
-            (_layingOut, _waiting) = (_waiting, _layingOut);
-            _viewWaits = false;
-        }
-
-        LayOut(_layingOut);
-    }
-
     // The roots of the view made the overlay's children, laid out, each stood over its point at its depth - or hidden
-    // where the camera does not see it - and recorded. On the trees' thread.
-    private void LayOut(SceneView view)
+    // where the camera does not see it - and recorded. On the universe's thread.
+    private void LayOut(Camera camera, IUniverseUI ui)
     {
-        lock (_drawingGate)
+        var drawing = _rootDrawing;
+        var shows = drawing != null && Gather(ui);
+        if (drawing == null || _overlay == null)
         {
-            var drawing = _rootDrawing;
-            if (drawing == null || !Gather(view))
-            {
-                _drawsRoots = false;
-                return;
-            }
-
-            var scale = view.Scale;
-            _overlay.UpdateLayout(view.Width / scale, view.Height / scale);
-            Stand(view, scale);
-            drawing.RecordFrame(_overlay);
-            _drawsRoots = _shownRoots.Count > 0;
+            _drawsRoots = false;
+            return;
         }
+
+        // Laid out even with nothing in it: a theme swap waits for the layout of what it restyles to settle.
+        var scale = camera.PixelsPerPoint;
+        _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
+        if (!shows)
+        {
+            _drawsRoots = false;
+            return;
+        }
+
+        Stand(scale);
+        drawing.RecordFrame(_overlay);
+        _drawsRoots = _shownRoots.Count > 0;
     }
 
     // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
-    private bool Gather(SceneView view)
+    private bool Gather(IUniverseUI ui)
     {
         _inView.Clear();
-        foreach (var point in view.Points)
+        foreach (var point in _points)
         {
             // A root another view of the scene already shows stays there: an element stands in one tree.
             if (point.Root.VisualParent is { } parent && !ReferenceEquals(parent, _overlay))
@@ -268,9 +210,10 @@ public sealed partial class ControlProcessor
                 return false;
             }
 
-            // A root of the application's instance: the trees under it take its dispatcher.
-            _overlay = new SceneOverlay { Dispatcher = UIAppContext.Current?.Dispatcher };
+            // A root of the universe's instance: the trees under it take its dispatcher.
+            _overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
             _overlay.ClaimRenderScope(_rootMarks);
+            ui.Show(_overlay);
         }
 
         for (var index = _roots.Count - 1; index >= 0; index--)
@@ -296,11 +239,11 @@ public sealed partial class ControlProcessor
     // Each root against its point by its alignment, at the point's depth, and drawn in order: those seen through walls
     // first, so a nearer one behind a wall still covers them where it shows; then the farthest first, so a nearer one
     // covers it, as the depth is not written.
-    private void Stand(SceneView view, float scale)
+    private void Stand(float scale)
     {
         _shownRoots.Clear();
         var projection = _overlay.GetProjectionMatrix();
-        foreach (var point in view.Points)
+        foreach (var point in _points)
         {
             var root = point.Root;
             if (!ReferenceEquals(root.VisualParent, _overlay))
