@@ -156,6 +156,30 @@ public class DockingSaveLoadTests
         });
     }
 
+    /// <summary>A pane left out of a saved layout is gone from it whole: not placed, not made again, not worked in - and
+    /// the tab active after it in its group is still the active one.</summary>
+    [Test]
+    public void APaneLeftOut_IsGoneFromTheLayoutWhole()
+    {
+        var text = DockingLayoutSerializer.Save(Editor(), restoreKeyOf: id => "type of " + id, activePane: "game");
+        var kept = DockingLayoutSerializer.KeepPanes(text, id => id != "scene" && id != "inspector");
+        var back = DockingLayoutSerializer.Load(kept);
+        var documents = back.FindGroup("game");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(documents.PaneIds, Is.EqualTo(new[] { "game" }));
+            Assert.That(documents.ActiveIndex, Is.EqualTo(0), "the active tab moved down with the one before it gone");
+            Assert.That(back.FindGroup("scene"), Is.Null);
+            Assert.That(back.FindGroup("inspector"), Is.Null);
+            Assert.That(DockingLayoutSerializer.ReadRestoreKeys(kept).Keys, Is.EquivalentTo(new[] { "game", "hierarchy" }),
+                "nothing left out is made again");
+            Assert.That(DockingLayoutSerializer.ReadActivePane(kept), Is.EqualTo("game"));
+            Assert.That(DockingLayoutSerializer.ReadActivePane(DockingLayoutSerializer.KeepPanes(text, id => id != "game")),
+                Is.Null, "a pane left out is not worked in");
+        });
+    }
+
     /// <summary>A hand-edited file with a number or a flag of the wrong kind is unreadable, not a crash.</summary>
     [TestCase("{\"version\":\"1\",\"roots\":[]}")]
     [TestCase("{\"version\":1.5,\"roots\":[]}")]
@@ -165,6 +189,17 @@ public class DockingSaveLoadTests
     {
         Assert.That(() => DockingLayoutSerializer.Load(text), Throws.Nothing);
         Assert.That(DockingLayoutSerializer.Load(text), Is.Null);
+    }
+
+    /// <summary>A hand-edited file with a pane named by a number is not a crash to leave panes out of.</summary>
+    [Test]
+    public void APaneNamedByANumber_IsNotACrashToLeaveOut()
+    {
+        var saved = DockingLayoutSerializer.Save(Editor());
+        var text = System.Text.RegularExpressions.Regex.Replace(saved, "\"panes\":\\s*\\[", "\"panes\": [1,");
+        Assert.That(text, Is.Not.EqualTo(saved), "a pane named by a number written in");
+
+        Assert.That(() => DockingLayoutSerializer.KeepPanes(text, id => id != "game"), Throws.Nothing);
     }
 
     /// <summary>A file that names one table twice is left as it is by a migration, not a crash.</summary>

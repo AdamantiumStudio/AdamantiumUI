@@ -127,6 +127,41 @@ public class DockingUnsavedTests
         Assert.That(asked, Is.Empty);
     }
 
+    // The window the area is in closing: its workspace hears of it - the last moment to save the arrangement - once what
+    // was not saved is answered for, before the window goes; a cancelled answer keeps the window and says nothing.
+    [TestCase(true, UnsavedAnswer.Discard, 1)]
+    [TestCase(true, UnsavedAnswer.Cancel, 0)]
+    [TestCase(false, UnsavedAnswer.Cancel, 1)]
+    public void TheWindowClosing_IsHeardByTheWorkspace_OnceUnsavedWorkIsAnsweredFor(bool dirty, UnsavedAnswer answer,
+        int heard)
+    {
+        var area = Area(Document("a", dirty: dirty));
+        var workspace = new DockingWorkspace();
+        area.Workspace = workspace;
+        var told = 0;
+        var paneThere = false;
+        workspace.WindowClosing += (_, _) =>
+        {
+            told++;
+            paneThere = area.PaneById("a") != null;
+        };
+        AnswerWith(area, answer);
+        var window = new Adamantium.UI.Controls.Window
+        {
+            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), Width = 1000, Height = 800, Content = area
+        };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+
+        window.Close();
+        window.Dispatcher.Loop.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(told, Is.EqualTo(heard));
+            Assert.That(paneThere, Is.EqualTo(heard > 0), "the arrangement still whole when it is heard");
+        });
+    }
+
     // --- Through a region --------------------------------------------------------------------------------------------
 
     private sealed class Script : INotifyPropertyChanged, IDockablePane, IDocument, INavigationAware, IConfirmNavigation,

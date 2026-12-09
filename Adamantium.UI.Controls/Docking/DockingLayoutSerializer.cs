@@ -181,9 +181,18 @@ public static class DockingLayoutSerializer
 
     /// <summary>The same layout with its pane ids renamed - a pane the application has since given another id keeps its
     /// place. <paramref name="rename"/> returns the new id; one that names no pane any more is dropped on load.</summary>
-    public static string RenamePanes(string text, Func<string, string> rename)
+    public static string RenamePanes(string text, Func<string, string> rename) =>
+        rename == null ? text : MapPanes(text, id => rename(id) ?? id);
+
+    /// <summary>The same layout with only the panes <paramref name="keep"/> accepts: the others are gone from it - from
+    /// its tree, its edge bars, the panes it would make again and the tools it put away - as if never saved.</summary>
+    public static string KeepPanes(string text, Func<string, bool> keep) =>
+        keep == null ? text : MapPanes(text, id => keep(id) ? id : null);
+
+    // Every pane id of the layout put through map: the id it is to have, or null to take it out.
+    private static string MapPanes(string text, Func<string, string> map)
     {
-        if (string.IsNullOrWhiteSpace(text) || rename == null) return text;
+        if (string.IsNullOrWhiteSpace(text)) return text;
 
         JsonNode root;
         try
@@ -201,14 +210,19 @@ public static class DockingLayoutSerializer
         {
             if (layout[table] is not JsonObject entries) continue;
 
-            var renamed = new JsonObject();
-            foreach (var pair in entries.ToList()) renamed[rename(pair.Key) ?? pair.Key] = pair.Value?.DeepClone();
-            layout[table] = renamed;
+            var mapped = new JsonObject();
+            foreach (var pair in entries.ToList())
+            {
+                if (map(pair.Key) is { } id) mapped[id] = pair.Value?.DeepClone();
+            }
+
+            layout[table] = mapped;
         }
 
         if (layout["active"] is JsonValue value && value.TryGetValue<string>(out var active))
         {
-            layout["active"] = rename(active) ?? active;
+            if (map(active) is { } id) layout["active"] = id;
+            else layout.Remove("active");
         }
 
         RenameIn(layout["roots"]);
@@ -228,11 +242,27 @@ public static class DockingLayoutSerializer
                     {
                         if (pair.Key == "panes" && pair.Value is JsonArray ids)
                         {
-                            for (var i = 0; i < ids.Count; i++)
+                            // A group's active tab is its index: it shifts down by whatever is taken out ahead of it.
+                            var active = element["active"] is JsonValue saved && saved.TryGetValue<int>(out var index)
+                                ? index
+                                : (int?)null;
+                            var shift = 0;
+                            for (var i = ids.Count - 1; i >= 0; i--)
                             {
-                                var id = ids[i]?.GetValue<string>();
-                                if (id != null) ids[i] = rename(id) ?? id;
+                                if (ids[i] is not JsonValue value || !value.TryGetValue<string>(out var id)) continue;
+
+                                if (map(id) is { } mapped)
+                                {
+                                    ids[i] = mapped;
+                                    continue;
+                                }
+
+                                ids.RemoveAt(i);
+                                if (i < active) shift++;
                             }
+
+                            if (active is { } was)
+                                element["active"] = Math.Clamp(was - shift, 0, Math.Max(ids.Count - 1, 0));
                         }
                         else
                         {
