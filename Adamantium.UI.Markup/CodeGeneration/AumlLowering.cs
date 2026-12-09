@@ -72,8 +72,22 @@ public class AumlLowering
         ParentName = ElementStack.Count > 0 ? ElementStack.Peek() : string.Empty;
     }
 
-    private void PushTemplate(string templateVar) => _templateStack.Push(templateVar);
-    private void PopTemplate() { if (_templateStack.Count > 0) _templateStack.Pop(); }
+    // A template's content is anchored by its own elements, not the view it is written in: it is built for each control
+    // it is applied to, of whatever instance that control is.
+    private void PushTemplate(string templateVar)
+    {
+        _templateStack.Push(templateVar);
+        _anchors.Push(null);
+    }
+
+    private void PopTemplate()
+    {
+        if (_templateStack.Count > 0)
+        {
+            _templateStack.Pop();
+            _anchors.Pop();
+        }
+    }
     private string CurrentTemplate => _templateStack.Count > 0 ? _templateStack.Peek() : null;
 
     public void PushTypeContext(IResolvedType resolvedType)
@@ -435,7 +449,9 @@ public class AumlLowering
                                 // component: no property store to defer into. Answered now, in the instance building it
                                 // or the element it is written under; that element in none yet, once it joins its tree.
                                 var target = isRoot ? "this" : CurrentParent;
-                                BuildValue anchor = _anchors.Count > 0 ? Variable(_anchors.Peek()) : NullValue.Instance;
+                                BuildValue anchor = _anchors.Count > 0 && _anchors.Peek() is { } nearest
+                                    ? Variable(nearest)
+                                    : NullValue.Instance;
                                 _writer.Add(Invoke(Type(Metadata.DefaultTypeContainer.ResourceResolver), "ResolveOnPlainObject",
                                     anchor, Variable(target), Unescaped(propRef.Name), Unescaped(key)));
                             }

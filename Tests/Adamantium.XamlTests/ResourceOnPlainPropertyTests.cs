@@ -5,6 +5,7 @@ using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Templates;
@@ -117,9 +118,7 @@ public class ResourceOnPlainPropertyTests
             var selector = (RibbonQuickAccessTemplateSelector)bar.ItemTemplateSelector;
             var before = selector.Default;
 
-            var window = new Window { Width = 400, Height = 200, ClientWidth = 400, ClientHeight = 200, Content = bar };
-            var session = AutomationSession.InProcess(window);
-            await session.WaitForIdleAsync();
+            await Shown(bar);
 
             Assert.Multiple(() =>
             {
@@ -131,5 +130,73 @@ public class ResourceOnPlainPropertyTests
         {
             UIAppContext.Current.ResourceManager.RemoveSources(owner);
         }
+    }
+
+    // Built on the loop, before its view joins the instance: the resources the view declares are given as it joins, and
+    // the plain object is answered from them then, not looked for at once where they are not yet.
+    [Test]
+    public async Task AResourceOnAPlainObject_DeclaredByItsView_IsAnsweredFromTheView()
+    {
+        HeadlessApplication.Start<Adamantium.UI.Themes.FluentTheme.Fluent>();
+        var before = System.Threading.SynchronizationContext.Current;
+        System.Threading.SynchronizationContext.SetSynchronizationContext(
+            new LoopSynchronizationContext(UIAppContext.Current.Dispatcher.Loop));
+        AumlLoadResult loaded;
+        try
+        {
+            loaded = AumlLoader.Load(
+                "<View x:Namespace=\"Test.App\" xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\">" +
+                "<ResourceContext.Resources><DataTemplate x:Key=\"ViewsTemplate\"><Border/></DataTemplate></ResourceContext.Resources>" +
+                "<RibbonQuickAccess><RibbonQuickAccess.ItemTemplateSelector>" +
+                "<RibbonQuickAccessTemplateSelector Default=\"{ResourceReference ViewsTemplate}\"/>" +
+                "</RibbonQuickAccess.ItemTemplateSelector></RibbonQuickAccess></View>");
+        }
+        finally
+        {
+            System.Threading.SynchronizationContext.SetSynchronizationContext(before);
+        }
+
+        var view = (UIComponent)loaded.Root;
+        Assert.That(view, Is.Not.Null, string.Join(" | ", loaded.Diagnostics));
+        var bar = (RibbonQuickAccess)((ContentControl)view).Content;
+        await Shown(view);
+
+        Assert.That(((RibbonQuickAccessTemplateSelector)bar.ItemTemplateSelector).Default,
+            Is.SameAs(ResourceContext.GetResources(view)["ViewsTemplate"]));
+    }
+
+    // The window itself the element above the object - a selector among the window's own resources -: a root is never
+    // attached to a tree, but it joins its instance as it is shown, and is answered then.
+    [Test]
+    public async Task AResourceOnAPlainObject_UnderTheWindowItself_IsAnsweredAsTheWindowIsShown()
+    {
+        HeadlessApplication.Start<Adamantium.UI.Themes.FluentTheme.Fluent>();
+        var loaded = await Task.Run(() => AumlLoader.Load(
+            "<Window xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\" Width=\"300\" Height=\"200\"" +
+            " ClientWidth=\"300\" ClientHeight=\"200\"><ResourceContext.Resources>" +
+            "<DataTemplate x:Key=\"WindowsTemplate\"><Border/></DataTemplate>" +
+            "<RibbonQuickAccessTemplateSelector x:Key=\"WindowsSelector\" Default=\"{ResourceReference WindowsTemplate}\"/>" +
+            "</ResourceContext.Resources></Window>"));
+        var window = (Window)loaded.Root;
+        Assert.That(window, Is.Not.Null, string.Join(" | ", loaded.Diagnostics));
+        var resources = ResourceContext.GetResources(window);
+        var selector = (RibbonQuickAccessTemplateSelector)resources["WindowsSelector"];
+
+        await using (var session = AutomationSession.InProcess(window))
+        {
+            await session.WaitForIdleAsync();
+        }
+
+        window.Close();
+        Assert.That(selector.Default, Is.SameAs(resources["WindowsTemplate"]));
+    }
+
+    // Shown in a window of the application, and closed once the test is done with it.
+    private static async Task Shown(UIComponent content)
+    {
+        var window = new Window { Width = 400, Height = 200, ClientWidth = 400, ClientHeight = 200, Content = content };
+        await using var session = AutomationSession.InProcess(window);
+        await session.WaitForIdleAsync();
+        window.Close();
     }
 }

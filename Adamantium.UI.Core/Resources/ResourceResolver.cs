@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Resources;
 
@@ -9,48 +8,46 @@ public static class ResourceResolver
     // Keyed weakly: remembering an ask must not keep the brush - or the element it will later be asked about - alive.
     private static readonly ConditionalWeakTable<IAdamantiumComponent, List<(string Property, string Key, ValuePriority Priority)>> _pending = new();
 
+    // Asks of plain objects, by the element each is written under, while that element is in no instance. Weak: the ask
+    // must not keep the element alive.
+    private static readonly ConditionalWeakTable<FundamentalUIComponent, List<PlainObjectAsk>> _plainAsks = new();
+
     /// <summary>Answers a <c>{ResourceReference}</c> written on a plain object's property - a template selector, a
-    /// converter: now, in the resources of the instance <paramref name="anchor"/> - the element it is written under - is
-    /// of, or of the loop building it; when there is none yet - a window built before the application's loop runs, a
-    /// plate before it joins the scene - once the element joins its tree, in its instance.</summary>
+    /// converter - in the resources of the instance <paramref name="anchor"/>, the element it is written under, is of,
+    /// as they stand at that element: now, or, the element in no instance yet - a window built before it is shown -, as
+    /// it joins one, once the resources its view declares are given. With no element above it, in the resources of the
+    /// loop building it.</summary>
     /// <param name="anchor">The nearest element the object is written under; null when there is none.</param>
     /// <param name="target">The object the property is on.</param>
     /// <param name="property">The property's name.</param>
     /// <param name="key">The resource's key.</param>
     public static void ResolveOnPlainObject(IAdamantiumComponent anchor, object target, string property, string key)
     {
-        var resources = (anchor != null ? ResourceContext.ResourcesFor(anchor) : null)
-                        ?? Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager;
-        if (resources != null)
+        if (anchor is FundamentalUIComponent element)
         {
-            Assign(target, property, resources.FindResourceInScope(key, ResourceScope.Local) ?? resources.FindResource(key));
-            return;
-        }
-
-        if (anchor is not IUIComponent visual)
-        {
-            return;
-        }
-
-        EventHandler<VisualTreeAttachmentEventArgs> joined = null;
-        joined = (_, _) =>
-        {
-            if (ResourceContext.ResourcesOf(visual) is not { } scoped)
+            if (element.ResourceManager is { } resources)
             {
+                Assign(target, property, resources.FindResource(element, key));
                 return;
             }
 
-            visual.AttachedToVisualTreeEvent -= joined;
-            Assign(target, property, scoped.FindResource(visual, key));
-        };
-        visual.AttachedToVisualTreeEvent += joined;
+            _plainAsks.GetValue(element, static _ => []).Add(new PlainObjectAsk(target, property, key));
+            return;
+        }
+
+        if (Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager is { } building)
+        {
+            Assign(target, property, building.FindResourceInScope(key, ResourceScope.Local) ?? building.FindResource(key));
+        }
     }
 
+    // Set by its name, when the resource is of the property's type: what a markup object takes.
     private static void Assign(object target, string property, object value)
     {
-        if (value != null)
+        if (value != null && target.GetType().GetProperty(property) is { CanWrite: true } setter
+            && setter.PropertyType.IsInstanceOfType(value))
         {
-            target.GetType().GetProperty(property)?.SetValue(target, value);
+            setter.SetValue(target, value);
         }
     }
 
@@ -114,7 +111,21 @@ public static class ResourceResolver
     /// joined: built before its window, as a template's part is, it had nothing to ask.</summary>
     internal static void Join(FundamentalUIComponent element)
     {
-        if (element.ResourceManager is not { } resources || !_pending.TryGetValue(element, out var asks))
+        if (element.ResourceManager is not { } resources)
+        {
+            return;
+        }
+
+        if (_plainAsks.TryGetValue(element, out var plain))
+        {
+            _plainAsks.Remove(element);
+            foreach (var ask in plain)
+            {
+                Assign(ask.Target, ask.Property, resources.FindResource(element, ask.Key));
+            }
+        }
+
+        if (!_pending.TryGetValue(element, out var asks))
         {
             return;
         }
