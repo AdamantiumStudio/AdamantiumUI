@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using Adamantium.Core.Reflection;
 using Adamantium.ECS;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
@@ -7,6 +8,7 @@ using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI.Themes.MacOsTheme;
+using Serilog;
 
 namespace Adamantium.UI3D;
 
@@ -130,16 +132,23 @@ public class UniverseUI : IUniverseUI
 
         var owner = new AssemblyResources();
         _codeResources.Add(assembly, owner);
-        foreach (var type in assembly.GetTypes())
+        // The types that load: a mod missing a dependency still gives the dictionaries it can.
+        foreach (var type in LoadableTypes.Of(assembly))
         {
-            if (type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null)
+            if (type.IsAbstract || type.ContainsGenericParameters || !typeof(ResourceDictionary).IsAssignableFrom(type)
+                || type.GetConstructor(Type.EmptyTypes) == null)
             {
                 continue;
             }
 
-            if (typeof(ResourceDictionary).IsAssignableFrom(type))
+            try
             {
                 _themes.ResourceManager.AddSource(owner, type, ResourceScope.Global);
+            }
+            catch (Exception exception)
+            {
+                Log.Logger.Error(exception, "The resource dictionary {Dictionary} of the world's code could not be made",
+                    type.FullName);
             }
         }
 

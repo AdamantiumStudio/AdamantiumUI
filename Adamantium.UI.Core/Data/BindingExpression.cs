@@ -129,6 +129,10 @@ public class BindingExpression : BindingExpressionBase
    // The source told a change on its own thread: what it means for the path is worked out in the flush, on the UI's.
    private volatile bool _changedElsewhere;
 
+   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Kept while the
+   // binding resolves meanwhile - what that read may be from before the change - and queued again once it is done.
+   private volatile bool _resolveAgain;
+
    // Whether this follows the language for the text a target of any content was given.
    private bool _saysText;
 
@@ -177,6 +181,22 @@ public class BindingExpression : BindingExpressionBase
       => CreateBindingExpression(target, target.GetProperty(targetPropertyName), bindingBase);
 
    public override void EstablishConnection()
+   {
+      try
+      {
+         Connect();
+      }
+      finally
+      {
+         // Told to resolve again while it resolved: letting go of the old source took that turn back.
+         if (_resolveAgain)
+         {
+            ScheduleUpdate();
+         }
+      }
+   }
+
+   private void Connect()
    {
       if (!IsProducer && FollowsCulture)
       {
@@ -603,7 +623,7 @@ public class BindingExpression : BindingExpressionBase
    /// source calls when that source says it changed. From any thread.</summary>
    protected void Reconnect()
    {
-      _reconnectPending = true;
+      _resolveAgain = true;
       ScheduleUpdate();
    }
 
@@ -876,6 +896,12 @@ public class BindingExpression : BindingExpressionBase
             _reconnectPending = true;
          else
             _sourceAhead = true;
+      }
+
+      if (_resolveAgain)
+      {
+         _resolveAgain = false;
+         _reconnectPending = true;
       }
 
       if (!_reconnectPending)

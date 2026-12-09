@@ -13,6 +13,8 @@
         <PackageReference Include="NUnit" Version="3.13.2" />
         <PackageReference Include="NUnit3TestAdapter" Version="4.0.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+        <!-- Builds a mod's assembly in a test, one missing a dependency. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     </ItemGroup>
 
     <ItemGroup>

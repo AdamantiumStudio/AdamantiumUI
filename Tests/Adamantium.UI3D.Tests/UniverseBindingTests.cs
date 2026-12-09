@@ -174,6 +174,20 @@ public class UniverseBindingTests
         });
     }
 
+    [Test]
+    public void ASourceMovedWhileTheBindingResolves_IsResolvedAgain()
+    {
+        _shown.SetBinding(nameof(TextBlock.Text), new MovingSourceBinding(nameof(PlateModel.Name))
+        {
+            Before = new PlateModel { Name = "Goblin" },
+            After = new PlateModel { Name = "Orc" },
+        });
+        Frame();
+        Frame();
+
+        Assert.That(_shown.Text, Is.EqualTo("Orc"));
+    }
+
     private static int AttachHandlers(UI.Core.Controls.UIComponent element)
     {
         var field = typeof(UI.Core.Controls.UIComponent).GetField(nameof(element.AttachedToVisualTreeEvent),

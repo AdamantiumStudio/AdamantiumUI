@@ -16,6 +16,10 @@
 ### Fixed
 
 - A binding of `DataContext` waiting for its element to join a tree no longer waits twice, leaving a handler behind.
+- A binding told to resolve again (`Reconnect`) while it was resolving - from another thread, the editor's inspector
+  moving a plate - is resolved again, where the request was lost and the old source kept.
+- The scene's controls take the dictionaries of a mod missing a dependency that do load; a dictionary whose constructor
+  throws is logged, and the others are taken.
 
 ### Changed
 

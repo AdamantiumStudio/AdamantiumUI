@@ -62,6 +62,15 @@ public class UniverseUIResourcesTests
         Assert.That(ShownName(), Is.Null);
     }
 
+    [Test]
+    public void AModMissingADependency_StillGivesTheDictionariesItCan()
+    {
+        var mod = BrokenMod.Load();
+
+        Assert.DoesNotThrow(() => _ui.AttachResourcesOf(mod), "a type that does not load, a dictionary that throws");
+        Assert.That(_ui.ResourceManager.FindResource(BrokenMod.Key), Is.EqualTo("red"));
+    }
+
     private TextBlock ShownName() =>
         _root.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(text => text.Name == "PlateName");
 }
