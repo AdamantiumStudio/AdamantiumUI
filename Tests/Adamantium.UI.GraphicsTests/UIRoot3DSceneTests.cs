@@ -397,6 +397,23 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
     }
 
+    [Test]
+    public void APlateTheWorldsCodeWrites_IsPutOnTheEntityItNames_AndDrawn()
+    {
+        var code = new WorldCode();
+        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
+        code.Replace([], [typeof(OrcPlate).Assembly]);
+        var orc = new Entity(null, "Orc");
+        orc.Transform.Position = WorldPosition.Zero;
+        _universe.EntityWorld.EntityManager.AddEntity(orc, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-placed-by-name.png");
+        var plate = orc.GetComponent<OrcPlate>();
+
+        Assert.That(plate, Is.Not.Null, "put on the entity it names");
+        Assert.That(Shows(pixels, PlatePixel(plate), Green), Is.True, Describe(pixels, PlatePixel(plate)));
+    }
+
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
     // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
     // which moves every root on the screen each frame.

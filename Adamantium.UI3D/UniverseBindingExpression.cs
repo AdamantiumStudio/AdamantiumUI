@@ -2,6 +2,7 @@ using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI3D;
 
@@ -13,8 +14,12 @@ internal sealed class UniverseBindingExpression : BindingExpression
     private readonly Type _component;
     private readonly EventHandler<OwnerChangedEventArgs> _ownerChanged;
     private readonly EventHandler<EntityComponentEventArgs> _componentsChanged;
+    private readonly EventHandler<LogicalTreeAttachmentEventArgs> _joinedParent;
     private UIRoot3D _plate;
     private Entity _entity;
+    // The target waited on to take a parent, while no plate stands above it: a plate's markup binds its controls before
+    // it makes them its content.
+    private FundamentalUIComponent _awaitingParent;
 
     public UniverseBindingExpression(IAdamantiumComponent target, AdamantiumProperty targetProperty, UniverseBinding binding)
         : base(target, targetProperty, binding)
@@ -22,23 +27,34 @@ internal sealed class UniverseBindingExpression : BindingExpression
         _component = binding.Component;
         _ownerChanged = OnOwnerChanged;
         _componentsChanged = OnComponentsChanged;
+        _joinedParent = OnJoinedParent;
     }
 
     public override void CloseConnection()
     {
         base.CloseConnection();
         Watch(null);
+        StopAwaitingParent();
     }
 
     protected override object SourceRoot()
     {
         Watch(PlateAbove());
+        if (_plate != null)
+        {
+            StopAwaitingParent();
+        }
+
         if (_entity == null)
         {
             // In a tree with no plate above it: written outside the scene's controls.
-            if (_plate == null && !ReconnectOnceInTree())
+            if (_plate == null)
             {
-                Fail($"{Place}: no UIRoot3D above it - a UniverseBinding binds the controls of a plate to its entity.");
+                AwaitParent();
+                if (!ReconnectOnceInTree())
+                {
+                    Fail($"{Place}: no UIRoot3D above it - a UniverseBinding binds the controls of a plate to its entity.");
+                }
             }
 
             return null;
@@ -128,4 +144,29 @@ internal sealed class UniverseBindingExpression : BindingExpression
             Reconnect();
         }
     }
+
+    private void AwaitParent()
+    {
+        if (_awaitingParent != null || Target is not FundamentalUIComponent element)
+        {
+            return;
+        }
+
+        _awaitingParent = element;
+        element.AttachedToLogicalTree += _joinedParent;
+    }
+
+    private void StopAwaitingParent()
+    {
+        if (_awaitingParent == null)
+        {
+            return;
+        }
+
+        _awaitingParent.AttachedToLogicalTree -= _joinedParent;
+        _awaitingParent = null;
+    }
+
+    private void OnJoinedParent(object sender, LogicalTreeAttachmentEventArgs joined) => Reconnect();
+
 }

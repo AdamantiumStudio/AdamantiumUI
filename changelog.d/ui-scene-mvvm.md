@@ -1,5 +1,9 @@
 ### Added
 
+- A plate is written in markup, a file of its own as a view is: `UIRoot3D` derives from `View`, and `Target="Goblin"`
+  (an entity's name) or `TargetId="..."` (its `Uid`) names the entities it goes on. The universe's UI service puts one on
+  each such entity as the world's code is given and as entities come, and takes them off when that code is replaced.
+
 - `UniverseBinding`: a binding written in the scene's controls whose path starts from the entity the plate stands over,
   or from that entity's component of the type `Component` names: `{UniverseBinding Current, Component=game:Health}`,
   `{UniverseBinding Name}`. It follows the plate moving to another entity and the component coming and going; all else is
@@ -23,5 +27,5 @@
 
 ### Changed
 
-- `UIRoot3D` is a `ContentControl`: a plate shows its `Content` - a view model, drawn by its template, or controls
-  themselves. `Child` is gone.
+- `UIRoot3D` is a `View`, no longer sealed: a plate shows its content - controls, or a view model drawn by its template.
+  `Child` is gone.

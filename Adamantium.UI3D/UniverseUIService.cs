@@ -7,17 +7,20 @@ namespace Adamantium.UI3D;
 
 /// <summary>Runs the universe's instance of the UI by the universe's frames, once each however many outputs it has: begins
 /// the instance's frame after the universe's update, before any output is drawn, and ends it once every output has been.
-/// The resource dictionaries the world's code brings (<see cref="IWorldCode"/>) it hands the instance, and takes back
-/// when the code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
+/// The resource dictionaries the world's code brings (<see cref="IWorldCode"/>) it hands the instance, and the plates
+/// that code writes in markup it puts on the entities they name (<see cref="UIRoot3D.Target"/>); both taken back when the
+/// code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
 public sealed class UniverseUIService : EntityService
 {
     private readonly IUniverseUI _ui;
+    private readonly PlatePlacement _plates;
     // The world's code as last handed to the instance: replaced, the code gives a new list.
     private IReadOnlyList<Assembly> _handedCode = [];
 
     public UniverseUIService(EntityWorld world, IUniverseUI ui) : base(world)
     {
         _ui = ui;
+        _plates = new PlatePlacement(world.EntityManager);
     }
 
     public override bool IsUpdateService => false;
@@ -63,6 +66,7 @@ public sealed class UniverseUIService : EntityService
             _ui.AttachResourcesOf(assembly);
         }
 
+        _plates.Use(given);
         _handedCode = given;
     }
 }
