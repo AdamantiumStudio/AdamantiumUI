@@ -1,4 +1,13 @@
 using System.Linq;
+using System.Threading.Tasks;
+using Adamantium.UI;
+using Adamantium.UI.Automation;
+using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -37,8 +46,8 @@ public class ResourceOnPlainPropertyTests
         Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
         Assert.Multiple(() =>
         {
-            Assert.That(code, Does.Contain(".HorizontalOffset = "));
-            Assert.That(code, Does.Contain("ResolveNow(\"Gap\")"));
+            Assert.That(code, Does.Contain("ResolveOnPlainObject("));
+            Assert.That(code, Does.Contain("\"HorizontalOffset\", \"Gap\")"));
             Assert.That(code, Does.Not.Contain("SetDeferred"), "nothing to defer into");
         });
     }
@@ -83,5 +92,44 @@ public class ResourceOnPlainPropertyTests
 
         Assert.That(errors, Is.Empty,
             "generated code did not compile: " + string.Join(" | ", errors.Select(d => d.ToString())));
+    }
+
+    // A window built before the application's loop runs - on a thread no loop works on - has no instance to answer a plain
+    // object's resource from yet: it is answered once the element it is written under joins its tree. The editor's
+    // quick-access bar lost its templates so.
+    [Test]
+    public async Task AResourceOnAPlainObject_BuiltWhereNoLoopRuns_IsAnsweredOnceItsElementJoins()
+    {
+        HeadlessApplication.Start<Adamantium.UI.Themes.FluentTheme.Fluent>();
+        var template = new DataTemplate();
+        var owner = new StackPanel();
+        var dictionary = new ResourceDictionary();
+        dictionary.Add("PlainObjectTemplate", template);
+        UIAppContext.Current.ResourceManager.AddSource(owner, dictionary, ResourceScope.Global);
+        try
+        {
+            var loaded = await Task.Run(() => AumlLoader.Load(
+                "<RibbonQuickAccess xmlns=\"http://adamantium/ui\"><RibbonQuickAccess.ItemTemplateSelector>" +
+                "<RibbonQuickAccessTemplateSelector Default=\"{ResourceReference PlainObjectTemplate}\"/>" +
+                "</RibbonQuickAccess.ItemTemplateSelector></RibbonQuickAccess>"));
+            var bar = (RibbonQuickAccess)loaded.Root;
+            Assert.That(bar, Is.Not.Null, string.Join(" | ", loaded.Diagnostics));
+            var selector = (RibbonQuickAccessTemplateSelector)bar.ItemTemplateSelector;
+            var before = selector.Default;
+
+            var window = new Window { Width = 400, Height = 200, ClientWidth = 400, ClientHeight = 200, Content = bar };
+            var session = AutomationSession.InProcess(window);
+            await session.WaitForIdleAsync();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(before, Is.Null, "no instance to answer from while it was built");
+                Assert.That(selector.Default, Is.SameAs(template), "answered in its window's instance");
+            });
+        }
+        finally
+        {
+            UIAppContext.Current.ResourceManager.RemoveSources(owner);
+        }
     }
 }

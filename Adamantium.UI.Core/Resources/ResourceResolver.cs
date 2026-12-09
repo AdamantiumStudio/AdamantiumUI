@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Resources;
 
@@ -8,16 +9,49 @@ public static class ResourceResolver
     // Keyed weakly: remembering an ask must not keep the brush - or the element it will later be asked about - alive.
     private static readonly ConditionalWeakTable<IAdamantiumComponent, List<(string Property, string Key, ValuePriority Priority)>> _pending = new();
 
-    // A {ResourceReference} on a plain markup object - a template selector, a converter, anything the author writes as an
-    // element but that is not part of the property system. There is no property store to defer into and no place in the
-    // tree to be scoped from, so the key is resolved AT ONCE and flat, in the resources of the instance whose loop builds
-    // it: the Local scope first (the dictionary that declared it is already registered by the time the object is
-    // built), then Theme, then Global.
-    public static object ResolveNow(string key)
+    /// <summary>Answers a <c>{ResourceReference}</c> written on a plain object's property - a template selector, a
+    /// converter: now, in the resources of the instance <paramref name="anchor"/> - the element it is written under - is
+    /// of, or of the loop building it; when there is none yet - a window built before the application's loop runs, a
+    /// plate before it joins the scene - once the element joins its tree, in its instance.</summary>
+    /// <param name="anchor">The nearest element the object is written under; null when there is none.</param>
+    /// <param name="target">The object the property is on.</param>
+    /// <param name="property">The property's name.</param>
+    /// <param name="key">The resource's key.</param>
+    public static void ResolveOnPlainObject(IAdamantiumComponent anchor, object target, string property, string key)
     {
-        if (Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager is not { } resourceManager) return null;
+        var resources = (anchor != null ? ResourceContext.ResourcesFor(anchor) : null)
+                        ?? Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager;
+        if (resources != null)
+        {
+            Assign(target, property, resources.FindResourceInScope(key, ResourceScope.Local) ?? resources.FindResource(key));
+            return;
+        }
 
-        return resourceManager.FindResourceInScope(key, ResourceScope.Local) ?? resourceManager.FindResource(key);
+        if (anchor is not IUIComponent visual)
+        {
+            return;
+        }
+
+        EventHandler<VisualTreeAttachmentEventArgs> joined = null;
+        joined = (_, _) =>
+        {
+            if (ResourceContext.ResourcesOf(visual) is not { } scoped)
+            {
+                return;
+            }
+
+            visual.AttachedToVisualTreeEvent -= joined;
+            Assign(target, property, scoped.FindResource(visual, key));
+        };
+        visual.AttachedToVisualTreeEvent += joined;
+    }
+
+    private static void Assign(object target, string property, object value)
+    {
+        if (value != null)
+        {
+            target.GetType().GetProperty(property)?.SetValue(target, value);
+        }
     }
 
     /// <summary>Applies a <c>{ResourceReference}</c> written directly on any component's property: resolves Theme/Global

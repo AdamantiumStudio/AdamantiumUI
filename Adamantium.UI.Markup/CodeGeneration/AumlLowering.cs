@@ -13,6 +13,8 @@ public class AumlLowering
     public string ParentName { get; private set; }
     public Stack<string> ElementStack { get; }
     private readonly Stack<string> _templateStack = new();
+    // The nearest element being built around what is emitted now: what a plain object's resource is answered through.
+    private readonly Stack<string> _anchors = new();
     private readonly BuildPlanWriter _writer;
     private readonly bool _rootIsThis;
 
@@ -430,12 +432,12 @@ public class AumlLowering
                                      && (!typeInfo.ImplementsInterface("IAdamantiumComponent") || !HasAdamantiumProperty(typeInfo, propRef.Name)))
                             {
                                 // A plain markup object (a template selector, a converter), or a plain CLR property of a
-                                // component: no property store to defer into, so resolve the key now and assign it.
+                                // component: no property store to defer into. Answered now, in the instance building it
+                                // or the element it is written under; that element in none yet, once it joins its tree.
                                 var target = isRoot ? "this" : CurrentParent;
-                                var resolveNow = new CallValue(Type(Metadata.DefaultTypeContainer.ResourceResolver),
-                                    "ResolveNow", Unescaped(key));
-                                _writer.Add(new AssignStep(Variable(target), propRef.Name,
-                                    new CastValue(Type(resolvedType), resolveNow, innerParenthesized: true)));
+                                BuildValue anchor = _anchors.Count > 0 ? Variable(_anchors.Peek()) : NullValue.Instance;
+                                _writer.Add(Invoke(Type(Metadata.DefaultTypeContainer.ResourceResolver), "ResolveOnPlainObject",
+                                    anchor, Variable(target), Unescaped(propRef.Name), Unescaped(key)));
                             }
                             else
                             {
@@ -793,13 +795,29 @@ public class AumlLowering
             }
         }
 
+        var anchors = typeInfo != null && typeInfo.ImplementsInterface("IFundamentalUIComponent");
         Action emitBody = () =>
         {
             // A template's whole body (child tree + Triggers) is emitted into its builder by EmitTemplateBuilder above,
             // so there are no further properties/children to process here.
             if (isTemplate) return;
-            ProcessProperties(properties.ToArray());
-            ProcessLogicalChildren(children.ToArray());
+            if (anchors)
+            {
+                _anchors.Push(isRoot ? "this" : elementName);
+            }
+
+            try
+            {
+                ProcessProperties(properties.ToArray());
+                ProcessLogicalChildren(children.ToArray());
+            }
+            finally
+            {
+                if (anchors)
+                {
+                    _anchors.Pop();
+                }
+            }
         };
 
         if (isRoot)
