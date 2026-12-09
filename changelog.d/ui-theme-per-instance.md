@@ -31,3 +31,5 @@
   found it.
 - An element resized where it stood took everything it holds along as moved, and a text in it that changed its length
   cost the frame a walk instead of a patch.
+- macOS theme: a large split button stood 4 px taller than a drop-down button beside it, and with a two-line label in a
+  taller font it outgrew the band.
