@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace Adamantium.UI.Controls.Docking;
 
-/// <summary>The handle a view model keeps for the docking arrangement, calling <see cref="Save"/> and <see cref="Load"/>
+/// <summary>The handle a view model keeps for the docking arrangement, calling <see cref="Save"/> and <see cref="Load(string)"/>
 /// itself; where the layout is stored stays the application's business.</summary>
 public class DockingWorkspace
 {
