@@ -697,7 +697,7 @@ public class DockingArea : Panel
         if (!await SettleUnsavedAsync(dirty)) return;
 
         WindowClosing?.Invoke(this, EventArgs.Empty);
-        // Back to asking once this close is through: another handler may yet keep the window open.
+        // Back to asking once this close is through: another handler may yet refuse the close.
         _closingAfterAnswer = true;
         try
         {

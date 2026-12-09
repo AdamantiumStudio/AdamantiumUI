@@ -182,16 +182,19 @@ public static class DockingLayoutSerializer
     /// <summary>The same layout with its pane ids renamed - a pane the application has since given another id keeps its
     /// place. <paramref name="rename"/> returns the new id; one that names no pane any more is dropped on load.</summary>
     public static string RenamePanes(string text, Func<string, string> rename) =>
-        rename == null ? text : MapPanes(text, id => rename(id) ?? id);
+        rename == null ? text : MapPanes(text, rename, null);
 
-    /// <summary>The same layout with only the panes <paramref name="keep"/> accepts: the others are gone from it - from
-    /// its tree, its edge bars, the panes it would make again and the tools it put away - as if never saved.</summary>
-    public static string KeepPanes(string text, Func<string, bool> keep) =>
-        keep == null ? text : MapPanes(text, id => keep(id) ? id : null);
+    /// <summary>The same layout without the panes of <paramref name="leftOut"/>: they are gone from it - from its tree,
+    /// its edge bars, the panes it would make again and the tools it put away - as if never saved.</summary>
+    public static string WithoutPanes(string text, IReadOnlyCollection<string> leftOut) =>
+        leftOut is not { Count: > 0 } ? text : MapPanes(text, null, leftOut);
 
-    // Every pane id of the layout put through map: the id it is to have, or null to take it out.
-    private static string MapPanes(string text, Func<string, string> map)
+    // Every pane id of the layout renamed - left as it is where rename gives none, or there is no rename - and those of
+    // leftOut taken out.
+    private static string MapPanes(string text, Func<string, string> rename, IReadOnlyCollection<string> leftOut)
     {
+        string Mapped(string id) => leftOut != null && leftOut.Contains(id) ? null : rename?.Invoke(id) ?? id;
+
         if (string.IsNullOrWhiteSpace(text)) return text;
 
         JsonNode root;
@@ -213,7 +216,7 @@ public static class DockingLayoutSerializer
             var mapped = new JsonObject();
             foreach (var pair in entries.ToList())
             {
-                if (map(pair.Key) is { } id) mapped[id] = pair.Value?.DeepClone();
+                if (Mapped(pair.Key) is { } id) mapped[id] = pair.Value?.DeepClone();
             }
 
             layout[table] = mapped;
@@ -221,7 +224,7 @@ public static class DockingLayoutSerializer
 
         if (layout["active"] is JsonValue value && value.TryGetValue<string>(out var active))
         {
-            if (map(active) is { } id) layout["active"] = id;
+            if (Mapped(active) is { } id) layout["active"] = id;
             else layout.Remove("active");
         }
 
@@ -251,7 +254,7 @@ public static class DockingLayoutSerializer
                             {
                                 if (ids[i] is not JsonValue value || !value.TryGetValue<string>(out var id)) continue;
 
-                                if (map(id) is { } mapped)
+                                if (Mapped(id) is { } mapped)
                                 {
                                     ids[i] = mapped;
                                     continue;

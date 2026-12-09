@@ -49,11 +49,11 @@ public class DockingWorkspace
         return true;
     }
 
-    /// <summary><see cref="Load(string)"/> with only the panes <paramref name="keepPane"/> accepts. One left out is neither
-    /// made again nor given a place: a document that could not be opened again, say, whose blank instance the layout
-    /// would otherwise make from its type.</summary>
-    public bool Load(string state, Func<string, bool> keepPane) =>
-        Load(DockingLayoutSerializer.KeepPanes(state, keepPane));
+    /// <summary><see cref="Load(string)"/> without the panes of <paramref name="leftOut"/>. One left out is neither made
+    /// again nor given a place: a document that could not be opened again, say, whose blank instance the layout would
+    /// otherwise make from its type.</summary>
+    public bool Load(string state, IReadOnlyCollection<string> leftOut) =>
+        Load(DockingLayoutSerializer.WithoutPanes(state, leftOut));
 
     /// <summary>Back to the arrangement written in markup - "reset window layout". See <see cref="DockingArea.ResetLayout"/>.
     /// </summary>

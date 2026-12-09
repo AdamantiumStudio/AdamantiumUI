@@ -162,8 +162,8 @@ public class DockingSaveLoadTests
     public void APaneLeftOut_IsGoneFromTheLayoutWhole()
     {
         var text = DockingLayoutSerializer.Save(Editor(), restoreKeyOf: id => "type of " + id, activePane: "game");
-        var kept = DockingLayoutSerializer.KeepPanes(text, id => id != "scene" && id != "inspector");
-        var back = DockingLayoutSerializer.Load(kept);
+        var without = DockingLayoutSerializer.WithoutPanes(text, new[] { "scene", "inspector" });
+        var back = DockingLayoutSerializer.Load(without);
         var documents = back.FindGroup("game");
 
         Assert.Multiple(() =>
@@ -172,10 +172,10 @@ public class DockingSaveLoadTests
             Assert.That(documents.ActiveIndex, Is.EqualTo(0), "the active tab moved down with the one before it gone");
             Assert.That(back.FindGroup("scene"), Is.Null);
             Assert.That(back.FindGroup("inspector"), Is.Null);
-            Assert.That(DockingLayoutSerializer.ReadRestoreKeys(kept).Keys, Is.EquivalentTo(new[] { "game", "hierarchy" }),
+            Assert.That(DockingLayoutSerializer.ReadRestoreKeys(without).Keys, Is.EquivalentTo(new[] { "game", "hierarchy" }),
                 "nothing left out is made again");
-            Assert.That(DockingLayoutSerializer.ReadActivePane(kept), Is.EqualTo("game"));
-            Assert.That(DockingLayoutSerializer.ReadActivePane(DockingLayoutSerializer.KeepPanes(text, id => id != "game")),
+            Assert.That(DockingLayoutSerializer.ReadActivePane(without), Is.EqualTo("game"));
+            Assert.That(DockingLayoutSerializer.ReadActivePane(DockingLayoutSerializer.WithoutPanes(text, new[] { "game" })),
                 Is.Null, "a pane left out is not worked in");
         });
     }
@@ -199,7 +199,7 @@ public class DockingSaveLoadTests
         var text = System.Text.RegularExpressions.Regex.Replace(saved, "\"panes\":\\s*\\[", "\"panes\": [1,");
         Assert.That(text, Is.Not.EqualTo(saved), "a pane named by a number written in");
 
-        Assert.That(() => DockingLayoutSerializer.KeepPanes(text, id => id != "game"), Throws.Nothing);
+        Assert.That(() => DockingLayoutSerializer.WithoutPanes(text, new[] { "game" }), Throws.Nothing);
     }
 
     /// <summary>A file that names one table twice is left as it is by a migration, not a crash.</summary>
