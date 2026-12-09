@@ -222,7 +222,8 @@ public class ResourceProvider
     {
         lock (_gate)
         {
-            if (!_byOwner.TryGetValue(owner, out var owned)) return;
+            if (!_byOwner.TryGetValue(owner, out var owned))
+                return;
             _byOwner.Remove(owner);
 
             List<ResourceInfo> abandonedInfos = null;
@@ -298,7 +299,8 @@ public class ResourceProvider
     {
         lock (_gate)
         {
-            if (!_byOwner.TryGetValue(owner, out var owned)) return null;
+            if (!_byOwner.TryGetValue(owner, out var owned))
+                return null;
             for (int i = owned.Count - 1; i >= 0; i--)
             {
                 if (owned[i].Resource.TryGetValue(key, out var resource))

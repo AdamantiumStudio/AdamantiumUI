@@ -1,16 +1,9 @@
 using System.Runtime.CompilerServices;
 using Adamantium.UI.Markup;
 using Adamantium.UI.Markup.Building;
+using Adamantium.UI.Core.Markup.HotReload;
 
 namespace Adamantium.UI.Core.Markup;
-
-/// <summary>An instance built from a markup file, with the loop it was built on: one of no element is followed there.
-/// </summary>
-internal sealed record TrackedInstance(WeakReference<object> Instance, Dispatcher.DispatcherLoop BuiltOn);
-
-/// <summary>The instances of a markup file that take a save on one loop - the loop of the UI instance they are in; null
-/// for those built on none.</summary>
-internal sealed record InstancesOfALoop(Dispatcher.DispatcherLoop Loop, List<object> Instances);
 
 internal sealed class TrackedMarkup(string path, string builtText, string builtHash)
 {
@@ -77,7 +70,8 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
             var groups = new List<InstancesOfALoop>();
             foreach (var tracked in _instances)
             {
-                if (!tracked.Instance.TryGetTarget(out var instance)) continue;
+                if (!tracked.Instance.TryGetTarget(out var instance))
+                    continue;
 
                 var loop = (instance as FundamentalUIComponent)?.Dispatcher?.Loop ?? tracked.BuiltOn;
                 var group = groups.Find(each => ReferenceEquals(each.Loop, loop));

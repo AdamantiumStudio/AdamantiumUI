@@ -19,6 +19,8 @@ public sealed class BitmapImage : BitmapSource
    private readonly ConcurrentDictionary<(uint Mip, uint Quality), Lazy<BitmapFrame>> _levels = new();
    private volatile bool _released;
    private readonly Lock _loading = new();
+   // The loop that asked for the picture last: a reload is applied there.
+   private Dispatcher.DispatcherLoop _answerTo;
    private int _loadGeneration;
    private volatile ITexture _framePalette;
 
@@ -96,9 +98,6 @@ public sealed class BitmapImage : BitmapSource
       get => GetValue<bool>(ApplyColorProfileProperty);
       set => SetValue(ApplyColorProfileProperty, value);
    }
-
-   // The loop that asked for the picture last: a reload is applied there.
-   private Dispatcher.DispatcherLoop _answerTo;
 
    private void StartLoad(Uri uri)
    {

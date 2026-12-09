@@ -597,15 +597,18 @@ public class Theme : AdamantiumComponent, ITheme
     /// unspecified one, the default).</summary>
     internal bool Declares(ThemeVariant variant)
     {
-        if (variant.FollowsSystem) return false;
-        if (variant.IsUnspecified) variant = DefaultVariant;
+        if (variant.FollowsSystem)
+            return false;
+        if (variant.IsUnspecified)
+            variant = DefaultVariant;
         return !variant.IsUnspecified && _variants.ContainsKey(variant);
     }
 
     public bool ApplyVariant(ThemeVariant variant)
     {
         if (variant.FollowsSystem) return false;   // the caller resolves this one first - see ResolveSystemVariant
-        if (variant.IsUnspecified) variant = DefaultVariant;
+        if (variant.IsUnspecified)
+            variant = DefaultVariant;
         if (variant.IsUnspecified || !_variants.TryGetValue(variant, out var definition)) return false;
 
         // Write colors into the existing brushes. Raw color entries are values nobody holds, so their change must be

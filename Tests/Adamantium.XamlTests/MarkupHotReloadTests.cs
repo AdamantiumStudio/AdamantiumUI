@@ -396,7 +396,8 @@ public class MarkupHotReloadTests
         int? writtenOn = null;
         edited.PropertyChanged += (_, e) =>
         {
-            if (e.Property == TextBlock.TextProperty) writtenOn = Environment.CurrentManagedThreadId;
+            if (e.Property == TextBlock.TextProperty)
+                writtenOn = Environment.CurrentManagedThreadId;
         };
         var loopThread = 0;
         using var stop = new CancellationTokenSource();

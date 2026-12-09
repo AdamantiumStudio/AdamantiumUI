@@ -233,7 +233,8 @@ internal static class VisualBrushRaster
     {
         foreach (var entry in source.Snapshot())
         {
-            if (entry.Owner?.Dispatcher is { } dispatcher) return dispatcher;
+            if (entry.Owner?.Dispatcher is { } dispatcher)
+                return dispatcher;
         }
 
         return null;

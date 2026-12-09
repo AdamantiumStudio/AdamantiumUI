@@ -20,64 +20,6 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class InstanceFollowsTests
 {
-    private sealed class Reading
-    {
-        public double Value => 1234.5;
-    }
-
-    // An instance on a thread of its own: a text written in the language's culture, and the thread it was written on.
-    private sealed class LanguageInstance
-    {
-        private readonly ManualResetEventSlim _ready = new();
-        private volatile bool _changed;
-
-        public int Thread { get; private set; }
-        public int WrittenOn { get; private set; }
-        public string Text { get; private set; }
-        public Exception Failure { get; private set; }
-
-        public void Run(ManualResetEventSlim languageChanged)
-        {
-            try
-            {
-                Thread = Environment.CurrentManagedThreadId;
-                var dispatcher = new LoopDispatcher();
-                dispatcher.Loop.Claim();
-                var root = new Rendering.TestRoot { Dispatcher = dispatcher };
-                var text = new TextBlock();
-                root.Add(text);
-                text.SetBinding(TextBlock.TextProperty,
-                    new Binding("Value") { Source = new Reading(), StringFormat = "{0:N1}" });
-                dispatcher.Loop.Drain();
-                dispatcher.Loop.Bindings.Flush();
-                text.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property != TextBlock.TextProperty) return;
-                    WrittenOn = Environment.CurrentManagedThreadId;
-                    _changed = true;
-                };
-                _ready.Set();
-
-                languageChanged.Wait(TimeSpan.FromSeconds(30));
-                for (var turn = 0; turn < 1000 && !_changed; turn++)
-                {
-                    dispatcher.Loop.Drain();
-                    dispatcher.Loop.Bindings.Flush();
-                    System.Threading.Thread.Sleep(1);
-                }
-
-                Text = text.Text;
-            }
-            catch (Exception failure)
-            {
-                Failure = failure;
-                _ready.Set();
-            }
-        }
-
-        public void WaitReady() => _ready.Wait(TimeSpan.FromSeconds(30));
-    }
-
     [Test]
     public void ALanguageChange_ReachesEachInstance_OnItsOwnLoop()
     {
@@ -85,8 +27,8 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            var first = new LanguageInstance();
-            var second = new LanguageInstance();
+            var first = new LanguageInstanceOnItsThread();
+            var second = new LanguageInstanceOnItsThread();
             using var changed = new ManualResetEventSlim();
             var threads = new[] { new Thread(() => first.Run(changed)), new Thread(() => second.Run(changed)) };
             foreach (var thread in threads) thread.Start();
@@ -207,15 +149,6 @@ public class InstanceFollowsTests
         });
     }
 
-    // A header, a word of a dictionary: written in the language's culture, on no element.
-    private sealed class Caption : AdamantiumComponent
-    {
-        public static readonly AdamantiumProperty TextProperty = AdamantiumProperty.Register(nameof(Text), typeof(string),
-            typeof(Caption), new PropertyMetadata(null));
-
-        public string Text => GetValue<string>(TextProperty);
-    }
-
     [Test]
     public void ABindingOfNoElement_FollowsTheLanguage_InTheInstanceWhoseLoopMadeIt()
     {
@@ -223,12 +156,12 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            Caption caption;
+            CaptionOfNoElement caption;
             using (TreeLoop.AsLoopThread())
             {
-                caption = new Caption();
-                caption.SetBinding(Caption.TextProperty,
-                    new Binding("Value") { Source = new Reading(), StringFormat = "{0:N1}" });
+                caption = new CaptionOfNoElement();
+                caption.SetBinding(CaptionOfNoElement.TextProperty,
+                    new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
                 Languages.Current = "ru";
                 TreeLoop.Shared.Loop.Drain();
                 TreeLoop.Shared.Loop.Bindings.Flush();
@@ -254,7 +187,7 @@ public class InstanceFollowsTests
             var text = new TextBlock();
             firstRoot.Add(text);
             var binding = text.SetBinding(TextBlock.TextProperty,
-                new Binding("Value") { Source = new Reading(), StringFormat = "{0:N1}" });
+                new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
             firstRoot.Remove(text);
             text.Dispatcher = secondRoot.Dispatcher;
             secondRoot.Add(text);
@@ -302,7 +235,8 @@ public class InstanceFollowsTests
         {
             foreach (var follower in loop.SystemFollowers)
             {
-                if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element)) return true;
+                if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element))
+                    return true;
             }
         }
 

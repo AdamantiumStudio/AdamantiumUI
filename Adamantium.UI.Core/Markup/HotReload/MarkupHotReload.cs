@@ -1,5 +1,6 @@
 using Adamantium.UI.Markup;
 using Serilog;
+using Adamantium.UI.Core.Markup.HotReload;
 
 namespace Adamantium.UI.Core.Markup;
 
@@ -334,22 +335,19 @@ public static class MarkupHotReload
         }
     }
 
-    // What one loop made of the edit: how many of its instances took it, what it said, and what failed.
-    private readonly record struct Applied(int Count, List<string> Diagnostics, Exception Failure);
-
     // On the loop: its instances take the edit, and a style or resource edit restyles that UI instance's theme. Those
     // built on no loop are applied where the application applies them.
-    private static Task<Applied> ApplyOnItsLoop(TrackedMarkup file, Dispatcher.DispatcherLoop loop, List<object> instances,
+    private static Task<EditApplied> ApplyOnItsLoop(TrackedMarkup file, Dispatcher.DispatcherLoop loop, List<object> instances,
         LoweredDocument edited)
     {
-        var done = new TaskCompletionSource<Applied>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource<EditApplied>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         void Apply()
         {
             var diagnostics = new List<string>();
             if (!IsFollowed(file))
             {
-                done.SetResult(new Applied(0, diagnostics, null));
+                done.SetResult(new EditApplied(0, diagnostics, null));
                 return;
             }
 
@@ -362,11 +360,11 @@ public static class MarkupHotReload
                     (themes as Resources.ThemeManager)?.RefreshFromMarkup();
                 }
 
-                done.SetResult(new Applied(count, diagnostics, null));
+                done.SetResult(new EditApplied(count, diagnostics, null));
             }
             catch (Exception exception)
             {
-                done.SetResult(new Applied(0, diagnostics, exception));
+                done.SetResult(new EditApplied(0, diagnostics, exception));
             }
         }
 
@@ -382,7 +380,7 @@ public static class MarkupHotReload
         return done.Task;
     }
 
-    private static MarkupReloadReport Report(TrackedMarkup file, Applied[] applied, List<string> diagnostics)
+    private static MarkupReloadReport Report(TrackedMarkup file, EditApplied[] applied, List<string> diagnostics)
     {
         if (!IsFollowed(file))
         {
@@ -392,7 +390,8 @@ public static class MarkupHotReload
         foreach (var one in applied)
         {
             diagnostics.AddRange(one.Diagnostics);
-            if (one.Failure != null) diagnostics.Add(one.Failure.Message);
+            if (one.Failure != null)
+                diagnostics.Add(one.Failure.Message);
         }
 
         if (applied.Any(one => one.Failure != null))
@@ -408,7 +407,8 @@ public static class MarkupHotReload
         // Told on the application's loop, as ever.
         Dispatch(() =>
         {
-            if (IsFollowed(file)) Raise(Reloaded, report);
+            if (IsFollowed(file))
+                Raise(Reloaded, report);
         });
         return report;
     }

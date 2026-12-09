@@ -34,6 +34,9 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    private int _bakedHolds;
 
+   // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
+   private static readonly object Listed = new();
+
    // PAINT: a brush's own opacity changes only the color the units are baked with - never a shape, never a layout. Every
    // element painting with this brush re-bakes (via Changed -> InvalidatePaint); the flag STATES that, so an animation of
    // it can also be recognized as composited (run on the render thread) without the renderer keeping a hardcoded list of
@@ -156,9 +159,6 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       foreach (var owner in owners) owner.OnRenderValueChanged(this, EventArgs.Empty);
    }
 
-   // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
-   private static readonly object Listed = new();
-
    /// <summary>Lists the brush with the instance of <paramref name="loop"/>: an element there paints with it, and a theme
    /// swap there sweeps it.</summary>
    internal void PaintsIn(Dispatcher.DispatcherLoop loop) => loop.BrushesWithOwners.TryAdd(this, Listed);
@@ -182,7 +182,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       // Never painted otherwise: nothing to tell its owners, and nothing to sweep - shared by every instance as it is.
-      if (_isFrozen) return;
+      if (_isFrozen)
+          return;
 
       var joined = false;
 
@@ -208,7 +209,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
       // OUTSIDE the map lock: nobody holds a brush's map and an instance's list at once.
       var loop = (owner as FundamentalUIComponent)?.Dispatcher?.Loop;
-      if (joined && loop != null) PaintsIn(loop);
+      if (joined && loop != null)
+          PaintsIn(loop);
 
       Anchor(owner);
 
@@ -216,7 +218,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       // mid-attach.
       bool overdue;
       lock (_ownersLock) overdue = _owners.Count > _sweepAt;
-      if (overdue) SweepOwnersOutOfTheTree(loop);
+      if (overdue)
+          SweepOwnersOutOfTheTree(loop);
    }
 
    void IRenderAttachable.DetachFrom(AdamantiumComponent owner)
@@ -287,7 +290,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       {
       foreach (var owner in _owners.Keys)
       {
-         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher?.Loop, loop)) continue;
+         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher?.Loop, loop))
+             continue;
 
          // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.
          if (owner is FundamentalUIComponent { IsDiscarded: true } ||

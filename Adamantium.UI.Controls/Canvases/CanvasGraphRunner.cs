@@ -353,7 +353,8 @@ public sealed class CanvasGraphRunner : IDisposable
         _inFlight?.Cancel();
 
         // Owed and on its way. Owed with nowhere it could be sent - asked off any loop - it is sent from here.
-        if (alreadyScheduled && _pumpSent) return;
+        if (alreadyScheduled && _pumpSent)
+            return;
 
         // ONTO THE LOOP THREAD, where the graph itself lives. A SynchronizationContext here is the DISPATCHER's, and
         // that one marshals onto the message-pump thread - so the pass walked the very sockets and nodes the loop
@@ -370,7 +371,8 @@ public sealed class CanvasGraphRunner : IDisposable
         // Captured late as well as early: an object built before its thread has a context of its own would otherwise
         // never find one.
         _context ??= SynchronizationContext.Current;
-        if (_context == null) return;
+        if (_context == null)
+            return;
 
         _pumpSent = true;
         _context.Post(Pump, null);
