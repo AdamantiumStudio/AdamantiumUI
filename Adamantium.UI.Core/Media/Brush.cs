@@ -125,11 +125,6 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       System.Threading.Interlocked.Increment(ref _paintEpoch);
       _baseChanged = true;   // a real change to the brush's own values - the compositor re-captures its paint base on it
 
-      // A wholesale discard happened since this brush last looked (see SweepGeneration). This is the moment it is worth
-      // looking: a theme swap recolors every theme brush, so the ones that need sweeping are exactly the ones raising
-      // this. One comparison on the hot path when there is nothing to do.
-      if (_owners != null && _sweptGeneration != SweepGeneration) SweepOwnersOutOfTheTree();
-
       Changed?.Invoke(this, EventArgs.Empty);
       NotifyOwners();
    }
@@ -161,42 +156,21 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       foreach (var owner in owners) owner.OnRenderValueChanged(this, EventArgs.Empty);
    }
 
-   // Weakly registered brushes that have had an owner, so a sweep can reach an old theme's idle brushes too.
-   private static readonly List<WeakReference<Brush>> BrushesWithOwners = new();
-   private static int _pruneBrushesAt = 1024;
+   // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
+   private static readonly object Listed = new();
 
-   private static void Register(Brush brush)
+   /// <summary>Lists the brush with the instance of <paramref name="loop"/>: an element there paints with it, and a theme
+   /// swap there sweeps it.</summary>
+   internal void PaintsIn(Dispatcher.DispatcherLoop loop) => loop.BrushesWithOwners.TryAdd(this, Listed);
+
+   /// <summary>Releases, from every brush elements of <paramref name="loop"/>'s instance paint with, those of its elements
+   /// no longer in a tree; called once per theme swap there, after it settles. Another instance's are left to it.</summary>
+   public static void SweepEveryBrush(Dispatcher.DispatcherLoop loop)
    {
-      lock (BrushesWithOwners)
+      foreach (var brush in loop.BrushesWithOwners.Select(entry => entry.Key).ToList())
       {
-         if (BrushesWithOwners.Count >= _pruneBrushesAt)
-         {
-            BrushesWithOwners.RemoveAll(static handle => !handle.TryGetTarget(out _));
-            _pruneBrushesAt = Math.Max(1024, BrushesWithOwners.Count * 2);
-         }
-
-         BrushesWithOwners.Add(new WeakReference<Brush>(brush));
+         brush.SweepOwnersOutOfTheTree(loop);
       }
-   }
-
-   /// <summary>Releases owners no longer in a tree from every brush that has owners; called once per theme swap after it
-   /// settles.</summary>
-   public static void SweepEveryBrush()
-   {
-      System.Threading.Interlocked.Increment(ref SweepGeneration);
-
-      List<Brush> live;
-      lock (BrushesWithOwners)
-      {
-         live = new List<Brush>(BrushesWithOwners.Count);
-         for (var i = BrushesWithOwners.Count - 1; i >= 0; i--)
-         {
-            if (BrushesWithOwners[i].TryGetTarget(out var brush)) live.Add(brush);
-            else BrushesWithOwners.RemoveAt(i);
-         }
-      }
-
-      foreach (var brush in live) brush.SweepOwnersOutOfTheTree();
    }
 
    void IRenderAttachable.AttachTo(AdamantiumComponent owner)
@@ -207,16 +181,14 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          return;
       }
 
-      var firstOwner = false;
+      // Never painted otherwise: nothing to tell its owners, and nothing to sweep - shared by every instance as it is.
+      if (_isFrozen) return;
+
       var joined = false;
 
       lock (_ownersLock)
       {
-         if (_owners == null)
-         {
-            _owners = new Dictionary<AdamantiumComponent, int>();
-            firstOwner = true;
-         }
+         _owners ??= new Dictionary<AdamantiumComponent, int>();
 
          ref var held = ref CollectionsMarshal.GetValueRefOrAddDefault(_owners, owner, out var known);
          held++;   // known: another of its properties took the brush, and it is subscribed already
@@ -234,8 +206,9 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          if (WaitsToAnimate) Animation.AnimationManager.StartDeferred(this);
       }
 
-      // OUTSIDE the map lock: nobody holds a brush's map and the global list at once.
-      if (firstOwner) Register(this);
+      // OUTSIDE the map lock: nobody holds a brush's map and an instance's list at once.
+      var loop = (owner as FundamentalUIComponent)?.Dispatcher?.Loop;
+      if (joined && loop != null) PaintsIn(loop);
 
       Anchor(owner);
 
@@ -243,7 +216,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       // mid-attach.
       bool overdue;
       lock (_ownersLock) overdue = _owners.Count > _sweepAt;
-      if (overdue) SweepOwnersOutOfTheTree();
+      if (overdue) SweepOwnersOutOfTheTree(loop);
    }
 
    void IRenderAttachable.DetachFrom(AdamantiumComponent owner)
@@ -301,15 +274,10 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    // doubled (amortized O(1)). Released owners re-take their brushes on attach.
    private int _sweepAt = 16;
 
-   /// <summary>Bumped on wholesale discards such as a theme swap, forcing a sweep even when a brush's owner count did not
-   /// grow.</summary>
-   public static int SweepGeneration;
-
-   private int _sweptGeneration = -1;
-
-   private void SweepOwnersOutOfTheTree()
+   // Only the owners of the instance of the loop sweeping, or of none: another instance's are its own to judge, on its
+   // thread.
+   private void SweepOwnersOutOfTheTree(Dispatcher.DispatcherLoop loop)
    {
-      _sweptGeneration = SweepGeneration;
       List<AdamantiumComponent> gone = null;
 
       // Under the lock: this walks the map while the other thread may be attaching into it. The RELEASING below stays
@@ -319,6 +287,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       {
       foreach (var owner in _owners.Keys)
       {
+         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher?.Loop, loop)) continue;
+
          // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.
          if (owner is FundamentalUIComponent { IsDiscarded: true } ||
              owner is IUIComponent { IsAttachedToVisualTree: false, IsParked: false })
@@ -499,6 +469,9 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// <summary>Swap in the snapshot the render path reads. The compositor calls this from the render thread; it is a single
    /// volatile reference write, so a reader always sees one whole, self-consistent brush. See <see cref="Snapshot"/>.</summary>
    public void PublishSnapshot(Brush snapshot) => _snapshot = snapshot;
+
+   /// <summary>Made immutable at once - a named color every instance shares (<see cref="Brushes"/>).</summary>
+   internal static T Frozen<T>(T brush) where T : Brush => AsFrozen(brush);
 
    // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) runs with the setters OPEN;
    // this closes them afterwards (each subclass setter early-returns when IsFrozen), so the clone can never change.

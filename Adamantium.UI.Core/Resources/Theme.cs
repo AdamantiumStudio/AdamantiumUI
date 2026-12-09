@@ -593,6 +593,15 @@ public class Theme : AdamantiumComponent, ITheme
         return problems;
     }
 
+    /// <summary>Whether <see cref="ApplyVariant"/> can apply <paramref name="variant"/>: the theme declares it (an
+    /// unspecified one, the default).</summary>
+    internal bool Declares(ThemeVariant variant)
+    {
+        if (variant.FollowsSystem) return false;
+        if (variant.IsUnspecified) variant = DefaultVariant;
+        return !variant.IsUnspecified && _variants.ContainsKey(variant);
+    }
+
     public bool ApplyVariant(ThemeVariant variant)
     {
         if (variant.FollowsSystem) return false;   // the caller resolves this one first - see ResolveSystemVariant

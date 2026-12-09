@@ -35,10 +35,10 @@ public class HeadlessApplicationTests
         });
     }
 
-    // A window made before a language came in and listed after it reads the language once listed, as a theme swap
-    // reaches a window that missed it.
+    // A window of the instance reads a language that came in, listed by the application or not: the instance's loop
+    // tells its trees, not the application's list of windows.
     [Test]
-    public async Task AWindowListedAfterALanguageChange_ReadsItOnceListed()
+    public async Task AWindowOfTheInstance_ReadsALanguageThatCameIn_ListedOrNot()
     {
         var language = Adamantium.Localization.Languages.Current;
         try
@@ -53,7 +53,7 @@ public class HeadlessApplicationTests
             var before = calendar.HeaderText;
 
             Adamantium.Localization.Languages.Current = "ru-RU";
-            TreeLoop.Of(window);
+            TreeLoop.Flush(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             var unlisted = calendar.HeaderText;
             await using var session = AutomationSession.InProcess(window);
@@ -62,8 +62,8 @@ public class HeadlessApplicationTests
             Assert.Multiple(() =>
             {
                 Assert.That(before, Is.EqualTo("October 2026"));
-                Assert.That(unlisted, Is.EqualTo("October 2026"), "an unlisted window is told nothing");
-                Assert.That(calendar.HeaderText, Does.StartWith("октябрь"), "once listed, the window reads the language");
+                Assert.That(unlisted, Does.StartWith("октябрь"), "unlisted, the window reads the language");
+                Assert.That(calendar.HeaderText, Does.StartWith("октябрь"), "and listed, it keeps it");
             });
         }
         finally

@@ -257,6 +257,10 @@ public abstract class BindingExpressionBase
    /// element (a brush, a row definition) is of its element's. None for a target in no instance's tree.</summary>
    internal Dispatcher.DispatcherLoop TargetLoop => DataContextSource?.Dispatcher?.Loop;
 
+   /// <summary>How this binding follows the language, if it writes again when it changes; null for the most, which do
+   /// not.</summary>
+   internal Localization.LanguageFollowing Language;
+
    /// <summary>A property of a color, or of a color that may be none: a resource brush gives it the brush's color.
    /// </summary>
    private protected static bool TakesColor(Type type) =>
