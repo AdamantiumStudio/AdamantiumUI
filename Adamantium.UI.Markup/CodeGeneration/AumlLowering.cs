@@ -414,7 +414,8 @@ public class AumlLowering
                 }
                 else if (value is AumlAstMarkupExtensionNode extension)
                 {
-                    switch (extension.TypeReference.Name)
+                    // A binding of a type deriving from Binding - a library's own kind of source - is written as one.
+                    switch (DerivedBindingType(extension) != null ? "Binding" : extension.TypeReference.Name)
                     {
                         case "ResourceReference":
                         {
@@ -1286,27 +1287,48 @@ public class AumlLowering
 
         foreach (var arg in extension.Arguments)
         {
-            if (arg.Value is AumlAstTypeReferenceValueNode typeValueNode)
-            {
-                var fullTypeName = typeValueNode.TypeReference.GetFullTypeName();
-                _writer.Add(new AssignStep(created, arg.Name, new TypeOfValue(Type(Qualified(fullTypeName)))));
-            }
-            else if (arg.Value is IAumlAstMarkupExtensionLiteral or IAumlAstMarkupExtensionNode
-                     || arg.Value is AumlAstObjectNode or AumlAstStaticMemberValueNode)
-            {
-                var nested = ProcessNestedValue(arg.Value, diagnostics, isResource);
-                _writer.Add(new AssignStep(created, arg.Name, nested));
-            }
-            else
-            {
-                var resolvedMember = Metadata.TypeResolver.ResolveAssembly(arg.Value.TypeReference.Assembly).Types
-                    .First(x => x.Name == arg.Value.TypeReference.Name);
-                _writer.Add(new AssignStep(created, arg.Name, BuildValueExpression(arg.Value.GetTextValue(), resolvedMember,
-                    diagnostics, $"{extension.TypeReference.Name} {arg.Name}=\"{arg.Value.GetTextValue()}\"")));
-            }
+            EmitExtensionArgument(created, extension.TypeReference.Name, arg.Name, arg.Value, diagnostics, isResource);
         }
 
         return created;
+    }
+
+    // One argument of an extension set on it: a type, a nested value, or text built as the property's type.
+    private void EmitExtensionArgument(VariableValue created, string extensionName, string name, IAumlAstValueNode value,
+        IDiagnosticSink diagnostics, bool isResource)
+    {
+        if (value is AumlAstTypeReferenceValueNode typeValueNode)
+        {
+            var fullTypeName = typeValueNode.TypeReference.GetFullTypeName();
+            _writer.Add(new AssignStep(created, name, new TypeOfValue(Type(Qualified(fullTypeName)))));
+        }
+        else if (value is IAumlAstMarkupExtensionLiteral or IAumlAstMarkupExtensionNode
+                 || value is AumlAstObjectNode or AumlAstStaticMemberValueNode)
+        {
+            var nested = ProcessNestedValue(value, diagnostics, isResource);
+            _writer.Add(new AssignStep(created, name, nested));
+        }
+        else
+        {
+            var resolvedMember = Metadata.TypeResolver.ResolveAssembly(value.TypeReference.Assembly).Types
+                .First(x => x.Name == value.TypeReference.Name);
+            _writer.Add(new AssignStep(created, name, BuildValueExpression(value.GetTextValue(), resolvedMember,
+                diagnostics, $"{extensionName} {name}=\"{value.GetTextValue()}\"")));
+        }
+    }
+
+    // The type of a binding written under a name of its own - a type deriving from Binding, as a library's binding to its
+    // own kind of source - or null for Binding itself, the other bindings markup knows and any other extension.
+    private IResolvedType DerivedBindingType(AumlAstMarkupExtensionNode extension)
+    {
+        if (extension.TypeReference?.Name is null or "Binding" or "MultiBinding" or "Ancestor" or "Self" or "TemplateBinding")
+        {
+            return null;
+        }
+
+        var type = Metadata.TypeResolver.ResolveAssembly(extension.TypeReference.Assembly)?.Types
+            .FirstOrDefault(candidate => candidate.Name == extension.TypeReference.Name);
+        return type != null && type.InheritsFrom(BindingFullName) ? type : null;
     }
 
     // ---- bindings -------------------------------------------------------------------------------------------------
@@ -1348,7 +1370,8 @@ public class AumlLowering
     private const string ContainerFqn = "global::Adamantium.UI.Core.IContainer";
     private const string FundamentalComponentFqn = "global::Adamantium.UI.Core.IFundamentalUIComponent";
     private const string UIComponentFqn = "global::Adamantium.UI.Core.IUIComponent";
-    private const string BindingFqn = "global::Adamantium.UI.Core.Data.Binding";
+    private const string BindingFullName = "Adamantium.UI.Core.Data.Binding";
+    private const string BindingFqn = "global::" + BindingFullName;
     private const string MultiBindingFqn = "global::Adamantium.UI.Core.Data.MultiBinding";
     private const string MarkupContextFqn = "global::Adamantium.UI.Core.MarkupExtensions.MarkupContext";
     private const string ValueConverterBase = "Adamantium.UI.Core.Data.ValueConverter";
@@ -1630,10 +1653,34 @@ public class AumlLowering
     private BuildValue EmitBindingFromMarkup(AumlAstMarkupExtensionNode me, IDiagnosticSink diagnostics, bool isResource)
     {
         var name = GenerateNextElementName("binding");
-        _writer.Add(new DeclareStep(name, new NewValue(Type(BindingFqn))));
+        var derived = DerivedBindingType(me);
+        _writer.Add(new DeclareStep(name, new NewValue(Type(derived != null ? Qualified(derived.FullName) : BindingFqn))));
         foreach (var arg in me.Arguments)
-            EmitBindingProperty(name, string.IsNullOrEmpty(arg.Name) ? "Path" : arg.Name, arg.Value, isMulti: false, diagnostics, isResource);
+        {
+            var property = string.IsNullOrEmpty(arg.Name) ? "Path" : arg.Name;
+            if (derived != null && DeclaresBeyondBinding(derived, property))
+            {
+                EmitExtensionArgument(Variable(name), me.TypeReference.Name, property, arg.Value, diagnostics, isResource);
+            }
+            else
+            {
+                EmitBindingProperty(name, property, arg.Value, isMulti: false, diagnostics, isResource);
+            }
+        }
+
         return Variable(name);
+    }
+
+    // Whether the property is one a binding's own type adds to what every Binding has.
+    private static bool DeclaresBeyondBinding(IResolvedType binding, string property)
+    {
+        var type = binding;
+        while (type != null && type.FullName != BindingFullName)
+        {
+            type = type.BaseType;
+        }
+
+        return binding.GetMemberByName(property) != null && type?.GetMemberByName(property) == null;
     }
 
     private BuildValue EmitBindingFromObject(AumlAstObjectNode obj, IDiagnosticSink diagnostics, bool isResource)

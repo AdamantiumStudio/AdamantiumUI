@@ -503,8 +503,8 @@ public class BindingExpression : BindingExpressionBase
       StopAwaitingAttach();
       Status = BindingStatus.Active;
 
-      var named = Binding.Source == null && !string.IsNullOrEmpty(Binding.ElementName);
-      var root = Binding.Source ?? (named ? ResolveElementName() : ContextRoot());
+      var named = NamesElement;
+      var root = SourceRoot();
       var path = Binding.Path?.Path;
       if (root == null)
       {
@@ -590,6 +590,34 @@ public class BindingExpression : BindingExpressionBase
       {
          ReportMissing(current.GetType(), SourcePropertyName);
       }
+   }
+
+   private bool NamesElement => Binding.Source == null && !string.IsNullOrEmpty(Binding.ElementName);
+
+   /// <summary>The object the path starts from: <see cref="Binding.Source"/>, else the element
+   /// <see cref="Binding.ElementName"/> names, else the DataContext. A binding to another kind of source says its own;
+   /// read each time the source is resolved, on the target's thread.</summary>
+   protected virtual object SourceRoot() => Binding.Source ?? (NamesElement ? ResolveElementName() : ContextRoot());
+
+   /// <summary>Resolves the source again, in the next flush of the target's loop: what a binding to another kind of
+   /// source calls when that source says it changed. From any thread.</summary>
+   protected void Reconnect()
+   {
+      _reconnectPending = true;
+      ScheduleUpdate();
+   }
+
+   /// <summary>Resolves the source again once the target's element joins a tree, when it stands in none yet; false when
+   /// it already stands in one, or there is no element to wait for.</summary>
+   protected bool ReconnectOnceInTree()
+   {
+      if (AnchorElement(Target) is not { IsAttachedToVisualTree: false } waiting)
+      {
+         return false;
+      }
+
+      AwaitAttach(waiting);
+      return true;
    }
 
    private void AwaitAttach(IUIComponent anchor)

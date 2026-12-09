@@ -1,0 +1,19 @@
+### Added
+
+- `UniverseBinding`: a binding written in the scene's controls whose path starts from the entity the plate stands over,
+  or from that entity's component of the type `Component` names: `{UniverseBinding Current, Component=game:Health}`,
+  `{UniverseBinding Name}`. It follows the plate moving to another entity and the component coming and going; all else is
+  as on a `Binding`.
+- The scene's controls take the resource dictionaries compiled into the world's code (`IWorldCode`: the game's and its
+  mods' assemblies) - their styles and templates - and let them go when the code is replaced
+  (`IUniverseUI.AttachResourcesOf` / `DetachResourcesOf`).
+- Markup writes a binding of a type deriving from `Binding` as it writes a `Binding`: path, mode and the rest as on any
+  binding, the type's own properties as on any extension; compiled and loaded alike.
+- `BindingExpression.SourceRoot()`, `Reconnect()` and `ReconnectOnceInTree()`, for a binding to another kind of source;
+  `Binding.CopiedBindingInto` for such a binding's `Clone`.
+- `Adamantium.UI3D` is in the `http://adamantium/ui` namespace of markup.
+
+### Changed
+
+- `UIRoot3D` is a `ContentControl`: a plate shows its `Content` - a view model, drawn by its template, or controls
+  themselves. `Child` is gone.

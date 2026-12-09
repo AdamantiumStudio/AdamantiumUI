@@ -157,7 +157,7 @@ namespace Adamantium.UI.Sandbox
             var point = new LightTemplate().BuildEntity(null, "Point light", LightType.Point);
             point.Transform.Position = new WorldPosition(-5, -4, 2);
             point.GetComponent<Light>().Range = 6;
-            point.AddComponent(Plate("Point light", 0.8));
+            point.AddComponent(Plate(0.8));
             _lights.AddLight(point);
 
             var spot = new LightTemplate().BuildEntity(null, "Spot light", LightType.Spot);
@@ -166,13 +166,13 @@ namespace Adamantium.UI.Sandbox
             var spotLight = spot.GetComponent<Light>();
             spotLight.Range = 8;
             spotLight.OuterSpotAngle = float.DegreesToRadians(30);
-            spot.AddComponent(Plate("Spot light", 0.45));
+            spot.AddComponent(Plate(0.45));
             _lights.AddLight(spot);
 
             var directional = new LightTemplate().BuildEntity(null, "Directional light", LightType.Directional);
             directional.Transform.Position = new WorldPosition(0, -7, 8);
             directional.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(150));
-            directional.AddComponent(Plate("Directional light", 0.2));
+            directional.AddComponent(Plate(0.2));
             _lights.AddLight(directional);
 
             var camera = new CameraTemplate().BuildEntity(null, "Scene camera", new WorldPosition(8, -3, -4), Vector3<double>.ForwardLH, -Vector3<double>.Up, 800, 600, 0.1f, 1000f);
@@ -210,7 +210,7 @@ namespace Adamantium.UI.Sandbox
         public async Task<Entity> LoadAndAddModel(string pathToFile)
         {
             var entity = await ImportModel(pathToFile);
-            var plate = Plate(entity.Name, 1);
+            var plate = Plate(1);
             // Clear of the model, whose point is inside it: up is -Y.
             plate.Offset = new Vector3F(0, -3, 0);
             entity.AddComponent(plate);
@@ -220,16 +220,19 @@ namespace Adamantium.UI.Sandbox
             return entity;
         }
 
-        // A plate of ordinary controls over an entity in the scene: its name over a bar, above its point.
-        private static UIRoot3D Plate(string name, double value)
+        // A plate of ordinary controls over an entity in the scene: the entity's name, bound to it, over a bar, above its
+        // point.
+        private static UIRoot3D Plate(double value)
         {
             var stack = new StackPanel { Spacing = 3 };
-            stack.Children.Add(new TextBlock { Text = name, Foreground = new SolidColorBrush(Color.FromRgba(240, 240, 245)) });
+            var name = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgba(240, 240, 245)) };
+            name.SetBinding(nameof(TextBlock.Text), new UniverseBinding(nameof(Entity.Name)));
+            stack.Children.Add(name);
             stack.Children.Add(new ProgressBar { Width = 110, Maximum = 1, Value = value });
             return new UIRoot3D
             {
                 Offset = new Vector3F(0, -0.6f, 0),
-                Child = new Border
+                Content = new Border
                 {
                     Background = new SolidColorBrush(Color.FromRgba(20, 24, 32, 200)),
                     CornerRadius = new CornerRadius(5),

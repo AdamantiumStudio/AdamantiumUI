@@ -1,18 +1,18 @@
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI3D;
 
-/// <summary>The root of ordinary 2D controls shown in the scene over an entity: a component of the entity holding one
-/// tree of controls - a <c>Border</c>, a <c>StackPanel</c>, a <c>TextBlock</c> - laid out flat, as in a window. Only the
-/// root stands in the scene: against its entity's point moved by its <see cref="Offset"/>; the controls inside have no
-/// place of their own in it. The tree is styled by the current application's theme, or by the one
-/// <c>ThemeContext.Theme</c> sets on the root, and sized to what it holds.</summary>
-public sealed class UIRoot3D : Decorator, IComponent, IEntityOwner
+/// <summary>The root of ordinary 2D controls shown in the scene over an entity: a component of the entity showing its
+/// <see cref="ContentControl.Content"/> - a view model, drawn by its template, or controls themselves - laid out flat,
+/// as in a window. Only the root stands in the scene: against its entity's point moved by its <see cref="Offset"/>; the
+/// controls inside have no place of their own in it. Styled by the theme of the universe's instance of the UI, and
+/// sized to what it shows.</summary>
+public sealed class UIRoot3D : ContentControl, IComponent, IEntityOwner
 {
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));

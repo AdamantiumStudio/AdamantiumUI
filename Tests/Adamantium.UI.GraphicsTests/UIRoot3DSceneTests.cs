@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Adamantium.Core;
@@ -6,6 +7,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Engine.EntityServices;
+using Adamantium.Engine.Scenes;
 using Adamantium.Engine.Templates;
 using Adamantium.Graphics.Core.Assets;
 using Adamantium.Graphics.Core.Models;
@@ -165,7 +167,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = WorldPosition.Zero;
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -200,7 +202,7 @@ public class UIRoot3DSceneTests
         // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -321,7 +323,7 @@ public class UIRoot3DSceneTests
         var entity = new Entity(null, "Probed");
         entity.Transform.Position = WorldPosition.Zero;
         var probe = new LoopProbe { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(Red) };
-        var root = new UIRoot3D { Child = probe };
+        var root = new UIRoot3D { Content = probe };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
 
@@ -378,6 +380,23 @@ public class UIRoot3DSceneTests
         });
     }
 
+    [Test]
+    public void APlatesViewModel_IsDrawnByTheTemplateTheWorldsCodeGives()
+    {
+        var code = new WorldCode();
+        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
+        code.Replace([], [typeof(GreenPlates).Assembly]);
+        var entity = new Entity(null, "Plated");
+        entity.Transform.Position = WorldPosition.Zero;
+        var root = new UIRoot3D { Content = new GreenPlate() };
+        entity.AddComponent(root);
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-world-code-template.png");
+
+        Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
+    }
+
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
     // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
     // which moves every root on the screen each frame.
@@ -393,7 +412,7 @@ public class UIRoot3DSceneTests
             var plate = new Controls.Panels.StackPanel();
             plate.Children.Add(new TextBlock { Text = "Guard " + index });
             plate.Children.Add(new Controls.ProgressBar { Width = 100, Maximum = 1, Value = random.NextDouble() });
-            entity.AddComponent(new UIRoot3D { Child = plate });
+            entity.AddComponent(new UIRoot3D { Content = plate });
             _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
         }
 
@@ -428,6 +447,85 @@ public class UIRoot3DSceneTests
             $"MEASURE {count}{(cameraMoves ? " moving" : "")}: first frame {first.Elapsed.TotalMilliseconds:0.0} ms, {clock.Elapsed.TotalMilliseconds / Measured:0.000} ms a frame, {allocated / Measured} bytes a frame");
     }
 
+    // A measure, not a check: 1000 plates, each a name and a bar whose value changes every frame - set on the bar, or on
+    // a component of the entity the bar is bound to (UniverseBinding), with the name bound to the entity too.
+    [Explicit, TestCase(false), TestCase(true)]
+    public void Measure_FramesWithManyChangingRoots(bool bound)
+    {
+        const int Count = 1000;
+        var random = new Random(1);
+        var bars = new List<Controls.ProgressBar>();
+        var hitpoints = new List<Hitpoints>();
+        for (var index = 0; index < Count; index++)
+        {
+            var entity = new Entity(null, "Guard " + index);
+            entity.Transform.Position = new WorldPosition(random.NextDouble() * 16 - 8, random.NextDouble() * 16 - 8,
+                random.NextDouble() * 30);
+            var left = new Hitpoints { Left = random.NextDouble() };
+            entity.AddComponent(left);
+            hitpoints.Add(left);
+            var name = new TextBlock();
+            var bar = new Controls.ProgressBar { Width = 100, Maximum = 1 };
+            bars.Add(bar);
+            if (bound)
+            {
+                name.SetBinding(nameof(TextBlock.Text), new UniverseBinding(nameof(Entity.Name)));
+                bar.SetBinding(nameof(Controls.ProgressBar.Value),
+                    new UniverseBinding(nameof(Hitpoints.Left)) { Component = typeof(Hitpoints) });
+            }
+            else
+            {
+                name.Text = entity.Name;
+                bar.Value = left.Left;
+            }
+
+            var plate = new Controls.Panels.StackPanel();
+            plate.Children.Add(name);
+            plate.Children.Add(bar);
+            entity.AddComponent(new UIRoot3D { Content = plate });
+            _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        }
+
+        for (var frame = 0; frame < 60; frame++)
+        {
+            RunFrame();
+            System.Threading.Thread.Sleep(10);
+        }
+
+        const int Measured = 200;
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var universeFrame = new System.Diagnostics.Stopwatch();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var frame = 0; frame < Measured; frame++)
+        {
+            for (var index = 0; index < Count; index++)
+            {
+                var value = (frame + index) % 100 / 100.0;
+                if (bound)
+                {
+                    hitpoints[index].Left = value;
+                }
+                else
+                {
+                    bars[index].Value = value;
+                }
+            }
+
+            _output.Camera?.Update(default);
+            universeFrame.Start();
+            _universe.RunOnce(default(AppTime));
+            universeFrame.Stop();
+            _universe.Submit();
+        }
+
+        clock.Stop();
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        TestContext.Progress.WriteLine(
+            $"MEASURE changing {(bound ? "bound" : "set")}: {clock.Elapsed.TotalMilliseconds / Measured:0.000} ms a frame, " +
+            $"{universeFrame.Elapsed.TotalMilliseconds / Measured:0.000} ms of it the universe's frame before submitting, " +
+            $"{allocated / Measured} bytes a frame");
+    }
+
     // The name is hidden by a cube in front of it as the plate is - and seen through it when the root says so.
     [TestCase(false, ExpectedResult = false)]
     [TestCase(true, ExpectedResult = true)]
@@ -449,7 +547,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = position;
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -482,7 +580,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = position;
         var root = new UIRoot3D
         {
-            Child = new Border { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(color) }
+            Content = new Border { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(color) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);

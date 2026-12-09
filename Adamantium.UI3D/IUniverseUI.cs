@@ -1,3 +1,4 @@
+using System.Reflection;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
@@ -30,4 +31,12 @@ public interface IUniverseUI
 
     /// <summary>The overlay is drawn no more.</summary>
     void Forget(IRootVisualComponent overlay);
+
+    /// <summary>Takes the resource dictionaries compiled into <paramref name="assembly"/> - the game's code, a mod's -
+    /// into the scene controls' resources: the styles and templates of its plates. On the universe's thread.</summary>
+    void AttachResourcesOf(Assembly assembly);
+
+    /// <summary>Lets go of the resource dictionaries of <paramref name="assembly"/>, its code replaced. On the universe's
+    /// thread.</summary>
+    void DetachResourcesOf(Assembly assembly);
 }

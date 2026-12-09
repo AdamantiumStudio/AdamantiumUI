@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using Adamantium.ECS;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
@@ -28,6 +29,8 @@ public class UniverseUI : IUniverseUI
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
     private readonly Stopwatch _clock = new();
+    // The resources of each assembly of the world's code taken in, by the assembly.
+    private readonly Dictionary<Assembly, AssemblyResources> _codeResources = [];
 
     public UniverseUI()
     {
@@ -112,6 +115,55 @@ public class UniverseUI : IUniverseUI
         lock (_rootsGate)
         {
             _roots.Remove(overlay);
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Every dictionary of the assembly - its styles and resources - global to the scene's controls, as a
+    /// module's are to the application's. The shown controls are styled again.</remarks>
+    public virtual void AttachResourcesOf(Assembly assembly)
+    {
+        if (_codeResources.ContainsKey(assembly))
+        {
+            return;
+        }
+
+        var owner = new AssemblyResources();
+        _codeResources.Add(assembly, owner);
+        foreach (var type in assembly.GetTypes())
+        {
+            if (type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null)
+            {
+                continue;
+            }
+
+            if (typeof(ResourceDictionary).IsAssignableFrom(type))
+            {
+                _themes.ResourceManager.AddSource(owner, type, ResourceScope.Global);
+            }
+        }
+
+        RestyleRoots();
+    }
+
+    /// <inheritdoc />
+    public virtual void DetachResourcesOf(Assembly assembly)
+    {
+        if (!_codeResources.Remove(assembly, out var owner))
+        {
+            return;
+        }
+
+        _themes.ResourceManager.RemoveSources(owner);
+        RestyleRoots();
+    }
+
+    private void RestyleRoots()
+    {
+        _themes.ResourceManager.NotifyResourcesChanged();
+        foreach (var root in Roots())
+        {
+            root.InvalidateStyles();
         }
     }
 
