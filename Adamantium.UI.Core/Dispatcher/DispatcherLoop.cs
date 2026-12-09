@@ -88,6 +88,13 @@ public sealed class DispatcherLoop
         Parked = new Controls.ParkedVisuals();
     }
 
+    /// <summary>The values the loop's bindings converted, kept per source.</summary>
+    internal ConvertedValues Converted { get; } = new();
+
+    /// <summary>The loop's background builds of views (a deferred content's template), one at a time: a build left behind
+    /// is posted for adoption before the next starts, so the next can take up the parked one instead.</summary>
+    internal SemaphoreSlim BackgroundBuilds { get; } = new(1, 1);
+
     /// <summary>The loop's discarded elements, released in batches between its frames.</summary>
     public DiscardQueue Discards { get; }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Controls.Decorators;
@@ -54,8 +55,19 @@ public class TwoInstancesTests
         }
     }
 
-    // One instance: its dispatcher, its tree, and what its frames did, on its own thread.
-    private sealed class Instance(string tag)
+    // What both instances show of one view model: converted by each, for itself.
+    private sealed class Labelled : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            $"width {value}";
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
+    // One instance: its dispatcher, its tree, and what its frames did, on its own thread. The shared row is one view
+    // model both show through a converter; the first changes it each frame.
+    private sealed class Instance(string tag, Row shared, bool changesShared)
     {
         private readonly List<Row> _data = new();
         private readonly List<TextBlock> _texts = new();
@@ -71,8 +83,9 @@ public class TwoInstancesTests
         public IReadOnlyList<Row> Data => _data;
         public IReadOnlyList<TextBlock> Texts => _texts;
         public IReadOnlyList<Border> Bars => _bars;
+        public TextBlock SharedText { get; private set; }
 
-        public void Run(Barrier start)
+        public void Run(Barrier start, Barrier finish)
         {
             try
             {
@@ -85,11 +98,17 @@ public class TwoInstancesTests
                 {
                     Frame(frame);
                 }
+
+                // Both done: what the other changed last reaches this one's next frame.
+                finish.SignalAndWait();
+                Dispatcher.Loop.Drain();
+                LayoutManager.GetOrCreate(Root).ExecuteLayoutPass();
             }
             catch (Exception failure)
             {
                 Failure = failure;
                 start.RemoveParticipant();
+                finish.RemoveParticipant();
             }
         }
 
@@ -112,6 +131,11 @@ public class TwoInstancesTests
                 _stack.Children.Add(new Border { DataContext = row, Child = line });
             }
 
+            SharedText = new TextBlock();
+            SharedText.SetBinding(TextBlock.TextProperty,
+                new Binding(nameof(Row.Width)) { Source = shared, Converter = new Labelled() });
+            _stack.Children.Add(SharedText);
+
             Root.Add(_stack);
             for (var i = 0; i < Animated; i++)
             {
@@ -128,6 +152,8 @@ public class TwoInstancesTests
                 _data[i].Width = 10 + (i + frame) % 40;
             }
 
+            if (changesShared) shared.Width = frame;
+
             // Work posted from a worker, as a store loading in the background answers.
             Task.Run(() => Root.PostToLoop(() => PostedRan++)).Wait();
 
@@ -138,7 +164,7 @@ public class TwoInstancesTests
 
             if (frame % RemoveEvery == RemoveEvery - 1)
             {
-                var last = _stack.Children.Count - 1;
+                var last = _stack.Children.Count - 2;   // the last row; the shared text stays
                 var gone = (Border)_stack.Children[last];
                 _stack.Children.RemoveAt(last);
                 _data.RemoveAt(last);
@@ -154,10 +180,12 @@ public class TwoInstancesTests
     [Test]
     public void TwoInstancesOnTwoThreads_RunTheirFramesSideBySide_WithoutReachingIntoEachOther()
     {
-        var first = new Instance("first");
-        var second = new Instance("second");
+        var shared = new Row { Width = -1 };
+        var first = new Instance("first", shared, changesShared: true);
+        var second = new Instance("second", shared, changesShared: false);
         using var start = new Barrier(2);
-        var threads = new[] { new Thread(() => first.Run(start)), new Thread(() => second.Run(start)) };
+        using var finish = new Barrier(2);
+        var threads = new[] { new Thread(() => first.Run(start, finish)), new Thread(() => second.Run(start, finish)) };
         foreach (var thread in threads) thread.Start();
         foreach (var thread in threads) Assert.That(thread.Join(TimeSpan.FromMinutes(2)), Is.True, "a frame hung");
 
@@ -179,6 +207,8 @@ public class TwoInstancesTests
                 }
 
                 Assert.That(instance.PostedRan, Is.EqualTo(Frames), $"{instance.Tag}: what was posted ran on its own loop");
+                Assert.That(instance.SharedText.Text, Is.EqualTo($"width {Frames - 1}"),
+                    $"{instance.Tag}: the shared view model, converted for itself");
                 Assert.That(loop.Animations.Ticks, Is.EqualTo(Frames), $"{instance.Tag}: its animations ticked by its frames only");
                 Assert.That(loop.Animations.ActiveCount, Is.EqualTo(Animated), $"{instance.Tag}: its animations, not the other's");
                 Assert.That(loop.Discards.ReleasedBatches, Is.EqualTo(instance.Removed),

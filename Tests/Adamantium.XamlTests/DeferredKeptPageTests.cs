@@ -74,6 +74,33 @@ public class DeferredKeptPageTests
         });
     }
 
+    // Laid out before it joins an instance - a page set up before it is hosted: its page is not built there and then on the
+    // laying thread, but in the background of the instance it joins.
+    [Test]
+    public void TabsLaidOutBeforeJoiningAnInstance_BuildTheirPageInItsBackground()
+    {
+        using var builds = new Builds(gated: 0);
+        var control = Tabs(builds);
+        control.SelectedIndex = 1;
+        control.ApplyCurrentTheme();
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
+        control.Measure(new Size<double>(600, 400), force: true);
+        control.Arrange(new Rect(0, 0, 600, 400));
+        var presenterAlone = control.GetTemplateChild("PART_SelectedContentHost") is IUIComponent { Dispatcher: null };
+        var shownWhileAlone = ShownPage(control);
+
+        control.Dispatcher = UIAppContext.Current.Dispatcher;
+        PumpUntil(control, () => ShownPage(control) != null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(presenterAlone, Is.True, "its presenter was in no instance");
+            Assert.That(shownWhileAlone, Is.Null, "not built there and then");
+            Assert.That(builds.Pages, Has.Length.EqualTo(1), "built once it joined");
+            Assert.That(ShownPage(control), Is.SameAs(builds.Pages[0]), "and shown");
+        });
+    }
+
     // A build left behind lands while the tab shows the page it already took up: that page stays, the late one goes.
     [Test]
     public void APageLandingLate_WhileItsTabShowsOne_IsLetGo()

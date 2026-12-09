@@ -27,6 +27,21 @@ public class ConvertCacheTests
             throw new NotSupportedException();
     }
 
+    // Counts what it converted.
+    private sealed class CountingToBrush : IValueConverter
+    {
+        public int Converted;
+
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            Converted++;
+            return new SolidColorBrush(Colors.Red);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
     private static Border Bound(Swatch swatch, IValueConverter converter, object parameter = null)
     {
         var border = new Border { DataContext = swatch };
@@ -63,6 +78,41 @@ public class ConvertCacheTests
         TreeLoop.Discards.Drain(int.MaxValue);
         first.Dispatcher?.Loop.RenderMarks.Clear();
         return brush;
+    }
+
+    // Bound before it joins an instance - a template's view gets its data before it is hosted - on a loop's thread: kept
+    // by that loop, so the item is converted once for every view realized for it.
+    [Test]
+    public void ViewsBoundBeforeTheyJoin_OnALoopsThread_ConvertTheItemOnce()
+    {
+        var swatch = new Swatch();
+        var converter = new CountingToBrush();
+        Brush shown = null;
+        var thread = new System.Threading.Thread(() =>
+        {
+            // As the loop's thread runs: claimed, with the loop's context.
+            var dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher();
+            dispatcher.Loop.Claim();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(
+                new Adamantium.UI.Core.LoopSynchronizationContext(dispatcher.Loop));
+            Unhosted(swatch, converter);
+            shown = Unhosted(swatch, converter).Background;
+        }) { IsBackground = true };
+        thread.Start();
+        Assert.That(thread.Join(TimeSpan.FromSeconds(10)), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.Not.Null, "shown");
+            Assert.That(converter.Converted, Is.EqualTo(1), "converted once");
+        });
+    }
+
+    private static Border Unhosted(Swatch swatch, IValueConverter converter)
+    {
+        var border = new Border { DataContext = swatch };
+        border.SetBinding("Background", new Binding("Color") { Converter = converter });
+        return border;
     }
 
     // The parameter was not part of what the value was kept under: two bindings of one property through one converter,

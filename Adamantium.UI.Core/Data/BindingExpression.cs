@@ -1089,30 +1089,20 @@ public class BindingExpression : BindingExpressionBase
 
    private object InPlaceOfNull() => Substitute(BindingBase.TargetNullValue ?? BindingBase.FallbackValue);
 
-   // Converted-value cache weakly keyed by source object: one instance per item across rebinds, re-converted when the
-   // raw input or the converter changes. Value-type sources convert directly. ONE entry per slot, the converter kept in
-   // it rather than in the key: a converter made per element handed every realized element a new key, and each source
-   // kept every brush ever converted for it - thousands a visit.
-   private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object,
-      Dictionary<(Type, string, object, CultureInfo), (IValueConverter Converter, object Raw, object Converted)>> _convertCache = new();
-
+   // Converted through the cache of a loop (see ConvertedValues), on its own thread: the target's, else this thread's - a
+   // view built before it joins. Each instance converts for itself and keeps what it made; value-type sources, and a
+   // conversion off every loop's thread, convert directly.
    private object ConvertCached(object raw, Type targetType)
    {
       var culture = FormatCulture;
       var source = ResolvedSource;
       var converter = Binding.Converter;
       var parameter = Binding.ConverterParameter;
-      if (source == null || source.GetType().IsValueType)
+      var loop = TargetLoop ?? Dispatcher.DispatcherLoop.OfThisThread;
+      if (source == null || source.GetType().IsValueType || loop is not { IsLoopThread: true })
          return converter.Convert(raw, targetType, parameter, culture);
 
-      var cache = _convertCache.GetOrCreateValue(source);
-      var key = (targetType, SourcePropertyName, parameter, culture);
-      if (cache.TryGetValue(key, out var entry) && ReferenceEquals(entry.Converter, converter) && Equals(entry.Raw, raw))
-         return entry.Converted;
-
-      var converted = converter.Convert(raw, targetType, parameter, culture);
-      cache[key] = (converter, raw, converted);
-      return converted;
+      return loop.Converted.Convert(source, SourcePropertyName, converter, raw, targetType, parameter, culture);
    }
 
    public override void UpdateTarget()
