@@ -910,6 +910,14 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             switches.Add(new(WebViewApp.DisableFeaturesSwitch, "WaylandFractionalScaleV1"));
         }
 
+        // Minutes after its start Chromium measures, for Google's statistics, whether the process is signed as its bundle
+        // is - and CHECKs that the bundle has an Info.plist to compare with: an application run by the dotnet host has
+        // none, and the process was brought down three minutes in. Nothing of it is for us.
+        if (OperatingSystem.IsMacOS())
+        {
+            switches.Add(new(WebViewApp.DisableFeaturesSwitch, "GatherProcessRequirementMetrics"));
+        }
+
         // A site or a proxy asking to sign in is asked of the view: Chrome's own prompt is a window of its own, which a
         // page drawn off screen has none to hang on - it brings the process down.
         switches.Add(new("disable-chrome-login-prompt", null));
