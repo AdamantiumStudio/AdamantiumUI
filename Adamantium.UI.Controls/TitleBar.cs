@@ -19,6 +19,10 @@ namespace Adamantium.UI.Controls;
 /// </summary>
 public class TitleBar : Control
 {
+    // Over a full screen the caption comes down while the pointer is at the top edge, and goes once it is below.
+    private const double RevealEdge = 2;
+    private const double RevealSlack = 8;
+
     public static readonly AdamantiumProperty TitleProperty = AdamantiumProperty.Register(nameof(Title),
         typeof(string), typeof(TitleBar), new PropertyMetadata(string.Empty));
 
@@ -101,6 +105,44 @@ public class TitleBar : Control
     {
         get => GetValue<bool>(IsWindowFullScreenProperty);
         set => SetValue(IsWindowFullScreenProperty, value);
+    }
+
+    /// <summary>Over a full screen, the caption is down: the pointer came to the top edge, as macOS shows its own. The theme
+    /// shows the title bar off this, over the content.</summary>
+    public static readonly AdamantiumProperty IsRevealedOverFullScreenProperty = AdamantiumProperty.Register(
+        nameof(IsRevealedOverFullScreen), typeof(bool), typeof(TitleBar), new PropertyMetadata(false));
+
+    public bool IsRevealedOverFullScreen
+    {
+        get => GetValue<bool>(IsRevealedOverFullScreenProperty);
+        set => SetValue(IsRevealedOverFullScreenProperty, value);
+    }
+
+    /// <summary>What the maximize button does: maximize the window, or take it to a full screen of its own - the
+    /// platform's way until the theme or the application says otherwise.</summary>
+    public static readonly AdamantiumProperty MaximizeButtonActionProperty = AdamantiumProperty.Register(
+        nameof(MaximizeButtonAction), typeof(CaptionMaximizeAction), typeof(TitleBar),
+        new PropertyMetadata(SystemMaximizeButtonAction));
+
+    /// <summary>What the operating system's maximize button does: on macOS a full screen of its own.</summary>
+    internal static CaptionMaximizeAction SystemMaximizeButtonAction =>
+        OperatingSystem.IsMacOS() ? CaptionMaximizeAction.FullScreen : CaptionMaximizeAction.Maximize;
+
+    public CaptionMaximizeAction MaximizeButtonAction
+    {
+        get => GetValue<CaptionMaximizeAction>(MaximizeButtonActionProperty);
+        set => SetValue(MaximizeButtonActionProperty, value);
+    }
+
+    /// <summary>Whether this title bar comes down over a full screen at the pointer, or the system shows its own there -
+    /// macOS brings the window's own title bar down under its menu bar.</summary>
+    public static readonly AdamantiumProperty RevealsOverFullScreenProperty = AdamantiumProperty.Register(
+        nameof(RevealsOverFullScreen), typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsMacOS()));
+
+    public bool RevealsOverFullScreen
+    {
+        get => GetValue<bool>(RevealsOverFullScreenProperty);
+        set => SetValue(RevealsOverFullScreenProperty, value);
     }
 
     // MahApps-style caption command bars: a collection of WindowCommand items shown LEFT (after the title) and RIGHT
@@ -262,9 +304,27 @@ public class TitleBar : Control
 
         e.Handled = true;
         if (e.ClickCount == 2)
-            window.ToggleMaximizeRestore();
+        {
+            DoubleClicked(window);
+        }
         else
+        {
             window.DragMove();
+        }
+    }
+
+    // As the desktop is set: macOS lets the user have it minimize the window, or do nothing.
+    private static void DoubleClicked(WindowBase window)
+    {
+        switch (Core.Resources.SystemAppearance.CaptionDoubleClick)
+        {
+            case Core.Resources.CaptionDoubleClickAction.Minimize:
+                window.Minimize();
+                break;
+            case Core.Resources.CaptionDoubleClickAction.Maximize:
+                window.ToggleMaximizeRestore();
+                break;
+        }
     }
 
     // "..." button: open the overflow menu (all right commands) against the button. Two-state - the second press puts the
@@ -319,7 +379,25 @@ public class TitleBar : Control
     }
 
     private void OnMinClick(object sender, RoutedEventArgs e) => OwnerWindow?.Minimize();
-    private void OnMaxClick(object sender, RoutedEventArgs e) => OwnerWindow?.ToggleMaximizeRestore();
+    // A full screen of its own where that is the platform's way; with Option held, maximized, as on macOS.
+    private void OnMaxClick(object sender, RoutedEventArgs e)
+    {
+        var window = OwnerWindow;
+        if (window == null)
+        {
+            return;
+        }
+
+        var optionHeld = (Keyboard.Modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
+        if (MaximizeButtonAction == CaptionMaximizeAction.FullScreen && !optionHeld)
+        {
+            window.ToggleFullScreen();
+        }
+        else
+        {
+            window.ToggleMaximizeRestore();
+        }
+    }
     private void OnCloseClick(object sender, RoutedEventArgs e) => OwnerWindow?.Close();
 
     private WindowBase _window;
@@ -334,15 +412,45 @@ public class TitleBar : Control
         if (_window != null)
         {
             _window.StateChanged += OnWindowStateChanged;
+            _window.AddHandler(PointerEvents.PointerMovedEvent, (PointerEventHandler)OnWindowPointerMoved, true);
+            _window.AddHandler(PointerEvents.PointerExitedEvent, (PointerEventHandler)OnWindowPointerExited, true);
             ShowState(_window.State);
         }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_window != null) { _window.StateChanged -= OnWindowStateChanged; _window = null; }
+        if (_window != null)
+        {
+            _window.StateChanged -= OnWindowStateChanged;
+            _window.RemoveHandler(PointerEvents.PointerMovedEvent, (PointerEventHandler)OnWindowPointerMoved);
+            _window.RemoveHandler(PointerEvents.PointerExitedEvent, (PointerEventHandler)OnWindowPointerExited);
+            _window = null;
+        }
+
         base.OnDetachedFromVisualTree(e);
     }
+
+    // Over a full screen: down at the top edge, up again once the pointer is below the caption.
+    private void OnWindowPointerMoved(object sender, PointerEventArgs e)
+    {
+        if (!IsWindowFullScreen || !RevealsOverFullScreen || _window == null)
+        {
+            return;
+        }
+
+        var y = e.GetPosition(_window).Y;
+        if (y <= RevealEdge)
+        {
+            IsRevealedOverFullScreen = true;
+        }
+        else if (IsRevealedOverFullScreen && y > _window.TitleBarHeight + RevealSlack)
+        {
+            IsRevealedOverFullScreen = false;
+        }
+    }
+
+    private void OnWindowPointerExited(object sender, PointerEventArgs e) => IsRevealedOverFullScreen = false;
 
     private void OnWindowStateChanged(object sender, StateChangedEventArgs e) => ShowState(e.State);
 
@@ -350,6 +458,10 @@ public class TitleBar : Control
     {
         IsWindowMaximized = state == WindowState.Maximized;
         IsWindowFullScreen = state == WindowState.FullScreen;
+        if (!IsWindowFullScreen)
+        {
+            IsRevealedOverFullScreen = false;
+        }
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TitleBarAutomationPeer(this);

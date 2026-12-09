@@ -12,6 +12,7 @@ public static class SystemAppearance
     private static string _fontFamily;
     private static string _monospaceFontFamily;
     private static Task _reading;
+    private static volatile CaptionDoubleClickAction _captionDoubleClick;
 
     /// <summary>Whether the OS currently asks for a dark appearance. Written by the platform layer.</summary>
     public static bool PrefersDark
@@ -59,6 +60,14 @@ public static class SystemAppearance
             AwaitReading();
             _monospaceFontFamily = value;
         }
+    }
+
+    /// <summary>What a double-click on a window's caption does, as the desktop is set; maximize where the platform says
+    /// nothing. Written by the platform layer.</summary>
+    public static CaptionDoubleClickAction CaptionDoubleClick
+    {
+        get => _captionDoubleClick;
+        set => _captionDoubleClick = value;
     }
 
     /// <summary>Raised when the OS appearance actually changes - day turning to night, or the user flipping the

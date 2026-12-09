@@ -139,6 +139,10 @@
         <PropertyTrigger Property="State" Value="FullScreen">
             <Setter TargetName="PART_WindowBorder" Property="BorderThickness" Value="0"/>
             <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
+            <!-- The content takes the whole screen, and a caption brought down lies over it instead of pushing it. -->
+            <Setter TargetName="PART_ContentPresenter" Property="Grid.Row" Value="0"/>
+            <Setter TargetName="PART_ContentPresenter" Property="Grid.RowSpan" Value="2"/>
+            <Setter TargetName="PART_TitleBar" Property="ZIndex" Value="1"/>
         </PropertyTrigger>
         <!-- A theme swap is in flight: raise the busy overlay and start its spinner (see the template). -->
         <PropertyTrigger Property="IsThemeChanging" Value="true">

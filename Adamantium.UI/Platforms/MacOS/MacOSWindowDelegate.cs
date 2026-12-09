@@ -34,6 +34,8 @@ internal static unsafe class MacOSWindowDelegate
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&EnteringFullScreen, Notification)
         .AddMethod("windowDidEnterFullScreen:",
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&Resized, Notification)
+        .AddMethod("windowWillExitFullScreen:",
+            (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&ExitingFullScreen, Notification)
         .AddMethod("windowDidExitFullScreen:",
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&ExitedFullScreen, Notification)
         .Register();
@@ -51,7 +53,11 @@ internal static unsafe class MacOSWindowDelegate
 
     [UnmanagedCallersOnly]
     private static void EnteringFullScreen(IntPtr self, IntPtr selector, IntPtr notification) =>
-        Worker(self)?.OnLeavingNormal();
+        Worker(self)?.OnEnteringFullScreen();
+
+    [UnmanagedCallersOnly]
+    private static void ExitingFullScreen(IntPtr self, IntPtr selector, IntPtr notification) =>
+        Worker(self)?.OnExitingFullScreen();
 
     [UnmanagedCallersOnly]
     private static byte ShouldClose(IntPtr self, IntPtr selector, IntPtr sender)
