@@ -132,7 +132,7 @@ public abstract class BindingExpressionBase
       {
          if (!_substituteAwaitsInstance && DataContextSource is FundamentalUIComponent waiting)
          {
-            waiting.PostToLoop(ResolveSubstitutesAgain);
+            waiting.RunOnJoining(ResolveSubstitutesAgain);
          }
 
          _substituteAwaitsInstance = true;
@@ -333,7 +333,7 @@ public abstract class BindingExpressionBase
 
       if (System.Threading.Interlocked.Exchange(ref _connectionWaits, 1) == 0)
       {
-         element.PostToLoop(() =>
+         element.RunOnJoining(() =>
          {
             if (System.Threading.Interlocked.Exchange(ref _connectionWaits, 0) == 1) EstablishConnection();
          });

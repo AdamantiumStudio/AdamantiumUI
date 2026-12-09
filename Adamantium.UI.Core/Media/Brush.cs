@@ -400,7 +400,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          {
             _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
             ConnectThemedValues();
-            if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
+            if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.RunOnJoining(ConnectThemedValues);
          }
 
          return;

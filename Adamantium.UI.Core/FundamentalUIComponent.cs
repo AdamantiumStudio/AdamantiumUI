@@ -88,6 +88,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             return;
         }
 
+        List<Action> onJoining;
         lock (PostedBeforeLoopGate)
         {
             element._dispatcher = dispatcher;
@@ -100,9 +101,15 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
                     dispatcher.Loop.Post(action);
                 }
             }
+
+            onJoining = element._onJoining;
+            element._onJoining = null;
         }
 
         element.OnJoinedInstance(dispatcher);
+
+        // What waited for the instance - a resource to look up - takes it now, before anything is laid out with it.
+        foreach (var action in onJoining ?? []) action();
     }
 
     /// <summary>The element is of <paramref name="dispatcher"/>'s instance from now on - what it keeps of its own joins it,
@@ -152,6 +159,25 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
             (_postedBeforeLoop ??= []).Add(action);
         }
+    }
+
+    // Work run as the element joins an instance, on the thread it joins on (see RunOnJoining).
+    private List<Action> _onJoining;
+
+    /// <summary>Runs <paramref name="action"/> as the element joins an instance - there and then, on the thread joining it,
+    /// before the element is laid out in it; at once for an element in one already.</summary>
+    internal void RunOnJoining(Action action)
+    {
+        lock (PostedBeforeLoopGate)
+        {
+            if (_dispatcher == null)
+            {
+                (_onJoining ??= []).Add(action);
+                return;
+            }
+        }
+
+        action();
     }
 
     /// <summary>Runs work on the loop thread of the element's instance: at once there, or for an element in no instance's
