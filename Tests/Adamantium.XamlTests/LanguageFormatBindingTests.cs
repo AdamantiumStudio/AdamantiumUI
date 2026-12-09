@@ -80,6 +80,7 @@ public class LanguageFormatBindingTests
     public void ABinding_IsWrittenInTheNewLanguage_BeforeWhatListensToTheLanguage()
     {
         var text = new TextBlock();
+        TreeLoop.Of(text);
         text.SetBinding("Text", new MultiBinding
         {
             StringFormat = "{0:N1}",

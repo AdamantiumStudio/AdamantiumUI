@@ -112,6 +112,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         LayoutManager.Adopt(this, dispatcher.Loop);
         ResourceContext.Join(this);
         ResourceResolver.Join(this);
+        ThemeContext.Join(this, dispatcher.Loop);
+        TellAttachmentsOfInstance(dispatcher.Loop);
         if (_styledInThemeVersion != 0 && _styledInThemeVersion != dispatcher.Loop.ThemeManager?.Version)
         {
             IsStyleApplied = false;

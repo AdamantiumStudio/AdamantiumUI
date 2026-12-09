@@ -31,27 +31,25 @@ public static class ThemeContext
     public static void SetVariant(AdamantiumComponent element, ThemeVariant value) =>
         element?.SetValue(VariantProperty, value);
 
-    // Elements that explicitly asked to FOLLOW THE SYSTEM. When the OS appearance flips, the theme they resolve to
-    // becomes a different sibling, so their styles - resolved from the old one - have to be re-applied. Only these:
-    // everything else is unaffected, and re-styling whole windows for a scope nobody declared would be the expensive
-    // cascade again. Held weakly, so asking to follow the system never keeps an element alive.
-    private static readonly System.Collections.Generic.List<System.WeakReference<FundamentalUIComponent>> Followers = new();
+    // Elements that explicitly asked to FOLLOW THE SYSTEM, kept by the loop of their instance. When the OS appearance
+    // flips, the theme they resolve to becomes a different sibling, so their styles - resolved from the old one - have to
+    // be re-applied. Only these: everything else is unaffected, and re-styling whole windows for a scope nobody declared
+    // would be the expensive cascade again.
 
-    static ThemeContext()
-    {
-        SystemAppearance.Changed += (_, _) => RestyleSystemFollowers();
-    }
-
-    private static void RestyleSystemFollowers()
+    /// <summary>On <paramref name="loop"/>'s thread, as the OS appearance changed: restyles the elements of its instance
+    /// that follow it.</summary>
+    internal static void RestyleSystemFollowers(Dispatcher.DispatcherLoop loop)
     {
         HashSet<Theme> left = null;
-        lock (Followers)
+        var followers = loop.SystemFollowers;
+        lock (followers)
         {
-            for (var i = Followers.Count - 1; i >= 0; i--)
+            for (var i = followers.Count - 1; i >= 0; i--)
             {
-                if (!Followers[i].TryGetTarget(out var element))
+                // Gone, or moved into another instance's tree: that one follows it now.
+                if (!followers[i].TryGetTarget(out var element) || !ReferenceEquals(element.Dispatcher?.Loop, loop))
                 {
-                    Followers.RemoveAt(i);
+                    followers.RemoveAt(i);
                     continue;
                 }
 
@@ -66,6 +64,24 @@ public static class ThemeContext
 
         if (left == null) return;
         foreach (var theme in left) Data.ThemeResourceExpression.Retarget(theme);
+    }
+
+    /// <summary>An element that asked to follow the OS - itself, not by inheriting it: restyling it restyles what it holds
+    /// - is kept by the instance it is in, once, from the moment it asks or joins one.</summary>
+    internal static void Join(FundamentalUIComponent element, Dispatcher.DispatcherLoop loop)
+    {
+        if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem) return;
+
+        var followers = loop.SystemFollowers;
+        lock (followers)
+        {
+            foreach (var follower in followers)
+            {
+                if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element)) return;
+            }
+
+            followers.Add(new WeakReference<FundamentalUIComponent>(element));
+        }
     }
 
     // How many elements ever got a scope; zero lets every resource lookup skip the inherited-property reads.
@@ -124,12 +140,9 @@ public static class ThemeContext
         // silently answering with the application's theme for a subtree that has its own.
         if (e.NewValue != null) System.Threading.Interlocked.Increment(ref _scopeCount);
 
-        // An element that asks to follow the OS has to be found again when the OS changes its mind, and the only
-        // moment it can be recorded is the one where it says so.
-        if (e.NewValue is ThemeVariant { FollowsSystem: true })
-        {
-            lock (Followers) Followers.Add(new System.WeakReference<FundamentalUIComponent>(element));
-        }
+        // An element that asks to follow the OS has to be found again when the OS changes its mind: recorded where it says
+        // so, or as it joins an instance.
+        if (element.Dispatcher?.Loop is { } loop) Join(element, loop);
 
         element.InvalidateStyles();
 

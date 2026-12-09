@@ -86,6 +86,10 @@ public sealed class DispatcherLoop
         Requery = new Input.CommandRequery(this);
         Discards = new DiscardQueue(this);
         Parked = new Controls.ParkedVisuals();
+
+        // What the whole process tells - the OS turning dark, the language changing - each instance takes on its own loop,
+        // for its own trees.
+        ProcessWideChanges.Hear(this);
     }
 
     /// <summary>The themes of the loop's instance: given by whoever makes the instance, and its own - another instance's
@@ -111,6 +115,17 @@ public sealed class DispatcherLoop
     /// <summary>The layout managers of the loop's roots, kept weakly by root so they go with their trees.</summary>
     internal System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; } =
         new();
+
+    /// <summary>The bindings of the loop's instance that write again when the language changes.</summary>
+    internal Localization.LanguageFollowers LanguageFollowers { get; } = new();
+
+    /// <summary>The elements of the loop's instance that asked to follow the OS appearance (<c>ThemeContext.Variant</c>
+    /// System), held weakly: restyled on the loop when it changes.</summary>
+    internal System.Collections.Generic.List<WeakReference<FundamentalUIComponent>> SystemFollowers { get; } = new();
+
+    /// <summary>The brushes elements of the loop's instance paint with, held weakly: a theme swap here sweeps from them
+    /// the elements of this instance that are gone.</summary>
+    internal System.Runtime.CompilerServices.ConditionalWeakTable<Media.Brush, object> BrushesWithOwners { get; } = new();
 
     /// <summary>The loop's ask for its command sources to ask their commands again.</summary>
     internal Input.CommandRequery Requery { get; }

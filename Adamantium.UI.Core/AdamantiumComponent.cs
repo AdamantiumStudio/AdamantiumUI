@@ -78,6 +78,23 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
         }
     }
 
+    /// <summary>The brushes this element paints with learn the instance it joined: one taken before is swept there too.
+    /// </summary>
+    internal void TellAttachmentsOfInstance(Dispatcher.DispatcherLoop loop)
+    {
+        IRenderAttachable[] taken;
+        lock (AttachedToGate)
+        {
+            if (_attachedToCount == 0) return;
+            taken = _attachedTo[.._attachedToCount];
+        }
+
+        foreach (var value in taken)
+        {
+            (value as Media.Brush)?.PaintsIn(loop);
+        }
+    }
+
     internal void ReleaseRenderAttachments()
     {
         if (_renderAttachmentsReleased) return;

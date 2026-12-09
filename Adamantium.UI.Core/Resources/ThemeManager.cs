@@ -45,6 +45,7 @@ public class ThemeManager : IThemeManager
     /// <summary>The resources the themes' palettes and dictionaries go to.</summary>
     public IResourceManager ResourceManager => _resourceManager;
 
+    // Told on whatever thread the platform heard it; the variant changes on the loop of the instance (SetVariant).
     internal void OnSystemAppearanceChanged()
     {
         if (_followingSystem) SetVariant(ThemeVariant.System);
@@ -82,6 +83,18 @@ public class ThemeManager : IThemeManager
     /// element - is exactly what a variant does not touch.</summary>
     public bool SetVariant(ThemeVariant variant)
     {
+        // On the loop of the instance, whoever asks: its brushes are repainted there.
+        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        {
+            // Answered here, as on the loop: whether the theme has that variant to apply.
+            if (CurrentTheme is not Theme asked) return false;
+            var applied = variant.FollowsSystem ? asked.ResolveSystemVariant(SystemAppearance.PrefersDark) : variant;
+            if ((variant.FollowsSystem && applied.IsUnspecified) || !asked.Declares(applied)) return false;
+
+            elsewhere.Post(() => SetVariant(variant));
+            return true;
+        }
+
         if (CurrentTheme is not Theme theme) return false;
 
         if (variant.FollowsSystem)
@@ -116,6 +129,13 @@ public class ThemeManager : IThemeManager
 
     public void SetTheme(ITheme theme)
     {
+        // On the loop of the instance, whoever asks: its trees are restyled there.
+        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        {
+            elsewhere.Post(() => SetTheme(theme));
+            return;
+        }
+
         if (CurrentTheme == theme) return;
 
         Version = Interlocked.Increment(ref _versions);
@@ -267,7 +287,7 @@ public class ThemeManager : IThemeManager
         StopListeningForSettle();
 
         // The swap has drained: sweep brushes still holding the discarded elements (see Brush.SweepEveryBrush).
-        Media.Brush.SweepEveryBrush();
+        if (AppLoop is { } swept) Media.Brush.SweepEveryBrush(swept);
 
         var args = _swapArgs;
         _swapping = null;
