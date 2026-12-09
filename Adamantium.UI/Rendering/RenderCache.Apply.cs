@@ -57,6 +57,7 @@ public partial class RenderCache
         _partialDirty.Clear();
         _movedNodesBuf.Clear();
         _movedOwnersBuf.Clear();
+        _resizedInPlace.Clear();
         _partialSpliced = false;
     }
 
@@ -274,6 +275,17 @@ public partial class RenderCache
             }
 
             var known = _applySnap.TryGetValue(entry.Key, out var previous);
+            if (known && previous.LocalTransform == entry.Value.LocalTransform
+                && ReferenceEquals(previous.RenderParent, entry.Value.RenderParent)
+                && !previous.ClipToBounds && !entry.Value.ClipToBounds)
+            {
+                _resizedInPlace.Add(entry.Key);
+            }
+            else
+            {
+                _resizedInPlace.Remove(entry.Key);
+            }
+
             if (!known || !SameGeometry(previous, entry.Value))
             {
                 if (!known || !StreamSurvives(entry.Key, previous, entry.Value))
@@ -372,6 +384,7 @@ public partial class RenderCache
                 _partialDirty.Clear();
                 _movedNodesBuf.Clear();
                 _movedOwnersBuf.Clear();
+                _resizedInPlace.Clear();
                 _partialSpliced = false;
                 break;
         }

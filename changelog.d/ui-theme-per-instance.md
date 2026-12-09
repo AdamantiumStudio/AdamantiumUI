@@ -23,3 +23,11 @@
 - A binding's `TargetNullValue` or `FallbackValue` given as a `{ResourceReference}` was remembered as missing when it was
   first asked for before its element had resources to look in.
 - The drop cue of a tool bar tray and a drag ghost built from a template are of the instance of what they are for.
+- An element waiting to be measured left its ancestors valid, and one measured meanwhile handed out a size cached from
+  before: a tool panel folded against a side stayed as wide as its tabs lying flat. An ancestor of an element waiting
+  to be measured now measures down to it, and hears of a child that changed there as if it had been measured on its own.
+- `ZoomBox` fitting its content worked the scale out of two rooms - its own in the measure, the scroll viewer's view in
+  the arrange - and could swap between the two for good: the measure now takes the view's frame off as the arrange
+  found it.
+- An element resized where it stood took everything it holds along as moved, and a text in it that changed its length
+  cost the frame a walk instead of a patch.

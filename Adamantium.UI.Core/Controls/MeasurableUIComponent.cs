@@ -292,6 +292,18 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     
     public bool IsMeasureValid { get; private set; }
 
+    // Something under it waits in the layout's queue to be measured: a size cached before it came is not handed out.
+    // Only until that queue next runs dry - what waited was measured by then.
+    private LayoutManager _waitingBelowIn;
+    private int _waitingBelowSince;
+
+    private bool MeasureWaitsBelow => _waitingBelowIn != null && _waitingBelowIn.MeasureQueueRanDry == _waitingBelowSince;
+
+    // Measuring only to reach what waits below, not told to: a child changed there is heard after, as one measured from
+    // the queue would have been - what it kept of its children was not dropped.
+    private bool _measuringDown;
+    private bool _childChangedWhileMeasuringDown;
+
     // True while THIS element's MeasureCore runs - i.e. while it is measuring its own children. A child whose desired
     // size changes during that cascade must not invalidate us: we are computing our size from it right now.
     private bool _measuring;
@@ -564,8 +576,11 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             throw new InvalidOperationException("Cannot call Measure using a size with NaN values.");
         }
 
-        if (force || !IsMeasureValid || _previousMeasure != availableSize)
+        if (force || !IsMeasureValid || MeasureWaitsBelow || _previousMeasure != availableSize)
         {
+            var sameConstraint = _previousMeasure == availableSize;
+            var measuringDown = !force && IsMeasureValid && sameConstraint;
+            _waitingBelowIn = null;
             TotalMeasureCores++;
             _placedTopKnown = false;
             IsMeasureValid = true;
@@ -575,8 +590,16 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             var previousDesired = DesiredSize;
 
             _measuring = true;
+            _measuringDown = measuringDown;
             var desiredSize = MeasureCore(availableSize).Constrain(availableSize);
             _measuring = false;
+            _measuringDown = false;
+
+            if (_childChangedWhileMeasuringDown)
+            {
+                _childChangedWhileMeasuringDown = false;
+                InvalidateMeasure();
+            }
 
             if (IsInvalidSize(desiredSize))
             {
@@ -589,6 +612,11 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             // stale size; not while the parent is measuring us.
             if (previousDesired != desiredSize)
             {
+                if (sameConstraint && VisualParent is MeasurableUIComponent { _measuringDown: true } measuringParent)
+                {
+                    measuringParent._childChangedWhileMeasuringDown = true;
+                }
+
                 NotifyParentOfContributionChange();
             }
             // Cache the AVAILABLE size this measure ran with - the gate above compares the next availableSize against
@@ -1001,7 +1029,18 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             // ONLY if this re-measure actually CHANGES our DesiredSize (i.e. the parent's measure genuinely depends on
             // us) - so an internal change that doesn't alter our outward size re-measures only this subtree, not the
             // whole chain up to the window.
-            LayoutManager.For(this).InvalidateMeasure(this);
+            var layout = LayoutManager.For(this);
+            layout.InvalidateMeasure(this);
+
+            // ...and every ancestor knows something under it waits to be measured: measured meanwhile it measures down to
+            // it, instead of handing out a size cached from before.
+            for (var above = VisualParent as MeasurableUIComponent;
+                 above != null;
+                 above = above.VisualParent as MeasurableUIComponent)
+            {
+                above._waitingBelowIn = layout;
+                above._waitingBelowSince = layout.MeasureQueueRanDry;
+            }
         }
         else if (VisualParent is IMeasurableComponent parent)
         {

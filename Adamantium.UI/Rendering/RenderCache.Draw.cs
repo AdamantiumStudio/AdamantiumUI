@@ -1004,6 +1004,7 @@ public partial class RenderCache
             _nodeStragglers.Clear();   // recorded per walk, exactly like the answers above it
             _movedNodesBuf.Clear();   // a full walk re-bakes fresh node matrices - pending node moves are subsumed
             _movedOwnersBuf.Clear();  // ...and every mover's subtree along with them
+            _resizedInPlace.Clear();
             _movedOwners.Clear();
             // A bailed fast path skipped its memo flush, so clear the world memos (not the clip memo) before walking.
             _worldCache.Clear();

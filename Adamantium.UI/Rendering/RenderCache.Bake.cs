@@ -86,6 +86,8 @@ public partial class RenderCache
     // APPLIER-owned: the ORDINARY movers of the packets drained for this draw (RefreshMovedComponents writes their
     // subtrees' slots, then clears). Filled only for movers the applier forgave.
     private readonly List<IUIComponent> _movedOwnersBuf = new();
+    // ...those of them only resized where they stood, nothing clipped by them: what they hold is placed as before.
+    private readonly HashSet<IUIComponent> _resizedInPlace = new();
     // The components THIS frame re-baked for a move - the replay re-points the per-unit draws among them.
     private readonly HashSet<IUIComponent> _movedOwners = new();
     private readonly List<IUIComponent> _movedSubtree = new();   // ...in visit order, so the re-bake is one flat pass
@@ -1059,7 +1061,7 @@ public partial class RenderCache
         _moverRefusal = null;
         foreach (var mover in _movedOwnersBuf)
         {
-            if (CollectMovedSubtree(mover)) continue;
+            if (CollectMovedSubtree(mover, withWhatItHolds: !_resizedInPlace.Contains(mover))) continue;
             _movedOwners.Clear();
             _movedSubtree.Clear();
             return false;
@@ -1103,13 +1105,14 @@ public partial class RenderCache
         foreach (var node in _movedNodesInSubtree) if (!CarryStragglers(device, node)) return false;
 
         _movedOwnersBuf.Clear();
+        _resizedInPlace.Clear();
         return true;
     }
 
     // Everything in a moved subtree, collected once. The visited set doubles as the guard against re-walking: a
     // container and its children can BOTH be named movers (a panel re-arranging its rows), and without it overlapping
     // subtrees would cost the frame O(n^2).
-    private bool CollectMovedSubtree(IUIComponent c)
+    private bool CollectMovedSubtree(IUIComponent c, bool withWhatItHolds = true)
     {
         if (c == null || !_movedOwners.Add(c)) return true;
 
@@ -1146,6 +1149,8 @@ public partial class RenderCache
         }
 
         _movedSubtree.Add(c);
+        if (!withWhatItHolds) return true;
+
         foreach (var child in c.VisualChildren)
             if (!CollectMovedSubtree(child)) return false;
 

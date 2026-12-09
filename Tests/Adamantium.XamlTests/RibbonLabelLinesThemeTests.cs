@@ -258,23 +258,11 @@ public class RibbonLabelLinesThemeTests
         };
         var group = Laid(commands);
 
-        var panel = group.GetVisualDescendants().OfType<RibbonGroupPanel>().Single();
-        var row = panel.Bounds.Height;
-        // PROBE: what stood where, for a failure seen on one system only.
-        string Said(IUIComponent command)
-        {
-            var label = Label(command);
-            return $"{command.GetType().Name} desired={((IMeasurableComponent)command).DesiredSize} bounds={command.Bounds} " +
-                   $"label={string.Join("/", Lines(label))} labelDesired={label.DesiredSize} font={label.FontFamily?.Source ?? label.DefaultFontFamily?.Source} " +
-                   $"size={label.FontSize} styled={((Adamantium.UI.Core.FundamentalUIComponent)command).IsStyleApplied}";
-        }
-
-        var said = $"band={_band} panel desired={((IMeasurableComponent)panel).DesiredSize} valid={((IMeasurableComponent)panel).IsMeasureValid} | " +
-                   string.Join(" | ", commands.Select(Said));
+        var row = group.GetVisualDescendants().OfType<RibbonGroupPanel>().Single().Bounds.Height;
         foreach (var command in commands)
         {
             Assert.That(((IMeasurableComponent)command).DesiredSize.Height, Is.LessThanOrEqualTo(row + 0.5),
-                $"{command.GetType().Name}: the commands' row is {row} high. {said}");
+                $"{command.GetType().Name}: the commands' row is {row} high");
         }
     }
 
