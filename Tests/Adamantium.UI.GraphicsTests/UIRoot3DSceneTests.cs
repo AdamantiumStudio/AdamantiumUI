@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
@@ -16,6 +17,8 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Themes.FluentTheme;
+using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
 using NUnit.Framework;
 using Vector2F = Adamantium.Mathematics.Vector2<float>;
@@ -41,6 +44,7 @@ public class UIRoot3DSceneTests
     private OffscreenOutput _output;
     private RenderingService _rendering;
     private ControlProcessor _controls;
+    private GamesUniverseUI _given;
 
     [SetUp]
     public void MakeUniverse()
@@ -50,7 +54,9 @@ public class UIRoot3DSceneTests
         var host = new HeadlessPlatform();
         registry.RegisterInstance<IOutputFactory>(host);
         registry.RegisterInstance<IWindowingPlatform>(host);
-        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService());
+        // Given its instance of the UI as it is made, as a game makes its universe: one extending the default.
+        _given = new GamesUniverseUI();
+        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService()).WithUI(_given);
         _universe.InitializeUniverse();
         _universe.FrameMode = FrameMode.Continuous;
         _universe.EntityWorld.CreateService<TransformService>(_universe.EntityWorld);
@@ -228,6 +234,147 @@ public class UIRoot3DSceneTests
             Assert.That(wereMade, Is.True, "precondition: the letters were made on workers, after a frame had drawn");
             Assert.That(FontAtlasStore.HasPendingGlyphs, Is.False, "the letters landed");
             Assert.That(bright, Is.GreaterThan(20), "and, once made, are drawn over the entity");
+        });
+    }
+
+    // A universe's instance starts on the theme the application wears, as a theme of its own, and the application's theme
+    // changing leaves it as it is - the scene is the game's.
+    [Test]
+    public void AUniversesInstance_StartsOnTheApplicationsTheme_AsItsOwn()
+    {
+        var before = UIAppContext.Current;
+        var platform = UIAppContext.PlatformService;
+        var application = HeadlessApplication.Start<Graphite>();
+        try
+        {
+            var ui = new UniverseUI();
+            var started = ui.ThemeManager.CurrentTheme;
+
+            application.UseTheme(new Fluent());
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(ui.ThemeManager, Is.Not.SameAs(application.ThemeManager), "not the application's themes");
+                Assert.That(started.Name, Is.EqualTo("Graphite"), "started on the application's");
+                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
+            });
+        }
+        finally
+        {
+            UIAppContext.Replace(before, platform);
+        }
+    }
+
+    // The scene's theme changes by its own command, as the game says: the plates take it once the swap - which waits a
+    // frame for its busy look - is done in the universe's frames.
+    [Test]
+    public void TheScenesTheme_ChangesByItsOwnCommand_InTheUniversesFrames()
+    {
+        var root = AddPlate(WorldPosition.Zero, Red);
+        Draw("root3d-theme-before.png");
+        var themes = _given.ThemeManager;
+        var other = themes.Themes.First(theme => !ReferenceEquals(theme, themes.CurrentTheme));
+
+        themes.SetTheme(other);
+        for (var frame = 0; frame < 10 && themes.IsThemeChanging; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(themes.IsThemeChanging, Is.False, "the swap was done in the universe's frames");
+            Assert.That(root.ThemeManager.CurrentTheme, Is.SameAs(other), "and the plate wears it");
+        });
+    }
+
+    // A theme asked for once the plates are gone still comes in: the universe's frames go on for its instance, shown or
+    // not.
+    [Test]
+    public void TheScenesTheme_Changes_WithNoPlateShownAnyMore()
+    {
+        var root = AddPlate(WorldPosition.Zero, Red);
+        Draw("root3d-theme-plate.png");
+        _universe.EntityWorld.EntityManager.RemoveEntity(root.Owner);
+        RunFrame();
+        var themes = _given.ThemeManager;
+        var other = themes.Themes.First(theme => !ReferenceEquals(theme, themes.CurrentTheme));
+
+        themes.SetTheme(other);
+        for (var frame = 0; frame < 10 && themes.IsThemeChanging; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(themes.IsThemeChanging, Is.False);
+            Assert.That(themes.CurrentTheme, Is.SameAs(other));
+        });
+    }
+
+    // Laid out in the universe's frame, its thread works as the loop of the universe's instance: what a plate makes there
+    // - a picture to read, a timer - answers there.
+    [Test]
+    public void APlate_IsLaidOut_OnItsInstancesLoop()
+    {
+        var entity = new Entity(null, "Probed");
+        entity.Transform.Position = WorldPosition.Zero;
+        var probe = new LoopProbe { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(Red) };
+        var root = new UIRoot3D { Child = probe };
+        entity.AddComponent(root);
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        Draw("root3d-probe.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(probe.MeasuredOn, Is.Not.Null, "on a loop");
+            Assert.That(probe.MeasuredOn, Is.SameAs(root.Dispatcher.Loop), "the instance's");
+        });
+    }
+
+    // The instance runs by the universe's frames, once each, however many outputs draw its plates.
+    [Test]
+    public void TheInstance_RunsOncePerUniverseFrame_WithTwoOutputs()
+    {
+        AddPlate(WorldPosition.Zero, Red);
+        var second = new OffscreenOutput(Size, Size);
+        _universe.AddOutput(second);
+        RunFrame();
+        var rendering = _universe.CreateRenderService<RenderingService>(second);
+        rendering.AttachProcessor(new ForwardPlusRenderingProcessor());
+        rendering.AttachProcessor(new ControlProcessor());
+        second.Camera.Owner.Transform.Position = new WorldPosition(0, 0, -10);
+        second.Camera.SetFreeLookAt(WorldPosition.Zero);
+        RunFrame();
+        var begun = _given.FramesBegun;
+        var ended = _given.FramesEnded;
+
+        for (var frame = 0; frame < 5; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_given.FramesBegun - begun, Is.EqualTo(5), "begun once a universe frame");
+            Assert.That(_given.FramesEnded - ended, Is.EqualTo(5), "and ended once");
+        });
+    }
+
+    // The universe is given its instance as it is made - here one extending the default -, and its plates live there.
+    [Test]
+    public void APlate_LivesInTheInstanceTheUniverseWasGiven()
+    {
+        var root = AddPlate(WorldPosition.Zero, Red);
+
+        Draw("root3d-given-instance.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_universe.EntityWorld.Satellites.Get<IUniverseUI>(), Is.SameAs(_given));
+            Assert.That(root.ThemeManager, Is.SameAs(_given.ThemeManager));
         });
     }
 

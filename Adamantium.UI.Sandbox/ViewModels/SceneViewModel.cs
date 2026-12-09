@@ -12,6 +12,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Sandbox.Content;
 using Adamantium.UI.Universes;
+using Adamantium.UI3D;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
@@ -66,7 +67,7 @@ public partial class SceneViewModel : TabPageViewModel
         try
         {
             var universe = await universes.CreateUniverseAsync(nameof(DemoUniverse),
-                () => new DemoUniverse(graphics, graphics.IsInDebugMode, container));
+                () => new DemoUniverse(graphics, graphics.IsInDebugMode, container).WithUI());
             universe.UseTool(Tool);
             universe.IsSimulationPaused = IsMenuVisible;
             universe.FrameMode = FramesOnDemand ? FrameMode.OnDemand : FrameMode.Continuous;
