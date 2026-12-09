@@ -676,11 +676,19 @@ public class DockingArea : Panel
         if (_closingAfterAnswer || sender is not WindowBase window) return;
 
         var dirty = _panesById.Values.Where(pane => pane.IsDirty).Select(pane => pane.Id).ToList();
-        if (dirty.Count == 0 || !AsksBeforeClosingUnsaved) return;
+        if (dirty.Count == 0 || !AsksBeforeClosingUnsaved)
+        {
+            WindowClosing?.Invoke(this, EventArgs.Empty);
+            return;
+        }
 
         e.Cancel = true;
         _ = CloseAfterAnswerAsync(window, dirty);
     }
+
+    /// <summary>Raised as the window this area is in closes - what was not saved answered for - while its arrangement is
+    /// still whole: the last moment to save it. Not raised for a floating window's area.</summary>
+    public event EventHandler WindowClosing;
 
     private bool _closingAfterAnswer;
 
@@ -688,8 +696,17 @@ public class DockingArea : Panel
     {
         if (!await SettleUnsavedAsync(dirty)) return;
 
+        WindowClosing?.Invoke(this, EventArgs.Empty);
+        // Back to asking once this close is through: another handler may yet refuse the close.
         _closingAfterAnswer = true;
-        window.Close();
+        try
+        {
+            window.Close();
+        }
+        finally
+        {
+            _closingAfterAnswer = false;
+        }
     }
 
     internal async Task<bool> ClosePaneAsync(Pane pane) =>
