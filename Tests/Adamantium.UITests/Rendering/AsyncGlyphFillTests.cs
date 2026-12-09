@@ -192,6 +192,54 @@ public class AsyncGlyphFillTests
         }
     }
 
+    // Letters landing need nobody to ask for them: frames drawn as the window draws them - nothing marked, nothing
+    // nudged - take them in, and the loop of the text's instance is woken to patch what they changed.
+    [Test]
+    public void LettersLanding_WakeTheirInstance_AndAreDrawnWithoutANudge()
+    {
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new FontResourceFactory());
+        using var renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Black };
+
+        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
+        var block = new TextBlock { Text = "Jq5", Foreground = Brushes.White, FontSize = 33 };
+        var stack = new StackPanel { Orientation = Orientation.Vertical };
+        stack.Children.Add(block);
+        var root = new VisualRoot(stack, Dim, Dim);
+        var loop = TreeLoop.Of(root);
+
+        var wasSynchronous = FontAtlasStore.SynchronousFill;
+        FontAtlasStore.SynchronousFill = false;
+        try
+        {
+            ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
+            ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
+            Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
+            TreeLoop.MarksOf(root).Clear();
+            var pendingAfterTheFirst = FontAtlasStore.HasPendingGlyphs;
+            var asked = loop.FrameRequests;
+
+            var sw = Stopwatch.StartNew();
+            while (FontAtlasStore.HasPendingGlyphs && sw.Elapsed.TotalSeconds < 5)
+            {
+                Assert.That(renderer.RenderFrame(root), Is.True);
+                TreeLoop.MarksOf(root).Clear();
+            }
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(pendingAfterTheFirst, Is.True, "precondition: the first frame was short of letters");
+                Assert.That(FontAtlasStore.HasPendingGlyphs, Is.False, "the letters landed");
+                Assert.That(loop.FrameRequests, Is.GreaterThan(asked), "and woke the loop of the text's instance");
+                Assert.That(Ink(Pixels(renderer)), Is.GreaterThan(0), "and are drawn");
+            });
+        }
+        finally
+        {
+            FontAtlasStore.SynchronousFill = wasSynchronous;
+        }
+    }
+
     // A one-shot render has no "next frame", so it must not hand back a picture with the text still missing: the
     // synchronous switch is what every bake path (RenderTargetBitmap, the designer preview, this test harness) turns on.
     [Test]

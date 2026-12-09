@@ -144,8 +144,17 @@ public sealed class VisualRenderer : IVisualRenderer
     public void RequestSnapshot(IUIComponent visual, Action<ImageSource> onReady)
     {
         if (visual == null || onReady == null) return;
-        _recordQueue.Enqueue(new SnapshotRequest(visual, null, 0, SnapshotContent.Subtree, onReady));
+        _recordQueue.Enqueue(new SnapshotRequest(visual, null, 0, SnapshotContent.Subtree, Answered(visual, onReady)));
         WakeFor(visual);
+    }
+
+    // The answer goes to the loop that asked for it: the visual's instance's, else the one of the thread asking; for one
+    // in no tree asked off any loop, the application's, which takes the request.
+    private static Action<ImageSource> Answered(IUIComponent visual, Action<ImageSource> onReady)
+    {
+        var loop = visual.Dispatcher?.Loop ?? Core.Dispatcher.DispatcherLoop.OfThisThread
+                   ?? UIApplication.Current?.Dispatcher?.Loop;
+        return image => loop?.Post(() => onReady(image));
     }
 
     // The loop that takes the request: the visual's instance's, or the application's for one in no tree.
@@ -159,7 +168,7 @@ public sealed class VisualRenderer : IVisualRenderer
         Action<ImageSource> onReady)
     {
         if (visual == null || onReady == null) return;
-        _recordQueue.Enqueue(new SnapshotRequest(visual, region, scale, content, onReady));
+        _recordQueue.Enqueue(new SnapshotRequest(visual, region, scale, content, Answered(visual, onReady)));
         WakeFor(visual);
     }
 
@@ -174,7 +183,7 @@ public sealed class VisualRenderer : IVisualRenderer
             return;
         }
 
-        _detachedQueue.Enqueue((visual, size, scale, clearColor ?? Colors.Transparent, onReady));
+        _detachedQueue.Enqueue((visual, size, scale, clearColor ?? Colors.Transparent, Answered(visual, onReady)));
         WakeFor(visual);
     }
 
@@ -229,7 +238,7 @@ public sealed class VisualRenderer : IVisualRenderer
             var built = build();
             if (built == null)
             {
-                UIAppContext.Current?.Dispatcher.Post(() => onReady(null));
+                onReady(null);
                 return;
             }
 
@@ -240,7 +249,7 @@ public sealed class VisualRenderer : IVisualRenderer
         catch (Exception ex)
         {
             Log.Logger.Error($"Off-screen snapshot record failed: {ex}");
-            UIAppContext.Current?.Dispatcher.Post(() => onReady(null));
+            onReady(null);
         }
     }
 
@@ -268,7 +277,7 @@ public sealed class VisualRenderer : IVisualRenderer
                 }
             }
 
-            UIAppContext.Current?.Dispatcher.Post(() => callback(image));
+            callback(image);
         }
     }
 

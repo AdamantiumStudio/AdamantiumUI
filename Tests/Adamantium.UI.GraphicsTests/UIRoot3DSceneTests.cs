@@ -183,6 +183,54 @@ public class UIRoot3DSceneTests
         Assert.That(bright, Is.GreaterThan(20), "white glyph pixels above the entity's point");
     }
 
+    // A name whose letters are made on workers appears by itself as the universe draws its frames - nothing marked,
+    // nothing nudged.
+    [Test]
+    public void AName_WhoseLettersArriveLater_AppearsWithoutANudge()
+    {
+        FontAtlasStore.SynchronousFill = false;
+        var entity = new Entity(null, "Named");
+        entity.Transform.Position = WorldPosition.Zero;
+        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
+        var root = new UIRoot3D
+        {
+            Child = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+        };
+        entity.AddComponent(root);
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        // The plate asks for its letters once it is first drawn, a frame or two in; then they are made while frames go on.
+        var wereMade = false;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (var frame = 0; watch.Elapsed.TotalSeconds < 5 && (frame < Frames || FontAtlasStore.HasPendingGlyphs); frame++)
+        {
+            RunFrame();
+            wereMade |= FontAtlasStore.HasPendingGlyphs;
+        }
+
+        var pixels = Draw("root3d-name-later.png");
+        var anchor = AnchorPixel(WorldPosition.Zero);
+        var bright = 0;
+        for (var y = (int)anchor.Y - 30; y < (int)anchor.Y; y++)
+        {
+            for (var x = (int)anchor.X - 40; x < (int)anchor.X + 40; x++)
+            {
+                var at = Start(new Vector2F(x, y));
+                if (pixels[at] > 200 && pixels[at + 1] > 200 && pixels[at + 2] > 200)
+                {
+                    bright++;
+                }
+            }
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(wereMade, Is.True, "precondition: the letters were made on workers, after a frame had drawn");
+            Assert.That(FontAtlasStore.HasPendingGlyphs, Is.False, "the letters landed");
+            Assert.That(bright, Is.GreaterThan(20), "and, once made, are drawn over the entity");
+        });
+    }
+
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
     // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
     // which moves every root on the screen each frame.

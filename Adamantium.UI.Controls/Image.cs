@@ -516,7 +516,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
             if (Design.IsDesignMode)
                DesignTimeMediaClock.Register(this);
             else
-               UIAppContext.Current.Dispatcher.Post(StartRuntimePlayback);
+               PostToLoop(StartRuntimePlayback);
          }
          else
          {
@@ -555,8 +555,8 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
    {
       base.OnAttachedToVisualTree(e);
       // Resume playback after a re-attach; the ticker removed itself on detach. Off-screen bakes and the designer host
-      // attach without an application, so there may be no dispatcher.
-      UIAppContext.Current?.Dispatcher?.Post(StartRuntimePlayback);
+      // attach in no instance, so there may be no dispatcher.
+      Dispatcher?.Post(StartRuntimePlayback);
       WatchSource(Source);
    }
 

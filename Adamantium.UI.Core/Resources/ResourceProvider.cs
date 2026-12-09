@@ -2,6 +2,9 @@
 
 public class ResourceProvider
 {
+    // The resources of one UI instance: changed on its loop as elements join and leave, read there and by the background
+    // builds of its views on other threads. Reentrant: building a dictionary may look up what it links.
+    private readonly Lock _gate = new();
     private readonly List<ResourceInfo> _orderedDictionaries = new();
     private readonly Dictionary<string, object> _cache = new();
     private readonly Dictionary<Type, List<string>> _cacheByDictionary = new();
@@ -16,30 +19,39 @@ public class ResourceProvider
     /// first time. <paramref name="linkIncludes"/> registers what it links before it, so its own keys win over theirs.</summary>
     public ResourceDictionary AddSource(IAdamantiumComponent owner, Type sourceType, Action<ResourceDictionary> linkIncludes = null)
     {
-        var isNew = !_loadedDictionaries.TryGetValue(sourceType, out var info);
-        if (isNew)
-        {
-            info = new ResourceInfo(sourceType);
-            _loadedDictionaries[sourceType] = info;
-        }
+        // Built outside the gate - a whole markup build a background build need not wait for - and put in under it, unless
+        // another made it meanwhile.
+        bool loaded;
+        lock (_gate) loaded = _loadedDictionaries.ContainsKey(sourceType);
+        var made = loaded ? null : new ResourceInfo(sourceType);
 
-        if (info.Owners.Add(owner))
+        lock (_gate)
         {
-            linkIncludes?.Invoke(info.Resource);
-            if (!_byOwner.TryGetValue(owner, out var owned))
+            var isNew = !_loadedDictionaries.TryGetValue(sourceType, out var info);
+            if (isNew)
             {
-                owned = new List<ResourceInfo>();
-                _byOwner[owner] = owned;
+                info = made ?? new ResourceInfo(sourceType);
+                _loadedDictionaries[sourceType] = info;
             }
-            owned.Add(info);
-        }
 
-        if (isNew)
-        {
-            Load(info);
-        }
+            if (info.Owners.Add(owner))
+            {
+                linkIncludes?.Invoke(info.Resource);
+                if (!_byOwner.TryGetValue(owner, out var owned))
+                {
+                    owned = new List<ResourceInfo>();
+                    _byOwner[owner] = owned;
+                }
+                owned.Add(info);
+            }
 
-        return info.Resource;
+            if (isNew)
+            {
+                Load(info);
+            }
+
+            return info.Resource;
+        }
     }
 
     // An INLINE (per-element) dictionary: a unique instance authored right on the element (ResourceContext.Resources),
@@ -47,44 +59,53 @@ public class ResourceProvider
     // is tree-scoped and freed with the owner exactly like a linked type is.
     public void AddSource(IAdamantiumComponent owner, ResourceDictionary instance)
     {
-        var info = new ResourceInfo(instance);
-        info.Owners.Add(owner);
-        if (!_byOwner.TryGetValue(owner, out var owned))
+        lock (_gate)
         {
-            owned = new List<ResourceInfo>();
-            _byOwner[owner] = owned;
+            var info = new ResourceInfo(instance);
+            info.Owners.Add(owner);
+            if (!_byOwner.TryGetValue(owner, out var owned))
+            {
+                owned = new List<ResourceInfo>();
+                _byOwner[owner] = owned;
+            }
+            owned.Add(info);
+            Load(info);
         }
-        owned.Add(info);
-        Load(info);
     }
 
     /// <summary>Lets <paramref name="owner"/> stop holding the dictionary of <paramref name="sourceType"/> it linked, and
     /// returns it; the dictionary goes once nothing holds it. Null when the owner did not hold it.</summary>
     public ResourceDictionary RemoveSource(IAdamantiumComponent owner, Type sourceType)
     {
-        if (!_loadedDictionaries.TryGetValue(sourceType, out var info) || !info.Owners.Contains(owner))
+        lock (_gate)
         {
-            return null;
-        }
+            if (!_loadedDictionaries.TryGetValue(sourceType, out var info) || !info.Owners.Contains(owner))
+            {
+                return null;
+            }
 
-        Release(owner, info);
-        return info.Resource;
+            Release(owner, info);
+            return info.Resource;
+        }
     }
 
     /// <summary>Takes back the inline dictionary <paramref name="instance"/> that <paramref name="owner"/> was given.</summary>
     public void RemoveSource(IAdamantiumComponent owner, ResourceDictionary instance)
     {
-        if (!_byOwner.TryGetValue(owner, out var owned))
+        lock (_gate)
         {
-            return;
-        }
-
-        foreach (var info in owned)
-        {
-            if (info.SourceType == null && ReferenceEquals(info.Resource, instance))
+            if (!_byOwner.TryGetValue(owner, out var owned))
             {
-                Release(owner, info);
                 return;
+            }
+
+            foreach (var info in owned)
+            {
+                if (info.SourceType == null && ReferenceEquals(info.Resource, instance))
+                {
+                    Release(owner, info);
+                    return;
+                }
             }
         }
     }
@@ -95,43 +116,52 @@ public class ResourceProvider
     /// <summary>A dictionary <paramref name="owner"/> holds carries styles.</summary>
     public bool HasStylesOf(IAdamantiumComponent owner)
     {
-        if (_styledDictionaries == 0 || !_byOwner.TryGetValue(owner, out var owned))
+        lock (_gate)
         {
+            if (_styledDictionaries == 0 || !_byOwner.TryGetValue(owner, out var owned))
+            {
+                return false;
+            }
+
+            foreach (var info in owned)
+            {
+                if (info.Resource.Styles.Count > 0)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
-
-        foreach (var info in owned)
-        {
-            if (info.Resource.Styles.Count > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Adds to <paramref name="into"/> the styles of the dictionaries <paramref name="owner"/> holds, oldest
     /// first.</summary>
     public void CollectStyles(IAdamantiumComponent owner, List<Style> into)
     {
-        if (!_byOwner.TryGetValue(owner, out var owned))
+        lock (_gate)
         {
-            return;
-        }
+            if (!_byOwner.TryGetValue(owner, out var owned))
+            {
+                return;
+            }
 
-        foreach (var info in owned)
-        {
-            into.AddRange(info.Resource.Styles);
+            foreach (var info in owned)
+            {
+                into.AddRange(info.Resource.Styles);
+            }
         }
     }
 
     /// <summary>Adds to <paramref name="into"/> the styles of every dictionary of this scope, oldest first.</summary>
     public void CollectStyles(List<Style> into)
     {
-        foreach (var info in _orderedDictionaries)
+        lock (_gate)
         {
-            into.AddRange(info.Resource.Styles);
+            foreach (var info in _orderedDictionaries)
+            {
+                into.AddRange(info.Resource.Styles);
+            }
         }
     }
 
@@ -174,59 +204,69 @@ public class ResourceProvider
     /// for a scope whose resources outlive what linked them.</summary>
     public void ForgetOwner(IAdamantiumComponent owner)
     {
-        if (!_byOwner.Remove(owner, out var owned))
+        lock (_gate)
         {
-            return;
-        }
+            if (!_byOwner.Remove(owner, out var owned))
+            {
+                return;
+            }
 
-        foreach (var info in owned)
-        {
-            info.Owners.Remove(owner);
+            foreach (var info in owned)
+            {
+                info.Owners.Remove(owner);
+            }
         }
     }
 
     public void RemoveOwner(IAdamantiumComponent owner)
     {
-        if (!_byOwner.TryGetValue(owner, out var owned)) return;
-        _byOwner.Remove(owner);
-
-        List<ResourceInfo> abandonedInfos = null;
-        foreach (var info in owned)
+        lock (_gate)
         {
-            if (info.Owners.Remove(owner) && info.Owners.Count == 0)
-            {
-                (abandonedInfos ??= new List<ResourceInfo>()).Add(info);
-            }
-        }
+            if (!_byOwner.TryGetValue(owner, out var owned))
+                return;
+            _byOwner.Remove(owner);
 
-        if (abandonedInfos != null)
-        {
-            foreach (var info in abandonedInfos)
+            List<ResourceInfo> abandonedInfos = null;
+            foreach (var info in owned)
             {
-                Unload(info);
+                if (info.Owners.Remove(owner) && info.Owners.Count == 0)
+                {
+                    (abandonedInfos ??= new List<ResourceInfo>()).Add(info);
+                }
             }
 
-            InvalidateCache();
+            if (abandonedInfos != null)
+            {
+                foreach (var info in abandonedInfos)
+                {
+                    Unload(info);
+                }
+
+                InvalidateCache();
+            }
         }
     }
 
     public object FindResource(string key)
     {
-        if (_cache.TryGetValue(key, out var resource))
+        lock (_gate)
         {
-            return resource;
-        }
-
-        for (int i = _orderedDictionaries.Count - 1; i >= 0; i--)
-        {
-            var info = _orderedDictionaries[i];
-            if (info.Resource.TryGetValue(key, out resource))
+            if (_cache.TryGetValue(key, out var resource))
             {
-                _cache[key] = resource;
                 return resource;
             }
+
+            for (int i = _orderedDictionaries.Count - 1; i >= 0; i--)
+            {
+                var info = _orderedDictionaries[i];
+                if (info.Resource.TryGetValue(key, out resource))
+                {
+                    _cache[key] = resource;
+                    return resource;
+                }
+            }
+            return null;
         }
-        return null;
     }
 
     /// <summary>Replaces the VALUE of an existing keyed resource in whichever loaded dictionary currently RESOLVES that
@@ -235,17 +275,20 @@ public class ResourceProvider
     /// declares the key (nothing to override); the caller then must not raise a change notification.</summary>
     public bool SetResource(string key, object value)
     {
-        for (int i = _orderedDictionaries.Count - 1; i >= 0; i--)
+        lock (_gate)
         {
-            var info = _orderedDictionaries[i];
-            if (info.Resource.TryGetValue(key, out _))
+            for (int i = _orderedDictionaries.Count - 1; i >= 0; i--)
             {
-                info.Resource[key] = value;
-                _cache.Remove(key);
-                return true;
+                var info = _orderedDictionaries[i];
+                if (info.Resource.TryGetValue(key, out _))
+                {
+                    info.Resource[key] = value;
+                    _cache.Remove(key);
+                    return true;
+                }
             }
+            return false;
         }
-        return false;
     }
 
     // A key from dictionaries owned by EXACTLY this element. The caller (ResourceManager) walks the tree and asks each
@@ -254,15 +297,19 @@ public class ResourceProvider
     // across scopes. Iterate only this owner's own dictionaries (via _byOwner), newest-first for last-declared-wins.
     public object FindResourceForOwner(IAdamantiumComponent owner, string key)
     {
-        if (!_byOwner.TryGetValue(owner, out var owned)) return null;
-        for (int i = owned.Count - 1; i >= 0; i--)
+        lock (_gate)
         {
-            if (owned[i].Resource.TryGetValue(key, out var resource))
+            if (!_byOwner.TryGetValue(owner, out var owned))
+                return null;
+            for (int i = owned.Count - 1; i >= 0; i--)
             {
-                return resource;
+                if (owned[i].Resource.TryGetValue(key, out var resource))
+                {
+                    return resource;
+                }
             }
+            return null;
         }
-        return null;
     }
 
     private void AddCacheFor(Type type, string key)
@@ -277,12 +324,15 @@ public class ResourceProvider
 
     public void ClearCacheFor(Type type)
     {
-        if (!_cacheByDictionary.TryGetValue(type, out var keys))
-            return;
-        
-        foreach (var key in keys)
+        lock (_gate)
         {
-            _cache.Remove(key);
+            if (!_cacheByDictionary.TryGetValue(type, out var keys))
+                return;
+        
+            foreach (var key in keys)
+            {
+                _cache.Remove(key);
+            }
         }
     }
 
@@ -290,13 +340,16 @@ public class ResourceProvider
     /// dictionaries or their content change, a dictionary refilled in place by a reload among them.</summary>
     public void InvalidateCache()
     {
-        _cache.Clear();
-        _styledDictionaries = 0;
-        foreach (var info in _orderedDictionaries)
+        lock (_gate)
         {
-            if (info.Resource.Styles.Count > 0)
+            _cache.Clear();
+            _styledDictionaries = 0;
+            foreach (var info in _orderedDictionaries)
             {
-                _styledDictionaries++;
+                if (info.Resource.Styles.Count > 0)
+                {
+                    _styledDictionaries++;
+                }
             }
         }
     }

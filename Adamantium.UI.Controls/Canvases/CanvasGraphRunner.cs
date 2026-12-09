@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Core.Collections;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Controls.Canvases;
 
@@ -28,6 +29,10 @@ public sealed class CanvasGraphRunner : IDisposable
         new();
 
     private SynchronizationContext _context;
+
+    // The loop of the instance the graph is built in, where it lives; and whether a pump is on its way there.
+    private DispatcherLoop _loop;
+    private bool _pumpSent;
     private CancellationTokenSource _inFlight;
     private CancellationToken _asked;
     private Task _pass = Task.CompletedTask;
@@ -45,6 +50,7 @@ public sealed class CanvasGraphRunner : IDisposable
 
         _nodes = nodes;
         _context = SynchronizationContext.Current;
+        _loop = DispatcherLoop.OfThisThread;
 
         _nodes.CollectionChanged += OnNodes;
 
@@ -346,26 +352,35 @@ public sealed class CanvasGraphRunner : IDisposable
 
         _inFlight?.Cancel();
 
-        if (alreadyScheduled) return;
+        // Owed and on its way. Owed with nowhere it could be sent - asked off any loop - it is sent from here.
+        if (alreadyScheduled && _pumpSent)
+            return;
 
         // ONTO THE LOOP THREAD, where the graph itself lives. A SynchronizationContext here is the DISPATCHER's, and
         // that one marshals onto the message-pump thread - so the pass walked the very sockets and nodes the loop
         // thread was editing. Two threads in one graph is corruption waiting to be noticed; it showed up first as a
         // freeze, with the pump inside a pass and the loop inside a wire being cut.
-        if (UIAppContext.Current?.Dispatcher is { } dispatcher)
+        _loop ??= DispatcherLoop.OfThisThread;
+        if (_loop is { } loop)
         {
-            dispatcher.Post(() => Pump(null));
+            _pumpSent = true;
+            loop.Post(() => Pump(null));
             return;
         }
 
         // Captured late as well as early: an object built before its thread has a context of its own would otherwise
         // never find one.
         _context ??= SynchronizationContext.Current;
-        _context?.Post(Pump, null);
+        if (_context == null)
+            return;
+
+        _pumpSent = true;
+        _context.Post(Pump, null);
     }
 
     private void Pump(object state)
     {
+        _pumpSent = false;
         Start();
 
         // An exception a node threw must not sink with a pass nobody awaited. Thrown back onto this thread it reaches

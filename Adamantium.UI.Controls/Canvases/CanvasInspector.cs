@@ -808,7 +808,7 @@ public class CanvasInspector : Control, ICanvasPart
     private CanvasInspectorSections Sections(string key, CanvasInspectorSections builtIn, CanvasInspectorSections mine,
         ref CanvasInspectorSections kept, ref CanvasInspectorSections layered)
     {
-        kept ??= UIAppContext.Current?.ResourceManager?.FindResource(this, key) as CanvasInspectorSections;
+        kept ??= ResourceManager?.FindResource(this, key) as CanvasInspectorSections;
 
         // The control's layer kept too, until the canvas or its sets change: a row written refreshes the panel.
         layered ??= kept == null ? builtIn : kept.With(builtIn);
