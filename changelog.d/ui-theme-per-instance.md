@@ -23,8 +23,7 @@
 - A binding's `TargetNullValue` or `FallbackValue` given as a `{ResourceReference}` was remembered as missing when it was
   first asked for before its element had resources to look in.
 - A strip of tabs folded against a side stayed as wide as its tabs lying flat - 104 px for a Fluent tool panel put away,
-  where its turned tabs take 40. A `Grid` kept the larger of a child's two answers in one measure, the provisional one
-  before its stars had a size among them, which a child can give from a stale cache: the real answer takes its place.
-  A non-virtualizing `VirtualizingPanel` - a strip as wide as its widest tab - no longer ignores a child grown or shrunk
-  while it arranges.
+  where its turned tabs take 40. An element waiting in the layout's queue to be measured left its ancestors valid, and
+  one measured meanwhile handed its parent a size cached from before: an ancestor of an element waiting to be measured
+  now measures down to it.
 - The drop cue of a tool bar tray and a drag ghost built from a template are of the instance of what they are for.
