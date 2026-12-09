@@ -36,7 +36,7 @@ public class ToolBarOverflowThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -56,7 +56,9 @@ public class ToolBarOverflowThemeTests
             Header = "Table", IsContextual = true, ContextualHeader = "Table Tools", Items = { new Button { Content = "Insert row" } }
         };
         var window = new Window { Width = 300, Height = 200, Content = new ToolBarTray { Items = { bar } } };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         WindowExtension.UpdateTree(window);
 
         var wash = (Border)bar.GetTemplateChild("ContextualWash");
@@ -87,11 +89,14 @@ public class ToolBarOverflowThemeTests
         }
 
         var window = new Window { Width = 300, Height = 200, Content = new ToolBarTray { Items = { bar } } };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         WindowExtension.UpdateTree(window);
         bar.IsOverflowOpen = true;
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
             window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(window.Width, window.Height));
         }

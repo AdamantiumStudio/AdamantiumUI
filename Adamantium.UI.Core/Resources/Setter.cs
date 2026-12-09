@@ -130,7 +130,7 @@ public class Setter : ISetter, IEquatable<Setter>
         // Styles collection), before the element is themed. Fall back to the current theme; if it (or the resource) is
         // still unavailable, defer to visual-tree attach - by which point the element is themed AND rooted, so both the
         // theme and the full ancestor chain (a Local resource's owner) are present.
-        var activeTheme = theme ?? UIAppContext.Current?.ThemeManager?.CurrentTheme;
+        var activeTheme = theme ?? ThemeContext.InstanceThemeOf(component);
 
         if (activeTheme != null && activeTheme.TryGetResource(component, reference.Name, out var resource))
         {
@@ -143,7 +143,7 @@ public class Setter : ISetter, IEquatable<Setter>
             void OnAttached(object sender, VisualTreeAttachmentEventArgs e)
             {
                 visual.AttachedToVisualTreeEvent -= OnAttached;
-                var rootedTheme = UIAppContext.Current?.ThemeManager?.CurrentTheme;
+                var rootedTheme = ThemeContext.InstanceThemeOf(component);
                 if (rootedTheme != null && rootedTheme.TryGetResource(component, reference.Name, out var deferred))
                     component.SetStyleValue(Property, deferred, style);
                 // Still missing once rooted+themed = a genuinely undefined resource; leave the property unset (visibly

@@ -32,7 +32,7 @@ public class RibbonSizeAcrossSwapTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var fluent = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -47,6 +47,7 @@ public class RibbonSizeAcrossSwapTests
 
     private static void Lay(MeasurableUIComponent c)
     {
+        TreeLoop.Of(c);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(c);
         TreeLoop.Flush(c);
         c.Measure(new Size<double>(300, 120));
@@ -69,6 +70,7 @@ public class RibbonSizeAcrossSwapTests
     {
         var button = new RibbonButton { Content = "Align left" };
         Ribbon.SetSize(button, size);
+        TreeLoop.Of(button);
         button.ApplyCurrentTheme();
         Lay(button);
 
@@ -98,6 +100,7 @@ public class RibbonSizeAcrossSwapTests
     {
         var button = new RibbonButton { Content = "Align left" };
         Ribbon.SetSize(button, RibbonSize.Medium);
+        TreeLoop.Of(button);
         button.ApplyCurrentTheme();
         Lay(button);
 
@@ -120,6 +123,7 @@ public class RibbonSizeAcrossSwapTests
         // defers the re-style by a frame (there is no frame here) and then walks the application's WINDOWS, of which the
         // test harness has none. So the per-element step the cascade performs is applied directly - which is the seam
         // this test is about: a part that is re-styled has to say its picture is stale.
+        TreeLoop.Of(button);
         button.ApplyCurrentTheme();
         TreeLoop.Flush(button);
 
@@ -170,6 +174,7 @@ public class RibbonSizeAcrossSwapTests
     {
         var button = new RibbonButton { Content = "Align left" };
         Ribbon.SetSize(button, RibbonSize.Medium);
+        TreeLoop.Of(button);
         button.ApplyCurrentTheme();
         Lay(button);
 

@@ -31,7 +31,7 @@ public class CanvasPickCostTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -73,6 +73,7 @@ public class CanvasPickCostTests
         var window = new Window { Width = 1200, Height = 800, Content = layer };
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -154,6 +155,7 @@ public class CanvasPickCostTests
             var settle = Millis(20, () =>
             {
                 scene.Touch();
+                TreeLoop.Of(window);
                 Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             });
 

@@ -264,7 +264,7 @@ public class TextStyleTests
     [Test]
     public void ABoldsWeight_AndAnItalicsSlant_YieldToAStyleOnThemOrInside_NotToOneAround()
     {
-        var family = Adamantium.UI.Core.Controls.UIComponent.DefaultFontFamily;
+        var family = Adamantium.UI.Core.Resources.Theme.SystemDefaultFontFamily;
         Assume.That(family.GetFont(FontWeight.Light, FontStyle.Normal, FontStretch.Normal).Weight, Is.EqualTo(FontWeight.Light),
             "the family has a Light face");
         Assume.That(family.GetFont(FontWeight.Black, FontStyle.Normal, FontStretch.Normal).Weight, Is.EqualTo(FontWeight.Black),

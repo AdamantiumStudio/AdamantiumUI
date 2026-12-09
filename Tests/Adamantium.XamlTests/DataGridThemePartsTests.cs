@@ -35,7 +35,7 @@ public class DataGridThemePartsTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -45,7 +45,9 @@ public class DataGridThemePartsTests
 
     private static T Built<T>(T control) where T : Adamantium.UI.Core.Controls.Control
     {
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         control.Measure(new Size<double>(400, 300));
@@ -293,7 +295,10 @@ public class DataGridThemePartsTests
             grid.Columns.Add(new DataGridTextColumn { Header = $"C{i}", Binding = new Binding("Name"), Width = new GridLength(150) });
         grid.ItemsSource = new[] { new Item { Name = "one" }, new Item { Name = "two" } };
 
+        TreeLoop.Of(grid);
+
         grid.ApplyCurrentTheme();
+        TreeLoop.Of(grid);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
         TreeLoop.Flush(grid);
         grid.Measure(new Size<double>(600, 300));
@@ -368,9 +373,11 @@ public class DataGridThemePartsTests
         grid.Width = 400;
         grid.Height = 200;
         var window = new Window { Width = 600, Height = 400, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(grid);
         }
@@ -405,9 +412,11 @@ public class DataGridThemePartsTests
 
         // In a window of its own: the pointer reads where it is through it.
         var window = new Window { Width = 600, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(grid);
         }
@@ -523,6 +532,7 @@ public class DataGridThemePartsTests
         var item = new NamedItem { Name = "a" };
         grid.ItemsSource = new[] { item };
         var window = new Window { Width = 400, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         Settle(window);
         var before = grid.Columns[0].ActualWidth;
@@ -576,6 +586,7 @@ public class DataGridThemePartsTests
         var items = new Adamantium.Core.Collections.TrackingCollection<Item>();
         grid.ItemsSource = items;
         var window = new Window { Width = 400, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         Settle(window);
 
@@ -612,6 +623,7 @@ public class DataGridThemePartsTests
         grid.Columns.Add(new DataGridTextColumn { Header = "Value", Binding = new Binding("Name"), Width = new GridLength(1, GridUnitType.Star) });
         grid.ItemsSource = new Adamantium.Core.Collections.TrackingCollection<Item> { new Item { Name = "7" } };
         var window = new Window { Width = 400, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         Settle(window);
         for (var pass = 0; pass < 4; pass++)
@@ -634,6 +646,7 @@ public class DataGridThemePartsTests
         });
         grid.ItemsSource = new[] { new Item { Name = "a much longer name than eighty pixels" } };
         var window = new Window { Width = 400, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
         Settle(window);
 
@@ -649,6 +662,7 @@ public class DataGridThemePartsTests
         for (var i = 0; i < 3; i++)
         {
             TreeLoop.Flush(window);
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
     }

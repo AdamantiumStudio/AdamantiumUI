@@ -33,7 +33,7 @@ public class CanvasPaneSizerTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -50,7 +50,9 @@ public class CanvasPaneSizerTests
 
     private static CanvasPane Built(CanvasPane pane)
     {
+        TreeLoop.Of(pane);
         pane.ApplyCurrentTheme();
+        TreeLoop.Of(pane);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(pane);
         TreeLoop.Flush(pane);
         pane.Measure(new Size<double>(600, 600));
@@ -309,6 +311,8 @@ public class CanvasPaneSizerTests
 
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
 
+        TreeLoop.Of(canvas);
+
         canvas.ApplyCurrentTheme();
 
         var window = new Window { Width = 1000, Height = 700, Content = canvas };
@@ -381,6 +385,8 @@ public class CanvasPaneSizerTests
 
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
 
+        TreeLoop.Of(canvas);
+
         canvas.ApplyCurrentTheme();
 
         var window = new Window { Width = 1000, Height = 700, Content = canvas };
@@ -427,6 +433,8 @@ public class CanvasPaneSizerTests
         Use(ThemeNamed(theme));
 
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
+
+        TreeLoop.Of(canvas);
 
         canvas.ApplyCurrentTheme();
 
@@ -498,6 +506,7 @@ public class CanvasPaneSizerTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

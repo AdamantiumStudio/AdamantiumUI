@@ -51,7 +51,7 @@ public class DataTemplate : UiTemplate
             {
                 foreach (var trigger in result.Triggers)
                 {
-                    var context = new TemplateTriggerExecutionContext(result.RootComponent, UIAppContext.Current.ThemeManager.CurrentTheme, result);
+                    var context = new TemplateTriggerExecutionContext(result.RootComponent, Resources.ThemeContext.InstanceThemeOf(result.RootComponent as IFundamentalUIComponent), result);
                     var activator = trigger.Apply(context);
                     result.Activators.Add(activator);
                 }

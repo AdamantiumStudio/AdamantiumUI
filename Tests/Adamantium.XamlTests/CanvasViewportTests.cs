@@ -38,7 +38,7 @@ public class CanvasViewportTests
         Theme theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -117,6 +117,7 @@ public class CanvasViewportTests
     {
         UseFluent();
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         var window = Lay(canvas);
         var corner = canvas.GetTemplateChild("PART_ToolRail") as CanvasPane;
@@ -143,6 +144,7 @@ public class CanvasViewportTests
     {
         UseFluent();
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         var window = Lay(canvas);
         var bar = canvas.GetTemplateChild("PART_ViewBar") as CanvasPane;
@@ -168,6 +170,7 @@ public class CanvasViewportTests
     {
         UseFluent();
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         var window = Lay(canvas);
         var bar = canvas.GetTemplateChild("PART_ViewBar") as CanvasPane;
@@ -241,6 +244,10 @@ public class CanvasViewportTests
 
     private static void Relay(Window window, InfiniteCanvas canvas)
     {
+        // Laid out at the window's size first, as the test means it: the window's frame around it would take a pixel.
+        TreeLoop.Of(window);
+        canvas.Measure(new Size<double>(WindowWidth, WindowHeight), force: true);
+        canvas.Arrange(new Rect(0, 0, WindowWidth, WindowHeight));
         for (var pass = 0; pass < 3; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);

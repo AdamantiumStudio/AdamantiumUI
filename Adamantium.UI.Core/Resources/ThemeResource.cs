@@ -54,8 +54,28 @@ public class ThemeResource : MarkupExtension
         return expression;
     }
 
+    /// <summary>Whether a <c>{ThemeResource}</c> was applied to <paramref name="target"/>.</summary>
+    internal static bool HasExpressions(IAdamantiumComponent target) => _applied.TryGetValue(target, out var map) && map.Count > 0;
+
     /// <summary>Connects every <c>{ThemeResource}</c> on <paramref name="target"/>, a component outside the tree, to
     /// the theme now in force where it hangs - called as a scope's values reach it.</summary>
+    /// <summary>Connects every <c>{ThemeResource}</c> on <paramref name="target"/> that found no theme when it was applied
+    /// - a brush of a dictionary, built in no instance - now it hangs where there is one. Asked on every refresh of the
+    /// target's bindings, so it allocates nothing when nothing waits.</summary>
+    internal static void ConnectWhereUnconnected(IAdamantiumComponent target)
+    {
+        if (!_applied.TryGetValue(target, out var map) || map.Count == 0) return;
+
+        List<ThemeResourceExpression> waiting = null;
+        foreach (var expression in map.Values)
+        {
+            if (expression.IsUnconnected) (waiting ??= []).Add(expression);
+        }
+
+        // Apart from the map: connecting can apply a trigger that applies or removes another entry here.
+        foreach (var expression in waiting ?? []) expression.EstablishConnection();
+    }
+
     internal static void FollowScope(IAdamantiumComponent target)
     {
         if (!_applied.TryGetValue(target, out var map) || map.Count == 0) return;

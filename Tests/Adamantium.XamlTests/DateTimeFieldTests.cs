@@ -36,7 +36,7 @@ public class DateTimeFieldTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -51,6 +51,7 @@ public class DateTimeFieldTests
         field.HorizontalAlignment = HorizontalAlignment.Left;
         field.VerticalAlignment = VerticalAlignment.Top;
         _window = new Window { Width = 800, Height = 600, Content = field };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         if (focused)
@@ -66,6 +67,7 @@ public class DateTimeFieldTests
     {
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
         }
@@ -238,6 +240,7 @@ public class DateTimeFieldTests
         var field = new DateTimeField { Language = "ru-RU" };
         var other = new TextBox();
         _window = new Window { Width = 800, Height = 600, Content = new StackPanel { Children = { field, other } } };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         Assert.That(field.ActiveSegment, Is.Null);
@@ -741,6 +744,7 @@ public class DateTimeFieldTests
         var field = new DateTimeField { Language = "ru-RU" };
         _window = new Window { Width = 800, Height = 600, Content = field };
         FocusManager.Focus(field, NavigationMethod.Tab);
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
 

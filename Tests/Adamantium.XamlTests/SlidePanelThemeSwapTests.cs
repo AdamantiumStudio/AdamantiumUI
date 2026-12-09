@@ -37,7 +37,7 @@ public class SlidePanelThemeSwapTests
         _app.Windows = [];
         TreeLoop.Animations.Reset();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -161,7 +161,8 @@ public class SlidePanelThemeSwapTests
         tabs.SelectedIndex = 0;
         await session.WaitForIdleAsync();
         var fluentTemplate = inWindow.Template;
-        Assert.That(onPage.Template, Is.SameAs(fluentTemplate));
+        // A page never shown is in no instance yet, and so wears no theme until it is.
+        Assert.That(onPage.Template, shownBefore ? Is.SameAs(fluentTemplate) : Is.Null);
 
         _themes.SetTheme(_themes["macOS"]);
         for (var frame = 0; frame < 100 && _themes.IsThemeChanging; frame++)

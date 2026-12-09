@@ -63,6 +63,7 @@ public class DockingPaneIconTests
         _resources.AddSource(new Border(), icons, ResourceScope.Global);
 
         var area = new DockingArea { DividerThickness = 0 };
+        TreeLoop.Of(area);
         var documents = new PaneGroup { Name = "documents", Zone = DockZone.Center };
         documents.Items.Add(new Pane { Header = "scene", Id = "scene" });
         area.Children.Add(documents);
@@ -75,6 +76,10 @@ public class DockingPaneIconTests
         region.Add(new Notes());
         var named = area.PaneById("report");
         var unnamed = area.PaneById("notes");
+        // In the area's instance, as a pane whose tab is realized is.
+        TreeLoop.Of(named);
+        TreeLoop.Of(unnamed);
+        TreeLoop.Flush(named);
 
         Assert.Multiple(() =>
         {

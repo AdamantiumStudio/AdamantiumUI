@@ -393,6 +393,16 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       var hasResources = Resources.ResourceResolver.HasPending(this);
       if (!hasExpressions && !hasResources)
       {
+         // Only {ThemeResource}s and {ObservableResource}s - a brush of a dictionary, shared: it takes the instance of the
+         // element showing it, held weakly, and hangs under nothing, so it neither keeps that element alive nor wears its
+         // scope for every other element showing it.
+         if (Resources.ThemeResource.HasExpressions(this) || Resources.ObservableResource.HasExpressions(this))
+         {
+            _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
+            ConnectThemedValues();
+            if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
+         }
+
          return;
       }
 
@@ -418,6 +428,19 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       {
          Resources.ResourceResolver.Resolve(this, owner as IUIComponent);
       }
+   }
+
+   // The element whose instance a shared brush's theme and resources are of (see Anchor).
+   private WeakReference<FundamentalUIComponent> _shownBy;
+
+   /// <summary>The resources of the instance the element showing this brush is of; null while it is in none.</summary>
+   internal Resources.IResourceManager ResourcesOfItsInstance =>
+      _shownBy != null && _shownBy.TryGetTarget(out var element) ? element.ResourceManager : null;
+
+   private void ConnectThemedValues()
+   {
+      Resources.ThemeResource.ConnectWhereUnconnected(this);
+      Resources.ObservableResource.ConnectWhereUnconnected(this);
    }
 
    /// <summary>Returns whether the brush's own values changed since the last call, and clears the flag. Loop thread.</summary>

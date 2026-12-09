@@ -48,6 +48,7 @@ public class TrayIconTests
     public void Placed_ItIsThere_WithItsToolTip_UntilTakenAway()
     {
         var icon = new TrayIcon { ToolTip = "Keyboard" };
+        TreeLoop.Of(icon);
 
         icon.Place();
         Assert.That(_area.Shown.Select(shown => shown.ToolTip), Is.EqualTo(new[] { "Keyboard" }));
@@ -64,6 +65,7 @@ public class TrayIconTests
     public void NotVisible_ItIsTakenAway_AndVisibleAgain_BackThere()
     {
         var icon = new TrayIcon();
+        TreeLoop.Of(icon);
         icon.Place();
 
         icon.IsVisible = false;
@@ -88,6 +90,7 @@ public class TrayIconTests
         var command = new Recording();
         var clicks = 0;
         var icon = new TrayIcon { Command = command, CommandParameter = "show" };
+        TreeLoop.Of(icon);
         icon.Clicked += (_, _) => clicks++;
         icon.Place();
 
@@ -104,6 +107,7 @@ public class TrayIconTests
     {
         var menu = new ContextMenu { ItemsSource = new[] { "Show", "Exit" } };
         var icon = new TrayIcon { ContextMenu = menu };
+        TreeLoop.Of(icon);
         icon.Place();
 
         AskMenu(icon, new PixelPoint(1900, 1000));
@@ -134,6 +138,7 @@ public class TrayIconTests
         UIAppContext.Current.Dispatcher.Loop.Drain();
         for (var frame = 0; frame < 6 && icon.MenuWindow is { } window; frame++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             ((IPopupHost)window).PopupLayer.UpdateLayout(new Size<double>(window.ClientWidth, window.ClientHeight));
             UIAppContext.Current.Dispatcher.Loop.Drain();
@@ -149,6 +154,7 @@ public class TrayIconTests
         menu.Items.Add(new Separator());
         menu.Items.Add(new Adamantium.UI.Controls.Primitives.MenuItem { Header = "Exit" });
         var icon = new TrayIcon { ContextMenu = menu, DataContext = new object() };
+        TreeLoop.Of(icon);
         icon.Place();
 
         AskMenu(icon, new PixelPoint(1900, 1000));
@@ -171,6 +177,7 @@ public class TrayIconTests
     {
         var menu = new ContextMenu { ItemsSource = new[] { "Show", "Exit" } };
         var icon = new TrayIcon { ContextMenu = menu };
+        TreeLoop.Of(icon);
         icon.Place();
         AskMenu(icon, new PixelPoint(100, 100));
         var window = (WindowBase)FocusManager.WindowOf((UIComponent)menu.PlacementTarget);
@@ -190,6 +197,7 @@ public class TrayIconTests
     {
         var menu = new ContextMenu { ItemsSource = new[] { "Show", "Exit" } };
         var icon = new TrayIcon { ContextMenu = menu };
+        TreeLoop.Of(icon);
         icon.Place();
         AskMenu(icon, new PixelPoint(100, 100));
         var window = (WindowBase)FocusManager.WindowOf((UIComponent)menu.PlacementTarget);
@@ -251,6 +259,7 @@ public class TrayIconTests
     public void WithoutAContextMenu_NoMenuIsOffered_UntilOneIsGiven_OnTheSameIcon()
     {
         var icon = new TrayIcon();
+        TreeLoop.Of(icon);
         icon.Place();
         var shown = _area.Shown.Single();
         var offeredWithout = shown.Menu.IsOffered;
@@ -279,6 +288,7 @@ public class TrayIconTests
     public void IsDisplayed_ToldAgainUnchanged_IsNotToldTwice()
     {
         var icon = new TrayIcon();
+        TreeLoop.Of(icon);
         var told = 0;
         icon.IsDisplayedChanged += (_, _) => told++;
 
@@ -295,6 +305,7 @@ public class TrayIconTests
     {
         _area.Displays = false;
         var icon = new TrayIcon();
+        TreeLoop.Of(icon);
         var told = new List<bool>();
         icon.IsDisplayedChanged += (_, _) => told.Add(icon.IsDisplayed);
         var beforePlaced = icon.IsDisplayed;

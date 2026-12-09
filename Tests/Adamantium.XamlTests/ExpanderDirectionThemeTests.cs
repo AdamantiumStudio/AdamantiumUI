@@ -62,7 +62,7 @@ public class ExpanderDirectionThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         Theme chosen = theme == "Graphite"
@@ -79,7 +79,10 @@ public class ExpanderDirectionThemeTests
             IsExpanded = true
         };
 
+        TreeLoop.Of(expander);
+
         expander.ApplyCurrentTheme();
+        TreeLoop.Of(expander);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(expander);
         TreeLoop.Flush(expander);
         expander.Measure(new Size<double>(400, 400));

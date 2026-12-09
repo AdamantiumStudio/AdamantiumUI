@@ -6,35 +6,16 @@ namespace Adamantium.UI.Core.Resources;
 public static class ResourceResolver
 {
     // Keyed weakly: remembering an ask must not keep the brush - or the element it will later be asked about - alive.
-    private static readonly ConditionalWeakTable<IAdamantiumComponent, List<(string Property, string Key)>> _pending = new();
-
-    public static T Resolve<T>(string literalName)
-    {
-        var currentTheme = UIAppContext.Current.ThemeManager.CurrentTheme;
-
-        if (currentTheme == null)
-        {
-            throw new ResourceNotFoundException($"Current theme not found. Please, check correctness of theme initialization");
-        }
-
-        var resource = currentTheme.GetResource(literalName);
-
-        if (resource == null)
-        {
-            throw new ResourceNotFoundException(
-                $"Resource {literalName} is not found for theme: {currentTheme.Name}");
-        }
-
-        return (T)resource;
-    }
+    private static readonly ConditionalWeakTable<IAdamantiumComponent, List<(string Property, string Key, ValuePriority Priority)>> _pending = new();
 
     // A {ResourceReference} on a plain markup object - a template selector, a converter, anything the author writes as an
     // element but that is not part of the property system. There is no property store to defer into and no place in the
-    // tree to be scoped from, so the key is resolved AT ONCE and flat: the Local scope first (the dictionary that
-    // declared it is already registered by the time the object is built), then Theme, then Global.
+    // tree to be scoped from, so the key is resolved AT ONCE and flat, in the resources of the instance whose loop builds
+    // it: the Local scope first (the dictionary that declared it is already registered by the time the object is
+    // built), then Theme, then Global.
     public static object ResolveNow(string key)
     {
-        var resourceManager = UIAppContext.Current.ResourceManager;
+        if (Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager is not { } resourceManager) return null;
 
         return resourceManager.FindResourceInScope(key, ResourceScope.Local) ?? resourceManager.FindResource(key);
     }
@@ -49,7 +30,7 @@ public static class ResourceResolver
     public static void SetDeferred(IAdamantiumComponent target, string property, string key,
         ValuePriority priority = ValuePriority.Local)
     {
-        var resourceManager = UIAppContext.Current?.ResourceManager;
+        var resourceManager = ResourceContext.ResourcesFor(target);
 
         var baseline = resourceManager?.FindResource(key);
         if (baseline != null)
@@ -61,13 +42,13 @@ public static class ResourceResolver
             // an element inside a theme SCOPE resolves against that scope's theme, and the scope can be switched while
             // the element sits still - a preview pane changing its variant. Without the record there would be nothing
             // to ask again with, and the pane would keep the colors it happened to attach with.
-            _pending.GetValue(target, static _ => []).Add((property, key));
+            _pending.GetValue(target, static _ => []).Add((property, key, priority));
 
             visual.AttachedToVisualTreeEvent += (_, _) =>
             {
                 // The application's resources as they are when the element arrives: there may have been none yet when
                 // the reference was written - a template built before the application context was.
-                var scoped = UIAppContext.Current?.ResourceManager?.FindResource(visual, key);
+                var scoped = ResourceContext.ResourcesOf(visual)?.FindResource(visual, key);
                 if (scoped != null)
                     visual.SetValue(property, scoped, priority);
             };
@@ -78,11 +59,11 @@ public static class ResourceResolver
         {
             // In the LOGICAL tree alone - a property grid's line - it never reaches the visual one, so it is answered as
             // it joins its logical parent, whose resources a view declares.
-            _pending.GetValue(target, static _ => []).Add((property, key));
+            _pending.GetValue(target, static _ => []).Add((property, key, priority));
 
             logical.AttachedToLogicalTree += (_, _) =>
             {
-                var scoped = UIAppContext.Current?.ResourceManager?.FindResource(logical, key);
+                var scoped = ResourceContext.ResourcesOf(logical)?.FindResource(logical, key);
                 if (scoped != null)
                     logical.SetValue(property, scoped, priority);
             };
@@ -92,7 +73,22 @@ public static class ResourceResolver
         // A NON-VISUAL target - a brush, a gradient stop - takes no part in the visual tree, so a resource declared on a
         // VIEW was simply never found and the brush painted nothing, silently. Remember the ask instead: the target
         // reaches a tree later, when an element takes it for one of its properties (see Resolve).
-        _pending.GetValue(target, static _ => []).Add((property, key));
+        _pending.GetValue(target, static _ => []).Add((property, key, priority));
+    }
+
+    /// <summary>Answers the resources asked of <paramref name="element"/> while it was in no instance from the one it
+    /// joined: built before its window, as a template's part is, it had nothing to ask.</summary>
+    internal static void Join(FundamentalUIComponent element)
+    {
+        if (element.ResourceManager is not { } resources || !_pending.TryGetValue(element, out var asks))
+        {
+            return;
+        }
+
+        foreach (var ask in asks)
+        {
+            if (resources.FindResource(element, ask.Key) is { } value) element.SetValue(ask.Property, value, ask.Priority);
+        }
     }
 
     /// <summary>Whether this target is still waiting on a resource that only a tree can answer.</summary>
@@ -160,7 +156,7 @@ public static class ResourceResolver
     internal static bool TryAnswer(IAdamantiumComponent target, string property, IUIComponent anchor, out object answer)
     {
         answer = null;
-        var resourceManager = UIAppContext.Current?.ResourceManager;
+        var resourceManager = ResourceContext.ResourcesOf(anchor);
         if (anchor == null || resourceManager == null || !_pending.TryGetValue(target, out var asks))
         {
             return false;
@@ -195,7 +191,7 @@ public static class ResourceResolver
             return;
         }
 
-        var resourceManager = UIAppContext.Current?.ResourceManager;
+        var resourceManager = ResourceContext.ResourcesOf(anchor);
         if (resourceManager == null)
         {
             return;

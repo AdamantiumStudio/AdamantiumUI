@@ -94,6 +94,7 @@ public class CanvasPaintOrderTests
             root.Arrange(new Rect(0, 0, 800, 600));
         }
 
+
         WindowExtension.UpdateTree(root);
         cache.RecordFrame(root);
         cache.ApplyFrame();

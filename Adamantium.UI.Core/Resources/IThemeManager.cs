@@ -6,6 +6,18 @@ public interface IThemeManager : IThemeEngine
 {
     ITheme CurrentTheme { get; }
 
+    /// <summary>The resources the themes' palettes and dictionaries go to: the instance's, as the themes are.</summary>
+    IResourceManager ResourceManager { get; }
+
+    /// <summary>Changed on every theme swap, to a number no other theme manager has. A cheap way to ask "did the theme
+    /// change while I was away?" - a parked view that comes back at the same version needs none of the revalidation a
+    /// returning view otherwise does.</summary>
+    int Version { get; }
+
+    /// <summary>Changed whenever the palette is repainted (variant switch or swap), unlike <see cref="Version"/>; lets a
+    /// returning parked subtree check for repaints.</summary>
+    int PaletteVersion { get; }
+
     /// <summary>Every theme registered with <see cref="AddTheme"/>, in registration order. Part of the contract because
     /// offering the user a CHOICE of theme is the ordinary reason to have more than one, and a chooser cannot be
     /// written against "the current one" alone.</summary>

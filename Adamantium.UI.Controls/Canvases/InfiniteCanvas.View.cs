@@ -895,7 +895,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     // Shaped only when the digits actually change - the pointer moves far more often than the numbers it is over do.
     private Size<double> ShapeReadout(string text)
     {
-        var font = UIComponent.DefaultFontFamily;
+        var font = DefaultFontFamily;
         if (font == null) return default;
 
         if (_readout == null || !ReferenceEquals(_readoutFont, font))

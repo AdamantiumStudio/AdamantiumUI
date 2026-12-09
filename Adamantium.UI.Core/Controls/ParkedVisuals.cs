@@ -59,8 +59,8 @@ public sealed class ParkedVisuals
         if (owner == null || key == null || root == null) return;
 
         // What the world looked like when it left, so the return asks one question instead of revalidating every node.
-        var world = new World(root.RootVisual, Core.Resources.ThemeManager.Version,
-            Core.Resources.ThemeManager.PaletteVersion);
+        var themes = (root as FundamentalUIComponent)?.ThemeManager;
+        var world = new World(root.RootVisual, themes?.Version ?? 0, themes?.PaletteVersion ?? 0);
 
         var slot = new Slot(owner, key, part);
         if (_kept.TryGetValue(slot, out var replaced) && !ReferenceEquals(replaced.Root, root))
@@ -154,8 +154,8 @@ public sealed class ParkedVisuals
         hostSize = entry.HostSize;
 
         // Against the host's window: a parked root is out of the tree, and its own RootVisual is null.
-        var now = new World(host?.RootVisual, Core.Resources.ThemeManager.Version,
-            Core.Resources.ThemeManager.PaletteVersion);
+        var themes = (host as FundamentalUIComponent)?.ThemeManager;
+        var now = new World(host?.RootVisual, themes?.Version ?? 0, themes?.PaletteVersion ?? 0);
         IsUnchanged = entry.World == now;
         return true;
     }

@@ -28,7 +28,7 @@ public class SeparatorThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -45,7 +45,9 @@ public class SeparatorThemeTests
 
     private static Separator Built(Separator separator)
     {
+        TreeLoop.Of(separator);
         separator.ApplyCurrentTheme();
+        TreeLoop.Of(separator);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(separator);
         separator.Measure(new Size<double>(200, 40));
         separator.Arrange(new Rect(0, 0, 200, 40));

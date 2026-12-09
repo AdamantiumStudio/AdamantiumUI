@@ -80,6 +80,7 @@ public class MovedTabKeepsItsBindingsTests
         root.Children.Add(right);
         left.Items.Add(tab);
 
+
         WindowExtension.UpdateTree(root);
         WindowExtension.UpdateTree(root);
 

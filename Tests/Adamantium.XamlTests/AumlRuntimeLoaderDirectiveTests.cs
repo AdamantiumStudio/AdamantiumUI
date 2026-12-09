@@ -77,6 +77,7 @@ public class AumlRuntimeLoaderDirectiveTests
         var target = (Adamantium.UI.Controls.Decorators.Border)page.Children[0];
 
         var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 300, Content = page };
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
 

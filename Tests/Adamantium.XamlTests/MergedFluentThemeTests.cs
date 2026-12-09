@@ -40,7 +40,7 @@ public class MergedFluentThemeTests
         // that one key does not resolve, every such TextBlock has a null Foreground and the render walk throws on it -
         // which is a blank tab, not a wrong color. (Text inside a template survives, because a template names its own
         // Foreground; that is why the tab STRIP looked fine while the tab CONTENT was empty.)
-        var themes = new ThemeManager(new Adamantium.Core.DependencyInjection.AdamantiumDependencyContainer());
+        var themes = new ThemeManager(Adamantium.UI.Core.UIAppContext.Current.ResourceManager, () => Adamantium.UI.Core.UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
 
         var theme = new Fluent();

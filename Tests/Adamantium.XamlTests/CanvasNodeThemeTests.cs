@@ -32,7 +32,7 @@ public class CanvasNodeThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -42,7 +42,9 @@ public class CanvasNodeThemeTests
 
     private static CanvasNode Built(CanvasNode node)
     {
+        TreeLoop.Of(node);
         node.ApplyCurrentTheme();
+        TreeLoop.Of(node);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(node);
         TreeLoop.Flush(node);
         node.Measure(new Size<double>(600, 600));
@@ -54,6 +56,7 @@ public class CanvasNodeThemeTests
     {
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

@@ -28,7 +28,7 @@ public class MacOsHoverStatesTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -40,7 +40,9 @@ public class MacOsHoverStatesTests
     private static void Lights(ButtonBase chip, string className)
     {
         chip.ClassNames.Add(className);
+        TreeLoop.Of(chip);
         chip.ApplyCurrentTheme();
+        TreeLoop.Of(chip);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(chip);
         TreeLoop.Flush(chip);
         chip.Measure(new Size<double>(40, 30));

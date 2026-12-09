@@ -32,7 +32,7 @@ public class CanvasConnectionTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -60,6 +60,7 @@ public class CanvasConnectionTests
         var window = new Window { Width = 800, Height = 600, Content = layer };
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -73,6 +74,7 @@ public class CanvasConnectionTests
     {
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -411,7 +413,9 @@ public class CanvasConnectionTests
         Use(ThemeNamed("Fluent"));
 
         var canvas = new NodeGraph {Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
+        TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
 
         var nodes = new Adamantium.Core.Collections.TrackingCollection<ICanvasNode>();
@@ -547,7 +551,9 @@ public class CanvasConnectionTests
         Use(ThemeNamed("Fluent"));
 
         var canvas = new NodeGraph {Scene = new CanvasScene() };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
+        TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
 
         var nodes = new Adamantium.Core.Collections.TrackingCollection<ICanvasNode>();

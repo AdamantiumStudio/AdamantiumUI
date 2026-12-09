@@ -35,7 +35,7 @@ public class KeyTipBadgeThemeTests
         };
 
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -53,7 +53,9 @@ public class KeyTipBadgeThemeTests
         Use(theme);
         var command = new RibbonButton { Content = "Format painter", Icon = new Border { Width = 16, Height = 16 } };
         Ribbon.SetSize(command, size);
+        TreeLoop.Of(command);
         command.ApplyCurrentTheme();
+        TreeLoop.Of(command);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(command);
         TreeLoop.Flush(command);
         command.Measure(new Size<double>(double.PositiveInfinity, 100));

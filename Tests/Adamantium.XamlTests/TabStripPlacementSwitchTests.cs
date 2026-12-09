@@ -39,7 +39,7 @@ public class TabStripPlacementSwitchTests
         TreeLoop.Parked.Clear();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
@@ -146,7 +146,9 @@ public class TabStripPlacementSwitchTests
         var first = new Adamantium.UI.Controls.Buttons.Button { Content = "One" };
         list.Items.Add(first);
         list.Items.Add(new Adamantium.UI.Controls.Buttons.Button { Content = "Two" });
+        TreeLoop.Of(list);
         list.ApplyCurrentTheme();
+        TreeLoop.Of(list);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(list);
         list.Measure(new Size<double>(300, 300));
         var template = list.Template;
@@ -154,6 +156,7 @@ public class TabStripPlacementSwitchTests
         list.Template = null;
         list.Measure(new Size<double>(300, 300), force: true);
         list.Template = template;
+        TreeLoop.Of(list);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(list);
         list.Measure(new Size<double>(300, 300), force: true);
 
@@ -306,7 +309,9 @@ public class TabStripPlacementSwitchTests
 
     private static void Lay(TabControl control)
     {
+        TreeLoop.Of(control);
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         control.Measure(new Size<double>(600, 400), force: true);

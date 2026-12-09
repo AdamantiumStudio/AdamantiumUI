@@ -34,6 +34,8 @@ public class ThemeResourceOnDrawingTests
     private FakeApp _app;
     private ThemeManager _themes;
 
+    private System.IDisposable _loopThread;
+
     [OneTimeSetUp]
     public void EnsureAppContext()
     {
@@ -47,13 +49,18 @@ public class ThemeResourceOnDrawingTests
         // A Theme takes the resource manager from the context in its constructor, so the context has to be ours first.
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         SystemAppearance.PrefersDark = false;
+        _loopThread = TreeLoop.AsLoopThread();
     }
 
     [TearDown]
-    public void SystemBackToLight() => SystemAppearance.PrefersDark = false;
+    public void SystemBackToLight()
+    {
+        _loopThread?.Dispose();
+        SystemAppearance.PrefersDark = false;
+    }
 
     [Test]
     public void ADictionaryDrawingInTheAccentCompiles()
@@ -140,6 +147,7 @@ public class ThemeResourceOnDrawingTests
         var theme = Install(new Fluent());
         theme.ApplyVariant(ThemeVariant.Light);
         var scope = new Border();
+        TreeLoop.Of(scope);
         var shownBy = new Image();
         scope.Child = shownBy;
         var drawing = new GeometryDrawing();
@@ -164,6 +172,7 @@ public class ThemeResourceOnDrawingTests
     {
         Install(new Fluent());
         var scope = new Border();
+        TreeLoop.Of(scope);
         var shownBy = new Image();
         scope.Child = shownBy;
         ThemeContext.SetVariant(scope, ThemeVariant.Dark);
@@ -193,6 +202,7 @@ public class ThemeResourceOnDrawingTests
         {
             Template = new ControlTemplate(() => new TemplateResult { RootComponent = shownBy = new Image { Source = source } })
         };
+        TreeLoop.Of(host);
         host.Measure(new Size<double>(100, 100));
         Accent(drawing, nameof(GeometryDrawing.Brush));
         source.Attach(shownBy);
@@ -222,6 +232,7 @@ public class ThemeResourceOnDrawingTests
     {
         var theme = Install(new Fluent());
         var scope = new Border();
+        TreeLoop.Of(scope);
         var shownBy = new Image();
         scope.Child = shownBy;
         var drawing = new GeometryDrawing();
@@ -264,6 +275,7 @@ public class ThemeResourceOnDrawingTests
             Value = new ThemeResource("AccentFillColorDefault")
         });
         style.Triggers.Add(trigger);
+        TreeLoop.Of(host);
         style.Attach(host);
         host.Measure(new Size<double>(100, 100));
 

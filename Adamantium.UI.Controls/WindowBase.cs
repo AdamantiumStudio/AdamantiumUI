@@ -1193,7 +1193,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             context.ThemeEngine.ApplyCurrentTheme(this);
         }
 
-        var themes = UIAppContext.Current?.ThemeManager;
+        // The themes of its own instance, kept to be let go of the same ones on closing.
+        var themes = ThemeManager;
+        _themesHeard = themes;
         if (themes != null)
         {
             themes.ThemeChanging += OnThemeChanging;
@@ -1587,6 +1589,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     public IUIContext UIContext { get; private set; }
 
+    // The theme manager whose swaps it shows the busy state for (see AttachContextAndInitialize).
+    private IThemeManager _themesHeard;
+
     public event SizeChangedEventHandler ClientSizeChanged
     {
         add => AddHandler(ClientSizeChangedEvent, value);
@@ -1656,7 +1661,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             CloseCore();
             RememberPlacement();
             // The theme manager outlives every window, so a closed one that stayed subscribed would be kept alive by it.
-            var themes = UIAppContext.Current?.ThemeManager;
+            var themes = _themesHeard;
+            _themesHeard = null;
             if (themes != null)
             {
                 themes.ThemeChanging -= OnThemeChanging;

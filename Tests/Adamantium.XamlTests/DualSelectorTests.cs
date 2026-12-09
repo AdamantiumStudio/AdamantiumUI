@@ -51,7 +51,7 @@ public class DualSelectorTests
         };
 
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -63,6 +63,7 @@ public class DualSelectorTests
         selector.HorizontalAlignment = HorizontalAlignment.Left;
         selector.VerticalAlignment = VerticalAlignment.Top;
         _window = new Window { Width = 800, Height = 600, Content = selector };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         FocusManager.Focus(selector, NavigationMethod.Tab);
@@ -85,6 +86,7 @@ public class DualSelectorTests
     {
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             _window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(_window.Width, _window.Height));
             TreeLoop.Flush(_window);

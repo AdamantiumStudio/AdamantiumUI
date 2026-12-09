@@ -20,10 +20,24 @@ internal sealed class FakeApp(IDependencyResolver resolver) : AdamantiumComponen
     public IWindow ActiveWindow { get; set; }
     public IReadOnlyList<IWindow> Windows { get; set; } = Array.Empty<IWindow>();
     public INavigationService Navigation => null;
-    public IResourceManager ResourceManager { get; set; }
+    // Kept by the application's instance, as the real application gives its loop its own.
+    public IResourceManager ResourceManager
+    {
+        get => Dispatcher.Loop.ResourceManager;
+        set
+        {
+            Dispatcher.Loop.ResourceManager = value;
+            if (value != null) value.Loop = Dispatcher.Loop;
+        }
+    }
+
     // Settable: a theme's PALETTE is reached through the current theme, so a test about resources resolving cannot use
     // an application that has no theme manager at all - it would exercise a path the real application never takes.
-    public IThemeManager ThemeManager { get; set; }
+    public IThemeManager ThemeManager
+    {
+        get => Dispatcher.Loop.ThemeManager;
+        set => Dispatcher.Loop.ThemeManager = value;
+    }
     public IGraphicsContext GraphicsContext => null;
     // Only a loop, as an application with no window has: the test works it.
     public IDispatcher Dispatcher { get; set; } = new LoopDispatcher();

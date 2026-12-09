@@ -27,7 +27,7 @@ public class SegmentedControlLayoutTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -58,7 +58,10 @@ public class SegmentedControlLayoutTests
         var host = new Grid { Width = 900, Height = 600 };
         host.Children.Add(row);
 
+        TreeLoop.Of(host);
+
         host.ApplyCurrentTheme();
+        TreeLoop.Of(host);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
         TreeLoop.Flush(host);
         host.Measure(new Size<double>(900, 600));

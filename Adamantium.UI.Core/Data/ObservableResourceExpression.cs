@@ -33,8 +33,14 @@ public class ObservableResourceExpression : BindingExpressionBase
     public override void EstablishConnection()
     {
         CloseConnection();
-        _resources = UIAppContext.Current?.ResourceManager;
-        if (_resources == null || TargetProperty == null || (_keySource == null && string.IsNullOrEmpty(_key))) return;
+        _resources = Resources.ResourceContext.ResourcesFor(Target);
+        if (TargetProperty == null || (_keySource == null && string.IsNullOrEmpty(_key))) return;
+        if (_resources == null)
+        {
+            _waitsForInstance = true;
+            ConnectOnJoining();
+            return;
+        }
 
         _element = DataContextSource;
 
@@ -55,6 +61,12 @@ public class ObservableResourceExpression : BindingExpressionBase
 
         if (Target is IInputComponent input) input.Unloaded += OnTargetUnloaded;
     }
+
+    // Applied in no instance, it found no resources - not closed.
+    private bool _waitsForInstance;
+
+    /// <summary>It found no resources when it was applied.</summary>
+    internal bool IsUnconnected => _waitsForInstance;
 
     public override void UpdateTarget()
     {
@@ -93,6 +105,8 @@ public class ObservableResourceExpression : BindingExpressionBase
 
     public override void CloseConnection()
     {
+        _waitsForInstance = false;
+        StopWaitingToConnect();
         UnfollowKey();
 
         if (_resources != null)

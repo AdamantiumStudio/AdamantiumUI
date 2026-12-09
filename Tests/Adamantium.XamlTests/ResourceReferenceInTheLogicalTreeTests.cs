@@ -36,6 +36,7 @@ public class ResourceReferenceInTheLogicalTreeTests
             section.Properties.Add(line);
             view.Child = section;
             var window = new Window { Width = 100, Height = 100, Content = view };
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
 
             Assert.Multiple(() =>

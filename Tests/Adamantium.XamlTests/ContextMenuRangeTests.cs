@@ -104,7 +104,7 @@ public class ContextMenuRangeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         Theme theme = name switch
@@ -134,7 +134,9 @@ public class ContextMenuRangeTests
     {
         for (var i = 0; i < 3; i++)
         {
+            TreeLoop.Of(window);
             window.ApplyCurrentTheme();
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             window.PopupLayer.UpdateLayout(new Size<double>(window.Width, window.Height));
             TreeLoop.Flush(window);

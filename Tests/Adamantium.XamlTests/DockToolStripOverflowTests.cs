@@ -38,7 +38,7 @@ public class DockToolStripOverflowTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -55,6 +55,7 @@ public class DockToolStripOverflowTests
         }
 
         group.SelectedIndex = 0;
+        TreeLoop.Of(group);
         group.ApplyCurrentTheme();
         Settle(group, size);
         return group;
@@ -62,6 +63,7 @@ public class DockToolStripOverflowTests
 
     private static void Settle(PaneGroup group, Size<double> size)
     {
+        TreeLoop.Of(group);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
         TreeLoop.Flush(group);
         for (var pass = 0; pass < 3; pass++)
@@ -205,6 +207,7 @@ public class DockToolStripOverflowTests
         area.Rebuild();
         for (var pass = 0; pass < 6; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -213,6 +216,7 @@ public class DockToolStripOverflowTests
         row.InvalidateMeasure();
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -235,6 +239,7 @@ public class DockToolStripOverflowTests
         }
 
         var window = new Window { Width = 600, Height = 300, Content = tabs };
+        TreeLoop.Of(tabs);
         tabs.ApplyCurrentTheme();
         SettleWindow(window);
         tabs.SelectedIndex = 27;
@@ -243,6 +248,7 @@ public class DockToolStripOverflowTests
         Assert.That(SelectedTabInView(tabs, strip), Is.True, "the selected tab was panned into view");
 
         Use(new Graphite());
+        TreeLoop.Of(tabs);
         tabs.ApplyCurrentTheme();
         Drain(window);
 
@@ -265,6 +271,7 @@ public class DockToolStripOverflowTests
     {
         for (var pass = 0; pass < 8; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
     }
@@ -291,6 +298,7 @@ public class DockToolStripOverflowTests
     {
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
             window.Measure(new Size<double>(1000, 400));

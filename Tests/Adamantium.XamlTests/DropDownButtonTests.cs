@@ -37,7 +37,7 @@ public class DropDownButtonTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -52,6 +52,7 @@ public class DropDownButtonTests
         button.HorizontalAlignment = HorizontalAlignment.Left;
         button.VerticalAlignment = VerticalAlignment.Top;
         _window = new Window { Width = 800, Height = 600, Content = button, Dispatcher = UIAppContext.Current.Dispatcher };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         FocusManager.Focus(button, NavigationMethod.Tab);
@@ -63,6 +64,7 @@ public class DropDownButtonTests
     {
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             _window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(_window.Width, _window.Height));
             TreeLoop.Flush(_window);
@@ -310,6 +312,7 @@ public class DropDownButtonTests
             Width = 800, Height = 600,
             Content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Children = { button, other } },
         };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         FocusManager.Focus(button, NavigationMethod.Tab);
@@ -403,6 +406,7 @@ public class DropDownButtonTests
         var button = new RibbonDropDownButton { Content = "Borders" };
         button.SetValue(RibbonDropDownButton.DropDownMenuProperty, menu, ValuePriority.Style);
         _window = new Window { Width = 800, Height = 600, Content = button, Dispatcher = UIAppContext.Current.Dispatcher };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         button.IsDropDownOpen = true;
@@ -723,6 +727,7 @@ public class DropDownButtonTests
         both.Children.Add(first);
         both.Children.Add(second);
         _window = new Window { Width = 800, Height = 600, Content = both };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
         first.IsDropDownOpen = true;

@@ -37,7 +37,7 @@ public class SliderFillMeetsThumbTests(Type themeType)
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -58,11 +58,15 @@ public class SliderFillMeetsThumbTests(Type themeType)
             slider.Classes.Add("Small");
         }
 
+        TreeLoop.Of(slider);
+
         slider.ApplyCurrentTheme();
+        TreeLoop.Of(slider);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(slider);
         TreeLoop.Flush(slider);
         slider.Measure(new Size<double>(Width, Height));
         slider.Arrange(new Rect(0, 0, Width, Height));
+        TreeLoop.Of(slider);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(slider);
 
         var fill = (IUIComponent)slider.GetTemplateChild("PART_SelectionRange");

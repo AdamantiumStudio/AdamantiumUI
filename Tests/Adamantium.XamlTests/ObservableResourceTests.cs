@@ -29,12 +29,17 @@ public class ObservableResourceTests
     private ResourceManager _rm;
     private FakeApp _app;
 
+    private System.IDisposable _loopThread;
+
     [OneTimeSetUp]
     public void EnsureAppContext()
     {
         _app = new FakeApp(new AdamantiumDependencyContainer());
         UIAppContext.Initialize(_app, null);
     }
+
+    [TearDown]
+    public void LeaveTheLoopThread() => _loopThread?.Dispose();
 
     [SetUp]
     public void FreshResources()
@@ -47,6 +52,7 @@ public class ObservableResourceTests
         // Initialize was a no-op and Current points at ITS app (ResourceManager == null). Force ours for our tests - the
         // other fixtures use only a no-op ThemeContext + resolver, which ours provides too, so this doesn't disturb them.
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
+        _loopThread = TreeLoop.AsLoopThread();
     }
 
     [Test]
@@ -57,6 +63,7 @@ public class ObservableResourceTests
 
         // Connect the live marker to a property; it resolves immediately.
         var button = new Button();
+        TreeLoop.Of(button);
         new ObservableResource("AccentColor").Apply(button, "Content");
         Assert.That(button.Content, Is.EqualTo("RED"), "initial resolve");
 
@@ -75,6 +82,8 @@ public class ObservableResourceTests
         _rm.AddSource(owner, typeof(ResourcesV1), ResourceScope.Global);
 
         var button = new Button();
+
+        TreeLoop.Of(button);
         new ObservableResource("AccentColor").Apply(button, "Content");
         Assert.That(button.Content, Is.EqualTo("RED"));
 
@@ -113,6 +122,7 @@ public class ObservableResourceTests
 
         var root = new Root();
         var button = new Button();
+        TreeLoop.Of(button);
         root.Children.Add(button);
         new ObservableResource("AccentColor").Apply(button, "Content");
 
@@ -155,6 +165,7 @@ public class ObservableResourceTests
     private static WeakReference ThrownAway()
     {
         var button = new Button();
+        TreeLoop.Of(button);
         new ObservableResource("AccentColor").Apply(button, "Tag");
         Unload(button);
         return new WeakReference(button);
@@ -170,12 +181,31 @@ public class ObservableResourceTests
 
         var before = Listeners();
         var button = new Button();
+        TreeLoop.Of(button);
         new ObservableResource("AccentColor").Apply(button, "Tag");
         Assert.That(Listeners(), Is.EqualTo(before + 1));
 
         Unload(button);
 
         Assert.That(Listeners(), Is.EqualTo(before));
+    }
+
+    // Its bindings refreshed while it is unloaded - a data context arriving, a brush of it hung again: a connection closed
+    // on unloading is not one that found no resources, and stays closed; connected again, nothing would close it.
+    [Test]
+    public void ObservableResource_UnloadedThenRefreshed_StaysOutOfTheResourceManager()
+    {
+        var owner = new Border();
+        _rm.AddSource(owner, typeof(ResourcesV1), ResourceScope.Global);
+        var before = ObservableResourceExpression.ListenerCount(_rm);
+        var button = new Button();
+        TreeLoop.Of(button);
+        new ObservableResource("AccentColor").Apply(button, "Tag");
+        Unload(button);
+
+        Adamantium.UI.Core.Data.BindingEngine.RefreshBindings(button);
+
+        Assert.That(ObservableResourceExpression.ListenerCount(_rm), Is.EqualTo(before));
     }
 
     // A trigger can put an {ObservableResource} back on an element that has already been unloaded - a page leaving
@@ -189,6 +219,7 @@ public class ObservableResourceTests
 
         var before = Listeners();
         var button = new Button();
+        TreeLoop.Of(button);
         Unload(button);
         new ObservableResource("AccentColor").Apply(button, "Tag", ValuePriority.Trigger, new object());
         Assert.That(Listeners(), Is.EqualTo(before + 1));
@@ -237,6 +268,7 @@ public class ObservableResourceTests
         _rm.AddSource(new Border(), typeof(Icons), ResourceScope.Global);
         var command = new Named { Icon = "CutIcon" };
         var button = new Button { DataContext = command };
+        TreeLoop.Of(button);
 
         new ObservableResource { KeySource = new Adamantium.UI.Core.Data.Binding { Path = new PropertyPath(nameof(Named.Icon)) } }
             .Apply(button, "Content");
@@ -254,6 +286,7 @@ public class ObservableResourceTests
         _rm.AddSource(new Border(), typeof(Icons), ResourceScope.Global);
         var command = new Named { Icon = "CutIcon" };
         var button = new Button { DataContext = command };
+        TreeLoop.Of(button);
         new ObservableResource { KeySource = new Adamantium.UI.Core.Data.Binding { Path = new PropertyPath(nameof(Named.Icon)) } }
             .Apply(button, "Content");
         Assume.That(button.Content, Is.EqualTo("CUT"));
@@ -269,6 +302,7 @@ public class ObservableResourceTests
     {
         _rm.AddSource(new Border(), typeof(Icons), ResourceScope.Global);
         var button = new Button();
+        TreeLoop.Of(button);
         var parent = new Border { Child = button };
         new ObservableResource { KeySource = new Adamantium.UI.Core.Data.Binding { Path = new PropertyPath(nameof(Named.Icon)) } }
             .Apply(button, "Content");
@@ -287,6 +321,7 @@ public class ObservableResourceTests
         var load = Adamantium.UI.Core.Markup.AumlLoader.Load(
             "<Button xmlns=\"http://adamantium/ui\" Content=\"{ObservableResource Key={Binding Icon}}\"/>");
         var button = (Button)load.Root;
+        TreeLoop.Of(button);
         button.DataContext = new Named { Icon = "CopyIcon" };
         TreeLoop.Flush(button);
 
@@ -303,6 +338,7 @@ public class ObservableResourceTests
         var load = Adamantium.UI.Core.Markup.AumlLoader.Load(
             "<Button xmlns=\"http://adamantium/ui\" Tag=\"CutIcon\" Content=\"{ObservableResource {Self Tag}}\"/>");
         var button = (Button)load.Root;
+        TreeLoop.Flush(button);
         var first = button.Content;
         button.Tag = "CopyIcon";
         TreeLoop.Flush(button);

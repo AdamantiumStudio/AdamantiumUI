@@ -31,7 +31,7 @@ public class MacOsTabStripTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -47,7 +47,10 @@ public class MacOsTabStripTests
         control.Items.Add(new TabItem { Header = "Two" });
         control.SelectedIndex = 0;
 
+        TreeLoop.Of(control);
+
         control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
         TreeLoop.Flush(control);
         control.Measure(new Size<double>(600, 400));
@@ -111,7 +114,9 @@ public class MacOsTabStripTests
         {
             Kind = Adamantium.Navigation.PaneKind.Tool
         };
+        TreeLoop.Of(group);
         group.ApplyCurrentTheme();
+        TreeLoop.Of(group);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
         TreeLoop.Flush(group);
         group.Measure(new Size<double>(300, 400));
@@ -136,7 +141,9 @@ public class MacOsTabStripTests
     public void TheColorPickerKeepsEveryPartTheControlDrives()
     {
         var picker = new ColorPicker();
+        TreeLoop.Of(picker);
         picker.ApplyCurrentTheme();
+        TreeLoop.Of(picker);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
         TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));
@@ -161,7 +168,9 @@ public class MacOsTabStripTests
     public void TheRailGripsActuallyPickUpTheirClass()
     {
         var picker = new ColorPicker();
+        TreeLoop.Of(picker);
         picker.ApplyCurrentTheme();
+        TreeLoop.Of(picker);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
         TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));

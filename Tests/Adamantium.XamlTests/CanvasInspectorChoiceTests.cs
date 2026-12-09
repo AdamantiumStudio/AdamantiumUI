@@ -33,7 +33,7 @@ public class CanvasInspectorChoiceTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
@@ -50,6 +50,7 @@ public class CanvasInspectorChoiceTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(canvas);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
             TreeLoop.Flush(canvas);
             canvas.Measure(new Size<double>(900, 700), force: true);
@@ -70,6 +71,8 @@ public class CanvasInspectorChoiceTests
         node.Inputs.Add(new GraphSocket { Name = "A", Kind = "Number" });
         node.Outputs.Add(new GraphSocket(GraphNode.Branches) { Name = "Out", Kind = "Color" });
         nodes.Add(node);
+
+        TreeLoop.Of(canvas);
 
         canvas.ApplyCurrentTheme();
         Settle(canvas);
@@ -331,6 +334,7 @@ public class CanvasInspectorChoiceTests
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
 
         var canvas = new InfiniteCanvas { Scene = new CanvasScene(), WheelMode = CanvasWheelMode.Scroll };
+        TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         Settle(canvas);
 

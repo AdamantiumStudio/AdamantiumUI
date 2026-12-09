@@ -1088,6 +1088,7 @@ public class ItemsControlTests
         };
         lb.Template = ItemsPresenterTemplate();
 
+
         WindowExtension.UpdateTree(lb);
 
         foreach (var cell in new[] { 30, 48, 72, 108, 150, 180 })
@@ -1132,6 +1133,7 @@ public class ItemsControlTests
             ItemTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border() })
         };
         ic.Template = ItemsPresenterTemplate();
+
 
         WindowExtension.UpdateTree(ic);
 
@@ -1489,6 +1491,7 @@ public class ItemsControlTests
         // Host in a fixed-size Border so the window-style pass measures the panel at the 100x300 viewport (not Infinity).
         var host = new Border { Width = 100, Height = 300, Child = ic };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 
         var gen = ic.ItemContainerGenerator;
@@ -1535,6 +1538,7 @@ public class ItemsControlTests
         ic.Template = ItemsPresenterTemplate();
         var scp = new ScrollContentPresenter { CanContentScroll = true, Content = ic };
         var host = new Border { Width = 100, Height = 300, Child = scp };
+
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
 

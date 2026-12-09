@@ -28,7 +28,9 @@ public sealed class HeadlessApplication : IUIApplication, IUIContext, IWindowPla
         container.RegisterSingleton<IRegionManager, RegionManager>();
         UIAppContext.Initialize(this, this);
         UIAppContext.Replace(this, this);
-        _themes = new ThemeManager(_container);
+        _themes = new ThemeManager(ResourceManager, () => _windows);
+        Dispatcher.Loop.ResourceManager = ResourceManager;
+        Dispatcher.Loop.ThemeManager = _themes;
     }
 
     /// <summary>Starts a headless application on the theme <typeparamref name="TTheme"/> - the one the application under

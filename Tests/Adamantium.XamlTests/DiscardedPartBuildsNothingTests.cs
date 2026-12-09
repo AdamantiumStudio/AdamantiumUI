@@ -28,7 +28,7 @@ public class DiscardedPartBuildsNothingTests
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -39,6 +39,7 @@ public class DiscardedPartBuildsNothingTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -50,7 +51,7 @@ public class DiscardedPartBuildsNothingTests
         _app.ResourceManager = new ResourceManager();
         _app.Windows = [];
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var fluent = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -87,6 +88,7 @@ public class DiscardedPartBuildsNothingTests
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
         var button = new Button { Visibility = Visibility.Collapsed };
         var window = new Window { Width = 400, Height = 300, Content = button };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         Settle(window);
 
@@ -103,6 +105,7 @@ public class DiscardedPartBuildsNothingTests
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
         var button = new Button { Visibility = Visibility.Collapsed };
         var window = new Window { Width = 400, Height = 300, Content = button };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         Settle(window);
 

@@ -39,7 +39,7 @@ public class ClockTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -63,9 +63,11 @@ public class ClockTests
         clock.HorizontalAlignment = HorizontalAlignment.Left;
         clock.VerticalAlignment = VerticalAlignment.Top;
         _window = new Window { Width = 800, Height = 600, Content = clock };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(_window);
             WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
         }
@@ -137,6 +139,7 @@ public class ClockTests
         var minute = clock.MinuteTurn;
 
         _window.Content = null;
+        TreeLoop.Of(_window);
         WindowExtension.UpdateTree(_window);
 
         Assert.That(TreeLoop.Compositor.EntryFor(minute), Is.Null);
@@ -196,7 +199,9 @@ public class ClockTests
             ChosenLabel = 13,
         };
         _window = new Window { Width = 300, Height = 300, Content = face };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
+        TreeLoop.Of(_window);
         WindowExtension.UpdateTree(_window);
 
         var lit = Descendants<Adamantium.UI.Controls.Text.TextBlock>(face).Where(t => t.Classes.Contains("ClockFaceLabelChosen"));
@@ -283,7 +288,9 @@ public class ClockTests
             Classes = Classes.Parse("ClockSegmentOff"), Width = 10, Height = 10,
         };
         _window = new Window { Width = 100, Height = 100, Content = border };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
+        TreeLoop.Of(_window);
         WindowExtension.UpdateTree(_window);
         Assert.That(border.Opacity, Is.LessThan(0.5));
 
@@ -304,7 +311,9 @@ public class ClockTests
         var border = new Adamantium.UI.Controls.Decorators.Border { Classes = Classes.Parse("Wide") };
         border.Styles.Add(wide);
         _window = new Window { Width = 100, Height = 100, Content = border };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
+        TreeLoop.Of(_window);
         WindowExtension.UpdateTree(_window);
         Assert.That(border.Width, Is.EqualTo(90));
 
@@ -324,7 +333,9 @@ public class ClockTests
         var button = new Button { Classes = Classes.Parse("First") };
         button.Styles.Add(style);
         _window = new Window { Width = 100, Height = 100, Content = button };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
+        TreeLoop.Of(_window);
         WindowExtension.UpdateTree(_window);
         var staying = button.StyleActivators.ToList();
 

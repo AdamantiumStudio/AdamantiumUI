@@ -28,7 +28,7 @@ public class VirtualWindowChromeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = ThemeNamed(name);
@@ -48,6 +48,7 @@ public class VirtualWindowChromeTests
         Use(theme);
         var window = new VirtualWindow { Title = "Preview", UseCustomChrome = customChrome };
         window.AttachContextAndInitialize(_app.UIContext);
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
         window.Measure(new Size<double>(800, 600));
@@ -114,6 +115,7 @@ public class VirtualWindowChromeTests
         var window = Attached(theme, customChrome: true);
 
         window.ResizeMode = mode;
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         var titleBar = TitleBarOf(window);
@@ -135,11 +137,13 @@ public class VirtualWindowChromeTests
     {
         var window = Attached("MacOs", customChrome: true);
         window.ResizeMode = WindowResizeMode.NoResize;
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.ResizeMode = mode;
         var titleBar = TitleBarOf(window);
 
         Adamantium.UITests.PointerInput.Enter(titleBar);
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         Assert.Multiple(() =>
@@ -161,10 +165,12 @@ public class VirtualWindowChromeTests
         var window = Attached("Fluent", customChrome: true);
         window.Maximize();
         window.ResizeMode = WindowResizeMode.NoResize;
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var restored = window.State;
 
         window.ResizeMode = WindowResizeMode.CanResize;
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         var titleBar = TitleBarOf(window);
@@ -216,6 +222,7 @@ public class VirtualWindowChromeTests
         window.ClientHeight = 260;
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -360,6 +367,7 @@ public class VirtualWindowChromeTests
     {
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
     }
@@ -374,6 +382,7 @@ public class VirtualWindowChromeTests
         window.Height = 390;
         for (var pass = 0; pass < 3; pass++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 

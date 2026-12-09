@@ -25,6 +25,7 @@ public class CanvasCommandTests
         var canvas = new T();
         var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
 
+
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         canvas.Measure(new Size<double>(800, 600), force: true);
@@ -212,6 +213,7 @@ public class CanvasCommandTests
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
         var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
+
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         canvas.Measure(new Size<double>(800, 600), force: true);

@@ -33,7 +33,7 @@ public class BadgeThemeTests
         };
 
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -42,7 +42,9 @@ public class BadgeThemeTests
 
     private static Badge Laid(Badge badge)
     {
+        TreeLoop.Of(badge);
         badge.ApplyCurrentTheme();
+        TreeLoop.Of(badge);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(badge);
         TreeLoop.Flush(badge);
         badge.Measure(new Size<double>(double.PositiveInfinity, double.PositiveInfinity));

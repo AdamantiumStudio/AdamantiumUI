@@ -112,7 +112,8 @@ internal static class ElementInspector
             }
         }
 
-        text.Append("font: ").AppendLine(UIComponent.DefaultFontFamily?.Source ?? "none");
+        var font = (windows.Count > 0 ? windows[0] as UIComponent : null)?.DefaultFontFamily;
+        text.Append("font: ").AppendLine(font?.Source ?? "none");
         foreach (var screen in Displays.Screens)
         {
             var b = screen.Bounds;

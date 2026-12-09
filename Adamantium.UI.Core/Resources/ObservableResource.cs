@@ -61,6 +61,25 @@ public class ObservableResource : MarkupExtension
         return expression;
     }
 
+    /// <summary>Whether an <c>{ObservableResource}</c> was applied to <paramref name="target"/>.</summary>
+    internal static bool HasExpressions(IAdamantiumComponent target) => _applied.TryGetValue(target, out var map) && map.Count > 0;
+
+    /// <summary>Connects every <c>{ObservableResource}</c> on <paramref name="target"/> that found no resources when it was
+    /// applied - a brush of a dictionary, built in no instance - now it hangs where there are some.</summary>
+    internal static void ConnectWhereUnconnected(IAdamantiumComponent target)
+    {
+        if (!_applied.TryGetValue(target, out var map) || map.Count == 0) return;
+
+        List<ObservableResourceExpression> waiting = null;
+        foreach (var expression in map.Values)
+        {
+            if (expression.IsUnconnected) (waiting ??= []).Add(expression);
+        }
+
+        // Apart from the map: connecting can apply a trigger that applies or removes another entry here.
+        foreach (var expression in waiting ?? []) expression.EstablishConnection();
+    }
+
     /// <summary>Disposes the expression a setter/trigger established (closing its resource subscription) and clears the
     /// value it pushed - so leaving a trigger or detaching a style fully undoes an <c>{ObservableResource}</c>.</summary>
     public static void Remove(IAdamantiumComponent target, string propertyName, ValuePriority priority, object token = null)

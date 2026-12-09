@@ -33,7 +33,7 @@ public class RibbonRowAlignmentThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -58,7 +58,10 @@ public class RibbonRowAlignmentThemeTests
         var group = new RibbonGroup { Header = "Order", Items = { forward, backward } };
         Ribbon.SetRowAlignment(group, RibbonRowAlignment.Spread);
 
+        TreeLoop.Of(group);
+
         group.ApplyCurrentTheme();
+        TreeLoop.Of(group);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
         TreeLoop.Flush(group);
         group.Measure(new Size<double>(400, 120));

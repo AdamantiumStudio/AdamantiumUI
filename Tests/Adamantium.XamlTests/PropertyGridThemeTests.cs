@@ -37,7 +37,7 @@ public class PropertyGridThemeTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        _themes = new ThemeManager(new AdamantiumDependencyContainer());
+        _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
         ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
@@ -66,7 +66,10 @@ public class PropertyGridThemeTests
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
 
+        TreeLoop.Of(grid);
+
         grid.ApplyCurrentTheme();
+        TreeLoop.Of(grid);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
         TreeLoop.Flush(grid);
         grid.Measure(new Size<double>(360, 400));
@@ -136,6 +139,7 @@ public class PropertyGridThemeTests
         Use(theme);
         var grid = Built();
         grid.SearchText = "scale";
+        TreeLoop.Of(grid);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
         TreeLoop.Flush(grid);
 
@@ -339,6 +343,7 @@ public class PropertyGridThemeTests
         var window = new Window { Width = 300, Height = 120, Content = drop };
         for (var i = 0; i < 6; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }
@@ -380,11 +385,13 @@ public class PropertyGridThemeTests
 
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
+        TreeLoop.Of(grid);
         grid.ApplyCurrentTheme();
 
         var window = new Window { Width = 360, Height = 200, Content = grid };
         for (var i = 0; i < 8; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             TreeLoop.Flush(window);
         }

@@ -27,6 +27,9 @@ public class ZoomBox : ContentControl
     private Vector2<double> _zoomAnchorViewport;
     private Vector2<double> _zoomAnchorContent;
     private bool _fitting;                       // the scale set to fit the content, which leaves FitsContent on
+    // What the theme puts between the room inside the box and the scroll viewer's view, learned as it is arranged: the
+    // fit worked out in the measure is the one the view then shows, not one the arrange takes back.
+    private Size<double> _frameAroundView;
     private bool _followingScale;                // Zoom taking up the scale, not asking for a zoom of its own
 
     public static readonly AdamantiumProperty ScaleXProperty = AdamantiumProperty.Register(nameof(ScaleX),
@@ -353,7 +356,8 @@ public class ZoomBox : ContentControl
     // theme's frame round it or a smaller final room can make less than the room the box was measured in.
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        Fit(RoomInside(availableSize));
+        var room = RoomInside(availableSize);
+        Fit(new Size<double>(room.Width - _frameAroundView.Width, room.Height - _frameAroundView.Height));
         return base.MeasureOverride(availableSize);
     }
 
@@ -362,7 +366,10 @@ public class ZoomBox : ContentControl
         var arranged = base.ArrangeOverride(finalSize);
         if (_scroll != null)
         {
-            Fit(_scroll.ViewportSize);
+            var room = RoomInside(finalSize);
+            var view = _scroll.ViewportSize;
+            _frameAroundView = new Size<double>(Math.Max(0, room.Width - view.Width), Math.Max(0, room.Height - view.Height));
+            Fit(view);
         }
 
         return arranged;

@@ -37,12 +37,13 @@ public class RibbonLabelLinesThemeTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
         var ribbon = new Ribbon();
+        TreeLoop.Of(ribbon);
         ribbon.ApplyCurrentTheme();
         _band = ribbon.GroupsAreaHeight;
     }
@@ -55,6 +56,8 @@ public class RibbonLabelLinesThemeTests
             group.Items.Add(command);
         }
 
+        TreeLoop.Of(group);
+
         group.ApplyCurrentTheme();
         Relaid(group);
         return group;
@@ -62,6 +65,7 @@ public class RibbonLabelLinesThemeTests
 
     private void Relaid(RibbonGroup group)
     {
+        TreeLoop.Of(group);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(group);
         TreeLoop.Flush(group);
         group.Measure(new Size<double>(1000, _band));

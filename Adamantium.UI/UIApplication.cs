@@ -164,7 +164,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         EventAggregator = Container.Resolve<IEventAggregator>();
         ApplicationBuilder.Build(Container);
         ResourceManager = CreateResourceManager();
-        ThemeManager = CreateThemeManager(Container);
+        ThemeManager = CreateThemeManager(ResourceManager);
         UIContext =  new UIContext(Container, this);
 
         GraphicsDeviceService = new GraphicsDeviceService(Container.Resolve<IGraphicsDeviceFactory>(), EnableGraphicsDebug,
@@ -184,9 +184,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         ConfigureLogging();
     }
 
-    protected virtual IThemeManager CreateThemeManager(IDependencyContainer container)
+    protected virtual IThemeManager CreateThemeManager(IResourceManager resources)
     {
-        return new ThemeManager(Container);
+        return new ThemeManager(resources, () => Windows);
     }
 
     /// <summary>What the application asks of Vulkan. Called from the constructor, before a subclass's fields are set.</summary>
@@ -483,8 +483,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
-    public IResourceManager ResourceManager { get; }
-    public IThemeManager ThemeManager { get; private set; }
+    /// <summary>The application's resources: those of its own instance, which its loop is given.</summary>
+    public new IResourceManager ResourceManager { get; }
+
+    /// <summary>The application's themes: those of its own instance, which its loop is given.</summary>
+    public new IThemeManager ThemeManager { get; private set; }
     public IUIContext UIContext { get; private set; }
 
     public Adamantium.Navigation.INavigationService Navigation { get; private set; }
@@ -1020,6 +1023,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
         Dispatcher = dispatcher;
         ResourceManager.Loop = dispatcher.Loop;
+        dispatcher.Loop.ResourceManager = ResourceManager;
+        dispatcher.Loop.ThemeManager = ThemeManager;
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Loop.Post;
     }
 

@@ -33,7 +33,7 @@ public class DropDownListTests
 
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -101,7 +101,9 @@ public class DropDownListTests
         {
             Width = 800, Height = 600, Content = box, Dispatcher = Adamantium.UI.Core.UIAppContext.Current.Dispatcher
         };
+        TreeLoop.Of(window);
         window.ApplyCurrentTheme();
+        TreeLoop.Of(window);
         WindowExtension.UpdateTree(window);
         box.IsDropDownOpen = true;
         Pass(window, 6);
@@ -215,6 +217,7 @@ public class DropDownListTests
         for (var i = 0; i < times; i++)
         {
             Adamantium.UI.Core.UIAppContext.Current.Dispatcher.Loop.Drain();
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
             window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(window.Width, window.Height));
         }

@@ -229,6 +229,9 @@ public sealed class LayoutManager
         ToReadLanguage.Enqueue(node);
     }
 
+    /// <summary>How many times the measure queue ran dry: nothing waits to be measured from before the last time.</summary>
+    internal int MeasureQueueRanDry { get; private set; }
+
     public void InvalidateMeasure(IUIComponent node)
     {
         Loop?.Request();
@@ -389,6 +392,7 @@ public sealed class LayoutManager
             DrainPhase(ToStyle, ApplyTheme);
             DrainPhase(ToReadLanguage, ReadLanguage);
             DrainPhase(ToMeasure, MeasureDirty);
+            if (ToMeasure.IsEmpty) MeasureQueueRanDry++;
             DrainPhase(ToArrange, ArrangeDirty);
         }
 
@@ -418,7 +422,7 @@ public sealed class LayoutManager
 
         // Coalesced resource-change notification: the style drain may have loaded a new theme's dictionaries, so fire
         // ResourcesChanged once, here, after they're present. No-op (a flag read) when nothing changed.
-        UIAppContext.Current?.ResourceManager?.FlushResourceChanges();
+        Loop?.ResourceManager?.FlushResourceChanges();
     }
 
     internal static bool HasCollapsedAncestor(IUIComponent node)
@@ -448,6 +452,7 @@ public sealed class LayoutManager
 
         _toMeasure?.Clear();
         _toArrange?.Clear();
+        MeasureQueueRanDry++;
     }
 
     // Drains one queue FULLY as a snapshot (work re-dirtied during the phase waits for the next iteration), ancestors-first.

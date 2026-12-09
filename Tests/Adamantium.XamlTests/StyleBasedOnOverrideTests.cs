@@ -128,6 +128,7 @@ public class StyleBasedOnOverrideTests
         theme.AddStyleSet(set);
 
         var control = new ToggleSwitch();
+        TreeLoop.Of(control);
         derived.Attach(control);
         return (control, derived);
     }

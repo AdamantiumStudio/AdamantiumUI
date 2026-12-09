@@ -3987,8 +3987,8 @@ public class DataGridTests
 
         grid.Measure(new Size<double>(220, 200));
 
-        Assert.That(((IMeasurableComponent)row).IsMeasureValid, Is.False,
-            "the grid's measure moved the window, so the rows that build from it are stale");
+        Assert.That((row.CellAt(0) != null, row.CellAt(5) != null), Is.EqualTo((false, true)),
+            "the grid's measure moved the window, so the rows build from where it is now");
     }
 
     // A search counts what the TABLE holds, not what the screen happens to show: every shown column of every row

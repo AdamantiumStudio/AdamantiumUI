@@ -35,7 +35,7 @@ public class TextBoxThemeMenuTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -49,6 +49,7 @@ public class TextBoxThemeMenuTests
         window.AttachContextAndInitialize(_app.UIContext);
         for (var i = 0; i < 5; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 
@@ -63,6 +64,7 @@ public class TextBoxThemeMenuTests
         var second = new TextBox();
         var window = Shown(new StackPanel { Children = { first, second } });
         first.ContextMenu.Open(first);
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var rows = first.ContextMenu.Items.OfType<MenuItem>().ToList();
 
@@ -133,6 +135,7 @@ public class TextBoxThemeMenuTests
         late.Placeholder = "Name";
         for (var i = 0; i < 3; i++)
         {
+            TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         }
 

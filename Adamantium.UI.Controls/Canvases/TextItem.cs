@@ -268,7 +268,8 @@ public partial class TextItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
     // A typeface is fixed per layout, so a different face is a different layout - the same rule TextBlock follows.
     private bool EnsureFont()
     {
-        var font = FontFamily ?? UIComponent.DefaultFontFamily;
+        // An item of a document, in no instance: the platform's font, not a theme's.
+        var font = FontFamily ?? Adamantium.UI.Core.Resources.Theme.SystemDefaultFontFamily;
         if (font == null) return false;
 
         if (_draw != null && ReferenceEquals(_layoutFont, font)) return true;

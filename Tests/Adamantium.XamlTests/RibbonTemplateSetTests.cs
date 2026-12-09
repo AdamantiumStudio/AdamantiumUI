@@ -42,7 +42,7 @@ public class RibbonTemplateSetTests
         _previous = current.GetValue(null);
         var app = new FakeApp(new AdamantiumDependencyContainer()) { ResourceManager = new ResourceManager() };
         current.SetValue(null, app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         app.ThemeManager = themes;
         ((FakeContext)app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
@@ -103,6 +103,7 @@ public class RibbonTemplateSetTests
     {
         for (var i = 0; i < 4; i++)
         {
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
         }
     }

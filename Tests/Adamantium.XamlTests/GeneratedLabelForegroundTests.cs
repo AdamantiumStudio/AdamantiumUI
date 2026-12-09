@@ -30,7 +30,7 @@ public class GeneratedLabelForegroundTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -49,6 +49,7 @@ public class GeneratedLabelForegroundTests
             "<View xmlns=\"http://adamantium/ui\"><StackPanel><ContentPresenter Content=\"Inspector\"/></StackPanel></View>").Root;
         var window = new VirtualWindow { Content = page, UseCustomChrome = false, ClientWidth = 400, ClientHeight = 300 };
         window.AttachContextAndInitialize(_app.UIContext);
+        TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
         window.Measure(new Size<double>(400, 300));

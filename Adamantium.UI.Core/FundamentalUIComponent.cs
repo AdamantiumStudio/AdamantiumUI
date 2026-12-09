@@ -23,7 +23,14 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     private Dictionary<object, Action> _follows;
     private Dictionary<Style, int> _scopedBands;
     private bool _underScope;
-    private int _styledInThemeVersion = ThemeManager.Version;
+    // The version of the theme manager that styled it last; 0 until one has.
+    private int _styledInThemeVersion;
+
+    // True while it takes a logical parent (SetParent), which styles it.
+    private bool _takingParent;
+
+    /// <summary>The resources of the instance its own resources were given to (see ResourceContext.Join).</summary>
+    internal IResourceManager ResourcesGivenTo;
     private string _readInLanguage = Adamantium.Localization.Languages.Current;
 
     public static readonly AdamantiumProperty NameProperty = AdamantiumProperty.Register(nameof(Name),
@@ -98,12 +105,28 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         element.OnJoinedInstance(dispatcher);
     }
 
-    /// <summary>The element is of <paramref name="dispatcher"/>'s instance from now on - what it keeps of its own joins it.
-    /// </summary>
+    /// <summary>The element is of <paramref name="dispatcher"/>'s instance from now on - what it keeps of its own joins it,
+    /// and it wears that instance's theme.</summary>
     private protected virtual void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
     {
         LayoutManager.Adopt(this, dispatcher.Loop);
+        ResourceContext.Join(this);
+        ResourceResolver.Join(this);
+        if (_styledInThemeVersion != 0 && _styledInThemeVersion != dispatcher.Loop.ThemeManager?.Version)
+        {
+            IsStyleApplied = false;
+        }
+
+        // Unstyled in no instance: styled with this one's theme now, as it would have been on joining its parent - unless
+        // it is joining by taking a parent, which styles it itself.
+        if (!IsStyleApplied && !_takingParent && dispatcher.Loop.ThemeManager != null) ApplyCurrentTheme();
     }
+
+    /// <summary>The themes of the element's instance; null while it is in none.</summary>
+    public IThemeManager ThemeManager => _dispatcher?.Loop.ThemeManager;
+
+    /// <summary>The resources of the element's instance; null while it is in none.</summary>
+    public IResourceManager ResourceManager => _dispatcher?.Loop.ResourceManager;
 
     /// <summary>The layout manager this element keeps as a root in no instance - a subtree being built - until it joins
     /// one and the loop keeps it (see <see cref="LayoutManager.GetOrCreate"/>).</summary>
@@ -208,12 +231,12 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         o.SyncClassNames();
     }
 
-    /// <summary>Adds the style set <typeparamref name="T"/> to every theme of the application (see
+    /// <summary>Adds the style set <typeparamref name="T"/> to every theme of every instance (see
     /// <see cref="IThemeManager.AddStyleSet{T}()"/>). What a control of a library calls from its static constructor to
-    /// have its look in whichever theme is current; nothing before an application exists.</summary>
+    /// have its look in whichever theme is current.</summary>
     protected static void AddStyleSetToThemes<T>() where T : StyleSet, new()
     {
-        UIAppContext.Current?.ThemeManager?.AddStyleSet<T>();
+        StyleSetsOfEveryTheme.Shared.Add(typeof(T), null);
     }
 
     /// <summary>Adds a style set per theme (see <see cref="IThemeManager.AddStyleSet{T}(IReadOnlyDictionary{Type, Type})"/>):
@@ -221,7 +244,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// other.</summary>
     protected static void AddStyleSetToThemes<T>(IReadOnlyDictionary<Type, Type> byTheme) where T : StyleSet, new()
     {
-        UIAppContext.Current?.ThemeManager?.AddStyleSet<T>(byTheme);
+        StyleSetsOfEveryTheme.Shared.Add(typeof(T), byTheme);
     }
 
     // Created lazily. The getters materialize, since generated markup calls element.Behaviors.Add(x); engine code that
@@ -440,7 +463,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     }
 
     private Dictionary<Style, int> GetScopedStyles() =>
-        UIAppContext.Current?.ResourceManager is { } manager ? manager.GetScopedStyles(this, out _underScope) : null;
+        ResourceManager is { } manager ? manager.GetScopedStyles(this, out _underScope) : null;
 
     private bool IsScoped(Style style) => _scopedBands != null && _scopedBands.ContainsKey(style);
 
@@ -1173,7 +1196,16 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             parent = logicalParent;
             // Wire value inheritance (DataContext and any other Inherits property) to the new logical parent; null on
             // detach. This is what carries a window's DataContext down to its children so their {Binding}s resolve.
-            InheritanceParent = ShownIn ?? logicalParent as AdamantiumComponent;
+            // Joining an instance through it, the element is styled below, once: not on joining as well.
+            _takingParent = logicalParent != null;
+            try
+            {
+                InheritanceParent = ShownIn ?? logicalParent as AdamantiumComponent;
+            }
+            finally
+            {
+                _takingParent = false;
+            }
 
             //var root = FindStyleRoot(old);
 
@@ -1190,7 +1222,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             if (parent != null)
             {
                 var wasUnderScope = _underScope;
-                var missedASwap = _styledInThemeVersion != ThemeManager.Version;
+                var missedASwap = _styledInThemeVersion != 0 && _styledInThemeVersion != ThemeManager?.Version;
                 ApplyCurrentTheme();
                 // Built before it was put here, what is under it took its styles without the ancestors it now has - or
                 // keeps ones of the ancestors it left: a style that names one may hold for it now, or no longer.
@@ -1215,7 +1247,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// logical tree reaches - a text's inlines - has no visual attach to come back by, and is restyled here.</summary>
     internal void MarkStaleIfItMissedASwap()
     {
-        if (_styledInThemeVersion == ThemeManager.Version)
+        if (_styledInThemeVersion == 0 || _styledInThemeVersion == ThemeManager?.Version)
         {
             return;
         }
@@ -1240,7 +1272,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// control as is, so one bad template cannot abort the rest of the theme walk.</summary>
     public void ApplyCurrentTheme()
     {
-        _styledInThemeVersion = ThemeManager.Version;
+        // In no instance yet, nothing styles it (see ApplyCurrentThemeCore): it is styled when it joins one.
+        _styledInThemeVersion = ThemeManager?.Version ?? 0;
         try
         {
             ApplyCurrentThemeCore();
@@ -1259,7 +1292,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     protected virtual void ApplyCurrentThemeCore()
     {
-        if (UIAppContext.Current == null)
+        if (ThemeManager is not { } themes)
             return;
 
         // Detach only styles that are leaving, so staying setters never flicker to default and back; leavers go first,
@@ -1294,8 +1327,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
         _scopedBands = scoped;
 
-        UIAppContext.Current.UIContext.ThemeEngine.ApplyCurrentTheme(this);
-        UIAppContext.Current.UIContext.ThemeEngine.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
+        themes.ApplyCurrentTheme(this);
+        themes.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
         AttachScopedStyles();
 
         IsStyleApplied = true;
@@ -1310,7 +1343,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     
     public void InvalidateStyles()
     {
-        if (UIAppContext.Current == null)
+        if (ThemeManager == null)
             return;
 
         InvalidateStylesCore([]);

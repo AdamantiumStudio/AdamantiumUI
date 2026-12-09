@@ -34,6 +34,7 @@ public class ResourceReferenceBeforeTheAppTests
             app.ResourceManager.AddSource(window, resources, ResourceScope.Global);
             current.SetValue(null, app);
             window.Content = border;
+            TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
 
             Assert.That(border.Background, Is.SameAs(fill));

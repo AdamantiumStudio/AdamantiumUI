@@ -8,6 +8,10 @@ public interface IResourceManager
     /// </summary>
     Dispatcher.DispatcherLoop Loop { get; set; }
 
+    /// <summary>The themes whose current one's palette these resources answer from first (see
+    /// <see cref="Resources.ThemeManager"/>, which gives itself when it is made).</summary>
+    IThemeManager ThemeManager { get; set; }
+
     // Raised (coalesced, once per layout pass via FlushResourceChanges) when the resource set changed - a theme swap, or
     // a dictionary loaded/unloaded. A live {ObservableResource} subscribes to re-resolve its key.
     event EventHandler ResourcesChanged;

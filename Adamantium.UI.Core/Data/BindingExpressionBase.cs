@@ -103,6 +103,7 @@ public abstract class BindingExpressionBase
    private Resources.ResourceReference _substituteFor;
    private object _substitute;
    private IUIComponent _substituteAnchor;
+   private bool _substituteAwaitsInstance;
 
    /// <summary>A FallbackValue or TargetNullValue as the target gets it: a <c>{ResourceReference}</c> is looked up from
    /// the target - its own and its ancestors' resources, then the theme's - as a <c>{ResourceReference}</c> set on the
@@ -120,17 +121,29 @@ public abstract class BindingExpressionBase
          return _substitute;
       }
 
-      var resources = UIAppContext.Current?.ResourceManager;
-      _substituteFor = reference;
-      _substitute = Target is IFundamentalUIComponent element
-         ? resources?.FindResource(element, reference.Name)
-         : resources?.FindResource(reference.Name);
       if (_substituteAnchor == null && Target is IUIComponent { IsAttachedToVisualTree: false } visual)
       {
          _substituteAnchor = visual;
          visual.AttachedToVisualTreeEvent += OnSubstituteAnchorAttached;
       }
 
+      // In no instance yet there is nothing to look in: looked up again once there is, not remembered as missing.
+      if (Resources.ResourceContext.ResourcesFor(Target) is not { } resources)
+      {
+         if (!_substituteAwaitsInstance && DataContextSource is FundamentalUIComponent waiting)
+         {
+            waiting.PostToLoop(ResolveSubstitutesAgain);
+         }
+
+         _substituteAwaitsInstance = true;
+         return null;
+      }
+
+      _substituteAwaitsInstance = false;
+      _substituteFor = reference;
+      _substitute = Target is IFundamentalUIComponent element
+         ? resources.FindResource(element, reference.Name)
+         : resources.FindResource(reference.Name);
       return _substitute;
    }
 
@@ -138,7 +151,7 @@ public abstract class BindingExpressionBase
    /// what it finds; a binding that falls back on none is left alone.</summary>
    internal void ResolveSubstitutesAgain()
    {
-      if (_substituteFor == null)
+      if (_substituteFor == null && !_substituteAwaitsInstance)
       {
          return;
       }
@@ -305,6 +318,32 @@ public abstract class BindingExpressionBase
          element.PostToLoop(QueueOnJoining);
       }
    }
+
+   // Whether a connection waits for the target's element to join an instance: 1 while it does.
+   private int _connectionWaits;
+
+   /// <summary>Connects once the target's element joins an instance, when it is in none yet - what the instance's
+   /// resources and theme are read from; false when there is no such element to wait for.</summary>
+   private protected bool ConnectOnJoining()
+   {
+      if (DataContextSource is not FundamentalUIComponent { Dispatcher: null } element)
+      {
+         return false;
+      }
+
+      if (System.Threading.Interlocked.Exchange(ref _connectionWaits, 1) == 0)
+      {
+         element.PostToLoop(() =>
+         {
+            if (System.Threading.Interlocked.Exchange(ref _connectionWaits, 0) == 1) EstablishConnection();
+         });
+      }
+
+      return true;
+   }
+
+   /// <summary>Stops waiting for the target's element to join an instance (see <see cref="ConnectOnJoining"/>).</summary>
+   private protected void StopWaitingToConnect() => System.Threading.Interlocked.Exchange(ref _connectionWaits, 0);
 
    private void QueueOnJoining()
    {

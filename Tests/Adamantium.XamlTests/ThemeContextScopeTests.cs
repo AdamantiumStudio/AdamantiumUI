@@ -83,7 +83,7 @@ public class ThemeContextScopeTests
         var own = new ResourceDictionary();
         own.Add("Background", "from the dictionary");
         ResourceContext.SetResources(theme, own);
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = manager;
         manager.AddTheme(theme.Name, theme);
         manager.SetTheme(theme);
@@ -104,7 +104,7 @@ public class ThemeContextScopeTests
     public void APaletteEntry_SetInTheThemesScope_IsANewBrush_TheOldOneUntouched()
     {
         var theme = TwoVariantTheme();
-        var manager = new ThemeManager(new AdamantiumDependencyContainer());
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = manager;
         manager.AddTheme(theme.Name, theme);
         manager.SetTheme(theme);
@@ -344,6 +344,7 @@ public class ThemeContextScopeTests
         // and nothing would ever ask again.
         var theme = TwoVariantTheme();
         var pane = new Border();
+        TreeLoop.Of(pane);
         ThemeContext.SetTheme(pane, theme);
         ResourceResolver.SetDeferred(pane, nameof(Border.Background), "Background");
 

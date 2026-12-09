@@ -31,7 +31,6 @@ public class Theme : AdamantiumComponent, ITheme
             if (e.NewItems == null) return;
             foreach (ThemeVariantDefinition definition in e.NewItems) AddVariant(definition);
         };
-        ResourceManager = UIAppContext.Current.ResourceManager;
         MergedStyles = new StyleSet();
         MergedStyles.Styles.CollectionChanged += (_, _) => ForgetMatchedStyles();
         // Seed the theme's font so it's a real (non-null) property value from the start: a {ThemeResource FontFamily}
@@ -355,7 +354,15 @@ public class Theme : AdamantiumComponent, ITheme
         set => SetValue(FocusStrokeColorInnerProperty, value);
     }
 
-    protected IResourceManager ResourceManager { get; }
+    /// <summary>The resources of the instance whose theme manager holds this theme (see <see cref="BelongTo"/>); null
+    /// until one does.</summary>
+    protected IResourceManager ResourceManager { get; private set; }
+
+    /// <summary>Makes this theme one of the themes of the instance <paramref name="resources"/> are of.</summary>
+    internal void BelongTo(IResourceManager resources) => ResourceManager = resources;
+
+    /// <summary>The resources of the instance this theme is of (see <see cref="ResourceManager"/>).</summary>
+    internal IResourceManager Resources => ResourceManager;
 
     public StyleSet MergedStyles { get; }
 
@@ -655,7 +662,7 @@ public class Theme : AdamantiumComponent, ITheme
         {
             if (root._siblings.TryGetValue(variant, out var existing)) return existing;
 
-            var sibling = new Theme(Name) { _variantRoot = root, FontFamily = FontFamily };
+            var sibling = new Theme(Name) { _variantRoot = root, FontFamily = FontFamily, ResourceManager = ResourceManager };
             foreach (var styleSet in StyleSets) sibling.StyleSets.Add(styleSet);
             sibling.Merge(MergedStyles.Styles);
 
@@ -729,12 +736,12 @@ public class Theme : AdamantiumComponent, ITheme
 
     public object GetResource(string key)
     {
-        return PaletteValue(key) ?? ResourceManager.FindResource(key);
+        return PaletteValue(key) ?? ResourceManager?.FindResource(key);
     }
 
     public bool TryGetResource(string key, out object value)
     {
-        value = PaletteValue(key) ?? ResourceManager.FindResource(key);
+        value = PaletteValue(key) ?? ResourceManager?.FindResource(key);
         return value != null;
     }
 
@@ -743,7 +750,8 @@ public class Theme : AdamantiumComponent, ITheme
     // a theme key impossible to shadow locally.
     public object GetResource(IFundamentalUIComponent requester, string key)
     {
-        return ResourceManager.FindResource(requester, key) ?? PaletteValue(key);
+        var resources = (requester as FundamentalUIComponent)?.ResourceManager ?? ResourceManager;
+        return resources?.FindResource(requester, key) ?? PaletteValue(key);
     }
 
     public bool TryGetResource(IFundamentalUIComponent requester, string key, out object value)

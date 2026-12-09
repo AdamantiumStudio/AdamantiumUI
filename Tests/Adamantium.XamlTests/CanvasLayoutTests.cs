@@ -28,7 +28,7 @@ public class CanvasLayoutTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
 
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
 
         _app.ThemeManager = themes;
@@ -37,6 +37,8 @@ public class CanvasLayoutTests
         themes.SetTheme(theme);
 
         var canvas = new InfiniteCanvas { Width = 900, Height = 600, Scene = new CanvasScene() };
+
+        TreeLoop.Of(canvas);
 
         canvas.ApplyCurrentTheme();
         Settle(canvas);
@@ -48,6 +50,7 @@ public class CanvasLayoutTests
     {
         for (var pass = 0; pass < 2; pass++)
         {
+            TreeLoop.Of(canvas);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
             TreeLoop.Flush(canvas);
             canvas.Measure(new Size<double>(900, 600), force: true);

@@ -32,7 +32,7 @@ public class QuickAccessPlacementTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
@@ -49,7 +49,10 @@ public class QuickAccessPlacementTests
         var bar = new Adamantium.UI.Controls.Decorators.Border { Height = 26, Width = 200 };
         var ribbon = new Ribbon { FooterContent = bar };
 
+        TreeLoop.Of(ribbon);
+
         ribbon.ApplyCurrentTheme();
+        TreeLoop.Of(ribbon);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
         TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
@@ -79,7 +82,10 @@ public class QuickAccessPlacementTests
         };
         var ribbon = new Ribbon { FooterContent = bar };
 
+        TreeLoop.Of(ribbon);
+
         ribbon.ApplyCurrentTheme();
+        TreeLoop.Of(ribbon);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
         TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
@@ -123,7 +129,10 @@ public class QuickAccessPlacementTests
         };
         var ribbon = new Ribbon { FooterContent = bar };
 
+        TreeLoop.Of(ribbon);
+
         ribbon.ApplyCurrentTheme();
+        TreeLoop.Of(ribbon);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(ribbon);
         TreeLoop.Flush(ribbon);
         ribbon.Measure(new Size<double>(900, double.PositiveInfinity));
@@ -162,7 +171,10 @@ public class QuickAccessPlacementTests
         var label = new Adamantium.UI.Controls.Text.TextBlock { Text = "Steel", FontSize = 10 };
         var cell = new RibbonGalleryItem { Content = label };
 
+        TreeLoop.Of(cell);
+
         cell.ApplyCurrentTheme();
+        TreeLoop.Of(cell);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(cell);
         TreeLoop.Flush(cell);
         cell.Measure(new Size<double>(200, 200));

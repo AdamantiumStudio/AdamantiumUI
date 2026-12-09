@@ -19,8 +19,8 @@ internal static class DrawingImageRaster
     // needs two bakes, and handing the small one to the large fill is precisely the blur the vector path exists to avoid.
     // TWO THREADS touch these: Get/Request are asked on the RENDER thread while batches are filled, Bake runs on the
     // LOOP thread. Plain collections lost and duplicated entries at random, silently.
-    private static readonly ConcurrentDictionary<(DrawingImage Image, int Width, int Height, int Scale, int Slice), BitmapSource> _baked = new();
-    private static readonly ConcurrentDictionary<(DrawingImage Image, int Width, int Height, int Scale, int Slice), byte> _pending = new();
+    private static readonly ConcurrentDictionary<(DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette), BitmapSource> _baked = new();
+    private static readonly ConcurrentDictionary<(DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette), byte> _pending = new();
 
     /// <summary>"All of it" - the slice a caller that says nothing about a viewbox means.</summary>
     private static readonly Vector4F WholePicture = new(0, 0, 1, 1);
@@ -32,8 +32,13 @@ internal static class DrawingImageRaster
     // of a repaint.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, object> _owners = new();
 
-    // The palette the current bakes were drawn under.
-    private static int _bakedPalette = -1;
+    // The palette each instance's bakes were drawn under, by its theme manager: a bake is of one instance's palette.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Core.Resources.IThemeManager,
+        System.Runtime.CompilerServices.StrongBox<int>> _bakedPalettes = new();
+
+    // The palette a bake for <paramref name="owner"/> is drawn under: its instance's; 0 in none.
+    private static int PaletteOf(IUIComponent owner) =>
+        (owner as Core.FundamentalUIComponent)?.ThemeManager?.PaletteVersion ?? 0;
 
     // Each owner's bakes on their way. A page of a map asks for a hundred and more patterns at once: re-recorded for each
     // as it landed, it was recorded and drawn a hundred times over - and re-recorded every fifth of a second while they
@@ -81,29 +86,39 @@ internal static class DrawingImageRaster
     /// the drawing and the size - not the colors, which live in brushes the palette owns and rewrites in place. So an
     /// icon baked under one variant kept its pixels under the next, and the chevrons stayed in the color they were
     /// first drawn in while every vector around them followed.</summary>
-    private static void DropStaleBakes()
+    private static void DropStaleBakes(IUIComponent owner)
     {
-        var palette = Core.Resources.ThemeManager.PaletteVersion;
-        if (palette == _bakedPalette) return;
+        if ((owner as Core.FundamentalUIComponent)?.ThemeManager is not { } themes) return;
 
-        _bakedPalette = palette;
-        _baked.Clear();
-        _pending.Clear();
+        var baked = _bakedPalettes.GetValue(themes, static _ => new System.Runtime.CompilerServices.StrongBox<int>(-1));
+        var palette = themes.PaletteVersion;
+        var left = System.Threading.Interlocked.Exchange(ref baked.Value, palette);
+        if (left == palette || left < 0) return;
+
+        foreach (var key in _baked.Keys)
+        {
+            if (key.Palette == left && _baked.TryRemove(key, out var stale)) stale?.Dispose();
+        }
+
+        foreach (var key in _pending.Keys)
+        {
+            if (key.Palette == left) _pending.TryRemove(key, out _);
+        }
 
         // Dropping the pixels is not enough: whoever DREW them holds the texture, and its Source is the same drawing
-        // object it always was - no property changed, so nothing would ask again.
-        RedrawOwners();
+        // object it always was - no property changed, so nothing would ask again. Those of this instance.
+        RedrawOwners(themes);
     }
 
     // The exact bake, else a stand-in, else null; a missing exact bake is always queued here, even when a stand-in is
     // returned. Render-thread safe.
     public static BitmapSource Get(DrawingImage image, Size<double> size, IUIComponent owner, Vector4F slice = default)
     {
-        DropStaleBakes();
+        DropStaleBakes(owner);
         if (owner != null) _owners.AddOrUpdate(owner, null);
 
         if (slice == default) slice = WholePicture;
-        var key = KeyOf(image, size, DeviceScaleOf(owner), slice);
+        var key = KeyOf(image, size, DeviceScaleOf(owner), slice, PaletteOf(owner));
         if (key.Width <= 0 || key.Height <= 0)
         {
             return null;
@@ -170,14 +185,15 @@ internal static class DrawingImageRaster
     }
 
     // The bake to show while the asked-for one is queued - PickStandIn decides which of this drawing's is it.
-    private static BitmapSource StandInFor(DrawingImage image, (DrawingImage Image, int Width, int Height, int Scale, int Slice) key)
+    private static BitmapSource StandInFor(DrawingImage image, (DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) key)
     {
-        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice)> mine = [];
+        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette)> mine = [];
         List<(int Width, int Height, int Slice)> shapes = [];
 
         foreach (var pair in _baked)
         {
-            if (!ReferenceEquals(pair.Key.Image, image))
+            // Of this drawing in the same palette: another instance's colors never stand in.
+            if (!ReferenceEquals(pair.Key.Image, image) || pair.Key.Palette != key.Palette)
             {
                 continue;
             }
@@ -196,7 +212,7 @@ internal static class DrawingImageRaster
     private static void Request(DrawingImage image, Size<double> size, IUIComponent owner, Vector4F slice)
     {
         if (slice == default) slice = WholePicture;
-        var key = KeyOf(image, size, DeviceScaleOf(owner), slice);
+        var key = KeyOf(image, size, DeviceScaleOf(owner), slice, PaletteOf(owner));
         if (key.Width <= 0 || key.Height <= 0 || _baked.ContainsKey(key) || !_pending.TryAdd(key, 0))
         {
             return;
@@ -211,16 +227,15 @@ internal static class DrawingImageRaster
 
         // At the KEY's size, not the asked-for one: the key is snapped, and a bitmap that does not match the key it is
         // filed under is handed to every later ask for that key.
-        var palette = _bakedPalette;
         var asked = slice;
         Wait(owner);
-        dispatcher.Post(() => Bake(key, new Size<double>(key.Width, key.Height), owner, palette, asked));
+        dispatcher.Post(() => Bake(key, new Size<double>(key.Width, key.Height), owner, key.Palette, asked));
     }
 
     /// <summary>Throw away everything baked from this drawing - its picture changed, so every size of it is now wrong.</summary>
     public static void Invalidate(DrawingImage image)
     {
-        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice)> stale = [];
+        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette)> stale = [];
         foreach (var key in _baked.Keys)
         {
             if (ReferenceEquals(key.Image, image))
@@ -243,11 +258,14 @@ internal static class DrawingImageRaster
     // WHOEVER DREW a bake just thrown away re-records: its retained frame binds that bake's texture, and replayed after
     // the texture is freed it draws a freed texture - which takes the process down, not just the icon. All of them, as
     // for a repainted palette: an element can draw several drawings, and they are the few that draw icons.
-    private static void RedrawOwners()
+    private static void RedrawOwners(Core.Resources.IThemeManager of = null)
     {
         foreach (var pair in _owners)
         {
-            pair.Key.InvalidateRender(false);
+            if (of == null || ReferenceEquals((pair.Key as Core.FundamentalUIComponent)?.ThemeManager, of))
+            {
+                pair.Key.InvalidateRender(false);
+            }
         }
     }
 
@@ -255,9 +273,12 @@ internal static class DrawingImageRaster
     // bounded: the ones furthest from the size in use now go first, since that is the one being asked for.
     private const int KeptSizesPerDrawing = 6;
 
-    private static void Evict((DrawingImage Image, int Width, int Height, int Scale, int Slice) newest)
+    // ...and how many in all, the palettes of every instance showing it together: what a gone instance baked is let go.
+    private const int KeptBakesPerDrawing = KeptSizesPerDrawing * 2;
+
+    private static void Evict((DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) newest)
     {
-        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice)> mine = [];
+        List<(DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette)> mine = [];
         foreach (var key in _baked.Keys)
         {
             if (ReferenceEquals(key.Image, newest.Image))
@@ -271,15 +292,22 @@ internal static class DrawingImageRaster
         // very bitmap that had just been stored - the exact bake never survived long enough to replace the stand-in, so
         // walking the viewbox slider left the fill showing whatever slice was baked first.
         mine.Remove(newest);
-        if (mine.Count <= KeptSizesPerDrawing - 1)
+        var samePalette = 0;
+        foreach (var key in mine) if (key.Palette == newest.Palette) samePalette++;
+        if (mine.Count <= KeptBakesPerDrawing - 1 && samePalette <= KeptSizesPerDrawing - 1)
         {
             return;
         }
 
-        // Another SLICE goes before another size: a slice nobody is showing is dead weight, while a nearby size of the
+        // Another PALETTE goes first - an instance's whose palette moved on, or which is gone, bakes nothing more for it -
+        // then another SLICE before another size: a slice nobody is showing is dead weight, while a nearby size of the
         // slice in use is the stand-in that keeps the fill on screen while the exact size bakes.
         mine.Sort((a, b) =>
         {
+            var aPalette = a.Palette != newest.Palette ? 1 : 0;
+            var bPalette = b.Palette != newest.Palette ? 1 : 0;
+            if (aPalette != bPalette) return bPalette.CompareTo(aPalette);
+
             var aOther = a.Slice != newest.Slice ? 1 : 0;
             var bOther = b.Slice != newest.Slice ? 1 : 0;
             return aOther != bOther
@@ -287,12 +315,20 @@ internal static class DrawingImageRaster
                 : System.Math.Abs(b.Width - newest.Width).CompareTo(System.Math.Abs(a.Width - newest.Width));
         });
 
-        for (var i = 0; i < mine.Count - (KeptSizesPerDrawing - 1); i++)
+        // Let go of from the front until both hold: no more than its share in this palette, nor in all.
+        var kept = mine.Count;
+        for (var i = 0; i < mine.Count && (kept > KeptBakesPerDrawing - 1 || samePalette > KeptSizesPerDrawing - 1); i++)
         {
-            if (_baked.TryRemove(mine[i], out var stale))
+            var goes = mine[i];
+            if (kept <= KeptBakesPerDrawing - 1 && goes.Palette != newest.Palette) continue;   // only this palette is over
+
+            if (_baked.TryRemove(goes, out var stale))
             {
                 stale?.Dispose();
             }
+
+            kept--;
+            if (goes.Palette == newest.Palette) samePalette--;
         }
 
         RedrawOwners();
@@ -306,12 +342,12 @@ internal static class DrawingImageRaster
     // The device scale is PART of the key: the same drawing at the same logical size needs a different number of pixels
     // on a 150% display than on a 100% one, and one standing in for the other is exactly the blur this was meant to
     // avoid. Quantized to a hundredth so a scale that arrives as 1.4999999 does not key a second bake.
-    private static (DrawingImage Image, int Width, int Height, int Scale, int Slice) KeyOf(DrawingImage image, Size<double> size, double deviceScale, Vector4F slice)
+    private static (DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) KeyOf(DrawingImage image, Size<double> size, double deviceScale, Vector4F slice, int palette)
     {
         var longest = System.Math.Max(size.Width, size.Height);
         if (longest <= 0)
         {
-            return (image, 0, 0, 0, 0);
+            return (image, 0, 0, 0, 0, palette);
         }
 
         var scale = System.Math.Ceiling(longest / SizeStep) * SizeStep / longest;
@@ -319,7 +355,8 @@ internal static class DrawingImageRaster
             (int)System.Math.Round(size.Width * scale),
             (int)System.Math.Round(size.Height * scale),
             (int)System.Math.Round(System.Math.Max(0.01, deviceScale) * 100),
-            SliceKey(slice));
+            SliceKey(slice),
+            palette);
     }
 
     /// <summary>The slice, folded into one number so it can join the cache key. It HAS to be in there: two brushes
@@ -353,7 +390,7 @@ internal static class DrawingImageRaster
     // LOOP thread. Baked THROUGH the vector path - an Image showing the drawing draws exactly what the on-screen one
     // does - and QUEUED, never rendered here: the GPU half shares one device with the render thread, so submitting it
     // from this thread interleaved with a live frame and the bake came back with one shape wearing another's color.
-    private static void Bake((DrawingImage Image, int Width, int Height, int Scale, int Slice) key, Size<double> size, IUIComponent owner, int palette, Vector4F slice)
+    private static void Bake((DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) key, Size<double> size, IUIComponent owner, int palette, Vector4F slice)
     {
         var renderer = Renderer;
         if (renderer == null)
@@ -410,14 +447,14 @@ internal static class DrawingImageRaster
     }
 
     // UI thread, once the render thread has drawn and read the bake back.
-    private static void Store((DrawingImage Image, int Width, int Height, int Scale, int Slice) key, ImageSource rendered, IUIComponent owner, int palette)
+    private static void Store((DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) key, ImageSource rendered, IUIComponent owner, int palette)
     {
         _pending.TryRemove(key, out _);
         var show = Landed(owner);
 
         // Drawn BEFORE the palette was repainted: these are last variant's pixels, and filing them would pin the icon
         // to the color it had when the bake was asked for. Ask again instead.
-        if (palette != _bakedPalette)
+        if (palette != PaletteOf(owner))
         {
             if (show)
             {

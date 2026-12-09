@@ -30,7 +30,7 @@ public class ListBoxFollowsScrollTests
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
@@ -179,7 +179,9 @@ public class ListBoxFollowsScrollTests
         {
             Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200, Dispatcher = UIAppContext.Current.Dispatcher
         };
+        TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
+        TreeLoop.Of(_window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
         _window.Content = list;
         Update();
@@ -191,6 +193,7 @@ public class ListBoxFollowsScrollTests
     {
         for (var pass = 0; pass < 4; pass++)
         {
+            TreeLoop.Of(_window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
             UIAppContext.Current.Dispatcher.Loop.Drain();

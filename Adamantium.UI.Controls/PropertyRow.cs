@@ -766,7 +766,7 @@ public class PropertyRow : Control
             return 0;
         }
 
-        var font = control.ResolveFont(control.FontFamily ?? UIComponent.DefaultFontFamily);
+        var font = control.ResolveFont(control.FontFamily ?? control.DefaultFontFamily);
         var line = (font.LineAscent + font.LineDescent + font.LineGap) * control.FontSize / font.UnitsPerEm;
         var chrome = control.Padding.Top + control.Padding.Bottom + control.BorderThickness.Top + control.BorderThickness.Bottom;
         return Math.Ceiling(line + chrome);

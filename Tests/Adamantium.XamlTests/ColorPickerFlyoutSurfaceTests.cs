@@ -29,14 +29,16 @@ public class ColorPickerFlyoutSurfaceTests
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(new AdamantiumDependencyContainer());
+        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
         ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
 
         var picker = new ColorPicker();
+        TreeLoop.Of(picker);
         picker.ApplyCurrentTheme();
+        TreeLoop.Of(picker);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(picker);
         TreeLoop.Flush(picker);
         picker.Measure(new Size<double>(700, 400));
