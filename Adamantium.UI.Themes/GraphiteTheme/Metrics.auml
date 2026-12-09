@@ -27,6 +27,8 @@
          3, not Fluent's 4-10. A dense row with a large radius wastes its corners on nothing, and at 22 pixels tall the
          curve is most of the edge. Declared as the TYPE the property takes, so a template binds the metric straight
          onto CornerRadius instead of a number being re-typed at every use. -->
+    <!-- The window's corners: square unless the platform says how it rounds windows (macOS writes its radius). -->
+    <CornerRadius x:Key="WindowCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="CornerRadiusDefault">3</CornerRadius>
     <CornerRadius x:Key="CornerRadiusSmall">2</CornerRadius>
     <!-- A floating surface is allowed a little more, but nothing like Fluent's 8: a panel that reads as a rounded card
