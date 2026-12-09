@@ -87,6 +87,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private readonly object _renderGate = new object();
     // ShutDown can arrive from any thread at any time; this guards re-entry.
     private volatile bool _isShuttingDown;
+
+    // The teardown ShutDown does - services unloaded, the device freed - over, whichever thread did it.
+    private readonly TaskCompletionSource _tornDown = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _uiThreadExit;
     private int _framesInFlight;
     private AppTime _renderAppTime;   // time of the newest recorded frame
@@ -1361,6 +1364,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         Dispatcher.Run(cancellationTokenSource.Token);
         // The loop's last work may need this thread, as Chromium does on Apple's platforms.
         WaitForLoop(UIThreadExitingWaitMs);
+
+        // ...and so may the teardown ShutDown does on another thread, which the process must not end under: returned
+        // from here, it exits, and the GPU's libraries go while that thread still frees the device through them.
+        if (_isShuttingDown)
+        {
+            ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
+        }
     }
 
     public void AcceptActivationToken(string token) => Interlocked.Exchange(ref _activationToken, token);
@@ -2502,7 +2512,18 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // May come from any thread, even twice.
         if (_isShuttingDown) return;
         _isShuttingDown = true;
+        try
+        {
+            TearDown();
+        }
+        finally
+        {
+            _tornDown.TrySetResult();
+        }
+    }
 
+    private void TearDown()
+    {
         DetachDebugTools();
 
         // Cancel so no frame starts, then take the gate to wait out the one in flight; the render thread then exits by itself.
