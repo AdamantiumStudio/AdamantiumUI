@@ -1100,6 +1100,20 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
+    /// <summary>Takes the window to a full screen of its own, or back from it to how it was before - maximized or not.
+    /// </summary>
+    public void ToggleFullScreen()
+    {
+        if (State == WindowState.FullScreen)
+        {
+            State = _wasMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+        else
+        {
+            State = WindowState.FullScreen;
+        }
+    }
+
     /// <summary>Whether the window may be minimized: not with <see cref="WindowResizeMode.NoResize"/>, as WPF's.</summary>
     public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize;
 

@@ -173,6 +173,14 @@
         <PropertyTrigger Property="IsWindowFullScreen" Value="true">
             <Setter Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
+        <!-- ...until the pointer comes to the top edge: then it comes down over the content, as macOS shows its own. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsWindowFullScreen" Value="true"/>
+                <Condition Property="IsRevealedOverFullScreen" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter Property="Visibility" Value="Visible"/>
+        </MultiTrigger>
     </Style>
 
     <!-- What all three lights share: a circle of a fixed size. They do not scale with the caption - they are a constant
