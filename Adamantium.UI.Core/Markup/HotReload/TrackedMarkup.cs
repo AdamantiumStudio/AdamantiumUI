@@ -4,11 +4,18 @@ using Adamantium.UI.Markup.Building;
 
 namespace Adamantium.UI.Core.Markup;
 
+/// <summary>An instance built from a markup file, with the loop it was built on: one of no element is followed there.
+/// </summary>
+internal sealed record TrackedInstance(WeakReference<object> Instance, Dispatcher.DispatcherLoop BuiltOn);
+
+/// <summary>The instances of a markup file that take a save on one loop - the loop of the UI instance they are in; null
+/// for those built on none.</summary>
+internal sealed record InstancesOfALoop(Dispatcher.DispatcherLoop Loop, List<object> Instances);
+
 internal sealed class TrackedMarkup(string path, string builtText, string builtHash)
 {
     private readonly object _sync = new();
-    // Each instance with the loop it was built on: one of no element is followed there.
-    private readonly List<(WeakReference<object> Instance, Dispatcher.DispatcherLoop BuiltOn)> _instances = [];
+    private readonly List<TrackedInstance> _instances = [];
     private readonly ConditionalWeakTable<object, BuildPlan> _planOf = new();
     private LoweredDocument _built;
     private LoweredDocument _current;
@@ -28,7 +35,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
             var builtOn = Dispatcher.DispatcherLoop.OfThisThread;
             if (_current == null || hash == builtHash)
             {
-                _instances.Add((new WeakReference<object>(instance), builtOn));
+                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtOn));
                 if (_current != null)
                 {
                     ReconcileGuarded(instance, _current, diagnostics);
@@ -39,7 +46,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
 
             if (hash == _currentHash)
             {
-                _instances.Add((new WeakReference<object>(instance), builtOn));
+                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtOn));
                 _planOf.AddOrUpdate(instance, _current.Plan);
                 return;
             }
@@ -60,29 +67,27 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     /// <summary>The edit is what the file is now - an instance made from here on takes it - and the live instances made
     /// before, to take it each on its loop: the loop of the UI instance it is in, an element's, else the loop it was built
     /// on; null for those built on none. In one step, so no instance falls between.</summary>
-    public List<(Dispatcher.DispatcherLoop Loop, List<object> Instances)> CommitAndTakeByLoop(LoweredDocument edited,
-        string hash)
+    public List<InstancesOfALoop> CommitAndTakeByLoop(LoweredDocument edited, string hash)
     {
         lock (_sync)
         {
             _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
             _current = edited;
             _currentHash = hash;
-            var groups = new List<(Dispatcher.DispatcherLoop Loop, List<object> Instances)>();
-            foreach (var (reference, builtOn) in _instances)
+            var groups = new List<InstancesOfALoop>();
+            foreach (var tracked in _instances)
             {
-                if (!reference.TryGetTarget(out var instance)) continue;
+                if (!tracked.Instance.TryGetTarget(out var instance)) continue;
 
-                var loop = (instance as FundamentalUIComponent)?.Dispatcher?.Loop ?? builtOn;
-                var at = groups.FindIndex(group => ReferenceEquals(group.Loop, loop));
-                if (at < 0)
+                var loop = (instance as FundamentalUIComponent)?.Dispatcher?.Loop ?? tracked.BuiltOn;
+                var group = groups.Find(each => ReferenceEquals(each.Loop, loop));
+                if (group == null)
                 {
-                    groups.Add((loop, [instance]));
+                    group = new InstancesOfALoop(loop, []);
+                    groups.Add(group);
                 }
-                else
-                {
-                    groups[at].Instances.Add(instance);
-                }
+
+                group.Instances.Add(instance);
             }
 
             return groups;
