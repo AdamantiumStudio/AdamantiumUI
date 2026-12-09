@@ -696,6 +696,52 @@ public static class CommandManager
         return true;
     }
 
+    /// <summary>Whether a key binding of <paramref name="from"/>, or of an element above it up to
+    /// <paramref name="upTo"/>, is set for the key: the key is that binding's on its way up.</summary>
+    internal static bool IsKeyBoundUpTo(IUIComponent from, IUIComponent upTo, KeyEventArgs e)
+    {
+        for (var node = from; node != null; node = node.VisualParent)
+        {
+            if (BindsKey((node as IAdamantiumComponent)?.GetValue(InputBindingsProperty) as KeyBindingCollection, e))
+            {
+                return true;
+            }
+
+            for (var type = node.GetType(); type != null; type = type.BaseType)
+            {
+                if (ClassInputBindings.TryGetValue(type, out var list) && BindsKey(list, e))
+                {
+                    return true;
+                }
+            }
+
+            if (ReferenceEquals(node, upTo))
+            {
+                break;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool BindsKey(IEnumerable<KeyBinding> bindings, KeyEventArgs e)
+    {
+        if (bindings == null)
+        {
+            return false;
+        }
+
+        foreach (var binding in bindings)
+        {
+            if (binding.Command != null && binding.Gesture.Matches(e.Key, e.Modifiers))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool ForClass<T>(Dictionary<Type, List<T>> bindings, Type type, KeyEventArgs e,
         IInputComponent target, Func<List<T>, KeyEventArgs, IInputComponent, bool> run)
     {

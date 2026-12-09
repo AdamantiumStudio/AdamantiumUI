@@ -100,13 +100,21 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
         return true;
     }
 
-    // The menu key, or Shift+F10.
+    // The menu key alone, or Shift+F10 - Shift alone: Ctrl+Shift+F10 and the like are keys of their own. Nor is it the
+    // menu's when a binding on the way up to the menu's element is set for it: the key goes on to that binding.
     private static void OpenContextMenuByKeyHandler(object sender, KeyEventArgs e)
     {
-        var shift = (e.Modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
-        if (e.Handled || !(e.Key == Key.Apps || (e.Key == Key.F10 && shift))) return;
+        const InputModifiers Shift = InputModifiers.LeftShift | InputModifiers.RightShift;
+        const InputModifiers Others = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftAlt |
+                                      InputModifiers.RightAlt | InputModifiers.LeftWindows | InputModifiers.RightWindows;
+        var appsAlone = e.Key == Key.Apps && (e.Modifiers & (Shift | Others)) == 0;
+        var shiftAlone = (e.Modifiers & Shift) != 0 && (e.Modifiers & Others) == 0;
+        if (e.Handled || !(appsAlone || (e.Key == Key.F10 && shiftAlone))) return;
 
-        if (OpenContextMenu(sender as IUIComponent)) e.Handled = true;
+        var element = sender as IUIComponent;
+        if (ContextMenuHost(element) is not { } host || CommandManager.IsKeyBoundUpTo(element, host, e)) return;
+
+        if (OpenContextMenu(element)) e.Handled = true;
     }
 
     /// <summary>Opens the context menu of <paramref name="element"/>, or of the nearest element above it that has one,
