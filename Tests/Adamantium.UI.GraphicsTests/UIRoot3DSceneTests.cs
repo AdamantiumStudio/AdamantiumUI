@@ -340,7 +340,7 @@ public class UIRoot3DSceneTests
     public void APlate_LivesInTheInstanceTheGameGave()
     {
         var games = new GamesUniverseUI();
-        _universe.EntityWorld.Satellites.Add<UniverseUI>(games);
+        _universe.EntityWorld.Satellites.Add<IUniverseUI>(games);
         var root = AddPlate(WorldPosition.Zero, Red);
 
         Draw("root3d-games-instance.png");
@@ -358,7 +358,7 @@ public class UIRoot3DSceneTests
     {
         Draw("root3d-empty.png");
 
-        Assert.That(_universe.EntityWorld.Satellites.TryGet(out UniverseUI _), Is.False);
+        Assert.That(_universe.EntityWorld.Satellites.TryGet(out IUniverseUI _), Is.False);
     }
 
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene

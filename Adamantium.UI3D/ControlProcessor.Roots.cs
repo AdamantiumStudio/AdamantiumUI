@@ -30,7 +30,7 @@ public sealed partial class ControlProcessor
     private readonly Lock _drawingGate = new();
     private SceneOverlay _overlay;
     // The universe's instance of the UI, once a root was first shown: until then nothing is laid out.
-    private UniverseUI _ui;
+    private IUniverseUI _ui;
     // What the roots' trees are built with and kept in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
@@ -111,7 +111,7 @@ public sealed partial class ControlProcessor
         // Made once a root is first shown - or already, by the game asking for it to change its theme.
         if (_ui == null && _points.Count > 0)
         {
-            _ui = UniverseUI.Instance(EntityWorld);
+            _ui = UniverseUI.Of(EntityWorld);
         }
 
         if (_ui is { } ui)
@@ -160,7 +160,7 @@ public sealed partial class ControlProcessor
 
     // The roots of the view made the overlay's children, laid out, each stood over its point at its depth - or hidden
     // where the camera does not see it - and recorded. On the universe's thread.
-    private void LayOut(Camera camera, UniverseUI ui)
+    private void LayOut(Camera camera, IUniverseUI ui)
     {
         lock (_drawingGate)
         {
@@ -188,7 +188,7 @@ public sealed partial class ControlProcessor
     }
 
     // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
-    private bool Gather(UniverseUI ui)
+    private bool Gather(IUniverseUI ui)
     {
         _inView.Clear();
         foreach (var point in _points)
