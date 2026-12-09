@@ -292,9 +292,6 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     
     public bool IsMeasureValid { get; private set; }
 
-    // Something under it waits in the layout's queue to be measured: its cached size may be stale (see InvalidateMeasure).
-    private bool _measureWaitsBelow;
-
     // True while THIS element's MeasureCore runs - i.e. while it is measuring its own children. A child whose desired
     // size changes during that cascade must not invalidate us: we are computing our size from it right now.
     private bool _measuring;
@@ -567,9 +564,8 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             throw new InvalidOperationException("Cannot call Measure using a size with NaN values.");
         }
 
-        if (force || !IsMeasureValid || _measureWaitsBelow || _previousMeasure != availableSize)
+        if (force || !IsMeasureValid || _previousMeasure != availableSize)
         {
-            _measureWaitsBelow = false;
             TotalMeasureCores++;
             _placedTopKnown = false;
             IsMeasureValid = true;
@@ -1006,15 +1002,6 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             // us) - so an internal change that doesn't alter our outward size re-measures only this subtree, not the
             // whole chain up to the window.
             LayoutManager.For(this).InvalidateMeasure(this);
-
-            // ...and every ancestor knows something under it waits to be measured: measured meanwhile - its own
-            // invalidation, a parent's - it measures down to it, instead of handing out a size cached from before.
-            for (var above = VisualParent as MeasurableUIComponent;
-                 above is { _measureWaitsBelow: false };
-                 above = above.VisualParent as MeasurableUIComponent)
-            {
-                above._measureWaitsBelow = true;
-            }
         }
         else if (VisualParent is IMeasurableComponent parent)
         {

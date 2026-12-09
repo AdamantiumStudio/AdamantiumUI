@@ -22,8 +22,4 @@
   they were baked under for every instance: a bake is now of one instance's palette.
 - A binding's `TargetNullValue` or `FallbackValue` given as a `{ResourceReference}` was remembered as missing when it was
   first asked for before its element had resources to look in.
-- A strip of tabs folded against a side stayed as wide as its tabs lying flat - 104 px for a Fluent tool panel put away,
-  where its turned tabs take 40. An element waiting in the layout's queue to be measured left its ancestors valid, and
-  one measured meanwhile handed its parent a size cached from before: an ancestor of an element waiting to be measured
-  now measures down to it.
 - The drop cue of a tool bar tray and a drag ghost built from a template are of the instance of what they are for.
