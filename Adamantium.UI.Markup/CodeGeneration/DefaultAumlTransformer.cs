@@ -1521,7 +1521,7 @@ public class DefaultAumlTransformer : IAumlTransformer
         var rootType = typeResolver.Resolve(resolvedRoot.GetFullTypeName());
         if (rootType is not { EntityType: EntityType.Window or EntityType.View
                               or EntityType.UIApplication or EntityType.ThemeVariant or EntityType.Control
-                              or EntityType.DataTemplateSet }
+                              or EntityType.DataTemplateSet or EntityType.MarkupSingleton }
             && !(anyClass && rootType is { EntityType: not EntityType.Unknown }))
         {
             return null;

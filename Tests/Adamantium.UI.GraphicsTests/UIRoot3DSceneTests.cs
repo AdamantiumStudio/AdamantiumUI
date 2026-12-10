@@ -449,18 +449,20 @@ public class UIRoot3DSceneTests
     }
 
     [Test]
-    public void APlatesViewModel_IsDrawnByTheTemplateTheWorldsCodeGives()
+    public void ARootsViewModel_IsDrawnByTheTemplateItsMapsResourcesGive()
     {
         var code = new WorldCode();
         _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
-        code.Replace([], [typeof(GreenPlates).Assembly]);
-        var entity = new Entity(null, "Plated");
+        code.Replace([], [typeof(GreenRoot).Assembly]);
+        var entity = new Entity(null, "Green");
         entity.Transform.Position = WorldPosition.Zero;
-        var root = new UIRoot3D { Content = new GreenPlate() };
-        entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        RunFrame();
+        // The game gives the root its view model; the map's resources draw it.
+        var root = entity.GetComponent<GreenRoot>();
+        root.Content = new GreenPlate();
 
-        var pixels = Draw("root3d-world-code-template.png");
+        var pixels = Draw("root3d-map-template.png");
 
         Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
     }

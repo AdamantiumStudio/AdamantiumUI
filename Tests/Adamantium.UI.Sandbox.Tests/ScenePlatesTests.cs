@@ -1,74 +1,78 @@
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
 using Adamantium.Engine.Scenes;
-using Adamantium.UI.Sandbox.Plates;
+using Adamantium.UI.Sandbox.SceneUI;
 using Adamantium.UI3D;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Sandbox.Tests;
 
-/// <summary>The sandbox is its own game: the plates it writes in markup (Plates/) go on the entities of its scene they
-/// name once the universe's UI is handed the sandbox's code, as the demo universe hands it.</summary>
+/// <summary>The sandbox is its own game: its map of scene roots (SceneUI/SceneRoots) puts them on the entities of its
+/// scene - one over every light, one over every model of its group - once the universe's UI is handed the sandbox's
+/// code, as the demo universe hands it.</summary>
 [TestFixture]
 public class ScenePlatesTests
 {
-    [Test]
-    public void TheSandboxsPlates_GoOnTheEntitiesTheyName_AndOnNoOther()
+    private EntityWorld _world;
+    private UniverseUIService _service;
+
+    [SetUp]
+    public void MakeWorld()
     {
         var satellites = new Satellites();
         var code = new WorldCode();
         code.Replace([], [typeof(DemoUniverse).Assembly]);
         satellites.Add<IWorldCode>(code);
-        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
-        var service = new UniverseUIService(world, new UniverseUI());
-        var point = Add(world, "Point light");
-        var spot = Add(world, "Spot light");
-        var directional = Add(world, "Directional light");
-        var eagle = Add(world, "F-15C Eagle");
-        var monkey = Add(world, "Monkey");
-        var crate = Add(world, "Crate");
+        _world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
+        _service = new UniverseUIService(_world, new UniverseUI());
+    }
 
-        service.Compute(default);
+    [Test]
+    public void EveryLight_AndEveryModelOfTheGroup_TakeTheirPlate_AndNothingElseDoes()
+    {
+        var point = Add(Light("Point light"));
+        var spot = Add(Light("Spot light"));
+        var model = new Entity(null, "F-15C Eagle");
+        _world.EntityManager.AddToGroup(model, DemoUniverse.ModelsGroup);
+        Add(model);
+        var crate = Add(new Entity(null, "Crate"));
+
+        _service.Compute(default);
 
         Assert.Multiple(() =>
         {
-            Assert.That(point.GetComponent<PointLightPlate>()?.Content, Is.InstanceOf<ScenePlateCard>());
-            Assert.That(spot.GetComponent<SpotLightPlate>(), Is.Not.Null);
-            Assert.That(directional.GetComponent<DirectionalLightPlate>(), Is.Not.Null);
-            Assert.That(eagle.GetComponent<EaglePlate>(), Is.Not.Null);
-            Assert.That(monkey.GetComponent<MonkeyPlate>(), Is.Not.Null);
+            Assert.That(point.GetComponent<LightPlate>(), Is.Not.Null);
+            Assert.That(spot.GetComponent<LightPlate>(), Is.Not.Null);
+            Assert.That(model.GetComponent<ModelPlate>(), Is.Not.Null);
             Assert.That(crate.GetComponent<UIRoot3D>(), Is.Null);
         });
     }
 
     [Test]
-    public void AnEntityRenamedAsTheEditorRenamesIt_TakesThePlateOfItsNewName_AndLosesTheOld()
+    public void AnEntityGivenALightAsTheEditorGivesIt_TakesTheLightsPlate()
     {
-        var satellites = new Satellites();
-        var code = new WorldCode();
-        code.Replace([], [typeof(DemoUniverse).Assembly]);
-        satellites.Add<IWorldCode>(code);
-        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
-        var service = new UniverseUIService(world, new UniverseUI());
-        var light = Add(world, "Point light");
-        service.Compute(default);
+        var lamp = Add(new Entity(null, "Lamp"));
+        _service.Compute(default);
 
-        light.Name = "Monkey";
-        service.Compute(default);
+        lamp.AddComponent(new Light());
+        _service.Compute(default);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(light.GetComponent<MonkeyPlate>(), Is.Not.Null);
-            Assert.That(light.GetComponent<PointLightPlate>(), Is.Null);
-        });
+        Assert.That(lamp.GetComponent<LightPlate>(), Is.Not.Null);
     }
 
-    private static Entity Add(EntityWorld world, string name)
+    private static Entity Light(string name)
     {
         var entity = new Entity(null, name);
-        world.EntityManager.AddEntity(entity);
-        world.ForceUpdate();
+        entity.AddComponent(new Light());
+        return entity;
+    }
+
+    private Entity Add(Entity entity)
+    {
+        _world.EntityManager.AddEntity(entity);
+        _world.ForceUpdate();
         return entity;
     }
 }

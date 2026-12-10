@@ -278,6 +278,10 @@ public class RoslynResolvedType : IResolvedType
             {
                 return EntityType.ApplicationBlueprint;
             }
+            else if (ImplementsInterface("IMarkupSingleton"))
+            {
+                return EntityType.MarkupSingleton;
+            }
             else if (ImplementsInterface("IUIComponent"))
             {
                 return EntityType.Control;

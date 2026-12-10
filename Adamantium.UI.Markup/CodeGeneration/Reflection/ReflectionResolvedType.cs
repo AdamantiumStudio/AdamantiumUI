@@ -267,6 +267,11 @@ public class ReflectionResolvedType : IResolvedType
         {
             return EntityType.ApplicationBlueprint;
         }
+        if (ImplementsInterface("IMarkupSingleton"))
+        {
+            return EntityType.MarkupSingleton;
+        }
+
         if (ImplementsInterface("IUIComponent"))
         {
             return EntityType.Control;

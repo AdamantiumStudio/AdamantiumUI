@@ -52,6 +52,9 @@ public class ResourceDictionary : IResourceDictionary, Markup.IMarkupContent
 
     public bool TryGetValue(string key, out object value) => resourceCache.TryGetValue(key, out value);
 
+    /// <summary>The keys of its own entries; those of the dictionaries it links are theirs.</summary>
+    public IReadOnlyCollection<string> Keys => resourceCache.Keys;
+
     public object this[string index]
     {
         get => resourceCache[index];

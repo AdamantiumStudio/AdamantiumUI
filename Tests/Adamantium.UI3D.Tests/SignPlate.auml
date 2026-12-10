@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A plate that stands turned in the world rather than facing the camera: a sign on a wall. -->
 <UIRoot3D xmlns="http://adamantium/ui"
-          Target="Sign"
           FacesCamera="False"
           Rotation="0,45,0">
     <TextBlock Text="{UniverseBinding Name}"/>

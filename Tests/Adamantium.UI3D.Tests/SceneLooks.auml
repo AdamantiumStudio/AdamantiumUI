@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How the test scene's roots look, linked once by its map (TestRoots): a key and a style every root finds. -->
+<ResourceDictionary xmlns="http://adamantium/ui"
+                    xmlns:x="http://adamantium/ui/xaml/extensions">
+    <SolidColorBrush x:Key="SceneAccent" Color="#F59E0B"/>
+
+    <Style Selector="TextBlock.Watchword">
+        <Setter Property="FontSize" Value="17"/>
+    </Style>
+</ResourceDictionary>

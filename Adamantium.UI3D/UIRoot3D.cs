@@ -10,8 +10,8 @@ namespace Adamantium.UI3D;
 
 /// <summary>The root of ordinary 2D controls shown in the scene over an entity: a component of the entity showing its
 /// content - controls, or a view model drawn by its template - laid out flat, as in a window. Written in markup as a view
-/// is, a file of its own: <see cref="Target"/> or <see cref="TargetId"/> names the entity it goes on, and the universe's
-/// UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
+/// is, a file of its own; the world's code maps it to the entities it goes on (<see cref="UIRoot3DMap"/>), and the
+/// universe's UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
 /// moved by its <see cref="Offset"/>. Styled by the theme of the universe's instance of the UI, and sized to what it
 /// shows.</summary>
 public class UIRoot3D : View, IComponent, IEntityOwner
@@ -31,12 +31,6 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     public static readonly AdamantiumProperty FarthestDistanceProperty = AdamantiumProperty.Register(
         nameof(FarthestDistance), typeof(float), typeof(UIRoot3D), new PropertyMetadata(0f));
 
-    public static readonly AdamantiumProperty TargetProperty = AdamantiumProperty.Register(nameof(Target), typeof(string),
-        typeof(UIRoot3D), new PropertyMetadata(null));
-
-    public static readonly AdamantiumProperty TargetIdProperty = AdamantiumProperty.Register(nameof(TargetId),
-        typeof(UInt128), typeof(UIRoot3D), new PropertyMetadata(UInt128.Zero));
-
     public static readonly AdamantiumProperty ComponentProperty = AdamantiumProperty.Register(nameof(Component), typeof(Type),
         typeof(UIRoot3D), new PropertyMetadata(null, OnComponentChanged));
 
@@ -49,20 +43,6 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     {
         get => GetValue<Type>(ComponentProperty);
         set => SetValue(ComponentProperty, value);
-    }
-
-    /// <summary>The name of the entities it goes on: one on each entity of that name.</summary>
-    public string Target
-    {
-        get => GetValue<string>(TargetProperty);
-        set => SetValue(TargetProperty, value);
-    }
-
-    /// <summary>The <see cref="Entity.Uid"/> of the one entity it goes on; zero for none.</summary>
-    public UInt128 TargetId
-    {
-        get => GetValue<UInt128>(TargetIdProperty);
-        set => SetValue(TargetIdProperty, value);
     }
 
     /// <summary>How far from its entity the root stands, in meters of the world, along the world's axes: hidden by what is

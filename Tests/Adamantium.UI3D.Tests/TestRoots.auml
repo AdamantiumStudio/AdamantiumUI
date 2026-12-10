@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test assembly's one map of roots: which plate goes on which entities. -->
+<UIRoot3DMap xmlns="http://adamantium/ui"
+             xmlns:x="http://adamantium/ui/xaml/extensions"
+             xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
+    <UIRoot3DMap.Resources>
+        <ResourceLink Source="{x:Type game:SceneLooks}"/>
+        <ResourceLink Source="{x:Type game:EnemyPlates}"/>
+    </UIRoot3DMap.Resources>
+
+    <UIRoot3DMapEntry Root="game:GoblinPlate">
+        <EntityTarget Name="Goblin"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:ChiefPlate">
+        <EntityTarget Id="4242"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:WatchmanPlate">
+        <EntityTarget Name="Watchman"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:EnemyPlate">
+        <EntityTarget Name="Enemy"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:TrapPlate">
+        <EntityTarget Name="Trap"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:BeaconPlate">
+        <ComponentTarget Type="game:Beacon"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:PatrolPlate">
+        <EntityGroupTarget Name="Patrol"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:LookoutPlate">
+        <EntityTarget Name="Lookout"/>
+        <EntityTarget Name="Sentry"/>
+        <EntityGroupTarget Name="Watch"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="game:NamelessPlate"/>
+</UIRoot3DMap>

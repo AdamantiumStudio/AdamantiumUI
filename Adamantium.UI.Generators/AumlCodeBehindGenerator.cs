@@ -59,6 +59,8 @@ namespace Adamantium.UI.Generators
 
                 var resourceDictionaries = new List<ResourceDictionaryInfo>();
                 var blueprints = new List<(string File, string ClassName, EarlyBlueprintValues Early)>();
+                // The files whose root is each kind of markup singleton: one of a kind to an assembly.
+                var singletons = new Dictionary<string, List<string>>();
 
                 if (string.IsNullOrEmpty(properties.RootNamespace))
                 {
@@ -196,6 +198,19 @@ namespace Adamantium.UI.Generators
                             blueprints.Add((aumlDoc.RelativeFilePath, aumlMetadataContainer.FullClassName,
                                 ApplicationEntryPoint.EarlyValuesOf(aumlMetadataContainer)));
                         }
+
+                        if (aumlMetadataContainer.RootEntityType == EntityType.MarkupSingleton
+                            && aumlMetadataContainer.RootNode is AumlAstObjectNode singletonRoot)
+                        {
+                            var kind = singletonRoot.TypeReference.GetFullTypeName();
+                            if (!singletons.TryGetValue(kind, out var files))
+                            {
+                                files = [];
+                                singletons.Add(kind, files);
+                            }
+
+                            files.Add(aumlDoc.RelativeFilePath);
+                        }
                     }
                     catch (System.Exception ex)
                     {
@@ -208,6 +223,16 @@ namespace Adamantium.UI.Generators
                 if (properties.CheckFile != null)
                 {
                     return;
+                }
+
+                foreach (var singleton in singletons)
+                {
+                    if (singleton.Value.Count > 1)
+                    {
+                        spc.ReportDiagnostic(Diagnostic.Create("AUI012", "Build",
+                            MarkupMessages.MarkupSingletonTwice(singleton.Key, string.Join(", ", singleton.Value)),
+                            DiagnosticSeverity.Error, DiagnosticSeverity.Error, true, 0));
+                    }
                 }
 
                 if (resourceDictionaries.Any())

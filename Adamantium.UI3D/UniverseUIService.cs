@@ -2,25 +2,29 @@ using System.Reflection;
 using Adamantium.Core;
 using Adamantium.ECS;
 using Adamantium.Engine.Scenes;
+using Adamantium.UI.Core.Resources;
 
 namespace Adamantium.UI3D;
 
 /// <summary>Runs the universe's instance of the UI by the universe's frames, once each however many outputs it has: begins
 /// the instance's frame after the universe's update, before any output is drawn, and ends it once every output has been.
-/// The resource dictionaries the world's code brings (<see cref="IWorldCode"/>) it hands the instance, and the plates
-/// that code writes in markup it puts on the entities they name (<see cref="UIRoot3D.Target"/>), following their renames;
-/// both taken back when the code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
+/// The roots the world's code (<see cref="IWorldCode"/>) maps to entities (<see cref="UIRoot3DMap"/>) it puts on them,
+/// following their renames, groups and components, and takes back when the code is replaced; the maps' resources
+/// (<see cref="UIRoot3DMap.Resources"/>) global to the scene's UI. Added as the universe is given its instance
+/// (<see cref="UniverseUIBuilder"/>).</summary>
 public sealed class UniverseUIService : EntityService
 {
     private readonly IUniverseUI _ui;
-    private readonly PlatePlacement _plates;
+    private readonly UIRoot3DPlacement _roots;
+    // What the maps' resources are held under in the instance's resources.
+    private SceneMapResources _mapResources;
     // The world's code as last handed to the instance: replaced, the code gives a new list.
     private IReadOnlyList<Assembly> _handedCode = [];
 
     public UniverseUIService(EntityWorld world, IUniverseUI ui) : base(world)
     {
         _ui = ui;
-        _plates = new PlatePlacement(world.EntityManager);
+        _roots = new UIRoot3DPlacement(world.EntityManager);
     }
 
     public override bool IsUpdateService => false;
@@ -36,7 +40,15 @@ public sealed class UniverseUIService : EntityService
         base.Compute(appTime);
         _ui.BeginFrame();
         HandOverCode();
-        _plates.FollowRenames();
+        _roots.FollowChanges();
+    }
+
+    public override void UnloadContent()
+    {
+        base.UnloadContent();
+        // Leaving the world: the roots it put go with it, and the world no longer holds it through its events.
+        _roots.Detach();
+        ForgetMapResources();
     }
 
     public override void FrameEnded()
@@ -45,7 +57,33 @@ public sealed class UniverseUIService : EntityService
         _ui.EndFrame();
     }
 
-    // What the world's code brings, handed to the instance once it is given; before the scene's controls are laid out.
+    // The resources of the maps given, global to the scene's UI as a blueprint's are to the application; those of code
+    // replaced let go of first.
+    private void TakeMapResources()
+    {
+        ForgetMapResources();
+        _mapResources = new SceneMapResources();
+        foreach (var map in _roots.Maps)
+        {
+            if (map.Resources != null)
+            {
+                _ui.ResourceManager.AddSource(_mapResources, map.Resources, ResourceScope.Global);
+            }
+        }
+    }
+
+    private void ForgetMapResources()
+    {
+        if (_mapResources == null)
+        {
+            return;
+        }
+
+        _ui.ResourceManager.RemoveSources(_mapResources);
+        _mapResources = null;
+    }
+
+    // The roots of the world's code, placed once it is given; before the scene's controls are laid out.
     private void HandOverCode()
     {
         if (!EntityWorld.Satellites.TryGet(out IWorldCode code) || ReferenceEquals(code.Assemblies, _handedCode))
@@ -54,20 +92,10 @@ public sealed class UniverseUIService : EntityService
         }
 
         var given = code.Assemblies;
-        foreach (var assembly in _handedCode)
-        {
-            if (!given.Contains(assembly))
-            {
-                _ui.DetachResourcesOf(assembly);
-            }
-        }
-
-        foreach (var assembly in given)
-        {
-            _ui.AttachResourcesOf(assembly);
-        }
-
-        _plates.Use(given);
+        _roots.Use(given);
+        // Before any root is made: what a root asks of them as it is built finds them.
+        TakeMapResources();
+        _roots.PutOnAll();
         _handedCode = given;
     }
 }

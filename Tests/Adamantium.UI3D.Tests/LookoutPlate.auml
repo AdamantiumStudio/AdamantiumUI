@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One plate on several kinds of entity: TestRoots maps it to the Lookout and the Sentry by name and to the group Watch.
+-->
+<UIRoot3D xmlns="http://adamantium/ui">
+    <TextBlock Text="{UniverseBinding Name}"/>
+</UIRoot3D>

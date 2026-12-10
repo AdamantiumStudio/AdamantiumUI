@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
-using Adamantium.Core.Reflection;
 using Adamantium.ECS;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
@@ -8,7 +6,6 @@ using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI.Themes.MacOsTheme;
-using Serilog;
 
 namespace Adamantium.UI3D;
 
@@ -31,8 +28,6 @@ public class UniverseUI : IUniverseUI
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
     private readonly Stopwatch _clock = new();
-    // The resources of each assembly of the world's code taken in, by the assembly.
-    private readonly Dictionary<Assembly, AssemblyResources> _codeResources = [];
 
     public UniverseUI()
     {
@@ -117,62 +112,6 @@ public class UniverseUI : IUniverseUI
         lock (_rootsGate)
         {
             _roots.Remove(overlay);
-        }
-    }
-
-    /// <inheritdoc />
-    /// <remarks>Every dictionary of the assembly - its styles and resources - global to the scene's controls, as a
-    /// module's are to the application's. The shown controls are styled again.</remarks>
-    public virtual void AttachResourcesOf(Assembly assembly)
-    {
-        if (_codeResources.ContainsKey(assembly))
-        {
-            return;
-        }
-
-        var owner = new AssemblyResources();
-        _codeResources.Add(assembly, owner);
-        // The types that load: a mod missing a dependency still gives the dictionaries it can.
-        foreach (var type in LoadableTypes.Of(assembly))
-        {
-            if (type.IsAbstract || type.ContainsGenericParameters || !typeof(ResourceDictionary).IsAssignableFrom(type)
-                || type.GetConstructor(Type.EmptyTypes) == null)
-            {
-                continue;
-            }
-
-            try
-            {
-                _themes.ResourceManager.AddSource(owner, type, ResourceScope.Global);
-            }
-            catch (Exception exception)
-            {
-                Log.Logger.Error(exception, "The resource dictionary {Dictionary} of the world's code could not be made",
-                    type.FullName);
-            }
-        }
-
-        RestyleRoots();
-    }
-
-    /// <inheritdoc />
-    public virtual void DetachResourcesOf(Assembly assembly)
-    {
-        if (!_codeResources.Remove(assembly, out var owner))
-        {
-            return;
-        }
-
-        _themes.ResourceManager.RemoveSources(owner);
-        RestyleRoots();
-    }
-
-    private void RestyleRoots()
-    {
-        _themes.ResourceManager.NotifyResourcesChanged();
-        foreach (var root in Roots())
-        {
-            root.InvalidateStyles();
         }
     }
 

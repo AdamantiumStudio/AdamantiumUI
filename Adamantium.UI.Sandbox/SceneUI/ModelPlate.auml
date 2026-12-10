@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over every model the sandbox loads (SceneRoots: the group Models, DemoUniverse.ModelsGroup). Bound to the entity. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          Offset="0,-3,0">
+    <Border Classes="ScenePlate">
+        <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Name}"/>
+    </Border>
+</UIRoot3D>

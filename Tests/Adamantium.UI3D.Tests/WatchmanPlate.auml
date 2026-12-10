@@ -2,8 +2,7 @@
 <!-- A plate whose control is built only while the entity it stands on is enabled: a UniverseBinding written with no
      prefix, where markup takes a binding as the condition of x:Load. -->
 <UIRoot3D xmlns="http://adamantium/ui"
-          xmlns:x="http://adamantium/ui/xaml/extensions"
-          Target="Watchman">
+          xmlns:x="http://adamantium/ui/xaml/extensions">
     <StackPanel>
         <TextBlock x:Name="WatchmanName" x:Load="{UniverseBinding IsEnabled}" Text="{UniverseBinding Name}"/>
     </StackPanel>
