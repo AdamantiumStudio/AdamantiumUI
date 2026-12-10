@@ -20,7 +20,7 @@ public class WindowsUserLanguagesTests
     public void SetUp()
     {
         _key = $@"Software\Adamantium\Tests\UserLanguages-{Guid.NewGuid():N}";
-        Registry.CurrentUser.CreateSubKey(_key)!.Dispose();
+        Registry.CurrentUser.CreateSubKey(_key).Dispose();
     }
 
     [TearDown]
@@ -42,7 +42,7 @@ public class WindowsUserLanguagesTests
         var first = languages.Current;
         var unchanged = languages.Current;
 
-        using (var key = Registry.CurrentUser.OpenSubKey(_key, true)!)
+        using (var key = Registry.CurrentUser.OpenSubKey(_key, true))
         {
             key.SetValue("Languages", new[] { "ru-RU" }, RegistryValueKind.MultiString);
         }

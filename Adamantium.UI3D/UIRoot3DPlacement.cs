@@ -148,7 +148,7 @@ internal sealed class UIRoot3DPlacement
                 return;
             }
 
-            map = (UIRoot3DMap)Activator.CreateInstance(type)!;
+            map = (UIRoot3DMap)Activator.CreateInstance(type);
         }
         catch (Exception exception)
         {
@@ -365,7 +365,7 @@ internal sealed class UIRoot3DPlacement
             UIRoot3D plate;
             try
             {
-                plate = (UIRoot3D)Activator.CreateInstance(entry.Root)!;
+                plate = (UIRoot3D)Activator.CreateInstance(entry.Root);
                 entity.AddComponent(plate);
             }
             catch (Exception exception)

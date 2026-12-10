@@ -58,7 +58,7 @@ public class UIRoot3DTests
 
         var indicator = _health.GetTemplateChild("PART_Indicator") as IMeasurableComponent;
         Assert.That(indicator, Is.Not.Null, "the theme's template is built");
-        Assert.That(indicator!.RenderSize.Width, Is.EqualTo(30).Within(0.5), "30 of 100 of a bar 100 wide");
+        Assert.That(indicator.RenderSize.Width, Is.EqualTo(30).Within(0.5), "30 of 100 of a bar 100 wide");
     }
 
     [Test]

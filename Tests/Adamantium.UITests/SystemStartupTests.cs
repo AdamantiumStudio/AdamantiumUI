@@ -188,7 +188,7 @@ public class SystemStartupTests
     [Test]
     public void AutostartFolder_StartingAnotherProgram_ReadsOff()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Entry)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(Entry));
         File.WriteAllText(Entry, "[Desktop Entry]\nType=Application\nName=Test App\nExec=\"/old/App\"\n");
 
         Assert.That(FolderStartup().IsOn, Is.False);

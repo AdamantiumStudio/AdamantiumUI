@@ -26,7 +26,7 @@ public class MarkupSingletonTests
         var assembly = project.Load();
         var kind = typeof(Singletons.RouteMap);
         var named = MarkupSingletonAttribute.Of(assembly, kind);
-        var stops = ((Singletons.RouteMap)System.Activator.CreateInstance(named!)!).Stops;
+        var stops = ((Singletons.RouteMap)System.Activator.CreateInstance(named)).Stops;
 
         Assert.Multiple(() =>
         {

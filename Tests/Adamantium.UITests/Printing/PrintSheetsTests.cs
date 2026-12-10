@@ -345,7 +345,7 @@ public class PrintSheetsTests
         sheets.Paginate(sheets.Sheet);
 
         var turned = sheets.SheetOf(0, sheets.Sheet);
-        var margins = turned.Margins!.Value;
+        var margins = turned.Margins.Value;
         Assert.Multiple(() =>
         {
             Assert.That(margins.Left, Is.EqualTo(40), "the printer reaches no nearer the turned left edge");

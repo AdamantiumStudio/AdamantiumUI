@@ -98,7 +98,7 @@ public class CanvasItemNamesTests
         var control = new ElementItem(new Button(), new Rect(0, 0, 40, 20)) { Name = "Confirm", Comment = "asks first", Order = 1 };
 
         var svg = System.Xml.Linq.XDocument.Parse(CanvasSvg.Save([shape, control]));
-        var drawn = svg.Root!.Elements().Single(element => element.Name.LocalName == "rect");
+        var drawn = svg.Root.Elements().Single(element => element.Name.LocalName == "rect");
 
         Assert.Multiple(() =>
         {

@@ -24,7 +24,7 @@ public sealed class DataPackage : IDataPackage
     {
         if (data != null)
         {
-            _byFormat[data.GetType().FullName!] = data;
+            _byFormat[data.GetType().FullName] = data;
         }
     }
 

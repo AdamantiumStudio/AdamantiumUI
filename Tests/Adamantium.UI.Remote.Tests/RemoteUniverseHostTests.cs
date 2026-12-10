@@ -67,7 +67,7 @@ public class RemoteUniverseHostTests
         };
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Adamantium.UniverseHost.dll"));
         start.ArgumentList.Add(pipeName);
-        _host = Process.Start(start)!;
+        _host = Process.Start(start);
         _errors = _host.StandardError.ReadToEndAsync();
         _ = _host.StandardOutput.ReadToEndAsync();
 

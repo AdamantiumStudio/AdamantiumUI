@@ -25,7 +25,7 @@ public class PdfContentSessionTests
     {
         var page = new TestPdf { PageExtra = pageExtra }.Open("").Pages[0];
         var content = new PdfContentBuilder();
-        session = new PdfContentSession(content, PdfPageSpace.ToSheet(page).Inverse()!.Value);
+        session = new PdfContentSession(content, PdfPageSpace.ToSheet(page).Inverse().Value);
         draw(session);
         var (_, recorded) = PdfPageDrawingTests.Draw(new TestPdf { PageExtra = pageExtra },
             Encoding.ASCII.GetString(content.ToContent()));

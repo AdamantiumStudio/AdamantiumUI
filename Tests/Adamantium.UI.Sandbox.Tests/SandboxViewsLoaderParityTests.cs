@@ -43,7 +43,7 @@ public class SandboxViewsLoaderParityTests
         app.ResourceManager.AddSource(new ModuleResources(), typeof(RibbonShellIcons), ResourceScope.Global);
         app.ResourceManager.AddSource(new ModuleResources(), typeof(CaptionIcons), ResourceScope.Global);
         var container = (Adamantium.Core.DependencyInjection.IDependencyContainer)typeof(HeadlessApplication)
-            .GetField("_container", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app);
+            .GetField("_container", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
         container.RegisterInstance<IUIApplication>(app);
         container.RegisterSingleton<Adamantium.UI.Controls.Navigation.IViewLocator, Adamantium.UI.Controls.Navigation.ViewLocator>();
         container.RegisterSingleton<Adamantium.UI.Controls.Navigation.IWindowShellRegistry, Adamantium.UI.Controls.Navigation.WindowShellRegistry>();
@@ -70,7 +70,7 @@ public class SandboxViewsLoaderParityTests
                 generated = Activator.CreateInstance(types[0]);
                 if (generated is Adamantium.UI.Controls.WindowBase)
                 {
-                    types[0].GetMethod("InitializeComponent", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(generated, null);
+                    types[0].GetMethod("InitializeComponent", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(generated, null);
                 }
 
                 (generated as StyleSet)?.Initialize(app.ThemeManager.CurrentTheme);
@@ -149,7 +149,7 @@ public class SandboxViewsLoaderParityTests
             return;
         }
 
-        if (a is Array aa && b is Array ab && a.GetType().GetElementType()!.IsPrimitive)
+        if (a is Array aa && b is Array ab && a.GetType().GetElementType().IsPrimitive)
         {
             if (!Bytes(aa).SequenceEqual(Bytes(ab)))
             {
