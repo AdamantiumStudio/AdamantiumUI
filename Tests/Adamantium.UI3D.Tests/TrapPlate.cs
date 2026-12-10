@@ -1,9 +1,11 @@
 using System;
+using Adamantium.UI.Core;
 
 namespace Adamantium.UI3D.Tests;
 
-/// <summary>A game's plate for entities named Trap whose constructor throws once <see cref="Breaks"/> is set: read
-/// fine as the code is given, it fails as it is put on an entity.</summary>
+/// <summary>A game's plate for entities named Trap - the name written on the class, as markup writes it - whose
+/// constructor throws while <see cref="Breaks"/> is set: it fails as it is put on an entity.</summary>
+[MarkupValue(nameof(Target), "Trap")]
 public class TrapPlate : UIRoot3D
 {
     public static bool Breaks { get; set; }

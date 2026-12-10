@@ -6,9 +6,10 @@ using Serilog;
 
 namespace Adamantium.UI3D;
 
-/// <summary>Puts the plates the world's code writes in markup on the entities they name, as the entities come and as they
-/// are renamed, and takes them off when the code that wrote them is replaced. On the universe's thread, where the world
-/// adds its entities.</summary>
+/// <summary>Puts the plates the world's code writes in markup on the entities they name - by id, by name, theirs or their
+/// group's, or by a component they have - as the entities come and as their names, groups and components change, and
+/// takes them off when the code that wrote them is replaced. On the universe's thread, where the world adds its entities.
+/// </summary>
 internal sealed class PlatePlacement
 {
     private readonly EntityManager _entities;
@@ -17,8 +18,13 @@ internal sealed class PlatePlacement
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
-    // Renamed on whatever thread, an editor's say: their plates matched again on the universe's.
-    private readonly ConcurrentQueue<Entity> _renamed = new();
+    // Renamed, regrouped or given other components on whatever thread, an editor's say: their plates matched again on the
+    // universe's.
+    private readonly ConcurrentQueue<Entity> _changed = new();
+    // The entities matched in this frame's following, each once.
+    private readonly HashSet<Entity> _followed = [];
+    // Heard only while a plate is chosen by a component: heard, every component change of the world makes its arguments.
+    private bool _hearsComponents;
 
     public PlatePlacement(EntityManager entities)
     {
@@ -28,16 +34,20 @@ internal sealed class PlatePlacement
         _entities.EntityAdded += OnEntityAdded;
         _entities.EntityRemoved += OnEntityRemoved;
         _entities.EntityRenamed += OnEntityRenamed;
+        _entities.GroupCreated += OnGroupCreatedOrRemoved;
+        _entities.GroupRemoved += OnGroupCreatedOrRemoved;
+        _entities.GroupChanged += OnGroupChanged;
     }
 
-    /// <summary>The entities renamed since last asked given the plates their names call for now, and rid of those they no
-    /// longer do. On the universe's thread, once a frame.</summary>
-    public void FollowRenames()
+    /// <summary>The entities renamed, regrouped or given other components since last asked given the plates they call for
+    /// now, and rid of those they no longer do. On the universe's thread, once a frame.</summary>
+    public void FollowChanges()
     {
-        while (_renamed.TryDequeue(out var entity))
+        _followed.Clear();
+        while (_changed.TryDequeue(out var entity))
         {
-            // Left the world since: its plates went with it.
-            if (entity.Scene == null)
+            // Matched once however many changes it had; left the world since, its plates went with it.
+            if (!_followed.Add(entity) || entity.Scene == null)
             {
                 continue;
             }
@@ -58,6 +68,7 @@ internal sealed class PlatePlacement
             ReadKinds(assembly);
         }
 
+        HearComponents(_kinds.Exists(static kind => kind.ChoosesByComponent));
         if (_kinds.Count == 0)
         {
             return;
@@ -72,6 +83,27 @@ internal sealed class PlatePlacement
         }
     }
 
+    /// <summary>Whether it hears the world's component changes: only while a plate is chosen by a component.</summary>
+    internal bool HearsComponents => _hearsComponents;
+
+    private void HearComponents(bool hears)
+    {
+        if (hears == _hearsComponents)
+        {
+            return;
+        }
+
+        _hearsComponents = hears;
+        if (hears)
+        {
+            _entities.ComponentsChanged += OnComponentsChanged;
+        }
+        else
+        {
+            _entities.ComponentsChanged -= OnComponentsChanged;
+        }
+    }
+
     private void ReadKinds(Assembly assembly)
     {
         foreach (var type in LoadableTypes.Of(assembly))
@@ -82,23 +114,29 @@ internal sealed class PlatePlacement
                 continue;
             }
 
+            // Read from the class: a plate is made only for an entity it goes on. A type a mod's missing dependency names
+            // fails here, logged; the others are read.
+            PlateKind kind;
+            string problem;
             try
             {
-                var written = (UIRoot3D)Activator.CreateInstance(type)!;
-                if (written.TargetId != UInt128.Zero && !string.IsNullOrEmpty(written.Target))
-                {
-                    Log.Logger.Error("The plate {Plate} names its entity both by Target and by TargetId", type.FullName);
-                    continue;
-                }
-
-                if (written.TargetId != UInt128.Zero || !string.IsNullOrEmpty(written.Target))
-                {
-                    _kinds.Add(new PlateKind(type, written.Target, written.TargetId));
-                }
+                kind = PlateKind.Of(type, out problem);
             }
             catch (Exception exception)
             {
-                Log.Logger.Error(exception, "The plate {Plate} of the world's code could not be made", type.FullName);
+                Log.Logger.Error(exception, "The plate {Plate} of the world's code could not be read", type.FullName);
+                continue;
+            }
+
+            if (problem != null)
+            {
+                Log.Logger.Error("The plate {Plate} is not placed: {Problem}", type.FullName, problem);
+                continue;
+            }
+
+            if (kind.NamesAny)
+            {
+                _kinds.Add(kind);
             }
         }
     }
@@ -113,7 +151,43 @@ internal sealed class PlatePlacement
 
     private void OnEntityRenamed(object sender, EntityEventArgs renamed)
     {
-        _renamed.Enqueue(renamed.Entity);
+        _changed.Enqueue(renamed.Entity);
+    }
+
+    // A plate coming or going changes nothing a plate is chosen by.
+    private void OnComponentsChanged(object sender, EntityComponentEventArgs change)
+    {
+        if (change.NewComponent is not UIRoot3D && change.OldComponent is not UIRoot3D)
+        {
+            _changed.Enqueue(change.ComponentOwner);
+        }
+    }
+
+    private void OnGroupCreatedOrRemoved(object sender, EntityGroupEventArgs group)
+    {
+        foreach (var entity in group.Group)
+        {
+            _changed.Enqueue(entity);
+        }
+    }
+
+    private void OnGroupChanged(object sender, GroupChangedEventArgs change)
+    {
+        Enqueue(change.Entities);
+        Enqueue(change.PreviousEntities);
+    }
+
+    private void Enqueue(Entity[] entities)
+    {
+        if (entities == null)
+        {
+            return;
+        }
+
+        foreach (var entity in entities)
+        {
+            _changed.Enqueue(entity);
+        }
     }
 
     private void OnEntityRemoved(object sender, EntityEventArgs removed)
@@ -166,7 +240,7 @@ internal sealed class PlatePlacement
     {
         foreach (var kind in _kinds)
         {
-            if (kind.Type == plateType && kind.GoesOn(entity))
+            if (kind.Type == plateType && kind.GoesOn(entity, _entities))
             {
                 return true;
             }
@@ -198,7 +272,7 @@ internal sealed class PlatePlacement
         foreach (var kind in _kinds)
         {
             // Renamed to a name it had plates for already, it keeps them.
-            if (!kind.GoesOn(entity) || HasPlaced(entity, kind.Type))
+            if (!kind.GoesOn(entity, _entities) || HasPlaced(entity, kind.Type))
             {
                 continue;
             }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plate naming a group: on every entity of the group Patrol, whatever it is called. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          Target="Patrol">
+    <TextBlock Text="{UniverseBinding Name}"/>
+</UIRoot3D>

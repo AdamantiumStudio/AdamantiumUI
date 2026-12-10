@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How the sandbox's scene plates look: each plate links it in its own resources, its styles local to the plate. -->
+<ResourceDictionary xmlns="http://adamantium/ui"
+                    xmlns:x="http://adamantium/ui/xaml/extensions">
+    <Style Selector="Border.ScenePlate">
+        <Setter Property="Background" Value="#C8141820"/>
+        <Setter Property="CornerRadius" Value="5"/>
+        <Setter Property="Padding" Value="7,4,7,7"/>
+    </Style>
+    <Style Selector="TextBlock.ScenePlateName">
+        <Setter Property="Foreground" Value="#F0F0F5"/>
+    </Style>
+</ResourceDictionary>

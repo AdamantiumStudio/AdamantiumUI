@@ -1,6 +1,7 @@
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
+using Adamantium.UI.Core;
 using Adamantium.UI.Controls.Text;
 using NUnit.Framework;
 
@@ -239,7 +240,7 @@ public class PlatePlacementTests
         var crate = Add(new Entity(null, "Crate"));
 
         crate.Name = "Goblin";
-        _plates.FollowRenames();
+        _plates.FollowChanges();
 
         Assert.That(crate.GetComponent<GoblinPlate>(), Is.Not.Null);
     }
@@ -253,7 +254,7 @@ public class PlatePlacementTests
         goblin.AddComponent(own);
 
         goblin.Name = "Crate";
-        _plates.FollowRenames();
+        _plates.FollowChanges();
 
         Assert.Multiple(() =>
         {
@@ -271,7 +272,7 @@ public class PlatePlacementTests
 
         goblin.Name = "Gob";
         goblin.Name = "Goblin";
-        _plates.FollowRenames();
+        _plates.FollowChanges();
         var kept = goblin.GetComponents<GoblinPlate>();
         _plates.Use([]);
 
@@ -291,7 +292,7 @@ public class PlatePlacementTests
         crate.Name = "Goblin";
         _world.EntityManager.RemoveEntity(crate);
         _world.ForceUpdate();
-        _plates.FollowRenames();
+        _plates.FollowChanges();
 
         Assert.That(crate.GetComponent<GoblinPlate>(), Is.Null);
     }
@@ -304,12 +305,198 @@ public class PlatePlacementTests
 
         System.Threading.Tasks.Task.Run(() => crate.Name = "Goblin").Wait();
         var before = crate.GetComponent<GoblinPlate>();
-        _plates.FollowRenames();
+        _plates.FollowChanges();
 
         Assert.Multiple(() =>
         {
             Assert.That(before, Is.Null, "not put on from the renaming thread");
             Assert.That(crate.GetComponent<GoblinPlate>(), Is.Not.Null);
+        });
+    }
+
+    [Test]
+    public void AnEntityWithTheComponentAPlateNames_TakesThatPlate_AndOneWithoutItDoesNot()
+    {
+        _plates.Use([typeof(BeaconPlate).Assembly]);
+        var tower = new Entity(null, "Tower");
+        tower.AddComponent(new Beacon());
+        Add(tower);
+        var crate = Add(new Entity(null, "Crate"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tower.GetComponent<BeaconPlate>(), Is.Not.Null);
+            Assert.That(crate.GetComponent<BeaconPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void TheComponentGivenLater_BringsItsPlate_AndTakenOff_TakesItOff()
+    {
+        _plates.Use([typeof(BeaconPlate).Assembly]);
+        var tower = Add(new Entity(null, "Tower"));
+        var beacon = new Beacon();
+
+        tower.AddComponent(beacon);
+        _plates.FollowChanges();
+        var given = tower.GetComponent<BeaconPlate>();
+        tower.RemoveComponent(beacon);
+        _plates.FollowChanges();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(given, Is.Not.Null, "given the beacon");
+            Assert.That(tower.GetComponent<BeaconPlate>(), Is.Null, "the beacon taken off");
+        });
+    }
+
+    [Test]
+    public void AnEntityOfTheGroupAPlateNames_TakesThatPlate_WhateverItIsCalled()
+    {
+        _plates.Use([typeof(PatrolPlate).Assembly]);
+        var guard = new Entity(null, "Guard");
+        _world.EntityManager.AddToGroup(guard, "Patrol");
+        Add(guard);
+        var idler = Add(new Entity(null, "Idler"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(guard.GetComponent<PatrolPlate>(), Is.Not.Null);
+            Assert.That(idler.GetComponent<PatrolPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void AnEntityJoiningTheGroup_TakesItsPlate_AndLeavingIt_LosesIt()
+    {
+        _plates.Use([typeof(PatrolPlate).Assembly]);
+        var guard = Add(new Entity(null, "Guard"));
+
+        _world.EntityManager.AddToGroup(guard, "Patrol");
+        _plates.FollowChanges();
+        var joined = guard.GetComponent<PatrolPlate>();
+        _world.EntityManager.RemoveFromGroup(guard, "Patrol");
+        _plates.FollowChanges();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(joined, Is.Not.Null, "joined");
+            Assert.That(guard.GetComponent<PatrolPlate>(), Is.Null, "left");
+        });
+    }
+
+    [Test]
+    public void TheGroupRemoved_TakesItsPlateOffEveryEntityOfIt()
+    {
+        _plates.Use([typeof(PatrolPlate).Assembly]);
+        var guard = new Entity(null, "Guard");
+        var scout = new Entity(null, "Scout");
+        _world.EntityManager.AddToGroup(guard, "Patrol");
+        _world.EntityManager.AddToGroup(scout, "Patrol");
+        Add(guard);
+        Add(scout);
+        _plates.FollowChanges();
+        var put = guard.GetComponent<PatrolPlate>();
+
+        _world.EntityManager.RemoveGroup("Patrol");
+        _plates.FollowChanges();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(put, Is.Not.Null, "put on while the group was");
+            Assert.That(guard.GetComponent<PatrolPlate>(), Is.Null);
+            Assert.That(scout.GetComponent<PatrolPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void TheCodeGiven_MakesNoPlate_UntilAnEntityItGoesOnComes()
+    {
+        // Its constructor throws while the code is given: read from the class, the plate is not made.
+        TrapPlate.Breaks = true;
+        try
+        {
+            _plates.Use([typeof(TrapPlate).Assembly]);
+        }
+        finally
+        {
+            TrapPlate.Breaks = false;
+        }
+
+        var trap = Add(new Entity(null, "Trap"));
+
+        Assert.That(trap.GetComponent<TrapPlate>(), Is.Not.Null);
+    }
+
+    [Test]
+    public void APlatesMarkup_WritesWhatItGoesOn_OnItsClass()
+    {
+        var goblin = typeof(GoblinPlate).GetCustomAttributes(typeof(MarkupValueAttribute), true)
+            .Cast<MarkupValueAttribute>().ToDictionary(written => written.Property, written => written.Value);
+        var chief = typeof(ChiefPlate).GetCustomAttributes(typeof(MarkupValueAttribute), true)
+            .Cast<MarkupValueAttribute>().ToDictionary(written => written.Property, written => written.Value);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin[nameof(UIRoot3D.Target)], Is.EqualTo("Goblin"));
+            Assert.That(goblin[nameof(UIRoot3D.Component)], Is.EqualTo(typeof(Health)));
+            Assert.That(goblin.ContainsKey(nameof(UIRoot3D.Offset)), Is.False, "only what is marked to be");
+            Assert.That(chief[nameof(UIRoot3D.TargetId)], Is.EqualTo("4242"));
+        });
+    }
+
+    [Test]
+    public void NoPlateChosenByAComponent_LeavesTheWorldsComponentChangesUnheard()
+    {
+        _plates.Use([typeof(PatrolPlate).Assembly]);
+        var heardWithOne = _plates.HearsComponents;
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heardWithOne, Is.True, "the test assembly has a plate chosen by a component");
+            Assert.That(_plates.HearsComponents, Is.False, "none left");
+        });
+    }
+
+    [Test]
+    public void APlatesViewModel_IsDrawnByTheTemplateItsMarkupLinks_AndStyledByItsStyles()
+    {
+        _plates.Use([typeof(EnemyPlate).Assembly]);
+        var enemy = Add(new Entity(null, "Enemy"));
+        var ui = new UniverseUI();
+        ui.BeginFrame();
+        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        ui.Show(overlay);
+
+        var plate = enemy.GetComponent<EnemyPlate>();
+        plate.Content = new PlateModel { Name = "Grunt" };
+        overlay.Children.Add(plate);
+        ui.BeginFrame();
+        overlay.UpdateLayout(800, 600);
+        ui.BeginFrame();
+        overlay.UpdateLayout(800, 600);
+        var shown = plate.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown?.Text, Is.EqualTo("Grunt"), "drawn by the linked template");
+            Assert.That(shown?.FontSize, Is.EqualTo(21), "styled by the linked dictionary's style");
+        });
+    }
+
+    [Test]
+    public void APlateDerivingFromAnother_GoesOnTheEntitiesItNamesItself()
+    {
+        _plates.Use([typeof(BigTrapPlate).Assembly]);
+
+        var bigTrap = Add(new Entity(null, "BigTrap"));
+        var trap = Add(new Entity(null, "Trap"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bigTrap.GetComponent<BigTrapPlate>(), Is.Not.Null);
+            Assert.That(trap.GetComponents<TrapPlate>().OfType<BigTrapPlate>(), Is.Empty, "not the base's");
         });
     }
 

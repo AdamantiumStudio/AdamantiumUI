@@ -30,6 +30,8 @@ namespace Adamantium.UI.Sandbox
         private readonly ScaleTool _scaleTool = new();
         private readonly PivotTool _pivotTool = new();
         private const double NewLightDistance = 10;
+        /// <summary>The group every model loaded joins: its plate (Plates/ModelPlate) names the group.</summary>
+        public const string ModelsGroup = "Models";
         private Task _startupLoad;
         private InputService _inputService;
         private ToolsService _tools;
@@ -208,8 +210,8 @@ namespace Adamantium.UI.Sandbox
         public async Task<Entity> LoadAndAddModel(string pathToFile, string name)
         {
             var entity = await ImportModel(pathToFile);
-            // The name a plate of Plates/ looks for.
             entity.Name = name;
+            EntityWorld.EntityManager.AddToGroup(entity, ModelsGroup);
             EntityWorld.EntityManager.AddEntity(entity);
 
             _inputService.UserControlledEntity = entity;

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A game's dictionary for its enemy plates: how a plate's view model is drawn, and how its name looks there. -->
+<ResourceDictionary xmlns="http://adamantium/ui"
+                    xmlns:x="http://adamantium/ui/xaml/extensions"
+                    xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
+    <DataTemplateSet x:Key="EnemyTemplates">
+        <DataTemplate x:DataType="game:PlateModel">
+            <TextBlock Classes="EnemyName" Text="{Binding Name}"/>
+        </DataTemplate>
+    </DataTemplateSet>
+
+    <Style Selector="TextBlock.EnemyName">
+        <Setter Property="FontSize" Value="21"/>
+    </Style>
+</ResourceDictionary>

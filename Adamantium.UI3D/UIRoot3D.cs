@@ -44,14 +44,18 @@ public class UIRoot3D : View, IComponent, IEntityOwner
 
     /// <summary>The type of its entity's component its controls are bound to (<see cref="UniverseBinding"/>), as a
     /// DataContext is: a binding naming another component of its own takes that one instead; none, and they are bound to
-    /// the entity.</summary>
+    /// the entity. A plate of the world's code naming no entity (<see cref="Target"/>, <see cref="TargetId"/>) goes on
+    /// every entity with that component.</summary>
+    [ClassValue]
     public Type Component
     {
         get => GetValue<Type>(ComponentProperty);
         set => SetValue(ComponentProperty, value);
     }
 
-    /// <summary>The name of the entities it goes on: one on each entity of that name.</summary>
+    /// <summary>The name of the entities it goes on: one on each entity of that name, and on each entity of the group of
+    /// that name (<see cref="EntityManager.GetGroup"/>).</summary>
+    [ClassValue]
     public string Target
     {
         get => GetValue<string>(TargetProperty);
@@ -59,6 +63,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     }
 
     /// <summary>The <see cref="Entity.Uid"/> of the one entity it goes on; zero for none.</summary>
+    [ClassValue]
     public UInt128 TargetId
     {
         get => GetValue<UInt128>(TargetIdProperty);

@@ -7,9 +7,10 @@ namespace Adamantium.UI3D;
 
 /// <summary>Runs the universe's instance of the UI by the universe's frames, once each however many outputs it has: begins
 /// the instance's frame after the universe's update, before any output is drawn, and ends it once every output has been.
-/// The resource dictionaries the world's code brings (<see cref="IWorldCode"/>) it hands the instance, and the plates
-/// that code writes in markup it puts on the entities they name (<see cref="UIRoot3D.Target"/>), following their renames;
-/// both taken back when the code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
+/// The plates the world's code (<see cref="IWorldCode"/>) writes in markup it puts on the entities they name
+/// (<see cref="UIRoot3D.Target"/>), following their renames, groups and components, and takes back when the code is
+/// replaced; each plate brings its own resources, linked in its markup. Added as the universe is given its instance
+/// (<see cref="UniverseUIBuilder"/>).</summary>
 public sealed class UniverseUIService : EntityService
 {
     private readonly IUniverseUI _ui;
@@ -36,7 +37,7 @@ public sealed class UniverseUIService : EntityService
         base.Compute(appTime);
         _ui.BeginFrame();
         HandOverCode();
-        _plates.FollowRenames();
+        _plates.FollowChanges();
     }
 
     public override void FrameEnded()
@@ -45,7 +46,7 @@ public sealed class UniverseUIService : EntityService
         _ui.EndFrame();
     }
 
-    // What the world's code brings, handed to the instance once it is given; before the scene's controls are laid out.
+    // The plates of the world's code, placed once it is given; before the scene's controls are laid out.
     private void HandOverCode()
     {
         if (!EntityWorld.Satellites.TryGet(out IWorldCode code) || ReferenceEquals(code.Assemblies, _handedCode))
@@ -54,19 +55,6 @@ public sealed class UniverseUIService : EntityService
         }
 
         var given = code.Assemblies;
-        foreach (var assembly in _handedCode)
-        {
-            if (!given.Contains(assembly))
-            {
-                _ui.DetachResourcesOf(assembly);
-            }
-        }
-
-        foreach (var assembly in given)
-        {
-            _ui.AttachResourcesOf(assembly);
-        }
-
         _plates.Use(given);
         _handedCode = given;
     }

@@ -19,6 +19,8 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.MarkupExtensions;
+using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
@@ -449,18 +451,21 @@ public class UIRoot3DSceneTests
     }
 
     [Test]
-    public void APlatesViewModel_IsDrawnByTheTemplateTheWorldsCodeGives()
+    public void APlatesViewModel_IsDrawnByTheTemplateItsResourcesLink()
     {
-        var code = new WorldCode();
-        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
-        code.Replace([], [typeof(GreenPlates).Assembly]);
         var entity = new Entity(null, "Plated");
         entity.Transform.Position = WorldPosition.Zero;
         var root = new UIRoot3D { Content = new GreenPlate() };
+        // As its markup is compiled: <ResourceContext.Resources><ResourceLink Source="{x:Type GreenPlates}"/> and
+        // ContentTemplateSelector="{ResourceReference GreenTemplates}".
+        ResourceResolver.SetDeferred(root, nameof(UIRoot3D.ContentTemplateSelector), GreenPlates.Key, ValuePriority.Local);
+        var resources = new ResourceDictionary();
+        resources.Includes.Add(new ResourceLink { Source = typeof(GreenPlates) });
+        ResourceContext.SetResources(root, resources);
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
 
-        var pixels = Draw("root3d-world-code-template.png");
+        var pixels = Draw("root3d-linked-template.png");
 
         Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
     }

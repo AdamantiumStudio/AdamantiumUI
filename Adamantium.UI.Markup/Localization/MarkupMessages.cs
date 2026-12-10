@@ -172,6 +172,9 @@ public static class MarkupMessages
         Say(nameof(KeepAliveExpects), new PhraseArgument("modes", modes), new PhraseArgument("mode", mode));
 
     public static string LoadExpects(string condition) => Say(nameof(LoadExpects), new PhraseArgument("condition", condition));
+
+    public static string ClassValueNotPlain(string property) =>
+        Say(nameof(ClassValueNotPlain), new PhraseArgument("property", property));
     public static string LoadTrueHoldsNothing() => Say(nameof(LoadTrueHoldsNothing));
     public static string LoadInsideTemplate() => Say(nameof(LoadInsideTemplate));
     public static string LoadInsideContainer(string container) => Say(nameof(LoadInsideContainer), new PhraseArgument("container", container));

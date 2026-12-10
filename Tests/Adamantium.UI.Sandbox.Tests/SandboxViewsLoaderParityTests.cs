@@ -74,6 +74,8 @@ public class SandboxViewsLoaderParityTests
                 }
 
                 (generated as StyleSet)?.Initialize(app.ThemeManager.CurrentTheme);
+                // A generated dictionary fills itself as it is given; the loader fills one as it builds it.
+                (generated as Adamantium.UI.Core.Resources.ResourceDictionary)?.Initialize();
             }
             catch (Exception exception)
             {
@@ -82,6 +84,8 @@ public class SandboxViewsLoaderParityTests
             }
 
             var loaded = AumlLoader.Load(text);
+            // Given, as the generated one was: a loaded dictionary is full already and only says so.
+            (loaded.Root as Adamantium.UI.Core.Resources.ResourceDictionary)?.Initialize();
             var errors = loaded.Diagnostics.Where(d => !d.StartsWith("warning:") && !d.StartsWith("info:")).ToList();
             if (errors.Count > 0)
             {
