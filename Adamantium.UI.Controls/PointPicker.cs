@@ -45,6 +45,9 @@ public class PointPicker : Control
     public static readonly AdamantiumProperty ActivateCommandProperty = AdamantiumProperty.Register(
         nameof(ActivateCommand), typeof(ICommand), typeof(PointPicker), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty PictureZoomProperty = AdamantiumProperty.Register(nameof(PictureZoom),
+        typeof(double), typeof(PointPicker), new PropertyMetadata(1.0, OnPictureZoomChanged));
+
     // The parts of the template, and the marks shown on its canvas, each by its item.
     private InputUIComponent _area;
     private Panel _marksCanvas;
@@ -99,6 +102,15 @@ public class PointPicker : Control
         set => SetValue(ActivateCommandProperty, value);
     }
 
+    /// <summary>How much the picker is zoomed where it is shown - by a <see cref="ZoomBox"/> it stands in, its
+    /// <see cref="ZoomBox.Zoom"/>: the marks and the point's mark are shown that much smaller, so they keep their size on
+    /// the screen. One by default.</summary>
+    public double PictureZoom
+    {
+        get => GetValue<double>(PictureZoomProperty);
+        set => SetValue(PictureZoomProperty, value);
+    }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new PointPickerAutomationPeer(this);
 
     /// <summary>As wide as it is given, and as high as its picture is for that width - all it is given where it has no
@@ -126,7 +138,10 @@ public class PointPicker : Control
         if (_area != null)
             _area.SizeChanged += OnLaidOut;
         if (_pointMark != null)
+        {
             _pointMark.SizeChanged += OnLaidOut;
+            Unzoom(_pointMark);
+        }
 
         ShowMarks();
         PlacePoint();
@@ -231,6 +246,31 @@ public class PointPicker : Control
     private static void OnMarkTemplateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         ((PointPicker)component).ShowMarks();
 
+    private static void OnPictureZoomChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        var picker = (PointPicker)component;
+        foreach (var shown in picker._shownMarks)
+            picker.Unzoom(shown);
+        if (picker._pointMark != null)
+            picker.Unzoom(picker._pointMark);
+    }
+
+    // Shown as much smaller as the picture is zoomed, about its centre - where it is placed.
+    private void Unzoom(MeasurableUIComponent shown)
+    {
+        var scale = PictureZoom > 0 && double.IsFinite(PictureZoom) ? 1 / PictureZoom : 1;
+        shown.RenderTransformOrigin = new Vector2<double>(0.5, 0.5);
+        if (shown.RenderTransform is { } turn)
+        {
+            turn.ScaleX = scale;
+            turn.ScaleY = scale;
+        }
+        else
+        {
+            shown.RenderTransform = new Core.Media.Transform { ScaleX = scale, ScaleY = scale };
+        }
+    }
+
     private void Follow(IEnumerable marks)
     {
         if (_followedMarks != null)
@@ -270,6 +310,7 @@ public class PointPicker : Control
             {
                 var presenter = new ContentPresenter();
                 presenter.SizeChanged += OnLaidOut;
+                Unzoom(presenter);
                 _shownMarks.Add(presenter);
                 _marksCanvas?.Children.Add(presenter);
             }

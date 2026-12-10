@@ -501,13 +501,14 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         // A NoWrap block took that width only so TRIMMING had an edge to work to - it must not then ASK for it. The
         // layout reports the text AREA once one is given, not the letters, so a short label in a wide slot claimed the
-        // whole slot and every tab stretched to fill it. Report the ink instead, capped by the area. A WRAPPING block asks
-        // for its longest line, below.
+        // whole slot and every tab stretched to fill it. Report its line instead, capped by the area: from its start to
+        // its ink's right edge, so given that width the label is not trimmed. A WRAPPING block asks for its longest
+        // line too, below.
         if (TextTrimming != TextTrimming.None && TextWrapping == TextWrapping.NoWrap
             && double.IsNaN(Width) && !double.IsNaN(width) && !vertical)
         {
-            var ink = System.Math.Ceiling(_textLayout.RealTextDimensions.Width);
-            if (ink > 0) _cachedSize = new Size<double>(Math.Min(_cachedSize.Width, ink), _cachedSize.Height);
+            var line = System.Math.Ceiling(_textLayout.LongestLineWidth);
+            if (line > 0) _cachedSize = new Size<double>(Math.Min(_cachedSize.Width, line), _cachedSize.Height);
         }
 
         if (TextTrimming != TextTrimming.None && TextWrapping == TextWrapping.NoWrap

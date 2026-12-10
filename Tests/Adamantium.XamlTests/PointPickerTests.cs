@@ -104,6 +104,33 @@ public class PointPickerTests(Type themeType)
         Assert.That(canvas.Children, Has.Count.EqualTo(1), "a mark removed is let go");
     }
 
+    // In a zoom box zoomed four times, the marks and the point's mark are shown a quarter as large about their centres:
+    // their size on the screen stays - a mark added then too.
+    [Test]
+    public void APictureZoomed_KeepsItsMarksTheirSizeOnTheScreen()
+    {
+        var marks = new TrackingCollection<PointMarkSample> { new(new Vector2<double>(0.2, 0.3)) };
+        var picker = Laid(new PointPicker { Marks = marks, Point = new Vector2<double>(0.5, 0.5) });
+        var canvas = (Panel)picker.GetTemplateChild("PART_Marks");
+        var point = (UIComponent)picker.GetTemplateChild("PART_Point");
+
+        picker.PictureZoom = 4;
+        marks.Add(new PointMarkSample(new Vector2<double>(0.6, 0.6)));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var shown in canvas.Children.Cast<UIComponent>().Append(point))
+            {
+                Assert.That(shown.RenderTransform?.ScaleX, Is.EqualTo(0.25));
+                Assert.That(shown.RenderTransform?.ScaleY, Is.EqualTo(0.25));
+                Assert.That(shown.RenderTransformOrigin, Is.EqualTo(new Vector2<double>(0.5, 0.5)));
+            }
+        });
+
+        picker.PictureZoom = 1;
+        Assert.That(point.RenderTransform.ScaleX, Is.EqualTo(1), "zoomed back, as large as they are");
+    }
+
     [Test]
     public void APointer_IsHeldToThePicture()
     {
