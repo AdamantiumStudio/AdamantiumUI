@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace Adamantium.UI.Controls.Docking;
 
-/// <summary>The handle a view model keeps for the docking arrangement, calling <see cref="Save"/> and <see cref="Load"/>
+/// <summary>The handle a view model keeps for the docking arrangement, calling <see cref="Save"/> and <see cref="Load(string)"/>
 /// itself; where the layout is stored stays the application's business.</summary>
 public class DockingWorkspace
 {
@@ -28,6 +28,10 @@ public class DockingWorkspace
     /// deliberately cannot see the view.</summary>
     public event EventHandler Ready;
 
+    /// <summary>Raised as the window the area is in closes - what was not saved answered for - while the arrangement is
+    /// still whole: the last moment to <see cref="Save"/> it.</summary>
+    public event EventHandler WindowClosing;
+
     /// <summary>Whether an area is attached. False before the view is built, which is exactly when a view model would
     /// otherwise try to restore a layout into nothing.</summary>
     public bool IsReady => _area != null;
@@ -44,6 +48,12 @@ public class DockingWorkspace
         Restored?.Invoke(this, EventArgs.Empty);
         return true;
     }
+
+    /// <summary><see cref="Load(string)"/> without the panes of <paramref name="leftOut"/>. One left out is neither made
+    /// again nor given a place: a document that could not be opened again, say, whose blank instance the layout would
+    /// otherwise make from its type.</summary>
+    public bool Load(string state, IReadOnlyCollection<string> leftOut) =>
+        Load(DockingLayoutSerializer.WithoutPanes(state, leftOut));
 
     /// <summary>Back to the arrangement written in markup - "reset window layout". See <see cref="DockingArea.ResetLayout"/>.
     /// </summary>
@@ -116,6 +126,7 @@ public class DockingWorkspace
             _area.PaneClosing -= OnPaneClosing;
             _area.PaneClosed -= OnPaneClosed;
             _area.PaneMigrating -= OnPaneMigrating;
+            _area.WindowClosing -= OnWindowClosing;
             windows = _area.TakeFloatingWindows();
         }
 
@@ -123,6 +134,7 @@ public class DockingWorkspace
         area.PaneClosing += OnPaneClosing;
         area.PaneClosed += OnPaneClosed;
         area.PaneMigrating += OnPaneMigrating;
+        area.WindowClosing += OnWindowClosing;
         area.LayoutVersion = _version;
 
         // AFTER the wiring, so a pane the saved tree names and this area has not got is asked for through the events
@@ -144,6 +156,7 @@ public class DockingWorkspace
         area.PaneClosing -= OnPaneClosing;
         area.PaneClosed -= OnPaneClosed;
         area.PaneMigrating -= OnPaneMigrating;
+        area.WindowClosing -= OnWindowClosing;
         if (ReferenceEquals(_area, area)) _area = null;
     }
 
@@ -154,4 +167,6 @@ public class DockingWorkspace
     private void OnPaneClosed(object sender, PaneClosedEventArgs e) => PaneClosed?.Invoke(this, e);
 
     private void OnPaneMigrating(object sender, PaneMigratingEventArgs e) => PaneMigrating?.Invoke(this, e);
+
+    private void OnWindowClosing(object sender, EventArgs e) => WindowClosing?.Invoke(this, EventArgs.Empty);
 }

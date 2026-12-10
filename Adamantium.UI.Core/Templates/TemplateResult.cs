@@ -96,6 +96,7 @@ public class TemplateResult
         {
             var fundamental = (FundamentalUIComponent)component;
             fundamental.TemplatedParent = null;
+            fundamental.TemplateCanOverride = false;
 
             // ...and let go of the values that DRAW it. Leaving the tree gives those up (UIComponent's detach), but a
             // template part that was never IN the tree never gets that call - popup content is built eagerly and lives
