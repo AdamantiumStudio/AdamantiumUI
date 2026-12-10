@@ -19,8 +19,6 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
-using Adamantium.UI.Core.MarkupExtensions;
-using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
