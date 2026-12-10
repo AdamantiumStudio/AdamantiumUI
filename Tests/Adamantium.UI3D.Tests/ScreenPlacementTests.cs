@@ -54,7 +54,12 @@ public class ScreenPlacementTests
         var placed = ScreenPlacement.Against(new Vector2F(100.4f, 50.6f), new SizeF(61, 20), HorizontalAlignment.Stretch,
             VerticalAlignment.Stretch);
 
-        Assert.That(placed, Is.EqualTo(new RectangleF(70, 31, 61, 20)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(placed.Bounds, Is.EqualTo(new RectangleF(70, 31, 61, 20)));
+            Assert.That(placed.Anchor.X, Is.EqualTo(30.4f).Within(0.001f), "the point as it falls in the root");
+            Assert.That(placed.Anchor.Y, Is.EqualTo(19.6f).Within(0.001f));
+        });
     }
 
     [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 100f, 50f)]
@@ -65,7 +70,7 @@ public class ScreenPlacementTests
     {
         var placed = ScreenPlacement.Against(new Vector2F(100, 50), new SizeF(60, 20), horizontal, vertical);
 
-        Assert.That(placed, Is.EqualTo(new RectangleF(x, y, 60, 20)));
+        Assert.That(placed.Bounds, Is.EqualTo(new RectangleF(x, y, 60, 20)));
     }
 
     [TestCase(5f, 0f, 10f, ExpectedResult = 0.5f)]

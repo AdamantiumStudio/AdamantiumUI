@@ -39,8 +39,9 @@ internal static class ScreenPlacement
 
     /// <summary>Where a root of <paramref name="size"/> stands against <paramref name="anchor"/>, by its alignment: to
     /// the right of the point, centered on it or to the left of it; below it, centered on it or above it. Stretched stands
-    /// centered across and above it. On whole pixels, so text and edges stay sharp.</summary>
-    public static RectangleF Against(Vector2F anchor, SizeF size, HorizontalAlignment horizontal,
+    /// centered across and above it. On whole pixels, so text and edges stay sharp; the point as it falls in the root.
+    /// </summary>
+    public static RootPlace Against(Vector2F anchor, SizeF size, HorizontalAlignment horizontal,
         VerticalAlignment vertical)
     {
         var x = horizontal switch
@@ -55,6 +56,7 @@ internal static class ScreenPlacement
             VerticalAlignment.Center => anchor.Y - size.Height / 2,
             _ => anchor.Y - size.Height,
         };
-        return new RectangleF(MathF.Round(x), MathF.Round(y), size.Width, size.Height);
+        var bounds = new RectangleF(MathF.Round(x), MathF.Round(y), size.Width, size.Height);
+        return new RootPlace(bounds, new Vector2F(anchor.X - bounds.X, anchor.Y - bounds.Y));
     }
 }

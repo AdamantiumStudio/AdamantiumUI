@@ -262,17 +262,16 @@ public sealed partial class ControlProcessor
             }
 
             var size = root.DesiredSize;
-            var corner = ScreenPlacement.Against(pixel,
+            var place = ScreenPlacement.Against(pixel,
                 new SizeF((float)size.Width * scale, (float)size.Height * scale), root.HorizontalAlignment,
-                root.VerticalAlignment);
-            // The depth the projection gives a point is z * M33 + M43: the move in depth that lands on the point's. Short of
-            // the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not clipped.
+                root.VerticalAlignment).InPoints(scale);
+            // Short of the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not
+            // clipped.
             var depth = MathF.Min(point.Depth, NearestDepth);
             var turn = root.FacesCamera
                 ? Matrix4x4<double>.Identity
-                : Turn(root, view, new Vector2F((pixel.X - corner.X) / scale, (pixel.Y - corner.Y) / scale),
-                    point.DepthPerPixel * scale / projection.M33);
-            root.StandAt(corner.X / scale, corner.Y / scale, (depth - projection.M43) / projection.M33, turn);
+                : Turn(root, view, place.Anchor, DepthPerPoint(point.DepthPerPixel, scale, projection));
+            root.StandAt(place.Bounds.X, place.Bounds.Y, MoveInDepthTo(depth, projection), turn);
             root.Visibility = Visibility.Visible;
             _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, point.Depth));
         }
@@ -285,6 +284,14 @@ public sealed partial class ControlProcessor
             _shownRoots[rank].Root.ZIndex = rank;
         }
     }
+
+    // The move in depth that lands on a depth: the projection gives a point z * M33 + M43.
+    private static double MoveInDepthTo(float depth, Matrix4x4F projection) =>
+        (depth - projection.M43) / projection.M33;
+
+    // How far in the projection's depth a point reaching back moves, the scene's depth changing as given for each pixel.
+    private static float DepthPerPoint(float depthPerPixel, float scale, Matrix4x4F projection) =>
+        depthPerPixel * scale / projection.M33;
 
     // A root turned as it stands in the world, seen by the camera: around the point it stands against (in its own points),
     // its depth stretched so each point it reaches back moves it in depth as far as the scene's depth moves there. The
