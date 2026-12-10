@@ -318,6 +318,8 @@ public class UIRoot3DSceneTests
         try
         {
             var ui = new UniverseUI();
+            ui.BeginFrame();
+            ui.EndFrame();
             var started = ui.ThemeManager.CurrentTheme;
 
             application.UseTheme(new Fluent());
@@ -328,6 +330,28 @@ public class UIRoot3DSceneTests
                 Assert.That(started.Name, Is.EqualTo("Graphite"), "started on the application's");
                 Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
             });
+        }
+        finally
+        {
+            UIAppContext.Replace(before, platform);
+        }
+    }
+
+    // A theme told before it starts wins over the application's: the editor's debugged game starts on the theme the
+    // editor's scene wears.
+    [Test]
+    public void AUniversesInstance_ToldATheme_StartsOnIt_NotOnTheApplications()
+    {
+        var before = UIAppContext.Current;
+        var platform = UIAppContext.PlatformService;
+        HeadlessApplication.Start<Graphite>();
+        try
+        {
+            var ui = new UniverseUI { StartupThemeName = "Fluent" };
+            ui.BeginFrame();
+            ui.EndFrame();
+
+            Assert.That(ui.ThemeManager.CurrentTheme, Is.InstanceOf<Fluent>());
         }
         finally
         {
