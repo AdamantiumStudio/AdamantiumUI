@@ -222,4 +222,8 @@
     <Thickness x:Key="PaddingPanel">16</Thickness>
     <Thickness x:Key="PaddingContent">12</Thickness>
 
+    <!-- A picture to point at: its marks and the cross of the point chosen. -->
+    <sys:Double x:Key="PointMarkSize">9</sys:Double>
+    <sys:Double x:Key="PointCrossSize">17</sys:Double>
+
 </ResourceDictionary>

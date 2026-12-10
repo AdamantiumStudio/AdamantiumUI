@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- A picture to point at, framed by a hairline. The point chosen is a thin cross drawn twice - black under white - so
+         it reads over any pixel; marks are small accent dots with a white rim. The control places both on their canvases.
+         -->
+
+    <Style Selector="PointPicker">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="MarkTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Ellipse Width="{ResourceReference PointMarkSize}"
+                             Height="{ResourceReference PointMarkSize}"
+                             Fill="{ThemeResource AccentFillColorDefault}"
+                             Stroke="White"
+                             StrokeThickness="{ResourceReference StrokeThinValue}"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PointPicker">
+                    <Border x:Name="Frame"
+                            CornerRadius="0"
+                            BorderThickness="{ResourceReference StrokeThin}"
+                            BorderBrush="{ObservableResource ControlStrokeColorDefault}">
+                        <Grid x:Name="PART_Area" Background="Transparent" ClipToBounds="True">
+                            <Image Source="{TemplateBinding Source}" Stretch="Fill"/>
+                            <Canvas x:Name="PART_Marks" IsHitTestVisible="False"/>
+                            <Canvas IsHitTestVisible="False">
+                                <Grid x:Name="PART_Point"
+                                      Width="{ResourceReference PointCrossSize}"
+                                      Height="{ResourceReference PointCrossSize}">
+                                    <Rectangle Fill="Black" Width="3" HorizontalAlignment="Center"/>
+                                    <Rectangle Fill="Black" Height="3" VerticalAlignment="Center"/>
+                                    <Rectangle Fill="White" Width="1" Margin="0 1" HorizontalAlignment="Center"/>
+                                    <Rectangle Fill="White" Height="1" Margin="1 0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style Selector="PointPicker">
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="Frame" Property="Opacity" Value="0.4"/>
+        </PropertyTrigger>
+    </Style>
+
+</StyleSet>

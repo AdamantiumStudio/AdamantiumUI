@@ -130,6 +130,31 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- A picture to point at: a press chooses the point, a drag moves it, a double click adds a mark there. -->
+            <Border Height="1" Background="{ResourceReference ControlFillColorTertiary}" Margin="0,24,0,0"/>
+            <TextBlock Text="{Localize ImageStrings.PointAtPicture}" FontSize="18" Margin="0,20,0,12"/>
+            <StackPanel Orientation="Horizontal">
+                <PointPicker x:Name="PictureMap"
+                             AutomationProperties.AutomationId="PictureMap"
+                             AutomationProperties.Name="{Localize ImageStrings.PointAtPicture}"
+                             Width="360" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Source="Content/SandboxContent/Textures/luxfon.tga"
+                             Point="{Binding PickedPoint, Mode=TwoWay}"
+                             PointerPoint="{Binding PointerOverPicture, Mode=OneWayToSource}"
+                             Marks="{Binding PictureMarks}"
+                             ActivateCommand="{Binding AddMarkCommand}"/>
+                <StackPanel Orientation="Vertical" Margin="24,0,0,0">
+                    <TextBlock AutomationProperties.AutomationId="PickedPointText" Margin="0,0,0,6"
+                               Text="{Localize ImageStrings.PickedPoint, across={Binding PickedAcross}, down={Binding PickedDown}}"/>
+                    <TextBlock Margin="0,0,0,6"
+                               Text="{Localize ImageStrings.PointerPoint, across={Binding PointerAcross}, down={Binding PointerDown}}"/>
+                    <TextBlock AutomationProperties.AutomationId="PictureMarkCount"
+                               Text="{Localize ImageStrings.MarkCount, count={Binding PictureMarks.Count}}"/>
+                    <TextBlock Text="{Localize ImageStrings.PointAtPictureHint}" Width="260" TextWrapping="WrapByWords"
+                               Margin="0,12,0,0" Opacity="0.7"/>
+                </StackPanel>
+            </StackPanel>
+
             <Border Height="1" Background="{ResourceReference ControlFillColorTertiary}" Margin="0,24,0,0"/>
             <TextBlock Text="{Localize ImageStrings.Formats}" FontSize="18" Margin="0,20,0,12"/>
 

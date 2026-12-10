@@ -75,6 +75,7 @@ public class AutomationAuditTests
         [typeof(NumericUpDown)] = (T.Spinner, null),
         [typeof(OverlayWindow)] = (T.Window, null),
         [typeof(Popup)] = (null, "what it shows is a child of whatever opened it"),
+        [typeof(PointPicker)] = (T.Custom, "UI Automation has no point-on-a-picture type; the point is its value"),
         [typeof(PrintDialog)] = (T.Pane, null),
         [typeof(PrintPreview)] = (T.Image, null),
         [typeof(ProgressBar)] = (T.ProgressBar, null),

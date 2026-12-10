@@ -13,6 +13,12 @@
     <Phrase Key="Contrast" Text="Contrast"/>
     <Phrase Key="Saturation" Text="Saturation"/>
 
+    <Phrase Key="PointAtPicture" Text="Point at a picture"/>
+    <Phrase Key="PickedPoint" Text="Chosen: {across}% across, {down}% down"/>
+    <Phrase Key="PointerPoint" Text="Under the pointer: {across}% across, {down}% down"/>
+    <Phrase Key="MarkCount" Text="Marks: {count}"/>
+    <Phrase Key="PointAtPictureHint" Text="Press to choose a point, drag to move it, double-click to add a mark there."/>
+
     <Phrase Key="Formats" Text="Formats and animation"/>
     <Phrase Key="OpacityLabel" Text="Opacity:"/>
     <Phrase Key="MipLevel" Text="PNG (mip level 2)"/>
