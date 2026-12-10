@@ -15,7 +15,7 @@ internal sealed class UniverseBindingExpression : BindingExpression
     // The component type the binding names; the one in force is it, else the plate's.
     private readonly Type _named;
     private readonly EventHandler<OwnerChangedEventArgs> _ownerChanged;
-    private readonly EventHandler<AdamantiumPropertyChangedEventArgs> _plateChanged;
+    private readonly EventHandler _plateComponentChanged;
     private readonly EventHandler<EntityComponentEventArgs> _componentsChanged;
     private readonly EventHandler<LogicalTreeAttachmentEventArgs> _joinedParent;
     private UIRoot3D _plate;
@@ -30,7 +30,7 @@ internal sealed class UniverseBindingExpression : BindingExpression
     {
         _named = binding.Component;
         _ownerChanged = OnOwnerChanged;
-        _plateChanged = OnPlateChanged;
+        _plateComponentChanged = OnPlateComponentChanged;
         _componentsChanged = OnComponentsChanged;
         _joinedParent = OnJoinedParent;
     }
@@ -116,14 +116,14 @@ internal sealed class UniverseBindingExpression : BindingExpression
             if (_plate != null)
             {
                 _plate.OwnerChanged -= _ownerChanged;
-                _plate.PropertyChanged -= _plateChanged;
+                _plate.ComponentChanged -= _plateComponentChanged;
             }
 
             _plate = plate;
             if (_plate != null)
             {
                 _plate.OwnerChanged += _ownerChanged;
-                _plate.PropertyChanged += _plateChanged;
+                _plate.ComponentChanged += _plateComponentChanged;
             }
         }
 
@@ -155,9 +155,9 @@ internal sealed class UniverseBindingExpression : BindingExpression
         }
     }
 
-    private void OnPlateChanged(object sender, AdamantiumPropertyChangedEventArgs change)
+    private void OnPlateComponentChanged(object sender, EventArgs change)
     {
-        if (_named == null && change.Property == UIRoot3D.ComponentProperty)
+        if (_named == null)
         {
             Reconnect();
         }

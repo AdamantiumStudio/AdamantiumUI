@@ -4,6 +4,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI3D;
 
@@ -31,7 +32,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner
         typeof(UInt128), typeof(UIRoot3D), new PropertyMetadata(UInt128.Zero));
 
     public static readonly AdamantiumProperty ComponentProperty = AdamantiumProperty.Register(nameof(Component), typeof(Type),
-        typeof(UIRoot3D), new PropertyMetadata(null));
+        typeof(UIRoot3D), new PropertyMetadata(null, OnComponentChanged));
 
     private Entity _owner;
 
@@ -98,6 +99,12 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     }
 
     public event EventHandler<OwnerChangedEventArgs> OwnerChanged;
+
+    /// <summary>The type of the component its controls are bound to changed (<see cref="Component"/>).</summary>
+    public event EventHandler ComponentChanged;
+
+    private static void OnComponentChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs change) =>
+        ((UIRoot3D)component).ComponentChanged?.Invoke(component, EventArgs.Empty);
 
     /// <summary>Where it stands on the screen - its corner, in points - and how deep, in the scene's depth as the scene's
     /// controls are drawn: set every frame by the processor. Moving it rewrites one matrix: its tree is drawn in its own

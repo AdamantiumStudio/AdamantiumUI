@@ -134,6 +134,24 @@ public class PlatePlacementTests
     }
 
     [Test]
+    public void AnEntityBackAfterTheWorldWasReset_HasOnePlate_TakenOffWithTheCode()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        _world.EntityManager.Reset();
+
+        Add(goblin);
+        var back = goblin.GetComponents<GoblinPlate>().Length;
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back, Is.EqualTo(1));
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null, "the plate it has is the one taken off");
+        });
+    }
+
+    [Test]
     public void APlateNamingNoEntity_GoesOnNone()
     {
         _plates.Use([typeof(NamelessPlate).Assembly]);
