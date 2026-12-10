@@ -10,10 +10,11 @@ using Adamantium.UI.Themes.MacOsTheme;
 namespace Adamantium.UI3D;
 
 /// <summary>The instance of the UI a universe's scene controls live in: their loop - run by the universe's frames, on its
-/// thread - and the themes and resources they wear. It starts on the theme the process's application wears, or the
-/// platform's in a process with none - a game's -, and changes only by its own command: the editor's theme changing
-/// leaves the scene as it is. A universe is given one as it is made (<see cref="UniverseUIBuilder"/>); open to be
-/// extended.</summary>
+/// thread - and the themes and resources they wear. It starts on the theme it is told before it starts
+/// (<see cref="StartupTheme"/>, <see cref="StartupThemeName"/>, <see cref="StartupThemeVariant"/>, as an application
+/// is), else on the one the process's application wears, or the platform's in a process with none - a game's -, and
+/// changes only by its own command: the editor's theme changing leaves the scene as it is. A universe is given one as
+/// it is made (<see cref="UniverseUIBuilder"/>); open to be extended.</summary>
 public class UniverseUI : IUniverseUI
 {
     // As the application's frames: a stall moves animations by a sliver only, and teardowns are paid a bounded number at
@@ -28,6 +29,9 @@ public class UniverseUI : IUniverseUI
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
     private readonly Stopwatch _clock = new();
+    private Type _startupTheme;
+    private string _startupThemeName;
+    private ThemeVariant _startupThemeVariant;
 
     public UniverseUI()
     {
@@ -40,12 +44,51 @@ public class UniverseUI : IUniverseUI
         {
             _themes.AddTheme(theme.Name, theme);
         }
-
-        _themes.SetTheme(StartingTheme());
     }
 
     /// <inheritdoc />
     public IThemeManager ThemeManager => _themes;
+
+    /// <summary>The theme the instance starts on: Fluent, Graphite, MacOs or one of the game's own, which is added to the
+    /// themes. Set before the instance starts - its first frame, where it is worn -, as an application's is before it
+    /// runs.</summary>
+    /// <exception cref="InvalidOperationException">The instance has started: its theme changes by
+    /// <see cref="IThemeManager.SetTheme"/>.</exception>
+    public Type StartupTheme
+    {
+        get => _startupTheme;
+        set
+        {
+            RefuseOnceStarted();
+            _startupTheme = value;
+        }
+    }
+
+    /// <summary>The theme the instance starts on, by name - "Fluent", "Graphite", "macOS": wins over
+    /// <see cref="StartupTheme"/>; a name no theme has is passed over for it.</summary>
+    /// <exception cref="InvalidOperationException">The instance has started.</exception>
+    public string StartupThemeName
+    {
+        get => _startupThemeName;
+        set
+        {
+            RefuseOnceStarted();
+            _startupThemeName = value;
+        }
+    }
+
+    /// <summary>The variant of the theme the instance starts on: Light, Dark, System or one of the theme's own; unset
+    /// starts on the theme's default.</summary>
+    /// <exception cref="InvalidOperationException">The instance has started.</exception>
+    public ThemeVariant StartupThemeVariant
+    {
+        get => _startupThemeVariant;
+        set
+        {
+            RefuseOnceStarted();
+            _startupThemeVariant = value;
+        }
+    }
 
     /// <inheritdoc />
     public IResourceManager ResourceManager => _themes.ResourceManager;
@@ -64,6 +107,7 @@ public class UniverseUI : IUniverseUI
         {
             loop.Claim();
             _clock.Start();
+            StartOnTheChosenTheme();
         }
 
         var before = SynchronizationContext.Current;
@@ -123,9 +167,55 @@ public class UniverseUI : IUniverseUI
         }
     }
 
-    // The theme the process's application wears, by its name; the platform's own in a process with none.
+    private void RefuseOnceStarted()
+    {
+        if (_dispatcher.Loop.IsClaimed)
+        {
+            throw new InvalidOperationException(
+                "The scene's UI has started: its theme changes by its own command (ThemeManager.SetTheme).");
+        }
+    }
+
+    // As the instance starts, the theme and variant it was told - or a theme the game set before - worn first, so
+    // nothing is restyled: as an application wears its startup theme as it runs.
+    private void StartOnTheChosenTheme()
+    {
+        if (_themes.CurrentTheme != null)
+        {
+            return;
+        }
+
+        var theme = StartingTheme();
+        _themes.SetTheme(theme);
+        if (!_startupThemeVariant.IsUnspecified && !_themes.SetVariant(_startupThemeVariant))
+        {
+            throw new InvalidOperationException(
+                $"The theme '{theme.Name}' has no variant '{_startupThemeVariant}'. Its variants are: {string.Join(", ", theme.VariantsByKey.Keys)}" +
+                (_startupThemeVariant.FollowsSystem ? "; System needs a light and a dark one." : "."));
+        }
+    }
+
+    // The theme told by name, else by type, else the one the process's application wears, by its name; the platform's
+    // own in a process with none.
     private ITheme StartingTheme()
     {
+        if (!string.IsNullOrEmpty(_startupThemeName) && _themes[_startupThemeName] is { } named)
+        {
+            return named;
+        }
+
+        if (_startupTheme != null)
+        {
+            if (_themes.Themes.FirstOrDefault(theme => theme.GetType() == _startupTheme) is { } known)
+            {
+                return known;
+            }
+
+            var own = (ITheme)Activator.CreateInstance(_startupTheme);
+            _themes.AddTheme(own.Name, own);
+            return own;
+        }
+
         if (UIAppContext.Current?.ThemeManager?.CurrentTheme is { } worn && _themes[worn.Name] is { } same)
         {
             return same;

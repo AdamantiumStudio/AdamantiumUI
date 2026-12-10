@@ -70,6 +70,10 @@ public interface IThemeManager : IThemeEngine
     /// restyling; false if the theme lacks it. Raises no swap events.</summary>
     bool SetVariant(ThemeVariant variant);
 
+    /// <summary>Whether the variant follows the system's appearance (<see cref="ThemeVariant.System"/>) - and keeps
+    /// following it - rather than one the theme's current variant names.</summary>
+    bool FollowsSystem { get; }
+
     void ApplyTheme(ITheme theme, IFundamentalUIComponent component);
     
     void ApplyTheme(string name, IFundamentalUIComponent component);

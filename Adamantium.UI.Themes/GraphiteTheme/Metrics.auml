@@ -364,6 +364,10 @@
     <Thickness x:Key="ColorStackGap">0 8 0 0</Thickness>
     <sys:Double x:Key="ColorCheckerCell">5</sys:Double>
 
+    <!-- A picture to point at: its marks and the cross of the point chosen, small enough not to hide what is under them. -->
+    <sys:Double x:Key="PointMarkSize">7</sys:Double>
+    <sys:Double x:Key="PointCrossSize">13</sys:Double>
+
     <!-- Menu: the rule between groups of commands, and the arrows a too-tall menu grows. -->
     <Thickness x:Key="MenuSeparatorMargin">6 3 6 3</Thickness>
     <sys:Double x:Key="MenuScrollArrowHeight">14</sys:Double>
