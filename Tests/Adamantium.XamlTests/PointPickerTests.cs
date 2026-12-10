@@ -1,6 +1,6 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Linq;
+using Adamantium.Core.Collections;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
@@ -86,7 +86,7 @@ public class PointPickerTests(Type themeType)
     public void Marks_AreFollowed_AddedRemovedAndMoved()
     {
         var first = new PointMarkSample(new Vector2<double>(0.1, 0.1));
-        var marks = new ObservableCollection<PointMarkSample> { first };
+        var marks = new TrackingCollection<PointMarkSample> { first };
         var picker = Laid(new PointPicker { Marks = marks });
         var canvas = (Panel)picker.GetTemplateChild("PART_Marks");
         var area = (IUIComponent)picker.GetTemplateChild("PART_Area");
