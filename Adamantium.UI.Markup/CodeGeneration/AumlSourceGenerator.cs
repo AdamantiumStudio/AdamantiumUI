@@ -369,6 +369,13 @@ public class AumlSourceGenerator : IAumlSourceGenerator
 
         textGenerator.NewLine();
 
+        if (entityType == EntityType.MarkupSingleton)
+        {
+            // Named to the assembly, so what asks for its one object of the kind finds the class without walking types.
+            textGenerator.WriteLine($"[assembly: global::Adamantium.UI.Core.Markup.MarkupSingletonAttribute(typeof({rootBaseType.QualifiedName}), typeof(global::{@namespace}.{container.RootClassName}))]");
+            textGenerator.NewLine();
+        }
+
         textGenerator.WriteLine($"namespace {@namespace};");
         textGenerator.NewLine();
         WriteResourceKeys(textGenerator, container);
@@ -428,7 +435,8 @@ public class AumlSourceGenerator : IAumlSourceGenerator
             textGenerator.NewLine();
         }
 
-        if (entityType is EntityType.Control or EntityType.ApplicationBlueprint or EntityType.DataTemplateSet)
+        if (entityType is EntityType.Control or EntityType.ApplicationBlueprint or EntityType.DataTemplateSet
+            or EntityType.MarkupSingleton)
         {
             textGenerator.WriteLine($"public {container.RootClassName}()");
             textGenerator.WriteOpenBraceAndIndent();

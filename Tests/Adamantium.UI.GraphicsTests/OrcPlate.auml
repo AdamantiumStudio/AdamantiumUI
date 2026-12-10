@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A game's plate for every entity named Orc (OrcRoots): a green bar, 112 by 8 points. -->
+<UIRoot3D xmlns="http://adamantium/ui">
+    <Border Width="112" Height="8" Background="#FF28C83C"/>
+</UIRoot3D>

@@ -129,6 +129,10 @@ public class BindingExpression : BindingExpressionBase
    // The source told a change on its own thread: what it means for the path is worked out in the flush, on the UI's.
    private volatile bool _changedElsewhere;
 
+   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Kept while the
+   // binding resolves meanwhile - what that read may be from before the change - and queued again once it is done.
+   private volatile bool _resolveAgain;
+
    // Whether this follows the language for the text a target of any content was given.
    private bool _saysText;
 
@@ -177,6 +181,22 @@ public class BindingExpression : BindingExpressionBase
       => CreateBindingExpression(target, target.GetProperty(targetPropertyName), bindingBase);
 
    public override void EstablishConnection()
+   {
+      try
+      {
+         Connect();
+      }
+      finally
+      {
+         // Told to resolve again while it resolved: letting go of the old source took that turn back.
+         if (_resolveAgain)
+         {
+            ScheduleUpdate();
+         }
+      }
+   }
+
+   private void Connect()
    {
       if (!IsProducer && FollowsCulture)
       {
@@ -503,8 +523,8 @@ public class BindingExpression : BindingExpressionBase
       StopAwaitingAttach();
       Status = BindingStatus.Active;
 
-      var named = Binding.Source == null && !string.IsNullOrEmpty(Binding.ElementName);
-      var root = Binding.Source ?? (named ? ResolveElementName() : ContextRoot());
+      var named = NamesElement;
+      var root = SourceRoot();
       var path = Binding.Path?.Path;
       if (root == null)
       {
@@ -592,8 +612,43 @@ public class BindingExpression : BindingExpressionBase
       }
    }
 
+   private bool NamesElement => Binding.Source == null && !string.IsNullOrEmpty(Binding.ElementName);
+
+   /// <summary>The object the path starts from: <see cref="Binding.Source"/>, else the element
+   /// <see cref="Binding.ElementName"/> names, else the DataContext. A binding to another kind of source says its own;
+   /// read each time the source is resolved, on the target's thread.</summary>
+   protected virtual object SourceRoot() => Binding.Source ?? (NamesElement ? ResolveElementName() : ContextRoot());
+
+   /// <summary>Resolves the source again, in the next flush of the target's loop: what a binding to another kind of
+   /// source calls when that source says it changed. From any thread.</summary>
+   protected void Reconnect()
+   {
+      _resolveAgain = true;
+      ScheduleUpdate();
+   }
+
+   /// <summary>Resolves the source again once the target's element joins a tree, when it stands in none yet; false when
+   /// it already stands in one, or there is no element to wait for.</summary>
+   protected bool ReconnectOnceInTree()
+   {
+      if (AnchorElement(Target) is not { IsAttachedToVisualTree: false } waiting)
+      {
+         return false;
+      }
+
+      AwaitAttach(waiting);
+      return true;
+   }
+
+   // Waits on one element at a time, once: asked again for the same one, it already waits.
    private void AwaitAttach(IUIComponent anchor)
    {
+      if (ReferenceEquals(_awaitingAttach, anchor))
+      {
+         return;
+      }
+
+      StopAwaitingAttach();
       _awaitingAttach = anchor;
       anchor.AttachedToVisualTreeEvent += OnAnchorAttached;
    }
@@ -841,6 +896,12 @@ public class BindingExpression : BindingExpressionBase
             _reconnectPending = true;
          else
             _sourceAhead = true;
+      }
+
+      if (_resolveAgain)
+      {
+         _resolveAgain = false;
+         _reconnectPending = true;
       }
 
       if (!_reconnectPending)

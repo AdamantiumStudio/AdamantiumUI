@@ -42,4 +42,18 @@
         <ProjectReference Include="..\..\Adamantium.UI3D\Adamantium.UI3D.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The game's roots, map and dictionary are written in markup, as a game writes them. -->
+        <ProjectReference Include="..\..\Adamantium.UI.Markup\Adamantium.UI.Markup.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <AdditionalFiles Include="$(ProjectDir)**\*.auml" />
+        <AdditionalFiles Remove="obj\**" />
+        <CompilerVisibleProperty Include="RootNamespace" />
+        <CompilerVisibleProperty Include="ProjectDir" />
+        <CompilerVisibleProperty Include="MSBuildProjectName" />
+        <AdamantiumEngineReference Include="Adamantium.Core.Shared" Role="Analyzer" />
+        <AdamantiumEngineReference Include="Adamantium.Localization.Generators" Role="Generator" />
+    </ItemGroup>
+
 </Project>

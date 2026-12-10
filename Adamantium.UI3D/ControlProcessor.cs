@@ -132,7 +132,7 @@ public sealed partial class ControlProcessor : RenderingProcessor
 
             root.Measure(Unbounded, this);
             root.Arrange(ScreenPlacement.Against(new Vector2F(pixel.X, pixel.Y), root.DesiredSize, root.HorizontalAlignment,
-                root.VerticalAlignment));
+                root.VerticalAlignment).Bounds);
             _measured.Add(root);
             _shown.Add(new Shown(root, pixel));
         }

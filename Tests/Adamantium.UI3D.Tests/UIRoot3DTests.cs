@@ -5,6 +5,8 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Themes.GraphiteTheme;
 using NUnit.Framework;
 
@@ -30,7 +32,7 @@ public class UIRoot3DTests
         var stack = new StackPanel();
         stack.Children.Add(_name);
         stack.Children.Add(_health);
-        _root = new UIRoot3D { Child = new Border { Padding = new Thickness(4), Child = stack } };
+        _root = new UIRoot3D { Content = new Border { Padding = new Thickness(4), Child = stack } };
         // Of the application's instance, as the control processor makes it.
         _overlay = new SceneOverlay { Dispatcher = UIAppContext.Current.Dispatcher };
         _overlay.Children.Add(_root);
@@ -70,4 +72,40 @@ public class UIRoot3DTests
 
         Assert.That(_root.DesiredSize.Width, Is.GreaterThan(before));
     }
+
+    [Test]
+    public void AViewModel_IsShownByItsTemplate_AndFollowedAsItChanges()
+    {
+        var model = new PlateModel { Name = "Goblin" };
+        var shown = new TextBlock();
+        shown.SetBinding(nameof(TextBlock.Text), new Binding(nameof(PlateModel.Name)));
+        _root.ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = shown });
+        _root.Content = model;
+        _overlay.UpdateLayout(800, 600);
+        var first = shown.Text;
+
+        model.Name = "Goblin chieftain";
+        _overlay.UpdateLayout(800, 600);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo("Goblin"), "the template's controls bind to the view model");
+            Assert.That(shown.Text, Is.EqualTo("Goblin chieftain"), "and follow it");
+            Assert.That(_root.GetVisualDescendants(), Does.Contain(shown), "drawn under the plate");
+        });
+    }
+
+    [Test]
+    public void APlateWrittenTurned_StandsTurnedAsItsMarkupSays_AndOneByDefaultFacesTheCamera()
+    {
+        var sign = new SignPlate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sign.FacesCamera, Is.False);
+            Assert.That(sign.Rotation, Is.EqualTo(new Vector3F(0, 45, 0)));
+            Assert.That(new UIRoot3D().FacesCamera, Is.True);
+        });
+    }
 }
+

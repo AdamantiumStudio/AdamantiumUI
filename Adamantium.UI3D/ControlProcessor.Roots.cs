@@ -15,6 +15,8 @@ namespace Adamantium.UI3D;
 // own instance of the UI, laid out, recorded and drawn in its frames, on its thread.
 public sealed partial class ControlProcessor
 {
+    // How far in the projection's depth a turned root whose depth is not followed reaches back for each point of it.
+    private const float UnfollowedDepthPerPoint = 1e-6f;
     // The nearest depth a root stands at, short of 1, the nearest the overlay's projection keeps.
     private const float NearestDepth = 0.999f;
 
@@ -146,6 +148,7 @@ public sealed partial class ControlProcessor
     {
         _points.Clear();
         var forward = camera.Forward.As<float>();
+        var right = camera.Right.As<float>();
         var viewProjection = camera.ViewProjectionMatrix;
         foreach (var root in scene.Components.Of<UIRoot3D>())
         {
@@ -157,8 +160,11 @@ public sealed partial class ControlProcessor
             var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
             var seen = ScreenPlacement.TryProject(inRender, forward, viewProjection, camera.Width, camera.Height,
                 root.FarthestDistance, out var pixel);
+            var depthPerPixel = seen && !root.FacesCamera && !root.ShowsThroughWalls
+                ? ScreenPlacement.DepthPerPixel(inRender, right, forward, viewProjection, camera.Width, camera.Height)
+                : 0;
             _points.Add(new RootPoint(root, seen ? new Vector2F(pixel.X, pixel.Y) : null,
-                root.ShowsThroughWalls ? 1 : pixel.Z));
+                root.ShowsThroughWalls ? 1 : pixel.Z, depthPerPixel));
         }
     }
 
@@ -183,7 +189,7 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        Stand(scale);
+        Stand(scale, camera.ViewMatrix);
         drawing.RecordFrame(_overlay);
         _drawsRoots = _shownRoots.Count > 0;
     }
@@ -236,10 +242,10 @@ public sealed partial class ControlProcessor
         return _roots.Count > 0;
     }
 
-    // Each root against its point by its alignment, at the point's depth, and drawn in order: those seen through walls
-    // first, so a nearer one behind a wall still covers them where it shows; then the farthest first, so a nearer one
-    // covers it, as the depth is not written.
-    private void Stand(float scale)
+    // Each root against its point by its alignment, at the point's depth - one not facing the camera turned there as it
+    // stands in the world - and drawn in order: those seen through walls first, so a nearer one behind a wall still covers
+    // them where it shows; then the farthest first, so a nearer one covers it, as the depth is not written.
+    private void Stand(float scale, Matrix4x4F view)
     {
         _shownRoots.Clear();
         var projection = _overlay.GetProjectionMatrix();
@@ -258,13 +264,16 @@ public sealed partial class ControlProcessor
             }
 
             var size = root.DesiredSize;
-            var corner = ScreenPlacement.Against(pixel,
+            var place = ScreenPlacement.Against(pixel,
                 new SizeF((float)size.Width * scale, (float)size.Height * scale), root.HorizontalAlignment,
-                root.VerticalAlignment);
-            // The depth the projection gives a point is z * M33 + M43: the move in depth that lands on the point's. Short of
-            // the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not clipped.
+                root.VerticalAlignment).InPoints(scale);
+            // Short of the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not
+            // clipped.
             var depth = MathF.Min(point.Depth, NearestDepth);
-            root.StandAt(corner.X / scale, corner.Y / scale, (depth - projection.M43) / projection.M33);
+            var turn = root.FacesCamera
+                ? Matrix4x4<double>.Identity
+                : Turn(root, view, place.Anchor, DepthPerPoint(point.DepthPerPixel, scale, projection));
+            root.StandAt(place.Bounds.X, place.Bounds.Y, MoveInDepthTo(depth, projection), turn);
             root.Visibility = Visibility.Visible;
             _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, point.Depth));
         }
@@ -276,6 +285,38 @@ public sealed partial class ControlProcessor
         {
             _shownRoots[rank].Root.ZIndex = rank;
         }
+    }
+
+    // The move in depth that lands on a depth: the projection gives a point z * M33 + M43.
+    private static double MoveInDepthTo(float depth, Matrix4x4F projection) =>
+        (depth - projection.M43) / projection.M33;
+
+    // How far in the projection's depth a point reaching back moves, the scene's depth changing as given for each pixel.
+    private static float DepthPerPoint(float depthPerPixel, float scale, Matrix4x4F projection) =>
+        depthPerPixel * scale / projection.M33;
+
+    // A root turned as it stands in the world, seen by the camera: around the point it stands against (in its own points),
+    // its depth stretched so each point it reaches back moves it in depth as far as the scene's depth moves there. The
+    // camera's view keeps its axes as the screen's - X right, Y down - so the turn needs no other change.
+    internal static Matrix4x4<double> Turn(UIRoot3D root, Matrix4x4F view, Vector2F pivot, float depthPerPoint)
+    {
+        // Its depth not followed - seen through walls, or none to follow - it reaches back next to nothing in depth: not
+        // flattened, which would leave its place a matrix nothing can turn back, nor reaching past the projection's range.
+        if (depthPerPoint == 0)
+        {
+            depthPerPoint = UnfollowedDepthPerPoint;
+        }
+
+        var degrees = root.Rotation;
+        var inWorld = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
+            double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));
+        var seen = view.As<double>();
+        seen.M41 = 0;
+        seen.M42 = 0;
+        seen.M43 = 0;
+        return Matrix4x4.CreateTranslation<double>(-pivot.X, -pivot.Y, 0) * Matrix4x4.CreateFromQuaternion(inWorld) *
+               seen * Matrix4x4.CreateScale<double>(1, 1, depthPerPoint) *
+               Matrix4x4.CreateTranslation<double>(pivot.X, pivot.Y, 0);
     }
 
     // The roots drawn in the scene's open pass, against its depth; the device given back as found.

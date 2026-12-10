@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over every light of the scene (SceneRoots), bound to that light: the entity's name through its Owner. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:ecs="clr-namespace:Adamantium.ECS.Components"
+          Component="ecs:Light"
+          Offset="0,-0.6,0">
+    <Border Classes="ScenePlate">
+        <StackPanel Spacing="3">
+            <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"/>
+            <ProgressBar Width="110" Maximum="1" Value="{UniverseBinding Intensity}"/>
+        </StackPanel>
+    </Border>
+</UIRoot3D>

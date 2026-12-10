@@ -29,19 +29,21 @@ public class Binding : BindingBase
       }
    }
    
-   public override object Clone()
+   public override object Clone() => CopiedBindingInto(new Binding());
+
+   /// <summary>Gives <paramref name="binding"/> all this binding says - its path, source, mode, conversion and what every
+   /// binding says of its value: what a binding deriving from this one clones itself with.</summary>
+   protected T CopiedBindingInto<T>(T binding) where T : Binding
    {
-      return CopiedInto(new Binding()
-      {
-         Mode = Mode,
-         Source = Source,
-         Converter = Converter,
-         ConverterParameter = ConverterParameter,
-         UpdateSourceTrigger = UpdateSourceTrigger,
-         Path = Path,
-         ElementName = ElementName,
-         WorkOnSourceThread = WorkOnSourceThread,
-      });
+      binding.Mode = Mode;
+      binding.Source = Source;
+      binding.Converter = Converter;
+      binding.ConverterParameter = ConverterParameter;
+      binding.UpdateSourceTrigger = UpdateSourceTrigger;
+      binding.Path = Path;
+      binding.ElementName = ElementName;
+      binding.WorkOnSourceThread = WorkOnSourceThread;
+      return CopiedInto(binding);
    }
 
    /// <summary>Whether the source lives on another thread and is written there: a value written back is not set at once
