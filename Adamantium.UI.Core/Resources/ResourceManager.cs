@@ -219,7 +219,8 @@ public class ResourceManager : IResourceManager
     {
         underScope = false;
         var local = _localResources.HasStyles;
-        var global = _globalResources.HasStyles && element.TemplatedParent == null;
+        // What a template built is its own, unless the template lets the global styles over it (CanOverride).
+        var global = _globalResources.HasStyles && (element.TemplatedParent == null || element.TemplateCanOverride);
         if (!local && !global)
         {
             return null;

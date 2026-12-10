@@ -806,6 +806,25 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     /// take the presenter's live panel for one of its own parts - and did, marking a live panel discarded.</summary>
     public Guid OwningTemplateId { get; internal set; }
 
+    private bool _templateCanOverride;
+
+    /// <inheritdoc />
+    public bool TemplateCanOverride
+    {
+        get => _templateCanOverride;
+        internal set
+        {
+            if (_templateCanOverride == value) return;
+
+            _templateCanOverride = value;
+            // The global styles it takes depend on it.
+            if (IsStyleApplied)
+            {
+                RetakeScopedStyles();
+            }
+        }
+    }
+
     /// <summary>The element a style's <c>x:Shared="False"</c> setter built this one for, as its own: a value no other
     /// element shares, so it goes with that element - where a value a style hands out to many does not.</summary>
     public IAdamantiumComponent MadeFor { get; internal set; }

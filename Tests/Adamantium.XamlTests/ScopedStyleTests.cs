@@ -20,7 +20,7 @@ namespace Adamantium.XamlTests;
 /// <summary>A STYLE WITHOUT A KEY AMONG AN ELEMENT'S RESOURCES styles the elements of its logical subtree its selector
 /// matches. The nearest scope wins whole - specificity decides only within one scope; the theme's styles stand below
 /// every scope, an element's own above them all. The application's resources are the outermost scope, but for the parts
-/// of templates; a theme's are the theme's; resources for every element written into a view are refused.</summary>
+/// of templates that do not let them (CanOverride); a theme's are the theme's; resources for every element written into a view are refused.</summary>
 [TestFixture]
 public class ScopedStyleTests
 {
@@ -440,6 +440,117 @@ public class ScopedStyleTests
             Assert.That(parts.Select(p => p.Width), Has.None.EqualTo(42), "a control's look is its theme's");
         });
     }
+
+    // A template that lets them (CanOverride) has what it builds styled by the application's styles: a class one of its
+    // elements is given takes the style for it. One that does not keeps what it builds its own, as before.
+    [Test]
+    public void TheApplicationsStyles_ReachWhatADataTemplateBuilds_OnlyWhenItCanOverride()
+    {
+        _app.ResourceManager.AddSource(_app, CreateDictionary(
+            TestStyles.Create(typeof(TextBlock), "Height", 10.0, className: "Hint")), ResourceScope.Global);
+        var allowed = new TextBlock { Text = "allowed", Classes = Classes.Parse("Hint") };
+        var kept = new TextBlock { Text = "kept", Classes = Classes.Parse("Hint") };
+        Show(new StackPanel
+        {
+            Children =
+            {
+                Shown(allowed, canOverride: true),
+                Shown(kept, canOverride: false),
+            },
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(allowed.Height, Is.EqualTo(10), "a template that can be overridden");
+            Assert.That(kept.Height, Is.Not.EqualTo(10), "one that cannot keeps what it builds its own");
+        });
+    }
+
+    [Test]
+    public void TheApplicationsStyles_ReachAControlTemplatesParts_WhenItCanOverride()
+    {
+        _app.ResourceManager.AddSource(_app, CreateDictionary(TestStyles.Create(typeof(Border), "Width", 42.0)),
+            ResourceScope.Global);
+        var part = new Border();
+        var control = new Adamantium.UI.Core.Controls.ContentControl
+        {
+            Template = new Adamantium.UI.Core.Templates.ControlTemplate(() =>
+                new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = part }) { CanOverride = true },
+        };
+        Show(control);
+
+        Assert.That(part.Width, Is.EqualTo(42));
+    }
+
+    [Test]
+    public void CanOverride_WrittenOnATemplate_ReachesIt()
+    {
+        var result = AumlLoader.Load(
+            $"<ContentControl {Namespaces}><ContentControl.ContentTemplate>" +
+            "<DataTemplate CanOverride=\"True\"><TextBlock/></DataTemplate>" +
+            "</ContentControl.ContentTemplate></ContentControl>");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Diagnostics, Is.Empty);
+            Assert.That(((Adamantium.UI.Core.Controls.ContentControl)result.Root).ContentTemplate.CanOverride, Is.True);
+        });
+    }
+
+    [Test]
+    public void CanOverride_WrittenOnATemplate_IsCompiledOntoIt()
+    {
+        var source = AumlCodegenHarness.Generate(AumlCodegenHarness.WindowHeader + "><ContentControl>" +
+            "<ContentControl.ContentTemplate><DataTemplate CanOverride=\"True\"><TextBlock/></DataTemplate>" +
+            "</ContentControl.ContentTemplate></ContentControl></Window>", out var errors);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
+            Assert.That(source, Does.Contain(".CanOverride = true"));
+        });
+    }
+
+    // Built by a template that would not let them, then told the template does: the global styles take it at once, its
+    // templated parent unchanged.
+    [Test]
+    public void APartToldItsTemplateCanOverride_TakesTheApplicationsStyles_WithoutANewTemplatedParent()
+    {
+        _app.ResourceManager.AddSource(_app, CreateDictionary(
+            TestStyles.Create(typeof(TextBlock), "Height", 10.0, className: "Hint")), ResourceScope.Global);
+        var drawn = new TextBlock { Text = "drawn", Classes = Classes.Parse("Hint") };
+        Show(Shown(drawn, canOverride: false));
+        var before = drawn.Height;
+
+        drawn.TemplateCanOverride = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.Not.EqualTo(10), "kept its own first");
+            Assert.That(drawn.Height, Is.EqualTo(10), "the application's style, once the template lets it");
+        });
+    }
+
+    [Test]
+    public void ATemplatesTextHint_ForAPropertyOnlyABindingSets_IsStillSkipped()
+    {
+        var source = AumlCodegenHarness.Generate(AumlCodegenHarness.WindowHeader + "><TreeView><TreeView.ItemTemplate>" +
+            "<HierarchicalDataTemplate ItemsSource=\"Children\"><TextBlock/></HierarchicalDataTemplate>" +
+            "</TreeView.ItemTemplate></TreeView></Window>", out var errors);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
+            Assert.That(source, Does.Not.Contain(".ItemsSource = global::Adamantium.Core.TypeParsing"), "not parsed from text");
+        });
+    }
+
+    private static Adamantium.UI.Core.Controls.ContentControl Shown(TextBlock drawn, bool canOverride) => new()
+    {
+        Content = new object(),
+        ContentTemplate = new Adamantium.UI.Core.Templates.DataTemplate(() =>
+            new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = drawn }) { CanOverride = canOverride },
+    };
 
     [Test]
     public void AThemesStyles_InADictionaryFileItsResourcesLink_AreTheThemes()
