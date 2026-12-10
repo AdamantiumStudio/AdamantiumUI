@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using Adamantium.Core.Reflection;
 using Adamantium.ECS;
@@ -5,9 +6,9 @@ using Serilog;
 
 namespace Adamantium.UI3D;
 
-/// <summary>Puts the plates the world's code writes in markup on the entities they name, as the entities come, and takes
-/// them off when the code that wrote them is replaced. On the universe's thread, where the world adds its entities.
-/// </summary>
+/// <summary>Puts the plates the world's code writes in markup on the entities they name, as the entities come and as they
+/// are renamed, and takes them off when the code that wrote them is replaced. On the universe's thread, where the world
+/// adds its entities.</summary>
 internal sealed class PlatePlacement
 {
     private readonly EntityManager _entities;
@@ -16,6 +17,8 @@ internal sealed class PlatePlacement
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
+    // Renamed on whatever thread, an editor's say: their plates matched again on the universe's.
+    private readonly ConcurrentQueue<Entity> _renamed = new();
 
     public PlatePlacement(EntityManager entities)
     {
@@ -24,6 +27,24 @@ internal sealed class PlatePlacement
         _entities = entities;
         _entities.EntityAdded += OnEntityAdded;
         _entities.EntityRemoved += OnEntityRemoved;
+        _entities.EntityRenamed += OnEntityRenamed;
+    }
+
+    /// <summary>The entities renamed since last asked given the plates their names call for now, and rid of those they no
+    /// longer do. On the universe's thread, once a frame.</summary>
+    public void FollowRenames()
+    {
+        while (_renamed.TryDequeue(out var entity))
+        {
+            // Left the world since: its plates went with it.
+            if (entity.Scene == null)
+            {
+                continue;
+            }
+
+            TakeOffStale(entity);
+            PutOn(entity);
+        }
     }
 
     /// <summary>The plates of <paramref name="code"/> from now on: those of code gone taken off their entities, the new
@@ -90,6 +111,11 @@ internal sealed class PlatePlacement
         }
     }
 
+    private void OnEntityRenamed(object sender, EntityEventArgs renamed)
+    {
+        _renamed.Enqueue(renamed.Entity);
+    }
+
     private void OnEntityRemoved(object sender, EntityEventArgs removed)
     {
         if (_placed.Count > 0)
@@ -112,11 +138,67 @@ internal sealed class PlatePlacement
         }
     }
 
+    // The plates put on the entity whose kind no longer goes on it, taken off.
+    private void TakeOffStale(Entity entity)
+    {
+        if (!_placed.TryGetValue(entity, out var plates))
+        {
+            return;
+        }
+
+        for (var index = plates.Count - 1; index >= 0; index--)
+        {
+            var plate = plates[index];
+            if (!GoesOn(plate.GetType(), entity))
+            {
+                entity.RemoveComponent(plate);
+                plates.RemoveAt(index);
+            }
+        }
+
+        if (plates.Count == 0)
+        {
+            _placed.Remove(entity);
+        }
+    }
+
+    private bool GoesOn(Type plateType, Entity entity)
+    {
+        foreach (var kind in _kinds)
+        {
+            if (kind.Type == plateType && kind.GoesOn(entity))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool HasPlaced(Entity entity, Type plateType)
+    {
+        if (!_placed.TryGetValue(entity, out var plates))
+        {
+            return false;
+        }
+
+        foreach (var plate in plates)
+        {
+            if (plate.GetType() == plateType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void PutOn(Entity entity)
     {
         foreach (var kind in _kinds)
         {
-            if (!kind.GoesOn(entity))
+            // Renamed to a name it had plates for already, it keeps them.
+            if (!kind.GoesOn(entity) || HasPlaced(entity, kind.Type))
             {
                 continue;
             }

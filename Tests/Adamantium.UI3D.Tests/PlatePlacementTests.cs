@@ -232,6 +232,87 @@ public class PlatePlacementTests
         }
     }
 
+    [Test]
+    public void AnEntityRenamedToTheNameAPlateNames_TakesThatPlate()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var crate = Add(new Entity(null, "Crate"));
+
+        crate.Name = "Goblin";
+        _plates.FollowRenames();
+
+        Assert.That(crate.GetComponent<GoblinPlate>(), Is.Not.Null);
+    }
+
+    [Test]
+    public void AnEntityRenamedAwayFromItsPlatesName_LosesThatPlate_AndKeepsOneTheGamePutOn()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var own = new ChiefPlate();
+        goblin.AddComponent(own);
+
+        goblin.Name = "Crate";
+        _plates.FollowRenames();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
+            Assert.That(goblin.GetComponent<ChiefPlate>(), Is.SameAs(own));
+        });
+    }
+
+    [Test]
+    public void AnEntityRenamedThereAndBack_KeepsThePlateItHad_TakenOffWithTheCode()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var plate = goblin.GetComponent<GoblinPlate>();
+
+        goblin.Name = "Gob";
+        goblin.Name = "Goblin";
+        _plates.FollowRenames();
+        var kept = goblin.GetComponents<GoblinPlate>();
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept, Is.EqualTo(new[] { plate }));
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void AnEntityRenamedThenTakenOutOfTheWorld_IsGivenNoPlate()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var crate = Add(new Entity(null, "Crate"));
+
+        crate.Name = "Goblin";
+        _world.EntityManager.RemoveEntity(crate);
+        _world.ForceUpdate();
+        _plates.FollowRenames();
+
+        Assert.That(crate.GetComponent<GoblinPlate>(), Is.Null);
+    }
+
+    [Test]
+    public void AnEntityRenamedOnAnotherThread_TakesItsPlateOnTheUniversesThread()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var crate = Add(new Entity(null, "Crate"));
+
+        System.Threading.Tasks.Task.Run(() => crate.Name = "Goblin").Wait();
+        var before = crate.GetComponent<GoblinPlate>();
+        _plates.FollowRenames();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.Null, "not put on from the renaming thread");
+            Assert.That(crate.GetComponent<GoblinPlate>(), Is.Not.Null);
+        });
+    }
+
     private Entity Add(Entity entity)
     {
         _world.EntityManager.AddEntity(entity);

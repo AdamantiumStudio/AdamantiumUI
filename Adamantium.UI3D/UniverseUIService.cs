@@ -8,8 +8,8 @@ namespace Adamantium.UI3D;
 /// <summary>Runs the universe's instance of the UI by the universe's frames, once each however many outputs it has: begins
 /// the instance's frame after the universe's update, before any output is drawn, and ends it once every output has been.
 /// The resource dictionaries the world's code brings (<see cref="IWorldCode"/>) it hands the instance, and the plates
-/// that code writes in markup it puts on the entities they name (<see cref="UIRoot3D.Target"/>); both taken back when the
-/// code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
+/// that code writes in markup it puts on the entities they name (<see cref="UIRoot3D.Target"/>), following their renames;
+/// both taken back when the code is replaced. Added as the universe is given its instance (<see cref="UniverseUIBuilder"/>).</summary>
 public sealed class UniverseUIService : EntityService
 {
     private readonly IUniverseUI _ui;
@@ -36,6 +36,7 @@ public sealed class UniverseUIService : EntityService
         base.Compute(appTime);
         _ui.BeginFrame();
         HandOverCode();
+        _plates.FollowRenames();
     }
 
     public override void FrameEnded()

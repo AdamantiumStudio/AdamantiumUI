@@ -42,6 +42,28 @@ public class ScenePlatesTests
         });
     }
 
+    [Test]
+    public void AnEntityRenamedAsTheEditorRenamesIt_TakesThePlateOfItsNewName_AndLosesTheOld()
+    {
+        var satellites = new Satellites();
+        var code = new WorldCode();
+        code.Replace([], [typeof(DemoUniverse).Assembly]);
+        satellites.Add<IWorldCode>(code);
+        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
+        var service = new UniverseUIService(world, new UniverseUI());
+        var light = Add(world, "Point light");
+        service.Compute(default);
+
+        light.Name = "Monkey";
+        service.Compute(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(light.GetComponent<MonkeyPlate>(), Is.Not.Null);
+            Assert.That(light.GetComponent<PointLightPlate>(), Is.Null);
+        });
+    }
+
     private static Entity Add(EntityWorld world, string name)
     {
         var entity = new Entity(null, name);

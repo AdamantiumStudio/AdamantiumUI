@@ -3,7 +3,9 @@
 - A plate is written in markup, a file of its own as a view is: `UIRoot3D` derives from `View`, and `Target="Goblin"`
   (an entity's name) or `TargetId="..."` (its `Uid`) names the entities it goes on. The universe's UI service puts one on
   each such entity as the world's code is given and as entities come, and takes them off when that code is replaced or
-  the entity leaves the world. An empty `Target` names no entity.
+  the entity leaves the world. An empty `Target` names no entity. A plate follows its entity's renames (the engine's
+  `EntityManager.EntityRenamed`): renamed to a name a plate names, it takes that plate, renamed away, it loses it; the
+  rename may come from any thread, the plates change on the universe's, in its next frame.
 - `UIRoot3D.Component`: the type of the entity's component a plate's controls are bound to, as a DataContext comes from
   above; a `UniverseBinding` naming its own `Component` takes that one instead. The entity itself is reached through
   the component's `Owner`. `UIRoot3D.ComponentChanged` says it changed.
