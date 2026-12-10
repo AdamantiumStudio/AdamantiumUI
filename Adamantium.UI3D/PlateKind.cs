@@ -21,5 +21,5 @@ internal sealed class PlateKind
 
     /// <summary>Whether it goes on <paramref name="entity"/>.</summary>
     public bool GoesOn(Entity entity) =>
-        TargetId != UInt128.Zero ? entity.Uid == TargetId : Target != null && entity.Name == Target;
+        TargetId != UInt128.Zero ? entity.Uid == TargetId : !string.IsNullOrEmpty(Target) && entity.Name == Target;
 }

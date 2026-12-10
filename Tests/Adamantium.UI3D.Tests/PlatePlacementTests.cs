@@ -76,6 +76,74 @@ public class PlatePlacementTests
     }
 
     [Test]
+    public void AnEntityRemovedAndBack_HasOnePlate_TakenOffWithTheCode()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        _world.EntityManager.RemoveEntity(goblin);
+        _world.ForceUpdate();
+
+        Add(goblin);
+        var back = goblin.GetComponents<GoblinPlate>().Length;
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back, Is.EqualTo(1));
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null, "the plate it has is the one taken off");
+        });
+    }
+
+    [Test]
+    public void APlateTheGamePutOnItself_IsLeftAsItIs()
+    {
+        var goblin = new Entity(null, "Goblin");
+        var own = new GoblinPlate();
+        goblin.AddComponent(own);
+        Add(goblin);
+
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var put = goblin.GetComponents<GoblinPlate>().Length;
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(put, Is.EqualTo(1), "not a second one");
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.SameAs(own), "not taken off: not put on by the code");
+        });
+    }
+
+    [Test]
+    public void AnEntityToldOfTwice_HasOnePlate_TakenOffWithTheCode()
+    {
+        _plates.Use([typeof(GoblinPlate).Assembly]);
+        var camp = new Entity(null, "Camp");
+        var goblin = new Entity(camp, "Goblin");
+        _world.EntityManager.AddEntity(camp);
+        _world.EntityManager.AddEntity(goblin);
+        _world.ForceUpdate();
+        var put = goblin.GetComponents<GoblinPlate>().Length;
+
+        _plates.Use([]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(put, Is.EqualTo(1));
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void APlateNamingNoEntity_GoesOnNone()
+    {
+        _plates.Use([typeof(NamelessPlate).Assembly]);
+
+        var unnamed = Add(new Entity(null, ""));
+
+        Assert.That(unnamed.GetComponent<NamelessPlate>(), Is.Null);
+    }
+
+    [Test]
     public void APlatesControls_AreBoundToTheEntityItStandsOn()
     {
         _plates.Use([typeof(GoblinPlate).Assembly]);

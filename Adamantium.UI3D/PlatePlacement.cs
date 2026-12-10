@@ -64,13 +64,13 @@ internal sealed class PlatePlacement
             try
             {
                 var written = (UIRoot3D)Activator.CreateInstance(type)!;
-                if (written.TargetId != UInt128.Zero && written.Target != null)
+                if (written.TargetId != UInt128.Zero && !string.IsNullOrEmpty(written.Target))
                 {
                     Log.Logger.Error("The plate {Plate} names its entity both by Target and by TargetId", type.FullName);
                     continue;
                 }
 
-                if (written.TargetId != UInt128.Zero || written.Target != null)
+                if (written.TargetId != UInt128.Zero || !string.IsNullOrEmpty(written.Target))
                 {
                     _kinds.Add(new PlateKind(type, written.Target, written.TargetId));
                 }
@@ -98,7 +98,19 @@ internal sealed class PlatePlacement
         }
     }
 
-    private void Forget(Entity entity) => _placed.Remove(entity);
+    // An entity leaving the world takes its plates off: come back, it is given them anew.
+    private void Forget(Entity entity)
+    {
+        if (!_placed.Remove(entity, out var plates))
+        {
+            return;
+        }
+
+        foreach (var plate in plates)
+        {
+            entity.RemoveComponent(plate);
+        }
+    }
 
     private void PutOn(Entity entity)
     {

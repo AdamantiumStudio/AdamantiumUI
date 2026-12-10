@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plate naming no entity: an empty name is none, not the name of every unnamed entity. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions"
+          Target="">
+    <TextBlock Text="nameless"/>
+</UIRoot3D>
