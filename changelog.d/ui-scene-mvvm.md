@@ -36,6 +36,6 @@
 
 - `UIRoot3D` is a `View`, no longer sealed: a plate shows its content - controls, or a view model drawn by its template.
   `Child` is gone.
-- The sandbox's scene plates are written in markup (`Plates/`): the sandbox hands its own assembly to the world as
+- The sandbox's scene plates are written in markup (`SceneUI/`): the sandbox hands its own assembly to the world as
   its code, and a light's plate shows the light's intensity. `DemoUniverse.LoadAndAddModel` takes the name the model's
   entity is given.

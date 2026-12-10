@@ -1,5 +1,6 @@
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Core.Resources;
 
 namespace Adamantium.UI3D;
 
@@ -7,6 +8,11 @@ namespace Adamantium.UI3D;
 /// (a file with this at its root, one to an assembly). Each root is made only for an entity it goes on.</summary>
 public class UIRoot3DMap : IMarkupSingleton
 {
+    /// <summary>Resources every root of the scene finds by key - its styles among them - and the dictionaries they link:
+    /// global to the scene's UI, as an application blueprint's are to the application; those of every map of the world's
+    /// code together.</summary>
+    public ResourceDictionary Resources { get; set; }
+
     /// <summary>The roots and the entities each goes on, in the order written.</summary>
     [Content]
     public List<UIRoot3DMapEntry> Entries { get; } = [];

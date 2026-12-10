@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The test assembly's one map of roots: which plate goes on which entities. -->
 <UIRoot3DMap xmlns="http://adamantium/ui"
+             xmlns:x="http://adamantium/ui/xaml/extensions"
              xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
+    <UIRoot3DMap.Resources>
+        <ResourceLink Source="{x:Type game:SceneLooks}"/>
+    </UIRoot3DMap.Resources>
+
     <UIRoot3DMapEntry Root="game:GoblinPlate">
         <EntityTarget Name="Goblin"/>
     </UIRoot3DMapEntry>

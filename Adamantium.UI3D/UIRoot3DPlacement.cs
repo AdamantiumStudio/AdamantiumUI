@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Adamantium.ECS;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Core.Resources;
 using Serilog;
 
 namespace Adamantium.UI3D;
@@ -14,6 +15,9 @@ internal sealed class UIRoot3DPlacement
 {
     private readonly EntityManager _entities;
     private readonly List<UIRoot3DMapEntry> _entries = [];
+    private readonly List<UIRoot3DMap> _maps = [];
+    // What gave each resource key - a linked dictionary's type, or a map's own entries - for telling of a key two give.
+    private readonly Dictionary<string, KeySource> _keysGiven = [];
     // The roots put on each entity, to take off those of code that goes.
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
     private readonly Action<Entity> _putOn;
@@ -39,12 +43,16 @@ internal sealed class UIRoot3DPlacement
         _entities.GroupChanged += OnGroupChanged;
     }
 
+    /// <summary>The maps of the world's code given last, each assembly's one.</summary>
+    public IReadOnlyList<UIRoot3DMap> Maps => _maps;
+
     /// <summary>Puts no root any more: those it put taken off, the world's events let go of - its service leaves the
     /// world.</summary>
     public void Detach()
     {
         TakeOffAll();
         _entries.Clear();
+        _maps.Clear();
         HearComponents(false);
         _entities.EntityAdded -= OnEntityAdded;
         _entities.EntityRemoved -= OnEntityRemoved;
@@ -74,17 +82,25 @@ internal sealed class UIRoot3DPlacement
     }
 
     /// <summary>The maps of <paramref name="code"/> from now on: the roots of code gone taken off their entities, the new
-    /// put on every entity they go on in the world.</summary>
+    /// maps read (<see cref="Maps"/>); none put on yet (<see cref="PutOnAll"/>), so their resources can be given first.
+    /// </summary>
     public void Use(IReadOnlyList<Assembly> code)
     {
         TakeOffAll();
         _entries.Clear();
+        _maps.Clear();
+        _keysGiven.Clear();
         foreach (var assembly in code)
         {
             ReadMap(assembly);
         }
 
         HearComponents(_entries.Exists(static entry => entry.ChoosesByComponent));
+    }
+
+    /// <summary>The maps' roots put on every entity they go on in the world.</summary>
+    public void PutOnAll()
+    {
         if (_entries.Count == 0)
         {
             return;
@@ -140,6 +156,8 @@ internal sealed class UIRoot3DPlacement
             return;
         }
 
+        _maps.Add(map);
+        TellOfKeysGivenTwice(map, assembly.GetName().Name);
         foreach (var entry in map.Entries)
         {
             if (entry.Root == null || entry.Root.IsAbstract || !typeof(UIRoot3D).IsAssignableFrom(entry.Root)
@@ -161,6 +179,50 @@ internal sealed class UIRoot3DPlacement
 
             _entries.Add(entry);
         }
+    }
+
+    // A key two maps give: the scene's resources hold one of them - a clash of names, told in the log.
+    private void TellOfKeysGivenTwice(UIRoot3DMap map, string assemblyName)
+    {
+        if (map.Resources is not { } resources)
+        {
+            return;
+        }
+
+        foreach (var key in resources.Keys)
+        {
+            TellIfGivenTwice(key, new KeySource(null, assemblyName));
+        }
+
+        foreach (var link in resources.Includes)
+        {
+            if (link.Source == null)
+            {
+                continue;
+            }
+
+            // One dictionary two maps link is held once: its keys are given once.
+            foreach (var declared in link.Source.GetCustomAttributes<ResourceKeyAttribute>())
+            {
+                TellIfGivenTwice(declared.Key, new KeySource(link.Source, assemblyName));
+            }
+        }
+    }
+
+    private void TellIfGivenTwice(string key, KeySource source)
+    {
+        if (_keysGiven.TryGetValue(key, out var first))
+        {
+            if (first.Dictionary == null || first.Dictionary != source.Dictionary)
+            {
+                Log.Logger.Warning("The resource {Key} is given by the maps of {First} and {Second}: the scene finds one of them",
+                    key, first.Assembly, source.Assembly);
+            }
+
+            return;
+        }
+
+        _keysGiven[key] = source;
     }
 
     private void OnEntityAdded(object sender, EntityEventArgs added)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A plate for every entity of the group Patrol, whatever it is called (TestRoots maps it by the group). -->
 <UIRoot3D xmlns="http://adamantium/ui">
-    <TextBlock Text="{UniverseBinding Name}"/>
+    <TextBlock Classes="Watchword" Text="{UniverseBinding Name}"/>
 </UIRoot3D>

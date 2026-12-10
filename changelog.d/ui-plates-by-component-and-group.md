@@ -7,13 +7,15 @@
   entry; an entity two of its targets take in gets one root. A root is made only for an entity it goes on; the map
   itself is entries and targets, cheap to read as the code comes. The world's component changes are heard only while
   a map targets a component. The UI service leaving the world takes its roots off and lets the world's events go.
-- A root links the resources it uses in its own markup, as any view does (`ResourceContext.Resources`, `ResourceLink`);
-  its look comes from the scene's theme and those resources.
+- `UIRoot3DMap.Resources`: the scene's resources and styles, linked once by the map, as an application blueprint's are
+  for the application - global to the scene's UI, every map's together, let go of when the code is replaced. A key two
+  maps give is told in the log. A root can still link resources of its own in its markup, as any view does.
+- `ResourceDictionary.Keys`: the keys of its own entries.
 - `IMarkupSingleton`: a kind of object an assembly writes in markup once. The markup generator makes a file with one at
   the root a class filled from the markup as it is made, names it to the assembly (`MarkupSingletonAttribute`), and
   refuses a second file whose root is the same kind (AUI012); files of different kinds stand side by side.
 
 ### Changed
 
-- The sandbox's scene roots live in `SceneUI/`: two roots instead of five, each linking its looks (`ScenePlates`), and
-  `SceneRoots` mapping one over every light and one over the group of models it loads.
+- The sandbox's scene roots live in `SceneUI/`: two roots instead of five, and `SceneRoots` mapping one over every light
+  and one over the group of models it loads, linking their looks (`ScenePlates`) once.

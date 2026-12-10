@@ -28,7 +28,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityComing_TakesThePlateThatNamesIt()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
 
         var goblin = Add(new Entity(null, "Goblin"));
         var orc = Add(new Entity(null, "Orc"));
@@ -45,7 +45,7 @@ public class UIRoot3DPlacementTests
     {
         var goblin = Add(new Entity(null, "Goblin"));
 
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
 
         Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Not.Null);
     }
@@ -53,7 +53,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void APlateNamingAnId_GoesOnThatEntity_WhateverItIsCalled()
     {
-        _plates.Use([typeof(ChiefPlate).Assembly]);
+        UseCode([typeof(ChiefPlate).Assembly]);
 
         var chief = Add(new Entity(null, "Grumsh", ChiefId));
         var other = Add(new Entity(null, "Grumsh"));
@@ -68,10 +68,10 @@ public class UIRoot3DPlacementTests
     [Test]
     public void TheCodeGone_ItsPlatesGoWithIt()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = Add(new Entity(null, "Goblin"));
 
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
     }
@@ -79,14 +79,14 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRemovedAndBack_HasOnePlate_TakenOffWithTheCode()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = Add(new Entity(null, "Goblin"));
         _world.EntityManager.RemoveEntity(goblin);
         _world.ForceUpdate();
 
         Add(goblin);
         var back = goblin.GetComponents<GoblinPlate>().Length;
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -103,9 +103,9 @@ public class UIRoot3DPlacementTests
         goblin.AddComponent(own);
         Add(goblin);
 
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var put = goblin.GetComponents<GoblinPlate>().Length;
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -117,7 +117,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityToldOfTwice_HasOnePlate_TakenOffWithTheCode()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var camp = new Entity(null, "Camp");
         var goblin = new Entity(camp, "Goblin");
         _world.EntityManager.AddEntity(camp);
@@ -125,7 +125,7 @@ public class UIRoot3DPlacementTests
         _world.ForceUpdate();
         var put = goblin.GetComponents<GoblinPlate>().Length;
 
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -137,13 +137,13 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityBackAfterTheWorldWasReset_HasOnePlate_TakenOffWithTheCode()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = Add(new Entity(null, "Goblin"));
         _world.EntityManager.Reset();
 
         Add(goblin);
         var back = goblin.GetComponents<GoblinPlate>().Length;
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -155,7 +155,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntryWithNoTarget_GoesOnNone()
     {
-        _plates.Use([typeof(NamelessPlate).Assembly]);
+        UseCode([typeof(NamelessPlate).Assembly]);
 
         var unnamed = Add(new Entity(null, ""));
         var named = Add(new Entity(null, "Anyone"));
@@ -170,7 +170,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void OnePlateMappedToSeveralTargets_GoesOnEach_AndOnceOnAnEntityTwoTakeIn()
     {
-        _plates.Use([typeof(LookoutPlate).Assembly]);
+        UseCode([typeof(LookoutPlate).Assembly]);
         var lookout = Add(new Entity(null, "Lookout"));
         var sentry = Add(new Entity(null, "Sentry"));
         var guard = new Entity(null, "Guard");
@@ -194,7 +194,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void APlatesControls_AreBoundToTheEntityItStandsOn()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = new Entity(null, "Goblin");
         goblin.AddComponent(new Health { Current = 30 });
         goblin.AddComponent(new Mana { Left = 7 });
@@ -222,7 +222,7 @@ public class UIRoot3DPlacementTests
     [TestCase(false, null)]
     public void APlatesControl_LoadedByAUniverseBinding_IsBuiltWhileItsEntityIsEnabled(bool enabled, string shown)
     {
-        _plates.Use([typeof(WatchmanPlate).Assembly]);
+        UseCode([typeof(WatchmanPlate).Assembly]);
         var watchman = Add(new Entity(null, "Watchman") { IsEnabled = enabled });
         var ui = new UniverseUI();
         ui.BeginFrame();
@@ -240,7 +240,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void APlateThatThrowsAsItIsPutOn_LeavesTheOtherEntitiesOfTheBatchTheirPlates()
     {
-        _plates.Use([typeof(TrapPlate).Assembly]);
+        UseCode([typeof(TrapPlate).Assembly]);
         TrapPlate.Breaks = true;
         try
         {
@@ -265,7 +265,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRenamedToTheNameAPlateNames_TakesThatPlate()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var crate = Add(new Entity(null, "Crate"));
 
         crate.Name = "Goblin";
@@ -277,7 +277,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRenamedAwayFromItsPlatesName_LosesThatPlate_AndKeepsOneTheGamePutOn()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = Add(new Entity(null, "Goblin"));
         var own = new ChiefPlate();
         goblin.AddComponent(own);
@@ -295,7 +295,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRenamedThereAndBack_KeepsThePlateItHad_TakenOffWithTheCode()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var goblin = Add(new Entity(null, "Goblin"));
         var plate = goblin.GetComponent<GoblinPlate>();
 
@@ -303,7 +303,7 @@ public class UIRoot3DPlacementTests
         goblin.Name = "Goblin";
         _plates.FollowChanges();
         var kept = goblin.GetComponents<GoblinPlate>();
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -315,7 +315,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRenamedThenTakenOutOfTheWorld_IsGivenNoPlate()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var crate = Add(new Entity(null, "Crate"));
 
         crate.Name = "Goblin";
@@ -329,7 +329,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityRenamedOnAnotherThread_TakesItsPlateOnTheUniversesThread()
     {
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
         var crate = Add(new Entity(null, "Crate"));
 
         System.Threading.Tasks.Task.Run(() => crate.Name = "Goblin").Wait();
@@ -346,7 +346,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityWithTheComponentAPlateNames_TakesThatPlate_AndOneWithoutItDoesNot()
     {
-        _plates.Use([typeof(BeaconPlate).Assembly]);
+        UseCode([typeof(BeaconPlate).Assembly]);
         var tower = new Entity(null, "Tower");
         tower.AddComponent(new Beacon());
         Add(tower);
@@ -362,7 +362,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void TheComponentGivenLater_BringsItsPlate_AndTakenOff_TakesItOff()
     {
-        _plates.Use([typeof(BeaconPlate).Assembly]);
+        UseCode([typeof(BeaconPlate).Assembly]);
         var tower = Add(new Entity(null, "Tower"));
         var beacon = new Beacon();
 
@@ -382,7 +382,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityOfTheGroupAPlateNames_TakesThatPlate_WhateverItIsCalled()
     {
-        _plates.Use([typeof(PatrolPlate).Assembly]);
+        UseCode([typeof(PatrolPlate).Assembly]);
         var guard = new Entity(null, "Guard");
         _world.EntityManager.AddToGroup(guard, "Patrol");
         Add(guard);
@@ -398,7 +398,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void AnEntityJoiningTheGroup_TakesItsPlate_AndLeavingIt_LosesIt()
     {
-        _plates.Use([typeof(PatrolPlate).Assembly]);
+        UseCode([typeof(PatrolPlate).Assembly]);
         var guard = Add(new Entity(null, "Guard"));
 
         _world.EntityManager.AddToGroup(guard, "Patrol");
@@ -417,7 +417,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void TheGroupRemoved_TakesItsPlateOffEveryEntityOfIt()
     {
-        _plates.Use([typeof(PatrolPlate).Assembly]);
+        UseCode([typeof(PatrolPlate).Assembly]);
         var guard = new Entity(null, "Guard");
         var scout = new Entity(null, "Scout");
         _world.EntityManager.AddToGroup(guard, "Patrol");
@@ -445,7 +445,7 @@ public class UIRoot3DPlacementTests
         TrapPlate.Breaks = true;
         try
         {
-            _plates.Use([typeof(TrapPlate).Assembly]);
+            UseCode([typeof(TrapPlate).Assembly]);
         }
         finally
         {
@@ -472,9 +472,9 @@ public class UIRoot3DPlacementTests
     [Test]
     public void NoPlateChosenByAComponent_LeavesTheWorldsComponentChangesUnheard()
     {
-        _plates.Use([typeof(PatrolPlate).Assembly]);
+        UseCode([typeof(PatrolPlate).Assembly]);
         var heardWithOne = _plates.HearsComponents;
-        _plates.Use([]);
+        UseCode([]);
 
         Assert.Multiple(() =>
         {
@@ -486,7 +486,7 @@ public class UIRoot3DPlacementTests
     [Test]
     public void APlatesViewModel_IsDrawnByTheTemplateItsMarkupLinks_AndStyledByItsStyles()
     {
-        _plates.Use([typeof(EnemyPlate).Assembly]);
+        UseCode([typeof(EnemyPlate).Assembly]);
         var enemy = Add(new Entity(null, "Enemy"));
         var ui = new UniverseUI();
         ui.BeginFrame();
@@ -516,7 +516,7 @@ public class UIRoot3DPlacementTests
         var own = new GoblinPlate();
         goblin.AddComponent(own);
         Add(goblin);
-        _plates.Use([typeof(GoblinPlate).Assembly]);
+        UseCode([typeof(GoblinPlate).Assembly]);
 
         goblin.RemoveComponent(own);
         goblin.Name = "Gob";
@@ -563,6 +563,47 @@ public class UIRoot3DPlacementTests
         var turn = ControlProcessor.Turn(sign, Matrix4x4F.Identity, new Vector2F(10, 4), 0);
 
         Assert.That(turn.Determinant(), Is.Not.EqualTo(0).Within(1e-9));
+    }
+
+    [Test]
+    public void TheMapsResources_ReachEveryRootOfTheScene_AndGoWithTheCode()
+    {
+        var satellites = new Satellites();
+        var code = new Adamantium.Engine.Scenes.WorldCode();
+        code.Replace([], [typeof(PatrolPlate).Assembly]);
+        satellites.Add<Adamantium.Engine.Scenes.IWorldCode>(code);
+        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
+        var ui = new UniverseUI();
+        var service = new UniverseUIService(world, ui);
+        var guard = new Entity(null, "Guard");
+        world.EntityManager.AddToGroup(guard, "Patrol");
+        world.EntityManager.AddEntity(guard);
+        world.ForceUpdate();
+        service.Compute(default);
+        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        ui.Show(overlay);
+        overlay.Children.Add(guard.GetComponent<PatrolPlate>());
+        ui.BeginFrame();
+        overlay.UpdateLayout(800, 600);
+        var shown = guard.GetComponent<PatrolPlate>().GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
+        var accent = ui.ResourceManager.FindResource("SceneAccent");
+
+        code.Replace(code.Assemblies, []);
+        service.Compute(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(accent, Is.Not.Null, "the map's key, found by the scene");
+            Assert.That(shown?.FontSize, Is.EqualTo(17), "the map's style, on a root it put");
+            Assert.That(ui.ResourceManager.FindResource("SceneAccent"), Is.Null, "gone with the code");
+        });
+    }
+
+    // The code given and its roots put on, as the UI service does in two steps around giving the maps' resources.
+    private void UseCode(IReadOnlyList<System.Reflection.Assembly> code)
+    {
+        _plates.Use(code);
+        _plates.PutOnAll();
     }
 
     private Entity Add(Entity entity)
