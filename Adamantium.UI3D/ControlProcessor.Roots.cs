@@ -107,13 +107,22 @@ public sealed partial class ControlProcessor
 
     /// <summary>Sees where the roots' entities stand, has the roots laid out, stood over them and recorded in the frame of
     /// the universe's instance of the UI, and readies what was recorded to be drawn, before the frame's rendering begins.
-    /// </summary>
+    /// At a breakpoint only the last record is drawn.</summary>
     public override void PreRender()
     {
         var camera = Window?.Camera;
         var scene = Scene;
         if (camera == null || scene == null || _rootDrawing == null)
         {
+            return;
+        }
+
+        var drawing = _rootDrawing;
+        // At a breakpoint the roots stand as the game's last frame left them, as the rest of the game does: the record
+        // that frame applied is drawn, and nothing of the instance's trees is read or changed from the drawing thread.
+        if (EntityWorld.ServiceManager.DrawsAtBreakpoint)
+        {
+            drawing.PreRender();
             return;
         }
 
@@ -133,7 +142,6 @@ public sealed partial class ControlProcessor
             }
         }
 
-        var drawing = _rootDrawing;
         drawing.ApplyFrame();
         if (drawing.NeedsTransformRebake)
         {
