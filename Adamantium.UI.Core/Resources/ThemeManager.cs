@@ -25,7 +25,8 @@ public class ThemeManager : IThemeManager
 
     // Set when the application asked for ThemeVariant.System, so a later change of the OS appearance is followed
     // rather than being a one-off resolution that goes stale at sunset.
-    private bool _followingSystem;
+    // Written on the loop, read from any thread (FollowsSystem).
+    private volatile bool _followingSystem;
     private ThemeManagerSystemFollower _systemFollower;
 
     /// <summary>A theme manager whose themes' palettes and dictionaries go to <paramref name="resources"/>: the two are an
@@ -77,6 +78,9 @@ public class ThemeManager : IThemeManager
     public int Version { get; private set; }
 
     public int PaletteVersion { get; private set; }
+
+    /// <inheritdoc />
+    public bool FollowsSystem => _followingSystem;
 
     /// <summary>Switch the current theme's variant. See <see cref="IThemeManager.SetVariant"/> for why this is not a
     /// theme swap: everything a swap is expensive FOR - rebuilt templates, re-applied styles, a property write per
