@@ -33,6 +33,8 @@ public class ControlTemplate : UiTemplate
                 var fundamental = (FundamentalUIComponent)component;
                 // A control built here may have applied its own template already; its parts are its own, not ours.
                 if (fundamental.TemplatedParent != null && fundamental.TemplatedParent != templatedParent) return;
+                // Before its templated parent: setting that restyles it, and the styles it takes depend on this.
+                fundamental.TemplateCanOverride = CanOverride;
                 fundamental.TemplatedParent = templatedParent;
                 // Stamped HERE, while the template holds nothing but the parts it just made - content is presented into
                 // it later and must never be mistaken for one of them. See FundamentalUIComponent.OwningTemplateId.

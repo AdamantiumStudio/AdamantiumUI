@@ -41,7 +41,14 @@ public class ItemsPanelTemplate : UiTemplate
 
         if (templatedParent == null) return result;
 
-        result.RootComponent.TraverseVisualTree(component => ((FundamentalUIComponent)component).TemplatedParent = templatedParent);
+        result.RootComponent.TraverseVisualTree(component =>
+        {
+            var part = (FundamentalUIComponent)component;
+            // A control built here may have applied its own template already; its parts are its own, not ours.
+            if (part.TemplatedParent != null && part.TemplatedParent != templatedParent) return;
+            part.TemplateCanOverride = CanOverride;
+            part.TemplatedParent = templatedParent;
+        });
 
         foreach (var binding in result.TemplateBindings)
         {

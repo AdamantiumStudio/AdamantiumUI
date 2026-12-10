@@ -26,6 +26,11 @@
     <Phrase Key="VariantOwn" Text="Вариант: свой"/>
     <Phrase Key="Dark" Text="Тёмный"/>
 
+    <Phrase Key="TemplatesTitle" Text="Шаблоны и глобальные стили — CanOverride"/>
+    <Phrase Key="TemplatesHint" Text="Один и тот же текст с классом, который даёт глобальный стиль. Во вьюхе стиль применяется; шаблон оставляет построенное своим, пока не скажет CanOverride=&quot;True&quot;. Смените глобальный акцент — увидите, какие тексты за ним следуют."/>
+    <Phrase Key="TemplatesInView" Text="Во вьюхе"/>
+    <Phrase Key="TemplatesKept" Text="DataTemplate"/>
+    <Phrase Key="TemplatesOverridden" Text="DataTemplate CanOverride=&quot;True&quot;"/>
     <Phrase Key="ClassesTitle" Text="Классы от стиля — добавляются к своим, при снятии забираются"/>
     <Phrase Key="ClassesHint" Text="Триггеры стиля дают классы темы. Свой класс контрола остаётся; класс от двух триггеров держится, пока его даёт хоть один; стиль для Accent даёт Marked. Под каждым контролом — классы, которые на нём сейчас."/>
     <Phrase Key="ClassesAccent" Text="Триггер даёт кнопкам Accent"/>
