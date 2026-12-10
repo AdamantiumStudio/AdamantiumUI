@@ -1071,8 +1071,8 @@ public class AumlLowering
             : null;
     }
 
-    // A template's own configuration (e.g. ItemsSource as a binding object, ItemContainerStyle, TargetType). Other text
-    // values are generation-time hints and skipped.
+    // A template's own configuration (e.g. ItemsSource as a binding object, ItemContainerStyle, TargetType, CanOverride).
+    // Text naming no property of the template's type is a generation-time hint and skipped.
     private void EmitTemplateConfigProperties(VariableValue template, IAumlAstNode templateNode, bool isResource, IDiagnosticSink diagnostics)
     {
         foreach (var prop in templateNode.GetProperties())
@@ -1092,8 +1092,26 @@ public class AumlLowering
                 case AumlAstObjectNode obj:
                     _writer.Add(new AssignStep(template, name, ProcessControlElements(obj, diagnostics, isResource)));
                     break;
+                case AumlAstTextNode when TemplateMemberOf(templateNode, name) is { } member && IsPlainTextMember(member):
+                    _writer.Add(new AssignStep(template, name,
+                        BuildValueExpression(prop.GetTextValue(), member, diagnostics, $"{name} of a template")));
+                    break;
             }
         }
+    }
+
+    // A member markup text sets as it stands - a flag, a number, a name of a value; not a type left unresolved, nor one
+    // only a binding or an object gives.
+    private static bool IsPlainTextMember(IResolvedType member) =>
+        member.FullName != "System.Type" && (member.TypeKind == ResolvedTypeKind.Enum || TypeParserCheck.CanParse(member));
+
+    // The type of the template's own property of that name - CanOverride on any template; null for none.
+    private IResolvedType TemplateMemberOf(IAumlAstNode templateNode, string name)
+    {
+        var templateType = (templateNode as AumlAstObjectNode)?.TypeReference is { } reference
+            ? Metadata.TypeResolver.Resolve(reference.GetFullTypeName())
+            : null;
+        return templateType?.GetMemberByName(name)?.MemberType;
     }
 
     private void ReportIfUnparsable(IResolvedType type, IDiagnosticSink diagnostics, string where)
