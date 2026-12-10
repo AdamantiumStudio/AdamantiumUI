@@ -8,7 +8,7 @@
   itself is entries and targets, cheap to read as the code comes. The world's component changes are heard only while
   a map targets a component. The UI service leaving the world takes its roots off and lets the world's events go.
 - `UIRoot3DMap.Resources`: the scene's resources and styles, linked once by the map, as an application blueprint's are
-  for the application - global to the scene's UI, every map's together, let go of when the code is replaced. A key two
+  for the application - global to the scene's UI, every map's together, each held under its map and let go of with it when the code is replaced. A key two
   maps give is told in the log. A root's view model is drawn by a template the map's resources give; that template
   says `CanOverride="True"` for the map's styles to style what it builds. No root links resources of its own.
 - `ResourceDictionary.Keys`: the keys of its own entries.

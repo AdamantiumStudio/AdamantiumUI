@@ -5,8 +5,9 @@ using Adamantium.UI.Core.Resources;
 namespace Adamantium.UI3D;
 
 /// <summary>Which <see cref="UIRoot3D"/> goes on which entities: what the world's code writes once, in markup
-/// (a file with this at its root, one to an assembly). Each root is made only for an entity it goes on.</summary>
-public class UIRoot3DMap : IMarkupSingleton
+/// (a file with this at its root, one to an assembly). Each root is made only for an entity it goes on. Its resources are
+/// held in the scene's UI under the map itself, and let go of with it.</summary>
+public class UIRoot3DMap : AdamantiumComponent, IMarkupSingleton
 {
     /// <summary>Resources every root of the scene finds by key - its styles among them - and the dictionaries they link:
     /// global to the scene's UI, as an application blueprint's are to the application; those of every map of the world's

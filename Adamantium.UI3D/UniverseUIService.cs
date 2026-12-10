@@ -16,8 +16,8 @@ public sealed class UniverseUIService : EntityService
 {
     private readonly IUniverseUI _ui;
     private readonly UIRoot3DPlacement _roots;
-    // What the maps' resources are held under in the instance's resources.
-    private SceneMapResources _mapResources;
+    // The maps whose resources the instance holds, each under the map itself.
+    private readonly List<UIRoot3DMap> _resourcedMaps = [];
     // The world's code as last handed to the instance: replaced, the code gives a new list.
     private IReadOnlyList<Assembly> _handedCode = [];
 
@@ -62,25 +62,24 @@ public sealed class UniverseUIService : EntityService
     private void TakeMapResources()
     {
         ForgetMapResources();
-        _mapResources = new SceneMapResources();
         foreach (var map in _roots.Maps)
         {
             if (map.Resources != null)
             {
-                _ui.ResourceManager.AddSource(_mapResources, map.Resources, ResourceScope.Global);
+                _ui.ResourceManager.AddSource(map, map.Resources, ResourceScope.Global);
+                _resourcedMaps.Add(map);
             }
         }
     }
 
     private void ForgetMapResources()
     {
-        if (_mapResources == null)
+        foreach (var map in _resourcedMaps)
         {
-            return;
+            _ui.ResourceManager.RemoveSources(map);
         }
 
-        _ui.ResourceManager.RemoveSources(_mapResources);
-        _mapResources = null;
+        _resourcedMaps.Clear();
     }
 
     // The roots of the world's code, placed once it is given; before the scene's controls are laid out.
