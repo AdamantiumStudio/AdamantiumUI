@@ -484,12 +484,19 @@ public class UIRoot3DPlacementTests
     }
 
     [Test]
-    public void APlatesViewModel_IsDrawnByTheTemplateItsMarkupLinks_AndStyledByItsStyles()
+    public void ARootsViewModel_IsDrawnByTheMapsTemplate_AndStyledByTheMapsStyle_ThroughItsCanOverride()
     {
-        UseCode([typeof(EnemyPlate).Assembly]);
-        var enemy = Add(new Entity(null, "Enemy"));
+        var satellites = new Satellites();
+        var code = new Adamantium.Engine.Scenes.WorldCode();
+        code.Replace([], [typeof(EnemyPlate).Assembly]);
+        satellites.Add<Adamantium.Engine.Scenes.IWorldCode>(code);
+        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
         var ui = new UniverseUI();
-        ui.BeginFrame();
+        var service = new UniverseUIService(world, ui);
+        var enemy = new Entity(null, "Enemy");
+        world.EntityManager.AddEntity(enemy);
+        world.ForceUpdate();
+        service.Compute(default);
         var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
         ui.Show(overlay);
 
@@ -504,8 +511,8 @@ public class UIRoot3DPlacementTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(shown?.Text, Is.EqualTo("Grunt"), "drawn by the linked template");
-            Assert.That(shown?.FontSize, Is.EqualTo(21), "styled by the linked dictionary's style");
+            Assert.That(shown?.Text, Is.EqualTo("Grunt"), "drawn by the template the map's resources give");
+            Assert.That(shown?.FontSize, Is.EqualTo(21), "the map's style, through the template's CanOverride");
         });
     }
 

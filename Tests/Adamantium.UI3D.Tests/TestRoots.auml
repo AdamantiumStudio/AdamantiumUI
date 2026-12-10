@@ -5,6 +5,7 @@
              xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
     <UIRoot3DMap.Resources>
         <ResourceLink Source="{x:Type game:SceneLooks}"/>
+        <ResourceLink Source="{x:Type game:EnemyPlates}"/>
     </UIRoot3DMap.Resources>
 
     <UIRoot3DMapEntry Root="game:GoblinPlate">

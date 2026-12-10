@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A game's dictionary for its enemy plates: how a plate's view model is drawn, and how its name looks there. -->
+<!-- A game's dictionary for its enemy plates, linked by its map: how a plate's view model is drawn, and how its name looks
+     there - the template lets the map's global styles style what it builds (CanOverride). -->
 <ResourceDictionary xmlns="http://adamantium/ui"
                     xmlns:x="http://adamantium/ui/xaml/extensions"
                     xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
     <DataTemplateSet x:Key="EnemyTemplates">
-        <DataTemplate x:DataType="game:PlateModel">
+        <DataTemplate x:DataType="game:PlateModel" CanOverride="True">
             <TextBlock Classes="EnemyName" Text="{Binding Name}"/>
         </DataTemplate>
     </DataTemplateSet>

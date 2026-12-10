@@ -451,21 +451,20 @@ public class UIRoot3DSceneTests
     }
 
     [Test]
-    public void APlatesViewModel_IsDrawnByTheTemplateItsResourcesLink()
+    public void ARootsViewModel_IsDrawnByTheTemplateItsMapsResourcesGive()
     {
-        var entity = new Entity(null, "Plated");
+        var code = new WorldCode();
+        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
+        code.Replace([], [typeof(GreenRoot).Assembly]);
+        var entity = new Entity(null, "Green");
         entity.Transform.Position = WorldPosition.Zero;
-        var root = new UIRoot3D { Content = new GreenPlate() };
-        // As its markup is compiled: <ResourceContext.Resources><ResourceLink Source="{x:Type GreenPlates}"/> and
-        // ContentTemplateSelector="{ResourceReference GreenTemplates}".
-        ResourceResolver.SetDeferred(root, nameof(UIRoot3D.ContentTemplateSelector), GreenPlates.Key, ValuePriority.Local);
-        var resources = new ResourceDictionary();
-        resources.Includes.Add(new ResourceLink { Source = typeof(GreenPlates) });
-        ResourceContext.SetResources(root, resources);
-        entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        RunFrame();
+        // The game gives the root its view model; the map's resources draw it.
+        var root = entity.GetComponent<GreenRoot>();
+        root.Content = new GreenPlate();
 
-        var pixels = Draw("root3d-linked-template.png");
+        var pixels = Draw("root3d-map-template.png");
 
         Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
     }

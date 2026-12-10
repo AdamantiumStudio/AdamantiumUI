@@ -9,7 +9,8 @@
   a map targets a component. The UI service leaving the world takes its roots off and lets the world's events go.
 - `UIRoot3DMap.Resources`: the scene's resources and styles, linked once by the map, as an application blueprint's are
   for the application - global to the scene's UI, every map's together, let go of when the code is replaced. A key two
-  maps give is told in the log. A root can still link resources of its own in its markup, as any view does.
+  maps give is told in the log. A root's view model is drawn by a template the map's resources give; that template
+  says `CanOverride="True"` for the map's styles to style what it builds. No root links resources of its own.
 - `ResourceDictionary.Keys`: the keys of its own entries.
 - `IMarkupSingleton`: a kind of object an assembly writes in markup once. The markup generator makes a file with one at
   the root a class filled from the markup as it is made, names it to the assembly (`MarkupSingletonAttribute`), and
