@@ -33,11 +33,28 @@ internal static class MarkupBindings
             return null;
         }
 
-        var assembly = string.IsNullOrEmpty(reference.Assembly)
-            ? types.FindAssemblyByNamespace(reference.Namespace)
-            : types.ResolveAssembly(reference.Assembly);
-        var type = assembly?.Types.FirstOrDefault(candidate => candidate.Name == reference.Name);
+        var type = TypeOf(reference, types);
         return type != null && type.InheritsFrom(BindingFullName) ? type : null;
+    }
+
+    // Found as the transformer resolves a type, whether the reference is resolved yet or not: an extension written with no
+    // prefix by its short name, one of an xml namespace by its short name there.
+    private static IResolvedType TypeOf(IAumlAstTypeReference reference, ITypeResolver types)
+    {
+        if (string.IsNullOrEmpty(reference.Namespace))
+        {
+            return types.ResolveByShortName(reference.Name);
+        }
+
+        if (reference.IsXmlNamespaceDeclaration)
+        {
+            return types.GetResolvedAssemblyByXmlDefinition(reference.Namespace)?.GetTypeByShortName(reference.Name)
+                   ?? types.ResolveByShortName(reference.Name);
+        }
+
+        return string.IsNullOrEmpty(reference.Assembly)
+            ? types.FindAssemblyByNamespace(reference.Namespace)?.GetTypeByFullName(reference.GetFullTypeName())
+            : types.ResolveAssembly(reference.Assembly)?.GetTypeByShortName(reference.Name);
     }
 
     private static bool IsNamedBinding(IAumlAstTypeReference reference) =>

@@ -28,8 +28,16 @@
   moving a plate - is resolved again, where the request was lost and the old source kept.
 - The scene's controls take the dictionaries of a mod missing a dependency that do load; a dictionary whose constructor
   throws is logged, and the others are taken.
+- A binding of a type deriving from `Binding` written with no prefix - `{UniverseBinding IsEnabled}` - is taken as a
+  binding where markup judges the value before resolving it, as the condition of `x:Load`; it was refused there. Such a
+  type is found by its full name, no longer by a scan of its assembly's types by short name.
+- A plate of the world's code throwing as it is put on an entity is logged; the world's other entities are added, where
+  the batch stopped.
 
 ### Changed
 
 - `UIRoot3D` is a `View`, no longer sealed: a plate shows its content - controls, or a view model drawn by its template.
   `Child` is gone.
+- The sandbox's scene plates are written in markup (`Plates/`): the sandbox hands its own assembly to the world as
+  its code, and a light's plate shows the light's intensity. `DemoUniverse.LoadAndAddModel` takes the name the model's
+  entity is given.

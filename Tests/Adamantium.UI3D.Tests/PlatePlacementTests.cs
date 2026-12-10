@@ -188,6 +188,50 @@ public class PlatePlacementTests
         });
     }
 
+    [TestCase(true, "Watchman")]
+    [TestCase(false, null)]
+    public void APlatesControl_LoadedByAUniverseBinding_IsBuiltWhileItsEntityIsEnabled(bool enabled, string shown)
+    {
+        _plates.Use([typeof(WatchmanPlate).Assembly]);
+        var watchman = Add(new Entity(null, "Watchman") { IsEnabled = enabled });
+        var ui = new UniverseUI();
+        ui.BeginFrame();
+        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        ui.Show(overlay);
+
+        var plate = watchman.GetComponent<WatchmanPlate>();
+        overlay.Children.Add(plate);
+        ui.BeginFrame();
+        overlay.UpdateLayout(800, 600);
+
+        Assert.That(Shown(plate, "WatchmanName"), Is.EqualTo(shown));
+    }
+
+    [Test]
+    public void APlateThatThrowsAsItIsPutOn_LeavesTheOtherEntitiesOfTheBatchTheirPlates()
+    {
+        _plates.Use([typeof(TrapPlate).Assembly]);
+        TrapPlate.Breaks = true;
+        try
+        {
+            var trap = new Entity(null, "Trap");
+            var goblin = new Entity(null, "Goblin");
+            _world.EntityManager.AddEntity(trap);
+            _world.EntityManager.AddEntity(goblin);
+
+            Assert.DoesNotThrow(() => _world.ForceUpdate());
+            Assert.Multiple(() =>
+            {
+                Assert.That(trap.GetComponent<TrapPlate>(), Is.Null);
+                Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Not.Null);
+            });
+        }
+        finally
+        {
+            TrapPlate.Breaks = false;
+        }
+    }
+
     private Entity Add(Entity entity)
     {
         _world.EntityManager.AddEntity(entity);

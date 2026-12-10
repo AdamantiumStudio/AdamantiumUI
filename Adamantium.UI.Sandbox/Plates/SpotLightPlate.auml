@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:plates="clr-namespace:Adamantium.UI.Sandbox.Plates"
+          Target="Spot light"
+          Offset="0,-0.6,0">
+    <plates:ScenePlateCard/>
+</UIRoot3D>

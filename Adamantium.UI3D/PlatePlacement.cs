@@ -121,8 +121,20 @@ internal sealed class PlatePlacement
                 continue;
             }
 
-            var plate = (UIRoot3D)Activator.CreateInstance(kind.Type)!;
-            entity.AddComponent(plate);
+            // The game's code throwing is logged: the world goes on adding its entities.
+            UIRoot3D plate;
+            try
+            {
+                plate = (UIRoot3D)Activator.CreateInstance(kind.Type)!;
+                entity.AddComponent(plate);
+            }
+            catch (Exception exception)
+            {
+                Log.Logger.Error(exception, "The plate {Plate} could not be put on {Entity}", kind.Type.FullName,
+                    entity.Name);
+                continue;
+            }
+
             if (!_placed.TryGetValue(entity, out var plates))
             {
                 plates = [];

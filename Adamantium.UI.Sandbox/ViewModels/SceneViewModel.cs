@@ -334,7 +334,7 @@ public partial class SceneViewModel : TabPageViewModel
         Status = SceneStatus.Loading;
         try
         {
-            await _universe.LoadAndAddModel(path);
+            await _universe.LoadAndAddModel(path, name);
             Status = SceneStatus.Loaded;
         }
         catch (Exception exception)
