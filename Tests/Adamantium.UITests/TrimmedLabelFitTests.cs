@@ -48,6 +48,20 @@ public class TrimmedLabelFitTests
         });
     }
 
+    // A label that does not trim keeps its last letter, past its edge or not.
+    [Test]
+    public void ALetterWiderThanItsLabel_IsStillDrawn_WhereNothingTrims()
+    {
+        var text = new TextBlock { Text = "W", FontSize = 20, Width = 10, TextTrimming = TextTrimming.None };
+        var window = new Window { Width = 400, Height = 100, Content = text };
+        for (var i = 0; i < 5; i++)
+        {
+            WindowExtension.UpdateTree(window);
+        }
+
+        Assert.That(Drawn(text), Is.EqualTo("W"));
+    }
+
     [TestCase("Плавный · 60 м")]
     [TestCase("Ridged · 1500 m")]
     [TestCase("j")]
