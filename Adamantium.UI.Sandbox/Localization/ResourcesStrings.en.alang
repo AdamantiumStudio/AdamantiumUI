@@ -26,6 +26,11 @@
     <Phrase Key="VariantOwn" Text="Variant: its own"/>
     <Phrase Key="Dark" Text="Dark"/>
 
+    <Phrase Key="TemplatesTitle" Text="Templates and global styles — CanOverride"/>
+    <Phrase Key="TemplatesHint" Text="The same text with the class a global style gives. Written in the view it takes the style; a template keeps what it builds its own unless it says CanOverride=&quot;True&quot;. Cycle the global accent to see which ones follow."/>
+    <Phrase Key="TemplatesInView" Text="In the view"/>
+    <Phrase Key="TemplatesKept" Text="DataTemplate"/>
+    <Phrase Key="TemplatesOverridden" Text="DataTemplate CanOverride=&quot;True&quot;"/>
     <Phrase Key="ClassesTitle" Text="Classes from a style — added to the element's own, taken back on leaving"/>
     <Phrase Key="ClassesHint" Text="Triggers of a style here give the theme's classes. A class the control had itself stays; one two triggers give stays while either gives it; the style of Accent gives Marked. Under each control, the classes it carries now."/>
     <Phrase Key="ClassesAccent" Text="A trigger gives the buttons Accent"/>

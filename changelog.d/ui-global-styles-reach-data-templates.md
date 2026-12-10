@@ -12,3 +12,9 @@
   and loaded alike; such text was dropped. Text naming a type, or a property only a binding or an object sets, is still
   a hint and skipped.
 - An items panel template no longer takes over the parts of a control its panel holds that applied its own template.
+
+### Changed
+
+- The sandbox's Resources tab shows it: the same text with the class a global style gives, written in the view, built by
+  a data template, and built by one with `CanOverride="True"`; cycling the global accent re-colors the first and the
+  last.
