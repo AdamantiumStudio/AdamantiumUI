@@ -8,16 +8,47 @@ public static class ResourceResolver
     // Keyed weakly: remembering an ask must not keep the brush - or the element it will later be asked about - alive.
     private static readonly ConditionalWeakTable<IAdamantiumComponent, List<(string Property, string Key, ValuePriority Priority)>> _pending = new();
 
-    // A {ResourceReference} on a plain markup object - a template selector, a converter, anything the author writes as an
-    // element but that is not part of the property system. There is no property store to defer into and no place in the
-    // tree to be scoped from, so the key is resolved AT ONCE and flat, in the resources of the instance whose loop builds
-    // it: the Local scope first (the dictionary that declared it is already registered by the time the object is
-    // built), then Theme, then Global.
-    public static object ResolveNow(string key)
-    {
-        if (Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager is not { } resourceManager) return null;
+    // Asks of plain objects, by the element each is written under, while that element is in no instance. Weak: the ask
+    // must not keep the element alive.
+    private static readonly ConditionalWeakTable<FundamentalUIComponent, List<PlainObjectAsk>> _plainAsks = new();
 
-        return resourceManager.FindResourceInScope(key, ResourceScope.Local) ?? resourceManager.FindResource(key);
+    /// <summary>Answers a <c>{ResourceReference}</c> written on a plain object's property - a template selector, a
+    /// converter - in the resources of the instance <paramref name="anchor"/>, the element it is written under, is of,
+    /// as they stand at that element: now, or, the element in no instance yet - a window built before it is shown -, as
+    /// it joins one, once the resources its view declares are given. With no element above it, in the resources of the
+    /// loop building it.</summary>
+    /// <param name="anchor">The nearest element the object is written under; null when there is none.</param>
+    /// <param name="target">The object the property is on.</param>
+    /// <param name="property">The property's name.</param>
+    /// <param name="key">The resource's key.</param>
+    public static void ResolveOnPlainObject(IAdamantiumComponent anchor, object target, string property, string key)
+    {
+        if (anchor is FundamentalUIComponent element)
+        {
+            if (element.ResourceManager is { } resources)
+            {
+                Assign(target, property, resources.FindResource(element, key));
+                return;
+            }
+
+            _plainAsks.GetValue(element, static _ => []).Add(new PlainObjectAsk(target, property, key));
+            return;
+        }
+
+        if (Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager is { } building)
+        {
+            Assign(target, property, building.FindResourceInScope(key, ResourceScope.Local) ?? building.FindResource(key));
+        }
+    }
+
+    // Set by its name, when the resource is of the property's type: what a markup object takes.
+    private static void Assign(object target, string property, object value)
+    {
+        if (value != null && target.GetType().GetProperty(property) is { CanWrite: true } setter
+            && setter.PropertyType.IsInstanceOfType(value))
+        {
+            setter.SetValue(target, value);
+        }
     }
 
     /// <summary>Applies a <c>{ResourceReference}</c> written directly on any component's property: resolves Theme/Global
@@ -80,7 +111,21 @@ public static class ResourceResolver
     /// joined: built before its window, as a template's part is, it had nothing to ask.</summary>
     internal static void Join(FundamentalUIComponent element)
     {
-        if (element.ResourceManager is not { } resources || !_pending.TryGetValue(element, out var asks))
+        if (element.ResourceManager is not { } resources)
+        {
+            return;
+        }
+
+        if (_plainAsks.TryGetValue(element, out var plain))
+        {
+            _plainAsks.Remove(element);
+            foreach (var ask in plain)
+            {
+                Assign(ask.Target, ask.Property, resources.FindResource(element, ask.Key));
+            }
+        }
+
+        if (!_pending.TryGetValue(element, out var asks))
         {
             return;
         }
