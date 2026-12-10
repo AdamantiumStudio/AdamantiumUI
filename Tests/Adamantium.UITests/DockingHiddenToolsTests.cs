@@ -399,7 +399,7 @@ public class DockingHiddenToolsTests
     [TestCase("restore", "[ 1, 2 ]")]
     public async Task AValueOfTheWrongKind_IsNotACrash(string key, string odd)
     {
-        var layout = System.Text.Json.Nodes.JsonNode.Parse(await StateWithOutput(closed: true))!.AsObject();
+        var layout = System.Text.Json.Nodes.JsonNode.Parse(await StateWithOutput(closed: true)).AsObject();
         layout[key] = System.Text.Json.Nodes.JsonNode.Parse(odd);
         var state = layout.ToJsonString();
         var area = SplitArea();

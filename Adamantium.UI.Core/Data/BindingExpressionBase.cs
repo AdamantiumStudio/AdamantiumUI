@@ -34,11 +34,12 @@ public abstract class BindingExpressionBase
 
    /// <summary>Where the binding stands, as a failure names it: the property it writes, or - a producer - what reads it.
    /// </summary>
-   internal string Place => TargetProperty != null
+   protected internal string Place => TargetProperty != null
       ? $"{Target?.GetType().Name}.{TargetProperty.Name}"
       : $"{Target?.GetType().Name} (read by a trigger or another binding)";
 
-   internal void Fail(string message)
+   /// <summary>Says the binding cannot be resolved, and why: its status, its failure and the binding trace.</summary>
+   protected internal void Fail(string message)
    {
       Status = BindingStatus.PathError;
       Failure = message;

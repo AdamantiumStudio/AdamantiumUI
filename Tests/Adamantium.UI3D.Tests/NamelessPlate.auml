@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plate its map entry gives no target: it goes on no entity. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+    <TextBlock Text="nameless"/>
+</UIRoot3D>

@@ -22,7 +22,7 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
                                                 BindingFlags.DeclaredOnly;
 
     private static readonly PropertyInfo LoopLayouts = typeof(Adamantium.UI.Core.Dispatcher.DispatcherLoop)
-        .GetProperty("LayoutManagers", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        .GetProperty("LayoutManagers", BindingFlags.Instance | BindingFlags.NonPublic);
 
     // The roots laid out in the tests' instance - its application's, or the one the tests share.
     private static IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =>
@@ -30,7 +30,7 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
 
     // The process's one tool tip, shown in window after window.
     private static readonly FieldInfo SharedToolTip =
-        typeof(ToolTipService).GetField("_toolTip", BindingFlags.Static | BindingFlags.NonPublic)!;
+        typeof(ToolTipService).GetField("_toolTip", BindingFlags.Static | BindingFlags.NonPublic);
 
     // What was there before the test, weakly, so that nothing is kept by being listed.
     private readonly ConditionalWeakTable<IUIComponent, object> _builtBefore = new();

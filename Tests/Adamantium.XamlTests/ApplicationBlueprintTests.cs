@@ -188,9 +188,9 @@ public class ApplicationBlueprintTests
         var project = AumlCodegenHarness.Project(Files(("AppBlueprint.auml", blueprintWithMenu)), sources: [Application]);
         Assert.That(project.Errors, Is.Empty, string.Join(" | ", project.Errors.Select(e => e.GetMessage())));
 
-        var blueprint = (IApplicationBlueprint)Activator.CreateInstance(project.Load().GetType("Test.App.AppBlueprint")!);
+        var blueprint = (IApplicationBlueprint)Activator.CreateInstance(project.Load().GetType("Test.App.AppBlueprint"));
 
-        var menu = blueprint!.TrayIcons.Single().ContextMenu;
+        var menu = blueprint.TrayIcons.Single().ContextMenu;
         Assert.That(menu, Is.Not.Null);
         Assert.That(menu.Items.Cast<Adamantium.UI.Controls.Primitives.MenuItem>().Select(item => item.Header),
             Is.EqualTo(new[] { "Show", "Exit" }));

@@ -4,6 +4,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.Engine;
 using Adamantium.Engine.EntityServices;
 using Adamantium.Engine.Managers;
+using Adamantium.Engine.Scenes;
 using Adamantium.Engine.Templates;
 using Adamantium.Engine.Templates.Lights;
 using Adamantium.Engine.Tools;
@@ -16,11 +17,6 @@ using Adamantium.Graphics.Core.Assets;
 using Adamantium.Graphics.Core.Models;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
-using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Decorators;
-using Adamantium.UI.Controls.Panels;
-using Adamantium.UI.Controls.Text;
-using Adamantium.UI.Core.Media;
 using Adamantium.UI.Sandbox.Content;
 using Adamantium.UI3D;
 
@@ -34,6 +30,8 @@ namespace Adamantium.UI.Sandbox
         private readonly ScaleTool _scaleTool = new();
         private readonly PivotTool _pivotTool = new();
         private const double NewLightDistance = 10;
+        /// <summary>The group every model loaded joins: the scene's map (SceneUI/SceneRoots) puts its root on the group.</summary>
+        public const string ModelsGroup = "Models";
         private Task _startupLoad;
         private InputService _inputService;
         private ToolsService _tools;
@@ -60,6 +58,10 @@ namespace Adamantium.UI.Sandbox
         {
             base.Initialize();
             Satellites.Add(new Observatory(this, EntityWorld));
+            // The sandbox is its own game: its map of scene roots (SceneUI/SceneRoots) puts them on its entities.
+            var code = new WorldCode();
+            code.Replace([], [typeof(DemoUniverse).Assembly]);
+            Satellites.Add<IWorldCode>(code);
             _lights = new LightManager(this, EntityWorld.MainScene);
             EntityWorld.MainScene.Satellites.Add(_lights);
             InitializeScene();
@@ -157,7 +159,6 @@ namespace Adamantium.UI.Sandbox
             var point = new LightTemplate().BuildEntity(null, "Point light", LightType.Point);
             point.Transform.Position = new WorldPosition(-5, -4, 2);
             point.GetComponent<Light>().Range = 6;
-            point.AddComponent(Plate("Point light", 0.8));
             _lights.AddLight(point);
 
             var spot = new LightTemplate().BuildEntity(null, "Spot light", LightType.Spot);
@@ -166,13 +167,11 @@ namespace Adamantium.UI.Sandbox
             var spotLight = spot.GetComponent<Light>();
             spotLight.Range = 8;
             spotLight.OuterSpotAngle = float.DegreesToRadians(30);
-            spot.AddComponent(Plate("Spot light", 0.45));
             _lights.AddLight(spot);
 
             var directional = new LightTemplate().BuildEntity(null, "Directional light", LightType.Directional);
             directional.Transform.Position = new WorldPosition(0, -7, 8);
             directional.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(150));
-            directional.AddComponent(Plate("Directional light", 0.2));
             _lights.AddLight(directional);
 
             var camera = new CameraTemplate().BuildEntity(null, "Scene camera", new WorldPosition(8, -3, -4), Vector3<double>.ForwardLH, -Vector3<double>.Up, 800, 600, 0.1f, 1000f);
@@ -198,7 +197,7 @@ namespace Adamantium.UI.Sandbox
         {
             try
             {
-                await LoadAndAddModel(SandboxContentAssets.Models.F15C.F_15C_Eagle_dae);
+                await LoadAndAddModel(SandboxContentAssets.Models.F15C.F_15C_Eagle_dae, "F-15C Eagle");
             }
             catch (Exception exception)
             {
@@ -206,37 +205,17 @@ namespace Adamantium.UI.Sandbox
             }
         }
 
-        /// <summary>Loads a model file into the scene and makes it the subject the camera follows.</summary>
-        public async Task<Entity> LoadAndAddModel(string pathToFile)
+        /// <summary>Loads a model file into the scene under <paramref name="name"/> and makes it the subject the camera
+        /// follows.</summary>
+        public async Task<Entity> LoadAndAddModel(string pathToFile, string name)
         {
             var entity = await ImportModel(pathToFile);
-            var plate = Plate(entity.Name, 1);
-            // Clear of the model, whose point is inside it: up is -Y.
-            plate.Offset = new Vector3F(0, -3, 0);
-            entity.AddComponent(plate);
+            entity.Name = name;
+            EntityWorld.EntityManager.AddToGroup(entity, ModelsGroup);
             EntityWorld.EntityManager.AddEntity(entity);
 
             _inputService.UserControlledEntity = entity;
             return entity;
-        }
-
-        // A plate of ordinary controls over an entity in the scene: its name over a bar, above its point.
-        private static UIRoot3D Plate(string name, double value)
-        {
-            var stack = new StackPanel { Spacing = 3 };
-            stack.Children.Add(new TextBlock { Text = name, Foreground = new SolidColorBrush(Color.FromRgba(240, 240, 245)) });
-            stack.Children.Add(new ProgressBar { Width = 110, Maximum = 1, Value = value });
-            return new UIRoot3D
-            {
-                Offset = new Vector3F(0, -0.6f, 0),
-                Child = new Border
-                {
-                    Background = new SolidColorBrush(Color.FromRgba(20, 24, 32, 200)),
-                    CornerRadius = new CornerRadius(5),
-                    Padding = new Thickness(7, 4, 7, 7),
-                    Child = stack,
-                },
-            };
         }
     }
 }

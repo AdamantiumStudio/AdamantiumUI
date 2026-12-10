@@ -88,6 +88,7 @@
     <Phrase Key="StaticNoMember" Text="x:Static: у '{type}' нет члена '{member}'"/>
     <Phrase Key="KeepAliveExpects" Text="x:KeepAlive ожидает {modes}, получено '{mode}'"/>
     <Phrase Key="LoadExpects" Text="x:Load принимает True, False или привязку, получено '{condition}'"/>
+    <Phrase Key="MarkupSingletonTwice" Text="Сборка пишет в разметке один {kind}, а эти файлы пишут каждый свой: {files}"/>
     <Phrase Key="LoadTrueHoldsNothing" Text="x:Load=&quot;True&quot; ничего не откладывает - элемент всё равно строится. Уберите его или дайте ему условие"/>
     <Phrase Key="LoadInsideTemplate" Text="x:Load не поддерживается внутри шаблона: шаблон применяется ко многим контролам, и элемент держал бы один слот на всех"/>
     <Phrase Key="LoadInsideContainer" Text="x:Load не поддерживается внутри {container}: он должен быть IContainer (чтобы элемент мог вернуться на своё место) и IFundamentalUIComponent (чтобы у условия был DataContext)"/>

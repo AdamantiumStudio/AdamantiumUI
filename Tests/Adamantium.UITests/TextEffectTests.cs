@@ -281,7 +281,7 @@ public class TextEffectTests
         text.TextEffects.Add(new TextEffect { PositionStart = 0, PositionCount = 3, Foreground = brush });
         Hosted(text);
 
-        Assert.That(Drawn(text).Single().Color!.Value.W, Is.EqualTo(0.25f).Within(1e-4));
+        Assert.That(Drawn(text).Single().Color.Value.W, Is.EqualTo(0.25f).Within(1e-4));
     }
 
     [Test]

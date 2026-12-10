@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game's map of roots: an OrcPlate over every entity named Orc, a GreenRoot over every one named Green, and the
+     scene's resources (GreenPlates) linked once. -->
+<UIRoot3DMap xmlns="http://adamantium/ui"
+             xmlns:x="http://adamantium/ui/xaml/extensions"
+             xmlns:local="clr-namespace:Adamantium.UI.GraphicsTests">
+    <UIRoot3DMap.Resources>
+        <ResourceLink Source="{x:Type local:GreenPlates}"/>
+    </UIRoot3DMap.Resources>
+
+    <UIRoot3DMapEntry Root="local:OrcPlate">
+        <EntityTarget Name="Orc"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="local:GreenRoot">
+        <EntityTarget Name="Green"/>
+    </UIRoot3DMapEntry>
+</UIRoot3DMap>

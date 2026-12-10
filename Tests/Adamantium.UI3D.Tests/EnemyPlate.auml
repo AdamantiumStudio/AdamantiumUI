@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plate over every entity named Enemy (TestRoots): its view model drawn by the template the map's resources give
+     (EnemyPlates), styled by their styles - linked once by the map, not here. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions"
+          xmlns:game="clr-namespace:Adamantium.UI3D.Tests"
+          ContentTemplateSelector="{ResourceReference EnemyTemplates}">
+</UIRoot3D>

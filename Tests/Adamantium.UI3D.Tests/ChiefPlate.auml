@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A game's plate over one entity, mapped by its id: the chief, whatever it is called. -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+    <TextBlock x:Name="ChiefName" Text="{UniverseBinding Name}"/>
+</UIRoot3D>

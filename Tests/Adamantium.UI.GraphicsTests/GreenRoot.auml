@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A game's root showing a view model by the template its map's resources give (GreenPlates). -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          ContentTemplateSelector="{ResourceReference GreenTemplates}"/>

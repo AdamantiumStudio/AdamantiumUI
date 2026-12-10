@@ -15,7 +15,8 @@ public class ResourceDictionary : IResourceDictionary, Markup.IMarkupContent
     /// <summary>Styles without a key. Among an element's resources they style every element of its logical subtree
     /// their selectors match - the nearest scope's winning over those further out, all of them over the theme's, an
     /// element's own styles over them all. Among the application's resources they style every element but the parts of
-    /// templates, as the outermost scope; among a theme's, they are the theme's. Read when the dictionary is given: to
+    /// templates - unless a template lets them (<see cref="Templates.UiTemplate.CanOverride"/>) - as the outermost scope;
+    /// among a theme's, they are the theme's. Read when the dictionary is given: to
     /// change them, give a new dictionary.</summary>
     public List<Style> Styles { get; } = [];
 
@@ -50,6 +51,9 @@ public class ResourceDictionary : IResourceDictionary, Markup.IMarkupContent
     }
 
     public bool TryGetValue(string key, out object value) => resourceCache.TryGetValue(key, out value);
+
+    /// <summary>The keys of its own entries; those of the dictionaries it links are theirs.</summary>
+    public IReadOnlyCollection<string> Keys => resourceCache.Keys;
 
     public object this[string index]
     {

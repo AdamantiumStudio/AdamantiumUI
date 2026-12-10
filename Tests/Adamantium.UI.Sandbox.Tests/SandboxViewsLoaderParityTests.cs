@@ -43,7 +43,7 @@ public class SandboxViewsLoaderParityTests
         app.ResourceManager.AddSource(new ModuleResources(), typeof(RibbonShellIcons), ResourceScope.Global);
         app.ResourceManager.AddSource(new ModuleResources(), typeof(CaptionIcons), ResourceScope.Global);
         var container = (Adamantium.Core.DependencyInjection.IDependencyContainer)typeof(HeadlessApplication)
-            .GetField("_container", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(app);
+            .GetField("_container", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
         container.RegisterInstance<IUIApplication>(app);
         container.RegisterSingleton<Adamantium.UI.Controls.Navigation.IViewLocator, Adamantium.UI.Controls.Navigation.ViewLocator>();
         container.RegisterSingleton<Adamantium.UI.Controls.Navigation.IWindowShellRegistry, Adamantium.UI.Controls.Navigation.WindowShellRegistry>();
@@ -70,10 +70,12 @@ public class SandboxViewsLoaderParityTests
                 generated = Activator.CreateInstance(types[0]);
                 if (generated is Adamantium.UI.Controls.WindowBase)
                 {
-                    types[0].GetMethod("InitializeComponent", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(generated, null);
+                    types[0].GetMethod("InitializeComponent", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(generated, null);
                 }
 
                 (generated as StyleSet)?.Initialize(app.ThemeManager.CurrentTheme);
+                // A generated dictionary fills itself as it is given; the loader fills one as it builds it.
+                (generated as Adamantium.UI.Core.Resources.ResourceDictionary)?.Initialize();
             }
             catch (Exception exception)
             {
@@ -82,6 +84,8 @@ public class SandboxViewsLoaderParityTests
             }
 
             var loaded = AumlLoader.Load(text);
+            // Given, as the generated one was: a loaded dictionary is full already and only says so.
+            (loaded.Root as Adamantium.UI.Core.Resources.ResourceDictionary)?.Initialize();
             var errors = loaded.Diagnostics.Where(d => !d.StartsWith("warning:") && !d.StartsWith("info:")).ToList();
             if (errors.Count > 0)
             {
@@ -145,7 +149,7 @@ public class SandboxViewsLoaderParityTests
             return;
         }
 
-        if (a is Array aa && b is Array ab && a.GetType().GetElementType()!.IsPrimitive)
+        if (a is Array aa && b is Array ab && a.GetType().GetElementType().IsPrimitive)
         {
             if (!Bytes(aa).SequenceEqual(Bytes(ab)))
             {

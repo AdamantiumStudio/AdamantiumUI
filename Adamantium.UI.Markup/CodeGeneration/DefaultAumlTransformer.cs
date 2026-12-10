@@ -464,7 +464,7 @@ public class DefaultAumlTransformer : IAumlTransformer
             var hasKey = marker.Arguments.Any(argument => (string.IsNullOrEmpty(argument.Name) || argument.Name == "Key")
                                                           && (!string.IsNullOrWhiteSpace(argument.Value?.GetTextValue())
                                                               || marker.TypeReference.Name == "ObservableResource"
-                                                              && MarkupBindings.IsBinding(argument.Value)));
+                                                              && MarkupBindings.IsBinding(argument.Value, typeResolver)));
             if (!hasKey)
             {
                 diagnostics.ReportError(document.FileName,
@@ -721,8 +721,8 @@ public class DefaultAumlTransformer : IAumlTransformer
                 ProcessValueNode(keySource.Value), ProcessValueNode(tableSource.Value));
         }
 
-        static bool IsFollowed(IAumlAstValueNode value) =>
-            MarkupBindings.IsBinding(value) || value is AumlAstMarkupExtensionNode { TypeReference.Name: "TemplateBinding" };
+        bool IsFollowed(IAumlAstValueNode value) =>
+            MarkupBindings.IsBinding(value, typeResolver) || value is AumlAstMarkupExtensionNode { TypeReference.Name: "TemplateBinding" };
 
         void ReportNoTable(string prefix, string table, AumlAstMarkupExtensionNode localize) =>
             diagnostics.ReportError(document.FileName,
@@ -1201,7 +1201,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                                 directive.GetLineInfo(), document.NamespaceMappings.ToList());
                             // Any binding but {Self}: the condition is bound on the slot that stands in for the
                             // element, which is not built yet, so {Self} would read the slot.
-                            if (MarkupBindings.IsBinding(parsed) && parsed is not AumlAstMarkupExtensionNode { TypeReference.Name: "Self" })
+                            if (MarkupBindings.IsBinding(parsed, typeResolver) && parsed is not AumlAstMarkupExtensionNode { TypeReference.Name: "Self" })
                             {
                                 directive.Value = ProcessValueNode(parsed);
                                 queue.Enqueue(directive.Value);
@@ -1521,7 +1521,7 @@ public class DefaultAumlTransformer : IAumlTransformer
         var rootType = typeResolver.Resolve(resolvedRoot.GetFullTypeName());
         if (rootType is not { EntityType: EntityType.Window or EntityType.View
                               or EntityType.UIApplication or EntityType.ThemeVariant or EntityType.Control
-                              or EntityType.DataTemplateSet }
+                              or EntityType.DataTemplateSet or EntityType.MarkupSingleton }
             && !(anyClass && rootType is { EntityType: not EntityType.Unknown }))
         {
             return null;

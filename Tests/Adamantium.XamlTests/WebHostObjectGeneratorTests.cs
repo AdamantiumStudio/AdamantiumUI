@@ -115,12 +115,11 @@ namespace Probe
     }
 
     // Names in camel case as JSON writes them; a default the page leaves out is the parameter's own; a private member
-    // of the interface is its own; a nullable function is a function still.
+    // of the interface is its own; a function parameter is a function.
     [Test]
-    public void Names_Defaults_PrivateMembers_AndNullableFunctions_AreMadeAsAPageCallsThem()
+    public void Names_Defaults_PrivateMembers_AndFunctions_AreMadeAsAPageCallsThem()
     {
         var (generated, diagnostics) = Run(@"
-#nullable enable
 namespace Probe
 {
     [Adamantium.UI.WebView.WebHostObject]
@@ -128,7 +127,7 @@ namespace Probe
     {
         string URLFor(string name = ""home"", int times = 2, bool loud = true);
         int ID();
-        void Subscribe(Adamantium.UI.WebView.IWebScriptFunction? function);
+        void Subscribe(Adamantium.UI.WebView.IWebScriptFunction function);
         private int Helper() => 1;
     }
 }");

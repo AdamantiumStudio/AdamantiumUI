@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Adamantium.Core;
@@ -6,6 +7,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Engine.EntityServices;
+using Adamantium.Engine.Scenes;
 using Adamantium.Engine.Templates;
 using Adamantium.Graphics.Core.Assets;
 using Adamantium.Graphics.Core.Models;
@@ -23,6 +25,7 @@ using Adamantium.UI3D;
 using NUnit.Framework;
 using Vector2F = Adamantium.Mathematics.Vector2<float>;
 using Vector3F = Adamantium.Mathematics.Vector3<float>;
+using RectangleF = Adamantium.Mathematics.Rectangle<float>;
 
 namespace Adamantium.UI.GraphicsTests;
 
@@ -156,6 +159,73 @@ public class UIRoot3DSceneTests
         });
     }
 
+    // Not facing the camera, a plate stands turned as its rotation says: a quarter turn around the view's axis stands it
+    // on end.
+    [Test]
+    public void APlateTurnedAroundTheAxisTheCameraLooksAlong_StandsOnEnd()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.FacesCamera = false;
+        plate.Rotation = new Vector3F(0, 0, 90);
+
+        var pixels = Draw("root3d-turned-on-end.png");
+        var box = RedBox(pixels);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(box.Width, Is.EqualTo(PlateHeight).Within(2), "across");
+            Assert.That(box.Height, Is.EqualTo(PlateWidth).Within(2), "up");
+        });
+    }
+
+    // Turned away around up, it is seen narrower, as wide as its turn lets the camera see it; as tall.
+    [Test]
+    public void APlateTurnedAwayAroundUp_IsSeenNarrower()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.FacesCamera = false;
+        plate.Rotation = new Vector3F(0, 60, 0);
+
+        var pixels = Draw("root3d-turned-away.png");
+        var box = RedBox(pixels);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(box.Width, Is.EqualTo(PlateWidth / 2).Within(2), "across: cos 60");
+            Assert.That(box.Height, Is.EqualTo(PlateHeight).Within(1), "up");
+        });
+    }
+
+    // Turned through a wall's face, the part in front of the face shows and the part behind it is hidden - parted where
+    // the plate, as big in the world as it is on the screen there, passes through the face.
+    [Test]
+    public void APlateTurnedThroughAWall_ShowsInFrontOfItsFace_AndNotBehind()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.FacesCamera = false;
+        plate.Rotation = new Vector3F(0, 60, 0);
+        // The face at z = 0.5, across the whole plate on the screen.
+        AddCube(new WorldPosition(0, 0, 2), 3);
+
+        var pixels = Draw("root3d-turned-through-wall.png");
+
+        // The plate's own X axis in the world, and how long a point of it is there.
+        var along = Vector3F.Transform(Vector3F.UnitX,
+            Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0, 0));
+        var metersPerPixel = 1 / PixelsPerMeter(WorldPosition.Zero);
+        var away = along.Z > 0 ? 1f : -1f;
+        var crossing = 0.5f / MathF.Abs(along.Z);
+        var inFront = PlateMiddle(along * away * (crossing - 0.3f));
+        var behind = PlateMiddle(along * away * (crossing + 0.3f));
+        Assert.That(crossing + 0.3f, Is.LessThan(PlateWidth / 2 * metersPerPixel), "both stay on the plate");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(pixels, inFront, Red), Is.True, "in front: " + Describe(pixels, inFront));
+            Assert.That(Shows(pixels, behind, Red), Is.False, "behind: " + Describe(pixels, behind));
+        });
+    }
+
     // A name, drawn by the 2D renderer's text, in the color set on it.
     [Test]
     public void AName_IsDrawnOverItsEntity()
@@ -165,7 +235,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = WorldPosition.Zero;
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -200,7 +270,7 @@ public class UIRoot3DSceneTests
         // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -321,7 +391,7 @@ public class UIRoot3DSceneTests
         var entity = new Entity(null, "Probed");
         entity.Transform.Position = WorldPosition.Zero;
         var probe = new LoopProbe { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(Red) };
-        var root = new UIRoot3D { Child = probe };
+        var root = new UIRoot3D { Content = probe };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
 
@@ -378,11 +448,48 @@ public class UIRoot3DSceneTests
         });
     }
 
+    [Test]
+    public void ARootsViewModel_IsDrawnByTheTemplateItsMapsResourcesGive()
+    {
+        var code = new WorldCode();
+        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
+        code.Replace([], [typeof(GreenRoot).Assembly]);
+        var entity = new Entity(null, "Green");
+        entity.Transform.Position = WorldPosition.Zero;
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        RunFrame();
+        // The game gives the root its view model; the map's resources draw it.
+        var root = entity.GetComponent<GreenRoot>();
+        root.Content = new GreenPlate();
+
+        var pixels = Draw("root3d-map-template.png");
+
+        Assert.That(Shows(pixels, PlatePixel(root), Green), Is.True, Describe(pixels, PlatePixel(root)));
+    }
+
+    [Test]
+    public void APlateTheWorldsCodeWrites_IsPutOnTheEntityItNames_AndDrawn()
+    {
+        var code = new WorldCode();
+        _universe.EntityWorld.Satellites.Add<IWorldCode>(code);
+        code.Replace([], [typeof(OrcPlate).Assembly]);
+        var orc = new Entity(null, "Orc");
+        orc.Transform.Position = WorldPosition.Zero;
+        _universe.EntityWorld.EntityManager.AddEntity(orc, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-placed-by-name.png");
+        var plate = orc.GetComponent<OrcPlate>();
+
+        Assert.That(plate, Is.Not.Null, "put on the entity it names");
+        Assert.That(Shows(pixels, PlatePixel(plate), Green), Is.True, Describe(pixels, PlatePixel(plate)));
+    }
+
     // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
     // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
-    // which moves every root on the screen each frame.
-    [Explicit, TestCase(0, false), TestCase(100, false), TestCase(1000, false), TestCase(1000, true)]
-    public void Measure_FramesWithManyRoots(int count, bool cameraMoves)
+    // which moves every root on the screen each frame; and turned in the world, each turned anew as the camera moves.
+    [Explicit, TestCase(0, false, false), TestCase(100, false, false), TestCase(1000, false, false),
+     TestCase(1000, true, false), TestCase(1000, true, true)]
+    public void Measure_FramesWithManyRoots(int count, bool cameraMoves, bool turned)
     {
         var random = new Random(1);
         for (var index = 0; index < count; index++)
@@ -393,7 +500,12 @@ public class UIRoot3DSceneTests
             var plate = new Controls.Panels.StackPanel();
             plate.Children.Add(new TextBlock { Text = "Guard " + index });
             plate.Children.Add(new Controls.ProgressBar { Width = 100, Maximum = 1, Value = random.NextDouble() });
-            entity.AddComponent(new UIRoot3D { Child = plate });
+            entity.AddComponent(new UIRoot3D
+            {
+                Content = plate,
+                FacesCamera = !turned,
+                Rotation = new Vector3F(0, random.NextSingle() * 120 - 60, 0),
+            });
             _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
         }
 
@@ -425,7 +537,86 @@ public class UIRoot3DSceneTests
         clock.Stop();
         allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
         TestContext.Progress.WriteLine(
-            $"MEASURE {count}{(cameraMoves ? " moving" : "")}: first frame {first.Elapsed.TotalMilliseconds:0.0} ms, {clock.Elapsed.TotalMilliseconds / Measured:0.000} ms a frame, {allocated / Measured} bytes a frame");
+            $"MEASURE {count}{(cameraMoves ? " moving" : "")}{(turned ? " turned" : "")}: first frame {first.Elapsed.TotalMilliseconds:0.0} ms, {clock.Elapsed.TotalMilliseconds / Measured:0.000} ms a frame, {allocated / Measured} bytes a frame");
+    }
+
+    // A measure, not a check: 1000 plates, each a name and a bar whose value changes every frame - set on the bar, or on
+    // a component of the entity the bar is bound to (UniverseBinding), with the name bound to the entity too.
+    [Explicit, TestCase(false), TestCase(true)]
+    public void Measure_FramesWithManyChangingRoots(bool bound)
+    {
+        const int Count = 1000;
+        var random = new Random(1);
+        var bars = new List<Controls.ProgressBar>();
+        var hitpoints = new List<Hitpoints>();
+        for (var index = 0; index < Count; index++)
+        {
+            var entity = new Entity(null, "Guard " + index);
+            entity.Transform.Position = new WorldPosition(random.NextDouble() * 16 - 8, random.NextDouble() * 16 - 8,
+                random.NextDouble() * 30);
+            var left = new Hitpoints { Left = random.NextDouble() };
+            entity.AddComponent(left);
+            hitpoints.Add(left);
+            var name = new TextBlock();
+            var bar = new Controls.ProgressBar { Width = 100, Maximum = 1 };
+            bars.Add(bar);
+            if (bound)
+            {
+                name.SetBinding(nameof(TextBlock.Text), new UniverseBinding(nameof(Entity.Name)));
+                bar.SetBinding(nameof(Controls.ProgressBar.Value),
+                    new UniverseBinding(nameof(Hitpoints.Left)) { Component = typeof(Hitpoints) });
+            }
+            else
+            {
+                name.Text = entity.Name;
+                bar.Value = left.Left;
+            }
+
+            var plate = new Controls.Panels.StackPanel();
+            plate.Children.Add(name);
+            plate.Children.Add(bar);
+            entity.AddComponent(new UIRoot3D { Content = plate });
+            _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        }
+
+        for (var frame = 0; frame < 60; frame++)
+        {
+            RunFrame();
+            System.Threading.Thread.Sleep(10);
+        }
+
+        const int Measured = 200;
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var universeFrame = new System.Diagnostics.Stopwatch();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var frame = 0; frame < Measured; frame++)
+        {
+            for (var index = 0; index < Count; index++)
+            {
+                var value = (frame + index) % 100 / 100.0;
+                if (bound)
+                {
+                    hitpoints[index].Left = value;
+                }
+                else
+                {
+                    bars[index].Value = value;
+                }
+            }
+
+            _output.Camera?.Update(default);
+            universeFrame.Start();
+            _universe.RunOnce(default(AppTime));
+            universeFrame.Stop();
+            _universe.Submit();
+        }
+
+        clock.Stop();
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        TestContext.Progress.WriteLine(
+            $"MEASURE changing {(bound ? "bound" : "set")}: {clock.Elapsed.TotalMilliseconds / Measured:0.000} ms a frame, " +
+            $"{universeFrame.Elapsed.TotalMilliseconds / Measured:0.000} ms of it the universe's frame before submitting, " +
+            $"{allocated / Measured} bytes a frame");
     }
 
     // The name is hidden by a cube in front of it as the plate is - and seen through it when the root says so.
@@ -449,7 +640,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = position;
         var root = new UIRoot3D
         {
-            Child = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock { Text = "Guard", FontSize = 20, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -482,7 +673,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = position;
         var root = new UIRoot3D
         {
-            Child = new Border { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(color) }
+            Content = new Border { Width = PlateWidth, Height = PlateHeight, Background = new SolidColorBrush(color) }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -503,6 +694,48 @@ public class UIRoot3DSceneTests
     {
         var anchor = AnchorPixel(plate.Owner.Transform.Position);
         return new Vector2F(MathF.Round(anchor.X) - PlateWidth / 4, MathF.Round(anchor.Y) - PlateHeight / 2);
+    }
+
+    // The pixel half a plate's height above the point of the plate standing at the world's middle that is the given
+    // meters along it.
+    private Vector2F PlateMiddle(Vector3F along)
+    {
+        var at = AnchorPixel(new WorldPosition(along.X, along.Y, along.Z));
+        return new Vector2F(MathF.Round(at.X), MathF.Round(at.Y) - PlateHeight / 2);
+    }
+
+    // How many pixels across the screen a meter across is at <paramref name="point"/>.
+    private float PixelsPerMeter(WorldPosition point)
+    {
+        var at = AnchorPixel(point);
+        var across = AnchorPixel(new WorldPosition(point.X + 1, point.Y, point.Z));
+        return MathF.Abs(across.X - at.X);
+    }
+
+    // The box round every red pixel.
+    private static RectangleF RedBox(byte[] pixels)
+    {
+        var left = int.MaxValue;
+        var top = int.MaxValue;
+        var right = -1;
+        var bottom = -1;
+        for (var y = 0; y < (int)Size; y++)
+        {
+            for (var x = 0; x < (int)Size; x++)
+            {
+                if (!Shows(pixels, new Vector2F(x, y), Red))
+                {
+                    continue;
+                }
+
+                left = Math.Min(left, x);
+                top = Math.Min(top, y);
+                right = Math.Max(right, x);
+                bottom = Math.Max(bottom, y);
+            }
+        }
+
+        return right < 0 ? new RectangleF(0, 0, 0, 0) : new RectangleF(left, top, right - left + 1, bottom - top + 1);
     }
 
     private Vector2F AnchorPixel(WorldPosition point)

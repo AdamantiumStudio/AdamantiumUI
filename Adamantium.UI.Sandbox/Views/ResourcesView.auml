@@ -113,6 +113,47 @@
             </StackPanel>
         </StackPanel>
 
+        <!-- ═══ Templates and GLOBAL styles ═════════════════════════════════════════════════════════════════════════
+             The same text with the class a global style gives (GlobalResources: TextBlock.TemplateDemo), three times:
+             written in the view, built by a data template, built by one that can be overridden. The global style
+             reaches the first and the last; cycling the global accent re-colors them, the middle one keeps the theme's. -->
+        <StackPanel Orientation="Vertical" Margin="0,28,0,0"
+                    ResourceContext.Source="{ResourceLink Source={x:Type local:GlobalResources}, Scope=Global}">
+            <TextBlock Text="{Localize ResourcesStrings.TemplatesTitle}" FontSize="18" Margin="0,0,0,4"/>
+            <TextBlock Text="{Localize ResourcesStrings.TemplatesHint}" TextWrapping="WrapByWords" Margin="0,0,0,10"/>
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Vertical" Margin="0,0,32,0">
+                    <TextBlock Text="{Localize ResourcesStrings.TemplatesInView}" Margin="0,0,0,6"/>
+                    <TextBlock Classes="TemplateDemo" Text="Aa Bb Cc"/>
+                </StackPanel>
+                <StackPanel Orientation="Vertical" Margin="0,0,32,0">
+                    <TextBlock Text="{Localize ResourcesStrings.TemplatesKept}" Margin="0,0,0,6"/>
+                    <ContentControl Content="Aa Bb Cc">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <TextBlock Classes="TemplateDemo" Text="{Binding}"/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+                <StackPanel Orientation="Vertical" Margin="0,0,32,0">
+                    <TextBlock Text="{Localize ResourcesStrings.TemplatesOverridden}" Margin="0,0,0,6"/>
+                    <ContentControl Content="Aa Bb Cc">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate CanOverride="True">
+                                <TextBlock Classes="TemplateDemo" Text="{Binding}"/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+                <Button Content="{Localize ResourcesStrings.CycleGlobal}" MinWidth="180" Height="36" VerticalAlignment="Bottom">
+                    <Button.Behaviors>
+                        <behaviors:CycleScopedResourceBehavior Key="GlobalAccent" Scope="Global"/>
+                    </Button.Behaviors>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+
         <!-- ═══ Classes from a STYLE ═══════════════════════════════════════════════════════════════════════════════
              Theme controls, some with classes of their own, and styles here that ADD classes to them: a trigger's class
              switches the theme's look on and off, a class the control had itself stays, and a class two triggers give

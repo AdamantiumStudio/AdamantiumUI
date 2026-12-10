@@ -23,10 +23,25 @@ internal static class ScreenPlacement
         return true;
     }
 
+    /// <summary>How much the depth the buffer holds changes for a pixel's step away from the camera at
+    /// <paramref name="inRender"/>, a pixel being as long as a pixel across the screen is there: what a root turned in
+    /// depth moves in depth for each pixel it reaches back. Negative: the depth is reversed.</summary>
+    public static float DepthPerPixel(Vector3F inRender, Vector3F right, Vector3F forward, Matrix4x4F viewProjection,
+        float width, float height)
+    {
+        var step = MathF.Max(inRender.Length() * 0.01f, 0.001f);
+        var at = Vector3F.Project(inRender, 0, 0, width, height, 0, 1, viewProjection);
+        var across = Vector3F.Project(inRender + right * step, 0, 0, width, height, 0, 1, viewProjection);
+        var back = Vector3F.Project(inRender + forward * step, 0, 0, width, height, 0, 1, viewProjection);
+        var pixels = new Vector2F(across.X - at.X, across.Y - at.Y).Length();
+        return pixels > 0 ? (back.Z - at.Z) / pixels : 0;
+    }
+
     /// <summary>Where a root of <paramref name="size"/> stands against <paramref name="anchor"/>, by its alignment: to
     /// the right of the point, centered on it or to the left of it; below it, centered on it or above it. Stretched stands
-    /// centered across and above it. On whole pixels, so text and edges stay sharp.</summary>
-    public static RectangleF Against(Vector2F anchor, SizeF size, HorizontalAlignment horizontal,
+    /// centered across and above it. On whole pixels, so text and edges stay sharp; the point as it falls in the root.
+    /// </summary>
+    public static RootPlace Against(Vector2F anchor, SizeF size, HorizontalAlignment horizontal,
         VerticalAlignment vertical)
     {
         var x = horizontal switch
@@ -41,6 +56,7 @@ internal static class ScreenPlacement
             VerticalAlignment.Center => anchor.Y - size.Height / 2,
             _ => anchor.Y - size.Height,
         };
-        return new RectangleF(MathF.Round(x), MathF.Round(y), size.Width, size.Height);
+        var bounds = new RectangleF(MathF.Round(x), MathF.Round(y), size.Width, size.Height);
+        return new RootPlace(bounds, new Vector2F(anchor.X - bounds.X, anchor.Y - bounds.Y));
     }
 }

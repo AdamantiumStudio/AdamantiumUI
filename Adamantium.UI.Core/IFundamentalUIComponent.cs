@@ -29,6 +29,10 @@ public interface IFundamentalUIComponent : IAdamantiumComponent, IDispatcherComp
     /// <summary>Which template built this element, by that result's id; empty when none did.</summary>
     public Guid OwningTemplateId { get; }
 
+    /// <summary>Whether the template that built it lets the global styles style it (<see cref="Templates.UiTemplate.CanOverride"/>);
+    /// false for one no template built, which the global styles style anyway.</summary>
+    public bool TemplateCanOverride { get; }
+
     /// <summary>The element a style's <c>x:Shared="False"</c> setter built this one for, as its own.</summary>
     public IAdamantiumComponent MadeFor { get; }
 

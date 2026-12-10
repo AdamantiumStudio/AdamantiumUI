@@ -472,7 +472,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         }
         catch (AggregateException failed) when (failed.InnerExceptions.Count == 1)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed.InnerException!).Throw();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed.InnerException).Throw();
         }
     }
 

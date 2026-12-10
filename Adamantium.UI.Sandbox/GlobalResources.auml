@@ -7,4 +7,11 @@
 
     <SolidColorBrush x:Key="GlobalAccent" Color="#F59E0B"/>
 
+    <!-- A global style the Resources tab's "Templates and global styles" demo gives by class: it reaches an element written
+         in the view, and one a template builds only when that template can be overridden (CanOverride). -->
+    <Style Selector="TextBlock.TemplateDemo">
+        <Setter Property="Foreground" Value="{ObservableResource GlobalAccent}"/>
+        <Setter Property="FontSize" Value="18"/>
+    </Style>
+
 </ResourceDictionary>

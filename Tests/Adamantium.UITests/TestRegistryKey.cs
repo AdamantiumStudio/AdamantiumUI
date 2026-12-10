@@ -24,7 +24,7 @@ internal sealed class TestRegistryKey : IDisposable
     public void SetValue(string name, string value)
     {
         using var key = Registry.CurrentUser.OpenSubKey(Path, true);
-        key!.SetValue(name, value);
+        key.SetValue(name, value);
     }
 
     public void Dispose()
