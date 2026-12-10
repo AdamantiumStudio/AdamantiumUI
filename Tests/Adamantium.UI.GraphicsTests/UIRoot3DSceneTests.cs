@@ -307,6 +307,32 @@ public class UIRoot3DSceneTests
         });
     }
 
+    // Drawn where a debugger holds the game, a root stands as the game's last frame left it - recorded red, laid out at
+    // its width - though it was changed since: nothing of its tree is laid out or recorded from the drawing thread. The
+    // game's next frame shows the change.
+    [Test]
+    public void AtABreakpoint_ARootStandsAsTheLastFrameLeftIt()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        Draw("root3d-before-breakpoint.png");
+        var border = (Border)plate.Content;
+        var width = border.ActualWidth;
+        border.Background = new SolidColorBrush(Green);
+        border.Width = PlateWidth * 2;
+
+        Assert.That(_universe.DrawAtBreakpoint(false), Is.True, "drawn at the breakpoint");
+        var atBreakpoint = Pixels(_output.ReadFrame(), "root3d-at-breakpoint.png");
+        var widthAtBreakpoint = border.ActualWidth;
+        var after = Draw("root3d-after-breakpoint.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(atBreakpoint, PlatePixel(plate), Red), Is.True, Describe(atBreakpoint, PlatePixel(plate)));
+            Assert.That(widthAtBreakpoint, Is.EqualTo(width), "not laid out at the breakpoint");
+            Assert.That(Shows(after, PlatePixel(plate), Green), Is.True, Describe(after, PlatePixel(plate)));
+        });
+    }
+
     // A universe's instance starts on the theme the application wears, as a theme of its own, and the application's theme
     // changing leaves it as it is - the scene is the game's.
     [Test]
@@ -809,7 +835,11 @@ public class UIRoot3DSceneTests
             RunFrame();
         }
 
-        var picture = _output.ReadFrame();
+        return Pixels(_output.ReadFrame(), savedAs);
+    }
+
+    private static byte[] Pixels(Image picture, string savedAs)
+    {
         Assert.That(picture, Is.Not.Null, "the output drew no frame");
         using var stream = new MemoryStream();
         picture.Save(stream, ImageFileType.Png);
