@@ -75,7 +75,7 @@ public class WebSiteContentTests
         {
             // A junction, which needs no privilege a symbolic link would.
             using var made = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
-                $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false })!;
+                $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true, UseShellExecute = false });
             made.WaitForExit();
         }
         else

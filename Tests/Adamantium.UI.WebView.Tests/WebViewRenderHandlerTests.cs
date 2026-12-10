@@ -12,8 +12,8 @@ public unsafe class WebViewRenderHandlerTests
     [Test]
     public void TheAccessibilityHandler_StaysWhileCefHoldsTheRenderHandler_AfterTheBrowserLetGo()
     {
-        var accessibility = new WebViewAccessibilityHandler(null!);
-        var render = new WebViewRenderHandler(null!, accessibility);
+        var accessibility = new WebViewAccessibilityHandler(null);
+        var render = new WebViewRenderHandler(null, accessibility);
         var heldByCef = (CefRenderHandler*)render.Share();
         render.Release();
         accessibility.Release();

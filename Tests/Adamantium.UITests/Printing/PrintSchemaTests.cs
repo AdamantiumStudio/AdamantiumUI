@@ -161,9 +161,9 @@ public class PrintSchemaTests
     {
         var schema = Read();
         var ticket = schema.Write(XDocument.Parse(Ticket), new PrintSettings { Duplex = DuplexMode.LongEdge });
-        var duplex = ticket.Root!.Elements(PrintSchema.Framework + "Feature")
-            .Single(feature => feature.Attribute("name")!.Value.EndsWith("JobDuplexAllDocumentsContiguously"));
-        duplex.Element(PrintSchema.Framework + "Option")!.SetAttributeValue("name", "k:OneSided");
+        var duplex = ticket.Root.Elements(PrintSchema.Framework + "Feature")
+            .Single(feature => feature.Attribute("name").Value.EndsWith("JobDuplexAllDocumentsContiguously"));
+        duplex.Element(PrintSchema.Framework + "Option").SetAttributeValue("name", "k:OneSided");
 
         Assert.That(schema.ReadBack(ticket, new PrintSettings { Duplex = DuplexMode.LongEdge }).Duplex,
             Is.EqualTo(DuplexMode.OneSided));
@@ -176,7 +176,7 @@ public class PrintSchemaTests
 
         Assert.That(margins, Is.Not.Null);
         const double PerMicron = 96 / 25400.0;
-        Assert.That(margins!.Value.Left, Is.EqualTo(4233 * PerMicron).Within(1e-6));
+        Assert.That(margins.Value.Left, Is.EqualTo(4233 * PerMicron).Within(1e-6));
         Assert.That(margins.Value.Right, Is.EqualTo((210000 - 4233 - 201534) * PerMicron).Within(1e-3));
         Assert.That(margins.Value.Bottom, Is.EqualTo((297000 - 4233 - 284300) * PerMicron).Within(1e-3));
     }

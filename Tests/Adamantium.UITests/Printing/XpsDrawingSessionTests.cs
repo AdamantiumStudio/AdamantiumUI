@@ -124,7 +124,7 @@ public class XpsDrawingSessionTests
             .Select(entry =>
             {
                 using var reader = entry.Open();
-                var root = XDocument.Load(reader).Root!;
+                var root = XDocument.Load(reader).Root;
                 return (Width: (double)root.Attribute("Width"), Height: (double)root.Attribute("Height"));
             }).ToArray();
         var ticketed = zip.Entries.Where(entry => entry.FullName.EndsWith(".fpage.rels")).Where(entry =>
@@ -185,8 +185,8 @@ public class XpsDrawingSessionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(dashed.Attribute("StrokeDashArray")!.Value, Is.EqualTo("3 1.5"), "12 and 6 by a width of 4");
-            Assert.That(dashed.Attribute("StrokeDashCap")!.Value, Is.EqualTo("Round"));
+            Assert.That(dashed.Attribute("StrokeDashArray").Value, Is.EqualTo("3 1.5"), "12 and 6 by a width of 4");
+            Assert.That(dashed.Attribute("StrokeDashCap").Value, Is.EqualTo("Round"));
         });
     }
 
@@ -196,7 +196,7 @@ public class XpsDrawingSessionTests
         var trimmed = Paths(Written().Page).Single(path => path.Attribute("StrokeThickness")?.Value == "10");
 
         Assert.That(trimmed.Attribute("StrokeDashArray"), Is.Null, "no dashes: the run itself");
-        Assert.That(trimmed.Attribute("Data")!.Value, Does.Contain("120,220").And.Contains("360,220"),
+        Assert.That(trimmed.Attribute("Data").Value, Does.Contain("120,220").And.Contains("360,220"),
             "the fifth to the four fifths of a line from 40 to 440");
     }
 
@@ -307,7 +307,7 @@ public class XpsDrawingSessionTests
             Assert.That(read.GetFont(0).UnitsPerEm, Is.EqualTo(1000));
 
             // The run's indices are the subset's: each stands for its letter in the font embedded.
-            var said = string.Concat(run.Attribute("Indices")!.Value.Split(';').Select(entry =>
+            var said = string.Concat(run.Attribute("Indices").Value.Split(';').Select(entry =>
                 read.GetFont(0).GetGlyphText(uint.Parse(entry.Split(',')[0], System.Globalization.CultureInfo.InvariantCulture))
                     .FirstOrDefault() ?? "?"));
             Assert.That(said, Is.EqualTo("black"), "the indices are not the subset's");

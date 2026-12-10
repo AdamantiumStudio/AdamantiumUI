@@ -57,7 +57,7 @@ internal sealed class PrintSchema
     {
         ArgumentNullException.ThrowIfNull(capabilities);
         var schema = new PrintSchema();
-        var root = capabilities.Root!;
+        var root = capabilities.Root;
         var papers = new List<PaperSize>();
         foreach (var option in Options(root, PaperName))
         {
@@ -190,7 +190,7 @@ internal sealed class PrintSchema
         ArgumentNullException.ThrowIfNull(ticket);
         ArgumentNullException.ThrowIfNull(settings);
         var result = new XDocument(ticket);
-        var root = result.Root!;
+        var root = result.Root;
         if (settings.Paper != null && _papers.TryGetValue(settings.Paper.Name, out var paper))
         {
             Choose(root, PaperName, paper);

@@ -32,7 +32,7 @@ public class RoutedEventArgsInvokeTests
             }
         }
 
-        var probe = typeof(RoutedEventArgsInvokeTests).GetMethod(nameof(Probe), BindingFlags.NonPublic | BindingFlags.Static)!;
+        var probe = typeof(RoutedEventArgsInvokeTests).GetMethod(nameof(Probe), BindingFlags.NonPublic | BindingFlags.Static);
         List<string> indirect = [];
         var checkedEvents = 0;
         foreach (var routedEvent in EventManager.GetRoutedEvents())
@@ -43,7 +43,7 @@ public class RoutedEventArgsInvokeTests
             }
 
             checkedEvents++;
-            var argsType = routedEvent.EventHandlerType.GetMethod("Invoke")!.GetParameters()[1].ParameterType;
+            var argsType = routedEvent.EventHandlerType.GetMethod("Invoke").GetParameters()[1].ParameterType;
             var handler = Delegate.CreateDelegate(routedEvent.EventHandlerType, probe.MakeGenericMethod(argsType));
             var args = (RoutedEventArgs)RuntimeHelpers.GetUninitializedObject(argsType);
 

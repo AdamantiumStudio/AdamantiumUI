@@ -465,7 +465,7 @@ public class UIRoot3DPlacementTests
         Assert.Multiple(() =>
         {
             Assert.That(map, Is.EqualTo(typeof(TestRoots)));
-            Assert.That(((UIRoot3DMap)Activator.CreateInstance(map)!).Entries, Has.Count.EqualTo(9), "as written");
+            Assert.That(((UIRoot3DMap)Activator.CreateInstance(map)).Entries, Has.Count.EqualTo(9), "as written");
         });
     }
 

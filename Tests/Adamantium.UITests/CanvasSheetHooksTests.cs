@@ -182,7 +182,7 @@ public class CanvasSheetHooksTests
         Assert.Multiple(() =>
         {
             Assert.That(board.OfferedHandles, Is.EqualTo(CanvasHandles.None));
-            var corner = board.FrameOf(board.SelectionBounds!.Value);
+            var corner = board.FrameOf(board.SelectionBounds.Value);
             Assert.That(board.HandleAt(new Vector2<double>(corner.X, corner.Y)), Is.EqualTo(CanvasHandle.None),
                 "a corner grip no longer answers");
         });
