@@ -3,7 +3,6 @@ using System.Text;
 using Adamantium.Core.Shared;
 using Adamantium.UI.Markup.AST;
 using Adamantium.UI.Markup.Building;
-using Adamantium.UI.Markup.Localization;
 
 namespace Adamantium.UI.Markup.CodeGeneration;
 
@@ -175,57 +174,6 @@ public class AumlSourceGenerator : IAumlSourceGenerator
             var key = resource.Key.Replace("\\", "\\\\").Replace("\"", "\\\"");
             textGenerator.WriteLine($"[global::Adamantium.UI.Core.Resources.ResourceKeyAttribute(\"{key}\", typeof(global::{valueType}))]");
         }
-    }
-
-    private const string ClassValueAttributeName = "Adamantium.UI.Core.ClassValueAttribute";
-
-    // The plain values the root's markup gives its properties marked [ClassValue], written on the class, so they are read
-    // before any instance is made: text as written, a type as the type.
-    private static void WriteClassValues(TextGenerator textGenerator, AumlMetadataContainer container, IResolvedType rootType,
-        IDiagnosticSink diagnostics)
-    {
-        if (container.RootNode is not AumlAstObjectNode root || rootType == null)
-        {
-            return;
-        }
-
-        foreach (var property in root.Children.OfType<AumlAstPropertyNode>())
-        {
-            if (property.Property is not AumlAstPropertyReference { IsAttachedProperty: false } reference
-                || property.Values.Count != 1
-                || NodeScan.Named(rootType.GetAllProperties(), reference.Name) is not { } declared
-                || !declared.HasAttribute(ClassValueAttributeName))
-            {
-                continue;
-            }
-
-            var value = ClassValueOf(property, declared, container);
-            if (value == null)
-            {
-                // Set on the instance still, but whatever reads it from the class does not see it.
-                diagnostics.ReportWarning(container.FileName, MarkupMessages.ClassValueNotPlain(reference.Name), property);
-                continue;
-            }
-
-            textGenerator.WriteLine($"[global::Adamantium.UI.Core.MarkupValueAttribute({BuildPlanEmitter.Quote(reference.Name)}, {value})]");
-        }
-    }
-
-    // A type as typeof, text as a literal; anything else - a binding, an extension - is no plain value.
-    private static string ClassValueOf(AumlAstPropertyNode property, IResolvedProperty declared, AumlMetadataContainer container)
-    {
-        if (declared.PropertyType?.FullName == "System.Type")
-        {
-            var type = container.TypeResolver.Resolve(property.GetFullTypeValue());
-            return type == null ? null : $"typeof({type.QualifiedName})";
-        }
-
-        if (property.Values[0] is not AumlAstTextNode text)
-        {
-            return null;
-        }
-
-        return BuildPlanEmitter.Quote(text.Text);
     }
 
     private string GenerateSources(AumlMetadataContainer container, IDiagnosticSink diagnostics)
@@ -421,10 +369,16 @@ public class AumlSourceGenerator : IAumlSourceGenerator
 
         textGenerator.NewLine();
 
+        if (entityType == EntityType.MarkupSingleton)
+        {
+            // Named to the assembly, so what asks for its one object of the kind finds the class without walking types.
+            textGenerator.WriteLine($"[assembly: global::Adamantium.UI.Core.Markup.MarkupSingletonAttribute(typeof({rootBaseType.QualifiedName}), typeof(global::{@namespace}.{container.RootClassName}))]");
+            textGenerator.NewLine();
+        }
+
         textGenerator.WriteLine($"namespace {@namespace};");
         textGenerator.NewLine();
         WriteResourceKeys(textGenerator, container);
-        WriteClassValues(textGenerator, container, rootBaseType, diagnostics);
         textGenerator.WriteLine($"public class {container.RootClassName} : {rootBaseType.QualifiedName}");
         textGenerator.WriteOpenBraceAndIndent();
 
@@ -481,7 +435,8 @@ public class AumlSourceGenerator : IAumlSourceGenerator
             textGenerator.NewLine();
         }
 
-        if (entityType is EntityType.Control or EntityType.ApplicationBlueprint or EntityType.DataTemplateSet)
+        if (entityType is EntityType.Control or EntityType.ApplicationBlueprint or EntityType.DataTemplateSet
+            or EntityType.MarkupSingleton)
         {
             textGenerator.WriteLine($"public {container.RootClassName}()");
             textGenerator.WriteOpenBraceAndIndent();

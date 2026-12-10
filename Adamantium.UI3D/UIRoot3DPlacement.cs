@@ -1,20 +1,20 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using Adamantium.Core.Reflection;
 using Adamantium.ECS;
+using Adamantium.UI.Core.Markup;
 using Serilog;
 
 namespace Adamantium.UI3D;
 
-/// <summary>Puts the plates the world's code writes in markup on the entities they name - by id, by name, theirs or their
-/// group's, or by a component they have - as the entities come and as their names, groups and components change, and
-/// takes them off when the code that wrote them is replaced. On the universe's thread, where the world adds its entities.
-/// </summary>
-internal sealed class PlatePlacement
+/// <summary>Puts the roots the world's code maps to entities (its <see cref="UIRoot3DMap"/>) on those entities - by id, by
+/// name, by group or by a component they have - as the entities come and as their names, groups and components change,
+/// and takes them off when the code that mapped them is replaced. A root is made only for an entity it goes on. On the
+/// universe's thread, where the world adds its entities.</summary>
+internal sealed class UIRoot3DPlacement
 {
     private readonly EntityManager _entities;
-    private readonly List<PlateKind> _kinds = [];
-    // The plates put on each entity, to take off those of code that goes.
+    private readonly List<UIRoot3DMapEntry> _entries = [];
+    // The roots put on each entity, to take off those of code that goes.
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
@@ -26,7 +26,7 @@ internal sealed class PlatePlacement
     // Heard only while a plate is chosen by a component: heard, every component change of the world makes its arguments.
     private bool _hearsComponents;
 
-    public PlatePlacement(EntityManager entities)
+    public UIRoot3DPlacement(EntityManager entities)
     {
         _putOn = PutOn;
         _forget = Forget;
@@ -37,6 +37,22 @@ internal sealed class PlatePlacement
         _entities.GroupCreated += OnGroupCreatedOrRemoved;
         _entities.GroupRemoved += OnGroupCreatedOrRemoved;
         _entities.GroupChanged += OnGroupChanged;
+    }
+
+    /// <summary>Puts no root any more: those it put taken off, the world's events let go of - its service leaves the
+    /// world.</summary>
+    public void Detach()
+    {
+        TakeOffAll();
+        _entries.Clear();
+        HearComponents(false);
+        _entities.EntityAdded -= OnEntityAdded;
+        _entities.EntityRemoved -= OnEntityRemoved;
+        _entities.EntityRenamed -= OnEntityRenamed;
+        _entities.GroupCreated -= OnGroupCreatedOrRemoved;
+        _entities.GroupRemoved -= OnGroupCreatedOrRemoved;
+        _entities.GroupChanged -= OnGroupChanged;
+        _changed.Clear();
     }
 
     /// <summary>The entities renamed, regrouped or given other components since last asked given the plates they call for
@@ -57,19 +73,19 @@ internal sealed class PlatePlacement
         }
     }
 
-    /// <summary>The plates of <paramref name="code"/> from now on: those of code gone taken off their entities, the new
-    /// put on every entity they name in the world.</summary>
+    /// <summary>The maps of <paramref name="code"/> from now on: the roots of code gone taken off their entities, the new
+    /// put on every entity they go on in the world.</summary>
     public void Use(IReadOnlyList<Assembly> code)
     {
         TakeOffAll();
-        _kinds.Clear();
+        _entries.Clear();
         foreach (var assembly in code)
         {
-            ReadKinds(assembly);
+            ReadMap(assembly);
         }
 
-        HearComponents(_kinds.Exists(static kind => kind.ChoosesByComponent));
-        if (_kinds.Count == 0)
+        HearComponents(_entries.Exists(static entry => entry.ChoosesByComponent));
+        if (_entries.Count == 0)
         {
             return;
         }
@@ -104,46 +120,52 @@ internal sealed class PlatePlacement
         }
     }
 
-    private void ReadKinds(Assembly assembly)
+    // The assembly's one map, if it writes one: cheap to make - entries and targets, no root - so made as the code comes.
+    private void ReadMap(Assembly assembly)
     {
-        foreach (var type in LoadableTypes.Of(assembly))
+        UIRoot3DMap map;
+        try
         {
-            if (type.IsAbstract || type.ContainsGenericParameters || !typeof(UIRoot3D).IsAssignableFrom(type)
-                || type.GetConstructor(Type.EmptyTypes) == null)
+            var type = MarkupSingletonAttribute.Of(assembly, typeof(UIRoot3DMap));
+            if (type == null)
             {
+                return;
+            }
+
+            map = (UIRoot3DMap)Activator.CreateInstance(type)!;
+        }
+        catch (Exception exception)
+        {
+            Log.Logger.Error(exception, "The map of roots of {Assembly} could not be read", assembly.GetName().Name);
+            return;
+        }
+
+        foreach (var entry in map.Entries)
+        {
+            if (entry.Root == null || entry.Root.IsAbstract || !typeof(UIRoot3D).IsAssignableFrom(entry.Root)
+                || entry.Root.GetConstructor(Type.EmptyTypes) == null)
+            {
+                Log.Logger.Error("A map entry of {Assembly} names no root that can be made: {Root}",
+                    assembly.GetName().Name, entry.Root?.FullName);
                 continue;
             }
 
-            // Read from the class: a plate is made only for an entity it goes on. A type a mod's missing dependency names
-            // fails here, logged; the others are read.
-            PlateKind kind;
-            string problem;
-            try
+            foreach (var target in entry.Targets)
             {
-                kind = PlateKind.Of(type, out problem);
-            }
-            catch (Exception exception)
-            {
-                Log.Logger.Error(exception, "The plate {Plate} of the world's code could not be read", type.FullName);
-                continue;
+                if (target is EntityTarget { Id: var id, Name: var name } && id != UInt128.Zero && !string.IsNullOrEmpty(name))
+                {
+                    Log.Logger.Error("A map entry of {Assembly} names an entity both by name ({Name}) and by id ({Id}): the id is taken",
+                        assembly.GetName().Name, name, id);
+                }
             }
 
-            if (problem != null)
-            {
-                Log.Logger.Error("The plate {Plate} is not placed: {Problem}", type.FullName, problem);
-                continue;
-            }
-
-            if (kind.NamesAny)
-            {
-                _kinds.Add(kind);
-            }
+            _entries.Add(entry);
         }
     }
 
     private void OnEntityAdded(object sender, EntityEventArgs added)
     {
-        if (_kinds.Count > 0)
+        if (_entries.Count > 0)
         {
             added.Entity.TraverseByLayer(_putOn);
         }
@@ -212,7 +234,7 @@ internal sealed class PlatePlacement
         }
     }
 
-    // The plates put on the entity whose kind no longer goes on it, taken off.
+    // The roots put on the entity whose entries no longer take it in, taken off.
     private void TakeOffStale(Entity entity)
     {
         if (!_placed.TryGetValue(entity, out var plates))
@@ -236,11 +258,11 @@ internal sealed class PlatePlacement
         }
     }
 
-    private bool GoesOn(Type plateType, Entity entity)
+    private bool GoesOn(Type rootType, Entity entity)
     {
-        foreach (var kind in _kinds)
+        foreach (var entry in _entries)
         {
-            if (kind.Type == plateType && kind.GoesOn(entity, _entities))
+            if (entry.Root == rootType && entry.GoesOn(entity, _entities))
             {
                 return true;
             }
@@ -269,10 +291,10 @@ internal sealed class PlatePlacement
 
     private void PutOn(Entity entity)
     {
-        foreach (var kind in _kinds)
+        foreach (var entry in _entries)
         {
-            // Renamed to a name it had plates for already, it keeps them.
-            if (!kind.GoesOn(entity, _entities) || HasPlaced(entity, kind.Type))
+            // Renamed to a name it had a root for already, or taken in by two entries of one root, it keeps the one.
+            if (!entry.GoesOn(entity, _entities) || HasPlaced(entity, entry.Root))
             {
                 continue;
             }
@@ -281,13 +303,19 @@ internal sealed class PlatePlacement
             UIRoot3D plate;
             try
             {
-                plate = (UIRoot3D)Activator.CreateInstance(kind.Type)!;
+                plate = (UIRoot3D)Activator.CreateInstance(entry.Root)!;
                 entity.AddComponent(plate);
             }
             catch (Exception exception)
             {
-                Log.Logger.Error(exception, "The plate {Plate} could not be put on {Entity}", kind.Type.FullName,
+                Log.Logger.Error(exception, "The root {Root} could not be put on {Entity}", entry.Root.FullName,
                     entity.Name);
+                continue;
+            }
+
+            // One the entity refused - a root of that type on it already, the game's own - is not this placement's.
+            if (!ReferenceEquals(plate.Owner, entity))
+            {
                 continue;
             }
 

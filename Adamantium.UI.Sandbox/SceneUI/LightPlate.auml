@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Over every light of the scene, whatever it is called: the plate names the component, not an entity, and its controls
-     are bound to that light - the entity's name through its Owner. -->
+<!-- Over every light of the scene (SceneRoots), bound to that light: the entity's name through its Owner. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions"
-          xmlns:plates="clr-namespace:Adamantium.UI.Sandbox.Plates"
+          xmlns:scene="clr-namespace:Adamantium.UI.Sandbox.SceneUI"
           xmlns:ecs="clr-namespace:Adamantium.ECS.Components"
           Component="ecs:Light"
           Offset="0,-0.6,0">
     <ResourceContext.Resources>
-        <ResourceLink Source="{x:Type plates:ScenePlates}"/>
+        <ResourceLink Source="{x:Type scene:ScenePlates}"/>
     </ResourceContext.Resources>
 
     <Border Classes="ScenePlate">

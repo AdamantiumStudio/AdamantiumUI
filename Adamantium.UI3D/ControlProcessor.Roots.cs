@@ -296,8 +296,15 @@ public sealed partial class ControlProcessor
     // A root turned as it stands in the world, seen by the camera: around the point it stands against (in its own points),
     // its depth stretched so each point it reaches back moves it in depth as far as the scene's depth moves there. The
     // camera's view keeps its axes as the screen's - X right, Y down - so the turn needs no other change.
-    private static Matrix4x4<double> Turn(UIRoot3D root, Matrix4x4F view, Vector2F pivot, float depthPerPoint)
+    internal static Matrix4x4<double> Turn(UIRoot3D root, Matrix4x4F view, Vector2F pivot, float depthPerPoint)
     {
+        // Its depth not followed - seen through walls, or none to follow - it is turned unstretched: never flattened, which
+        // would leave its place a matrix nothing can turn back.
+        if (depthPerPoint == 0)
+        {
+            depthPerPoint = 1;
+        }
+
         var degrees = root.Rotation;
         var inWorld = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
             double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));

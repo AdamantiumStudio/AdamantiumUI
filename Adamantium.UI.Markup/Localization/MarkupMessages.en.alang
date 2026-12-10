@@ -88,7 +88,7 @@
     <Phrase Key="StaticNoMember" Text="x:Static: '{type}' has no member '{member}'"/>
     <Phrase Key="KeepAliveExpects" Text="x:KeepAlive expects {modes}, got '{mode}'"/>
     <Phrase Key="LoadExpects" Text="x:Load takes True, False or a binding, got '{condition}'"/>
-    <Phrase Key="ClassValueNotPlain" Text="{property} is read from the class before an instance is made, so it takes plain text or a type; this value is set on the instance only"/>
+    <Phrase Key="MarkupSingletonTwice" Text="An assembly writes one {kind} in markup; these files each write one: {files}"/>
     <Phrase Key="LoadTrueHoldsNothing" Text="x:Load=&quot;True&quot; holds nothing back - the element is built anyway. Remove it, or give it a condition to answer"/>
     <Phrase Key="LoadInsideTemplate" Text="x:Load is not supported inside a template: a template is applied to many controls, and the element would be held by one slot shared between all of them"/>
     <Phrase Key="LoadInsideContainer" Text="x:Load is not supported inside {container}: it must be an IContainer (so the element can go back at its place) and an IFundamentalUIComponent (so the condition has a DataContext)"/>

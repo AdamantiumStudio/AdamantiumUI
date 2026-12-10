@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sandbox's one map of scene roots: which root goes on which entities. -->
+<UIRoot3DMap xmlns="http://adamantium/ui"
+             xmlns:ecs="clr-namespace:Adamantium.ECS.Components"
+             xmlns:scene="clr-namespace:Adamantium.UI.Sandbox.SceneUI">
+    <UIRoot3DMapEntry Root="scene:LightPlate">
+        <ComponentTarget Type="ecs:Light"/>
+    </UIRoot3DMapEntry>
+    <UIRoot3DMapEntry Root="scene:ModelPlate">
+        <EntityGroupTarget Name="Models"/>
+    </UIRoot3DMapEntry>
+</UIRoot3DMap>

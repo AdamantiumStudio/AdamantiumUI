@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A plate naming no entity but a component: on every entity with a beacon, whatever it is called. -->
+<!-- A plate for every entity with a beacon, whatever it is called (TestRoots maps it by the component). -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:game="clr-namespace:Adamantium.UI3D.Tests"
           Component="game:Beacon">

@@ -1,28 +1,28 @@
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
-using Adamantium.UI.Core;
+using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Controls.Text;
 using NUnit.Framework;
 
 namespace Adamantium.UI3D.Tests;
 
-/// <summary>Plates written in markup - GoblinPlate.auml by its target's name, ChiefPlate.auml by its id - put on the
-/// entities they name as the world's code is given and as the entities come, and taken off when the code goes; their
-/// controls bound to the entity they stand on.</summary>
+/// <summary>The roots the test assembly's map (TestRoots.auml) puts on entities - by name, by id, by group, by component -
+/// as the world's code is given and as the entities come and change, taken off when the code goes; their controls bound
+/// to the entity they stand on.</summary>
 [TestFixture]
-public class PlatePlacementTests
+public class UIRoot3DPlacementTests
 {
     private static readonly UInt128 ChiefId = 4242;
 
     private EntityWorld _world;
-    private PlatePlacement _plates;
+    private UIRoot3DPlacement _plates;
 
     [SetUp]
     public void MakeWorld()
     {
         _world = new EntityWorld(new AdamantiumDependencyContainer(), new Satellites());
-        _plates = new PlatePlacement(_world.EntityManager);
+        _plates = new UIRoot3DPlacement(_world.EntityManager);
     }
 
     [Test]
@@ -153,13 +153,42 @@ public class PlatePlacementTests
     }
 
     [Test]
-    public void APlateNamingNoEntity_GoesOnNone()
+    public void AnEntryWithNoTarget_GoesOnNone()
     {
         _plates.Use([typeof(NamelessPlate).Assembly]);
 
         var unnamed = Add(new Entity(null, ""));
+        var named = Add(new Entity(null, "Anyone"));
 
-        Assert.That(unnamed.GetComponent<NamelessPlate>(), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(unnamed.GetComponent<NamelessPlate>(), Is.Null);
+            Assert.That(named.GetComponent<NamelessPlate>(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void OnePlateMappedToSeveralTargets_GoesOnEach_AndOnceOnAnEntityTwoTakeIn()
+    {
+        _plates.Use([typeof(LookoutPlate).Assembly]);
+        var lookout = Add(new Entity(null, "Lookout"));
+        var sentry = Add(new Entity(null, "Sentry"));
+        var guard = new Entity(null, "Guard");
+        var watchingLookout = new Entity(null, "Lookout");
+        _world.EntityManager.AddToGroup(guard, "Watch");
+        _world.EntityManager.AddToGroup(watchingLookout, "Watch");
+        Add(guard);
+        Add(watchingLookout);
+        var idler = Add(new Entity(null, "Idler"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lookout.GetComponent<LookoutPlate>(), Is.Not.Null, "by one name");
+            Assert.That(sentry.GetComponent<LookoutPlate>(), Is.Not.Null, "by the other");
+            Assert.That(guard.GetComponent<LookoutPlate>(), Is.Not.Null, "by the group");
+            Assert.That(watchingLookout.GetComponents<LookoutPlate>(), Has.Length.EqualTo(1), "by name and group: one");
+            Assert.That(idler.GetComponent<LookoutPlate>(), Is.Null);
+        });
     }
 
     [Test]
@@ -429,19 +458,14 @@ public class PlatePlacementTests
     }
 
     [Test]
-    public void APlatesMarkup_WritesWhatItGoesOn_OnItsClass()
+    public void TheAssemblysMap_IsNamedToIt_ByItsMarkup()
     {
-        var goblin = typeof(GoblinPlate).GetCustomAttributes(typeof(MarkupValueAttribute), true)
-            .Cast<MarkupValueAttribute>().ToDictionary(written => written.Property, written => written.Value);
-        var chief = typeof(ChiefPlate).GetCustomAttributes(typeof(MarkupValueAttribute), true)
-            .Cast<MarkupValueAttribute>().ToDictionary(written => written.Property, written => written.Value);
+        var map = MarkupSingletonAttribute.Of(typeof(TestRoots).Assembly, typeof(UIRoot3DMap));
 
         Assert.Multiple(() =>
         {
-            Assert.That(goblin[nameof(UIRoot3D.Target)], Is.EqualTo("Goblin"));
-            Assert.That(goblin[nameof(UIRoot3D.Component)], Is.EqualTo(typeof(Health)));
-            Assert.That(goblin.ContainsKey(nameof(UIRoot3D.Offset)), Is.False, "only what is marked to be");
-            Assert.That(chief[nameof(UIRoot3D.TargetId)], Is.EqualTo("4242"));
+            Assert.That(map, Is.EqualTo(typeof(TestRoots)));
+            Assert.That(((UIRoot3DMap)Activator.CreateInstance(map)!).Entries, Has.Count.EqualTo(9), "as written");
         });
     }
 
@@ -486,18 +510,59 @@ public class PlatePlacementTests
     }
 
     [Test]
-    public void APlateDerivingFromAnother_GoesOnTheEntitiesItNamesItself()
+    public void ARootTheEntityRefused_IsNotThePlacements_SoOneIsPutOnOnceTheGamesOwnIsGone()
     {
-        _plates.Use([typeof(BigTrapPlate).Assembly]);
+        var goblin = new Entity(null, "Goblin");
+        var own = new GoblinPlate();
+        goblin.AddComponent(own);
+        Add(goblin);
+        _plates.Use([typeof(GoblinPlate).Assembly]);
 
-        var bigTrap = Add(new Entity(null, "BigTrap"));
-        var trap = Add(new Entity(null, "Trap"));
+        goblin.RemoveComponent(own);
+        goblin.Name = "Gob";
+        goblin.Name = "Goblin";
+        _plates.FollowChanges();
+
+        var put = goblin.GetComponent<GoblinPlate>();
+        Assert.That(put, Is.Not.Null.And.Not.SameAs(own), "the placement's own, now the game's is gone");
+    }
+
+    [Test]
+    public void TheUIServiceLeavingTheWorld_TakesItsRootsOff_AndPutsNoMore()
+    {
+        var satellites = new Satellites();
+        var code = new Adamantium.Engine.Scenes.WorldCode();
+        code.Replace([], [typeof(GoblinPlate).Assembly]);
+        satellites.Add<Adamantium.Engine.Scenes.IWorldCode>(code);
+        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
+        var service = new UniverseUIService(world, new UniverseUI());
+        var goblin = new Entity(null, "Goblin");
+        world.EntityManager.AddEntity(goblin);
+        world.ForceUpdate();
+        service.Compute(default);
+        var put = goblin.GetComponent<GoblinPlate>();
+
+        service.UnloadContent();
+        var orc = new Entity(null, "Goblin");
+        world.EntityManager.AddEntity(orc);
+        world.ForceUpdate();
 
         Assert.Multiple(() =>
         {
-            Assert.That(bigTrap.GetComponent<BigTrapPlate>(), Is.Not.Null);
-            Assert.That(trap.GetComponents<TrapPlate>().OfType<BigTrapPlate>(), Is.Empty, "not the base's");
+            Assert.That(put, Is.Not.Null, "put on while the service was");
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null, "taken off as it left");
+            Assert.That(orc.GetComponent<GoblinPlate>(), Is.Null, "none put after");
         });
+    }
+
+    [Test]
+    public void ARootTurnedWithItsDepthNotFollowed_HasAPlaceThatCanBeTurnedBack()
+    {
+        var sign = new SignPlate { ShowsThroughWalls = true };
+
+        var turn = ControlProcessor.Turn(sign, Matrix4x4F.Identity, new Vector2F(10, 4), 0);
+
+        Assert.That(turn.Determinant(), Is.Not.EqualTo(0).Within(1e-9));
     }
 
     private Entity Add(Entity entity)

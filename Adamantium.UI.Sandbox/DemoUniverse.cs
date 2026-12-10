@@ -30,7 +30,7 @@ namespace Adamantium.UI.Sandbox
         private readonly ScaleTool _scaleTool = new();
         private readonly PivotTool _pivotTool = new();
         private const double NewLightDistance = 10;
-        /// <summary>The group every model loaded joins: its plate (Plates/ModelPlate) names the group.</summary>
+        /// <summary>The group every model loaded joins: the scene's map (SceneUI/SceneRoots) puts its root on the group.</summary>
         public const string ModelsGroup = "Models";
         private Task _startupLoad;
         private InputService _inputService;
@@ -58,7 +58,7 @@ namespace Adamantium.UI.Sandbox
         {
             base.Initialize();
             Satellites.Add(new Observatory(this, EntityWorld));
-            // The sandbox is its own game: the plates it writes in markup (Plates/) go on the entities they name.
+            // The sandbox is its own game: its map of scene roots (SceneUI/SceneRoots) puts them on its entities.
             var code = new WorldCode();
             code.Replace([], [typeof(DemoUniverse).Assembly]);
             Satellites.Add<IWorldCode>(code);

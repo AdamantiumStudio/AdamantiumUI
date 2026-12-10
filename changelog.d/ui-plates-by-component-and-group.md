@@ -1,23 +1,19 @@
 ### Added
 
-- A plate chooses its entities by more than a name. One naming no entity but a `Component` goes on every entity with
-  that component, as it comes and as the component is given or taken off; the world's component changes are heard only
-  while such a plate is in its code. `Target` names a group as well as an entity: the plate goes on every entity of the
-  group of that name, as entities join and leave it and as the group goes.
-- `[ClassValue]` on a property: the plain value a view's markup gives it on its root - text, or a type - is written on
-  the generated class too, as `[MarkupValue("Property", value)]`, read before any instance is made. `UIRoot3D` marks
-  `Target`, `TargetId` and `Component` so: a plate of the world's code is made only for an entity it goes on, no longer
-  once per type as the code is given.
-  A plate deriving from another names what it writes itself; a value markup cannot write on the class (a binding,
-  `{x:Static}`) is warned of at build. A plate whose type does not load is logged, and the others are read.
-
-### Removed
-
-- `IUniverseUI.AttachResourcesOf` / `DetachResourcesOf`: the scene's UI no longer takes every dictionary of the world's
-  code. A plate links the resources it uses in its own markup, as any view does (`ResourceContext.Resources`,
-  `ResourceLink`); its look comes from the scene's theme and those resources.
+- `UIRoot3DMap`: which `UIRoot3D` goes on which entities, written once by the world's code in markup. Each entry
+  names a root type (`Root`) and its targets, any of which takes an entity in: `ComponentTarget` (every entity with
+  the component, as it is given and taken off), `EntityTarget` (by name, followed as it is renamed, or by `Uid`) and
+  `EntityGroupTarget` (every entity of the group, as entities join and leave it). One root on several targets is one
+  entry; an entity two of its targets take in gets one root. A root is made only for an entity it goes on; the map
+  itself is entries and targets, cheap to read as the code comes. The world's component changes are heard only while
+  a map targets a component. The UI service leaving the world takes its roots off and lets the world's events go.
+- A root links the resources it uses in its own markup, as any view does (`ResourceContext.Resources`, `ResourceLink`);
+  its look comes from the scene's theme and those resources.
+- `IMarkupSingleton`: a kind of object an assembly writes in markup once. The markup generator makes a file with one at
+  the root a class filled from the markup as it is made, names it to the assembly (`MarkupSingletonAttribute`), and
+  refuses a second file whose root is the same kind (AUI012); files of different kinds stand side by side.
 
 ### Changed
 
-- The sandbox's five plates are two, each linking its looks (`Plates/ScenePlates`): one over every light, bound to the
-  light, one over the group of models it loads.
+- The sandbox's scene roots live in `SceneUI/`: two roots instead of five, each linking its looks (`ScenePlates`), and
+  `SceneRoots` mapping one over every light and one over the group of models it loads.

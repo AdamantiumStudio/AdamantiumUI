@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Over every model the sandbox loads: they join the group Models (DemoUniverse.ModelsGroup). Bound to the entity. -->
+<!-- Over every model the sandbox loads (SceneRoots: the group Models, DemoUniverse.ModelsGroup). Bound to the entity. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions"
-          xmlns:plates="clr-namespace:Adamantium.UI.Sandbox.Plates"
-          Target="Models"
+          xmlns:scene="clr-namespace:Adamantium.UI.Sandbox.SceneUI"
           Offset="0,-3,0">
     <ResourceContext.Resources>
-        <ResourceLink Source="{x:Type plates:ScenePlates}"/>
+        <ResourceLink Source="{x:Type scene:ScenePlates}"/>
     </ResourceContext.Resources>
 
     <Border Classes="ScenePlate">

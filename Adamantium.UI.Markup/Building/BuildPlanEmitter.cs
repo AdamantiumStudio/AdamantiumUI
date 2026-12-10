@@ -129,8 +129,7 @@ public static class BuildPlanEmitter
         return string.Join(", ", arguments.Select(Print));
     }
 
-    /// <summary>The text as a C# string literal, its quotes, backslashes and line breaks escaped.</summary>
-    internal static string Quote(string text)
+    private static string Quote(string text)
     {
         if (text == null)
         {

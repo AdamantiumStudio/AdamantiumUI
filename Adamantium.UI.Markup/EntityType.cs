@@ -21,6 +21,10 @@
 
         /// <summary>Data templates picked by the type of the item - a class deriving from <c>DataTemplateSet</c>, which
         /// markup places by name wherever a template selector goes.</summary>
-        DataTemplateSet
+        DataTemplateSet,
+
+        /// <summary>An object an assembly writes once - a type implementing <c>IMarkupSingleton</c>: a class filled from
+        /// the markup as it is made, named to the assembly; a second file whose root is the same type is refused.</summary>
+        MarkupSingleton
     }
 }

@@ -3,15 +3,15 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Engine.Scenes;
-using Adamantium.UI.Sandbox.Plates;
+using Adamantium.UI.Sandbox.SceneUI;
 using Adamantium.UI3D;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Sandbox.Tests;
 
-/// <summary>The sandbox is its own game: the plates it writes in markup (Plates/) go on the entities of its scene - one
-/// over every light, one over every model of its group - once the universe's UI is handed the sandbox's code, as the
-/// demo universe hands it.</summary>
+/// <summary>The sandbox is its own game: its map of scene roots (SceneUI/SceneRoots) puts them on the entities of its
+/// scene - one over every light, one over every model of its group - once the universe's UI is handed the sandbox's
+/// code, as the demo universe hands it.</summary>
 [TestFixture]
 public class ScenePlatesTests
 {
