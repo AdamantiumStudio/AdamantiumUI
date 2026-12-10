@@ -36,7 +36,7 @@ public class PointPickerAutomationPeer : UIComponentAutomationPeer, IValueProvid
         if (parts.Length != 2
             || !double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
             || !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y)
-            || x is < 0 or > 1 || y is < 0 or > 1)
+            || x is not (>= 0 and <= 1) || y is not (>= 0 and <= 1))
         {
             throw new FormatException($"'{value}' is no point: x, y - each nought to one.");
         }

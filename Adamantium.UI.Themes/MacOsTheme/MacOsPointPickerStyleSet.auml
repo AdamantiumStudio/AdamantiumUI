@@ -27,7 +27,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PointPicker">
-                    <Border CornerRadius="{ResourceReference CornerRadiusDefault}"
+                    <Border x:Name="Frame"
+                            CornerRadius="{ResourceReference CornerRadiusDefault}"
                             BorderThickness="{ResourceReference StrokeThin}"
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}"
                             ClipToBounds="True">
@@ -52,6 +53,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style Selector="PointPicker">
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="Frame" Property="Opacity" Value="0.4"/>
+        </PropertyTrigger>
     </Style>
 
 </StyleSet>

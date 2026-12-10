@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
@@ -59,6 +60,45 @@ public class PointPickerTests(Type themeType)
         picker.Measure(new Size<double>(Width, double.PositiveInfinity));
 
         Assert.That(picker.DesiredSize.Height, Is.EqualTo(Width / 2).Within(1e-9));
+    }
+
+    [Test]
+    public void GivenLessHeight_ItIsNarrower_AsItsPictureIs()
+    {
+        var picker = new PointPicker { Source = Picture(200, 100) };
+
+        picker.Measure(new Size<double>(Width, 50));
+
+        Assert.That(picker.DesiredSize, Is.EqualTo(new Size<double>(100, 50)));
+    }
+
+    [Test]
+    public void Arrows_MoveThePoint_FartherWithShift_HeldToThePicture()
+    {
+        var picker = Laid(new PointPicker { Point = new Vector2<double>(0.5, 0.05) });
+
+        Press(picker, Key.RightArrow);
+        Assert.That(picker.Point.Value.X, Is.EqualTo(0.51).Within(1e-9));
+
+        Press(picker, Key.UpArrow, InputModifiers.LeftShift);
+        Assert.That(picker.Point.Value.Y, Is.EqualTo(0), "up to the top, no farther");
+    }
+
+    private static void Press(PointPicker picker, Key key, InputModifiers modifiers = InputModifiers.None) =>
+        picker.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        {
+            RoutedEvent = Keyboard.KeyDownEvent
+        });
+
+    [Test]
+    public void Disabled_ItIsDimmed()
+    {
+        var picker = Laid(new PointPicker());
+
+        picker.IsEnabled = false;
+        Lay(picker);
+
+        Assert.That(((UIComponent)picker.GetTemplateChild("Frame")).Opacity, Is.EqualTo(0.4));
     }
 
     [Test]
@@ -160,6 +200,7 @@ public class PointPickerTests(Type themeType)
             Assert.That(picker.Point, Is.EqualTo(new Vector2<double>(0.25, 0.5)));
             Assert.That(peer.Value, Is.EqualTo("0.25, 0.5"));
             Assert.That(() => peer.SetValue("2, 0"), Throws.TypeOf<FormatException>(), "off the picture");
+            Assert.That(() => peer.SetValue("NaN, 0"), Throws.TypeOf<FormatException>(), "no number");
         });
 
         peer.Invoke();

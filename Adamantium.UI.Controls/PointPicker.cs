@@ -20,8 +20,8 @@ namespace Adamantium.UI.Controls;
 /// moves it, and a double click activates it (<see cref="ActivateCommand"/>). Every point is a share of the picture's
 /// width across from its left and of its height down from its top - nought to one. Over the picture stand
 /// <see cref="Marks"/> (<see cref="IPointMark"/>), each as <see cref="MarkTemplate"/> shows it, centred on its place, and
-/// the point chosen; <see cref="PointerPoint"/> is where the pointer is over it. As wide as it is given, it is as high as
-/// its picture is for that width.</summary>
+/// the point chosen; <see cref="PointerPoint"/> is where the pointer is over it. The arrows move the point too, farther
+/// with Shift. As wide as it is given, it is as high as its picture is for that width.</summary>
 /// <remarks>The theme's template holds the picture's area, <c>PART_Area</c>, over which the pointer chooses; the canvas
 /// the marks stand on, <c>PART_Marks</c>; and the mark of the point chosen, <c>PART_Point</c>, centred on it.</remarks>
 public class PointPicker : Control
@@ -47,6 +47,11 @@ public class PointPicker : Control
 
     public static readonly AdamantiumProperty PictureZoomProperty = AdamantiumProperty.Register(nameof(PictureZoom),
         typeof(double), typeof(PointPicker), new PropertyMetadata(1.0, OnPictureZoomChanged));
+
+    // How far an arrow moves the point, a share of the picture, and with Shift.
+    private const double Step = 0.01;
+    private const double FarStep = 0.1;
+    private const InputModifiers Shift = InputModifiers.LeftShift | InputModifiers.RightShift;
 
     // The parts of the template, and the marks shown on its canvas, each by its item.
     private InputUIComponent _area;
@@ -113,14 +118,14 @@ public class PointPicker : Control
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PointPickerAutomationPeer(this);
 
-    /// <summary>As wide as it is given, and as high as its picture is for that width - all it is given where it has no
-    /// picture.</summary>
+    /// <summary>As wide as it is given, and as high as its picture is for that width - narrower where it is given less
+    /// height than that; all it is given where it has no picture.</summary>
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
         if (Source is { Width: > 0, Height: > 0 } picture && double.IsFinite(availableSize.Width))
         {
-            var height = availableSize.Width * picture.Height / picture.Width;
-            var size = new Size<double>(availableSize.Width, Math.Min(height, availableSize.Height));
+            var scale = Math.Min(availableSize.Width / picture.Width, availableSize.Height / picture.Height);
+            var size = new Size<double>(picture.Width * scale, picture.Height * scale);
             base.MeasureOverride(size);
             return size;
         }
@@ -220,6 +225,28 @@ public class PointPicker : Control
         base.OnPointerExited(e);
         PointerPoint = null;
     }
+
+    /// <summary>The arrows move <see cref="Point"/> - from the middle where there is none - held to the picture.
+    /// </summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || !IsEnabled || DirectionOf(e.Key) is not { } direction)
+            return;
+
+        var moved = (Point ?? new Vector2<double>(0.5, 0.5)) + direction * ((e.Modifiers & Shift) != 0 ? FarStep : Step);
+        SetCurrentValue(PointProperty, new Vector2<double>(Math.Clamp(moved.X, 0, 1), Math.Clamp(moved.Y, 0, 1)));
+        e.Handled = true;
+    }
+
+    private static Vector2<double>? DirectionOf(Key key) => key switch
+    {
+        Key.LeftArrow => new Vector2<double>(-1, 0),
+        Key.RightArrow => new Vector2<double>(1, 0),
+        Key.UpArrow => new Vector2<double>(0, -1),
+        Key.DownArrow => new Vector2<double>(0, 1),
+        _ => null
+    };
 
     private bool IsOver(PointerEventArgs e)
     {
