@@ -19,6 +19,12 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
 
+    public static readonly AdamantiumProperty FacesCameraProperty = AdamantiumProperty.Register(nameof(FacesCamera),
+        typeof(bool), typeof(UIRoot3D), new PropertyMetadata(true));
+
+    public static readonly AdamantiumProperty RotationProperty = AdamantiumProperty.Register(nameof(Rotation),
+        typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
+
     public static readonly AdamantiumProperty ShowsThroughWallsProperty = AdamantiumProperty.Register(
         nameof(ShowsThroughWalls), typeof(bool), typeof(UIRoot3D), new PropertyMetadata(false));
 
@@ -65,6 +71,23 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     {
         get => GetValue<Vector3F>(OffsetProperty);
         set => SetValue(OffsetProperty, value);
+    }
+
+    /// <summary>Whether it faces the camera whichever way the camera looks; turned as <see cref="Rotation"/> says when
+    /// not. Either way it is as big on the screen near and far.</summary>
+    public bool FacesCamera
+    {
+        get => GetValue<bool>(FacesCameraProperty);
+        set => SetValue(FacesCameraProperty, value);
+    }
+
+    /// <summary>How it is turned in the world when it does not face the camera (<see cref="FacesCamera"/>): degrees
+    /// around the world's X, Y and Z axes, turned around Z first, then X, then Y. Not turned, it is read by a camera
+    /// looking along the world's Z axis, its top towards up (-Y).</summary>
+    public Vector3F Rotation
+    {
+        get => GetValue<Vector3F>(RotationProperty);
+        set => SetValue(RotationProperty, value);
     }
 
     /// <summary>Whether the tree is seen through what stands between it and the camera.</summary>
@@ -119,9 +142,15 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     }
 
     /// <summary>Stands it with its corner at <paramref name="x"/>, <paramref name="y"/> points and at
-    /// <paramref name="depth"/>.</summary>
-    internal void StandAt(double x, double y, double depth)
+    /// <paramref name="depth"/>, turned in depth by <paramref name="turn"/>.</summary>
+    internal void StandAt(double x, double y, double depth, Matrix4x4<double> turn)
     {
+        // Written only when it changes: one facing the camera keeps the identity it has, every frame.
+        if (Place.Turn != turn)
+        {
+            Place.Turn = turn;
+        }
+
         Place.TranslateX = x;
         Place.TranslateY = y;
         Place.TranslateZ = depth;

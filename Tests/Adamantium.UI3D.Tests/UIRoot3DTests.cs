@@ -94,4 +94,18 @@ public class UIRoot3DTests
             Assert.That(_root.GetVisualDescendants(), Does.Contain(shown), "drawn under the plate");
         });
     }
+
+    [Test]
+    public void APlateWrittenTurned_StandsTurnedAsItsMarkupSays_AndOneByDefaultFacesTheCamera()
+    {
+        var sign = new SignPlate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sign.FacesCamera, Is.False);
+            Assert.That(sign.Rotation, Is.EqualTo(new Vector3F(0, 45, 0)));
+            Assert.That(new UIRoot3D().FacesCamera, Is.True);
+        });
+    }
 }
+
