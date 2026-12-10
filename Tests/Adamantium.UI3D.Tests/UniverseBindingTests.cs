@@ -51,6 +51,26 @@ public class UniverseBindingTests
     }
 
     [Test]
+    public void WithNoComponentNamed_ThePlatesIsTaken_AndFollowedAsItChanges()
+    {
+        _goblin.AddComponent(new Health { Current = 30 });
+        _goblin.AddComponent(new Mana { Left = 7 });
+        _root.Component = typeof(Health);
+        Bind(new UniverseBinding("Current") { FallbackValue = "none" });
+        Frame();
+        var first = _shown.Text;
+
+        _root.Component = typeof(Mana);
+        Frame();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo("30"));
+            Assert.That(_shown.Text, Is.EqualTo("none"), "Mana has no Current: the path breaks on the plate's new component");
+        });
+    }
+
+    [Test]
     public void WithNoComponentNamed_ThePathStartsFromTheEntity()
     {
         Bind(new UniverseBinding(nameof(Entity.Name)));

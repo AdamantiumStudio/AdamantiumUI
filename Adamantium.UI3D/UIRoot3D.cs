@@ -30,7 +30,19 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     public static readonly AdamantiumProperty TargetIdProperty = AdamantiumProperty.Register(nameof(TargetId),
         typeof(UInt128), typeof(UIRoot3D), new PropertyMetadata(UInt128.Zero));
 
+    public static readonly AdamantiumProperty ComponentProperty = AdamantiumProperty.Register(nameof(Component), typeof(Type),
+        typeof(UIRoot3D), new PropertyMetadata(null));
+
     private Entity _owner;
+
+    /// <summary>The type of its entity's component its controls are bound to (<see cref="UniverseBinding"/>), as a
+    /// DataContext is: a binding naming another component of its own takes that one instead; none, and they are bound to
+    /// the entity.</summary>
+    public Type Component
+    {
+        get => GetValue<Type>(ComponentProperty);
+        set => SetValue(ComponentProperty, value);
+    }
 
     /// <summary>The name of the entities it goes on: one on each entity of that name.</summary>
     public string Target

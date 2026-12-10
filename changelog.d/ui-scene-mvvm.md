@@ -3,6 +3,9 @@
 - A plate is written in markup, a file of its own as a view is: `UIRoot3D` derives from `View`, and `Target="Goblin"`
   (an entity's name) or `TargetId="..."` (its `Uid`) names the entities it goes on. The universe's UI service puts one on
   each such entity as the world's code is given and as entities come, and takes them off when that code is replaced.
+- `UIRoot3D.Component`: the type of the entity's component a plate's controls are bound to, as a DataContext comes from
+  above; a `UniverseBinding` naming its own `Component` takes that one instead. The entity itself is reached through
+  the component's `Owner`.
 
 - `UniverseBinding`: a binding written in the scene's controls whose path starts from the entity the plate stands over,
   or from that entity's component of the type `Component` names: `{UniverseBinding Current, Component=game:Health}`,

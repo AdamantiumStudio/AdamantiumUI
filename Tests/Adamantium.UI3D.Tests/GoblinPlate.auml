@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A game's plate: over every entity named Goblin, its name and its health. -->
+<!-- A game's plate: over every entity named Goblin, bound to its health; its name through the component's owner, its
+     mana by a binding naming that component instead. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions"
           xmlns:game="clr-namespace:Adamantium.UI3D.Tests"
           Target="Goblin"
+          Component="game:Health"
           Offset="0,-2,0">
     <StackPanel>
-        <TextBlock x:Name="PlateName" Text="{UniverseBinding Name}"/>
-        <TextBlock x:Name="PlateHealth" Text="{UniverseBinding Current, Component=game:Health}"/>
+        <TextBlock x:Name="PlateName" Text="{UniverseBinding Owner.Name}"/>
+        <TextBlock x:Name="PlateHealth" Text="{UniverseBinding Current}"/>
+        <TextBlock x:Name="PlateMana" Text="{UniverseBinding Left, Component=game:Mana}"/>
     </StackPanel>
 </UIRoot3D>

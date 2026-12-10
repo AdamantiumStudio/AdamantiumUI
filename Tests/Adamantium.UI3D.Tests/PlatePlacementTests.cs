@@ -149,6 +149,7 @@ public class PlatePlacementTests
         _plates.Use([typeof(GoblinPlate).Assembly]);
         var goblin = new Entity(null, "Goblin");
         goblin.AddComponent(new Health { Current = 30 });
+        goblin.AddComponent(new Mana { Left = 7 });
         Add(goblin);
         var ui = new UniverseUI();
         ui.BeginFrame();
@@ -162,8 +163,9 @@ public class PlatePlacementTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Shown(plate, "PlateName"), Is.EqualTo("Goblin"));
-            Assert.That(Shown(plate, "PlateHealth"), Is.EqualTo("30"));
+            Assert.That(Shown(plate, "PlateName"), Is.EqualTo("Goblin"), "the entity, through the component's owner");
+            Assert.That(Shown(plate, "PlateHealth"), Is.EqualTo("30"), "the plate's component");
+            Assert.That(Shown(plate, "PlateMana"), Is.EqualTo("7"), "the component its binding names instead");
             Assert.That(plate.Offset.Y, Is.EqualTo(-2f), "the markup's offset");
         });
     }

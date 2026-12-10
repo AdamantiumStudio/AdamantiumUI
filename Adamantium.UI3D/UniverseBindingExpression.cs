@@ -7,16 +7,20 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI3D;
 
 /// <summary>A live <see cref="UniverseBinding"/>: its source is the entity of the nearest plate above its target, or the
-/// entity's component of the binding's type, resolved again when the plate moves to another entity or a component of
-/// that type comes or goes. Watches only its own plate and entity.</summary>
+/// entity's component of the binding's type - else of the plate's (<see cref="UIRoot3D.Component"/>) -, resolved again
+/// when the plate moves to another entity, the plate's component type changes, or a component of that type comes or
+/// goes. Watches only its own plate and entity.</summary>
 internal sealed class UniverseBindingExpression : BindingExpression
 {
-    private readonly Type _component;
+    // The component type the binding names; the one in force is it, else the plate's.
+    private readonly Type _named;
     private readonly EventHandler<OwnerChangedEventArgs> _ownerChanged;
+    private readonly EventHandler<AdamantiumPropertyChangedEventArgs> _plateChanged;
     private readonly EventHandler<EntityComponentEventArgs> _componentsChanged;
     private readonly EventHandler<LogicalTreeAttachmentEventArgs> _joinedParent;
     private UIRoot3D _plate;
     private Entity _entity;
+    private volatile Type _component;
     // The target waited on to take a parent, while no plate stands above it: a plate's markup binds its controls before
     // it makes them its content.
     private FundamentalUIComponent _awaitingParent;
@@ -24,8 +28,9 @@ internal sealed class UniverseBindingExpression : BindingExpression
     public UniverseBindingExpression(IAdamantiumComponent target, AdamantiumProperty targetProperty, UniverseBinding binding)
         : base(target, targetProperty, binding)
     {
-        _component = binding.Component;
+        _named = binding.Component;
         _ownerChanged = OnOwnerChanged;
+        _plateChanged = OnPlateChanged;
         _componentsChanged = OnComponentsChanged;
         _joinedParent = OnJoinedParent;
     }
@@ -40,6 +45,7 @@ internal sealed class UniverseBindingExpression : BindingExpression
     protected override object SourceRoot()
     {
         Watch(PlateAbove());
+        _component = _named ?? _plate?.Component;
         if (_plate != null)
         {
             StopAwaitingParent();
@@ -65,9 +71,10 @@ internal sealed class UniverseBindingExpression : BindingExpression
 
     private IComponent ComponentOf(Entity entity)
     {
+        var type = _component;
         foreach (var component in entity.Components)
         {
-            if (_component.IsInstanceOfType(component))
+            if (type.IsInstanceOfType(component))
             {
                 return component;
             }
@@ -109,12 +116,14 @@ internal sealed class UniverseBindingExpression : BindingExpression
             if (_plate != null)
             {
                 _plate.OwnerChanged -= _ownerChanged;
+                _plate.PropertyChanged -= _plateChanged;
             }
 
             _plate = plate;
             if (_plate != null)
             {
                 _plate.OwnerChanged += _ownerChanged;
+                _plate.PropertyChanged += _plateChanged;
             }
         }
 
@@ -123,13 +132,13 @@ internal sealed class UniverseBindingExpression : BindingExpression
             return;
         }
 
-        if (_entity != null && _component != null)
+        if (_entity != null)
         {
             _entity.ComponentsChanged -= _componentsChanged;
         }
 
         _entity = entity;
-        if (_entity != null && _component != null)
+        if (_entity != null)
         {
             _entity.ComponentsChanged += _componentsChanged;
         }
@@ -139,7 +148,16 @@ internal sealed class UniverseBindingExpression : BindingExpression
 
     private void OnComponentsChanged(object sender, EntityComponentEventArgs change)
     {
-        if (_component.IsInstanceOfType(change.OldComponent) || _component.IsInstanceOfType(change.NewComponent))
+        var type = _component;
+        if (type != null && (type.IsInstanceOfType(change.OldComponent) || type.IsInstanceOfType(change.NewComponent)))
+        {
+            Reconnect();
+        }
+    }
+
+    private void OnPlateChanged(object sender, AdamantiumPropertyChangedEventArgs change)
+    {
+        if (_named == null && change.Property == UIRoot3D.ComponentProperty)
         {
             Reconnect();
         }
@@ -168,5 +186,4 @@ internal sealed class UniverseBindingExpression : BindingExpression
     }
 
     private void OnJoinedParent(object sender, LogicalTreeAttachmentEventArgs joined) => Reconnect();
-
 }
