@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- PointPicker: a picture in a rounded frame, clipped to it. The point chosen is a cross drawn twice - a dark outline
+         under a white bar - so it reads over any pixel; marks are accent dots with a white rim. The control places both on
+         their canvases. -->
+    <Style Selector="PointPicker">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="MarkTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Ellipse Width="{ResourceReference PointMarkSize}"
+                             Height="{ResourceReference PointMarkSize}"
+                             Fill="{ThemeResource AccentFillColorDefault}"
+                             Stroke="White"
+                             StrokeThickness="1.5"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PointPicker">
+                    <Border CornerRadius="{ResourceReference CornerRadiusDefault}"
+                            BorderThickness="{ResourceReference StrokeThin}"
+                            BorderBrush="{ObservableResource ControlStrokeColorDefault}"
+                            ClipToBounds="True">
+                        <Grid x:Name="PART_Area" Background="Transparent">
+                            <Image Source="{TemplateBinding Source}" Stretch="Fill"/>
+                            <Canvas x:Name="PART_Marks" IsHitTestVisible="False"/>
+                            <Canvas IsHitTestVisible="False">
+                                <Grid x:Name="PART_Point"
+                                      Width="{ResourceReference PointCrossSize}"
+                                      Height="{ResourceReference PointCrossSize}">
+                                    <Rectangle Fill="#B0000000" Width="4" HorizontalAlignment="Center"/>
+                                    <Rectangle Fill="#B0000000" Height="4" VerticalAlignment="Center"/>
+                                    <Rectangle Fill="White" Width="2" Margin="0 1" HorizontalAlignment="Center"/>
+                                    <Rectangle Fill="White" Height="2" Margin="1 0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</StyleSet>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- PointPicker: a picture in a rounded frame. The point chosen is a white ring with this theme's knob shadow - the
+         grip its colour wheel uses - so it stays visible over pale and dark pixels alike; marks are accent dots with a
+         white rim and the same shadow. The control places both on their canvases. -->
+    <Style Selector="PointPicker">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="MarkTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Border Width="{ResourceReference PointMarkSize}"
+                            Height="{ResourceReference PointMarkSize}"
+                            CornerRadius="5"
+                            BorderThickness="1.5"
+                            BorderBrush="White"
+                            Background="{ThemeResource AccentFillColorDefault}">
+                        <Border.Shadow>
+                            <Shadow OffsetY="1" BlurRadius="2" Opacity="1"
+                                    Color="{ObservableResource SliderKnobShadowColor}"/>
+                        </Border.Shadow>
+                    </Border>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PointPicker">
+                    <Border CornerRadius="{ResourceReference CornerRadiusDefault}"
+                            BorderThickness="{ResourceReference StrokeThin}"
+                            BorderBrush="{ObservableResource ControlStrokeColorDefault}"
+                            ClipToBounds="True">
+                        <Grid x:Name="PART_Area" Background="Transparent">
+                            <Image Source="{TemplateBinding Source}" Stretch="Fill"/>
+                            <Canvas x:Name="PART_Marks" IsHitTestVisible="False"/>
+                            <Canvas IsHitTestVisible="False">
+                                <Border x:Name="PART_Point"
+                                        Width="{ResourceReference PointCrossSize}"
+                                        Height="{ResourceReference PointCrossSize}"
+                                        CornerRadius="9"
+                                        BorderThickness="3"
+                                        BorderBrush="White">
+                                    <Border.Shadow>
+                                        <Shadow OffsetY="1" BlurRadius="3" Opacity="1"
+                                                Color="{ObservableResource SliderKnobShadowColor}"/>
+                                    </Border.Shadow>
+                                </Border>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</StyleSet>

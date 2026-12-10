@@ -13,6 +13,12 @@
     <Phrase Key="Contrast" Text="Контраст"/>
     <Phrase Key="Saturation" Text="Насыщенность"/>
 
+    <Phrase Key="PointAtPicture" Text="Точка на картинке"/>
+    <Phrase Key="PickedPoint" Text="Выбрано: {across}% по ширине, {down}% по высоте"/>
+    <Phrase Key="PointerPoint" Text="Под указателем: {across}% по ширине, {down}% по высоте"/>
+    <Phrase Key="MarkCount" Text="Меток: {count}"/>
+    <Phrase Key="PointAtPictureHint" Text="Нажмите, чтобы выбрать точку, тяните, чтобы сдвинуть, двойной щелчок ставит там метку."/>
+
     <Phrase Key="Formats" Text="Форматы и анимация"/>
     <Phrase Key="OpacityLabel" Text="Непрозрачность:"/>
     <Phrase Key="MipLevel" Text="PNG (мип-уровень 2)"/>

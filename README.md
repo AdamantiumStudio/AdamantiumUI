@@ -49,7 +49,7 @@ renderer as the interface around it.
 | **Lists and trees** | `ListBox` and a virtualized `TreeView`, each with single, multiple or extended selection; groups of a `CollectionView` shown by any list through a `GroupStyle`, each header a row of its own; `DropDown`; `DataPager` with arrows, page numbers, a page-size picker and a page box |
 | **Menus and pop-ups** | `MenuItem` with nested menus, `ContextMenu`, `ToolTip`, `Popup`, `Expander` |
 | **Color** | `ColorPicker` with RGB, alpha and hex, `ColorPickerButton`, `ColorWheel`, `ColorPalette` as in a font color menu |
-| **Images** | `Image`, nine-slice images; `IconPresenter` for an icon of path data, a glyph or an image |
+| **Images** | `Image`, nine-slice images; `IconPresenter` for an icon of path data, a glyph or an image; `PointPicker` - a picture to point at, with marks over it |
 | **Tiles** | `TilesHost` and `FlipTile`: a board of 3D tiles that tilt toward the pointer and flip on click |
 
 ### Tabs

@@ -1,6 +1,8 @@
+using System;
 using System.Collections.ObjectModel;
 using Adamantium.Core.Collections;
 using Adamantium.Imaging;
+using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
@@ -43,6 +45,29 @@ public partial class ImageViewModel : TabPageViewModel
     [Bindable] private double _boxWidth = 320;
     [Bindable] private double _boxHeight = 220;
 
+    /// <summary>The marks on the picture to point at: a double click adds one where it was.</summary>
+    public TrackingCollection<PictureMarkViewModel> PictureMarks { get; } =
+    [
+        new(new Vector2<double>(0.2, 0.3)),
+        new(new Vector2<double>(0.7, 0.6)),
+    ];
+
+    /// <summary>The point chosen on the picture to point at.</summary>
+    [Bindable] private Vector2<double>? _pickedPoint = new Vector2<double>(0.5, 0.5);
+
+    /// <summary>Where the pointer is over that picture.</summary>
+    [Bindable] private Vector2<double>? _pointerOverPicture;
+
+    /// <summary>The point chosen, in hundredths of the picture's width across and of its height down.</summary>
+    public int PickedAcross => Percent(PickedPoint?.X);
+
+    public int PickedDown => Percent(PickedPoint?.Y);
+
+    /// <summary>Where the pointer is, the same way; nought while it is off the picture.</summary>
+    public int PointerAcross => Percent(PointerOverPicture?.X);
+
+    public int PointerDown => Percent(PointerOverPicture?.Y);
+
     [Bindable] private double _brightness;
     [Bindable] private double _contrast;
     [Bindable] private double _saturation = 1;
@@ -52,6 +77,23 @@ public partial class ImageViewModel : TabPageViewModel
 
     /// <summary>The same picture enlarged in squares (<see cref="ImageSampling.Pixelated"/>).</summary>
     public ImageSource PixelatedPixels { get; } = Pixels(ImageSampling.Pixelated);
+
+    /// <summary>A mark added where the picture was double-clicked.</summary>
+    [Command] private void AddMark(Vector2<double> at) => PictureMarks.Add(new PictureMarkViewModel(at));
+
+    partial void OnPickedPointChanged(Vector2<double>? value)
+    {
+        RaisePropertyChanged(nameof(PickedAcross));
+        RaisePropertyChanged(nameof(PickedDown));
+    }
+
+    partial void OnPointerOverPictureChanged(Vector2<double>? value)
+    {
+        RaisePropertyChanged(nameof(PointerAcross));
+        RaisePropertyChanged(nameof(PointerDown));
+    }
+
+    private static int Percent(double? share) => share is { } s ? (int)Math.Round(s * 100) : 0;
 
     // A little heart on a checkered ground, eight pixels a side.
     private static ImageSource Pixels(ImageSampling sampling)

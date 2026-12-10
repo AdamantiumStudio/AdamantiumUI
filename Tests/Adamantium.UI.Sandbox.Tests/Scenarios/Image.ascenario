@@ -20,4 +20,15 @@
   <Set Target="id=BoxWidth" Value="320" />
   <Set Target="id=BoxHeight" Value="220" />
   <Set Target="id=ImageOpacity" Value="1" />
+  <!-- The picture to point at: a point set, a mark added there by invoking it, and one by a double click on it. -->
+  <Set Target="id=PictureMap" Value="0.25, 0.75" />
+  <Expect Target="id=PictureMap" Value="0.25, 0.75" />
+  <Expect Target="id=PickedPointText" Name="Chosen: 25% across, 75% down" />
+  <Invoke Target="id=PictureMap" />
+  <Expect Target="id=PictureMarkCount" Name="Marks: 3" />
+  <Scroll Target="id=ImageView>type=Pane" Vertical="15" />
+  <Wait Target="id=PictureMap" Offscreen="False" />
+  <DoubleClick Target="id=PictureMap" At="90,30" />
+  <Expect Target="id=PictureMarkCount" Name="Marks: 4" />
+  <Scroll Target="id=ImageView>type=Pane" Vertical="0" />
 </Scenario>
