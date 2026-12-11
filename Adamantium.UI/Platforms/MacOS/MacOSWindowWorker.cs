@@ -142,7 +142,9 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         NSWindow.SetDelegate(_nsWindow, _delegate);
 
         _scale = NSWindow.BackingScaleFactorOf(_nsWindow);
-        SizeLayer(width, height);
+        // The size the window came to, not the one asked for: AppKit aligns a frame placed between pixels to them.
+        var made = NSView.BoundsOf(_view).Size;
+        SizeLayer(made.Width, made.Height);
         UpdatePlacement();
 
         window.SetHandle(_nsWindow);
@@ -152,7 +154,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         var frame = NSWindow.FrameOf(_nsWindow);
         window.Width = frame.Size.Width * _scale;
         window.Height = frame.Size.Height * _scale;
-        window.UpdateClientSizeFromPlatform(width, height);
+        window.UpdateClientSizeFromPlatform(made.Width, made.Height);
 
         if (window.Owner != null)
             ParentTo(window.Owner.Handle);
