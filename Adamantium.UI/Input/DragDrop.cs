@@ -218,6 +218,7 @@ public static partial class DragDrop
     // What THIS drag may end as. A gesture allows the pair the modifier can choose between; a code-started drag says so
     // itself (DoDragDrop). Narrows the default - a target may narrow further, never widen.
     private static DragDropEffects _allowedEffects = DragDropEffects.Copy | DragDropEffects.Move;
+    private static bool _releasing;   // the pointer carrying it is being released: the drop comes
     private static int _dragCount = 1;   // how many items are being dragged - drives the multi-drag count badge on the ghost
     private static (byte[] bgra, int w, int h) _badgePart;   // the rendered count-badge snapshot (empty for a single-item drag)
     private static Badge _badge;   // the count badge until its snapshot is in - themed through the source, so let go after
@@ -285,12 +286,14 @@ public static partial class DragDrop
     private static readonly PointerEventHandler MoveHandler = OnMove;
     private static readonly PointerReleasedEventHandler UpHandler = OnUp;
     private static readonly PointerEventHandler LostCaptureHandler = OnLostCapture;
+    private static readonly PointerReleasedEventHandler PreviewUpHandler = OnPreviewUp;
     private static readonly PointerEventHandler ArmedMoveHandler = OnArmedMove;
 
     private static void Attach(IInputComponent source)
     {
         source.AddHandler(PointerEvents.PointerMovedEvent, MoveHandler, handledEventsToo: true);
         source.AddHandler(PointerEvents.PointerReleasedEvent, UpHandler, handledEventsToo: true);
+        source.AddHandler(PointerEvents.PreviewPointerReleasedEvent, PreviewUpHandler, handledEventsToo: true);
         _sourceRoot?.RemoveHandler(PointerEvents.PointerMovedEvent, ArmedMoveHandler);
         _sourceRoot = (source as IUIComponent)?.RootVisual is IInputComponent root && !ReferenceEquals(root, source) ? root : null;
         _sourceRoot?.AddHandler(PointerEvents.PointerMovedEvent, ArmedMoveHandler, handledEventsToo: true);
@@ -1451,7 +1454,22 @@ public static partial class DragDrop
 
     // Capture yanked away mid-drag (a screenshot overlay, Alt-Tab, another control grabbing it) - cancel cleanly so the
     // ghost never hangs and the source isn't left half-dragged. No drop; the source's DragCompleted still runs with None.
-    private static void OnLostCapture(object sender, PointerEventArgs e) => CancelDrag();
+    // A source that lets the pointer go as it is released - a button - is dropping what it carries, not losing it.
+    private static void OnLostCapture(object sender, PointerEventArgs e)
+    {
+        if (!_releasing)
+        {
+            CancelDrag();
+        }
+    }
+
+    private static void OnPreviewUp(object sender, PointerReleasedEventArgs e)
+    {
+        if (e.ChangedButton == MouseButtons.Left && ReferenceEquals(e.Pointer, DragPointer))
+        {
+            _releasing = true;
+        }
+    }
 
     // Abort the drag with NO drop - Esc, or capture yanked away (a screenshot overlay, Alt-Tab, another control grabbing
     // it). The source's DragCompleted still runs with None so it can undo any provisional state; then everything resets.
@@ -1531,6 +1549,7 @@ public static partial class DragDrop
         if (source == null) return;
         source.RemoveHandler(PointerEvents.PointerMovedEvent, MoveHandler);
         source.RemoveHandler(PointerEvents.PointerReleasedEvent, UpHandler);
+        source.RemoveHandler(PointerEvents.PreviewPointerReleasedEvent, PreviewUpHandler);
         source.RemoveHandler(PointerEvents.PointerCaptureLostEvent, LostCaptureHandler);
         _sourceRoot?.RemoveHandler(PointerEvents.PointerMovedEvent, ArmedMoveHandler);
         _sourceRoot = null;
@@ -1677,6 +1696,7 @@ public static partial class DragDrop
         _source = null;
         _data = null;
         _dragging = false;
+        _releasing = false;
         _grabPoint = null;
         _liftedList = null;
         _lifted = null;

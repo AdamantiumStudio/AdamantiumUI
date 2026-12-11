@@ -2,6 +2,7 @@ using System;
 using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
@@ -87,6 +88,40 @@ public class DragDropPressTests
         Send(RawPointerEventType.Up, new Vector2<double>(50, 150), InputModifiers.None, MouseButtons.Left);
         Mouse.Pointer.Capture(null);
         Send(RawPointerEventType.Move, new Vector2<double>(50, 50), InputModifiers.None);
+    }
+
+    // A button lets go of the pointer as it is released: what it carries is dropped all the same, and it is not clicked.
+    [Test]
+    public void AButton_DropsWhatItCarries()
+    {
+        var clicked = 0;
+        var letGo = false;
+        var carriedToTheEnd = false;
+        var button = new Button { Width = 100, Height = 100 };
+        button.Click += (_, _) => clicked++;
+        DragDrop.SetAllowDrag(_pads[0], false);
+        DragDrop.SetAllowDrag(button, true);
+        // Heard after the drag hears of it: a drag given up as the pointer is let go is over before this.
+        DragDrop.SetDragStartedCommand(button, new TestCommand(_ =>
+            button.AddHandler(PointerEvents.PointerCaptureLostEvent, new PointerEventHandler((_, _) => letGo = true))));
+        DragDrop.SetDragCompletedCommand(button, new TestCommand(_ => carriedToTheEnd = letGo));
+        _pads[0].Child = button;
+        for (var i = 0; i < 3; i++)
+        {
+            WindowExtension.UpdateTree(_window);
+        }
+
+        Send(RawPointerEventType.Down, new Vector2<double>(50, 50), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        Assert.That(Mouse.Pointer.Captured, Is.SameAs(button), "the button is pressed");
+        Send(RawPointerEventType.Move, new Vector2<double>(70, 50), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Move, new Vector2<double>(150, 50), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Up, new Vector2<double>(150, 50), InputModifiers.None, MouseButtons.Left);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(carriedToTheEnd, Is.True);
+            Assert.That(clicked, Is.Zero);
+        });
     }
 
     // Text on what is dragged is picked up with it: a double click selects no word there and takes no keyboard - on the
