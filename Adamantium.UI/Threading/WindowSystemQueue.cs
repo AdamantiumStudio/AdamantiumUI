@@ -7,9 +7,9 @@ using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Threading;
 
-/// <summary>The work queued to a connection's desktop thread, by priority: the connection is woken as work arrives and runs
+/// <summary>The work queued to a connection's window system thread, by priority: the connection is woken as work arrives and runs
 /// it on that thread (<see cref="Execute"/>).</summary>
-internal sealed class DesktopQueue
+internal sealed class WindowSystemQueue
 {
     private Queue<IDispatcherOperation>[] operationQueue = Enumerable
         .Range(0, (int) DispatcherPriority.MaxValue + 1).
@@ -18,8 +18,8 @@ internal sealed class DesktopQueue
     private object locker = new object();
     private int pending;
 
-    /// <param name="wake">Wakes the desktop's thread to run what was queued.</param>
-    public DesktopQueue(Action wake)
+    /// <param name="wake">Wakes the window system's thread to run what was queued.</param>
+    public WindowSystemQueue(Action wake)
     {
         this.wake = wake;
     }

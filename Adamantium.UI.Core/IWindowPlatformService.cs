@@ -8,7 +8,7 @@ public interface IWindowPlatformService
     
     IReadOnlyList<IWindow> Windows { get; }
     
-    /// <summary>The platform side of a window of <paramref name="uiContext"/>, shown through <paramref name="desktop"/>.
+    /// <summary>The platform side of a window of <paramref name="uiContext"/>, shown through <paramref name="windowSystem"/>.
     /// </summary>
-    IWindowWorkerService GetWindowWorker(UIContext uiContext, Dispatcher.IDesktop desktop);
+    IWindowWorkerService GetWindowWorker(UIContext uiContext, Dispatcher.IWindowSystem windowSystem);
 }

@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
-/// <summary>The desktop of an application shown on none - headless, or under test: what is asked of the desktop's thread
+/// <summary>The window system of an application shown on none - headless, or under test: what is asked of the window system's thread
 /// runs at once, on the calling one.</summary>
-internal sealed class NoDesktop : IDesktop
+internal sealed class NoWindowSystem : IWindowSystem
 {
     public bool CheckAccess() => true;
 

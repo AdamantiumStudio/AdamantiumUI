@@ -83,7 +83,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     public bool DisableRendering { get; set; } = true;
 
     /// <summary>None: a headless window has no window of the system behind it.</summary>
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IDesktop desktop) => null;
+    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem) => null;
 
     public void AddWindow(IWindow window)
     {
@@ -106,6 +106,6 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     {
     }
 
-    /// <summary>None: what is asked of the desktop runs at once.</summary>
-    public IDesktop Desktop { get; } = new NoDesktop();
+    /// <summary>None: what is asked of the window system runs at once.</summary>
+    public IWindowSystem WindowSystem { get; } = new NoWindowSystem();
 }

@@ -30,17 +30,17 @@ internal sealed class WaylandDragGhost : IDragGhost
 
     public void Show(byte[] premultipliedBgra, int width, int height, int screenX, int screenY)
     {
-        platform.RunOnDesktopThread(() => ShowOnEventThread(premultipliedBgra, width, height, screenX, screenY));
+        platform.RunOnWindowSystemThread(() => ShowOnEventThread(premultipliedBgra, width, height, screenX, screenY));
     }
 
     public void Move(int screenX, int screenY)
     {
-        platform.RunOnDesktopThread(() => MoveOnEventThread(screenX, screenY));
+        platform.RunOnWindowSystemThread(() => MoveOnEventThread(screenX, screenY));
     }
 
     public void Hide()
     {
-        platform.RunOnDesktopThread(Detach);
+        platform.RunOnWindowSystemThread(Detach);
     }
 
     public void Dispose()

@@ -5,7 +5,8 @@ using System.Threading.Tasks;
 namespace Adamantium.UI.Core.Dispatcher;
 
 /// <summary>Brings work to the thread a context's trees are worked on, and runs that thread's frames: its queue, its
-/// wakes, and the thread itself. The desktop's thread is another one, its own (<see cref="IDesktop"/>).</summary>
+/// wakes, and the thread itself. The window system's thread is another one, its own (<see cref="IWindowSystem"/>).
+/// </summary>
 public interface IDispatcher
 {
     /// <summary>The thread working the trees, once one does; none before.</summary>

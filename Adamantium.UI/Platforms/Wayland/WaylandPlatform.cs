@@ -16,8 +16,8 @@ namespace Adamantium.UI.Platforms.Wayland;
 /// coordinates are a window's own: Wayland gives a client no position on the desktop.</summary>
 public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortalParent
 {
-    private readonly Thread desktopThread;
-    private readonly Threading.DesktopQueue work;
+    private readonly Thread windowSystemThread;
+    private readonly Threading.WindowSystemQueue work;
     private readonly int signalFd;
     private readonly Dictionary<nint, WaylandWindowWorker> windows = new();
     private readonly object _windowsLock = new();
@@ -34,8 +34,8 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     internal WaylandPlatform(bool application)
     {
         IsApplication = application;
-        desktopThread = Thread.CurrentThread;
-        work = new Threading.DesktopQueue(Signal);
+        windowSystemThread = Thread.CurrentThread;
+        work = new Threading.WindowSystemQueue(Signal);
         Display = WaylandDisplay.Connect();
 
         var registry = Display.GetRegistry();
@@ -257,7 +257,7 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     /// <summary>Drag and drop, once the first window has registered with it.</summary>
     internal WaylandDragDrop DragDrop { get; set; }
 
-    public bool CheckAccess() => desktopThread == Thread.CurrentThread;
+    public bool CheckAccess() => windowSystemThread == Thread.CurrentThread;
 
     public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => work.Invoke(action, priority);
 
@@ -392,7 +392,7 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
 
     /// <summary>Runs on the thread that dispatches the compositor's events: at once from it, queued from any other. What
     /// must reach the compositor in the order asked, from that thread too, is queued (<see cref="Invoke"/>).</summary>
-    internal void RunOnDesktopThread(Action action)
+    internal void RunOnWindowSystemThread(Action action)
     {
         if (CheckAccess())
         {

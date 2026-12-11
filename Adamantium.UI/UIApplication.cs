@@ -591,21 +591,21 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             ActiveWindow = null;
     }
 
-    public IDesktop Desktop => ApplicationPlatform;
+    public IWindowSystem WindowSystem => ApplicationPlatform;
 
     public IReadOnlyList<IWindow> Windows => windowsCollection;
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IDesktop desktop)
+    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
     {
         switch (Configuration.Platform)
         {
             case Platform.Windows:
-                return new Win32WindowWorker(uiContext, desktop);
+                return new Win32WindowWorker(uiContext, windowSystem);
             case Platform.OSX:
                 return MacOSPlatform.IsHidden
-                    ? new MacOSHiddenWindowWorker(uiContext, desktop)
-                    : new MacOSWindowWorker(uiContext, desktop);
+                    ? new MacOSHiddenWindowWorker(uiContext, windowSystem)
+                    : new MacOSWindowWorker(uiContext, windowSystem);
             case Platform.Linux:
-                return new Platforms.Wayland.WaylandWindowWorker(uiContext, desktop);
+                return new Platforms.Wayland.WaylandWindowWorker(uiContext, windowSystem);
             default:
                 throw new NotSupportedException($"{Configuration.Platform} does not yet supported for windowing system");
         }
@@ -958,8 +958,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
         // Before any view is made: a table may ask for its rows to be dragged as it is built.
         Input.DragDrop.Start();
-        // What follows an await on this thread, the desktop's, comes back to it.
-        SynchronizationContext.SetSynchronizationContext(new Threading.DesktopSynchronizationContext(ApplicationPlatform));
+        // What follows an await on this thread, the window system's, comes back to it.
+        SynchronizationContext.SetSynchronizationContext(
+            new Threading.WindowSystemSynchronizationContext(ApplicationPlatform));
         TakeDispatcher(new UIDispatcher());
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.
         TakeFromBlueprint(EnableGraphicsDebugProperty, BlueprintAttribute is { EnableGraphicsDebug: true } ? true : null);
@@ -1428,7 +1429,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             AnotherCopyStarted?.Invoke(this, started);
             if (!started.Handled && MainWindow is { } window)
             {
-                _ = Desktop.InvokeAsync(window.Activate);
+                _ = WindowSystem.InvokeAsync(window.Activate);
             }
         });
     }

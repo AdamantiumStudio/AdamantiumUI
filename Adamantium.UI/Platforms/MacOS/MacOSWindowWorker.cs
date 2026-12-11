@@ -56,10 +56,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private volatile bool _hidesComposition;
     private MacOSModality _modality;
 
-    public MacOSWindowWorker(UIContext context, IDesktop desktop)
+    public MacOSWindowWorker(UIContext context, IWindowSystem windowSystem)
     {
         UIContext = context;
-        _platform = (MacOSPlatform)desktop;
+        _platform = (MacOSPlatform)windowSystem;
     }
 
     public UIContext UIContext { get; }
@@ -99,7 +99,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     {
         // AppKit aborts the process over a window made on any other thread.
         if (!_platform.CheckAccess())
-            throw new Exceptions.DispatcherException("A window is made on the main thread: use its Desktop");
+            throw new Exceptions.DispatcherException("A window is made on the main thread: use its WindowSystem");
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate);

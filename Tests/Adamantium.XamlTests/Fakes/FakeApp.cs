@@ -71,7 +71,7 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     public void RemoveWindow(IWindow window) => Windows = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(Windows, listed => !ReferenceEquals(listed, window)));
     public void SetActiveWindow(IWindow window) { }
     public void InactivateWindow(IWindow window) { }
-    public IDesktop Desktop { get; } = new NoDesktop();
+    public IWindowSystem WindowSystem { get; } = new NoWindowSystem();
     public bool IsFixedTimeStep { get; set; }
     public double TimeStep => 0;
     public uint DesiredFPS { get; set; }

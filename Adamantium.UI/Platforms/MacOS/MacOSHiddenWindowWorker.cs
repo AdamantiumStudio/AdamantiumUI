@@ -30,10 +30,10 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     private volatile bool _shown;
     private volatile bool _closed;
 
-    public MacOSHiddenWindowWorker(UIContext context, IDesktop desktop)
+    public MacOSHiddenWindowWorker(UIContext context, IWindowSystem windowSystem)
     {
         UIContext = context;
-        _platform = (MacOSPlatform)desktop;
+        _platform = (MacOSPlatform)windowSystem;
     }
 
     public UIContext UIContext { get; }
@@ -54,7 +54,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     public void SetWindow(IWindow window)
     {
         if (!_platform.CheckAccess())
-            throw new Exceptions.DispatcherException("A window is made on the main thread: use its Desktop");
+            throw new Exceptions.DispatcherException("A window is made on the main thread: use its WindowSystem");
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate);

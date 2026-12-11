@@ -6,15 +6,15 @@ using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Platforms;
 
-/// <summary>The application's connection to the desktop: its windows' system messages, pumped on the desktop's thread
-/// (<see cref="Run"/>), and the work queued to that thread (<see cref="IDesktop"/>).</summary>
-public interface IApplicationPlatform : IDesktop
+/// <summary>The application's connection to the window system: its windows' system messages, pumped on the window system's thread
+/// (<see cref="Run"/>), and the work queued to that thread (<see cref="IWindowSystem"/>).</summary>
+public interface IApplicationPlatform : IWindowSystem
 {
-    /// <summary>Pumps the desktop's messages and the work queued to it on the calling thread, until
+    /// <summary>Pumps the window system's messages and the work queued to it on the calling thread, until
     /// <paramref name="token"/> is canceled.</summary>
     void Run(CancellationToken token);
 
-    /// <summary>Whether work queued to the desktop's thread is still waiting or running.</summary>
+    /// <summary>Whether work queued to the window system's thread is still waiting or running.</summary>
     bool HasPendingWork { get; }
 
     /// <summary>Waits on the application's own thread, while it starts, for <paramref name="task"/> to end, however it

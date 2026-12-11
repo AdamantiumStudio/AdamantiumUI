@@ -19,14 +19,14 @@ internal sealed partial class WindowsNotificationArea : INotificationAreaPlatfor
     private static readonly uint TaskbarCreatedMessage = Messages.RegisterWindowMessage("TaskbarCreated");
 
     private readonly object _lock = new();
-    private readonly IDesktop _desktop;
+    private readonly IWindowSystem _windowSystem;
     private readonly Dictionary<uint, Icon> _icons = new();
     private Win32NativeWindowWrapper _window;
 
-    /// <param name="desktop">The desktop whose thread pumps the icons' window.</param>
-    public WindowsNotificationArea(IDesktop desktop)
+    /// <param name="windowSystem">The window system whose thread pumps the icons' window.</param>
+    public WindowsNotificationArea(IWindowSystem windowSystem)
     {
-        _desktop = desktop;
+        _windowSystem = windowSystem;
     }
 
     /// <summary>A task bar runs: Explorer's, which holds the notification area - not another shell, nor Explorer while it
@@ -52,14 +52,14 @@ internal sealed partial class WindowsNotificationArea : INotificationAreaPlatfor
 
         // The window is made for the first icon - an application with none pays nothing - on the pump thread, which runs
         // its messages; asked from another thread, the icon is shown there, after the ones asked before it.
-        if (_desktop.CheckAccess())
+        if (_windowSystem.CheckAccess())
         {
             MakeWindow();
             icon.Show(tellChange: false);
         }
         else
         {
-            _desktop.Invoke(() =>
+            _windowSystem.Invoke(() =>
             {
                 MakeWindow();
                 icon.Show(tellChange: false);

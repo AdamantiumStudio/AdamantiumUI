@@ -11,7 +11,7 @@ using Adamantium.UI.Platforms.Windows;
 
 namespace Adamantium.UI;
 
-/// <summary>Runs the splash window on a thread and a connection to the desktop of its own, so that it
+/// <summary>Runs the splash window on a thread and a connection to the window system of its own, so that it
 /// shows, moves and answers its close button while the application's own thread is busy starting. On macOS the thread is
 /// the application's own (<see cref="IsOnApplicationThread"/>): it draws throughout and answers between steps.</summary>
 internal sealed class SplashScreen : ISplashScreen
@@ -169,7 +169,7 @@ internal sealed class SplashScreen : ISplashScreen
     private void End()
     {
         _shown.TrySetResult();
-        (_platform as MacOSPlatform)?.Disconnect();   // does what is still queued on its desktop
+        (_platform as MacOSPlatform)?.Disconnect();   // does what is still queued on its window system
         (_platform as WaylandPlatform)?.Disconnect();
         (_platform as WindowsPlatform)?.Disconnect();
         _running = false;
@@ -178,7 +178,7 @@ internal sealed class SplashScreen : ISplashScreen
 
     private void Open()
     {
-        // Its own desktop, but the application's context: the application's trees' thread lays it out and draws it.
+        // Its own window system, but the application's context: the application's trees' thread lays it out and draws it.
         _platform = CreatePlatform();
 
         var window = (SplashWindow)Activator.CreateInstance(_windowType);
@@ -193,7 +193,7 @@ internal sealed class SplashScreen : ISplashScreen
             window.Message = Message;
         }
         Volatile.Write(ref _window, window);
-        window.Desktop = _platform;
+        window.WindowSystem = _platform;
         window.AttachContextAndInitialize(_application.UIContext);
         window.Closed += OnClosed;
         window.Displayed += OnDisplayed;

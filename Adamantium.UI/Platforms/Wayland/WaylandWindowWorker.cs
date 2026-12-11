@@ -75,10 +75,10 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     private bool blocking;
     private volatile bool inputBlocked;
 
-    public WaylandWindowWorker(UIContext uiContext, IDesktop desktop)
+    public WaylandWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
     {
         UIContext = uiContext;
-        platform = (WaylandPlatform)desktop;
+        platform = (WaylandPlatform)windowSystem;
     }
 
     public UIContext UIContext { get; }
@@ -303,7 +303,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
     public void SetOwner(IWindow owner)
     {
-        platform.RunOnDesktopThread(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             if (closed)
             {
@@ -426,7 +426,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     {
         var transparent = window.TransparentToInput;
         var opacity = window.WindowOpacity;
-        platform.RunOnDesktopThread(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             if (closed)
             {
@@ -596,7 +596,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         }
 
         var answered = new System.Threading.Tasks.TaskCompletionSource();
-        platform.RunOnDesktopThread(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             if (closed || exported != null)
             {
@@ -616,7 +616,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         return exportedHandle;
     }
 
-    public void Activate() => platform.RunOnDesktopThread(RequestActivation);
+    public void Activate() => platform.RunOnWindowSystemThread(RequestActivation);
 
     private void RequestActivation()
     {
@@ -647,7 +647,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public Task<string> CreateActivationTokenAsync()
     {
         var created = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        platform.RunOnDesktopThread(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             if (platform.Activation == null || !platform.IsApplication)
             {
@@ -702,7 +702,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen)
     {
         var at = new Vector2<double>(restoreScreen.X / Scale, restoreScreen.Y / Scale);
-        platform.RunOnDesktopThread(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             if (closed)
             {
@@ -726,7 +726,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public void SetInputMethodEnabled(bool enabled)
     {
         WantsInputMethod = enabled;
-        platform.RunOnDesktopThread(() => platform.TextInput?.Update());
+        platform.RunOnWindowSystemThread(() => platform.TextInput?.Update());
     }
 
     public void BeginMoveDrag()

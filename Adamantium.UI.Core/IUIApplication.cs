@@ -118,9 +118,9 @@ public interface IUIApplication
     
     void InactivateWindow(IWindow window);
 
-    /// <summary>The application's connection to the desktop: the thread its windows' system messages are pumped on, and
+    /// <summary>The application's connection to the window system: the thread its windows' system messages are pumped on, and
     /// the work queued to it - making, showing and closing windows.</summary>
-    IDesktop Desktop { get; }
+    IWindowSystem WindowSystem { get; }
 
     /// <summary>The environment variable a process started with a right to bring its window to the foreground finds it
     /// in: set it, to a <see cref="CreateActivationTokenAsync"/>, on a process this one starts.</summary>

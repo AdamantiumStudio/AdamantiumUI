@@ -151,10 +151,10 @@ internal sealed class DesktopPortalSettings : IDisposable
         var value = reader.ReadVariant().Value;
         if (group == Appearance && key == ColorScheme && value is uint scheme)
         {
-            // Only to a desktop already connected: asked here first, it would be made on this thread.
+            // Only to a window system already connected: asked here first, it would be made on this thread.
             if (UIApplication.Current is { IsInitialized: true } application)
             {
-                application.Desktop.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
+                application.WindowSystem.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
             }
         }
         else if (group == InputSources && key == Sources)

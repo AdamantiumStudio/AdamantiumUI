@@ -113,7 +113,7 @@ public class TabTearOffBehavior : Behavior<TabControl>
 
         var gesture = new TornGesture(Mouse.ScreenCoordinates, Mouse.Platform?.Window != null);
         var tabs = _tabs;
-        window.Desktop.InvokeAsync(() => Show(window, tabs, e.Item, content, gesture));
+        window.WindowSystem.InvokeAsync(() => Show(window, tabs, e.Item, content, gesture));
 
         e.TornWindow = window;
         e.Handled = true;

@@ -536,7 +536,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         if (Window.ShouldDisplayWindow && HasPresentedContent)
         {
-            Window.Desktop?.Invoke(() => Window.Show());
+            Window.WindowSystem?.Invoke(() => Window.Show());
         }
     }
     

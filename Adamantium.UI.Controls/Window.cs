@@ -30,7 +30,7 @@ public class Window : WindowBase
         if (Handle == IntPtr.Zero)
             return;
 
-        Desktop?.VerifyAccess();
+        WindowSystem?.VerifyAccess();
         if (Renderer is not { HasPresentedContent: true })
         {
             WindowWorkerService.SetTitle(Title);

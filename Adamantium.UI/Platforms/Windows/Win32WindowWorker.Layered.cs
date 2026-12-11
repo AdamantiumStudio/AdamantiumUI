@@ -34,7 +34,7 @@ internal partial class Win32WindowWorker
         var stride = (uint)buffer.RowStride;
         if (!_framesComposed)
         {
-            _desktop.Invoke(BeginComposing);
+            _windowSystem.Invoke(BeginComposing);
         }
 
         lock (_frameLock)

@@ -18,15 +18,16 @@
     `dispatcher.Request`, `dispatcher.Drain`; `IDispatcher.Loop` is gone;
   - `Invoke` runs work on the trees' thread at once when called there, queued from elsewhere (what `IDispatcher.Post`
     did); `Post` always queues it for the next frame;
-  - `Run`, `IsRunning`, `MainThread`, priorities and delegate-with-arguments overloads are gone: they were the desktop's.
+  - `Run`, `IsRunning`, `MainThread`, priorities and delegate-with-arguments overloads are gone: they were the window
+    system's.
   - The element's `RunOnLoop` is `RunOnUIThread`.
-- **The desktop's thread is the platform's: `IDesktop`.** The thread pumping the system's messages, and the work queued
-  to it, is the connection to the desktop's (`IApplicationPlatform : IDesktop`): `Invoke`, `InvokeAsync`,
-  `CheckAccess`, `VerifyAccess`.
-  - `IUIApplication.Desktop` replaces `ExecuteOnUIThread` and `ExecuteOnUIThreadAsync`.
-  - `WindowBase.Desktop` is the desktop a window is shown through: set by its creator before it is shown, the
-    application's otherwise. Show and close a window from the trees' thread with `window.Desktop.InvokeAsync`.
-  - `IWindowPlatformService.GetWindowWorker` takes the window's desktop.
+- **The window system's thread is the platform's: `IWindowSystem`.** The connection to the system's windows - Win32,
+  Wayland, AppKit, and UIKit or Android later - pumps their messages on a thread of its own and runs the work queued to
+  it: `IApplicationPlatform : IWindowSystem` (`Invoke`, `InvokeAsync`, `CheckAccess`, `VerifyAccess`).
+  - `IUIApplication.WindowSystem` replaces `ExecuteOnUIThread` and `ExecuteOnUIThreadAsync`.
+  - `IWindow.WindowSystem` is the window system a window is shown through: set by its creator before it is shown, the
+    application's otherwise. Show and close a window from the trees' thread with `window.WindowSystem.InvokeAsync`.
+  - `IWindowPlatformService.GetWindowWorker` takes the window system the window is shown through.
   - `Adamantium.UI.Threading.Dispatcher`, its static `CurrentDispatcher` and `DispatcherSynchronizationContext` are
     gone. Take the dispatcher of the element or context at hand; an application's services take its `UIContext` from
     its container, where the application registers it as it starts.
@@ -39,8 +40,8 @@
 - The `IUIContext` interface is gone. An application makes a `UIContext` instead of implementing one.
   - `ThemeEngine` is now `ThemeManager`.
   - `IResourceManager.Loop` is `Dispatcher`.
-- The splash window lives in the application's context and is shown through a desktop of its own (`window.Desktop`):
-  it has no dispatcher or context of its own any more.
+- The splash window lives in the application's context and is shown through a window system of its own
+  (`window.WindowSystem`): it has no dispatcher or context of its own any more.
 - A universe's scene controls (`UniverseUI.UIContext`, `IUniverseUI.UIContext`) live in a context of their own.
   - Their services come from the universe's, handed over by `WithUI` (`IUniverseUI.UseServicesOf`).
   - `SceneOverlay` no longer reports the application's context.

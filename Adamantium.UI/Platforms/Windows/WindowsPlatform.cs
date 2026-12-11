@@ -13,8 +13,8 @@ namespace Adamantium.UI.Platforms.Windows;
 
 public class WindowsPlatform : IApplicationPlatform
 {
-    private readonly Thread desktopThread;
-    private readonly Threading.DesktopQueue work;
+    private readonly Thread windowSystemThread;
+    private readonly Threading.WindowSystemQueue work;
     private DispatcherWin32NativeSourceWrapper window;
     private uint dispatchMessage;
 
@@ -28,8 +28,8 @@ public class WindowsPlatform : IApplicationPlatform
     internal WindowsPlatform(bool application)
     {
         IsApplication = application;
-        desktopThread = Thread.CurrentThread;
-        work = new Threading.DesktopQueue(Signal);
+        windowSystemThread = Thread.CurrentThread;
+        work = new Threading.WindowSystemQueue(Signal);
         window = new DispatcherWin32NativeSourceWrapper();
         window.AddHook(WndProc);
         dispatchMessage = Messages.RegisterWindowMessage("DispatcherProcessingMessage");
@@ -124,7 +124,7 @@ public class WindowsPlatform : IApplicationPlatform
         return IntPtr.Zero;
     }
 
-    public bool CheckAccess() => desktopThread == Thread.CurrentThread;
+    public bool CheckAccess() => windowSystemThread == Thread.CurrentThread;
 
     public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => work.Invoke(action, priority);
 

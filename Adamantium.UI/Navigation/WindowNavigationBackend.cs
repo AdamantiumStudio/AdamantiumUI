@@ -34,7 +34,7 @@ public sealed class WindowNavigationBackend : IWindowNavigationBackend
         IWindow created = null;
         WindowArrival arrival = null;
         // Window + render-service creation must run on the UI thread.
-        await _application.Desktop.InvokeAsync(() =>
+        await _application.WindowSystem.InvokeAsync(() =>
         {
             var key = windowShell ?? (contentViewModel as IWindowAware)?.WindowShellKey;
             var window = _shells.Create(key);
@@ -92,7 +92,7 @@ public sealed class WindowNavigationBackend : IWindowNavigationBackend
         {
             if (pair.Key.GetType() != contentViewModelType) continue;
             var window = pair.Value;
-            _application.Desktop.Invoke(() =>
+            _application.WindowSystem.Invoke(() =>
             {
                 (window as WindowBase)?.Activate();   // restore-if-minimized + bring to the foreground
                 _application.SetActiveWindow(window);
@@ -119,7 +119,7 @@ public sealed class WindowNavigationBackend : IWindowNavigationBackend
     public void CloseWindow(object contentViewModel)
     {
         if (contentViewModel == null || !_windows.TryGetValue(contentViewModel, out var window)) return;
-        _application.Desktop.Invoke(window.Close);
+        _application.WindowSystem.Invoke(window.Close);
     }
 
     private void OnWindowClosed(object sender, EventArgs e)

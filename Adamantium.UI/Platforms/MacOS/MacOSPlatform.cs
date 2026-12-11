@@ -31,7 +31,7 @@ public class MacOSPlatform : IApplicationPlatform
     internal readonly object ModalLock = new();
 
     private readonly int _threadId;
-    private readonly Threading.DesktopQueue _work;
+    private readonly Threading.WindowSystemQueue _work;
     private readonly List<MacOSWindowWorker> _windows = [];
     private readonly List<MacOSModality> _modalities = [];
     private readonly List<MacOSPlatform> _guests = [];
@@ -44,7 +44,7 @@ public class MacOSPlatform : IApplicationPlatform
     public MacOSPlatform()
     {
         _threadId = Environment.CurrentManagedThreadId;
-        _work = new Threading.DesktopQueue(Signal);
+        _work = new Threading.WindowSystemQueue(Signal);
         var pool = ObjCRuntime.PushAutoreleasePool();
         NSApplication.Launch(IsHidden ? NSApplication.ProhibitedActivationPolicy : NSApplication.RegularActivationPolicy);
         var applicationDelegate = NSObject.New(MacOSApplicationDelegate.Class);
@@ -80,7 +80,7 @@ public class MacOSPlatform : IApplicationPlatform
     {
         _host = host;
         _threadId = host._threadId;
-        _work = new Threading.DesktopQueue(Signal);
+        _work = new Threading.WindowSystemQueue(Signal);
         Screens = host.Screens;
         lock (host._guests)
             host._guests.Add(this);
