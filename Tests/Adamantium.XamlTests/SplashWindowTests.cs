@@ -49,7 +49,7 @@ public class SplashWindowTests
 
     private sealed class Unhosted : SplashWindow
     {
-        protected override IWindowWorkerService CreateWindowWorker(UIContext context) => null;
+        protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => null;
     }
 
     [Test]

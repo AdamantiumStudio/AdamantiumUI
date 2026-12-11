@@ -28,7 +28,7 @@ internal sealed class LanguageFollowers
         binding.Language = null;
     }
 
-    private static void FollowIn(BindingExpressionBase binding, UIContext context)
+    private static void FollowIn(BindingExpressionBase binding, IUIContext context)
     {
         var following = binding.Language;
         if (context != null && ReferenceEquals(context, following.In))
@@ -65,8 +65,8 @@ internal sealed class LanguageFollowers
 
     // The context of the binding's element; for one of no element - a column's header, an object of a dictionary - the
     // context whose loop makes it.
-    private static UIContext ContextOf(BindingExpressionBase binding) =>
-        binding.TargetContext ?? (binding.DataContextSource == null ? UIContext.OfThisThread : null);
+    private static IUIContext ContextOf(BindingExpressionBase binding) =>
+        binding.TargetContext ?? (binding.DataContextSource == null ? IUIContext.OfThisThread : null);
 
     private static void Leave(BindingExpressionBase binding)
     {
@@ -80,7 +80,7 @@ internal sealed class LanguageFollowers
     /// <summary>On <paramref name="context"/>'s thread: its bindings write in the new language first, so what follows the
     /// language otherwise - a window, a docked pane's title - finds them written; then what is in its trees reads it on
     /// the next layout pass.</summary>
-    public void TellTheLanguage(UIContext context)
+    public void TellTheLanguage(IUIContext context)
     {
         foreach (var follower in _followers.Select(follower => follower.Value).ToList())
         {

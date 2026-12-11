@@ -105,7 +105,7 @@ public sealed class BitmapImage : BitmapSource
       lock (_loading)
       {
          var generation = ++_loadGeneration;
-         _answerTo = UIContext.OfThisThread?.Dispatcher;
+         _answerTo = IUIContext.OfThisThread?.Dispatcher;
          if (file == null)
          {
             LoadError = error;

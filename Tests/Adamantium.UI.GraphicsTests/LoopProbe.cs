@@ -12,7 +12,7 @@ internal sealed class LoopProbe : Border
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        MeasuredOn = Adamantium.UI.Core.UIContext.OfThisThread?.Dispatcher;
+        MeasuredOn = Adamantium.UI.Core.IUIContext.OfThisThread?.Dispatcher;
         return base.MeasureOverride(availableSize);
     }
 }

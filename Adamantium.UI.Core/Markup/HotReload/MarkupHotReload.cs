@@ -194,7 +194,7 @@ public static class MarkupHotReload
         Changed.RemoveWhere(path => Taken.TryGetValue(path, out var taken) && !IsNewSave(path, taken));
 
     // On the context's loop: its trees are measured again, as the code that lays them out may have changed.
-    private static void RefreshRoots(UIContext context)
+    private static void RefreshRoots(IUIContext context)
     {
         foreach (var root in context.LayoutManagers.Select(entry => entry.Key).ToList())
         {
@@ -337,7 +337,7 @@ public static class MarkupHotReload
 
     // On the context's loop: its instances take the edit, and a style or resource edit restyles that context's theme.
     // Those built in no context are applied where the application applies them.
-    private static Task<EditApplied> ApplyInItsContext(TrackedMarkup file, UIContext context, List<object> instances,
+    private static Task<EditApplied> ApplyInItsContext(TrackedMarkup file, IUIContext context, List<object> instances,
         LoweredDocument edited)
     {
         var done = new TaskCompletionSource<EditApplied>(TaskCreationOptions.RunContinuationsAsynchronously);

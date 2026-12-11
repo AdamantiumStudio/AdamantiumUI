@@ -6,12 +6,15 @@ namespace Adamantium.UI.Core;
 
 /// <summary>The synchronization context of the thread a UI context's trees are worked on: what follows an
 /// <c>await</c> there goes on there, through the context's dispatcher, not on the thread pool; and what has only the
-/// thread finds the context here (<see cref="UIContext.OfThisThread"/>). Never wait on a task synchronously on that
+/// thread finds the context here (<see cref="IUIContext.OfThisThread"/>). Never wait on a task synchronously on that
 /// thread: what the task awaits comes back to it, busy waiting.</summary>
-internal sealed class UISynchronizationContext(UIContext context) : SynchronizationContext
+internal sealed class UISynchronizationContext(IUIContext context) : SynchronizationContext
 {
-    /// <summary>The UI context whose trees the thread works.</summary>
-    public UIContext Context { get; } = context;
+    /// <summary>The UI context whose UI thread this is.</summary>
+    public IUIContext Context { get; } = context;
+
+    /// <summary>The context of the calling thread, as the synchronization context installed on it tells.</summary>
+    public static IUIContext ContextOfThisThread => (Current as UISynchronizationContext)?.Context;
 
     public override void Post(SendOrPostCallback callback, object state)
     {

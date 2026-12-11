@@ -19,7 +19,7 @@ internal static class TexturedBrushSource
         if (load == null || load.IsCompleted) return;
 
         // The continuation lands on a thread-pool thread; the repaint belongs to the loop that asked for it.
-        var dispatcher = UIContext.OfThisThread?.Dispatcher;
+        var dispatcher = IUIContext.OfThisThread?.Dispatcher;
         load.ContinueWith(_ =>
         {
             if (dispatcher != null)

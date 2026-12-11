@@ -11,7 +11,7 @@ public interface IUniverseUI
 {
     /// <summary>The context the scene's controls live in: their thread, themes, resources and the universe's services.
     /// </summary>
-    UIContext UIContext { get; }
+    IUIContext UIContext { get; }
 
     /// <summary>The themes the scene's controls wear.</summary>
     IThemeManager ThemeManager { get; }

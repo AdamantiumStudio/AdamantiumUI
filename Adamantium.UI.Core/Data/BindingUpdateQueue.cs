@@ -11,12 +11,12 @@ namespace Adamantium.UI.Core.Data;
 public sealed class BindingUpdateQueue
 {
     private readonly IDispatcher _dispatcher;
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
     private readonly Lock _sync = new();
     private readonly HashSet<BindingExpressionBase> _dirty = new();
     private readonly List<BindingExpressionBase> _batch = new();   // reused snapshot buffer
 
-    internal BindingUpdateQueue(UIContext context)
+    internal BindingUpdateQueue(IUIContext context)
     {
         _context = context;
         _dispatcher = context.Dispatcher;

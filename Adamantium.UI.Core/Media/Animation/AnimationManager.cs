@@ -16,7 +16,7 @@ namespace Adamantium.UI.Core.Media.Animation;
 public sealed class AnimationManager
 {
     private readonly IDispatcher _dispatcher;
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
     private readonly List<IRunningAnimation> _active = new();
 
     // Membership mirror of _active, for the O(1) "was this canceled mid-tick?" check. Tick used List.Contains, which is
@@ -37,7 +37,7 @@ public sealed class AnimationManager
     // Retain is idempotent per host.
     private readonly Dictionary<AdamantiumComponent, HashSet<object>> _holders = new();
 
-    internal AnimationManager(UIContext context)
+    internal AnimationManager(IUIContext context)
     {
         _context = context;
         _dispatcher = context.Dispatcher;

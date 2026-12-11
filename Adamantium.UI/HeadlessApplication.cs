@@ -27,7 +27,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
         container.RegisterInstance<IDependencyResolver>(container);
         container.RegisterSingleton<IRegionManager, RegionManager>();
         _themes = new ThemeManager(ResourceManager, () => _windows);
-        UIContext = new UIContext(Dispatcher, _themes, ResourceManager, _container, this);
+        UIContext = IUIContext.Create(Dispatcher, _themes, ResourceManager, _container, this);
         UIAppContext.Initialize(this, this);
         UIAppContext.Replace(this, this);
     }
@@ -72,7 +72,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     /// <summary>Worked by whoever drains it - a test, or the thread drawing a game's scene.</summary>
     public IDispatcher Dispatcher { get; } = new UIDispatcher();
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     public bool IsFixedTimeStep { get; set; }
 
@@ -83,7 +83,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     public bool DisableRendering { get; set; } = true;
 
     /// <summary>None: a headless window has no window of the system behind it.</summary>
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem) => null;
+    public IWindowWorkerService GetWindowWorker(IUIContext uiContext, IWindowSystem windowSystem) => null;
 
     public void AddWindow(IWindow window)
     {

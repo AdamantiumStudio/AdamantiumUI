@@ -25,7 +25,7 @@ public sealed class DispatcherTimer : IDisposable
     public DispatcherTimer()
     {
         _syncContext = SynchronizationContext.Current;
-        _madeOn = UIContext.OfThisThread?.Dispatcher;
+        _madeOn = IUIContext.OfThisThread?.Dispatcher;
         _post = _ => RaiseTick();
         _timer = new Timer(OnTimerTick, null, Timeout.Infinite, Timeout.Infinite);
     }

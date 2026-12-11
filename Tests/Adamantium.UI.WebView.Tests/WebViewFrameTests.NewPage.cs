@@ -19,7 +19,7 @@ public partial class WebViewFrameTests
         public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(UIContext context) { }
+        public void AttachContextAndInitialize(IUIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }

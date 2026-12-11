@@ -17,14 +17,14 @@ public class ThemingBoundaryTests
     public void EnsureAppContext() => UIAppContext.Initialize(new FakeApp(new AdamantiumDependencyContainer()), null);
 
     // An instance with a theme.
-    private static UIContext Themed()
+    private static IUIContext Themed()
     {
         var resources = new Adamantium.UI.Core.Resources.ResourceManager();
         var themes = new Adamantium.UI.Core.Resources.ThemeManager(resources, null);
         var theme = new Adamantium.UI.Core.Resources.Theme("plain");
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        return new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), themes, resources);
+        return IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), themes, resources);
     }
 
     // A control whose theming fails the way a bad attribute makes it fail.

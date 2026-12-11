@@ -386,7 +386,7 @@ public class ContentPresenter : InputUIComponent
         else PostToLoop(() => BuildInBackground(UIContext, token, owner, content, template));
     }
 
-    private void BuildInBackground(UIContext context, int token, object owner, object content, DataTemplate template)
+    private void BuildInBackground(IUIContext context, int token, object owner, object content, DataTemplate template)
     {
         // One background build at a time in the context (see UIContext.BackgroundBuilds).
         var builds = context.BackgroundBuilds;

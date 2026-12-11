@@ -63,7 +63,7 @@ public class ThemeManager : IThemeManager
     private ThemeChangedEventArgs _swapArgs;
 
     // The loops the swapping windows lay out on: each tells when one of its trees settles.
-    private List<UIContext> _settleContexts;
+    private List<IUIContext> _settleContexts;
 
     /// <summary>A MINIMUM time the busy overlay stays up once a swap begins. 0 = finish the moment the cascade drains (the
     /// default). A UX floor stops a fast swap from flashing the overlay for a few frames; set higher to actually SEE the
@@ -201,7 +201,7 @@ public class ThemeManager : IThemeManager
 
     /// <summary>The context that wears these themes, told as it takes them: its animations pace a swap, and its brushes are
     /// swept after one.</summary>
-    internal UIContext Context { get; set; }
+    internal IUIContext Context { get; set; }
 
     private bool HoldTick(double dt)
     {

@@ -260,7 +260,7 @@ public abstract class BindingExpressionBase
 
    /// <summary>The context of the target - its element's, for a target that is no element. None for a target in no
    /// context's tree.</summary>
-   internal UIContext TargetContext => DataContextSource?.UIContext;
+   internal IUIContext TargetContext => DataContextSource?.UIContext;
 
    /// <summary>How this binding follows the language, if it writes again when it changes; null for the most, which do
    /// not.</summary>

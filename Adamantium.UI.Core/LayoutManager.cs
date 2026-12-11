@@ -50,7 +50,7 @@ public sealed class LayoutManager
 
     /// <summary>Forgets the managers of the roots among <paramref name="gone"/>, released from <paramref name="context"/>'s
     /// queue: nothing lays them out again, and what they queued would hold their nodes.</summary>
-    internal static void Forget(UIContext context, ReadOnlySpan<IFundamentalUIComponent> gone)
+    internal static void Forget(IUIContext context, ReadOnlySpan<IFundamentalUIComponent> gone)
     {
         foreach (var component in gone)
         {
@@ -72,7 +72,7 @@ public sealed class LayoutManager
 
     /// <summary>Files the manager <paramref name="element"/> kept while in no context with <paramref name="context"/>, the
     /// one it joined: a root still, it is laid out on that context's loop from now on.</summary>
-    internal static void Adopt(FundamentalUIComponent element, UIContext context)
+    internal static void Adopt(FundamentalUIComponent element, IUIContext context)
     {
         if (Interlocked.Exchange(ref element.DetachedLayout, null) is not { } manager || element is not IUIComponent root)
         {

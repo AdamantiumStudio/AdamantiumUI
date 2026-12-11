@@ -67,7 +67,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     // The resolved context, kept in a field: the hottest paths there are - every mark, every invalidation - ask for it,
     // some from other threads, and an inherited lookup is neither cheap nor safe off the element's thread.
-    private volatile UIContext _context;
+    private volatile IUIContext _context;
 
     // Work posted while the element was in no context's tree, run on the loop of the one it joins. One gate for all
     // elements: posting before joining a tree is rare, and a lock of its own would cost every element a field.
@@ -83,7 +83,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
         // An element that leaves its tree still belongs to the context it lived in, on its thread - a page built while its
         // tab was away answers there: only joining another context's tree changes it.
-        if (e.NewValue is not UIContext context)
+        if (e.NewValue is not IUIContext context)
         {
             return;
         }
@@ -107,7 +107,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     /// <summary>The element is of <paramref name="context"/> from now on - what it keeps of its own joins it, and it wears
     /// that context's theme.</summary>
-    private protected virtual void OnJoinedContext(UIContext context)
+    private protected virtual void OnJoinedContext(IUIContext context)
     {
         LayoutManager.Adopt(this, context);
         ResourceContext.Join(this);
@@ -130,7 +130,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     /// <summary>See <see cref="UIContextProperty"/>: of the context the element joined last - one that left its tree keeps
     /// it; null for one that never joined any. Read from a field, on any thread.</summary>
-    public UIContext UIContext
+    public IUIContext UIContext
     {
         get => _context;
         set => SetValue(UIContextProperty, value);
@@ -702,7 +702,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         }
 
         // A view built off the tree for a context - a deferred content's build in the background - is that context's.
-        var context = _context ?? UIContext.OfThisThread;
+        var context = _context ?? IUIContext.OfThisThread;
         if (context == null) return;    // in no context yet; joining one retries
 
         try
@@ -852,7 +852,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     {
         if (IsDiscarded || IsAwaitingReturn) return null;
 
-        if ((_context ?? UIContext.OfThisThread) is not { } context)
+        if ((_context ?? IUIContext.OfThisThread) is not { } context)
         {
             DiscardedAt = long.MaxValue;
             Lifecycle = VisualLifecycle.Discarded;

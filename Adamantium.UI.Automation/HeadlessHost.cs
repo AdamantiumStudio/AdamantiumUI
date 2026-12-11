@@ -21,7 +21,7 @@ public sealed class HeadlessHost : IAutomationHost
     private readonly IUIApplication _application = UIAppContext.Current;
 
     // The host's own context for windows of no application: what they post and bind runs as the host settles them.
-    private UIContext _ownContext;
+    private IUIContext _ownContext;
 
     /// <summary>Hosts <paramref name="windows"/> with a pointer of its own: a capture an earlier test left on the shared
     /// mouse device is let go. Under a platform - a <see cref="HeadlessApplication"/> - a window not yet initialized is
@@ -50,7 +50,7 @@ public sealed class HeadlessHost : IAutomationHost
             // the application's loop, which the host drains.
             if (window is FundamentalUIComponent { UIContext: null } element)
             {
-                element.UIContext = _application?.UIContext ?? (_ownContext ??= new UIContext(new UIDispatcher(), null, null));
+                element.UIContext = _application?.UIContext ?? (_ownContext ??= IUIContext.Create(new UIDispatcher(), null, null));
             }
         }
     }

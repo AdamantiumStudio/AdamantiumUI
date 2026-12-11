@@ -60,9 +60,9 @@ public class InstanceFollowsTests
     {
         // Elements of two instances painting with one brush, in no tree: what a sweep is for.
         var shared = new SolidColorBrush(Colors.Teal);
-        var firstInstance = new UIContext(new UIDispatcher(), null, null);
+        var firstInstance = IUIContext.Create(new UIDispatcher(), null, null);
         var first = new Border { UIContext = firstInstance, Background = shared };
-        var second = new Border { UIContext = new UIContext(new UIDispatcher(), null, null), Background = shared };
+        var second = new Border { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Background = shared };
         var owned = (shared.IsOwnedBy(first), shared.IsOwnedBy(second));
 
         Brush.SweepEveryBrush(firstInstance);
@@ -95,8 +95,8 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptByItsOwnInstance_FromTheMomentItJoins()
     {
-        var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
-        var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+        var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+        var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
         var inFirst = new Border();
         firstRoot.Add(inFirst);
         ThemeContext.SetVariant(inFirst, ThemeVariant.System);
@@ -115,7 +115,7 @@ public class InstanceFollowsTests
     [Test]
     public void ATheme_ChangesOnItsInstancesLoop_WhoeverAsks()
     {
-        var context = new UIContext(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null);
         var resources = new ResourceManager { Dispatcher = context.Dispatcher };
         var themes = new ThemeManager(resources, () => []);
         var fluent = new Fluent();
@@ -182,8 +182,8 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
-            var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+            var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+            var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
             var text = new TextBlock();
             firstRoot.Add(text);
             var binding = text.SetBinding(TextBlock.TextProperty,
@@ -212,7 +212,7 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptOnce_HoweverOftenItComesBack()
     {
-        var root = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+        var root = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
         var holder = new Border();
         root.Add(holder);
         var border = new Border();
@@ -229,7 +229,7 @@ public class InstanceFollowsTests
         }
     }
 
-    private static bool Holds(UIContext context, FundamentalUIComponent element)
+    private static bool Holds(IUIContext context, FundamentalUIComponent element)
     {
         lock (context.SystemFollowers)
         {

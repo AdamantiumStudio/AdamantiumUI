@@ -92,5 +92,5 @@ public interface IWindowWorkerService
     /// yet, such as a panel just torn off.</summary>
     public void BeginMoveDrag(Mathematics.Vector2<double> grab) => BeginMoveDrag();
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 }

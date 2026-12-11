@@ -40,7 +40,7 @@ public class UniverseUI : IUniverseUI
     {
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
-        UIContext = new UIContext(_dispatcher, _themes, resources, _services);
+        UIContext = IUIContext.Create(_dispatcher, _themes, resources, _services);
         foreach (Theme theme in new Theme[] { new Fluent(), new Graphite(), new MacOs() })
         {
             _themes.AddTheme(theme.Name, theme);
@@ -48,7 +48,7 @@ public class UniverseUI : IUniverseUI
     }
 
     /// <inheritdoc />
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     /// <inheritdoc />
     public IThemeManager ThemeManager => _themes;

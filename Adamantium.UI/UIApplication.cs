@@ -594,7 +594,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     public IWindowSystem WindowSystem => ApplicationPlatform;
 
     public IReadOnlyList<IWindow> Windows => windowsCollection;
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
+    public IWindowWorkerService GetWindowWorker(IUIContext uiContext, IWindowSystem windowSystem)
     {
         switch (Configuration.Platform)
         {
@@ -1018,8 +1018,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // container, and a markup reload is taken in on its thread.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        UIContext = new UIContext(dispatcher, ThemeManager, ResourceManager, Container, this);
-        Container.RegisterInstance<UIContext>(UIContext);
+        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, Container, this);
+        Container.RegisterInstance<IUIContext>(UIContext);
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Post;
     }
 

@@ -25,7 +25,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
         lock (_sync)
         {
             _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
-            var builtIn = UIContext.OfThisThread;
+            var builtIn = IUIContext.OfThisThread;
             if (_current == null || hash == builtHash)
             {
                 _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtIn));

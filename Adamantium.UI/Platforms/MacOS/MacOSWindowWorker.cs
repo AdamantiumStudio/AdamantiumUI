@@ -56,13 +56,13 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private volatile bool _hidesComposition;
     private MacOSModality _modality;
 
-    public MacOSWindowWorker(UIContext context, IWindowSystem windowSystem)
+    public MacOSWindowWorker(IUIContext context, IWindowSystem windowSystem)
     {
         UIContext = context;
         _platform = (MacOSPlatform)windowSystem;
     }
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     public Rect RestoreBounds => _placement.RestoreBounds;
 

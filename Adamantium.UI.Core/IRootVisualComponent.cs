@@ -16,7 +16,7 @@ public interface IRootVisualComponent : IUIComponent
    /// <summary>A point of this surface's own LOGICAL coordinates as a desktop point (physical pixels).</summary>
    PixelPoint PointToScreen(Vector2<double> point);
 
-   void AttachContextAndInitialize(UIContext context);
+   void AttachContextAndInitialize(IUIContext context);
 
    /// <summary>The window of the operating system this root is shown in: a window is its own; an overlay window is shown
    /// in the window that holds it. What needs the real window - its scale, its input method - asks here.</summary>

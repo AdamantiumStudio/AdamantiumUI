@@ -31,7 +31,7 @@ public class TreeViewSelectedItemsTests
 
     private static TreeView Tree(params Node[] roots) => new()
     {
-        UIContext = new UIContext(new UIDispatcher(), null, null),
+        UIContext = IUIContext.Create(new UIDispatcher(), null, null),
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Node.Children))

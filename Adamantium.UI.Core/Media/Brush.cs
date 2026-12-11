@@ -161,11 +161,11 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    /// <summary>Lists the brush with <paramref name="context"/>: an element there paints with it, and a theme swap there
    /// sweeps it.</summary>
-   internal void PaintsIn(UIContext context) => context.BrushesWithOwners.TryAdd(this, Listed);
+   internal void PaintsIn(IUIContext context) => context.BrushesWithOwners.TryAdd(this, Listed);
 
    /// <summary>Releases, from every brush elements of <paramref name="context"/> paint with, those of its elements no
    /// longer in a tree; called once per theme swap there, after it settles. Another context's are left to it.</summary>
-   public static void SweepEveryBrush(UIContext context)
+   public static void SweepEveryBrush(IUIContext context)
    {
       foreach (var brush in context.BrushesWithOwners.Select(entry => entry.Key).ToList())
       {

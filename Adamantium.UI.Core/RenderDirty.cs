@@ -31,7 +31,7 @@ public sealed class RenderDirtyScope
     /// <summary>The context the scope's marks are of: the one set, or that of the root which claimed the scope for the
     /// stage drawing it - read when asked, so a root that joins its context later is followed. None for a scope no stage
     /// draws from yet.</summary>
-    public UIContext Context
+    public IUIContext Context
     {
         get => _context ?? ClaimedBy?.UIContext;
         set
@@ -41,7 +41,7 @@ public sealed class RenderDirtyScope
         }
     }
 
-    private UIContext _context;
+    private IUIContext _context;
 
     // The set context's loop, kept: every mark asks it for a frame.
     private IDispatcher _dispatcher;

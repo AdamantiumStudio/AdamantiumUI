@@ -1795,7 +1795,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     }
 
     // A scope this root claimed before it was of a context joins the context now.
-    private protected override void OnJoinedContext(UIContext context)
+    private protected override void OnJoinedContext(IUIContext context)
     {
         base.OnJoinedContext(context);
         if (_ownRenderScope is { Marks: null } scope) context.RenderMarks.Add(scope);

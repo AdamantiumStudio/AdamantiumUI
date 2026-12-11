@@ -65,7 +65,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         catch { /* pre-1703 OS without the API, or awareness already pinned by a manifest - ignore */ }
     }
 
-    public Win32WindowWorker(UIContext uiContext, IWindowSystem windowSystem)
+    public Win32WindowWorker(IUIContext uiContext, IWindowSystem windowSystem)
     {
         UIContext = uiContext;
         _windowSystem = windowSystem;
@@ -725,7 +725,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             SetWindowPosFlags.Nomove | SetWindowPosFlags.Nosize | SetWindowPosFlags.Noactivate | SetWindowPosFlags.Showwindow);
     }
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     private void WindowOnStateChanged(object sender, StateChangedEventArgs e)
     {

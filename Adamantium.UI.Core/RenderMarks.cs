@@ -8,14 +8,14 @@ namespace Adamantium.UI.Core;
 /// marks are never cleared, woken or forced from here.</summary>
 public sealed class RenderMarks
 {
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
 
     // The scopes of this instance, for its once-per-frame clear: one per stage and window, never per component.
     private readonly List<RenderDirtyScope> _scopes = [];
 
     private long _frame;
 
-    internal RenderMarks(UIContext context)
+    internal RenderMarks(IUIContext context)
     {
         _context = context;
         Default = new RenderDirtyScope { Context = context };
