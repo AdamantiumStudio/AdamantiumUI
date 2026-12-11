@@ -102,7 +102,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             throw new Exceptions.DispatcherException("A window is made on the main thread: use its WindowSystem");
 
         _window = window;
-        _modality = new MacOSModality(_platform, window, Activate);
+        _modality = new MacOSModality(_platform, window, Activate, TurnModal);
         TextInput = new MacOSTextInput(this);
         FocusManager.FocusMoved += OnFocusMoved;
         window.Closed += OnWindowClosed;
@@ -142,7 +142,9 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         NSWindow.SetDelegate(_nsWindow, _delegate);
 
         _scale = NSWindow.BackingScaleFactorOf(_nsWindow);
-        SizeLayer(width, height);
+        // The size the window came to, not the one asked for: AppKit aligns a frame placed between pixels to them.
+        var made = NSView.BoundsOf(_view).Size;
+        SizeLayer(made.Width, made.Height);
         UpdatePlacement();
 
         window.SetHandle(_nsWindow);
@@ -152,7 +154,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         var frame = NSWindow.FrameOf(_nsWindow);
         window.Width = frame.Size.Width * _scale;
         window.Height = frame.Size.Height * _scale;
-        window.UpdateClientSizeFromPlatform(width, height);
+        window.UpdateClientSizeFromPlatform(made.Width, made.Height);
 
         if (window.Owner != null)
             ParentTo(window.Owner.Handle);
@@ -179,6 +181,27 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     }
 
     public void UpdateModal() => _modality.Update();
+
+    // While modal, AppKit's modal window: above the application's other windows, and no child of its owner - a child
+    // window steps behind the mouse when dragged.
+    private IntPtr _modalSession;
+
+    private void TurnModal(bool modal) => OnMainThread(() =>
+    {
+        if (modal == (_modalSession != IntPtr.Zero))
+            return;
+
+        if (modal)
+        {
+            LeaveOwner();
+            _modalSession = NSApplication.BeginModalSession(_nsWindow);
+            return;
+        }
+
+        NSApplication.EndModalSession(_modalSession);
+        _modalSession = IntPtr.Zero;
+        JoinOwner();
+    });
 
     public void SetTitle(string title) => OnMainThread(() => NSWindow.SetTitle(_nsWindow, title));
 
@@ -1256,7 +1279,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     // Only once both are shown: a child window is put on screen, or off it, with its owner.
     private void JoinOwner()
     {
-        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner))
+        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner) || !NSWindow.IsVisible(_nsWindow) ||
+            _modalSession != IntPtr.Zero)
             return;
 
         // It takes its owner's level, and floats over an ordinary owner only when it is itself on top.
@@ -1274,7 +1298,15 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ApplyLevel();
     }
 
-    private void ApplyLevel() => NSWindow.SetLevel(_nsWindow, _topmost ? NSWindow.FloatingLevel : NSWindow.NormalLevel);
+    // Floating when on top; a modal window, no child of its owner, no lower than the owner - a dialog of a window on top
+    // floats with it.
+    private void ApplyLevel()
+    {
+        var level = _topmost ? NSWindow.FloatingLevel : NSWindow.NormalLevel;
+        if (_window.IsModal && _owner != IntPtr.Zero)
+            level = Math.Max(level, NSWindow.LevelOf(_owner));
+        NSWindow.SetLevel(_nsWindow, level);
+    }
 
     private static double MinExtent(double extent, double fallback) =>
         !double.IsNaN(extent) && extent > 0 ? extent : fallback;
