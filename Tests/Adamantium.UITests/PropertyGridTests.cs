@@ -4342,6 +4342,24 @@ public class PropertyGridTests
         });
     }
 
+    // Undone before the source's thread took the edit, the object still holds the old value: it is written all the same,
+    // after the edit.
+    [Test]
+    public void UnderASourceThread_AnUndoBeforeTheEditIsTaken_IsWrittenAfterIt()
+    {
+        var target = new Target { Scale = 3 };
+        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var grid = Built(Section(target, scale));
+        var thread = new QueuedSourceThread();
+        BindingEngine.SetSourceThread(grid, thread);
+
+        grid.Write(RowOf(grid, scale), 10.0);
+        scale.WriteValue(target, 3.0, thread);
+        thread.RunAll();
+
+        Assert.That(target.Scale, Is.EqualTo(3.0));
+    }
+
     // Something keeping an undo is told the value written: under a source's thread the objects take it later, and read
     // back at once they would still say the old one.
     [Test]

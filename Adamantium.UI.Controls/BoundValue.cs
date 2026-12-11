@@ -47,7 +47,13 @@ internal sealed class BoundValue : FundamentalUIComponent
         var probe = new BoundValue();
         BindingEngine.SetSourceThread(probe, sourceThread);
         probe.PointAt(target, binding);
-        probe.Value = value;
+
+        // A write may still wait on the source's thread: holding this value already, the target soon would not.
+        if (sourceThread != null && Equals(probe.Value, value))
+            probe._expression?.UpdateSource();
+        else
+            probe.Value = value;
+
         probe.Release();
         return true;
     }
