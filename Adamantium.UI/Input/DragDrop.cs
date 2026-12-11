@@ -1347,7 +1347,7 @@ public static partial class DragDrop
             if (root is FundamentalUIComponent fu)
             {
                 fu.DataContext = _data?.Get<object>();   // the payload - the template's {Binding}s resolve against it
-                fu.Dispatcher = (source as IDispatcherComponent)?.Dispatcher;   // the source's instance, whose theme it wears
+                fu.UIContext = (source as IDispatcherComponent)?.UIContext;   // the source's context, whose theme it wears
                 fu.ApplyCurrentTheme();
             }
             // Size the custom ghost to the SOURCE ROW's width, not to its own text: measure with that width available, then

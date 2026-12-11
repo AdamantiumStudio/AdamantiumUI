@@ -3,16 +3,15 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
-using Adamantium.UI.Core.Data;
-using Adamantium.UI.Core.Media.Animation;
+using System.Threading.Tasks;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
-/// <summary>A dispatcher's loop: the channel its trees' work is posted to and its deduplicated wake tokens, and the
-/// thread that runs it. The loop blocks on it between frames, so an idle window costs nothing; animations are paced by
-/// frames instead. Each instance of the UI has its own - the application's windows one, a scene's controls another -
-/// and they never touch.</summary>
-public sealed class DispatcherLoop
+/// <summary>The dispatcher of a context's trees: the channel their work is posted to, its deduplicated wake tokens, and
+/// the thread that works them. It blocks between frames, so an idle window costs nothing; animations are paced by frames
+/// instead. Each context of the UI has its own (<see cref="UIContext"/>) - the application's windows one, a scene's
+/// controls another - and they never touch.</summary>
+public sealed class UIDispatcher : IDispatcher
 {
     // Single reader: the loop thread. Unbounded: a posted action must never be dropped.
     private readonly Channel<Action> _pipe =
@@ -30,7 +29,7 @@ public sealed class DispatcherLoop
     private long _requests;
     private long _frameRequests;
 
-    private int _loopThread;
+    private Thread _loopThread;
     private int _claimed;
 
     // The wait a sleep timed out on, kept for the next one: a new wait on the single-reader pipe cancels the one before,
@@ -39,7 +38,7 @@ public sealed class DispatcherLoop
 
     /// <summary>Whether the calling thread is the one running the loop - the one that last ran <see cref="Drain"/>.
     /// </summary>
-    public bool IsLoopThread => Environment.CurrentManagedThreadId == Volatile.Read(ref _loopThread);
+    public bool IsLoopThread => ReferenceEquals(Volatile.Read(ref _loopThread), Thread.CurrentThread);
 
     /// <summary>Whether a thread has claimed this loop (<see cref="Claim"/>): what runs by a timer goes to it from then
     /// on.</summary>
@@ -48,7 +47,7 @@ public sealed class DispatcherLoop
     /// <summary>Makes the calling thread the loop - before it runs its first frame.</summary>
     public void Claim()
     {
-        Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+        Volatile.Write(ref _loopThread, Thread.CurrentThread);
         Volatile.Write(ref _claimed, 1);
     }
 
@@ -57,15 +56,10 @@ public sealed class DispatcherLoop
 
     /// <summary>Makes the calling thread the one the loop's trees are worked on - what a layout pass says by running.
     /// </summary>
-    public void TakeThisThread() => Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+    public void TakeThisThread() => Volatile.Write(ref _loopThread, Thread.CurrentThread);
 
     /// <summary>Whether a thread works the loop's trees yet: until one does, every thread may.</summary>
-    public bool HasThread => Volatile.Read(ref _loopThread) != 0;
-
-    /// <summary>The loop the calling thread works, as the context a loop installs on its thread tells; none off any
-    /// loop. What is made on a loop and answered from other threads - a timer, a store loading on workers - keeps this to
-    /// be answered on.</summary>
-    public static DispatcherLoop OfThisThread => (SynchronizationContext.Current as LoopSynchronizationContext)?.Loop;
+    public bool HasThread => Volatile.Read(ref _loopThread) != null;
 
     /// <summary>True while a posted action waits for the loop.</summary>
     public bool HasPostedWork => Volatile.Read(ref _posted) > 0;
@@ -77,82 +71,43 @@ public sealed class DispatcherLoop
     /// <summary>How many times a frame was asked for by <see cref="Request"/>; posted work does not count.</summary>
     public long FrameRequests => Interlocked.Read(ref _frameRequests);
 
-    public DispatcherLoop()
-    {
-        Bindings = new BindingUpdateQueue(this);
-        RenderMarks = new RenderMarks(this);
-        Compositor = new Compositor(this);
-        Animations = new AnimationManager(this);
-        Requery = new Input.CommandRequery(this);
-        Discards = new DiscardQueue(this);
-        Parked = new Controls.ParkedVisuals();
+    public Thread UIThread => Volatile.Read(ref _loopThread);
 
-        // What the whole process tells - the OS turning dark, the language changing - each instance takes on its own loop,
-        // for its own trees.
-        ProcessWideChanges.Hear(this);
+    public bool CheckAccess() => !HasThread || IsLoopThread;
+
+    public void VerifyAccess()
+    {
+        if (!CheckAccess())
+        {
+            throw new InvalidOperationException("The object belongs to another thread's UI.");
+        }
     }
 
-    /// <summary>The themes of the loop's instance: given by whoever makes the instance, and its own - another instance's
-    /// theme changing leaves it as it is.</summary>
-    public Resources.IThemeManager ThemeManager { get; set; }
-
-    /// <summary>The resources of the loop's instance, given with its <see cref="ThemeManager"/>.</summary>
-    public Resources.IResourceManager ResourceManager { get; set; }
-
-    /// <summary>The values the loop's bindings converted, kept per source.</summary>
-    internal ConvertedValues Converted { get; } = new();
-
-    /// <summary>The loop's background builds of views (a deferred content's template), one at a time: a build left behind
-    /// is posted for adoption before the next starts, so the next can take up the parked one instead.</summary>
-    internal SemaphoreSlim BackgroundBuilds { get; } = new(1, 1);
-
-    /// <summary>The loop's discarded elements, released in batches between its frames.</summary>
-    public DiscardQueue Discards { get; }
-
-    /// <summary>The views the loop's instance keeps between visits (<c>x:KeepAlive</c>).</summary>
-    public Controls.ParkedVisuals Parked { get; }
-
-    /// <summary>The layout managers of the loop's roots, kept weakly by root so they go with their trees.</summary>
-    internal System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; } =
-        new();
-
-    /// <summary>The bindings of the loop's instance that write again when the language changes.</summary>
-    internal Localization.LanguageFollowers LanguageFollowers { get; } = new();
-
-    /// <summary>The elements of the loop's instance that asked to follow the OS appearance (<c>ThemeContext.Variant</c>
-    /// System), held weakly: restyled on the loop when it changes.</summary>
-    internal System.Collections.Generic.List<WeakReference<FundamentalUIComponent>> SystemFollowers { get; } = new();
-
-    /// <summary>The brushes elements of the loop's instance paint with, held weakly: a theme swap here sweeps from them
-    /// the elements of this instance that are gone.</summary>
-    internal System.Runtime.CompilerServices.ConditionalWeakTable<Media.Brush, object> BrushesWithOwners { get; } = new();
-
-    /// <summary>The loop's ask for its command sources to ask their commands again.</summary>
-    internal Input.CommandRequery Requery { get; }
-
-    /// <summary>The loop's animations and tickers, advanced once a frame.</summary>
-    public AnimationManager Animations { get; }
-
-    /// <summary>The animations of the loop's instance the render thread plays, and the number of the frame being built.
-    /// </summary>
-    public Compositor Compositor { get; }
-
-    /// <summary>The render marks of the loop's instance: its scopes, their clear, and its frame.</summary>
-    public RenderMarks RenderMarks { get; }
-
-    /// <summary>The loop's bindings waiting to push their values to their targets, applied before each layout pass.
-    /// </summary>
-    public BindingUpdateQueue Bindings { get; }
-
-    /// <summary>Raised after a layout pass of one of the loop's trees found nothing to do: that tree has settled.</summary>
-    public event Action<LayoutManager> LayoutSettled;
-
-    internal void NotifyLayoutSettled(LayoutManager manager) => LayoutSettled?.Invoke(manager);
-
-    /// <summary>Runs work on the loop thread, which owns the trees: at once there, or where no loop runs yet; queued to it
-    /// from any other thread (<see cref="Post"/>).</summary>
-    public void RunOnLoop(Action action)
+    public Task InvokeAsync(Action action)
     {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Invoke(() =>
+        {
+            try
+            {
+                action();
+                done.SetResult();
+            }
+            catch (Exception exception)
+            {
+                done.SetException(exception);
+            }
+        });
+        return done.Task;
+    }
+
+    public void Invoke(Action action)
+    {
+        if (action == null)
+        {
+            return;
+        }
+
         if (IsClaimed && !IsLoopThread)
         {
             Post(action);
@@ -246,7 +201,7 @@ public sealed class DispatcherLoop
     /// swallowed.</summary>
     public void Drain()
     {
-        Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+        Volatile.Write(ref _loopThread, Thread.CurrentThread);
         Interlocked.Exchange(ref _wakePending, 0);
         while (_pipe.Reader.TryRead(out var action))
         {

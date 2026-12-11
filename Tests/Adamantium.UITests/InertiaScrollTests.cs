@@ -13,7 +13,7 @@ public class InertiaScrollTests
 {
     private static ScrollContentPresenter MakeScroller()
     {
-        var scp = new ScrollContentPresenter { Dispatcher = TreeLoop.Shared, Content = new Border { Height = 1000 } };
+        var scp = new ScrollContentPresenter { UIContext = TreeLoop.Context, Content = new Border { Height = 1000 } };
         scp.Measure(new Size<double>(100, 300));   // content extent 1000, viewport 300 -> scrollable
         scp.Arrange(new Rect(0, 0, 100, 300));
         return scp;

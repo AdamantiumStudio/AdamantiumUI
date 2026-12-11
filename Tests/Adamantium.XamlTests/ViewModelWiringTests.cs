@@ -43,7 +43,7 @@ public class ViewModelWiringTests
     [OneTimeSetUp]
     public void EnsureAppContext()
     {
-        // ApplyViewModel resolves through UIAppContext.Current.UIContext; provide a minimal context backed by a real
+        // ApplyViewModel resolves through the element's context - the application's here; provide a minimal context backed by a real
         // container (its Variant-1 fallback auto-creates the unregistered test VM). Idempotent (??=).
         UIAppContext.Initialize(new FakeApp(new AdamantiumDependencyContainer()), null);
     }
@@ -51,7 +51,7 @@ public class ViewModelWiringTests
     [Test]
     public void NestedView_ResolvesItsViewModelOnAttach()
     {
-        var parent = new ContentControl();
+        var parent = new ContentControl { UIContext = UIAppContext.Current.UIContext };
         var view = new FooView();
 
         parent.AddLogicalChild(view);
@@ -63,7 +63,7 @@ public class ViewModelWiringTests
     public void ViewModelOverridesInheritedDataContext_SiblingWithoutItInherits()
     {
         var parentVm = new object();
-        var parent = new ContentControl { DataContext = parentVm };
+        var parent = new ContentControl { DataContext = parentVm, UIContext = UIAppContext.Current.UIContext };
 
         var withVm = new FooView();
         var plain = new PlainView();
@@ -85,7 +85,7 @@ public class ViewModelWiringTests
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = built = new CountedView() }),
             Content = given
         };
-        new ContentControl().AddLogicalChild(presenter);
+        new ContentControl { UIContext = UIAppContext.Current.UIContext }.AddLogicalChild(presenter);
 
         presenter.Measure(new Size<double>(100, 100));
 
@@ -98,7 +98,7 @@ public class ViewModelWiringTests
     {
         CountedViewModel.Made = 0;
         var parentVm = new CountedViewModel();
-        var parent = new ContentControl { DataContext = parentVm };
+        var parent = new ContentControl { DataContext = parentVm, UIContext = UIAppContext.Current.UIContext };
         var nested = new CountedView();
 
         parent.AddLogicalChild(nested);
@@ -113,8 +113,38 @@ public class ViewModelWiringTests
         var explicitCtx = new object();
         var view = new FooView { DataContext = explicitCtx };
 
-        new ContentControl().AddLogicalChild(view);
+        new ContentControl { UIContext = UIAppContext.Current.UIContext }.AddLogicalChild(view);
 
         Assert.That(view.DataContext, Is.SameAs(explicitCtx), "an explicit DataContext wins, keeping the view reusable");
+    }
+
+    // Built off the tree on a context's loop thread, as a deferred content's view is built in the background: the view
+    // takes its view model there, from that context's services, not later on the loop when it is adopted.
+    [Test]
+    public void AViewBuiltOffTheTree_OnAContextsThread_ResolvesItsViewModelThere()
+    {
+        FooView view;
+        using (TreeLoop.AsLoopThread())
+        {
+            var parent = new ContentControl();
+            view = new FooView();
+            parent.AddLogicalChild(view);
+        }
+
+        Assert.That(view.DataContext, Is.InstanceOf<FooViewModel>());
+    }
+
+    // A context with no services to give a view model - a host's own for windows of no application - leaves the view
+    // the data context it inherits, rather than an explicit null that hides it.
+    [Test]
+    public void InAContextWithNoServices_AView_KeepsWhatItInherits()
+    {
+        var parentVm = new object();
+        var parent = new ContentControl { DataContext = parentVm, UIContext = new UIContext(new UIDispatcher(), null, null) };
+        var view = new FooView();
+
+        parent.AddLogicalChild(view);
+
+        Assert.That(view.DataContext, Is.SameAs(parentVm));
     }
 }

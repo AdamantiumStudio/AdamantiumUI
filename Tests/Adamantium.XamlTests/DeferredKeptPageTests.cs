@@ -39,7 +39,6 @@ public class DeferredKeptPageTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
@@ -89,7 +88,7 @@ public class DeferredKeptPageTests
         var unstyledAlone = control.Template == null;
         var shownWhileAlone = ShownPage(control);
 
-        control.Dispatcher = UIAppContext.Current.Dispatcher;
+        control.UIContext = UIAppContext.Current.UIContext;
         PumpUntil(control, () => ShownPage(control) != null);
 
         Assert.Multiple(() =>
@@ -210,12 +209,12 @@ public class DeferredKeptPageTests
 
     private static bool PumpUntil(MeasurableUIComponent control, Func<bool> done, double seconds = 5)
     {
-        // A root of the application's instance, as a window is: what it posts runs on the application's loop.
-        control.Dispatcher ??= UIAppContext.Current.Dispatcher;
+        // A root of the application's context, as a window is: what it posts runs on the application's loop.
+        control.UIContext ??= UIAppContext.Current.UIContext;
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed.TotalSeconds < seconds)
         {
-            UIAppContext.Current.Dispatcher.Loop.Drain();
+            UIAppContext.Current.Dispatcher.Drain();
             Lay(control);
             if (done())
             {

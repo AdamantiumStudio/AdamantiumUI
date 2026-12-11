@@ -59,7 +59,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
 
     public ItemsControl()
     {
-        Items = new ItemCollection(() => Dispatcher?.Loop);
+        Items = new ItemCollection(() => Dispatcher);
         Items.CollectionChanged += OnItemsCollectionChanged;
         ItemContainerGenerator = new ItemContainerGenerator(this);
         GroupHeaderGenerator = new GroupHeaderGenerator(this);

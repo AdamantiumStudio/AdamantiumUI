@@ -8,6 +8,10 @@ namespace Adamantium.UI.Core;
 
 public interface IWindow : IRootVisualComponent, IContentControl
 {
+    /// <summary>The connection to the window system the window is shown through: show, hide and close it on its thread.
+    /// </summary>
+    Dispatcher.IWindowSystem WindowSystem { get; }
+
     void Show();
     void Close();
     void Hide();

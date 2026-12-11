@@ -52,7 +52,7 @@ public class ContextMenuDeferredCardTests
 
         var window = new Window
         {
-            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 300, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
@@ -130,7 +130,7 @@ public class ContextMenuDeferredCardTests
         var menu = new ContextMenu { Template = DeferredCardTemplate(), ItemsSource = System.Array.Empty<MenuItem>() };
         var window = new Window
         {
-            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 300, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
@@ -178,7 +178,7 @@ public class ContextMenuDeferredCardTests
         menu.SetBinding(nameof(ContextMenu.ItemsSource), new Binding(nameof(Rows.Items)));
         var window = new Window
         {
-            Width = 400, Height = 300, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 300, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 

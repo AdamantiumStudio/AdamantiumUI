@@ -28,7 +28,7 @@ public class CompositorTests
     {
         var element = new Border
         {
-            Dispatcher = TreeLoop.Shared, Width = 40, Height = 40, RenderTransformOrigin = new Vector2<double>(0.5, 0.5)
+            UIContext = TreeLoop.Context, Width = 40, Height = 40, RenderTransformOrigin = new Vector2<double>(0.5, 0.5)
         };
         var transform = new Transform();
         element.RenderTransform = transform;
@@ -192,7 +192,7 @@ public class CompositorTests
     {
         // A Transform that is nobody's RenderTransform moves nothing, so there is no element to promote and no matrix to
         // write. It stays on the loop thread rather than being silently dropped.
-        var transform = new Transform { InheritanceParent = new Border { Dispatcher = TreeLoop.Shared } };
+        var transform = new Transform { InheritanceParent = new Border { UIContext = TreeLoop.Context } };
 
         Spin().Apply(transform);
 
@@ -345,7 +345,7 @@ public class CompositorTests
     private static Border AttachedBorder()
     {
         var border = new Border { Width = 20, Height = 20 };
-        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100, Content = border };
+        var host = new Window { UIContext = TreeLoop.Context, Width = 100, Height = 100, Content = border };
         ((IMeasurableComponent)host).Measure(new Size<double>(100, 100));
         return border;
     }

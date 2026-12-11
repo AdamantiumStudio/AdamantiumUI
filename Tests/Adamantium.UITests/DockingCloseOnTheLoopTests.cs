@@ -18,7 +18,7 @@ namespace Adamantium.UITests;
 
 /// <summary>
 /// A close that waited for an answer goes on on the loop thread, as everything that follows an await there does: the
-/// loop thread has its <see cref="LoopSynchronizationContext"/>. Without it the rest of the close - the panel that
+/// trees' thread has its context's synchronization context. Without it the rest of the close - the panel that
 /// empties going away - ran on the thread pool, rebuilding the layout while the loop laid it out and recorded it: the
 /// render cache kept the panel's chrome in the paint order, and the frame verifier found a panel drawn that the tree no
 /// longer had.
@@ -31,13 +31,12 @@ public class DockingCloseOnTheLoopTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(IUIContext context) { }
+        public void AttachContextAndInitialize(UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public IUIContext UIContext => null;
     }
 
     private static void Frame(TestWindowRoot root, RenderCache cache)
@@ -106,8 +105,8 @@ public class DockingCloseOnTheLoopTests
         var previousContext = SynchronizationContext.Current;
         // As the application's loop thread: claimed, with its own context - the tree's.
         var testLoop = new TestLoop();
-        testLoop.Loop.Claim();
-        root.Dispatcher = testLoop.Dispatcher;
+        testLoop.Dispatcher.Claim();
+        root.UIContext = testLoop.UIContext;
         try
         {
             var close = area.ClosePaneAsync("siege");
@@ -142,7 +141,7 @@ public class DockingCloseOnTheLoopTests
         }
         finally
         {
-            testLoop.Loop.Unclaim();
+            testLoop.Dispatcher.Unclaim();
             testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
@@ -152,8 +151,8 @@ public class DockingCloseOnTheLoopTests
     [Test]
     public void SentToTheLoop_ItRunsThere_AndTheSenderWaitsForIt()
     {
-        var dispatcherLoop = new Adamantium.UI.Core.Dispatcher.DispatcherLoop();
-        var context = new LoopSynchronizationContext(dispatcherLoop);
+        var dispatcherLoop = new Adamantium.UI.Core.Dispatcher.UIDispatcher();
+        var context = new UIContext(dispatcherLoop, null, null).SynchronizationContext;
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(context);

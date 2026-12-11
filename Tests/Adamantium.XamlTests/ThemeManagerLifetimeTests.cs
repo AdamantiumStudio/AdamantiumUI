@@ -27,7 +27,7 @@ public class ThemeManagerLifetimeTests
     public void AManagerLetGo_AndTheThemeItWore_AreCollected(bool followingTheSystem)
     {
         var (manager, theme) = LetGo(followingTheSystem);
-        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
+        UIAppContext.Current?.UIContext?.RenderMarks.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -44,12 +44,11 @@ public class ThemeManagerLifetimeTests
     {
         var current = typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current));
         var context = current.GetValue(null);
-        var previous = (_app.ThemeManager, ((FakeContext)_app.UIContext).ThemeEngine, _app.ResourceManager);
+        var previous = (_app.ThemeManager, _app.ResourceManager);
         _app.ResourceManager = new ResourceManager();
         current.SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Adamantium.UI.Themes.GraphiteTheme.Graphite();
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
@@ -61,7 +60,7 @@ public class ThemeManagerLifetimeTests
         var connected = new ThemeResource("AccentFillColorDefault").Apply(new Border(), "Background");
         Assert.That(connected, Is.Not.Null, "the border reads the theme");
 
-        (_app.ThemeManager, ((FakeContext)_app.UIContext).ThemeEngine, _app.ResourceManager) = previous;
+        (_app.ThemeManager, _app.ResourceManager) = previous;
         current.SetValue(null, context);
         return (new WeakReference<ThemeManager>(themes), new WeakReference<Theme>(theme));
     }

@@ -48,7 +48,7 @@ internal sealed class TreeFlattener
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
         Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null,
-        string isExpandedMember = null, Func<DispatcherLoop> loopOf = null)
+        string isExpandedMember = null, Func<IDispatcher> dispatcherOf = null)
     {
         _filter = filter;
         _childrenOf = childrenOf;
@@ -64,7 +64,7 @@ internal sealed class TreeFlattener
         _expansions = new CrossThreadChanges<object>(FollowExpanded);
         _childCounts = new CrossThreadChanges<object>(RecheckFollowed);
         // Changes from other threads are taken in on the loop of the control showing the rows.
-        _changes.LoopOf = _rereads.LoopOf = _expansions.LoopOf = _childCounts.LoopOf = loopOf;
+        _changes.DispatcherOf = _rereads.DispatcherOf = _expansions.DispatcherOf = _childCounts.DispatcherOf = dispatcherOf;
         Rows.CollectionChanged += OnRowsShownChanged;
         if (WatchesNodes)
         {
@@ -735,7 +735,7 @@ internal sealed class TreeFlattener
         }
 
         var view = new CollectionView { Filter = _filter };
-        view.ShownOn(_changes.LoopOf);
+        view.ShownOn(_changes.DispatcherOf);
         view.Source = children;
         return view;
     }

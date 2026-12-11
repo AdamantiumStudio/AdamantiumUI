@@ -75,7 +75,8 @@ public class TwoInstancesTests
         private StackPanel _stack;
 
         public string Tag { get; } = tag;
-        public LoopDispatcher Dispatcher { get; private set; }
+        public UIContext Context { get; private set; }
+        public IDispatcher Dispatcher => Context.Dispatcher;
         public Rendering.TestRoot Root { get; private set; }
         public Exception Failure { get; private set; }
         public int Removed { get; private set; }
@@ -89,9 +90,9 @@ public class TwoInstancesTests
         {
             try
             {
-                Dispatcher = new LoopDispatcher();
-                Dispatcher.Loop.Claim();
-                Root = new Rendering.TestRoot(800, 600) { Dispatcher = Dispatcher };
+                Context = new UIContext(new UIDispatcher(), null, null);
+                Dispatcher.Claim();
+                Root = new Rendering.TestRoot(800, 600) { UIContext = Context };
                 Build();
                 start.SignalAndWait();
                 for (var frame = 0; frame < Frames; frame++)
@@ -101,7 +102,7 @@ public class TwoInstancesTests
 
                 // Both done: what the other changed last reaches this one's next frame.
                 finish.SignalAndWait();
-                Dispatcher.Loop.Drain();
+                Dispatcher.Drain();
                 LayoutManager.GetOrCreate(Root).ExecuteLayoutPass();
             }
             catch (Exception failure)
@@ -157,9 +158,8 @@ public class TwoInstancesTests
             // Work posted from a worker, as a store loading in the background answers.
             Task.Run(() => Root.PostToLoop(() => PostedRan++)).Wait();
 
-            var loop = Dispatcher.Loop;
-            loop.Drain();
-            loop.Animations.Tick(1.0 / 60);
+            Dispatcher.Drain();
+            Context.Animations.Tick(1.0 / 60);
             LayoutManager.GetOrCreate(Root).ExecuteLayoutPass();
 
             if (frame % RemoveEvery == RemoveEvery - 1)
@@ -171,7 +171,7 @@ public class TwoInstancesTests
                 _texts.RemoveAt(last);
                 _bars.RemoveAt(last);
                 DiscardedVisuals.PublishSubtree(gone);
-                loop.Discards.DrainAll();
+                Context.Discards.DrainAll();
                 Removed++;
             }
         }
@@ -197,7 +197,7 @@ public class TwoInstancesTests
 
         foreach (var instance in new[] { first, second })
         {
-            var loop = instance.Dispatcher.Loop;
+            var context = instance.Context;
             var other = ReferenceEquals(instance, first) ? second : first;
             Assert.Multiple(() =>
             {
@@ -209,30 +209,30 @@ public class TwoInstancesTests
                 Assert.That(instance.PostedRan, Is.EqualTo(Frames), $"{instance.Tag}: what was posted ran on its own loop");
                 Assert.That(instance.SharedText.Text, Is.EqualTo($"width {Frames - 1}"),
                     $"{instance.Tag}: the shared view model, converted for itself");
-                Assert.That(loop.Animations.Ticks, Is.EqualTo(Frames), $"{instance.Tag}: its animations ticked by its frames only");
-                Assert.That(loop.Animations.ActiveCount, Is.EqualTo(Animated), $"{instance.Tag}: its animations, not the other's");
-                Assert.That(loop.Discards.ReleasedBatches, Is.EqualTo(instance.Removed),
+                Assert.That(context.Animations.Ticks, Is.EqualTo(Frames), $"{instance.Tag}: its animations ticked by its frames only");
+                Assert.That(context.Animations.ActiveCount, Is.EqualTo(Animated), $"{instance.Tag}: its animations, not the other's");
+                Assert.That(context.Discards.ReleasedBatches, Is.EqualTo(instance.Removed),
                     $"{instance.Tag}: it released its own discards, one batch each");
-                Assert.That(loop.LayoutManagers.TryGetValue(instance.Root, out _), Is.True, $"{instance.Tag}: lays out its root");
-                Assert.That(loop.LayoutManagers.TryGetValue(other.Root, out _), Is.False, $"{instance.Tag}: not the other's root");
+                Assert.That(context.LayoutManagers.TryGetValue(instance.Root, out _), Is.True, $"{instance.Tag}: lays out its root");
+                Assert.That(context.LayoutManagers.TryGetValue(other.Root, out _), Is.False, $"{instance.Tag}: not the other's root");
                 foreach (var bar in instance.Bars)
                 {
                     Assert.That(bar.Height, Is.InRange(2.0, 6.0), $"{instance.Tag}: an animated or still bar");
                 }
 
-                Assert.That(EveryElementIsOf(instance.Root, instance.Dispatcher), Is.True,
+                Assert.That(EveryElementIsOf(instance.Root, instance.Context), Is.True,
                     $"{instance.Tag}: every element of its tree is of its instance");
             });
         }
     }
 
-    private static bool EveryElementIsOf(IUIComponent root, IDispatcher dispatcher)
+    private static bool EveryElementIsOf(IUIComponent root, UIContext context)
     {
         var pending = new Stack<IUIComponent>();
         pending.Push(root);
         while (pending.TryPop(out var element))
         {
-            if (!ReferenceEquals(element.Dispatcher, dispatcher)) return false;
+            if (!ReferenceEquals(element.UIContext, context)) return false;
             foreach (var child in element.VisualChildren) pending.Push(child);
         }
 

@@ -35,7 +35,6 @@ public class CanvasInspectorChoiceTests
 
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);

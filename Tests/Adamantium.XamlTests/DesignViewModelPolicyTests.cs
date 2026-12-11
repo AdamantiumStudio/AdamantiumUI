@@ -39,7 +39,7 @@ public class DesignViewModelPolicyTests
             Design.IsDesignMode = true;
             var unvouched = new UnvouchedView();
             var vouched = new VouchedView();
-            var parent = new ContentControl();
+            var parent = new ContentControl { UIContext = UIAppContext.Current.UIContext };
             parent.AddLogicalChild(unvouched);
             parent.AddLogicalChild(vouched);
 
@@ -59,7 +59,7 @@ public class DesignViewModelPolicyTests
     public void TheRunningApplication_BuildsEveryViewModel()
     {
         var view = new UnvouchedView();
-        new ContentControl().AddLogicalChild(view);
+        new ContentControl { UIContext = UIAppContext.Current.UIContext }.AddLogicalChild(view);
 
         Assert.That(view.DataContext, Is.InstanceOf<SampleViewModel>(), "the permission is the designer's, not the application's");
     }

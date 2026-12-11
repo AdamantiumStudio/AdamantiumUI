@@ -41,8 +41,7 @@ internal sealed class VisualRoot : MeasurableUIComponent, IRootVisualComponent
     public double ClientHeight { get; set; }
 
     // Off-screen: no OS window, no context, identity screen<->client (the projection maps client space 1:1).
-    public IUIContext UIContext => null;
-    public void AttachContextAndInitialize(IUIContext context) { }
+    public void AttachContextAndInitialize(UIContext context) { }
     // Identity: with no OS window there is no display scale to cross, so the two units coincide here.
     public PixelPoint Position { get; set; }
     public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);

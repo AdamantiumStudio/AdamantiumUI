@@ -20,7 +20,6 @@ namespace Adamantium.XamlTests;
 public class WindowOpacityTests
 {
     private FakeApp _app;
-    private FakeContext _context;
     private IUIApplication _previousApp;
     private IWindowPlatformService _previousPlatform;
 
@@ -28,8 +27,7 @@ public class WindowOpacityTests
     public void SetUp()
     {
         var resolver = new AdamantiumDependencyContainer();
-        _app = new FakeApp(resolver) { Dispatcher = new InlineDispatcher() };
-        _context = new FakeContext(resolver) { UIApplication = _app };
+        _app = new FakeApp(resolver);
         _previousApp = UIAppContext.Current;
         _previousPlatform = UIAppContext.PlatformService;
         UIAppContext.Replace(_app, _previousPlatform);
@@ -121,7 +119,7 @@ public class WindowOpacityTests
         var window = new TestWindow(new RecordingWorker(appliesOpacity: false)) { ActivateOnShow = false };
         window.WindowOpacity = 0.25;
 
-        window.AttachContextAndInitialize(_context);
+        window.AttachContextAndInitialize(_app.UIContext);
 
         Assert.That(window.DrawnOpacity, Is.EqualTo(0.25f));
     }
@@ -139,7 +137,7 @@ public class WindowOpacityTests
     private (TestWindow Window, RecordingRenderer Renderer) Open(bool appliesOpacity)
     {
         var window = new TestWindow(new RecordingWorker(appliesOpacity)) { ActivateOnShow = false };
-        window.AttachContextAndInitialize(_context);
+        window.AttachContextAndInitialize(_app.UIContext);
         var renderer = new RecordingRenderer();
         window.Renderer = renderer;
         return (window, renderer);
@@ -149,7 +147,7 @@ public class WindowOpacityTests
     {
         public RecordingWorker Worker { get; } = worker;
 
-        protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => Worker;
+        protected override IWindowWorkerService CreateWindowWorker(UIContext context) => Worker;
     }
 
     private sealed class RecordingRenderer : IWindowRenderer
@@ -189,30 +187,6 @@ public class WindowOpacityTests
         public void Dispose() { }
     }
 
-    private sealed class InlineDispatcher : IDispatcher
-    {
-        public DispatcherLoop Loop { get; } = new();
-        public bool IsRunning => true;
-        public void Run(CancellationToken token) { }
-        public bool CheckAccess() => true;
-        public void VerifyAccess() { }
-        public Thread MainThread => Thread.CurrentThread;
-        public Thread UIThread { get; set; } = Thread.CurrentThread;
-        public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => action();
-        public void Invoke(Delegate action, object args) => action.DynamicInvoke(args);
-        public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal)
-        {
-            action();
-            return Task.CompletedTask;
-        }
-        public Task InvokeAsync(Delegate action, object args)
-        {
-            action.DynamicInvoke(args);
-            return Task.CompletedTask;
-        }
-        public void Post(Action action) => action();
-    }
-
     private sealed class RecordingWorker(bool appliesOpacity) : IWindowWorkerService
     {
         public int TraitUpdates { get; private set; }
@@ -237,6 +211,6 @@ public class WindowOpacityTests
         public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen) { }
         public void SetInputMethodEnabled(bool enabled) { }
         public void BeginMoveDrag() { }
-        public IUIContext UIContext => null;
+        public UIContext UIContext => null;
     }
 }

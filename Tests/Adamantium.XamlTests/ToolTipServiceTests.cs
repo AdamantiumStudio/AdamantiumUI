@@ -37,7 +37,6 @@ public class ToolTipServiceTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
         var theme = new Fluent();
         _themes.AddTheme(theme.Name, theme);
@@ -69,7 +68,7 @@ public class ToolTipServiceTests
 
     // A window of the application, on its dispatcher as the context would put it: a theme swap hears it settle there.
     private static Window AppWindow(object content) =>
-        new() { Width = 300, Height = 200, Content = content, Dispatcher = UIAppContext.Current.Dispatcher };
+        new() { Width = 300, Height = 200, Content = content, UIContext = UIAppContext.Current.UIContext };
 
     private static void Drain()
     {
@@ -234,6 +233,9 @@ public class ToolTipServiceTests
         Call("Hide");
         var lightTint = ((Adamantium.UI.Core.Media.MaterialBrush)card.Background).TintColor;
 
+        // A frame between: what the card's move into this test's context posted runs, as the application's next frame
+        // runs it.
+        _app.Dispatcher.Drain();
         Assert.That(_themes.SetVariant(ThemeVariant.Dark), Is.True, "Fluent has a dark variant");
         _app.ResourceManager.FlushResourceChanges();   // as a layout pass hands the changed resources out
         ShowOnLayer(one, window);

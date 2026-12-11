@@ -7,7 +7,8 @@ namespace Adamantium.UI.Core.Input;
 /// loop's animations.</summary>
 internal sealed class CommandRequery
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
+    private readonly UIContext _context;
     private readonly Func<double, bool> _onFrame;
     private readonly Action _askOnLoop;
     private bool _pending;
@@ -17,9 +18,10 @@ internal sealed class CommandRequery
     private bool _tickerSet;
     private long _tickerSetOnReset;
 
-    internal CommandRequery(DispatcherLoop loop)
+    internal CommandRequery(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _dispatcher = context.Dispatcher;
         // Only while still asked for: a menu opened since may have asked right away. The ticker is let go first, so an ask
         // made while the sources answer waits for the next frame.
         _askOnLoop = AskOnLoop;
@@ -38,12 +40,12 @@ internal sealed class CommandRequery
 
     /// <summary>Has the sources ask again on the loop's next frame. Any thread: a view model's command may say it changed
     /// from a worker.</summary>
-    public void Ask() => _loop.RunOnLoop(_askOnLoop);
+    public void Ask() => _dispatcher.Invoke(_askOnLoop);
 
     private void AskOnLoop()
     {
         _pending = true;
-        var animations = _loop.Animations;
+        var animations = _context.Animations;
         if (_tickerSet && _tickerSetOnReset == animations.Resets)
         {
             return;

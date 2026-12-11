@@ -5,38 +5,41 @@ using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
 
 /// <summary>Runs a test's tree as its loop's next frame would, short of layout: the work posted to the loop, then the
-/// bindings waiting. A tree built in no instance is given one first - the test's application's, as joining one of its
+/// bindings waiting. A tree built in no context is given one first - the test's application's, as joining one of its
 /// windows would, or the tests' own.</summary>
 internal static class TreeLoop
 {
-    private static IDispatcher _tests;
+    private static UIContext _tests;
 
-    /// <summary>The instance a test's trees are in: its application's, or - for tests with none - the one instance the
-    /// tests share, as every test shared the one process-wide loop before instances had their own.</summary>
-    public static IDispatcher Shared => UIAppContext.Current?.Dispatcher ?? (_tests ??= new LoopDispatcher());
+    /// <summary>The context a test's trees are in: its application's, or - for tests with none - the one context the
+    /// tests share, as every test shared the one process-wide loop before contexts had their own.</summary>
+    public static UIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= new UIContext(new UIDispatcher(), null, null));
 
-    /// <summary>The animations of <see cref="Shared"/>: what a test ticks.</summary>
-    public static AnimationManager Animations => Shared.Loop.Animations;
+    /// <summary>The dispatcher of <see cref="Context"/>.</summary>
+    public static IDispatcher Shared => Context.Dispatcher;
 
-    /// <summary>The compositor of <see cref="Shared"/>.</summary>
-    public static Compositor Compositor => Shared.Loop.Compositor;
+    /// <summary>The animations of <see cref="Context"/>: what a test ticks.</summary>
+    public static AnimationManager Animations => Context.Animations;
 
-    /// <summary>The discard queue of <see cref="Shared"/>: what a test drains in place of a frame.</summary>
-    public static DiscardQueue Discards => Shared.Loop.Discards;
+    /// <summary>The compositor of <see cref="Context"/>.</summary>
+    public static Compositor Compositor => Context.Compositor;
 
-    /// <summary>The parked views of <see cref="Shared"/>.</summary>
-    public static Adamantium.UI.Core.Controls.ParkedVisuals Parked => Shared.Loop.Parked;
+    /// <summary>The discard queue of <see cref="Context"/>: what a test drains in place of a frame.</summary>
+    public static DiscardQueue Discards => Context.Discards;
 
-    /// <summary>Gives <paramref name="dispatcher"/> to every element under <paramref name="root"/>, itself included, that is
-    /// in no instance: what a window gives the tree of its content - here for visual children only, which inherit none.
+    /// <summary>The parked views of <see cref="Context"/>.</summary>
+    public static Adamantium.UI.Core.Controls.ParkedVisuals Parked => Context.Parked;
+
+    /// <summary>Gives <paramref name="context"/> to every element under <paramref name="root"/>, itself included, that is
+    /// in no context: what a window gives the tree of its content - here for visual children only, which inherit none.
     /// </summary>
-    public static void GiveInstance(IUIComponent root, IDispatcher dispatcher)
+    public static void GiveContext(IUIComponent root, UIContext context)
     {
         var pending = new Stack<IUIComponent>();
         pending.Push(root);
         while (pending.TryPop(out var element))
         {
-            if (element is FundamentalUIComponent { Dispatcher: null } fundamental) fundamental.Dispatcher = dispatcher;
+            if (element is FundamentalUIComponent { UIContext: null } fundamental) fundamental.UIContext = context;
             foreach (var child in element.VisualChildren)
             {
                 pending.Push(child);
@@ -44,51 +47,54 @@ internal static class TreeLoop
         }
     }
 
-    /// <summary>An element in <see cref="Shared"/>: what owns a ticker, or names the instance a command ask is for, where a
+    /// <summary>An element in <see cref="Context"/>: what owns a ticker, or names the context a command ask is for, where a
     /// test has no element of its own to give.</summary>
-    public static IFundamentalUIComponent Owner() => new UIComponent { Dispatcher = Shared };
+    public static IFundamentalUIComponent Owner() => new UIComponent { UIContext = Context };
 
     /// <summary>Applies the bindings waiting in the tree of <paramref name="element"/>.</summary>
     public static void Flush(IFundamentalUIComponent element)
     {
-        var loop = Of(element);
-        loop.Drain();
-        loop.Bindings.Flush();
+        var context = ContextOf(element);
+        context.Dispatcher.Drain();
+        context.Bindings.Flush();
     }
 
-    /// <summary>The render marks of the tree of <paramref name="element"/> - its instance's, given one first as for
-    /// <see cref="Flush"/>: what a frame of that instance clears once it has recorded.</summary>
-    public static RenderMarks MarksOf(IFundamentalUIComponent element) => Of(element).RenderMarks;
+    /// <summary>The render marks of the tree of <paramref name="element"/> - its context's, given one first as for
+    /// <see cref="Flush"/>: what a frame of that context clears once it has recorded.</summary>
+    public static RenderMarks MarksOf(IFundamentalUIComponent element) => ContextOf(element).RenderMarks;
 
-    /// <summary>The loop of the tree of <paramref name="element"/>; one made for its root if the tree is in no instance.
+    /// <summary>The loop of the tree of <paramref name="element"/>; its root given a context first if the tree is in none.
     /// </summary>
-    public static DispatcherLoop Of(IFundamentalUIComponent element)
+    public static IDispatcher Of(IFundamentalUIComponent element) => ContextOf(element).Dispatcher;
+
+    /// <summary>The context of the tree of <paramref name="element"/>; its root given one if the tree is in none.</summary>
+    public static UIContext ContextOf(IFundamentalUIComponent element)
     {
-        if (element.Dispatcher is { } dispatcher)
+        if (element.UIContext is { } context)
         {
-            return dispatcher.Loop;
+            return context;
         }
 
-        // The top of what the element inherits from: a dispatcher given there reaches it.
+        // The top of what the element inherits from: a context given there reaches it.
         var root = element;
         while (root.InheritanceParent is IFundamentalUIComponent parent)
         {
             root = parent;
         }
 
-        // The test's application's instance, as a window of it would give; the tests' own where there is none.
-        var given = Shared;
-        ((FundamentalUIComponent)root).Dispatcher = given;
-        return given.Loop;
+        // The test's application's context, as a window of it would give; the tests' own where there is none.
+        var given = Context;
+        ((FundamentalUIComponent)root).UIContext = given;
+        return given;
     }
 
-    /// <summary>Makes the calling thread the loop thread of <see cref="Shared"/> until disposed, as the loop's own thread
-    /// is: what a test builds there that is no element - a brush, a drawing of a dictionary - is of that instance.
+    /// <summary>Makes the calling thread the loop thread of <see cref="Context"/> until disposed, as the loop's own thread
+    /// is: what a test builds there that is no element - a brush, a drawing of a dictionary - is of that context.
     /// </summary>
     public static System.IDisposable AsLoopThread()
     {
         var before = System.Threading.SynchronizationContext.Current;
-        System.Threading.SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(Shared.Loop));
+        System.Threading.SynchronizationContext.SetSynchronizationContext(Context.SynchronizationContext);
         return new Restore(before);
     }
 

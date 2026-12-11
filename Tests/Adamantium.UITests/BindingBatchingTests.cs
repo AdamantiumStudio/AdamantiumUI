@@ -138,13 +138,13 @@ public class BindingBatchingTests
     {
         const int n = 50;
         var converter = new CountingConverter();
-        var dispatcher = new LoopDispatcher();   // one instance's loop: the budget is its flush's
+        var context = new UIContext(new UIDispatcher(), null, null);   // one instance's loop: the budget is its flush's
         var targets = new List<TextBlock>();
         var vms = new List<Vm>();
         for (var i = 0; i < n; i++)
         {
             var vm = new Vm { Name = "init" };
-            var t = new TextBlock { DataContext = vm, Dispatcher = dispatcher };
+            var t = new TextBlock { DataContext = vm, UIContext = context };
             t.SetBinding("Text", new Binding("Name") { Converter = converter });
             vms.Add(vm);
             targets.Add(t);
@@ -152,7 +152,7 @@ public class BindingBatchingTests
 
         foreach (var vm in vms) vm.Name = "changed";   // n batched, coalesced dirty bindings
 
-        var queue = dispatcher.Loop.Bindings;
+        var queue = context.Bindings;
         queue.MaxAppliesPerFlush = 10;
         var convertsBefore = converter.Count;
         queue.Flush();
@@ -196,22 +196,22 @@ public class BindingBatchingTests
         var vm = new SpanVm();
 
         // The first slider follows the ceiling, clamps its end against it, and publishes the clamped end.
-        var dispatcher = new LoopDispatcher();   // both of one instance: one flush is theirs
-        var first = new RangeSlider { DataContext = vm, Minimum = 0, Dispatcher = dispatcher };
+        var context = new UIContext(new UIDispatcher(), null, null);   // both of one instance: one flush is theirs
+        var first = new RangeSlider { DataContext = vm, Minimum = 0, UIContext = context };
         first.SetBinding("Maximum", new Binding("Max"));
         first.SetBinding("UpperValue", new Binding("End") { Mode = BindingMode.TwoWay });
 
         // The second only reads that end. Its OWN ceiling is fixed, so nothing local can move its value: the new end can
         // reach it only through the view-model - which is exactly the second link of the chain.
-        var second = new RangeSlider { DataContext = vm, Minimum = 0, Maximum = 100, Dispatcher = dispatcher };
+        var second = new RangeSlider { DataContext = vm, Minimum = 0, Maximum = 100, UIContext = context };
         second.SetBinding("UpperValue", new Binding("End"));
-        dispatcher.Loop.Bindings.Flush();
+        context.Bindings.Flush();
         Assert.That(second.UpperValue, Is.EqualTo(100), "both start at the view-model's end");
 
         // One flush, two links: the ceiling reaches the first slider, whose clamp writes the end back, which must reach
         // the second before layout runs on it.
         vm.Max = 40;
-        dispatcher.Loop.Bindings.Flush();
+        context.Bindings.Flush();
 
         Assert.That(first.UpperValue, Is.EqualTo(40), "the first slider clamped its end to the new ceiling");
         Assert.That(second.UpperValue, Is.EqualTo(40),
@@ -224,10 +224,10 @@ public class BindingBatchingTests
     public void APassWhileRecording_LeavesTheWaitingBindings_ToTheNextPass()
     {
         var vm = new Vm { Name = "A" };
-        var dispatcher = new LoopDispatcher();   // the target and the adorner of one instance
-        var target = new TextBlock { DataContext = vm, Dispatcher = dispatcher };
+        var context = new UIContext(new UIDispatcher(), null, null);   // the target and the adorner of one instance
+        var target = new TextBlock { DataContext = vm, UIContext = context };
         target.SetBinding("Text", new Binding("Name"));
-        var adorner = new TextBlock { Dispatcher = dispatcher };
+        var adorner = new TextBlock { UIContext = context };
 
         vm.Name = "B";
         LayoutManager.GetOrCreate(adorner).ExecuteLayoutPassWhileRecording();

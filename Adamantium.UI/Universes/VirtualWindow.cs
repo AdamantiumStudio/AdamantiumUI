@@ -14,7 +14,7 @@ public class VirtualWindow : Window, IVirtualWindow
     public UniverseOutput RootWindow { get; set; }
 
     // No OS window, so no platform worker: everything a window asks of it (title, position, size, activation) does nothing.
-    protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => null;
+    protected override IWindowWorkerService CreateWindowWorker(UIContext context) => null;
 
     public override void Show()
     {

@@ -8,11 +8,11 @@ namespace Adamantium.UI.GraphicsTests;
 /// </summary>
 internal sealed class LoopProbe : Border
 {
-    public DispatcherLoop MeasuredOn { get; private set; }
+    public IDispatcher MeasuredOn { get; private set; }
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        MeasuredOn = DispatcherLoop.OfThisThread;
+        MeasuredOn = Adamantium.UI.Core.UIContext.OfThisThread?.Dispatcher;
         return base.MeasureOverride(availableSize);
     }
 }

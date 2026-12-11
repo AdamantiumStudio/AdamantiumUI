@@ -11,6 +11,8 @@ using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.Win32;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Platforms.Windows;
 
 internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerService
@@ -21,6 +23,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     private IntPtr monitor;
     private readonly Dictionary<uint, HandleMessage> messageTable;
     private readonly bool _application;
+    private readonly IWindowSystem _windowSystem;
 
     private bool isOverSizeFrame;
     private bool trackMouse;
@@ -62,11 +65,12 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         catch { /* pre-1703 OS without the API, or awareness already pinned by a manifest - ignore */ }
     }
 
-    public Win32WindowWorker(IUIContext uiContext)
+    public Win32WindowWorker(UIContext uiContext, IWindowSystem windowSystem)
     {
         UIContext = uiContext;
+        _windowSystem = windowSystem;
         collectBlocked = CollectBlocked;
-        _application = uiContext.Resolve<IApplicationPlatform>() is not WindowsPlatform { IsApplication: false };
+        _application = windowSystem is not WindowsPlatform { IsApplication: false };
 
         // What the OS is asking for RIGHT NOW, before any window is up: a theme set to follow the system must open in
         // the right appearance, not correct itself after the first change notification arrives.
@@ -261,7 +265,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Input.DragDrop.RegisterNativeDropTarget(this.window);
         }
 
-        UIContext.ThemeEngine.ApplyCurrentTheme(this.window);
+        UIContext.ThemeManager.ApplyCurrentTheme(this.window);
         UIContext.UIApplication.AddWindow(this.window);
                 
         this.window.OnSourceInitialized();
@@ -721,7 +725,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             SetWindowPosFlags.Nomove | SetWindowPosFlags.Nosize | SetWindowPosFlags.Noactivate | SetWindowPosFlags.Showwindow);
     }
 
-    public IUIContext UIContext { get; }
+    public UIContext UIContext { get; }
 
     private void WindowOnStateChanged(object sender, StateChangedEventArgs e)
     {
@@ -783,7 +787,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             window.SetHandle(IntPtr.Zero);
             // Revoke the OLE drop target on the SAME (HWND-owning) thread and before the window dies - revoking after
             // DestroyWindow leaves the registration dangling on a handle the OS may hand to someone else.
-            _ = UIContext.Dispatcher.InvokeAsync(() =>
+            _ = _windowSystem.InvokeAsync(() =>
             {
                 Automation.UiaBridge.Disconnect(closing);
                 if (_application)
@@ -819,8 +823,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // is marshaled onto the loop thread (drained at the start of Update). Order is preserved (a single FIFO queue).
     internal static void DispatchInput(Action raise)
     {
-        var dispatcher = Threading.Dispatcher.CurrentDispatcher;
-        if (dispatcher != null) dispatcher.Post(raise);
+        if (UIApplication.Current?.Dispatcher is { } dispatcher) dispatcher.Invoke(raise);
         else raise();
     }
 

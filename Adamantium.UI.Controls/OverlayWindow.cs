@@ -438,7 +438,6 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     //     needs the real window - its scale, its input method - is sent on to it ---
 
     private IWindow _window;
-    private IUIContext _context;
 
     IWindow IRootVisualComponent.Window => _window;
 
@@ -460,13 +459,10 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         set => Height = value;
     }
 
-    IUIContext IRootVisualComponent.UIContext => _context ?? _window?.UIContext;
-
-    void IRootVisualComponent.AttachContextAndInitialize(IUIContext context)
+    void IRootVisualComponent.AttachContextAndInitialize(UIContext context)
     {
-        _context = context;
-        // A root of its own: its tree takes the context's dispatcher from here.
-        Dispatcher = context?.Dispatcher;
+        // A root of its own: its tree takes its context from here.
+        UIContext = context;
     }
 
     PixelPoint IRootVisualComponent.Position

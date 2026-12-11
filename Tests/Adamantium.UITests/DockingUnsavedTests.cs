@@ -148,12 +148,12 @@ public class DockingUnsavedTests
         AnswerWith(area, answer);
         var window = new Adamantium.UI.Controls.Window
         {
-            Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), Width = 1000, Height = 800, Content = area
+            UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 1000, Height = 800, Content = area
         };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
-        window.Dispatcher.Loop.Drain();
+        window.Dispatcher.Drain();
 
         Assert.Multiple(() =>
         {

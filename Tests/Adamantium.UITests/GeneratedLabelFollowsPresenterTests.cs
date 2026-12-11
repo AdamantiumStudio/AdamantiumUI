@@ -20,7 +20,7 @@ public class GeneratedLabelFollowsPresenterTests
         var presenter = new ContentPresenter { Content = "hello", Foreground = initial };
         var window = new Window
         {
-            Width = 200, Height = 100, Content = presenter, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 200, Height = 100, Content = presenter, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         for (var i = 0; i < 3; i++) WindowExtension.UpdateTree(window);
 

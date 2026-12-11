@@ -23,7 +23,7 @@ public class CanvasCommandTests
     private static (T Canvas, CanvasScene Scene) Stage<T>() where T : InfiniteCanvas, new()
     {
         var canvas = new T();
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 800, Height = 600, Content = canvas };
 
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
@@ -212,7 +212,7 @@ public class CanvasCommandTests
     public void TheQuestionIsAskedInTheOverlayDialog()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 800, Height = 600, Content = canvas };
 
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
@@ -275,7 +275,7 @@ public class CanvasCommandTests
     private static (InfiniteCanvas Canvas, Window Window) Asking()
     {
         var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 800, Height = 600, Content = canvas };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 800, Height = 600, Content = canvas };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));

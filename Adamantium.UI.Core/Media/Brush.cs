@@ -159,17 +159,17 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       foreach (var owner in owners) owner.OnRenderValueChanged(this, EventArgs.Empty);
    }
 
-   /// <summary>Lists the brush with the instance of <paramref name="loop"/>: an element there paints with it, and a theme
-   /// swap there sweeps it.</summary>
-   internal void PaintsIn(Dispatcher.DispatcherLoop loop) => loop.BrushesWithOwners.TryAdd(this, Listed);
+   /// <summary>Lists the brush with <paramref name="context"/>: an element there paints with it, and a theme swap there
+   /// sweeps it.</summary>
+   internal void PaintsIn(UIContext context) => context.BrushesWithOwners.TryAdd(this, Listed);
 
-   /// <summary>Releases, from every brush elements of <paramref name="loop"/>'s instance paint with, those of its elements
-   /// no longer in a tree; called once per theme swap there, after it settles. Another instance's are left to it.</summary>
-   public static void SweepEveryBrush(Dispatcher.DispatcherLoop loop)
+   /// <summary>Releases, from every brush elements of <paramref name="context"/> paint with, those of its elements no
+   /// longer in a tree; called once per theme swap there, after it settles. Another context's are left to it.</summary>
+   public static void SweepEveryBrush(UIContext context)
    {
-      foreach (var brush in loop.BrushesWithOwners.Select(entry => entry.Key).ToList())
+      foreach (var brush in context.BrushesWithOwners.Select(entry => entry.Key).ToList())
       {
-         brush.SweepOwnersOutOfTheTree(loop);
+         brush.SweepOwnersOutOfTheTree(context.Dispatcher);
       }
    }
 
@@ -208,9 +208,9 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       // OUTSIDE the map lock: nobody holds a brush's map and an instance's list at once.
-      var loop = (owner as FundamentalUIComponent)?.Dispatcher?.Loop;
-      if (joined && loop != null)
-          PaintsIn(loop);
+      var context = (owner as FundamentalUIComponent)?.UIContext;
+      if (joined && context != null)
+          PaintsIn(context);
 
       Anchor(owner);
 
@@ -219,7 +219,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       bool overdue;
       lock (_ownersLock) overdue = _owners.Count > _sweepAt;
       if (overdue)
-          SweepOwnersOutOfTheTree(loop);
+          SweepOwnersOutOfTheTree(context?.Dispatcher);
    }
 
    void IRenderAttachable.DetachFrom(AdamantiumComponent owner)
@@ -279,7 +279,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    // Only the owners of the instance of the loop sweeping, or of none: another instance's are its own to judge, on its
    // thread.
-   private void SweepOwnersOutOfTheTree(Dispatcher.DispatcherLoop loop)
+   private void SweepOwnersOutOfTheTree(Dispatcher.IDispatcher dispatcher)
    {
       List<AdamantiumComponent> gone = null;
 
@@ -290,7 +290,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       {
       foreach (var owner in _owners.Keys)
       {
-         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher?.Loop, loop))
+         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher, dispatcher))
              continue;
 
          // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.

@@ -11,15 +11,17 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// moving it is one matrix write (see <see cref="TryTakeOver"/>).</remarks>
 public sealed class Compositor
 {
-    private readonly Dispatcher.DispatcherLoop _loop;
+    private readonly Dispatcher.IDispatcher _dispatcher;
+    private readonly UIContext _context;
 
-    internal Compositor(Dispatcher.DispatcherLoop loop)
+    internal Compositor(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>The compositor of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
-    public static Compositor Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Compositor;
+    public static Compositor Of(IFundamentalUIComponent element) => element?.UIContext?.Compositor;
 
     /// <summary>Everything the matrix needs that the curve does NOT animate - the element's base transform values, its layout
     /// position, and the size the render-transform origin resolves against. Immutable, published by the loop thread whenever
@@ -352,7 +354,7 @@ public sealed class Compositor
     /// what has to happen before the loop thread starts work that holds it, so what it put up first is on screen. Under a
     /// host that records nothing, two updates after <paramref name="ticks"/> stand for it.</summary>
     public bool RecordedSince(long recorded, long ticks) =>
-        Recorded > 0 ? Recorded > recorded : _loop.Animations.Ticks >= ticks + 2;
+        Recorded > 0 ? Recorded > recorded : _context.Animations.Ticks >= ticks + 2;
 
     /// <summary>Hand an animation to the render thread, if it can play it. Loop thread, when the animation starts. Returns
     /// null when it cannot - the caller then keeps the animation on the loop thread, as before.</summary>

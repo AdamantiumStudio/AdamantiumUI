@@ -39,7 +39,7 @@ public class TextStyleTests
             text.Inlines.Add(inline);
         }
 
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         return (text, window);
     }
@@ -114,7 +114,7 @@ public class TextStyleTests
         while (text.Layout.AttributedText.AttributesAt(6).Font?.Weight != FontWeight.Bold && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(10);
-            window.Dispatcher.Loop.Drain();
+            window.Dispatcher.Drain();
             WindowExtension.UpdateTree(window);
         }
 
@@ -302,7 +302,7 @@ public class TextStyleTests
                && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(10);
-            window.Dispatcher.Loop.Drain();
+            window.Dispatcher.Drain();
             WindowExtension.UpdateTree(window);
         }
 
@@ -398,7 +398,7 @@ public class TextStyleTests
             CharacterStyle = new CharacterStyle { FontSize = 30, FontWeight = FontWeight.Bold },
             ParagraphStyle = new ParagraphStyle { TextIndent = 12 },
         };
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         Assert.Multiple(() =>
@@ -416,7 +416,7 @@ public class TextStyleTests
         var text = new TextBlock { FontSize = 16, CharacterStyle = new CharacterStyle { FontSize = 30 } };
         text.Inlines.Add(new Run { Text = "a" });
         text.Inlines.Add(new Run { Text = "b", CharacterStyle = new CharacterStyle { FontSize = 40 } });
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         Assert.Multiple(() =>
@@ -436,7 +436,7 @@ public class TextStyleTests
         var heading = new Paragraph { ParagraphStyle = new ParagraphStyle { FontSize = 28 } };
         heading.Inlines.Add(new Run { Text = "Title" });
         text.Inlines.Add(heading);
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         var title = text.Layout.GetTextData().First(glyph => glyph.Symbol == 'T');
 
@@ -452,11 +452,11 @@ public class TextStyleTests
     private static void UntilTheBoldFaceHasLoaded()
     {
         var bold = new TextBlock { Text = "x", FontWeight = FontWeight.Bold };
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 200, Height = 100, Content = bold };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 200, Height = 100, Content = bold };
         for (var i = 0; i < 300 && bold.Layout?.GetTextData().FirstOrDefault()?.Font.Weight.Value != FontWeight.Bold.Value; i++)
         {
             Update(window);
-            window.Dispatcher.Loop.Drain();
+            window.Dispatcher.Drain();
             System.Threading.Thread.Sleep(10);
         }
     }
@@ -476,7 +476,7 @@ public class TextStyleTests
         var span = new Span();
         span.Inlines.Add(new Run { Text = "d" });
         text.Inlines.Add(span);
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         GlyphWordData Letter(char symbol) => text.Layout.GetTextData().First(glyph => glyph.Symbol == symbol);
 
@@ -496,7 +496,7 @@ public class TextStyleTests
     {
         var style = new CharacterStyle { FontSize = 20 };
         var text = new TextBlock { Text = "Plain", CharacterStyle = style };
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         style.FontSize = 36;

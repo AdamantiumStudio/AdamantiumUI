@@ -25,10 +25,10 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
         lock (_sync)
         {
             _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
-            var builtOn = Dispatcher.DispatcherLoop.OfThisThread;
+            var builtIn = UIContext.OfThisThread;
             if (_current == null || hash == builtHash)
             {
-                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtOn));
+                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtIn));
                 if (_current != null)
                 {
                     ReconcileGuarded(instance, _current, diagnostics);
@@ -39,7 +39,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
 
             if (hash == _currentHash)
             {
-                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtOn));
+                _instances.Add(new TrackedInstance(new WeakReference<object>(instance), builtIn));
                 _planOf.AddOrUpdate(instance, _current.Plan);
                 return;
             }
@@ -58,26 +58,26 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     }
 
     /// <summary>The edit is what the file is now - an instance made from here on takes it - and the live instances made
-    /// before, to take it each on its loop: the loop of the UI instance it is in, an element's, else the loop it was built
-    /// on; null for those built on none. In one step, so no instance falls between.</summary>
-    public List<InstancesOfALoop> CommitAndTakeByLoop(LoweredDocument edited, string hash)
+    /// before, to take it each in its context: the one it is in, an element's, else the one it was built in; null for
+    /// those built in none. In one step, so no instance falls between.</summary>
+    public List<InstancesOfAContext> CommitAndTakeByContext(LoweredDocument edited, string hash)
     {
         lock (_sync)
         {
             _instances.RemoveAll(tracked => !tracked.Instance.TryGetTarget(out _));
             _current = edited;
             _currentHash = hash;
-            var groups = new List<InstancesOfALoop>();
+            var groups = new List<InstancesOfAContext>();
             foreach (var tracked in _instances)
             {
                 if (!tracked.Instance.TryGetTarget(out var instance))
                     continue;
 
-                var loop = (instance as FundamentalUIComponent)?.Dispatcher?.Loop ?? tracked.BuiltOn;
-                var group = groups.Find(each => ReferenceEquals(each.Loop, loop));
+                var context = (instance as FundamentalUIComponent)?.UIContext ?? tracked.BuiltIn;
+                var group = groups.Find(each => ReferenceEquals(each.Context, context));
                 if (group == null)
                 {
-                    group = new InstancesOfALoop(loop, []);
+                    group = new InstancesOfAContext(context, []);
                     groups.Add(group);
                 }
 

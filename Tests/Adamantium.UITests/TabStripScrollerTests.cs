@@ -172,7 +172,7 @@ public class TabStripScrollerTests
     // the setup the drag logic reads. Tabs get explicit widths so positions are deterministic.
     private static (TabControl tc, TabItem[] tabs) ArrangedStrip(params double[] widths)
     {
-        var tc = new TabControl { Dispatcher = TreeLoop.Shared };
+        var tc = new TabControl { UIContext = TreeLoop.Context };
         var tabs = widths.Select(w => new TabItem { Width = w, Height = 24 }).ToArray();
         foreach (var t in tabs) tc.Items.Add(t);
         tc.ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult
@@ -329,7 +329,7 @@ public class TabStripScrollerTests
     // decision rather than a coincidence.
     private static (TabControl tc, TabItem[] tabs) WidthStrip(double tabWidth, int count, bool virtualizing = true)
     {
-        var tc = new TabControl { Dispatcher = TreeLoop.Shared, TabWidth = tabWidth, IsVirtualizing = virtualizing };
+        var tc = new TabControl { UIContext = TreeLoop.Context, TabWidth = tabWidth, IsVirtualizing = virtualizing };
         var tabs = Enumerable.Range(0, count)
             .Select(i => new TabItem { Width = 40 + i % 3 * 30, Height = 24 })
             .ToArray();

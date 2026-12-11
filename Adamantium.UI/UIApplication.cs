@@ -168,7 +168,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         ApplicationBuilder.Build(Container);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
-        UIContext =  new UIContext(Container, this);
 
         GraphicsDeviceService = new GraphicsDeviceService(Container.Resolve<IGraphicsDeviceFactory>(), EnableGraphicsDebug,
             CreateGraphicsSettings());
@@ -313,7 +312,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         nameof(UnlimitedRefreshRate), typeof(bool), typeof(UIApplication), new PropertyMetadata(false, UnlimitedRefreshRateChanged));
 
     private static void RefreshRatesChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        (component as UIApplication)?.Dispatcher?.Loop.Request();
+        (component as UIApplication)?.Dispatcher?.Request();
 
     private static void UnlimitedRefreshRateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -330,7 +329,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        application.Dispatcher?.Loop.Request();
+        application.Dispatcher?.Request();
     }
 
     /// <summary>The windows' <see cref="IWindow.UnlimitedRefreshRate"/> where they set none; false by default.</summary>
@@ -491,7 +490,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     /// <summary>The application's themes: those of its own instance, which its loop is given.</summary>
     public new IThemeManager ThemeManager { get; private set; }
-    public IUIContext UIContext { get; private set; }
 
     public Adamantium.Navigation.INavigationService Navigation { get; private set; }
 
@@ -509,7 +507,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             window.Hidden += OnWindowHidden;
         }
 
-        Dispatcher.Loop.Request();   // registered on the next frame; do not wait for the idle timeout
+        Dispatcher.Request();   // registered on the next frame; do not wait for the idle timeout
     }
 
     /// <summary>Tears the window down right away, never queued: a frame late, the render thread would draw into a
@@ -593,27 +591,21 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             ActiveWindow = null;
     }
 
-    public void ExecuteOnUIThread(Action action)
-    {
-        Dispatcher.Invoke(action);
-    }
-
-    public async Task ExecuteOnUIThreadAsync(Action action)
-    {
-        await Dispatcher.InvokeAsync(action);
-    }
+    public IWindowSystem WindowSystem => ApplicationPlatform;
 
     public IReadOnlyList<IWindow> Windows => windowsCollection;
-    public IWindowWorkerService GetWindowWorker(IUIContext uiContext)
+    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
     {
         switch (Configuration.Platform)
         {
             case Platform.Windows:
-                return new Win32WindowWorker(uiContext);
+                return new Win32WindowWorker(uiContext, windowSystem);
             case Platform.OSX:
-                return MacOSPlatform.IsHidden ? new MacOSHiddenWindowWorker(uiContext) : new MacOSWindowWorker(uiContext);
+                return MacOSPlatform.IsHidden
+                    ? new MacOSHiddenWindowWorker(uiContext, windowSystem)
+                    : new MacOSWindowWorker(uiContext, windowSystem);
             case Platform.Linux:
-                return new Platforms.Wayland.WaylandWindowWorker(uiContext);
+                return new Platforms.Wayland.WaylandWindowWorker(uiContext, windowSystem);
             default:
                 throw new NotSupportedException($"{Configuration.Platform} does not yet supported for windowing system");
         }
@@ -813,7 +805,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         MainWindow = null;
     }
     
-    private void OnDeviceLost(object sender, EventArgs e) => Dispatcher.Loop.Request();
+    private void OnDeviceLost(object sender, EventArgs e) => Dispatcher.Request();
 
     private void RecreateDevicesAndServices()
     {
@@ -966,8 +958,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
         // Before any view is made: a table may ask for its rows to be dragged as it is built.
         Input.DragDrop.Start();
-        Threading.Dispatcher.Initialize(UIContext);
-        TakeDispatcher(Threading.Dispatcher.CurrentDispatcher);
+        // What follows an await on this thread, the window system's, comes back to it.
+        SynchronizationContext.SetSynchronizationContext(
+            new Threading.WindowSystemSynchronizationContext(ApplicationPlatform));
+        TakeDispatcher(new UIDispatcher());
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.
         TakeFromBlueprint(EnableGraphicsDebugProperty, BlueprintAttribute is { EnableGraphicsDebug: true } ? true : null);
         TakeFromBlueprint(PresentPolicyProperty, BlueprintAttribute is { PresentPolicy: not Graphics.Core.Presentation.PresentPolicy.Inherit } early
@@ -1020,15 +1014,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
     }
 
-    // The application's own dispatcher, as an element's: what it holds takes it from here, and its resources and a
-    // markup reload are taken in on its loop.
+    // The application's own dispatcher and the context of its windows on it: its services take the context from its
+    // container, and a markup reload is taken in on its thread.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        Dispatcher = dispatcher;
-        ResourceManager.Loop = dispatcher.Loop;
-        dispatcher.Loop.ResourceManager = ResourceManager;
-        dispatcher.Loop.ThemeManager = ThemeManager;
-        Core.Markup.MarkupHotReload.Dispatch = dispatcher.Loop.Post;
+        UIContext = new UIContext(dispatcher, ThemeManager, ResourceManager, Container, this);
+        Container.RegisterInstance<UIContext>(UIContext);
+        Core.Markup.MarkupHotReload.Dispatch = dispatcher.Post;
     }
 
     /// <summary>Sets the application up as <see cref="Run()"/> does - its themes and its services - with no window, loop or
@@ -1036,7 +1028,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     public void InitializeWithoutRunning()
     {
         // No pump of its own: only a loop, which the host works.
-        TakeDispatcher(new LoopDispatcher());
+        TakeDispatcher(new UIDispatcher());
         ReadBlueprint();
         LoadThemes();
         LoadLanguage();
@@ -1121,7 +1113,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
 
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Dispatcher.Loop.Post(() =>
+        Dispatcher.Post(() =>
         {
             try
             {
@@ -1361,7 +1353,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
 
         StartLoop();
-        Dispatcher.Run(cancellationTokenSource.Token);
+        ApplicationPlatform.Run(cancellationTokenSource.Token);
         // The loop's last work may need this thread, as Chromium does on Apple's platforms.
         WaitForLoop(UIThreadExitingWaitMs);
 
@@ -1427,7 +1419,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void OnAnotherCopyAsked(object sender, InstanceAskedEventArgs e)
     {
         var started = new AnotherCopyStartedEventArgs(e.Arguments, e.WorkingDirectory);
-        Dispatcher.Loop.Post(() =>
+        Dispatcher.Post(() =>
         {
             if (e.ActivationToken != null)
             {
@@ -1437,7 +1429,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             AnotherCopyStarted?.Invoke(this, started);
             if (!started.Handled && MainWindow is { } window)
             {
-                _ = ExecuteOnUIThreadAsync(window.Activate);
+                _ = WindowSystem.InvokeAsync(window.Activate);
             }
         });
     }
@@ -1471,7 +1463,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         return true;
     }
 
-    private Platforms.IApplicationPlatform ApplicationPlatform => UIContext.Resolve<Platforms.IApplicationPlatform>();
+    private Platforms.IApplicationPlatform ApplicationPlatform => Container.Resolve<Platforms.IApplicationPlatform>();
 
     // Between the steps of the start, where the splash window has no thread of its own to answer on.
     private void AnswerSplash()
@@ -1606,7 +1598,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             if (Interlocked.Exchange(ref _released, 1) == 0)
             {
                 Interlocked.Decrement(ref application._splashHolds);
-                application.Dispatcher?.Loop.Request();
+                application.Dispatcher?.Request();
             }
         }
     }
@@ -1702,10 +1694,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void ApplicationLoopThread()
     {
-        Dispatcher.UIThread = Thread.CurrentThread;
-        Dispatcher.Loop.Claim();
-        // What follows an await on the loop goes on on the loop, where the tree is - not on the thread pool.
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(Dispatcher.Loop));
+        Dispatcher.Claim();
+        // What follows an await on the trees' thread goes on there, where the tree is - not on the thread pool.
+        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
 
         while (!cancellationTokenSource.IsCancellationRequested)
         {
@@ -1725,7 +1716,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                     if (accumulatedFrameTime >= TimeStep)
                     {
                         Update(appTime);
-                        _requestsAtRecord = Dispatcher.Loop.Requests;
+                        _requestsAtRecord = Dispatcher.Requests;
                         _loadsAtRecord = BitmapImage.LoadsFinished;
                         RecordIfOwed(appTime);
                         UpdateAppTime(accumulatedFrameTime);
@@ -1737,7 +1728,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 else
                 {
                     Update(appTime);
-                    _requestsAtRecord = Dispatcher.Loop.Requests;
+                    _requestsAtRecord = Dispatcher.Requests;
                     _loadsAtRecord = BitmapImage.LoadsFinished;
                     RecordIfOwed(appTime);
                     UpdateAppTime(frameTime);
@@ -1785,7 +1776,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void RecordIfOwed(AppTime time)
     {
-        var requests = Dispatcher.Loop.FrameRequests;
+        var requests = Dispatcher.FrameRequests;
         if (!FrameOwed(requests))
         {
             return;
@@ -1863,13 +1854,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             var remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), due).TotalMilliseconds;
             if (remaining >= 1.0)
             {
-                Dispatcher.Loop.Pause(remaining, cancellationTokenSource.Token);
+                Dispatcher.Pause(remaining, cancellationTokenSource.Token);
             }
         }
 
         if (!Marks.AnyHasWork && !Animations.HasActiveAnimations)
         {
-            Dispatcher.Loop.Wait(IdleWakeMs, cancellationTokenSource.Token);
+            Dispatcher.Wait(IdleWakeMs, cancellationTokenSource.Token);
         }
 
         var start = Stopwatch.GetTimestamp();
@@ -1903,12 +1894,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     }
 
     // The render marks of the application's instance: its windows' and stages' scopes.
-    private RenderMarks Marks => Dispatcher.Loop.RenderMarks;
+    private RenderMarks Marks => UIContext.RenderMarks;
 
     // The application's instance's animations, and the animations of it the render thread plays.
-    private AnimationManager Animations => Dispatcher.Loop.Animations;
+    private AnimationManager Animations => UIContext.Animations;
 
-    private Compositor Compositor => Dispatcher.Loop.Compositor;
+    private Compositor Compositor => UIContext.Compositor;
 
     private void OnCycleFinishedInternal()
     {
@@ -1942,7 +1933,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             _idleFrame = -1;
         }
 
-        Dispatcher.Loop.Request();
+        Dispatcher.Request();
         return idle.Task;
     }
 
@@ -1982,17 +1973,17 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return "the start, until a window of the application's own has drawn and the splash window has closed";
         }
 
-        if (Dispatcher.Loop.HasPostedWork)
+        if (Dispatcher.HasPostedWork)
         {
             return "work posted to the loop";
         }
 
-        if (Dispatcher is Threading.Dispatcher { HasPendingOperations: true })
+        if (ApplicationPlatform.HasPendingWork)
         {
             return "work invoked on the dispatcher - a window closing, say";
         }
 
-        if (Dispatcher.Loop.Requests != _requestsAtRecord)
+        if (Dispatcher.Requests != _requestsAtRecord)
         {
             return "a request that came after the frame was recorded";
         }
@@ -2023,7 +2014,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        if (!Dispatcher.Loop.Bindings.IsEmpty)
+        if (!UIContext.Bindings.IsEmpty)
         {
             return "bindings still to push";
         }
@@ -2165,7 +2156,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         {
             if (WaitsToRetryDrawing(Stopwatch.GetTimestamp()))
             {
-                Dispatcher.Loop.Request();
+                Dispatcher.Request();
                 return;
             }
 
@@ -2196,7 +2187,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _renderAppTime = appTime;
         Interlocked.Increment(ref _publishedFrame);
         Interlocked.Increment(ref _framesInFlight);
-        RenderSignal.Wake(Dispatcher.Loop);
+        RenderSignal.Wake(Dispatcher);
     }
 
     private void CountWindowFrame()
@@ -2301,7 +2292,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (Volatile.Read(ref _recordSkipped))
         {
             Volatile.Write(ref _recordSkipped, false);
-            Dispatcher.Loop.Request();
+            Dispatcher.Request();
         }
 
         var withheld = Rendering.RenderCache.WithheldFrames;
@@ -2477,7 +2468,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     protected void Update(AppTime frameTime)
     {
         // Input first, before anything touches the visual tree.
-        Threading.Dispatcher.CurrentDispatcher?.DrainPending();
+        Dispatcher.Drain();
         // A stall moves animations by a sliver only; otherwise they burn their duration unseen and appear to jump.
         var animationStep = frameTime.FrameTime < StallFrameSeconds ? frameTime.FrameTime : StallAnimationStep;
         Animations.Tick(animationStep);
@@ -2487,7 +2478,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // Teardowns are paid here, a bounded number per frame and never on a stall, not in the frame that caused them.
         // A long frame spent WAITING is no stall: an idle window wakes a few times a second, and taking those wakes for
         // stalls left whatever it had let go - a removed panel and all it showed - unreleased until something moved.
-        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) Dispatcher.Loop.Discards.Drain(DiscardReleasesPerFrame);
+        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) UIContext.Discards.Drain(DiscardReleasesPerFrame);
     }
 
     /// <summary>Draws every window due a frame; true when one did.</summary>

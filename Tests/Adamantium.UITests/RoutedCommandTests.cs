@@ -127,7 +127,7 @@ public class RoutedCommandTests
     public void ACommandRunInAnOverlayWindow_GoesToTheFieldWithTheHostsFocus()
     {
         var (outer, inner, field) = Tree();
-        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = outer };
+        var host = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = outer };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
         var ran = new List<object>();
         CommandManager.GetCommandBindings(inner).Add(new CommandBinding(Shout, (s, _) => ran.Add(s)));
@@ -160,7 +160,7 @@ public class RoutedCommandTests
         var ribbon = new StackPanel { Children = { opener } };
         CommandManager.SetCommandTarget(ribbon, inner);
         outer.Children.Add(ribbon);
-        var host = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = outer };
+        var host = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = outer };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(host);
         var ran = new List<object>();
         CommandManager.GetCommandBindings(inner).Add(new CommandBinding(Shout, (s, _) => ran.Add(s)));
@@ -280,7 +280,7 @@ public class RoutedCommandTests
         var heard = 0;
         EventHandler listener = (_, _) => heard++;
         var handler = new AdamantiumCommand(() => { });
-        var binding = new CommandBinding { Dispatcher = TreeLoop.Shared, Command = Shout, Handler = handler };
+        var binding = new CommandBinding { UIContext = TreeLoop.Context, Command = Shout, Handler = handler };
         Shout.CanExecuteChanged += listener;
         try
         {

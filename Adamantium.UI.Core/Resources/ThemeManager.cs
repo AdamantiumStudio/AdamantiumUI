@@ -63,7 +63,7 @@ public class ThemeManager : IThemeManager
     private ThemeChangedEventArgs _swapArgs;
 
     // The loops the swapping windows lay out on: each tells when one of its trees settles.
-    private List<DispatcherLoop> _settleLoops;
+    private List<UIContext> _settleContexts;
 
     /// <summary>A MINIMUM time the busy overlay stays up once a swap begins. 0 = finish the moment the cascade drains (the
     /// default). A UX floor stops a fast swap from flashing the overlay for a few frames; set higher to actually SEE the
@@ -88,7 +88,7 @@ public class ThemeManager : IThemeManager
     public bool SetVariant(ThemeVariant variant)
     {
         // On the loop of the instance, whoever asks: its brushes are repainted there.
-        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        if (AppDispatcher is { IsClaimed: true, IsLoopThread: false } elsewhere)
         {
             // Answered here, as on the loop: whether the theme has that variant to apply.
             if (CurrentTheme is not Theme asked)
@@ -136,7 +136,7 @@ public class ThemeManager : IThemeManager
     public void SetTheme(ITheme theme)
     {
         // On the loop of the instance, whoever asks: its trees are restyled there.
-        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        if (AppDispatcher is { IsClaimed: true, IsLoopThread: false } elsewhere)
         {
             elsewhere.Post(() => SetTheme(theme));
             return;
@@ -164,13 +164,13 @@ public class ThemeManager : IThemeManager
         if (oldTheme == null)
         {
             BeginContentCascade();
-            if (MinSwapSeconds > 0) AppLoop?.Animations.AddTicker(HoldTick);
+            if (MinSwapSeconds > 0) Context?.Animations.AddTicker(HoldTick);
             TryFinishSwap();
             return;
         }
 
         // No loop to wait a frame on (no application): the swap goes through at once.
-        if (AppLoop is not { } loop)
+        if (Context is not { } context)
         {
             BeginContentCascade();
             TryFinishSwap();
@@ -180,14 +180,14 @@ public class ThemeManager : IThemeManager
         // A real swap: this frame only raises the busy overlay; the palette swap and re-style wait a frame so the spinner
         // is laid out and composited first.
         var contentStarted = false;
-        var raisedAt = loop.Animations.Ticks;
-        var recordedAt = loop.Compositor.Recorded;
-        loop.Animations.AddTicker(dt =>
+        var raisedAt = context.Animations.Ticks;
+        var recordedAt = context.Compositor.Recorded;
+        context.Animations.AddTicker(dt =>
         {
             _swapElapsed += dt;
             if (!contentStarted)
             {
-                if (!loop.Compositor.RecordedSince(recordedAt, raisedAt)) return false;
+                if (!context.Compositor.RecordedSince(recordedAt, raisedAt)) return false;
                 contentStarted = true;
                 BeginContentCascade();
             }
@@ -196,8 +196,12 @@ public class ThemeManager : IThemeManager
         });
     }
 
-    // The loop of the instance the themes are of: its trees swap on it.
-    private DispatcherLoop AppLoop => _resourceManager.Loop;
+    // The dispatcher of the context the themes are of: its trees swap on its thread.
+    private IDispatcher AppDispatcher => Context?.Dispatcher ?? _resourceManager.Dispatcher;
+
+    /// <summary>The context that wears these themes, told as it takes them: its animations pace a swap, and its brushes are
+    /// swept after one.</summary>
+    internal UIContext Context { get; set; }
 
     private bool HoldTick(double dt)
     {
@@ -251,22 +255,22 @@ public class ThemeManager : IThemeManager
     private void ListenForSettle()
     {
         StopListeningForSettle();
-        _settleLoops = [];
+        _settleContexts = [];
         foreach (var window in _swapping)
         {
-            if (window.Dispatcher?.Loop is not { } loop || _settleLoops.Contains(loop)) continue;
+            if (window.UIContext is not { } context || _settleContexts.Contains(context)) continue;
 
-            _settleLoops.Add(loop);
-            loop.LayoutSettled += OnLayoutSettled;
+            _settleContexts.Add(context);
+            context.LayoutSettled += OnLayoutSettled;
         }
     }
 
     private void StopListeningForSettle()
     {
-        if (_settleLoops == null) return;
+        if (_settleContexts == null) return;
 
-        foreach (var loop in _settleLoops) loop.LayoutSettled -= OnLayoutSettled;
-        _settleLoops = null;
+        foreach (var context in _settleContexts) context.LayoutSettled -= OnLayoutSettled;
+        _settleContexts = null;
     }
 
     private void OnLayoutSettled(LayoutManager manager)
@@ -293,7 +297,7 @@ public class ThemeManager : IThemeManager
         StopListeningForSettle();
 
         // The swap has drained: sweep brushes still holding the discarded elements (see Brush.SweepEveryBrush).
-        if (AppLoop is { } swept)
+        if (Context is { } swept)
             Media.Brush.SweepEveryBrush(swept);
 
         var args = _swapArgs;

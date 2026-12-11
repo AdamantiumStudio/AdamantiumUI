@@ -556,7 +556,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       base.OnAttachedToVisualTree(e);
       // Resume playback after a re-attach; the ticker removed itself on detach. Off-screen bakes and the designer host
       // attach in no instance, so there may be no dispatcher.
-      Dispatcher?.Post(StartRuntimePlayback);
+      Dispatcher?.Invoke(StartRuntimePlayback);
       WatchSource(Source);
    }
 

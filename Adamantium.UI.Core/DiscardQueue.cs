@@ -10,7 +10,8 @@ namespace Adamantium.UI.Core;
 /// them can let go. Deferred so teardown stays cheap and elements that came back meanwhile are skipped.</summary>
 public sealed class DiscardQueue
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
+    private readonly UIContext _context;
 
     // Waiting to be released. Elements only - what holds them is asked at drain time, not now.
     private readonly Queue<FundamentalUIComponent> _pending = new();
@@ -21,9 +22,10 @@ public sealed class DiscardQueue
     private long _releasedBatches;
     private long _discards;
 
-    internal DiscardQueue(DispatcherLoop loop)
+    internal DiscardQueue(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>Raised from the drain once per released batch, on the loop's thread, after the loop's own animations,
@@ -98,9 +100,9 @@ public sealed class DiscardQueue
             ((FundamentalUIComponent)component).ReleaseFromQueue(batch);
         }
 
-        _loop.Animations.StopReleasedOf(gone);
-        LayoutManager.Forget(_loop, gone);
-        _loop.Parked.ReleaseOwnedByReleased(gone);
+        _context.Animations.StopReleasedOf(gone);
+        LayoutManager.Forget(_context, gone);
+        _context.Parked.ReleaseOwnedByReleased(gone);
         Released?.Invoke(gone);
         DiscardedVisuals.Raise(gone);
         return gone.Length;

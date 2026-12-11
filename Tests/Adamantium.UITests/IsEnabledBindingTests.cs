@@ -8,6 +8,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
+using Adamantium.UI.Core;
 
 namespace Adamantium.UITests;
 
@@ -69,7 +70,7 @@ public class IsEnabledBindingTests
         stack.Children.Add(element);
         _window = new Window
         {
-            Width = 200, Height = 100, Content = stack, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 200, Height = 100, Content = stack, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         Settle();
         return element;

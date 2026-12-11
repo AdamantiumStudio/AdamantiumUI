@@ -90,7 +90,7 @@ internal static class VisualBrushRaster
         // change away: the source kept moving while a bake ran, and the fill stayed at whatever that bake had caught -
         // drag the source's slider back and the picture stood at the far end.
         origin.NeedsBake = false;
-        dispatcher.Post(() => Take(visual));
+        dispatcher.Invoke(() => Take(visual));
     }
 
     // Its picture is no longer being taken, whatever came of it.
@@ -263,7 +263,7 @@ internal static class VisualBrushRaster
             if (dispatcher != null && Interlocked.CompareExchange(ref source.Waking, 1, 0) == 0)
             {
                 var awake = node;
-                dispatcher.Post(() => Wake(awake));
+                dispatcher.Invoke(() => Wake(awake));
             }
         }
     }

@@ -23,13 +23,12 @@ public class DiscardedContentTakenUpAgainTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(IUIContext context) { }
+        public void AttachContextAndInitialize(UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public IUIContext UIContext => null;
     }
 
     private sealed class Model : INotifyPropertyChanged
@@ -54,14 +53,14 @@ public class DiscardedContentTakenUpAgainTests
         var source = new Model();
         var label = new TextBlock();
         label.SetBinding(TextBlock.TextProperty, new Binding(nameof(Model.Name)) { Source = source });
-        return (new Border { Dispatcher = TreeLoop.Shared, Child = label }, label, source);   // of an instance, as content is
+        return (new Border { UIContext = TreeLoop.Context, Child = label }, label, source);   // of an instance, as content is
     }
 
     [Test]
     public void ContentTakenUpBeforeItsRelease_ComesBackAlive()
     {
         var (body, label, source) = Body();
-        var root = new Root { Dispatcher = TreeLoop.Shared };
+        var root = new Root { UIContext = TreeLoop.Context };
 
         DiscardedVisuals.Publish(new IFundamentalUIComponent[] { body, label });   // as a panel letting it go does
         root.Children.Add(body);                                                    // ...and another panel takes it up

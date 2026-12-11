@@ -2102,7 +2102,7 @@ public class DockingArea : Panel
                      kept is null or { State: WindowState.Normal };
         var area = Float(root, title, out var window, placed ? new Size<double>(at.Width, at.Height) : default, kept);
 
-        UIAppContext.Current.Dispatcher.InvokeAsync(() =>
+        window.WindowSystem.InvokeAsync(() =>
         {
             if (!ReferenceEquals(area._window, window))
             {
@@ -2185,9 +2185,9 @@ public class DockingArea : Panel
         var made = Mouse.Platform?.Window != null;
         var gesturePointer = Mouse.ScreenCoordinates;
 
-        // Showing a window is UI-thread work while the gesture runs on the loop thread. InvokeAsync, not Invoke:
+        // Showing a window is the window system's work while the gesture runs on the trees' thread. InvokeAsync, not Invoke:
         // blocking into the pump would stall the very frame the drag is in.
-        UIAppContext.Current.Dispatcher.InvokeAsync(() =>
+        window.WindowSystem.InvokeAsync(() =>
         {
             // The window holds an AREA, not the bare content - that is why a floating panel can be docked INTO: it has
             // its own root, tab strip and compass.
@@ -2371,12 +2371,12 @@ public class DockingArea : Panel
     // Puts this area's compass up (once) and points it at the target, in the area's own coordinates.
     private void Aim(DockTarget target)
     {
-        // Touched only when the pointer crosses in or out: showing a window is UI-thread work while this runs on the
+        // Touched only when the pointer crosses in or out: showing a window is the window system's work while this runs on the
         // LOOP thread (measured - every Show from here threw a DispatcherException).
         if (!_overlayShown)
         {
             _overlayShown = true;
-            UIAppContext.Current.Dispatcher.InvokeAsync(ShowOverlay);
+            UIAppContext.Current.WindowSystem.InvokeAsync(ShowOverlay);
         }
 
         // The same answers Resolve arms the drop with, so no indicator promises what a drop then declines. The floor
@@ -2415,7 +2415,7 @@ public class DockingArea : Panel
         if (!_overlayShown) return;
 
         _overlayShown = false;
-        UIAppContext.Current.Dispatcher.InvokeAsync(HideOverlay);
+        UIAppContext.Current.WindowSystem.InvokeAsync(HideOverlay);
     }
 
     // The floating window was let go: over an indicator, WHATEVER it holds - a pane, a panel, a whole split - comes
@@ -2577,7 +2577,7 @@ public class DockingArea : Panel
 
         foreach (var window in windows)
         {
-            UIAppContext.Current.Dispatcher.InvokeAsync(window.Close);
+            window.WindowSystem.InvokeAsync(window.Close);
         }
 
         windows.Clear();
@@ -2621,7 +2621,7 @@ public class DockingArea : Panel
             if (window == null) continue;
 
             area._window = null;
-            UIAppContext.Current.Dispatcher.InvokeAsync(window.Close);
+            window.WindowSystem.InvokeAsync(window.Close);
         }
     }
 

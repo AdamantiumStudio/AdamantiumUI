@@ -1,3 +1,4 @@
+using Adamantium.Core.DependencyInjection;
 using System.Diagnostics;
 using Adamantium.ECS;
 using Adamantium.UI.Core;
@@ -23,8 +24,10 @@ public class UniverseUI : IUniverseUI
     private const double StallAnimationStep = 0.004;
     private const int DiscardReleasesPerFrame = 128;
 
-    private readonly LoopDispatcher _dispatcher = new();
+    private readonly UIDispatcher _dispatcher = new();
     private readonly ThemeManager _themes;
+    // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
+    private readonly UniverseServices _services = new();
     // What the scene's controls are drawn in - one overlay for each of the universe's outputs - which a swap restyles.
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
@@ -35,11 +38,9 @@ public class UniverseUI : IUniverseUI
 
     public UniverseUI()
     {
-        var loop = _dispatcher.Loop;
-        var resources = new ResourceManager { Loop = loop };
+        var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
-        loop.ResourceManager = resources;
-        loop.ThemeManager = _themes;
+        UIContext = new UIContext(_dispatcher, _themes, resources, _services);
         foreach (Theme theme in new Theme[] { new Fluent(), new Graphite(), new MacOs() })
         {
             _themes.AddTheme(theme.Name, theme);
@@ -47,7 +48,13 @@ public class UniverseUI : IUniverseUI
     }
 
     /// <inheritdoc />
+    public UIContext UIContext { get; }
+
+    /// <inheritdoc />
     public IThemeManager ThemeManager => _themes;
+
+    /// <inheritdoc />
+    public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
 
     /// <summary>The theme the instance starts on: Fluent, Graphite, MacOs or one of the game's own, which is added to the
     /// themes. Set before the instance starts - its first frame, where it is worn -, as an application's is before it
@@ -102,25 +109,25 @@ public class UniverseUI : IUniverseUI
     /// lets go of what was discarded.</remarks>
     public virtual void BeginFrame()
     {
-        var loop = _dispatcher.Loop;
-        if (!loop.IsClaimed)
+        var dispatcher = _dispatcher;
+        if (!dispatcher.IsClaimed)
         {
-            loop.Claim();
+            dispatcher.Claim();
             _clock.Start();
             StartOnTheChosenTheme();
         }
 
         var before = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
+        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
         try
         {
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
-            loop.Drain();
-            loop.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
+            dispatcher.Drain();
+            UIContext.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
             if (step < StallFrameSeconds)
             {
-                loop.Discards.Drain(DiscardReleasesPerFrame);
+                UIContext.Discards.Drain(DiscardReleasesPerFrame);
             }
         }
         finally
@@ -134,11 +141,11 @@ public class UniverseUI : IUniverseUI
     /// frame - a theme swap putting its busy look up first - goes on.</remarks>
     public virtual void EndFrame()
     {
-        var loop = _dispatcher.Loop;
-        loop.Compositor.StartPending();
-        loop.Compositor.EndFrame();
-        loop.RenderMarks.EndFrame();
-        loop.Compositor.FrameRecorded();
+        var compositor = UIContext.Compositor;
+        compositor.StartPending();
+        compositor.EndFrame();
+        UIContext.RenderMarks.EndFrame();
+        compositor.FrameRecorded();
     }
 
     /// <inheritdoc />
@@ -169,7 +176,7 @@ public class UniverseUI : IUniverseUI
 
     private void RefuseOnceStarted()
     {
-        if (_dispatcher.Loop.IsClaimed)
+        if (_dispatcher.IsClaimed)
         {
             throw new InvalidOperationException(
                 "The scene's UI has started: its theme changes by its own command (ThemeManager.SetTheme).");
@@ -222,5 +229,15 @@ public class UniverseUI : IUniverseUI
         }
 
         return OperatingSystem.IsMacOS() ? _themes.Themes.First(theme => theme is MacOs) : _themes.Themes.First(theme => theme is Fluent);
+    }
+
+    // The universe's services, handed over once the universe takes the instance; none before.
+    private sealed class UniverseServices : IDependencyResolver
+    {
+        public volatile IDependencyResolver Universe;
+
+        public T Resolve<T>(string name = "") => Universe == null ? default : Universe.Resolve<T>(name);
+
+        public object Resolve(Type type, string name = "") => Universe?.Resolve(type, name);
     }
 }

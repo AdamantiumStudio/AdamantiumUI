@@ -39,7 +39,6 @@ public class DropDownButtonTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
     }
@@ -51,7 +50,7 @@ public class DropDownButtonTests
     {
         button.HorizontalAlignment = HorizontalAlignment.Left;
         button.VerticalAlignment = VerticalAlignment.Top;
-        _window = new Window { Width = 800, Height = 600, Content = button, Dispatcher = UIAppContext.Current.Dispatcher };
+        _window = new Window { Width = 800, Height = 600, Content = button, UIContext = UIAppContext.Current.UIContext };
         TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
@@ -405,7 +404,7 @@ public class DropDownButtonTests
         var menu = Menu("Bottom");
         var button = new RibbonDropDownButton { Content = "Borders" };
         button.SetValue(RibbonDropDownButton.DropDownMenuProperty, menu, ValuePriority.Style);
-        _window = new Window { Width = 800, Height = 600, Content = button, Dispatcher = UIAppContext.Current.Dispatcher };
+        _window = new Window { Width = 800, Height = 600, Content = button, UIContext = UIAppContext.Current.UIContext };
         TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();
@@ -750,7 +749,7 @@ public class DropDownButtonTests
         button.SetBinding(DropDownButton.IsDropDownOpenProperty,
             new Adamantium.UI.Core.Data.Binding(nameof(Opening.Open)) { Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay });
         Shown(button);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.Multiple(() =>
         {

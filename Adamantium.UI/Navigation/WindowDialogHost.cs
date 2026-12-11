@@ -51,7 +51,7 @@ public sealed class WindowDialogHost : IDialogHost
         }
 
         // Window + render-service creation must run on the UI thread (as in WindowNavigationBackend).
-        await _application.ExecuteOnUIThreadAsync(() =>
+        await _application.WindowSystem.InvokeAsync(() =>
         {
             var aware = dialogViewModel as IWindowAware;
             var dialog = dialogViewModel as IDialogAware;
@@ -116,7 +116,7 @@ public sealed class WindowDialogHost : IDialogHost
                 session.Close(DialogResult.Cancel());
             };
 
-            _ = shown.ContinueWith(_ => _application.ExecuteOnUIThreadAsync(() =>
+            _ = shown.ContinueWith(_ => _application.WindowSystem.InvokeAsync(() =>
             {
                 if (!shell.IsClosed)
                 {

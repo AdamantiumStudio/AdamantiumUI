@@ -41,7 +41,7 @@ public sealed class FlowClock
         set
         {
             _speed = value;
-            _owner.RunOnLoop(GiveSpeed);
+            _owner.RunOnUIThread(GiveSpeed);
         }
     }
 
@@ -49,14 +49,14 @@ public sealed class FlowClock
     public void Hold()
     {
         _wanted = true;
-        _owner.RunOnLoop(Take);
+        _owner.RunOnUIThread(Take);
     }
 
     /// <summary>Lets the clock go: it stops once nothing else holds it.</summary>
     public void LetGo()
     {
         _wanted = false;
-        _owner.RunOnLoop(Give);
+        _owner.RunOnUIThread(Give);
     }
 
     private PhaseClock ClockOf(AnimationManager animations) =>

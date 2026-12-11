@@ -31,23 +31,23 @@ public static class ThemeContext
     public static void SetVariant(AdamantiumComponent element, ThemeVariant value) =>
         element?.SetValue(VariantProperty, value);
 
-    // Elements that explicitly asked to FOLLOW THE SYSTEM, kept by the loop of their instance. When the OS appearance
+    // Elements that explicitly asked to FOLLOW THE SYSTEM, kept by their context. When the OS appearance
     // flips, the theme they resolve to becomes a different sibling, so their styles - resolved from the old one - have to
     // be re-applied. Only these: everything else is unaffected, and re-styling whole windows for a scope nobody declared
     // would be the expensive cascade again.
 
-    /// <summary>On <paramref name="loop"/>'s thread, as the OS appearance changed: restyles the elements of its instance
+    /// <summary>On <paramref name="context"/>'s thread, as the OS appearance changed: restyles the elements of the context
     /// that follow it.</summary>
-    internal static void RestyleSystemFollowers(Dispatcher.DispatcherLoop loop)
+    internal static void RestyleSystemFollowers(UIContext context)
     {
         HashSet<Theme> left = null;
-        var followers = loop.SystemFollowers;
+        var followers = context.SystemFollowers;
         lock (followers)
         {
             for (var i = followers.Count - 1; i >= 0; i--)
             {
                 // Gone, or moved into another instance's tree: that one follows it now.
-                if (!followers[i].TryGetTarget(out var element) || !ReferenceEquals(element.Dispatcher?.Loop, loop))
+                if (!followers[i].TryGetTarget(out var element) || !ReferenceEquals(element.UIContext?.SystemFollowers, followers))
                 {
                     followers.RemoveAt(i);
                     continue;
@@ -68,12 +68,12 @@ public static class ThemeContext
 
     /// <summary>An element that asked to follow the OS - itself, not by inheriting it: restyling it restyles what it holds
     /// - is kept by the instance it is in, once, from the moment it asks or joins one.</summary>
-    internal static void Join(FundamentalUIComponent element, Dispatcher.DispatcherLoop loop)
+    internal static void Join(FundamentalUIComponent element, UIContext context)
     {
         if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem)
             return;
 
-        var followers = loop.SystemFollowers;
+        var followers = context.SystemFollowers;
         lock (followers)
         {
             foreach (var follower in followers)
@@ -143,9 +143,9 @@ public static class ThemeContext
         if (e.NewValue != null) System.Threading.Interlocked.Increment(ref _scopeCount);
 
         // An element that asks to follow the OS has to be found again when the OS changes its mind: recorded where it says
-        // so, or as it joins an instance.
-        if (element.Dispatcher?.Loop is { } loop)
-            Join(element, loop);
+        // so, or as it joins a context.
+        if (element.UIContext is { } context)
+            Join(element, context);
 
         element.InvalidateStyles();
 

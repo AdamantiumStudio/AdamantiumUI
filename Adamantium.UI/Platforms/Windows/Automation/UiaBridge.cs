@@ -167,7 +167,7 @@ internal sealed class UiaBridge
     public T Run<T>(Func<T> work)
     {
         // The loop of the window's elements: asked from its own thread, answered at once.
-        if (Window.Dispatcher?.Loop is not { IsLoopThread: false } loop)
+        if (Window.Dispatcher is not { IsLoopThread: false } dispatcher)
         {
             return work();
         }
@@ -175,7 +175,7 @@ internal sealed class UiaBridge
         T result = default;
         Exception failure = null;
         var done = new ManualResetEventSlim();
-        loop.PostAwaited(() =>
+        dispatcher.PostAwaited(() =>
         {
             try
             {

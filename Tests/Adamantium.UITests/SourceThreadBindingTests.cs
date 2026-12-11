@@ -82,13 +82,13 @@ public class SourceThreadBindingTests
     public void ClaimTheLoop()
     {
         _loop = new TestLoop();
-        _loop.Loop.Claim();
+        _loop.Dispatcher.Claim();
     }
 
     [TearDown]
     public void LetTheLoopGo()
     {
-        _loop.Loop.Unclaim();
+        _loop.Dispatcher.Unclaim();
         _loop.Dispose();
     }
 
@@ -169,12 +169,12 @@ public class SourceThreadBindingTests
     public void AChangeToldOnAnotherThread_ReachesAnImmediateBinding_OnTheFlush()
     {
         var model = new Model();
-        var target = new TextBlock { Dispatcher = _loop.Dispatcher };
+        var target = new TextBlock { UIContext = _loop.UIContext };
         target.SetBinding("Text", new Binding("Name") { Source = model, IsImmediate = true });
 
         Told(() => model.Name = "B");
         var beforeFlush = target.Text;
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -196,7 +196,7 @@ public class SourceThreadBindingTests
         BindingEngine.GetBindingExpression(target, TextBlock.TextProperty).UpdateTarget();
         var meanwhile = target.Text;
         thread.RunAll();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -217,10 +217,10 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         Told(() => model.Name = "X");
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
         var meanwhile = target.Text;
         thread.RunAll();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -235,7 +235,7 @@ public class SourceThreadBindingTests
     {
         var model = new ShoutingModel();
         var thread = new QueuedSourceThread();
-        var holder = new Border { Dispatcher = _loop.Dispatcher };
+        var holder = new Border { UIContext = _loop.UIContext };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;
@@ -243,7 +243,7 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "b");
         thread.RunAll();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -265,7 +265,7 @@ public class SourceThreadBindingTests
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         var waiting = thread.Waiting;
         thread.RunAll();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.Multiple(() =>
         {
@@ -284,7 +284,7 @@ public class SourceThreadBindingTests
 
         target.SetCurrentValue(TextBlock.TextProperty, "B");
         thread.RunAll();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
 
         Assert.That(target.Text, Is.EqualTo("A"));
     }
@@ -296,7 +296,7 @@ public class SourceThreadBindingTests
         var first = new Model();
         var second = new Model();
         var thread = new QueuedSourceThread();
-        var holder = new Border { DataContext = first, Dispatcher = _loop.Dispatcher };
+        var holder = new Border { DataContext = first, UIContext = _loop.UIContext };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;
@@ -329,14 +329,14 @@ public class SourceThreadBindingTests
         Assert.Multiple(() =>
         {
             Assert.That(model.Name, Is.EqualTo("B"));
-            Assert.That(_loop.Loop.Bindings.IsEmpty, Is.True);
+            Assert.That(_loop.UIContext.Bindings.IsEmpty, Is.True);
         });
     }
 
     // A text block under a border that names the source's thread: the tree passes it down.
     private TextBlock Bound(object model, string path, ISourceThread thread)
     {
-        var holder = new Border { Dispatcher = _loop.Dispatcher };
+        var holder = new Border { UIContext = _loop.UIContext };
         BindingEngine.SetSourceThread(holder, thread);
         var target = new TextBlock();
         holder.Child = target;

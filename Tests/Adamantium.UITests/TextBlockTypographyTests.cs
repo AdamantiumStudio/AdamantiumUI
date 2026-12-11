@@ -42,7 +42,7 @@ public class TextBlockTypographyTests
         while (!arrived() && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(10);
-            window.Dispatcher.Loop.Drain();
+            window.Dispatcher.Drain();
             WindowExtension.UpdateTree(window);
         }
 
@@ -53,7 +53,7 @@ public class TextBlockTypographyTests
     {
         host ??= new Border();
         host.Child = text;
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = host };
+        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 600, Height = 300, Content = host };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -254,11 +254,9 @@ public class TextBlockTypographyTests
         var theme = new Theme("Missing font") { FontFamily = new FontFamily("No Such Default 91aa") };
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        var dispatcher = new LoopDispatcher();
-        dispatcher.Loop.ResourceManager = resources;
-        dispatcher.Loop.ThemeManager = themes;
+        var context = new UIContext(new UIDispatcher(), themes, resources);
 
-        var font = new TextBlock { Dispatcher = dispatcher }.ResolveFont(new FontFamily("No Such Family 4f2c"));
+        var font = new TextBlock { UIContext = context }.ResolveFont(new FontFamily("No Such Family 4f2c"));
 
         Assert.That(font.FullName, Is.EqualTo(Theme.SystemDefaultFontFamily.Fonts[0].FullName));
     }

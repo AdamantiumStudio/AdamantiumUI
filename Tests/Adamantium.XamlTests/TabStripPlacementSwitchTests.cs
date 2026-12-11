@@ -41,7 +41,6 @@ public class TabStripPlacementSwitchTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
@@ -208,7 +207,7 @@ public class TabStripPlacementSwitchTests
         var control = new TabControl
         {
             // Of the application's instance from the start, as a window's content is.
-            Dispatcher = UIAppContext.Current.Dispatcher,
+            UIContext = UIAppContext.Current.UIContext,
             DeferContent = true,
             ItemsSource = new[] { "One", "Two" },
             ContentTemplate = new DataTemplate(() =>
@@ -248,12 +247,12 @@ public class TabStripPlacementSwitchTests
 
     private static bool PumpUntil(TabControl control, Func<bool> done, double seconds = 5)
     {
-        // A root of the application's instance, as a window is: what it posts runs on the application's loop.
-        control.Dispatcher ??= UIAppContext.Current.Dispatcher;
+        // A root of the application's context, as a window is: what it posts runs on the application's loop.
+        control.UIContext ??= UIAppContext.Current.UIContext;
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed.TotalSeconds < seconds)
         {
-            UIAppContext.Current.Dispatcher.Loop.Drain();
+            UIAppContext.Current.Dispatcher.Drain();
             Lay(control);
             if (done())
             {

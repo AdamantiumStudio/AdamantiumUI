@@ -9,8 +9,16 @@ namespace Adamantium.UI3D;
 /// game gives the world its own, under this type, before its first scene control is shown.</summary>
 public interface IUniverseUI
 {
+    /// <summary>The context the scene's controls live in: their thread, themes, resources and the universe's services.
+    /// </summary>
+    UIContext UIContext { get; }
+
     /// <summary>The themes the scene's controls wear.</summary>
     IThemeManager ThemeManager { get; }
+
+    /// <summary>The scene's controls resolve their services - a view model of <c>x:ViewModel</c> - from
+    /// <paramref name="universe"/>'s: the universe hands them over as it takes the instance.</summary>
+    void UseServicesOf(Adamantium.Core.DependencyInjection.IDependencyResolver universe);
 
     /// <summary>The resources the scene's controls find theirs in.</summary>
     IResourceManager ResourceManager { get; }

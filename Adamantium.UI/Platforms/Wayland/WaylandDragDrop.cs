@@ -191,7 +191,7 @@ internal sealed class WaylandDragDrop : INativeDragDrop
         var effect = sink.Drop(overWindow, overData, overPoint, platform.Seat.Modifiers, overAllowed);
         Forget();
 
-        Threading.Dispatcher.CurrentDispatcher?.Post(() => platform.Invoke(() =>
+        WaylandPlatform.DispatchInput(() => platform.RunOnWindowSystemThread(() =>
         {
             if (effect != DragDropEffects.None && offer.Proxy.IsAlive)
             {
@@ -271,7 +271,7 @@ internal sealed class WaylandDragDrop : INativeDragDrop
         dragAllowed = allowed;
         dragCompleted = completed;
         var offers = external ? WaylandDataDevice.Offers(data) : [];
-        platform.Invoke(() => StartDrag(worker, offers, allowed, ghost));
+        platform.RunOnWindowSystemThread(() => StartDrag(worker, offers, allowed, ghost));
         return true;
     }
 
@@ -370,7 +370,7 @@ internal sealed class WaylandDragDrop : INativeDragDrop
         dragCompleted = null;
         dragData = null;
         dragActive = false;
-        Threading.Dispatcher.CurrentDispatcher?.Post(() => completed?.Invoke(effect));
+        WaylandPlatform.DispatchInput(() => completed?.Invoke(effect));
     }
 
     private static WlDataDeviceManager.DndAction ToAction(DragDropEffects effect) =>

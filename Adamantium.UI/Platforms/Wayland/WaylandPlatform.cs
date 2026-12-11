@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.Wayland;
+
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Platforms.Wayland;
 
@@ -13,7 +16,8 @@ namespace Adamantium.UI.Platforms.Wayland;
 /// coordinates are a window's own: Wayland gives a client no position on the desktop.</summary>
 public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortalParent
 {
-    private readonly Thread uiThread;
+    private readonly Thread windowSystemThread;
+    private readonly Threading.WindowSystemQueue work;
     private readonly int signalFd;
     private readonly Dictionary<nint, WaylandWindowWorker> windows = new();
     private readonly object _windowsLock = new();
@@ -30,7 +34,8 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     internal WaylandPlatform(bool application)
     {
         IsApplication = application;
-        uiThread = Thread.CurrentThread;
+        windowSystemThread = Thread.CurrentThread;
+        work = new Threading.WindowSystemQueue(Signal);
         Display = WaylandDisplay.Connect();
 
         var registry = Display.GetRegistry();
@@ -176,11 +181,6 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     /// <summary>Whether this is the application's connection, not the splash window's own.</summary>
     internal bool IsApplication { get; }
 
-    /// <summary>The dispatcher running this connection's loop; the application's when unset.</summary>
-    internal Threading.Dispatcher Dispatcher { get; set; }
-
-    private Threading.Dispatcher OwnDispatcher => Dispatcher ?? Threading.Dispatcher.CurrentDispatcher;
-
     public WlCompositor Compositor { get; private set; }
 
     public XdgWmBase WmBase { get; private set; }
@@ -257,9 +257,14 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     /// <summary>Drag and drop, once the first window has registered with it.</summary>
     internal WaylandDragDrop DragDrop { get; set; }
 
-    public bool IsOnUIThread => uiThread == Thread.CurrentThread;
+    public bool CheckAccess() => windowSystemThread == Thread.CurrentThread;
 
-    public event Action Signaled;
+    public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => work.Invoke(action, priority);
+
+    public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal) =>
+        work.InvokeAsync(action, priority);
+
+    public bool HasPendingWork => work.HasPending;
 
     /// <summary>Waits on the compositor's socket and on <see cref="Signal"/> at once, spinning nowhere.</summary>
     public void Run(CancellationToken token)
@@ -296,7 +301,7 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
             {
                 ulong count;
                 PosixInterop.Read(signalFd, &count, sizeof(ulong));
-                Signaled?.Invoke();
+                work.Execute();
             }
 
             Seat.Repeat();
@@ -319,7 +324,7 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
         PosixInterop.Close(signalFd);
     }
 
-    public void Signal()
+    private void Signal()
     {
         ulong one = 1;
         PosixInterop.Write(signalFd, &one, sizeof(ulong));
@@ -385,30 +390,17 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
         return handle == null ? string.Empty : "wayland:" + handle;
     }
 
-    /// <summary>Runs on the thread that dispatches the compositor's events: at once from it, queued from any other.</summary>
-    internal void Invoke(Action action)
+    /// <summary>Runs on the thread that dispatches the compositor's events: at once from it, queued from any other. What
+    /// must reach the compositor in the order asked, from that thread too, is queued (<see cref="Invoke"/>).</summary>
+    internal void RunOnWindowSystemThread(Action action)
     {
-        if (IsOnUIThread)
+        if (CheckAccess())
         {
             action();
         }
         else
         {
-            _ = OwnDispatcher?.InvokeAsync(action);
-        }
-    }
-
-    /// <summary>Runs on the thread that dispatches the compositor's events, after whatever is queued there - from that
-    /// thread too, so requests queued from different threads reach the compositor in the order they were queued.</summary>
-    internal void Queue(Action action)
-    {
-        if (OwnDispatcher is { } dispatcher)
-        {
-            _ = dispatcher.InvokeAsync(action);
-        }
-        else
-        {
-            action();
+            Invoke(action);
         }
     }
 
@@ -416,10 +408,9 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     /// with its messages: the visual tree is not to be touched from here.</summary>
     internal static void DispatchInput(Action raise)
     {
-        var dispatcher = Threading.Dispatcher.CurrentDispatcher;
-        if (dispatcher != null)
+        if (UIApplication.Current?.Dispatcher is { } dispatcher)
         {
-            dispatcher.Post(raise);
+            dispatcher.Invoke(raise);
         }
         else
         {

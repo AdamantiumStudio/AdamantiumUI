@@ -20,12 +20,12 @@ public class HeadlessApplicationTests
     {
         HeadlessApplication.Start<Fluent>();
         var content = new Border();
-        var window = new Window { Width = 200, Height = 100, Content = content, Dispatcher = UIAppContext.Current.Dispatcher };
+        var window = new Window { Width = 200, Height = 100, Content = content, UIContext = UIAppContext.Current.UIContext };
         TreeLoop.Of(window);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>
@@ -47,7 +47,7 @@ public class HeadlessApplicationTests
             var application = HeadlessApplication.Start<Fluent>();
             var calendar = new Calendar { DisplayDate = new System.DateTime(2026, 10, 1) };
             var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = calendar };
-            window.AttachContextAndInitialize(application);
+            window.AttachContextAndInitialize(application.UIContext);
             TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             var before = calendar.HeaderText;

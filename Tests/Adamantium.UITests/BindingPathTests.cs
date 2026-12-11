@@ -339,7 +339,7 @@ public class BindingPathTests
     {
         WindowExtension.UpdateTree(new Border());
         // The test application's marks; a tree of an instance of its own goes with its instance.
-        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
+        UIAppContext.Current?.UIContext?.RenderMarks.Clear();
 
         GC.Collect();
         GC.WaitForPendingFinalizers();

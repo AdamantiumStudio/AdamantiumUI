@@ -103,7 +103,7 @@ public partial class RenderCache
         if (Dirty.GeometryCount != _geometryDirtyBuffer.Count)
         {
             _forceFullNextFrame = true;
-            Dirty.Loop?.Request();
+            Dirty.Dispatcher?.Request();
         }
 
         // A splice changes WHICH units exist and where they sit, so the applier re-bakes every transform and re-walks the

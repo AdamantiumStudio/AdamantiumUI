@@ -63,8 +63,8 @@ public class RegionLifetimeTests
 
     private static (Window Window, TabControl Host) WindowShowing(IRegion region)
     {
-        var host = new TabControl { Dispatcher = TreeLoop.Shared };
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 200, Height = 100, Content = new StackPanel { Children = { host } } };
+        var host = new TabControl { UIContext = TreeLoop.Context };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = new StackPanel { Children = { host } } };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         new SelectorRegionAdapter(null).Attach(region, host);
         RegionHost.Track(region, host);
@@ -120,8 +120,8 @@ public class RegionLifetimeTests
         var region = manager.CreateRegion();
         var document = new Document();
         region.Activate(document);
-        var host = new TabControl { Dispatcher = TreeLoop.Shared };
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 200, Height = 100, Content = host };
+        var host = new TabControl { UIContext = TreeLoop.Context };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = host };
         RegionHost.Attach(region, host, named: false);
 
         RegionHost.ReleaseRegionsIn(window, manager);
@@ -153,7 +153,7 @@ public class RegionLifetimeTests
     [Test]
     public void AKeptPage_GoesWithTheControlThatKeptIt()
     {
-        var owner = new ContentControl { Dispatcher = TreeLoop.Shared };
+        var owner = new ContentControl { UIContext = TreeLoop.Context };
         var page = new Border();
         TreeLoop.Parked.Keep(owner, "page", page);
 

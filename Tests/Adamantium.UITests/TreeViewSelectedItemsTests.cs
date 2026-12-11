@@ -31,7 +31,7 @@ public class TreeViewSelectedItemsTests
 
     private static TreeView Tree(params Node[] roots) => new()
     {
-        Dispatcher = new LoopDispatcher(),
+        UIContext = new UIContext(new UIDispatcher(), null, null),
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Node.Children))
@@ -66,7 +66,7 @@ public class TreeViewSelectedItemsTests
 
         chosen.Add(light);
         chosen.Add(wing);
-        tree.Dispatcher.Loop.Drain();
+        tree.Dispatcher.Drain();
         tree.SetRowExpanded(RowOf(tree, model), true);
 
         Assert.Multiple(() =>

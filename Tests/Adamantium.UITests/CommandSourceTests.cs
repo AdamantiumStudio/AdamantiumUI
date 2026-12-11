@@ -498,7 +498,7 @@ public class CommandSourceTests
             root.Children.Add(part);
         }
 
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = root };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = root };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         Assert.That(((IUIComponent)root).IsAttachedToVisualTree, Is.True, "shown in a window");
     }

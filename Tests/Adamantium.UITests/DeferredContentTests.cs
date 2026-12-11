@@ -34,7 +34,7 @@ public class DeferredContentTests
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed.TotalSeconds < seconds)
         {
-            presenter.Dispatcher.Loop.Drain();
+            presenter.Dispatcher.Drain();
             presenter.Measure(Host);
             presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
             if (tick > 0) TreeLoop.Animations.Tick(tick);
@@ -66,7 +66,7 @@ public class DeferredContentTests
         var content = new object();
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
@@ -99,7 +99,7 @@ public class DeferredContentTests
 
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = firstTemplate,
@@ -136,7 +136,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } })
         };
@@ -161,7 +161,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult
@@ -179,7 +179,7 @@ public class DeferredContentTests
         IMeasurableComponent adopted = null;
         while (adopted == null && sw.Elapsed.TotalSeconds < 5)
         {
-            presenter.Dispatcher.Loop.Drain();
+            presenter.Dispatcher.Drain();
             if (presenter.VisualChildren.FirstOrDefault(c => !ReferenceEquals(c, spinner)) is IMeasurableComponent child)
             {
                 adopted = child;
@@ -210,7 +210,7 @@ public class DeferredContentTests
         var attempts = 0;
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() =>
@@ -236,7 +236,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
@@ -245,7 +245,7 @@ public class DeferredContentTests
 
         // Animations run for what is on screen, so the presenter goes up like a real one - under a surface that is NOT
         // one-shot, or there would be nothing to defer.
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100, Content = presenter };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 100, Height = 100, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
         Assert.That(PumpUntil(() => SizeOfChild(presenter) == new Size<double>(40, 30), presenter), Is.True, "first content arrives");
 
@@ -277,14 +277,14 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
             Content = new object()
         };
 
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100, Content = presenter };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 100, Height = 100, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
         Assert.That(PumpUntil(() => SizeOfChild(presenter) == new Size<double>(40, 30), presenter), Is.True, "first content arrives");
 
@@ -313,7 +313,7 @@ public class DeferredContentTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             DeferContent = true,
             LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
             ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),

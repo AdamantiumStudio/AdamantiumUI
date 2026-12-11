@@ -524,7 +524,7 @@ public class AnimationTests
     {
         var presenter = new ContentPresenter
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             ContentTransition = ContentTransition.SlideLeft,
             TransitionDuration = 0.2,
         };

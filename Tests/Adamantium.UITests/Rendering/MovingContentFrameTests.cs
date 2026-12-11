@@ -37,7 +37,7 @@ public class MovingContentFrameTests
     private bool Moves(System.Func<FlowClock, System.Action<IDrawingSession>> draw, Aura aura = null,
         FlowClockKind kind = FlowClockKind.Noise)
     {
-        var control = new TestControl { Dispatcher = TreeLoop.Shared, Aura = aura };
+        var control = new TestControl { UIContext = TreeLoop.Context, Aura = aura };
         var clock = new FlowClock(control, kind);
         clock.Hold();
         var drawing = draw(clock);
@@ -108,7 +108,7 @@ public class MovingContentFrameTests
     [Test]
     public void AfterTheAnimationsAreReset_AClockStartsAgain()
     {
-        var before = new FlowClock(new TestControl { Dispatcher = TreeLoop.Shared }, FlowClockKind.Noise);
+        var before = new FlowClock(new TestControl { UIContext = TreeLoop.Context }, FlowClockKind.Noise);
         before.Hold();
         TreeLoop.Animations.Reset();
 

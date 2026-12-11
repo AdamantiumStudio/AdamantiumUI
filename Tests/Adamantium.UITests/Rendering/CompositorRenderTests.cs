@@ -153,7 +153,7 @@ public class CompositorRenderTests
         var transform = new Transform();
         var card = new Adamantium.UI.Controls.Decorators.Border
         {
-            Dispatcher = TreeLoop.Shared,
+            UIContext = TreeLoop.Context,
             Width = 24,
             Height = 24,
             HorizontalAlignment = HorizontalAlignment.Left,

@@ -44,7 +44,6 @@ public class RibbonTemplateSetTests
         current.SetValue(null, app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         app.ThemeManager = themes;
-        ((FakeContext)app.UIContext).ThemeEngine = themes;
         var theme = new Fluent();
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);

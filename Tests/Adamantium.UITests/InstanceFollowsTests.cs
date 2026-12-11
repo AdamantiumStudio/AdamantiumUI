@@ -60,12 +60,12 @@ public class InstanceFollowsTests
     {
         // Elements of two instances painting with one brush, in no tree: what a sweep is for.
         var shared = new SolidColorBrush(Colors.Teal);
-        var firstInstance = new LoopDispatcher();
-        var first = new Border { Dispatcher = firstInstance, Background = shared };
-        var second = new Border { Dispatcher = new LoopDispatcher(), Background = shared };
+        var firstInstance = new UIContext(new UIDispatcher(), null, null);
+        var first = new Border { UIContext = firstInstance, Background = shared };
+        var second = new Border { UIContext = new UIContext(new UIDispatcher(), null, null), Background = shared };
         var owned = (shared.IsOwnedBy(first), shared.IsOwnedBy(second));
 
-        Brush.SweepEveryBrush(firstInstance.Loop);
+        Brush.SweepEveryBrush(firstInstance);
 
         Assert.Multiple(() =>
         {
@@ -95,8 +95,8 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptByItsOwnInstance_FromTheMomentItJoins()
     {
-        var firstRoot = new Rendering.TestRoot { Dispatcher = new LoopDispatcher() };
-        var secondRoot = new Rendering.TestRoot { Dispatcher = new LoopDispatcher() };
+        var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+        var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
         var inFirst = new Border();
         firstRoot.Add(inFirst);
         ThemeContext.SetVariant(inFirst, ThemeVariant.System);
@@ -106,17 +106,17 @@ public class InstanceFollowsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Holds(firstRoot.Dispatcher.Loop, inFirst), Is.True, "kept by its instance");
-            Assert.That(Holds(secondRoot.Dispatcher.Loop, inFirst), Is.False, "not by the other");
-            Assert.That(Holds(secondRoot.Dispatcher.Loop, joinsLater), Is.True, "one that asked before joining, once joined");
+            Assert.That(Holds(firstRoot.UIContext, inFirst), Is.True, "kept by its instance");
+            Assert.That(Holds(secondRoot.UIContext, inFirst), Is.False, "not by the other");
+            Assert.That(Holds(secondRoot.UIContext, joinsLater), Is.True, "one that asked before joining, once joined");
         });
     }
 
     [Test]
     public void ATheme_ChangesOnItsInstancesLoop_WhoeverAsks()
     {
-        var dispatcher = new LoopDispatcher();
-        var resources = new ResourceManager { Loop = dispatcher.Loop };
+        var context = new UIContext(new UIDispatcher(), null, null);
+        var resources = new ResourceManager { Dispatcher = context.Dispatcher };
         var themes = new ThemeManager(resources, () => []);
         var fluent = new Fluent();
         themes.AddTheme(fluent.Name, fluent);
@@ -128,10 +128,10 @@ public class InstanceFollowsTests
         var thread = new Thread(() =>
         {
             loopThread = Environment.CurrentManagedThreadId;
-            dispatcher.Loop.Claim();
+            context.Dispatcher.Claim();
             claimed.Set();
             asked.Wait(TimeSpan.FromSeconds(30));
-            dispatcher.Loop.Drain();
+            context.Dispatcher.Drain();
         });
         thread.Start();
         claimed.Wait(TimeSpan.FromSeconds(30));
@@ -163,8 +163,8 @@ public class InstanceFollowsTests
                 caption.SetBinding(CaptionOfNoElement.TextProperty,
                     new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
                 Languages.Current = "ru";
-                TreeLoop.Shared.Loop.Drain();
-                TreeLoop.Shared.Loop.Bindings.Flush();
+                TreeLoop.Shared.Drain();
+                TreeLoop.Context.Bindings.Flush();
             }
 
             Assert.That(caption.Text, Is.Not.EqualTo("1,234.5"));
@@ -182,24 +182,24 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            var firstRoot = new Rendering.TestRoot { Dispatcher = new LoopDispatcher() };
-            var secondRoot = new Rendering.TestRoot { Dispatcher = new LoopDispatcher() };
+            var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+            var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
             var text = new TextBlock();
             firstRoot.Add(text);
             var binding = text.SetBinding(TextBlock.TextProperty,
                 new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
             firstRoot.Remove(text);
-            text.Dispatcher = secondRoot.Dispatcher;
+            text.UIContext = secondRoot.UIContext;
             secondRoot.Add(text);
 
             Languages.Current = "ru";
-            firstRoot.Dispatcher.Loop.Drain();
-            secondRoot.Dispatcher.Loop.Drain();
-            secondRoot.Dispatcher.Loop.Bindings.Flush();
+            firstRoot.Dispatcher.Drain();
+            secondRoot.Dispatcher.Drain();
+            secondRoot.UIContext.Bindings.Flush();
 
             Assert.Multiple(() =>
             {
-                Assert.That(binding.Language?.In, Is.SameAs(secondRoot.Dispatcher.Loop), "followed where it is now");
+                Assert.That(binding.Language?.In, Is.SameAs(secondRoot.UIContext), "followed where it is now");
                 Assert.That(text.Text, Is.Not.EqualTo("1,234.5"), "and written in the new language there");
             });
         }
@@ -212,7 +212,7 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptOnce_HoweverOftenItComesBack()
     {
-        var root = new Rendering.TestRoot { Dispatcher = new LoopDispatcher() };
+        var root = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
         var holder = new Border();
         root.Add(holder);
         var border = new Border();
@@ -223,17 +223,17 @@ public class InstanceFollowsTests
             holder.Child = null;
         }
 
-        lock (root.Dispatcher.Loop.SystemFollowers)
+        lock (root.UIContext.SystemFollowers)
         {
-            Assert.That(root.Dispatcher.Loop.SystemFollowers, Has.Count.EqualTo(1));
+            Assert.That(root.UIContext.SystemFollowers, Has.Count.EqualTo(1));
         }
     }
 
-    private static bool Holds(DispatcherLoop loop, FundamentalUIComponent element)
+    private static bool Holds(UIContext context, FundamentalUIComponent element)
     {
-        lock (loop.SystemFollowers)
+        lock (context.SystemFollowers)
         {
-            foreach (var follower in loop.SystemFollowers)
+            foreach (var follower in context.SystemFollowers)
             {
                 if (follower.TryGetTarget(out var held) && ReferenceEquals(held, element))
                     return true;

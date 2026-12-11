@@ -450,7 +450,7 @@ public class UIRoot3DSceneTests
         Assert.Multiple(() =>
         {
             Assert.That(probe.MeasuredOn, Is.Not.Null, "on a loop");
-            Assert.That(probe.MeasuredOn, Is.SameAs(root.Dispatcher.Loop), "the instance's");
+            Assert.That(probe.MeasuredOn, Is.SameAs(root.Dispatcher), "the instance's");
         });
     }
 

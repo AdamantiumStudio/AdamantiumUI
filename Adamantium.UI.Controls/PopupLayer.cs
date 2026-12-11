@@ -119,11 +119,11 @@ public class PopupLayer
         if (content == null) return;
 
         var root = content as IRootVisualComponent ?? (Owner as IUIComponent)?.RootVisual ?? Owner as IRootVisualComponent;
-        // ...and so is its instance: no parent hands it the window's dispatcher, so the layer does - that of the window it
-        // is shown in now, for content shown in windows of more than one (one tooltip card for every owner).
-        if ((root as IDispatcherComponent)?.Dispatcher is { } dispatcher && !ReferenceEquals(content.Dispatcher, dispatcher))
+        // ...and so is its context: no parent hands it the window's, so the layer does - that of the window it is shown
+        // in now, for content shown in windows of more than one (one tooltip card for every owner).
+        if ((root as IDispatcherComponent)?.UIContext is { } context && !ReferenceEquals(content.UIContext, context))
         {
-            content.Dispatcher = dispatcher;
+            content.UIContext = context;
         }
 
         content.AttachToRoot(root, ownsLayout: true);

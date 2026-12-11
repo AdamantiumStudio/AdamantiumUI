@@ -165,7 +165,7 @@ public static class MarkupHotReload
         var saved = tracked.Where(file => IsNewSave(file.Path, file.Taken)).Select(file => file.Path).ToList();
 
         Log.Logger.Information("Markup hot reload: the application's code was updated; {Count} saved file(s) to apply", saved.Count);
-        Dispatcher.ProcessWideChanges.TellEveryLoop(RefreshRoots);
+        Dispatcher.ProcessWideChanges.TellEveryContext(RefreshRoots);
         return ApplyAsync(saved);
     }
 
@@ -193,10 +193,10 @@ public static class MarkupHotReload
     private static void DropApplied() =>
         Changed.RemoveWhere(path => Taken.TryGetValue(path, out var taken) && !IsNewSave(path, taken));
 
-    // On the loop: its trees are measured again, as the code that lays them out may have changed.
-    private static void RefreshRoots(Dispatcher.DispatcherLoop loop)
+    // On the context's loop: its trees are measured again, as the code that lays them out may have changed.
+    private static void RefreshRoots(UIContext context)
     {
-        foreach (var root in loop.LayoutManagers.Select(entry => entry.Key).ToList())
+        foreach (var root in context.LayoutManagers.Select(entry => entry.Key).ToList())
         {
             if (root.VisualParent != null)
             {
@@ -316,8 +316,8 @@ public static class MarkupHotReload
                 return Forgotten(file, diagnostics);
             }
 
-            var applying = file.CommitAndTakeByLoop(edited, hash)
-                .Select(group => ApplyOnItsLoop(file, group.Loop, group.Instances, edited)).ToList();
+            var applying = file.CommitAndTakeByContext(edited, hash)
+                .Select(group => ApplyInItsContext(file, group.Context, group.Instances, edited)).ToList();
             try
             {
                 var applied = await Task.WhenAll(applying).WaitAsync(LoopPatience).ConfigureAwait(false);
@@ -335,9 +335,9 @@ public static class MarkupHotReload
         }
     }
 
-    // On the loop: its instances take the edit, and a style or resource edit restyles that UI instance's theme. Those
-    // built on no loop are applied where the application applies them.
-    private static Task<EditApplied> ApplyOnItsLoop(TrackedMarkup file, Dispatcher.DispatcherLoop loop, List<object> instances,
+    // On the context's loop: its instances take the edit, and a style or resource edit restyles that context's theme.
+    // Those built in no context are applied where the application applies them.
+    private static Task<EditApplied> ApplyInItsContext(TrackedMarkup file, UIContext context, List<object> instances,
         LoweredDocument edited)
     {
         var done = new TaskCompletionSource<EditApplied>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -356,7 +356,7 @@ public static class MarkupHotReload
                 var count = file.Apply(instances, edited, diagnostics);
                 if (count > 0 && edited.EntityType is EntityType.StyleSet or EntityType.ResourceDictionary or EntityType.ThemeVariant)
                 {
-                    var themes = loop != null ? loop.ThemeManager : UIAppContext.Current?.ThemeManager;
+                    var themes = context != null ? context.ThemeManager : UIAppContext.Current?.ThemeManager;
                     (themes as Resources.ThemeManager)?.RefreshFromMarkup();
                 }
 
@@ -368,9 +368,9 @@ public static class MarkupHotReload
             }
         }
 
-        if (loop != null)
+        if (context != null)
         {
-            loop.RunOnLoop(Apply);
+            context.Dispatcher.Invoke(Apply);
         }
         else
         {

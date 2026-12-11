@@ -15,7 +15,8 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class AnimationManager
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
+    private readonly UIContext _context;
     private readonly List<IRunningAnimation> _active = new();
 
     // Membership mirror of _active, for the O(1) "was this canceled mid-tick?" check. Tick used List.Contains, which is
@@ -36,15 +37,16 @@ public sealed class AnimationManager
     // Retain is idempotent per host.
     private readonly Dictionary<AdamantiumComponent, HashSet<object>> _holders = new();
 
-    internal AnimationManager(DispatcherLoop loop)
+    internal AnimationManager(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _dispatcher = context.Dispatcher;
         NoiseClock = new PhaseClock(this);
         FractalClock = new PhaseClock(this);
     }
 
     /// <summary>The animations of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
-    public static AnimationManager Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Animations;
+    public static AnimationManager Of(IFundamentalUIComponent element) => element?.UIContext?.Animations;
 
     /// <summary>The animations <paramref name="target"/> plays among: those of the instance of
     /// <see cref="ElementOf"/>.</summary>
@@ -70,7 +72,7 @@ public sealed class AnimationManager
     /// <summary>The phase the instance's animated fractals morph at.</summary>
     internal PhaseClock FractalClock { get; }
 
-    private Compositor Compositor => _loop.Compositor;
+    private Compositor Compositor => _context.Compositor;
 
     /// <summary>Stops what runs for the elements <paramref name="gone"/>, released by the loop's discard queue.</summary>
     internal void StopReleasedOf(ReadOnlySpan<IFundamentalUIComponent> gone)

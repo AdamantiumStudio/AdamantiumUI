@@ -86,7 +86,7 @@ public static class CommandManager
             return;
         }
 
-        element?.Dispatcher?.Loop.Requery.Ask();
+        element?.UIContext?.Requery.Ask();
     }
 
     /// <summary>What a control calls when what it would answer has changed: sources ask again when it is the element
@@ -122,7 +122,7 @@ public static class CommandManager
     /// its next frame is asked now.</summary>
     public static void RequeryNow(IFundamentalUIComponent element)
     {
-        element?.Dispatcher?.Loop.Requery.Done();
+        element?.UIContext?.Requery.Done();
         RaiseRequerySuggested();
     }
 

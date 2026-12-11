@@ -6,7 +6,7 @@ public interface IResourceManager
 {
     /// <summary>The loop of the UI instance these resources are for: a change told from another thread is taken in there.
     /// </summary>
-    Dispatcher.DispatcherLoop Loop { get; set; }
+    Dispatcher.IDispatcher Dispatcher { get; set; }
 
     /// <summary>The themes whose current one's palette these resources answer from first (see
     /// <see cref="Resources.ThemeManager"/>, which gives itself when it is made).</summary>

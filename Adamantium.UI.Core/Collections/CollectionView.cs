@@ -613,11 +613,11 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
     internal event Action SourceTaken;
 
     // Shown by a control: changes its source raises on other threads are taken in on that control's loop.
-    internal void ShownOn(Func<DispatcherLoop> loopOf)
+    internal void ShownOn(Func<IDispatcher> dispatcherOf)
     {
-        if (loopOf != null)
+        if (dispatcherOf != null)
         {
-            _changes.LoopOf = loopOf;
+            _changes.DispatcherOf = dispatcherOf;
         }
     }
 

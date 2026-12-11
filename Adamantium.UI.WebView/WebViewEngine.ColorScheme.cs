@@ -95,7 +95,7 @@ public sealed unsafe partial class WebViewEngine
     // Told on whatever thread changed it - the system's dark mode comes on the window's own thread on Windows - and
     // answered on the UI loop, where CEF's work runs.
     private void OnApplicationThemeChanged(object sender, ThemeChangedEventArgs e) =>
-        ApplicationLoop.Post(() =>
+        ApplicationDispatcher.Post(() =>
         {
             FollowTheme(followedThemes?.CurrentTheme);
             AskColorSchemeIfChanged();
@@ -105,7 +105,7 @@ public sealed unsafe partial class WebViewEngine
     {
         if (e.Property == Theme.CurrentVariantProperty)
         {
-            ApplicationLoop.Post(AskColorSchemeIfChanged);
+            ApplicationDispatcher.Post(AskColorSchemeIfChanged);
         }
     }
 

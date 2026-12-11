@@ -252,11 +252,15 @@ public abstract class BindingExpressionBase
 
    /// <summary>Whether this runs on the target's thread - its instance's loop, or any while no loop has claimed it. A
    /// source living on another thread tells its changes there, and the target is its UI's to change.</summary>
-   private protected bool OnUiThread => TargetLoop is not { IsClaimed: true } loop || loop.IsLoopThread;
+   private protected bool OnUiThread => TargetDispatcher is not { IsClaimed: true } dispatcher || dispatcher.IsLoopThread;
 
    /// <summary>The loop of the target's instance - the one a value waiting for the target wakes; a target that is no
    /// element (a brush, a row definition) is of its element's. None for a target in no instance's tree.</summary>
-   internal Dispatcher.DispatcherLoop TargetLoop => DataContextSource?.Dispatcher?.Loop;
+   internal Dispatcher.IDispatcher TargetDispatcher => TargetContext?.Dispatcher;
+
+   /// <summary>The context of the target - its element's, for a target that is no element. None for a target in no
+   /// context's tree.</summary>
+   internal UIContext TargetContext => DataContextSource?.UIContext;
 
    /// <summary>How this binding follows the language, if it writes again when it changes; null for the most, which do
    /// not.</summary>
@@ -305,9 +309,9 @@ public abstract class BindingExpressionBase
    private protected void QueueUpdate()
    {
       var element = DataContextSource;
-      if (element?.Dispatcher?.Loop is { } loop)
+      if (element?.UIContext is { } context)
       {
-         loop.Bindings.Enqueue(this);
+         context.Bindings.Enqueue(this);
          return;
       }
 

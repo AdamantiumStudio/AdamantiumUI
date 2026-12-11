@@ -29,5 +29,5 @@ internal sealed class RecordingWindowWorker : IWindowWorkerService
     public PixelPoint ClientToScreen(PixelPoint client) => client;
     public void SetInputMethodEnabled(bool enabled) { }
     public void BeginMoveDrag() { }
-    public IUIContext UIContext => null;
+    public UIContext UIContext => null;
 }

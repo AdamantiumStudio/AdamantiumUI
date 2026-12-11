@@ -54,13 +54,12 @@ public class LayoutManagerTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(Adamantium.UI.Core.IUIContext context) { }
+        public void AttachContextAndInitialize(Adamantium.UI.Core.UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public Adamantium.UI.Core.IUIContext UIContext => null;
     }
 
     private static (Border root, Border leaf) BuildTree()
@@ -81,13 +80,13 @@ public class LayoutManagerTests
     public void LayoutSettled_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
-        var dispatcher = new LoopDispatcher();
-        var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = dispatcher };
+        var dispatcher = new UIContext(new UIDispatcher(), null, null);
+        var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = dispatcher };
         root.Children.Add(leaf);
 
         var settles = 0;
         void OnSettled(LayoutManager manager) => settles++;
-        dispatcher.Loop.LayoutSettled += OnSettled;
+        dispatcher.LayoutSettled += OnSettled;
         try
         {
             WindowExtension.UpdateTree(root);   // lays the tree out: this pass DID work
@@ -114,7 +113,7 @@ public class LayoutManagerTests
         }
         finally
         {
-            dispatcher.Loop.LayoutSettled -= OnSettled;
+            dispatcher.LayoutSettled -= OnSettled;
         }
     }
 
@@ -122,17 +121,17 @@ public class LayoutManagerTests
     [Test]
     public void LayoutSettled_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
     {
-        var first = new LoopDispatcher();
-        var second = new LoopDispatcher();
-        var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = first };
-        var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, Dispatcher = second };
+        var first = new UIContext(new UIDispatcher(), null, null);
+        var second = new UIContext(new UIDispatcher(), null, null);
+        var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = first };
+        var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = second };
 
         var firstSettles = 0;
         var secondSettles = 0;
         void OnFirst(LayoutManager manager) => firstSettles++;
         void OnSecond(LayoutManager manager) => secondSettles++;
-        first.Loop.LayoutSettled += OnFirst;
-        second.Loop.LayoutSettled += OnSecond;
+        first.LayoutSettled += OnFirst;
+        second.LayoutSettled += OnSecond;
         try
         {
             WindowExtension.UpdateTree(firstRoot);
@@ -146,8 +145,8 @@ public class LayoutManagerTests
         }
         finally
         {
-            first.Loop.LayoutSettled -= OnFirst;
-            second.Loop.LayoutSettled -= OnSecond;
+            first.LayoutSettled -= OnFirst;
+            second.LayoutSettled -= OnSecond;
         }
     }
 

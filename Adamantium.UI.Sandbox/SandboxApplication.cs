@@ -28,7 +28,7 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         {
             try
             {
-                UIContext.Resolve<UI.Diagnostics.IApplicationDiagnostics>()
+                Container.Resolve<UI.Diagnostics.IApplicationDiagnostics>()
                     .AttachDebugTool(new Diagnostics.EventTraceTool(eventTrace));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
@@ -172,6 +172,6 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
     {
         base.OnStartup();
         var engine = Container.Resolve<WebViewEngine>();
-        Dispatcher.Loop.Post(engine.StartAhead);
+        Dispatcher.Post(engine.StartAhead);
     }
 }

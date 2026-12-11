@@ -35,7 +35,7 @@ public interface IUIApplication
     
     IDispatcher Dispatcher { get; }
     
-    IUIContext UIContext { get; }
+    UIContext UIContext { get; }
 
     /// <summary>Raised once as the application shuts down, on the UI thread after its last frame and before the
     /// windows' services and the graphics device go: for what was started on the UI thread and must end on it.</summary>
@@ -118,9 +118,9 @@ public interface IUIApplication
     
     void InactivateWindow(IWindow window);
 
-    public void ExecuteOnUIThread(Action action);
-
-    public Task ExecuteOnUIThreadAsync(Action action);
+    /// <summary>The application's connection to the window system: the thread its windows' system messages are pumped on, and
+    /// the work queued to it - making, showing and closing windows.</summary>
+    IWindowSystem WindowSystem { get; }
 
     /// <summary>The environment variable a process started with a right to bring its window to the foreground finds it
     /// in: set it, to a <see cref="CreateActivationTokenAsync"/>, on a process this one starts.</summary>

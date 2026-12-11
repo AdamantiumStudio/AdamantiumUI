@@ -204,7 +204,7 @@ public static class ResourceContext
     {
         if (Data.BindingExpressionBase.NearestElement(component) is { } element) return ResourcesOf(element);
 
-        return ResourcesOf(component) ?? Dispatcher.DispatcherLoop.OfThisThread?.ResourceManager;
+        return ResourcesOf(component) ?? UIContext.OfThisThread?.ResourceManager;
     }
 
     /// <summary>The resources of the instance <paramref name="owner"/> is of - an element's, a theme's, an application's

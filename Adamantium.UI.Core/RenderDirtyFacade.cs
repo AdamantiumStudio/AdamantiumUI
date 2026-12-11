@@ -19,7 +19,7 @@ public static class RenderDirty
     /// <summary>A mover with no element to name - a transform a drawing holds: every scope of the instance its holder
     /// draws in hears a move nobody can place. One held by nothing that draws is drawn by nobody.</summary>
     public static void MarkUnnamedTransform(AdamantiumComponent mover) =>
-        Data.BindingExpressionBase.NearestElement(mover)?.Dispatcher?.Loop.RenderMarks.MarkTransform();
+        Data.BindingExpressionBase.NearestElement(mover)?.UIContext?.RenderMarks.MarkTransform();
 
     public static void MarkNodeTransform(IUIComponent node) => RenderDirtyRouter.Of(node)?.MarkNodeTransform(node);
 
@@ -36,7 +36,7 @@ public static class RenderDirty
     /// <summary>A state swap began where <paramref name="component"/> is (a theme, a DPI change): every scope of its
     /// instance walks in full until the cascade drains.</summary>
     public static void ForceStructuralUntilSettled(IUIComponent component) =>
-        component?.Dispatcher?.Loop.RenderMarks.ForceStructuralUntilSettled();
+        component?.UIContext?.RenderMarks.ForceStructuralUntilSettled();
 
     public static bool IsNodeMoved(IUIComponent node) => RenderDirtyRouter.Of(node)?.IsNodeMoved(node) == true;
 

@@ -201,7 +201,7 @@ public class UIRoot3DPlacementTests
         Add(goblin);
         var ui = new UniverseUI();
         ui.BeginFrame();
-        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
         ui.Show(overlay);
 
         var plate = goblin.GetComponent<GoblinPlate>();
@@ -226,7 +226,7 @@ public class UIRoot3DPlacementTests
         var watchman = Add(new Entity(null, "Watchman") { IsEnabled = enabled });
         var ui = new UniverseUI();
         ui.BeginFrame();
-        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
         ui.Show(overlay);
 
         var plate = watchman.GetComponent<WatchmanPlate>();
@@ -497,7 +497,7 @@ public class UIRoot3DPlacementTests
         world.EntityManager.AddEntity(enemy);
         world.ForceUpdate();
         service.Compute(default);
-        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
         ui.Show(overlay);
 
         var plate = enemy.GetComponent<EnemyPlate>();
@@ -587,7 +587,7 @@ public class UIRoot3DPlacementTests
         world.EntityManager.AddEntity(guard);
         world.ForceUpdate();
         service.Compute(default);
-        var overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
         ui.Show(overlay);
         overlay.Children.Add(guard.GetComponent<PatrolPlate>());
         ui.BeginFrame();

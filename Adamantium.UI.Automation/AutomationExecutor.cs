@@ -684,10 +684,10 @@ public sealed class AutomationExecutor
                 Pattern<IWindowProvider>(peer, PatternId.Window).Close();
                 break;
             case AutomationCommand.Hide:
-                OnDispatcher(WindowOf(peer).Hide);
+                OnWindowSystemOf(WindowOf(peer), window => window.Hide());
                 break;
             case AutomationCommand.Show:
-                OnDispatcher(WindowOf(peer).Show);
+                OnWindowSystemOf(WindowOf(peer), window => window.Show());
                 break;
             case AutomationCommand.Select:
                 Pattern<ISelectionItemProvider>(peer, PatternId.SelectionItem).Select();
@@ -1468,15 +1468,16 @@ public sealed class AutomationExecutor
             ? $"{Label(peer)} has no element yet; scroll it into view first."
             : $"{Label(peer)} stands for no element of the tree.");
 
-    private static void OnDispatcher(Action action)
+    // Windows are shown and hidden on the thread of the window system each is shown through.
+    private static void OnWindowSystemOf(IWindow window, Action<IWindow> action)
     {
-        if (UIAppContext.Current?.Dispatcher is { } dispatcher)
+        if (window.WindowSystem is { } windowSystem)
         {
-            _ = dispatcher.InvokeAsync(action);
+            _ = windowSystem.InvokeAsync(() => action(window));
         }
         else
         {
-            action();
+            action(window);
         }
     }
 

@@ -20,7 +20,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = icon, Stroke = stroke };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 100, Height = 100, Content = presenter, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
@@ -67,7 +67,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = "M2,2 L14,14" };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 100, Height = 100, Content = presenter, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         WindowExtension.UpdateTree(window);
         var stroke = new SolidColorBrush(Colors.Teal);

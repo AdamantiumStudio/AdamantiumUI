@@ -1159,11 +1159,11 @@ public class BindingExpression : BindingExpressionBase
       var source = ResolvedSource;
       var converter = Binding.Converter;
       var parameter = Binding.ConverterParameter;
-      var loop = TargetLoop ?? Dispatcher.DispatcherLoop.OfThisThread;
-      if (source == null || source.GetType().IsValueType || loop is not { IsLoopThread: true })
+      var context = TargetContext ?? UIContext.OfThisThread;
+      if (source == null || source.GetType().IsValueType || context?.Dispatcher is not { IsLoopThread: true })
          return converter.Convert(raw, targetType, parameter, culture);
 
-      return loop.Converted.Convert(source, SourcePropertyName, converter, raw, targetType, parameter, culture);
+      return context.Converted.Convert(source, SourcePropertyName, converter, raw, targetType, parameter, culture);
    }
 
    public override void UpdateTarget()

@@ -34,11 +34,11 @@ internal sealed class CrossThreadChanges<T>
 
     // The loop of the thread that attached the receiver - told by the context a loop installs on its thread: where it
     // lives when its owner names none. Not learned from a change: the thread raising one may be another instance's loop.
-    private DispatcherLoop _attachedOn;
+    private IDispatcher _attachedOn;
 
     private void NoteLoop()
     {
-        if (DispatcherLoop.OfThisThread is { } here)
+        if (UIContext.OfThisThread?.Dispatcher is { } here)
         {
             _attachedOn = here;
         }
@@ -46,18 +46,18 @@ internal sealed class CrossThreadChanges<T>
 
     // The loop of the element the receiver belongs to - its instance's, once it is in a tree - asked at each change: an
     // element is often built, and its source attached, off the loop it then lives on.
-    public Func<DispatcherLoop> LoopOf { get; set; }
+    public Func<IDispatcher> DispatcherOf { get; set; }
 
     // The loop changes from other threads are posted to.
-    private DispatcherLoop Loop => LoopOf?.Invoke() ?? _attachedOn;
+    private IDispatcher Dispatcher => DispatcherOf?.Invoke() ?? _attachedOn;
 
     // Queues a change raised on another thread and returns true; on the receiver's own applies what is waiting - it came
     // first - and returns false, for the caller to apply this one. With no loop to carry it to - the receiver is of no
     // instance - applied where it is.
     public bool Defer(T change)
     {
-        var loop = Loop;
-        if (Environment.CurrentManagedThreadId == _uiThread || loop is not { IsLoopThread: false })
+        var dispatcher = Dispatcher;
+        if (Environment.CurrentManagedThreadId == _uiThread || dispatcher is not { IsLoopThread: false })
         {
             if (_pending is { IsEmpty: false }) Drain();
             return false;
@@ -65,7 +65,7 @@ internal sealed class CrossThreadChanges<T>
 
         if (_pending == null) Interlocked.CompareExchange(ref _pending, new ConcurrentQueue<T>(), null);
         _pending.Enqueue(change);
-        Post(loop);
+        Post(dispatcher);
         return true;
     }
 
@@ -73,7 +73,7 @@ internal sealed class CrossThreadChanges<T>
     // no loop to wait for, applied now.
     public void Later(T change)
     {
-        if (Loop is not { } loop)
+        if (Dispatcher is not { } dispatcher)
         {
             _apply(change);
             return;
@@ -81,7 +81,7 @@ internal sealed class CrossThreadChanges<T>
 
         if (_pending == null) Interlocked.CompareExchange(ref _pending, new ConcurrentQueue<T>(), null);
         _pending.Enqueue(change);
-        Post(loop);
+        Post(dispatcher);
     }
 
     // Whether changes from another thread wait to be applied: the receiver is behind its source.
@@ -93,9 +93,9 @@ internal sealed class CrossThreadChanges<T>
         if (_pending is { IsEmpty: false } pending) pending.Clear();
     }
 
-    private void Post(DispatcherLoop loop)
+    private void Post(IDispatcher dispatcher)
     {
-        if (Interlocked.Exchange(ref _posted, 1) == 0) loop.Post(_drain);
+        if (Interlocked.Exchange(ref _posted, 1) == 0) dispatcher.Post(_drain);
     }
 
     private void Drain()
@@ -110,7 +110,7 @@ internal sealed class CrossThreadChanges<T>
         finally
         {
             // One that threw leaves the rest for the next frame rather than for the next change from the other thread.
-            if (!pending.IsEmpty && Loop is { } loop) Post(loop);
+            if (!pending.IsEmpty && Dispatcher is { } dispatcher) Post(dispatcher);
         }
     }
 }

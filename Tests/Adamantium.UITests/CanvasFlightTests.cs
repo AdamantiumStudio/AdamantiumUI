@@ -24,7 +24,7 @@ public class CanvasFlightTests
         var holder = new Canvas();
         holder.Children.Add(canvas);
 
-        holder.Dispatcher = TreeLoop.Shared;
+        holder.UIContext = TreeLoop.Context;
 
         var root = new VisualRoot(holder, 400, 300);
         ((IMeasurableComponent)root).Measure(new Size<double>(400, 300));

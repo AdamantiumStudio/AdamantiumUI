@@ -64,7 +64,6 @@ public class ExpanderDirectionThemeTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         Theme chosen = theme == "Graphite"
             ? new Adamantium.UI.Themes.GraphiteTheme.Graphite()
             : new Adamantium.UI.Themes.FluentTheme.Fluent();

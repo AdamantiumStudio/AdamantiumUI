@@ -8,17 +8,17 @@ namespace Adamantium.UI.Core;
 /// marks are never cleared, woken or forced from here.</summary>
 public sealed class RenderMarks
 {
-    private readonly Dispatcher.DispatcherLoop _loop;
+    private readonly UIContext _context;
 
     // The scopes of this instance, for its once-per-frame clear: one per stage and window, never per component.
     private readonly List<RenderDirtyScope> _scopes = [];
 
     private long _frame;
 
-    internal RenderMarks(Dispatcher.DispatcherLoop loop)
+    internal RenderMarks(UIContext context)
     {
-        _loop = loop;
-        Default = new RenderDirtyScope { Loop = loop };
+        _context = context;
+        Default = new RenderDirtyScope { Context = context };
         Add(Default);
     }
 
@@ -41,7 +41,7 @@ public sealed class RenderMarks
         scope.Marks?.Remove(scope);
         lock (_scopes) _scopes.Add(scope);
         scope.Marks = this;
-        scope.Loop ??= _loop;
+        scope.Context ??= _context;
     }
 
     internal void Remove(RenderDirtyScope scope)

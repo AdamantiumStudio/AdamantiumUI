@@ -18,7 +18,7 @@ public sealed class ApplicationHost : IAutomationHost
     public ApplicationHost(UIApplication application)
     {
         _application = application;
-        _diagnostics = application.UIContext.Resolve<IApplicationDiagnostics>();
+        _diagnostics = application.Container.Resolve<IApplicationDiagnostics>();
     }
 
     public IReadOnlyList<IWindow> Windows => _application.Windows;
@@ -33,7 +33,7 @@ public sealed class ApplicationHost : IAutomationHost
     public async Task<T> RunOnLoopAsync<T>(Func<T> work, TimeSpan timeout)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _application.Dispatcher.Loop.PostAwaited(() =>
+        _application.Dispatcher.PostAwaited(() =>
         {
             try
             {

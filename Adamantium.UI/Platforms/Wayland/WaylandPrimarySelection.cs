@@ -56,7 +56,7 @@ internal sealed unsafe class WaylandPrimarySelection : IPrimarySelection
         var readEnd = fds[0];
         var writeEnd = fds[1];
         var asked = new TaskCompletionSource<bool>();
-        platform.Invoke(() =>
+        platform.RunOnWindowSystemThread(() =>
         {
             ZwpPrimarySelectionOfferV1 offer;
             string type;

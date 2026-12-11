@@ -19,7 +19,7 @@ internal sealed class CommandSourceListener<TSource> where TSource : class, IUIC
         _source = source;
         // On the source's own loop: a shared routed command is told of an ask from whichever instance made it, and a view
         // model's command may say so from a worker thread.
-        _askAgain = from => from.RunOnLoop(() => askAgain(from));
+        _askAgain = from => from.RunOnUIThread(() => askAgain(from));
     }
 
     public void Listen(ICommand command)

@@ -5,8 +5,8 @@ using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core.Localization;
 
-/// <summary>The bindings of one instance that write again when the application's language changes - a {Localize}, a value
-/// written in the language's culture - kept by its loop. Held weakly: a binding dropped without closing is not kept alive
+/// <summary>The bindings of one context that write again when the application's language changes - a {Localize}, a value
+/// written in the language's culture - kept by the context. Held weakly: a binding dropped without closing is not kept alive
 /// by the language.</summary>
 internal sealed class LanguageFollowers
 {
@@ -19,7 +19,7 @@ internal sealed class LanguageFollowers
     public static void Follow(BindingExpressionBase binding)
     {
         binding.Language ??= new LanguageFollowing();
-        FollowIn(binding, LoopOf(binding));
+        FollowIn(binding, ContextOf(binding));
     }
 
     public static void Unfollow(BindingExpressionBase binding)
@@ -28,18 +28,18 @@ internal sealed class LanguageFollowers
         binding.Language = null;
     }
 
-    private static void FollowIn(BindingExpressionBase binding, DispatcherLoop loop)
+    private static void FollowIn(BindingExpressionBase binding, UIContext context)
     {
         var following = binding.Language;
-        if (loop != null && ReferenceEquals(loop, following.In))
+        if (context != null && ReferenceEquals(context, following.In))
             return;
 
         Leave(binding);
-        if (loop != null)
+        if (context != null)
         {
-            loop.LanguageFollowers._followers.GetValue(binding,
+            context.LanguageFollowers._followers.GetValue(binding,
                 static follower => new WeakReference<BindingExpressionBase>(follower));
-            following.In = loop;
+            following.In = context;
             return;
         }
 
@@ -58,47 +58,47 @@ internal sealed class LanguageFollowers
         if (!ReferenceEquals(binding.Language, following))
             return;
 
-        FollowIn(binding, LoopOf(binding));
+        FollowIn(binding, ContextOf(binding));
         if (following.In != null)
             binding.OnLanguageChanged();
     }
 
-    // The instance of the binding's element; for one of no element - a column's header, an object of a dictionary - the
-    // instance whose loop makes it.
-    private static DispatcherLoop LoopOf(BindingExpressionBase binding) =>
-        binding.TargetLoop ?? (binding.DataContextSource == null ? DispatcherLoop.OfThisThread : null);
+    // The context of the binding's element; for one of no element - a column's header, an object of a dictionary - the
+    // context whose loop makes it.
+    private static UIContext ContextOf(BindingExpressionBase binding) =>
+        binding.TargetContext ?? (binding.DataContextSource == null ? UIContext.OfThisThread : null);
 
     private static void Leave(BindingExpressionBase binding)
     {
-        if (binding.Language is not { In: { } loop } following)
+        if (binding.Language is not { In: { } context } following)
             return;
 
-        loop.LanguageFollowers._followers.Remove(binding);
+        context.LanguageFollowers._followers.Remove(binding);
         following.In = null;
     }
 
-    /// <summary>On <paramref name="loop"/>'s thread: its bindings write in the new language first, so what follows the
+    /// <summary>On <paramref name="context"/>'s thread: its bindings write in the new language first, so what follows the
     /// language otherwise - a window, a docked pane's title - finds them written; then what is in its trees reads it on
     /// the next layout pass.</summary>
-    public void TellTheLanguage(DispatcherLoop loop)
+    public void TellTheLanguage(UIContext context)
     {
         foreach (var follower in _followers.Select(follower => follower.Value).ToList())
         {
             if (!follower.TryGetTarget(out var binding) || binding.Language == null)
                 continue;
 
-            // Its element moved into another instance's tree: that one follows the language for it, on its thread.
-            if (binding.TargetLoop is { } moved && !ReferenceEquals(moved, loop))
+            // Its element moved into another context's tree: that one follows the language for it, on its thread.
+            if (binding.TargetContext is { } moved && !ReferenceEquals(moved, context))
             {
                 FollowIn(binding, moved);
-                moved.RunOnLoop(binding.OnLanguageChanged);
+                moved.Dispatcher.Invoke(binding.OnLanguageChanged);
                 continue;
             }
 
             binding.OnLanguageChanged();
         }
 
-        foreach (var root in loop.LayoutManagers.Select(entry => entry.Key).ToList())
+        foreach (var root in context.LayoutManagers.Select(entry => entry.Key).ToList())
         {
             if (root is FundamentalUIComponent element && root.VisualParent == null)
             {

@@ -228,7 +228,7 @@ public class WindowRenderService : UiRenderService
         _trailing = presenter.NeedsRebuild;
         var rebuild = !windowRenderer.IsRendererUpToDate || _trailing || _pendingRenderer != null
                       || recorded >= MaxRecordedFrames;
-        var news = requests != _seenRequests || HasRecordedChange || Window?.Dispatcher?.Loop.Compositor.IsPlayingIn(Window) == true
+        var news = requests != _seenRequests || HasRecordedChange || Window?.UIContext?.Compositor.IsPlayingIn(Window) == true
                    || presenter.LastPresenterState is PresenterState.OutOfDate or PresenterState.Suboptimal
                    || Graphics.Fonts.FontAtlasStore.HasPendingGlyphs;
         var due = rebuild || _unlimited ? now : Pacer.Due(now, news);
@@ -269,7 +269,7 @@ public class WindowRenderService : UiRenderService
 
         if (trailing)
         {
-            Window?.Dispatcher?.Loop.Request();
+            Window?.Dispatcher?.Request();
         }
 
         // Rebuilt here, on this thread, so nothing is submitted against a stale swapchain. Suboptimal counts too: that is
@@ -419,7 +419,7 @@ public class WindowRenderService : UiRenderService
 
         // What changed is recorded now, as the loop clears after its draw; left, the marks would hold every element they
         // name for the whole designer session. The window's instance's marks.
-        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Clear();
+        (window as IDispatcherComponent)?.UIContext?.RenderMarks.Clear();
         return true;
     }
 

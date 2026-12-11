@@ -10,14 +10,16 @@ namespace Adamantium.UI.Core.Data;
 /// </summary>
 public sealed class BindingUpdateQueue
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
+    private readonly UIContext _context;
     private readonly Lock _sync = new();
     private readonly HashSet<BindingExpressionBase> _dirty = new();
     private readonly List<BindingExpressionBase> _batch = new();   // reused snapshot buffer
 
-    internal BindingUpdateQueue(DispatcherLoop loop)
+    internal BindingUpdateQueue(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>F2 budget: the maximum number of binding updates applied per <see cref="Flush"/> (i.e. per frame).
@@ -53,7 +55,7 @@ public sealed class BindingUpdateQueue
             expression.QueuedIn = this;
         }
 
-        _loop.Request();   // a value is waiting to be pushed to its target - the loop owes a frame
+        _dispatcher.Request();   // a value is waiting to be pushed to its target - the loop owes a frame
     }
 
     /// <summary>Drops a (e.g. closed) expression so a dead binding is never applied.</summary>
@@ -72,7 +74,7 @@ public sealed class BindingUpdateQueue
     public void Flush()
     {
         // The failures reported BEFORE this flush have had their frame to mend; what is still broken after it is broken.
-        var suspects = BindingTrace.TakeSuspects(_loop);
+        var suspects = BindingTrace.TakeSuspects(_dispatcher);
 
         // Drain the cascade now so layout never sees one of two dependent bindings stale; the budget spans all rounds.
         var remaining = MaxAppliesPerFlush > 0 ? MaxAppliesPerFlush : int.MaxValue;
@@ -119,10 +121,10 @@ public sealed class BindingUpdateQueue
         var count = _batch.Count;
         foreach (var expression in _batch)
         {
-            // A target that joined another instance's tree meanwhile is that loop's to write.
-            if (expression.TargetLoop is { } loop && !ReferenceEquals(loop, _loop))
+            // A target that joined another context's tree meanwhile is that context's to write.
+            if (expression.TargetContext is { } context && !ReferenceEquals(context.Bindings, this))
             {
-                loop.Bindings.Enqueue(expression);
+                context.Bindings.Enqueue(expression);
                 continue;
             }
 

@@ -4,9 +4,9 @@ using System.Runtime.InteropServices;
 
 namespace Adamantium.UI.Core;
 
-/// <summary>Discards visuals: marks each one and hands it to the discard queue of its instance's loop
-/// (<see cref="Dispatcher.DispatcherLoop.Discards"/>), which releases it between frames - one in no instance to the queue
-/// of the loop discarding it. One discarded off every loop is released at once, with the others of its call - nothing
+/// <summary>Discards visuals: marks each one and hands it to the discard queue of its context
+/// (<see cref="UIContext.Discards"/>), which releases it between frames - one in no context to the queue
+/// of the context discarding it. One discarded off every loop is released at once, with the others of its call - nothing
 /// showed it, and its bindings would otherwise hold their sources.</summary>
 public static class DiscardedVisuals
 {
@@ -77,16 +77,16 @@ public static class DiscardedVisuals
     /// headless build.</summary>
     public static void ReleaseNow(IEnumerable<IUIComponent> roots)
     {
-        var loops = new HashSet<Dispatcher.DispatcherLoop>(ReferenceEqualityComparer.Instance);
+        var contexts = new HashSet<UIContext>(ReferenceEqualityComparer.Instance);
         foreach (var root in roots)
         {
-            if (root.Dispatcher?.Loop is { } loop) loops.Add(loop);
+            if (root.UIContext is { } context) contexts.Add(context);
             PublishSubtree(root);
         }
 
-        foreach (var loop in loops)
+        foreach (var context in contexts)
         {
-            loop.Discards.DrainAll();
+            context.Discards.DrainAll();
         }
     }
 

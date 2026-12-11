@@ -33,7 +33,6 @@ public class CanvasChromeThemeTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
         _themes.AddTheme(theme.Name, theme);
         _themes.SetTheme(theme);
@@ -240,7 +239,7 @@ public class CanvasChromeThemeTests
 
         Assert.That(inspector, Is.Not.Null, "no inspector at all");
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 900, Height = 600, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 900, Height = 600, Content = canvas };
 
         for (var i = 0; i < 4; i++)
         {
@@ -287,7 +286,7 @@ public class CanvasChromeThemeTests
         var scene = new CanvasScene();
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         for (var i = 0; i < 4; i++)
         {
@@ -355,7 +354,7 @@ public class CanvasChromeThemeTests
         var scene = new CanvasScene();
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         // SOMETHING SELECTED, so the panel's second face is built and its rows are in the tree - the state a person is
         // in whenever these rows are on screen at all.
@@ -411,7 +410,7 @@ public class CanvasChromeThemeTests
         var scene = new CanvasScene();
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40),
             Adamantium.UI.Core.Media.Brushes.White, 2);
 
@@ -465,7 +464,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = new CanvasScene();
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         for (var i = 0; i < 4; i++)
         {
@@ -520,7 +519,7 @@ public class CanvasChromeThemeTests
 
         scene.Add(picture);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         Settle(window);
         canvas.Select(picture, false);
@@ -563,7 +562,7 @@ public class CanvasChromeThemeTests
         scene.Add(picture);
         scene.Add(button);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         Settle(window);
 
@@ -625,7 +624,7 @@ public class CanvasChromeThemeTests
 
         scene.Add(picture);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         Settle(window);
         canvas.Select(picture, false);
@@ -664,7 +663,7 @@ public class CanvasChromeThemeTests
         var picture = new ElementItem(new Image { Width = 80, Height = 60 }, new Rect(0, 0, 80, 60));
         scene.Add(picture);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         Settle(window);
         canvas.Select(picture, false);
         Settle(window);
@@ -725,7 +724,7 @@ public class CanvasChromeThemeTests
         scene.Add(box);
         scene.Add(round);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         Settle(window);
 
@@ -771,7 +770,7 @@ public class CanvasChromeThemeTests
 
         scene.Add(box);
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         Settle(window);
         canvas.Select(box, false);
@@ -854,7 +853,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = new CanvasScene();
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
 
         for (var i = 0; i < 4; i++)
         {
@@ -902,7 +901,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var ink = new StrokeItem(new Vector2<double>(0, 0), Adamantium.UI.Core.Media.Brushes.White, 2);
 
         ink.Add(new Vector2<double>(0, 0));
@@ -1161,7 +1160,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40),
             new SolidColorBrush(Colors.White), 2, new SolidColorBrush(Colors.Gray));
 
@@ -1208,7 +1207,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var one = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40),
             new SolidColorBrush(Colors.White), 2, new SolidColorBrush(Colors.Gray));
         var two = new ShapeItem(CanvasShape.Rectangle, new Rect(200, 0, 60, 40),
@@ -1258,7 +1257,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var path = new PathItem("M 0 0 L 20 0 L 20 20 Z", new SolidColorBrush(Colors.Gray),
             new SolidColorBrush(Colors.White)) { World = new Rect(0, 0, 20, 20) };
 
@@ -1295,7 +1294,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var one = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40),
             new SolidColorBrush(Colors.White), 2, new SolidColorBrush(Colors.Gray));
         var two = new ShapeItem(CanvasShape.Rectangle, new Rect(200, 0, 60, 40),
@@ -1478,7 +1477,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40),
             new SolidColorBrush(Colors.White), 2);
 
@@ -1536,7 +1535,7 @@ public class CanvasChromeThemeTests
 
         canvas.Scene = scene;
 
-        var window = new Window { Dispatcher = UIAppContext.Current.Dispatcher, Width = 1000, Height = 700, Content = canvas };
+        var window = new Window { UIContext = UIAppContext.Current.UIContext, Width = 1000, Height = 700, Content = canvas };
         var box = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40), new SolidColorBrush(Colors.White), 2);
         var arrow = new ShapeItem(CanvasShape.Arrow, new Rect(100, 0, 120, 20), new SolidColorBrush(Colors.White), 2);
         var stroke = new StrokeItem(new Vector2<double>(0, 200), new SolidColorBrush(Colors.White), 2);
@@ -1713,10 +1712,10 @@ public class CanvasChromeThemeTests
         // A root of the application's instance when no window holds it: what it posts runs on the application's loop.
         if (canvas.Dispatcher == null)
         {
-            canvas.Dispatcher = UIAppContext.Current.Dispatcher;
+            canvas.UIContext = UIAppContext.Current.UIContext;
         }
 
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
         TreeLoop.Flush(canvas);

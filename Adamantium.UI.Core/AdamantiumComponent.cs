@@ -78,9 +78,9 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
         }
     }
 
-    /// <summary>The brushes this element paints with learn the instance it joined: one taken before is swept there too.
+    /// <summary>The brushes this element paints with learn the context it joined: one taken before is swept there too.
     /// </summary>
-    internal void TellAttachmentsOfInstance(Dispatcher.DispatcherLoop loop)
+    internal void TellAttachmentsOfContext(UIContext context)
     {
         IRenderAttachable[] taken;
         lock (AttachedToGate)
@@ -92,7 +92,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
 
         foreach (var value in taken)
         {
-            (value as Media.Brush)?.PaintsIn(loop);
+            (value as Media.Brush)?.PaintsIn(context);
         }
     }
 

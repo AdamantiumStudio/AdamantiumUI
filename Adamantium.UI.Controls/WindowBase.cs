@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
@@ -75,7 +76,17 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private readonly object _dialogLock = new();
     private volatile bool _isModal;
     private TaskCompletionSource _dialogClosed;
+    private IWindowSystem _windowSystem;
     protected IWindowWorkerService WindowWorkerService { get; private set; }
+
+    /// <summary>The connection to the window system the window is shown through: the one its creator set before showing it,
+    /// the application's otherwise - for a window in no context yet, the application <see cref="Window.Show"/> attaches
+    /// it to. Showing and closing it from the trees' thread go to this one's thread.</summary>
+    public IWindowSystem WindowSystem
+    {
+        get => _windowSystem ?? (UIContext?.UIApplication ?? UIAppContext.Current)?.WindowSystem;
+        set => _windowSystem = value;
+    }
 
     public bool ComposesFromPixels => WindowWorkerService?.ComposesFromPixels == true;
 
@@ -1179,11 +1190,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             Top = value.Y;
         }
     }
-    public void AttachContextAndInitialize(IUIContext context)
+    public void AttachContextAndInitialize(UIContext context)
     {
+        // The window is a root: its tree takes its context from here.
         UIContext = context;
-        // The window is a root: its tree is its context's instance, and takes its dispatcher from here.
-        Dispatcher = context?.Dispatcher;
         InitializeComponent();
         // The root window has no logical parent, so OnAttachedToLogicalTree never fires for it - resolve its
         // x:ViewModel here, once its tree is built and the context is set. Nested views self-resolve on attach.
@@ -1204,7 +1214,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         {
             // The platform worker themes the window it creates; with no worker nothing else would, and the window would
             // never take its style or its template - no caption, no window background.
-            context.ThemeEngine.ApplyCurrentTheme(this);
+            context.ThemeManager.ApplyCurrentTheme(this);
         }
 
         // The themes of its own instance, kept to be let go of the same ones on closing.
@@ -1218,7 +1228,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
-    private void PlaceOnScreen(IUIContext context)
+    private void PlaceOnScreen(UIContext context)
     {
         var screens = Displays.Screens;
         var placesItself = !ActivateOnShow && GetValueSource(ActivateOnShowProperty) < ValuePriority.TypeDefault;
@@ -1319,8 +1329,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     /// <summary>The platform side of this window - an OS window and its message loop. A window drawn inside something
     /// else has none and returns null; everything that talks to the worker then does nothing.</summary>
-    protected virtual IWindowWorkerService CreateWindowWorker(IUIContext context) =>
-        UIAppContext.PlatformService.GetWindowWorker(context);
+    protected virtual IWindowWorkerService CreateWindowWorker(UIContext context) =>
+        UIAppContext.PlatformService.GetWindowWorker(context, WindowSystem);
 
     private void OnThemeChanging(object sender, ThemeChangedEventArgs e)
     {
@@ -1357,7 +1367,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     public bool ShouldDisplayWindow { get; protected set; }
 
-    public void Initialize(IUIContext uiContext)
+    public void Initialize(UIContext uiContext)
     {
         UIContext = uiContext;
         
@@ -1601,7 +1611,6 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         throw new ArgumentException("Window does not contain renderer and could not return DrawingContext");
     }
 
-    public IUIContext UIContext { get; private set; }
 
     // The theme manager whose swaps it shows the busy state for (see AttachContextAndInitialize).
     private IThemeManager _themesHeard;

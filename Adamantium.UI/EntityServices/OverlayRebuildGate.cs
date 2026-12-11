@@ -46,7 +46,7 @@ internal sealed class OverlayRebuildGate
         // Elements released since the last record: the stage's cache lets go of what it kept for them only once it has
         // applied a packet recorded after their release, and an idle stage would otherwise never record one. Once the
         // queue is empty, not on every batch of a teardown that drains over many frames.
-        var discards = scope?.Loop?.Discards;
+        var discards = scope?.Context?.Discards;
         var releases = discards?.ReleasedBatches ?? 0;
         if (releases != _seenReleases && discards?.PendingCount == 0)
         {

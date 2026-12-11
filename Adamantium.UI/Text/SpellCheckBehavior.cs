@@ -113,8 +113,7 @@ public class SpellCheckBehavior : Behavior<TextBox>
         }
 
         var language = Language();
-        if (!ChecksInBackground || Threading.Dispatcher.CurrentDispatcher is not { UIThread: { } loop } dispatcher
-            || loop != Thread.CurrentThread)
+        if (!ChecksInBackground || _box?.Dispatcher is not { IsClaimed: true, IsLoopThread: true } dispatcher)
         {
             Mark(Checked(checker, text, language), text);
             return;
@@ -126,7 +125,7 @@ public class SpellCheckBehavior : Behavior<TextBox>
         }
 
         _checking = true;
-        Task.Run(() => Checked(checker, text, language)).ContinueWith(done => dispatcher.Post(() =>
+        Task.Run(() => Checked(checker, text, language)).ContinueWith(done => dispatcher.Invoke(() =>
         {
             _checking = false;
             if (_box == null)

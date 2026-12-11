@@ -18,23 +18,22 @@ namespace Adamantium.XamlTests;
 [TestFixture]
 public class InstanceThemeTests
 {
-    // An instance: its loop, its resources and themes, and the windows a swap restyles.
+    // A context: its loop, its resources and themes, and the windows a swap restyles.
     private sealed class Instance
     {
         private readonly List<IRootVisualComponent> _windows = [];
 
         public Instance()
         {
-            Resources = new ResourceManager { Loop = Dispatcher.Loop };
+            Resources = new ResourceManager();
             Themes = new ThemeManager(Resources, () => _windows);
-            Dispatcher.Loop.ResourceManager = Resources;
-            Dispatcher.Loop.ThemeManager = Themes;
+            UIContext = new UIContext(new UIDispatcher(), Themes, Resources);
             var fluent = new Fluent();
             Themes.AddTheme(fluent.Name, fluent);
             Themes.SetTheme(fluent);
         }
 
-        public LoopDispatcher Dispatcher { get; } = new();
+        public UIContext UIContext { get; }
 
         public ResourceManager Resources { get; }
 
@@ -43,7 +42,7 @@ public class InstanceThemeTests
         public Button Show()
         {
             var button = new Button { Content = "Go" };
-            var window = new Window { Width = 200, Height = 100, Content = button, Dispatcher = Dispatcher };
+            var window = new Window { Width = 200, Height = 100, Content = button, UIContext = UIContext };
             _windows.Add(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             return button;
@@ -55,7 +54,7 @@ public class InstanceThemeTests
             Themes.SetTheme(theme);
             for (var frame = 0; frame < 20 && Themes.IsThemeChanging; frame++)
             {
-                Dispatcher.Loop.Animations.Tick(0.05);
+                UIContext.Animations.Tick(0.05);
                 foreach (var window in _windows) Adamantium.UI.Extensions.WindowExtension.UpdateTree((IUIComponent)window);
             }
 
@@ -93,7 +92,7 @@ public class InstanceThemeTests
         scene.Swap(new Graphite());
         var brush = new SolidColorBrush();
         new ThemeResource("AccentFillColorDefault").Apply(brush, nameof(SolidColorBrush.Color));
-        var shownIn = new Border { Dispatcher = scene.Dispatcher };
+        var shownIn = new Border { UIContext = scene.UIContext };
 
         shownIn.Background = brush;
 
@@ -115,7 +114,7 @@ public class InstanceThemeTests
         var button = new Button { Content = "Go" };
         var before = button.Template;
 
-        button.Dispatcher = scene.Dispatcher;
+        button.UIContext = scene.UIContext;
 
         Assert.Multiple(() =>
         {
