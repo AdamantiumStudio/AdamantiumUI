@@ -385,6 +385,9 @@
       <xs:extension base="TargetStep">
         <xs:attribute name="From" type="Pair" use="required" />
         <xs:attribute name="To" type="Pair" use="required" />
+        <xs:attribute name="Middle" type="xs:boolean" default="false">
+          <xs:annotation><xs:documentation>Drags with the middle button instead of the left.</xs:documentation></xs:annotation>
+        </xs:attribute>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>

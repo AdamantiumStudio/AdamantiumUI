@@ -111,6 +111,20 @@ public class ScenarioGeneratorTests
     }
 
     [Test]
+    public void ADrag_IsTheLeftButtons_UnlessToldTheMiddleOne()
+    {
+        var scenario = Read("  <Drag Target=\"id=Video\" From=\"1,2\" To=\"3,4\" />\n" +
+                            "  <Drag Target=\"id=Video\" From=\"1,2\" To=\"3,4\" Middle=\"true\" />");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scenario.Problems, Is.Empty);
+            Assert.That(scenario.Steps[0], Does.EndWith(".DragAsync(1, 2, 3, 4);"));
+            Assert.That(scenario.Steps[1], Does.EndWith(".DragAsync(1, 2, 3, 4, middle: true);"));
+        });
+    }
+
+    [Test]
     public void APenDrawnHarderAlongTheStroke_PressesFromOneToTheOther()
     {
         var scenario = Read("  <Pen Target=\"id=Canvas\" Gesture=\"Drag\" From=\"400,150\" To=\"700,150\" Pressure=\"0.2..1\" />");

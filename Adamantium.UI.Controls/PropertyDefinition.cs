@@ -1777,9 +1777,8 @@ internal static class PropertyEditors
         HorizontalAlignment = HorizontalAlignment.Stretch
     };
 
-    // Press and drag sideways to run the value up and down - what a property panel in a 3D tool does, and the fastest
-    // way there is to nudge a position or a mass. On by default HERE and off in a form elsewhere, because it takes the
-    // press over: dragging inside the field no longer selects text (double-click still does).
+    // Drag sideways with the middle button to run the value up and down - what a property panel in a 3D tool does, and
+    // the fastest way there is to nudge a position or a mass. On by default HERE and off in a form elsewhere.
     public static NumericUpDown Number() => new()
     {
         MinWidth = 0,

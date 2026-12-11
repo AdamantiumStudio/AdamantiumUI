@@ -72,9 +72,13 @@ internal static class InputSimulator
     /// takes before the next: it rests a moment after the press and before the release, and moves a step a frame. The
     /// caller lets that time pass. One left before the end - a step failed - lets go of the button where it got to.
     /// </summary>
-    public static IEnumerable<TimeSpan> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to)
+    public static IEnumerable<TimeSpan> Drag(UIComponent element, string label, Vector2<double> from, Vector2<double> to,
+        bool middle)
     {
         const int steps = 8;
+        var (button, held) = middle
+            ? (MouseButtons.Middle, InputModifiers.MiddleMouseButton)
+            : (MouseButtons.Left, InputModifiers.LeftMouseButton);
         var frame = TimeSpan.FromMilliseconds(16);
         var rest = TimeSpan.FromMilliseconds(100);
         SimulatedPointer.Take();
@@ -82,27 +86,27 @@ internal static class InputSimulator
         var end = InWindow(element, to);
         var at = start;
         var released = false;
-        Send(RawPointerEventType.Down, window, start, InputModifiers.LeftMouseButton, MouseButtons.Left);
+        Send(RawPointerEventType.Down, window, start, held, button);
         try
         {
             yield return rest;
             at = LeadIn(start, end);
-            Send(RawPointerEventType.Move, window, at, InputModifiers.LeftMouseButton);
+            Send(RawPointerEventType.Move, window, at, held);
             yield return frame;
             for (var step = 1; step <= steps; step++)
             {
                 at = start + (end - start) * (step / (double)steps);
-                Send(RawPointerEventType.Move, window, at, InputModifiers.LeftMouseButton);
+                Send(RawPointerEventType.Move, window, at, held);
                 yield return step < steps ? frame : rest;
             }
 
             released = true;
-            Send(RawPointerEventType.Up, window, end, InputModifiers.None, MouseButtons.Left);
+            Send(RawPointerEventType.Up, window, end, InputModifiers.None, button);
         }
         finally
         {
             if (!released)
-                Send(RawPointerEventType.Up, window, at, InputModifiers.None, MouseButtons.Left);
+                Send(RawPointerEventType.Up, window, at, InputModifiers.None, button);
         }
     }
 

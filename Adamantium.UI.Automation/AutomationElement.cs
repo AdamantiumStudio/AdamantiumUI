@@ -380,10 +380,10 @@ public sealed class AutomationElement
     public Task HoverTextAsync(int line, int column = 1) =>
         RunAsync(AutomationCommand.HoverText, string.Create(CultureInfo.InvariantCulture, $"{line}:{column}"));
 
-    /// <summary>A left-button drag across it from one point to another, in its own units, by input simulated inside the
-    /// application.</summary>
-    public Task DragAsync(double fromX, double fromY, double toX, double toY) =>
-        RunAsync(AutomationCommand.Drag, FormattableString.Invariant($"{fromX},{fromY} {toX},{toY}"));
+    /// <summary>A drag across it from one point to another, in its own units, by input simulated inside the application:
+    /// with the left button, or with the <paramref name="middle"/> one.</summary>
+    public Task DragAsync(double fromX, double fromY, double toX, double toY, bool middle = false) =>
+        RunAsync(AutomationCommand.Drag, FormattableString.Invariant($"{fromX},{fromY} {toX},{toY}{(middle ? " middle" : "")}"));
 
     /// <summary>A finger tapped in its middle, by input simulated inside the application - or, with
     /// <paramref name="throughSystem"/>, handed to the system's own pointer input, which presses whatever is on top of

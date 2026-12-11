@@ -1,3 +1,4 @@
+using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
@@ -42,24 +43,63 @@ public class NumericUpDownScrubTests
         Mouse.OverrideCursor = null;
     }
 
-    // A part holding the pointer as the drag begins - its text box - gives it up to the drag, told here as the
-    // control's own loss: the drag goes on, and lets go at the release.
+    // A part holding the pointer as the middle button goes down - its text, being selected - gives it up to the drag,
+    // told here as the control's own loss: the drag goes on, and the text is selected no more.
     [Test]
-    public void APartHoldingThePointerAsTheScrubBegins_DoesNotEndIt()
+    public void TextBeingSelectedAsTheScrubBegins_GivesItThePointer()
     {
-        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Mouse.Pointer.Capture((TextBox)_boxes[0].GetTemplateChild("PART_TextBox"));
-        for (var x = 110; x <= 180; x += 10)
-        {
-            Send(RawPointerEventType.Move, new Vector2<double>(x, 15), InputModifiers.LeftMouseButton);
-        }
-
+        var text = (TextBox)_boxes[0].GetTemplateChild("PART_TextBox");
+        text.Text = "123456";
+        Send(RawPointerEventType.Down, new Vector2<double>(2, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        var selecting = Mouse.Pointer.Captured;
+        Scrub(15);
         Send(RawPointerEventType.Up, new Vector2<double>(180, 15), InputModifiers.None, MouseButtons.Left);
+        Send(RawPointerEventType.Move, new Vector2<double>(2, 15), InputModifiers.None);
 
         Assert.Multiple(() =>
         {
+            Assert.That(selecting, Is.InstanceOf<TextPresenter>(), "the text was being selected");
             Assert.That(_boxes[0].Value, Is.GreaterThan(10), "scrubbed the whole way, not one move");
             Assert.That(Mouse.Pointer.Captured, Is.Null, "and let go");
+            Assert.That(text.SelectionLength, Is.Zero, "a hover after it selects nothing");
+        });
+    }
+
+    // The left button is the text's: a drag with it selects and leaves the number alone.
+    [Test]
+    public void ALeftButtonDrag_SelectsTheText()
+    {
+        var text = (TextBox)_boxes[0].GetTemplateChild("PART_TextBox");
+        _boxes[0].Value = 12;
+        for (var i = 0; i < 5; i++)
+        {
+            WindowExtension.UpdateTree(_window);
+        }
+
+        Send(RawPointerEventType.Down, new Vector2<double>(1, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        Send(RawPointerEventType.Move, new Vector2<double>(100, 15), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Up, new Vector2<double>(100, 15), InputModifiers.None, MouseButtons.Left);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(text.SelectionLength, Is.EqualTo(2));
+            Assert.That(_boxes[0].Value, Is.EqualTo(12));
+        });
+    }
+
+    // The press is the box's alone: a canvas or a scroll area around it, which pans on the same button, never hears it.
+    [Test]
+    public void TheScrubsPress_ReachesNothingAround()
+    {
+        var heard = 0;
+        _window.AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler((_, _) => heard++));
+
+        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.MiddleMouseButton, MouseButtons.Middle);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heard, Is.Zero);
+            Assert.That(Mouse.Pointer.Captured, Is.SameAs(_boxes[0]), "held from the press on");
         });
     }
 
@@ -82,12 +122,12 @@ public class NumericUpDownScrubTests
     [Test]
     public void APointerTakenAwayMidScrub_EndsIt()
     {
-        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Send(RawPointerEventType.Move, new Vector2<double>(120, 15), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.MiddleMouseButton, MouseButtons.Middle);
+        Send(RawPointerEventType.Move, new Vector2<double>(120, 15), InputModifiers.MiddleMouseButton);
         var scrubbed = _boxes[0].Value;
 
         Mouse.Pointer.Capture(null);
-        Send(RawPointerEventType.Move, new Vector2<double>(180, 15), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Move, new Vector2<double>(180, 15), InputModifiers.MiddleMouseButton);
 
         Assert.Multiple(() =>
         {
@@ -104,33 +144,11 @@ public class NumericUpDownScrubTests
         _boxes[0].SnapsToSmallChange = true;
         _boxes[0].Value = 1;
 
-        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Send(RawPointerEventType.Move, new Vector2<double>(108, 15), InputModifiers.LeftMouseButton);
-        Send(RawPointerEventType.Up, new Vector2<double>(108, 15), InputModifiers.None, MouseButtons.Left);
+        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.MiddleMouseButton, MouseButtons.Middle);
+        Send(RawPointerEventType.Move, new Vector2<double>(108, 15), InputModifiers.MiddleMouseButton);
+        Send(RawPointerEventType.Up, new Vector2<double>(108, 15), InputModifiers.None, MouseButtons.Middle);
 
         Assert.That(_boxes[0].Value, Is.EqualTo(1.2));
-    }
-
-    // A greyed-out button's press is its own too.
-    [Test]
-    public void APressOnAStepButtonAtItsLimit_StartsNoScrub()
-    {
-        _boxes[0].Value = 100;
-        var increase = (RepeatButton)_boxes[0].GetTemplateChild("PART_Increase");
-        increase.Visibility = Visibility.Visible;
-        increase.Width = 40;
-        increase.HorizontalAlignment = HorizontalAlignment.Right;
-        for (var i = 0; i < 5; i++)
-        {
-            WindowExtension.UpdateTree(_window);
-        }
-
-        Send(RawPointerEventType.Down, new Vector2<double>(185, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Send(RawPointerEventType.Move, new Vector2<double>(170, 15), InputModifiers.LeftMouseButton);
-        var drifted = _boxes[0].Value;
-        Send(RawPointerEventType.Up, new Vector2<double>(170, 15), InputModifiers.None, MouseButtons.Left);
-
-        Assert.That(drifted, Is.EqualTo(100));
     }
 
     // A hand drifting with a step button held: the press is the button's, not the start of a drag.
@@ -159,15 +177,54 @@ public class NumericUpDownScrubTests
         });
     }
 
-    private void Scrub(double y)
+    // A finger and a pen have no middle button: their touch drags the number.
+    [TestCase(PointerType.Touch)]
+    [TestCase(PointerType.Pen)]
+    public void AFingerOrAPen_ScrubsWithItsTouch(PointerType type)
     {
-        Send(RawPointerEventType.Down, new Vector2<double>(100, y), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        const uint id = 140;
+        Contact(RawPointerEventType.Down, 100);
         for (var x = 110; x <= 180; x += 10)
         {
-            Send(RawPointerEventType.Move, new Vector2<double>(x, y), InputModifiers.LeftMouseButton);
+            Contact(RawPointerEventType.Move, x);
         }
 
-        Send(RawPointerEventType.Up, new Vector2<double>(180, y), InputModifiers.None, MouseButtons.Left);
+        var held = PointerDevice.Current.Pointers.First(p => p.Id == id).Captured;
+        Contact(RawPointerEventType.Up, 180);
+        var left = PointerDevice.Current.Pointers.FirstOrDefault(p => p.Id == id)?.Captured;
+        Contact(RawPointerEventType.Cancel, 180);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_boxes[0].Value, Is.GreaterThan(10));
+            Assert.That(held, Is.SameAs(_boxes[0]));
+            Assert.That(left, Is.Null, "let go, it holds the pointer no more");
+            Assert.That(_boxes[0].IsInteracting, Is.False);
+        });
+
+        void Contact(RawPointerEventType kind, double x) =>
+            PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(kind, _window, new Vector2<double>(x, 15), InputModifiers.None, 0)
+            {
+                PointerId = id,
+                PointerType = type,
+                IsPrimary = true,
+                Properties = new PointerPointProperties
+                {
+                    Pressure = 0.5f,
+                    IsLeftButtonPressed = kind is RawPointerEventType.Down or RawPointerEventType.Move
+                }
+            });
+    }
+
+    private void Scrub(double y)
+    {
+        Send(RawPointerEventType.Down, new Vector2<double>(100, y), InputModifiers.MiddleMouseButton, MouseButtons.Middle);
+        for (var x = 110; x <= 180; x += 10)
+        {
+            Send(RawPointerEventType.Move, new Vector2<double>(x, y), InputModifiers.MiddleMouseButton);
+        }
+
+        Send(RawPointerEventType.Up, new Vector2<double>(180, y), InputModifiers.None, MouseButtons.Middle);
     }
 
     private void Send(RawPointerEventType type, Vector2<double> at, InputModifiers modifiers,

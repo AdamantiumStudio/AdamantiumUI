@@ -118,10 +118,10 @@ public class NumericUpDown : RangeLimitsBase
     public static readonly AdamantiumProperty IsSpeedupEnabledProperty = AdamantiumProperty.Register(
         nameof(IsSpeedupEnabled), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(true));
 
-    /// <summary>Press the box and drag sideways to run the value up and down, the way a property panel in a 3D tool
-    /// does. OFF by default and deliberately so: it takes the press over, so dragging inside the box no longer selects
-    /// text (double- and triple-click still do). Pair it with <see cref="AreButtonsVisible"/> off for the bare field
-    /// those tools actually show.</summary>
+    /// <summary>Press the box with the middle button and drag sideways to run the value up and down, the way a property
+    /// panel in a 3D tool does; the left button stays with the text. OFF by default: it takes the middle button from
+    /// whatever pans under the box. Pair it with <see cref="AreButtonsVisible"/> off for the bare field those tools
+    /// actually show.</summary>
     public static readonly AdamantiumProperty IsDragScrubEnabledProperty = AdamantiumProperty.Register(
         nameof(IsDragScrubEnabled), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
 
@@ -235,8 +235,8 @@ public class NumericUpDown : RangeLimitsBase
     {
         AddHandler(Keyboard.PreviewTextInputEvent, new TextInputEventHandler(OnPreviewTextInput));
         AddHandler(PointerEvents.PointerWheelChangedEvent, new PointerWheelEventHandler(OnWheelStep));
-        // Handled ones too: the text fills the control and takes the press for its caret, yet a press there still scrubs.
-        AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnScrubPressed), handledEventsToo: true);
+        // Before the parts and the areas around: the middle button pastes in a text box and pans a scroll area.
+        AddHandler(PointerEvents.PreviewPointerPressedEvent, new PointerPressedEventHandler(OnScrubPressed), handledEventsToo: true);
         AddHandler(PointerEvents.PointerMovedEvent, new PointerEventHandler(OnScrubMoved), handledEventsToo: true);
         AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnScrubReleased), handledEventsToo: true);
     }
@@ -893,17 +893,13 @@ public class NumericUpDown : RangeLimitsBase
     protected override void OnPointerCaptureLost(PointerEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        // Only the dragging pointer's capture gone from it: a part's, taken over as the drag begins, bubbles here too -
+        // Only the dragging pointer's capture gone from it: a part's, taken over by the press, bubbles here too -
         // told as its own, the source set to this control as the event leaves the template - and so does another
         // pointer's.
-        if (!_scrubbing || !ReferenceEquals(e.Pointer, _scrubPointer) || ReferenceEquals(_scrubPointer.Captured, this))
+        if (!_scrubArmed || !ReferenceEquals(e.Pointer, _scrubPointer) || ReferenceEquals(_scrubPointer.Captured, this))
             return;
 
-        _scrubArmed = false;
-        _scrubbing = false;
-        Mouse.OverrideCursor = null;
-        _text?.SuppressCaret(false);
-        EndInteraction();
+        EndScrub();
     }
 
     // The wheel has no end of its own: the pointer leaving ends its turning.
@@ -959,22 +955,41 @@ public class NumericUpDown : RangeLimitsBase
         if (_interaction is Interaction.Wheel or Interaction.Keys)
             EndInteraction();
 
-        if (e.ChangedButton != MouseButtons.Left || !IsDragScrubEnabled || IsReadOnly || e.ClickCount > 1)
+        if (e.Handled || _scrubbing || e.ChangedButton != ScrubButton(e.Pointer) || !IsDragScrubEnabled || IsReadOnly)
         {
             return;
         }
 
-        // A step button's press is its own: a hand drifting while it is held drags nothing.
-        if (IsInStepButton(e.OriginalSource as IUIComponent))
+        var contact = e.Pointer.Type != PointerType.Mouse;
+        // A contact's tap still places the caret and presses the step buttons, so its drag starts as it moves.
+        if (contact && (e.ClickCount > 1 || IsInStepButton(e.OriginalSource as IUIComponent)))
         {
-            _scrubArmed = _scrubbing;
             return;
         }
 
         _scrubOriginX = RootX(e);
         _scrubFrom = Value ?? StartingPoint();
         _scrubArmed = true;
+        _scrubPointer = e.Pointer;
+        if (contact)
+        {
+            return;
+        }
+
+        // Text being selected by the left button would go on being selected: its release comes here now.
+        var taken = e.Pointer.Captured != null;
+        e.Pointer.Capture(this);
+        if (taken)
+        {
+            _text?.CancelPointerSelection();
+        }
+
+        e.Handled = true;
     }
+
+    // The mouse scrubs with its middle button, a finger or a pen with its touch, which comes as the left one.
+    private static MouseButtons ScrubButton(Pointer pointer) =>
+        pointer.Type == PointerType.Mouse ? MouseButtons.Middle : MouseButtons.Left;
 
     private bool IsInStepButton(IUIComponent pressed)
     {
@@ -989,7 +1004,7 @@ public class NumericUpDown : RangeLimitsBase
 
     private void OnScrubMoved(object sender, PointerEventArgs e)
     {
-        if (!_scrubArmed)
+        if (!_scrubArmed || !ReferenceEquals(e.Pointer, _scrubPointer))
         {
             return;
         }
@@ -1002,7 +1017,7 @@ public class NumericUpDown : RangeLimitsBase
                 return;
             }
 
-            BeginScrub(e.Pointer);
+            BeginScrub();
         }
 
         ShowScrubCursor(traveled);
@@ -1011,11 +1026,31 @@ public class NumericUpDown : RangeLimitsBase
 
     private void OnScrubReleased(object sender, PointerReleasedEventArgs e)
     {
-        if (e.ChangedButton != MouseButtons.Left || !_scrubArmed)
+        if (!_scrubArmed || !ReferenceEquals(e.Pointer, _scrubPointer) || e.ChangedButton != ScrubButton(e.Pointer))
         {
             return;
         }
 
+        EndScrub();
+        if (ReferenceEquals(e.Pointer.Captured, this))
+        {
+            e.Pointer.Capture(null);
+        }
+    }
+
+    private void BeginScrub()
+    {
+        Interact(Interaction.Drag);
+        // Taken before the text's selection is let go: that gives up the pointer, which would be the drag's own end.
+        _scrubPointer.Capture(this);
+        _text?.CancelPointerSelection();
+        _text?.SuppressCaret(true);
+        _scrubbing = true;
+        _scrubDirection = 0;
+    }
+
+    private void EndScrub()
+    {
         _scrubArmed = false;
         if (!_scrubbing)
         {
@@ -1025,25 +1060,7 @@ public class NumericUpDown : RangeLimitsBase
         _scrubbing = false;
         Mouse.OverrideCursor = null;
         _text?.SuppressCaret(false);
-        if (ReferenceEquals(e.Pointer.Captured, this))
-        {
-            e.Pointer.Capture(null);
-        }
-
         EndInteraction();
-    }
-
-    private void BeginScrub(Pointer pointer)
-    {
-        Interact(Interaction.Drag);
-        // The text's selection let go first: it gives up the pointer, which a drag already under way would take for
-        // its own end.
-        _text?.CancelPointerSelection();
-        _text?.SuppressCaret(true);
-        _scrubbing = true;
-        _scrubPointer = pointer;
-        pointer.Capture(this);
-        _scrubDirection = 0;
     }
 
     /// <summary>Shows the pointer for the direction the drag has gone, from the PRESS - not from the last event, which
