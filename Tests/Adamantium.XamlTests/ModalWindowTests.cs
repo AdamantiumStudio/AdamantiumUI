@@ -344,7 +344,7 @@ public class ModalWindowTests
     {
         public RecordingWorker Worker { get; } = worker;
 
-        protected override IWindowWorkerService CreateWindowWorker(UIContext context) => Worker;
+        protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => Worker;
     }
 
     private sealed class RecordingWorker : IWindowWorkerService
@@ -380,6 +380,6 @@ public class ModalWindowTests
         public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen) { }
         public void SetInputMethodEnabled(bool enabled) { }
         public void BeginMoveDrag() { }
-        public UIContext UIContext => null;
+        public IUIContext UIContext => null;
     }
 }

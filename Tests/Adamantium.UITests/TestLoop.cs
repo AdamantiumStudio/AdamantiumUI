@@ -14,13 +14,13 @@ internal sealed class TestLoop : IDisposable
 
     public TestLoop()
     {
-        UIContext = new UIContext(Dispatcher, null, null);
+        UIContext = IUIContext.Create(Dispatcher, null, null);
         SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
         Dispatcher.TakeThisThread();
     }
 
     /// <summary>The context a tree's root takes, for its tree to be of this context.</summary>
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     public UIDispatcher Dispatcher { get; } = new();
 

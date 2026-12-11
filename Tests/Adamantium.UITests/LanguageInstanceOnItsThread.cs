@@ -24,7 +24,7 @@ internal sealed class LanguageInstanceOnItsThread
         try
         {
             Thread = Environment.CurrentManagedThreadId;
-            var context = new UIContext(new UIDispatcher(), null, null);
+            var context = IUIContext.Create(new UIDispatcher(), null, null);
             context.Dispatcher.Claim();
             var root = new Rendering.TestRoot { UIContext = context };
             var text = new TextBlock();

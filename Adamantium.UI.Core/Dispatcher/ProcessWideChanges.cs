@@ -9,7 +9,7 @@ namespace Adamantium.UI.Core.Dispatcher;
 /// nothing with it.</summary>
 internal static class ProcessWideChanges
 {
-    private static readonly ConditionalWeakTable<UIContext, object> Contexts = new();
+    private static readonly ConditionalWeakTable<IUIContext, object> Contexts = new();
 
     // As the assembly loads, before any of the UI subscribes: on the thread that changed the language, its context's
     // bindings are written in it before anything else listening to the language reads them; another's on its own thread.
@@ -23,12 +23,12 @@ internal static class ProcessWideChanges
 #pragma warning restore CA2255
 
     /// <summary>Has <paramref name="context"/> hear what the process tells from now on.</summary>
-    public static void Hear(UIContext context) => Contexts.TryAdd(context, null);
+    public static void Hear(IUIContext context) => Contexts.TryAdd(context, null);
 
     /// <summary>Has every context do <paramref name="work"/> on its own thread - for its own trees.</summary>
-    public static void TellEveryContext(Action<UIContext> work) => Tell(work);
+    public static void TellEveryContext(Action<IUIContext> work) => Tell(work);
 
-    private static void Tell(Action<UIContext> work)
+    private static void Tell(Action<IUIContext> work)
     {
         foreach (var entry in Contexts)
         {

@@ -77,7 +77,7 @@ public static class DiscardedVisuals
     /// headless build.</summary>
     public static void ReleaseNow(IEnumerable<IUIComponent> roots)
     {
-        var contexts = new HashSet<UIContext>(ReferenceEqualityComparer.Instance);
+        var contexts = new HashSet<IUIContext>(ReferenceEqualityComparer.Instance);
         foreach (var root in roots)
         {
             if (root.UIContext is { } context) contexts.Add(context);

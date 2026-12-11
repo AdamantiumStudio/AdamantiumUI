@@ -12,9 +12,9 @@ namespace Adamantium.UI.Core.Media.Animation;
 public sealed class Compositor
 {
     private readonly Dispatcher.IDispatcher _dispatcher;
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
 
-    internal Compositor(UIContext context)
+    internal Compositor(IUIContext context)
     {
         _context = context;
         _dispatcher = context.Dispatcher;

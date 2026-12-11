@@ -38,7 +38,7 @@ public static class ThemeContext
 
     /// <summary>On <paramref name="context"/>'s thread, as the OS appearance changed: restyles the elements of the context
     /// that follow it.</summary>
-    internal static void RestyleSystemFollowers(UIContext context)
+    internal static void RestyleSystemFollowers(IUIContext context)
     {
         HashSet<Theme> left = null;
         var followers = context.SystemFollowers;
@@ -68,7 +68,7 @@ public static class ThemeContext
 
     /// <summary>An element that asked to follow the OS - itself, not by inheriting it: restyling it restyles what it holds
     /// - is kept by the instance it is in, once, from the moment it asks or joins one.</summary>
-    internal static void Join(FundamentalUIComponent element, UIContext context)
+    internal static void Join(FundamentalUIComponent element, IUIContext context)
     {
         if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem)
             return;

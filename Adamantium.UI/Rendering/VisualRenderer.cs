@@ -152,7 +152,7 @@ public sealed class VisualRenderer : IVisualRenderer
     // in no tree asked off any loop, the application's, which takes the request.
     private static Action<ImageSource> Answered(IUIComponent visual, Action<ImageSource> onReady)
     {
-        var answerOn = visual.Dispatcher ?? Core.UIContext.OfThisThread?.Dispatcher
+        var answerOn = visual.Dispatcher ?? IUIContext.OfThisThread?.Dispatcher
                    ?? UIApplication.Current?.Dispatcher;
         return image => answerOn?.Post(() => onReady(image));
     }

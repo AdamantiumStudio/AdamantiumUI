@@ -17,7 +17,7 @@ public class ClosedWindowDiscardTests
     public void AClosedWindow_IsDiscardedWithItsContent()
     {
         var content = new Border();
-        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = content };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = content };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
@@ -36,7 +36,7 @@ public class ClosedWindowDiscardTests
     public void AClosedWindow_DiscardsItsFocusRing()
     {
         var button = new Adamantium.UI.Controls.Buttons.Button();
-        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = button };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = button };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.AdornerLayer.SetFocus(button);
         var ring = (Adamantium.UI.Controls.Adorners.Adorner)window.Adorners[0];
@@ -111,7 +111,7 @@ public class ClosedWindowDiscardTests
     [Test]
     public void AWindowWhoseCloseIsCanceled_IsNotDiscarded()
     {
-        var window = new Window { UIContext = new UIContext(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = new Border() };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 200, Height = 100,Content = new Border() };
         window.Closing += (_, e) => e.Cancel = true;
 
         window.Close();

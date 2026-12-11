@@ -48,7 +48,7 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
     public string Title { get; set; }
     public double ClientWidth { get; set; }
     public double ClientHeight { get; set; }
-    public void AttachContextAndInitialize(UIContext context) { }
+    public void AttachContextAndInitialize(IUIContext context) { }
     public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
     public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }

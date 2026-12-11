@@ -31,7 +31,7 @@ public class DockingCloseOnTheLoopTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(UIContext context) { }
+        public void AttachContextAndInitialize(IUIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
@@ -152,7 +152,7 @@ public class DockingCloseOnTheLoopTests
     public void SentToTheLoop_ItRunsThere_AndTheSenderWaitsForIt()
     {
         var dispatcherLoop = new Adamantium.UI.Core.Dispatcher.UIDispatcher();
-        var context = new UIContext(dispatcherLoop, null, null).SynchronizationContext;
+        var context = IUIContext.Create(dispatcherLoop, null, null).SynchronizationContext;
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(context);

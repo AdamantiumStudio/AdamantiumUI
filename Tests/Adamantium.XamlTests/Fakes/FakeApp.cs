@@ -27,9 +27,9 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     }
 
     // The context of the application's windows, made again as a test gives it other themes, resources or a dispatcher.
-    public UIContext UIContext { get; private set; }
+    public IUIContext UIContext { get; private set; }
 
-    private void MakeContext() => UIContext = new UIContext(_dispatcher, _themes, _resources, _resolver, this);
+    private void MakeContext() => UIContext = IUIContext.Create(_dispatcher, _themes, _resources, _resolver, this);
     public IWindow MainWindow { get; set; }
     public IWindow ActiveWindow { get; set; }
     public IReadOnlyList<IWindow> Windows { get; set; } = Array.Empty<IWindow>();

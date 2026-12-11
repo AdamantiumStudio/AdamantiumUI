@@ -862,7 +862,7 @@ public class RenderCacheTests
     [Test]
     public void ALatePaintMark_IsKeptForTheFrameOfItsRecordOnly()
     {
-        var marks = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null).RenderMarks;
+        var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null).RenderMarks;
         var scope = marks.Default;
         var late = new TestControl();
 

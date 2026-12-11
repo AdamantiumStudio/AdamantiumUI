@@ -38,7 +38,7 @@ internal sealed class CrossThreadChanges<T>
 
     private void NoteLoop()
     {
-        if (UIContext.OfThisThread?.Dispatcher is { } here)
+        if (IUIContext.OfThisThread?.Dispatcher is { } here)
         {
             _attachedOn = here;
         }

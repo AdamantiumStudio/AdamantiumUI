@@ -21,7 +21,7 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
                                                 BindingFlags.DeclaredOnly;
 
-    private static readonly PropertyInfo ContextLayouts = typeof(UIContext)
+    private static readonly PropertyInfo ContextLayouts = typeof(IUIContext)
         .GetProperty("LayoutManagers", BindingFlags.Instance | BindingFlags.NonPublic);
 
     // The roots laid out in the tests' context - its application's, or the one the tests share.

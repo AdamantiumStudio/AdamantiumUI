@@ -68,7 +68,7 @@ public class RadioBoundToggleTests
         var faces = new Faces();
         var drawing = Bound(faces, nameof(Faces.IsDrawing), group);
         var graph = Bound(faces, nameof(Faces.IsGraph), group);
-        var context = new UIContext(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null);
         drawing.UIContext = context;
         graph.UIContext = context;
 

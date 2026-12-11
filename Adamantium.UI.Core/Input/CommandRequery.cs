@@ -8,7 +8,7 @@ namespace Adamantium.UI.Core.Input;
 internal sealed class CommandRequery
 {
     private readonly IDispatcher _dispatcher;
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
     private readonly Func<double, bool> _onFrame;
     private readonly Action _askOnLoop;
     private bool _pending;
@@ -18,7 +18,7 @@ internal sealed class CommandRequery
     private bool _tickerSet;
     private long _tickerSetOnReset;
 
-    internal CommandRequery(UIContext context)
+    internal CommandRequery(IUIContext context)
     {
         _context = context;
         _dispatcher = context.Dispatcher;

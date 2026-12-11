@@ -11,7 +11,7 @@ namespace Adamantium.UI.Core;
 public sealed class DiscardQueue
 {
     private readonly IDispatcher _dispatcher;
-    private readonly UIContext _context;
+    private readonly IUIContext _context;
 
     // Waiting to be released. Elements only - what holds them is asked at drain time, not now.
     private readonly Queue<FundamentalUIComponent> _pending = new();
@@ -22,7 +22,7 @@ public sealed class DiscardQueue
     private long _releasedBatches;
     private long _discards;
 
-    internal DiscardQueue(UIContext context)
+    internal DiscardQueue(IUIContext context)
     {
         _context = context;
         _dispatcher = context.Dispatcher;

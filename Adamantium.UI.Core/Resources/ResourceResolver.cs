@@ -35,7 +35,7 @@ public static class ResourceResolver
             return;
         }
 
-        if (UIContext.OfThisThread?.ResourceManager is { } building)
+        if (IUIContext.OfThisThread?.ResourceManager is { } building)
         {
             Assign(target, property, building.FindResourceInScope(key, ResourceScope.Local) ?? building.FindResource(key));
         }

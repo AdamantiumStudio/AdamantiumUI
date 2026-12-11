@@ -55,7 +55,7 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
 
     public PixelPoint Position { get; set; }
 
-    public void AttachContextAndInitialize(UIContext context) => UIContext = context;
+    public void AttachContextAndInitialize(IUIContext context) => UIContext = context;
 
     // No window of the system: its points are the camera's view.
     public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);

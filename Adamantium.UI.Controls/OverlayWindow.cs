@@ -459,7 +459,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         set => Height = value;
     }
 
-    void IRootVisualComponent.AttachContextAndInitialize(UIContext context)
+    void IRootVisualComponent.AttachContextAndInitialize(IUIContext context)
     {
         // A root of its own: its tree takes its context from here.
         UIContext = context;

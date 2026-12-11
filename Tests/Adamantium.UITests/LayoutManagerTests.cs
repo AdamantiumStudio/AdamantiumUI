@@ -54,7 +54,7 @@ public class LayoutManagerTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(Adamantium.UI.Core.UIContext context) { }
+        public void AttachContextAndInitialize(Adamantium.UI.Core.IUIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
@@ -80,7 +80,7 @@ public class LayoutManagerTests
     public void LayoutSettled_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
-        var dispatcher = new UIContext(new UIDispatcher(), null, null);
+        var dispatcher = IUIContext.Create(new UIDispatcher(), null, null);
         var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = dispatcher };
         root.Children.Add(leaf);
 
@@ -121,8 +121,8 @@ public class LayoutManagerTests
     [Test]
     public void LayoutSettled_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
     {
-        var first = new UIContext(new UIDispatcher(), null, null);
-        var second = new UIContext(new UIDispatcher(), null, null);
+        var first = IUIContext.Create(new UIDispatcher(), null, null);
+        var second = IUIContext.Create(new UIDispatcher(), null, null);
         var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = first };
         var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = second };
 

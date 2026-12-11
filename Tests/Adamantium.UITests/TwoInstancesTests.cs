@@ -75,7 +75,7 @@ public class TwoInstancesTests
         private StackPanel _stack;
 
         public string Tag { get; } = tag;
-        public UIContext Context { get; private set; }
+        public IUIContext Context { get; private set; }
         public IDispatcher Dispatcher => Context.Dispatcher;
         public Rendering.TestRoot Root { get; private set; }
         public Exception Failure { get; private set; }
@@ -90,7 +90,7 @@ public class TwoInstancesTests
         {
             try
             {
-                Context = new UIContext(new UIDispatcher(), null, null);
+                Context = IUIContext.Create(new UIDispatcher(), null, null);
                 Dispatcher.Claim();
                 Root = new Rendering.TestRoot(800, 600) { UIContext = Context };
                 Build();
@@ -226,7 +226,7 @@ public class TwoInstancesTests
         }
     }
 
-    private static bool EveryElementIsOf(IUIComponent root, UIContext context)
+    private static bool EveryElementIsOf(IUIComponent root, IUIContext context)
     {
         var pending = new Stack<IUIComponent>();
         pending.Push(root);

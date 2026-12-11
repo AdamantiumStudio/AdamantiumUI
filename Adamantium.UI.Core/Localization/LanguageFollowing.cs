@@ -6,6 +6,6 @@ namespace Adamantium.UI.Core.Localization;
 /// element to join one.</summary>
 internal sealed class LanguageFollowing
 {
-    public UIContext In;
+    public IUIContext In;
     public bool WaitsToJoin;
 }

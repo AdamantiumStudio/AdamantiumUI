@@ -75,13 +75,13 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     private bool blocking;
     private volatile bool inputBlocked;
 
-    public WaylandWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
+    public WaylandWindowWorker(IUIContext uiContext, IWindowSystem windowSystem)
     {
         UIContext = uiContext;
         platform = (WaylandPlatform)windowSystem;
     }
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     /// <summary>The window, or null once it is closed: events still on their way for it go nowhere.</summary>
     public IWindow Window => closed ? null : window;

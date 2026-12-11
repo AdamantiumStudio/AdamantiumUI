@@ -64,7 +64,7 @@ public class WindowKeyBindingTests
         var near = new StackPanel();
         var left = new StackPanel { Children = { field, near } };
         var far = new StackPanel();
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { left, far } } };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { left, far } } };
         var ran = new System.Collections.Generic.List<string>();
         far.InputBindings.Add(new KeyBinding(new AdamantiumCommand(() => ran.Add("far")), KeyGesture.Parse("F3")));
         near.InputBindings.Add(new KeyBinding(new AdamantiumCommand(() => ran.Add("near")), KeyGesture.Parse("F3")));
@@ -207,7 +207,7 @@ public class WindowKeyBindingTests
     {
         var field = new TextBox();
         var side = new StackPanel();
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { field, side } } };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { field, side } } };
         var ran = new System.Collections.Generic.List<string>();
         foreach (var gesture in new[] { "W", "Escape", "Ctrl+W", "F5", "Ctrl+Alt+E" })
         {
@@ -237,7 +237,7 @@ public class WindowKeyBindingTests
     {
         var field = new TextBox();
         var holder = new StackPanel { Children = { field } };
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
         var ran = new System.Collections.Generic.List<string>();
         foreach (var gesture in new[] { "OemMinus", "NumPadAdd", "Ctrl+W" })
         {
@@ -267,7 +267,7 @@ public class WindowKeyBindingTests
     {
         var field = new TextBox();
         var holder = new ZoomingPanel { Children = { field } };
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
         Settle(window);
         FocusManager.Focus(field);
 
@@ -291,7 +291,7 @@ public class WindowKeyBindingTests
         var readOnly = new TextBox { IsReadOnly = true };
         var button = new Button();
         var holder = new ZoomingPanel { Children = { field, readOnly, button } };
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = holder };
         Settle(window);
 
         FocusManager.Focus(button);
@@ -326,7 +326,7 @@ public class WindowKeyBindingTests
         var field = new Button();
         var cancel = new Button { IsCancel = true };
         var side = new StackPanel { Children = { new Button() } };
-        var window = new Window { UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { field, cancel, side } } };
+        var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 400, Height = 300,Content = new StackPanel { Children = { field, cancel, side } } };
         var cancelled = 0;
         cancel.Click += (_, _) => cancelled++;
         var ran = 0;
@@ -471,7 +471,7 @@ public class WindowKeyBindingTests
         var side = new StackPanel { Children = { new Button() } };
         var window = new Window
         {
-            Width = 400, Height = 300, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null),
+            Width = 400, Height = 300, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null),
             Content = new StackPanel { Children = { new StackPanel { Children = { field } }, side } }
         };
         Settle(window);

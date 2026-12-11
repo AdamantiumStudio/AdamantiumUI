@@ -16,10 +16,10 @@ namespace Adamantium.UITests;
 public class UIDispatcherTests
 {
     private UIDispatcher _dispatcher;
-    private UIContext _context;
+    private IUIContext _context;
 
     [SetUp]
-    public void MakeLoop() => _context = new UIContext(_dispatcher = new UIDispatcher(), null, null);
+    public void MakeLoop() => _context = IUIContext.Create(_dispatcher = new UIDispatcher(), null, null);
 
     // A timer made on the loop's thread, as the application makes one: it knows its loop by the thread's context.
     private DispatcherTimer TimerOnTheLoop(TimeSpan interval)

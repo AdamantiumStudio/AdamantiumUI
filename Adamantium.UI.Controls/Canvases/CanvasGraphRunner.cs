@@ -50,7 +50,7 @@ public sealed class CanvasGraphRunner : IDisposable
 
         _nodes = nodes;
         _context = SynchronizationContext.Current;
-        _dispatcher = UIContext.OfThisThread?.Dispatcher;
+        _dispatcher = IUIContext.OfThisThread?.Dispatcher;
 
         _nodes.CollectionChanged += OnNodes;
 
@@ -360,7 +360,7 @@ public sealed class CanvasGraphRunner : IDisposable
         // that one marshals onto the message-pump thread - so the pass walked the very sockets and nodes the loop
         // thread was editing. Two threads in one graph is corruption waiting to be noticed; it showed up first as a
         // freeze, with the pump inside a pass and the loop inside a wire being cut.
-        _dispatcher ??= UIContext.OfThisThread?.Dispatcher;
+        _dispatcher ??= IUIContext.OfThisThread?.Dispatcher;
         if (_dispatcher is { } dispatcher)
         {
             _pumpSent = true;

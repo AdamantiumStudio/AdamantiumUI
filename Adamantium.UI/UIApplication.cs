@@ -594,7 +594,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     public IWindowSystem WindowSystem => ApplicationPlatform;
 
     public IReadOnlyList<IWindow> Windows => windowsCollection;
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IWindowSystem windowSystem)
+    public IWindowWorkerService GetWindowWorker(IUIContext uiContext, IWindowSystem windowSystem)
     {
         switch (Configuration.Platform)
         {
@@ -1014,12 +1014,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
     }
 
-    // The application's own dispatcher and the context of its windows on it: its services take the context from its
-    // container, and a markup reload is taken in on its thread.
+    // The application's own dispatcher and the context of its windows on it, both in its container: the context for a
+    // service that needs its themes or resources, the dispatcher for one that needs only the UI thread.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        UIContext = new UIContext(dispatcher, ThemeManager, ResourceManager, Container, this);
-        Container.RegisterInstance<UIContext>(UIContext);
+        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, Container, this);
+        Container.RegisterInstance<IUIContext>(UIContext);
+        Container.RegisterInstance<IDispatcher>(dispatcher);
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Post;
     }
 

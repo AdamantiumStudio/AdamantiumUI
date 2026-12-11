@@ -9,11 +9,11 @@ using Adamantium.UI.Core.Media.Animation;
 /// windows would, or the tests' own.</summary>
 internal static class TreeLoop
 {
-    private static UIContext _tests;
+    private static IUIContext _tests;
 
     /// <summary>The context a test's trees are in: its application's, or - for tests with none - the one context the
     /// tests share, as every test shared the one process-wide loop before contexts had their own.</summary>
-    public static UIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= new UIContext(new UIDispatcher(), null, null));
+    public static IUIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= IUIContext.Create(new UIDispatcher(), null, null));
 
     /// <summary>The dispatcher of <see cref="Context"/>.</summary>
     public static IDispatcher Shared => Context.Dispatcher;
@@ -33,7 +33,7 @@ internal static class TreeLoop
     /// <summary>Gives <paramref name="context"/> to every element under <paramref name="root"/>, itself included, that is
     /// in no context: what a window gives the tree of its content - here for visual children only, which inherit none.
     /// </summary>
-    public static void GiveContext(IUIComponent root, UIContext context)
+    public static void GiveContext(IUIComponent root, IUIContext context)
     {
         var pending = new Stack<IUIComponent>();
         pending.Push(root);
@@ -68,7 +68,7 @@ internal static class TreeLoop
     public static IDispatcher Of(IFundamentalUIComponent element) => ContextOf(element).Dispatcher;
 
     /// <summary>The context of the tree of <paramref name="element"/>; its root given one if the tree is in none.</summary>
-    public static UIContext ContextOf(IFundamentalUIComponent element)
+    public static IUIContext ContextOf(IFundamentalUIComponent element)
     {
         if (element.UIContext is { } context)
         {

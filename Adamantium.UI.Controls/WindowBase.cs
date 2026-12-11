@@ -1190,7 +1190,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             Top = value.Y;
         }
     }
-    public void AttachContextAndInitialize(UIContext context)
+    public void AttachContextAndInitialize(IUIContext context)
     {
         // The window is a root: its tree takes its context from here.
         UIContext = context;
@@ -1228,7 +1228,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
-    private void PlaceOnScreen(UIContext context)
+    private void PlaceOnScreen(IUIContext context)
     {
         var screens = Displays.Screens;
         var placesItself = !ActivateOnShow && GetValueSource(ActivateOnShowProperty) < ValuePriority.TypeDefault;
@@ -1329,7 +1329,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     /// <summary>The platform side of this window - an OS window and its message loop. A window drawn inside something
     /// else has none and returns null; everything that talks to the worker then does nothing.</summary>
-    protected virtual IWindowWorkerService CreateWindowWorker(UIContext context) =>
+    protected virtual IWindowWorkerService CreateWindowWorker(IUIContext context) =>
         UIAppContext.PlatformService.GetWindowWorker(context, WindowSystem);
 
     private void OnThemeChanging(object sender, ThemeChangedEventArgs e)
@@ -1367,7 +1367,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     public bool ShouldDisplayWindow { get; protected set; }
 
-    public void Initialize(UIContext uiContext)
+    public void Initialize(IUIContext uiContext)
     {
         UIContext = uiContext;
         

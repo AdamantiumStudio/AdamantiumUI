@@ -40,7 +40,7 @@ public class PopupInstanceTests
         var said = new TextBlock();
         said.SetBinding(TextBlock.TextProperty, new Binding(nameof(Words.Said)) { Source = words });
         var target = new TextBlock { Text = "here" };
-        var context = new UIContext(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null);
         var window = new Window
         {
             Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, UIContext = context,

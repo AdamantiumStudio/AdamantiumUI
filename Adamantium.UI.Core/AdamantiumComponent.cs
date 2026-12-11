@@ -80,7 +80,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
 
     /// <summary>The brushes this element paints with learn the context it joined: one taken before is swept there too.
     /// </summary>
-    internal void TellAttachmentsOfContext(UIContext context)
+    internal void TellAttachmentsOfContext(IUIContext context)
     {
         IRenderAttachable[] taken;
         lock (AttachedToGate)

@@ -70,7 +70,7 @@ public class IsEnabledBindingTests
         stack.Children.Add(element);
         _window = new Window
         {
-            Width = 200, Height = 100, Content = stack, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 200, Height = 100, Content = stack, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         Settle();
         return element;

@@ -3,7 +3,7 @@ namespace Adamantium.UI.Core;
 public interface IDispatcherComponent
 {
     /// <summary>The context of the UI the component belongs to; null for one in no context's tree yet.</summary>
-    UIContext UIContext { get; }
+    IUIContext UIContext { get; }
 
     /// <summary>Brings work to the threads of the component's context; null for one in no context's tree yet.</summary>
     Dispatcher.IDispatcher Dispatcher { get; }

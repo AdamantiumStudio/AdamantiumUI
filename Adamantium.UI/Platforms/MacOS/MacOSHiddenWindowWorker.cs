@@ -30,13 +30,13 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     private volatile bool _shown;
     private volatile bool _closed;
 
-    public MacOSHiddenWindowWorker(UIContext context, IWindowSystem windowSystem)
+    public MacOSHiddenWindowWorker(IUIContext context, IWindowSystem windowSystem)
     {
         UIContext = context;
         _platform = (MacOSPlatform)windowSystem;
     }
 
-    public UIContext UIContext { get; }
+    public IUIContext UIContext { get; }
 
     public Rect RestoreBounds => Current?.Restore ?? Rect.Empty;
 
