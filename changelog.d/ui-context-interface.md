@@ -6,4 +6,6 @@
   - Make one with `IUIContext.Create(dispatcher, themes, resources, services, application)` in place of
     `new UIContext(...)`.
   - `UIContext.OfThisThread` is `IUIContext.OfThisThread`.
-  - An application registers its context in its container as `IUIContext`: services take that.
+  - An application registers in its container its context as `IUIContext`, and its UI thread's dispatcher as
+    `IDispatcher`: a service takes the context when it needs its themes or resources, the dispatcher when it needs only
+    the UI thread.
