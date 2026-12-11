@@ -102,7 +102,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             throw new Exceptions.DispatcherException("A window is made on the main thread: use its WindowSystem");
 
         _window = window;
-        _modality = new MacOSModality(_platform, window, Activate);
+        _modality = new MacOSModality(_platform, window, Activate, TurnModal);
         TextInput = new MacOSTextInput(this);
         FocusManager.FocusMoved += OnFocusMoved;
         window.Closed += OnWindowClosed;
@@ -181,6 +181,27 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     }
 
     public void UpdateModal() => _modality.Update();
+
+    // While modal, AppKit's modal window: above the application's other windows, and no child of its owner - a child
+    // window steps behind the mouse when dragged.
+    private IntPtr _modalSession;
+
+    private void TurnModal(bool modal) => OnMainThread(() =>
+    {
+        if (modal == (_modalSession != IntPtr.Zero))
+            return;
+
+        if (modal)
+        {
+            LeaveOwner();
+            _modalSession = NSApplication.BeginModalSession(_nsWindow);
+            return;
+        }
+
+        NSApplication.EndModalSession(_modalSession);
+        _modalSession = IntPtr.Zero;
+        JoinOwner();
+    });
 
     public void SetTitle(string title) => OnMainThread(() => NSWindow.SetTitle(_nsWindow, title));
 
@@ -1258,7 +1279,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     // Only once both are shown: a child window is put on screen, or off it, with its owner.
     private void JoinOwner()
     {
-        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner))
+        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner) || _modalSession != IntPtr.Zero)
             return;
 
         // It takes its owner's level, and floats over an ordinary owner only when it is itself on top.

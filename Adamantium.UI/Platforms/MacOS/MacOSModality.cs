@@ -5,7 +5,11 @@ using Adamantium.UI.Core;
 namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>A window's part in modality: what it keeps from input while it is modal, and what keeps it.</summary>
-internal sealed class MacOSModality(MacOSPlatform platform, IWindow window, Action activate)
+/// <param name="platform">The platform whose windows a modal one keeps from input.</param>
+/// <param name="window">The window this is the part of.</param>
+/// <param name="activate">Brings the window forward, when a window it keeps is pressed.</param>
+/// <param name="turnModal">What the window does itself as it turns modal, and back: AppKit's modal session.</param>
+internal sealed class MacOSModality(MacOSPlatform platform, IWindow window, Action activate, Action<bool> turnModal)
 {
     private readonly List<MacOSModality> _blockedWindows = [];
     private readonly HashSet<MacOSModality> _blockers = [];
@@ -20,9 +24,10 @@ internal sealed class MacOSModality(MacOSPlatform platform, IWindow window, Acti
     /// <summary>Applies <see cref="IWindow.IsModal"/> as it is now.</summary>
     internal void Update()
     {
+        bool modal;
         lock (platform.ModalLock)
         {
-            var modal = window.IsModal && !_closed;
+            modal = window.IsModal && !_closed;
             if (modal == _blocking)
                 return;
 
@@ -50,6 +55,9 @@ internal sealed class MacOSModality(MacOSPlatform platform, IWindow window, Acti
                 _exempt.Clear();
             }
         }
+
+        // Outside the lock: AppKit answers the window's own events as it does it.
+        turnModal(modal);
     }
 
     /// <summary>Activates what keeps this window from input - of modals opened over modals, the one nothing keeps from
@@ -73,6 +81,8 @@ internal sealed class MacOSModality(MacOSPlatform platform, IWindow window, Acti
     internal void Close()
     {
         _closed = true;
+        // A modal window closed is modal no more: the others take input again, and its session ends.
+        Update();
         lock (platform.ModalLock)
         {
             foreach (var blocker in _blockers)

@@ -57,7 +57,8 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
             throw new Exceptions.DispatcherException("A window is made on the main thread: use its WindowSystem");
 
         _window = window;
-        _modality = new MacOSModality(_platform, window, Activate);
+        // A window on no desktop has no modal session of AppKit's: the modality keeps the others from input alone.
+        _modality = new MacOSModality(_platform, window, Activate, _ => { });
         window.Closed += OnWindowClosed;
 
         var left = double.IsNaN(window.Left) ? 0 : window.Left;
