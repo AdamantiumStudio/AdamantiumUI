@@ -820,7 +820,7 @@ public class BindingExpression : BindingExpressionBase
    private void TellChangedElsewhere()
    {
       // Let go of its source on the UI's thread meanwhile: a closed binding is not queued again.
-      if (_observed == null && _observedItems == null)
+      if (_observed == null && _observedItems == null && _passed is not { Count: > 0 })
          return;
 
       _changedElsewhere = true;

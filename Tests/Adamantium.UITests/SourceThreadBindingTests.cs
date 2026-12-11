@@ -333,6 +333,28 @@ public class SourceThreadBindingTests
         });
     }
 
+    // Nothing on the path tells but the holder, and the model is not there yet: what it tells on its thread counts too.
+    [Test]
+    public void APathsBeginning_ToldOnAnotherThread_IsReadAgain()
+    {
+        var holder = new ModelHolder();
+        var target = new TextBlock();
+        var border = new Border { UIContext = _loop.UIContext, Child = target };
+        target.SetBinding("Text", new Binding("Model.Name") { Source = holder });
+
+        Told(() => holder.Model = new NamedModel("B"));
+        _loop.UIContext.Bindings.Flush();
+        var first = target.Text;
+        Told(() => holder.Model = new NamedModel("C"));
+        _loop.UIContext.Bindings.Flush();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo("B"));
+            Assert.That(target.Text, Is.EqualTo("C"));
+        });
+    }
+
     // A text block under a border that names the source's thread: the tree passes it down.
     private TextBlock Bound(object model, string path, ISourceThread thread)
     {
