@@ -948,6 +948,7 @@ public class NumericUpDown : RangeLimitsBase
     private double _scrubFrom;
     private int _scrubDirection;   // -1 / +1: which side of the press the drag is on, so the pointer only changes on a real turn
     private Pointer _scrubPointer; // the pointer dragging: only its capture going elsewhere ends the drag
+    private MouseButtons _scrubButton;   // the button it was started with: its release ends it
 
     private void OnScrubPressed(object sender, PointerPressedEventArgs e)
     {
@@ -955,13 +956,16 @@ public class NumericUpDown : RangeLimitsBase
         if (_interaction is Interaction.Wheel or Interaction.Keys)
             EndInteraction();
 
-        if (e.Handled || _scrubbing || e.ChangedButton != ScrubButton(e.Pointer) || !IsDragScrubEnabled || IsReadOnly)
+        // One gesture, one button: another pressed while the first is still held starts nothing.
+        if (e.Handled || _scrubbing || _scrubArmed && IsHeld(e.Modifiers, _scrubButton) || !StartsScrub(e) ||
+            !IsDragScrubEnabled || IsReadOnly)
         {
             return;
         }
 
-        var contact = e.Pointer.Type != PointerType.Mouse;
-        // A contact's tap still places the caret and presses the step buttons, so its drag starts as it moves.
+        // The left button's tap - a contact's, or the mouse's with Option - still places the caret and presses the step
+        // buttons, so its drag starts as it moves.
+        var contact = e.ChangedButton == MouseButtons.Left;
         if (contact && (e.ClickCount > 1 || IsInStepButton(e.OriginalSource as IUIComponent)))
         {
             return;
@@ -971,6 +975,7 @@ public class NumericUpDown : RangeLimitsBase
         _scrubFrom = Value ?? StartingPoint();
         _scrubArmed = true;
         _scrubPointer = e.Pointer;
+        _scrubButton = e.ChangedButton;
         if (contact)
         {
             return;
@@ -987,9 +992,19 @@ public class NumericUpDown : RangeLimitsBase
         e.Handled = true;
     }
 
-    // The mouse scrubs with its middle button, a finger or a pen with its touch, which comes as the left one.
-    private static MouseButtons ScrubButton(Pointer pointer) =>
-        pointer.Type == PointerType.Mouse ? MouseButtons.Middle : MouseButtons.Left;
+    // The mouse scrubs with its middle button, or the left one with Option (Alt) held - a trackpad has no middle one; a
+    // finger or a pen with its touch, which comes as the left one.
+    private static bool StartsScrub(PointerPressedEventArgs e) => e.Pointer.Type != PointerType.Mouse
+        ? e.ChangedButton == MouseButtons.Left
+        : e.ChangedButton == MouseButtons.Middle || e.ChangedButton == MouseButtons.Left &&
+          (e.Modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
+
+    private static bool IsHeld(InputModifiers modifiers, MouseButtons button) => button switch
+    {
+        MouseButtons.Left => (modifiers & InputModifiers.LeftMouseButton) != 0,
+        MouseButtons.Middle => (modifiers & InputModifiers.MiddleMouseButton) != 0,
+        _ => false
+    };
 
     private bool IsInStepButton(IUIComponent pressed)
     {
@@ -1026,7 +1041,8 @@ public class NumericUpDown : RangeLimitsBase
 
     private void OnScrubReleased(object sender, PointerReleasedEventArgs e)
     {
-        if (!_scrubArmed || !ReferenceEquals(e.Pointer, _scrubPointer) || e.ChangedButton != ScrubButton(e.Pointer))
+        // The button it started with: Option may be let go of before the button is.
+        if (!_scrubArmed || !ReferenceEquals(e.Pointer, _scrubPointer) || e.ChangedButton != _scrubButton)
         {
             return;
         }

@@ -87,6 +87,48 @@ public class NumericUpDownScrubTests
         });
     }
 
+    // A trackpad has no middle button: the left one with Option (Alt) held scrubs, and its release ends the scrub with
+    // Option let go of first.
+    [Test]
+    public void ALeftButtonDragWithOption_Scrubs_AndItsReleaseEndsIt()
+    {
+        _boxes[0].Value = 5;
+        Send(RawPointerEventType.Down, new Vector2<double>(100, 15), InputModifiers.LeftMouseButton | InputModifiers.LeftAlt,
+            MouseButtons.Left);
+        for (var x = 110; x <= 180; x += 10)
+        {
+            Send(RawPointerEventType.Move, new Vector2<double>(x, 15), InputModifiers.LeftMouseButton);
+        }
+
+        Send(RawPointerEventType.Up, new Vector2<double>(180, 15), InputModifiers.None, MouseButtons.Left);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_boxes[0].Value, Is.GreaterThan(5), "scrubbed");
+            Assert.That(Mouse.Pointer.Captured, Is.Null, "and let go");
+        });
+    }
+
+    // An Option-click that does not drag is still a click: on a step button it steps.
+    [Test]
+    public void AnOptionClickOnAStepButton_Steps()
+    {
+        var increase = (RepeatButton)_boxes[0].GetTemplateChild("PART_Increase");
+        increase.Visibility = Visibility.Visible;
+        increase.Width = 40;
+        increase.HorizontalAlignment = HorizontalAlignment.Right;
+        for (var i = 0; i < 5; i++)
+        {
+            WindowExtension.UpdateTree(_window);
+        }
+
+        Send(RawPointerEventType.Down, new Vector2<double>(170, 15), InputModifiers.LeftMouseButton | InputModifiers.LeftAlt,
+            MouseButtons.Left);
+        Send(RawPointerEventType.Up, new Vector2<double>(170, 15), InputModifiers.LeftAlt, MouseButtons.Left);
+
+        Assert.That(_boxes[0].Value, Is.EqualTo(6), "stepped, not taken for a scrub");
+    }
+
     // The press is the box's alone: a canvas or a scroll area around it, which pans on the same button, never hears it.
     [Test]
     public void TheScrubsPress_ReachesNothingAround()
