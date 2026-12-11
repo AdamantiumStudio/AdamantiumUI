@@ -1279,7 +1279,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     // Only once both are shown: a child window is put on screen, or off it, with its owner.
     private void JoinOwner()
     {
-        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner) || _modalSession != IntPtr.Zero)
+        if (_owner == IntPtr.Zero || !NSWindow.IsVisible(_owner) || !NSWindow.IsVisible(_nsWindow) ||
+            _modalSession != IntPtr.Zero)
             return;
 
         // It takes its owner's level, and floats over an ordinary owner only when it is itself on top.
@@ -1297,7 +1298,15 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ApplyLevel();
     }
 
-    private void ApplyLevel() => NSWindow.SetLevel(_nsWindow, _topmost ? NSWindow.FloatingLevel : NSWindow.NormalLevel);
+    // Floating when on top; a modal window, no child of its owner, no lower than the owner - a dialog of a window on top
+    // floats with it.
+    private void ApplyLevel()
+    {
+        var level = _topmost ? NSWindow.FloatingLevel : NSWindow.NormalLevel;
+        if (_window.IsModal && _owner != IntPtr.Zero)
+            level = Math.Max(level, NSWindow.LevelOf(_owner));
+        NSWindow.SetLevel(_nsWindow, level);
+    }
 
     private static double MinExtent(double extent, double fallback) =>
         !double.IsNaN(extent) && extent > 0 ? extent : fallback;
