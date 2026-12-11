@@ -1,6 +1,7 @@
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core;
 
 namespace Adamantium.UI.GraphicsTests;
 
@@ -12,7 +13,7 @@ internal sealed class LoopProbe : Border
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        MeasuredOn = Adamantium.UI.Core.IUIContext.OfThisThread?.Dispatcher;
+        MeasuredOn = IUIContext.OfThisThread?.Dispatcher;
         return base.MeasureOverride(availableSize);
     }
 }
