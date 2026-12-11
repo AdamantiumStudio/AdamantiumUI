@@ -1696,6 +1696,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // frame: the frames go on from its ticks, the frame that opened it held where it asked.
     private void OnModalLoopTick()
     {
+        // The application going: its resources go with it, frames are no longer drawn.
+        if (cancellationTokenSource.IsCancellationRequested)
+        {
+            return;
+        }
+
         Dispatcher.RunBetweenFrames();
         RunFrame();
         _loopFrameDue = Stopwatch.GetTimestamp();
@@ -1842,10 +1848,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         var period = (long)Math.Round(Stopwatch.Frequency / _loopRate);
         var due = _loopFrameDue + period;
-        if (!SwapchainTrailing)
-        {
-            PumpUntil(due, untilAsked: false);
-        }
+        // A swapchain behind its window waits for no frame time; the messages are pumped all the same.
+        PumpUntil(SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
 
         if (!Marks.AnyHasWork && !Animations.HasActiveAnimations)
         {

@@ -131,8 +131,15 @@ public class MacOSPlatform : IApplicationPlatform
     {
         using var wake = token.Register(Signal);
         BeginRunning();
-        while (!token.IsCancellationRequested)
-            AnswerNext(NSDate.DistantFuture, true);
+        try
+        {
+            while (!token.IsCancellationRequested)
+                AnswerNext(NSDate.DistantFuture, true);
+        }
+        finally
+        {
+            EndRunning();
+        }
     }
 
     public void BeginRunning()
@@ -187,9 +194,20 @@ public class MacOSPlatform : IApplicationPlatform
         }
     }
 
+    // The date made for the wait is autoreleased: let go of in a pool of its own, the main thread having none around it.
     public void WaitForMessages(TimeSpan timeout)
     {
-        AnswerNext(timeout == Timeout.InfiniteTimeSpan ? NSDate.DistantFuture : NSDate.SinceNow(timeout.TotalSeconds), true);
+        var pool = ObjCRuntime.PushAutoreleasePool();
+        try
+        {
+            AnswerNext(timeout == Timeout.InfiniteTimeSpan ? NSDate.DistantFuture : NSDate.SinceNow(timeout.TotalSeconds),
+                true);
+        }
+        finally
+        {
+            ObjCRuntime.PopAutoreleasePool(pool);
+        }
+
         PumpPending();
     }
 

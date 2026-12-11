@@ -4,7 +4,7 @@ namespace Adamantium.UI.Core;
 public interface IFileDialogPlatform
 {
     /// <summary>Shows the platform's save dialog, modal to the window the user pressed from, and ends with the chosen
-    /// path, or null when the user canceled. The caller's frame does not wait for it: the dialog runs between frames.
+    /// path, or null when the user canceled. Asked on the UI thread, it runs at once: the task has ended when it returns.
     /// </summary>
     Task<string> SaveAsync(SaveFileRequest request);
 
