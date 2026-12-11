@@ -33,7 +33,7 @@ internal static class ProcessWideChanges
         foreach (var entry in Contexts)
         {
             var context = entry.Key;
-            context.Dispatcher.Loop.RunOnLoop(() => work(context));
+            context.Dispatcher.Invoke(() => work(context));
         }
     }
 }

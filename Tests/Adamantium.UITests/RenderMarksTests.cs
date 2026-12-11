@@ -22,7 +22,7 @@ public class RenderMarksTests
         var root = new Border();
         var scope = new RenderDirtyScope();
         root.ClaimRenderScope(scope);
-        var context = new UIContext(new LoopDispatcher(), null, null);
+        var context = new UIContext(new UIDispatcher(), null, null);
 
         root.UIContext = context;
 
@@ -33,8 +33,8 @@ public class RenderMarksTests
     [Test]
     public void AStagesScope_StaysWithItsWindow_WhenARootOfAnotherInstanceClaimsIt()
     {
-        var window = new UIContext(new LoopDispatcher(), null, null);
-        var other = new UIContext(new LoopDispatcher(), null, null);
+        var window = new UIContext(new UIDispatcher(), null, null);
+        var other = new UIContext(new UIDispatcher(), null, null);
         var scope = new RenderDirtyScope();
         window.RenderMarks.Add(scope);
         var root = new Border { UIContext = other };
@@ -60,7 +60,7 @@ public class RenderMarksTests
         var image = new Image
         {
             Source = new DrawingImage { Drawing = new DrawingGroup { Transform = transform, Children = { shape } } },
-            UIContext = new UIContext(new LoopDispatcher(), null, null)
+            UIContext = new UIContext(new UIDispatcher(), null, null)
         };
         image.Measure(new Size<double>(16, 16));
         var marks = image.UIContext.RenderMarks;

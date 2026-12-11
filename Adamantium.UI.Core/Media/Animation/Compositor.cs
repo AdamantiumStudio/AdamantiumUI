@@ -11,13 +11,13 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// moving it is one matrix write (see <see cref="TryTakeOver"/>).</remarks>
 public sealed class Compositor
 {
-    private readonly Dispatcher.DispatcherLoop _loop;
+    private readonly Dispatcher.IDispatcher _dispatcher;
     private readonly UIContext _context;
 
     internal Compositor(UIContext context)
     {
         _context = context;
-        _loop = context.Dispatcher.Loop;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>The compositor of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>

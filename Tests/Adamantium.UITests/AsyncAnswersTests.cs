@@ -39,9 +39,10 @@ public class AsyncAnswersTests
             try
             {
                 loopThread = Environment.CurrentManagedThreadId;
-                var loop = new LoopDispatcher().Loop;
-                loop.Claim();
-                SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
+                var context = new UIContext(new UIDispatcher(), null, null);
+                var dispatcher = context.Dispatcher;
+                dispatcher.Claim();
+                SynchronizationContext.SetSynchronizationContext(context.SynchronizationContext);
                 var bitmap = new BitmapImage(first);
                 bitmap.LoadTask.Wait(TimeSpan.FromSeconds(30));
 
@@ -49,7 +50,7 @@ public class AsyncAnswersTests
                 bitmap.UriSource = second;
                 for (var turn = 0; turn < 3000 && !bitmap.LoadTask.IsCompleted; turn++)
                 {
-                    loop.Drain();
+                    dispatcher.Drain();
                     Thread.Sleep(1);
                 }
             }
@@ -59,12 +60,12 @@ public class AsyncAnswersTests
             }
         });
         thread.Start();
-        Assert.That(thread.Join(TimeSpan.FromMinutes(1)), Is.True, "the loop hung");
+        Assert.That(thread.Join(TimeSpan.FromMinutes(1)), Is.True, "the dispatcher hung");
 
         Assert.Multiple(() =>
         {
             Assert.That(failure, Is.Null, failure?.ToString());
-            Assert.That(reloadedOn, Is.EqualTo(loopThread), "taken on the loop that asked for it");
+            Assert.That(reloadedOn, Is.EqualTo(loopThread), "taken on the dispatcher that asked for it");
         });
     }
 

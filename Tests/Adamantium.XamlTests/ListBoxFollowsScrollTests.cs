@@ -195,7 +195,7 @@ public class ListBoxFollowsScrollTests
             TreeLoop.Of(_window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
             TreeLoop.Flush(_window);
-            UIAppContext.Current.Dispatcher.Loop.Drain();
+            UIAppContext.Current.Dispatcher.Drain();
         }
     }
 

@@ -140,7 +140,7 @@ public class ResourceOnPlainPropertyTests
         HeadlessApplication.Start<Adamantium.UI.Themes.FluentTheme.Fluent>();
         var before = System.Threading.SynchronizationContext.Current;
         System.Threading.SynchronizationContext.SetSynchronizationContext(
-            new LoopSynchronizationContext(UIAppContext.Current.Dispatcher.Loop));
+            UIAppContext.Current.UIContext.SynchronizationContext);
         AumlLoadResult loaded;
         try
         {

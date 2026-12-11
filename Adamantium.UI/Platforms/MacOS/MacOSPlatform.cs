@@ -9,6 +9,7 @@ using Adamantium.MacOS.Foundation;
 using Adamantium.MacOS.ObjectiveC;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Printing;
@@ -30,6 +31,7 @@ public class MacOSPlatform : IApplicationPlatform
     internal readonly object ModalLock = new();
 
     private readonly int _threadId;
+    private readonly Threading.DesktopQueue _work;
     private readonly List<MacOSWindowWorker> _windows = [];
     private readonly List<MacOSModality> _modalities = [];
     private readonly List<MacOSPlatform> _guests = [];
@@ -42,6 +44,7 @@ public class MacOSPlatform : IApplicationPlatform
     public MacOSPlatform()
     {
         _threadId = Environment.CurrentManagedThreadId;
+        _work = new Threading.DesktopQueue(Signal);
         var pool = ObjCRuntime.PushAutoreleasePool();
         NSApplication.Launch(IsHidden ? NSApplication.ProhibitedActivationPolicy : NSApplication.RegularActivationPolicy);
         var applicationDelegate = NSObject.New(MacOSApplicationDelegate.Class);
@@ -51,8 +54,8 @@ public class MacOSPlatform : IApplicationPlatform
         NSNotificationCenter.AddObserver(applicationDelegate, "menuClosed:", "NSMenuDidEndTrackingNotification");
         if (!IsHidden)
             ShowApplicationIcon();
-        Desktop = new MacOSDisplays();
-        Displays.Platform = Desktop;
+        Screens = new MacOSDisplays();
+        Displays.Platform = Screens;
         // Hidden, it reads only the user's languages: the cursor, keys, clipboard, screen and hand timings belong to who
         // sits at the computer.
         var input = new MacOSInput(this);
@@ -77,7 +80,8 @@ public class MacOSPlatform : IApplicationPlatform
     {
         _host = host;
         _threadId = host._threadId;
-        Desktop = host.Desktop;
+        _work = new Threading.DesktopQueue(Signal);
+        Screens = host.Screens;
         lock (host._guests)
             host._guests.Add(this);
     }
@@ -94,16 +98,13 @@ public class MacOSPlatform : IApplicationPlatform
     /// <summary>The keys of the keyboard layout in use.</summary>
     internal MacOSKeyboard Keyboard { get; } = new();
 
-    /// <summary>The dispatcher of a splash window's side; null for the application's own.</summary>
-    internal Threading.Dispatcher Dispatcher { get; set; }
-
     /// <summary>Takes a splash window's side away from its host: what was asked of it is done first, and a window still
     /// up goes off screen.</summary>
     internal void Disconnect()
     {
         _host.RunOnMainThread(() =>
         {
-            Signaled?.Invoke();
+            _work.Execute();
             MacOSWindowWorker[] windows;
             lock (ModalLock)
                 windows = [.. _windows];
@@ -115,11 +116,16 @@ public class MacOSPlatform : IApplicationPlatform
     }
 
     /// <summary>The monitors, and the way between AppKit's points and the pixels windows are told.</summary>
-    internal MacOSDisplays Desktop { get; }
+    internal MacOSDisplays Screens { get; }
 
-    public bool IsOnUIThread => Environment.CurrentManagedThreadId == _threadId;
+    public bool CheckAccess() => Environment.CurrentManagedThreadId == _threadId;
 
-    public event Action Signaled;
+    public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => _work.Invoke(action, priority);
+
+    public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal) =>
+        _work.InvokeAsync(action, priority);
+
+    public bool HasPendingWork => _work.HasPending;
 
     public void Run(CancellationToken token)
     {
@@ -137,7 +143,7 @@ public class MacOSPlatform : IApplicationPlatform
 
     public void Wait(Task task, CancellationToken token)
     {
-        if (!IsOnUIThread)
+        if (!CheckAccess())
         {
             Task.WaitAny([task], token);
             return;
@@ -156,7 +162,7 @@ public class MacOSPlatform : IApplicationPlatform
     // AppKit's main thread is the only one some work may run on - Chromium's, for one - so it keeps answering.
     public bool WaitAnswering(Task task, TimeSpan timeout)
     {
-        if (!IsOnUIThread)
+        if (!CheckAccess())
             return Task.WaitAny([task], timeout) == 0;
 
         using var expiry = new CancellationTokenSource(timeout);
@@ -182,7 +188,7 @@ public class MacOSPlatform : IApplicationPlatform
             if (type == NSEventType.ApplicationDefined && NSEvent.SubtypeOf(nsEvent) == WakeSubtype)
             {
                 if (answersOwn)
-                    Signaled?.Invoke();
+                    _work.Execute();
                 SignalGuests();
             }
             else if (type == NSEventType.KeyUp && NSApplication.KeyWindow is var key && key != IntPtr.Zero &&
@@ -218,10 +224,10 @@ public class MacOSPlatform : IApplicationPlatform
         }
 
         foreach (var guest in guests)
-            guest.Signaled?.Invoke();
+            guest._work.Execute();
     }
 
-    public void Signal()
+    internal void Signal()
     {
         var pool = ObjCRuntime.PushAutoreleasePool();
         NSApplication.PostEvent(NSEvent.CreateApplicationDefined(WakeSubtype));
@@ -235,7 +241,7 @@ public class MacOSPlatform : IApplicationPlatform
             return IntPtr.Zero;
 
         var pool = ObjCRuntime.PushAutoreleasePool();
-        var number = NSWindow.NumberAt(Desktop.ToPoints(point.X, point.Y));
+        var number = NSWindow.NumberAt(Screens.ToPoints(point.X, point.Y));
         ObjCRuntime.PopAutoreleasePool(pool);
         foreach (var window in AllWindows())
         {
@@ -266,7 +272,7 @@ public class MacOSPlatform : IApplicationPlatform
             return;
 
         _cornerRadiusTaken = true;
-        application.Dispatcher.Loop.RunOnLoop(() =>
+        application.Dispatcher.Invoke(() =>
         {
             WriteWindowCornerRadius(application, radius);
             application.ThemeManager.ThemeChanged += (_, _) => WriteWindowCornerRadius(application, radius);
@@ -338,9 +344,8 @@ public class MacOSPlatform : IApplicationPlatform
     /// be touched from the main thread.</summary>
     internal static void DispatchInput(Action raise)
     {
-        var dispatcher = Threading.Dispatcher.CurrentDispatcher;
-        if (dispatcher != null)
-            dispatcher.Post(raise);
+        if (UIApplication.Current?.Dispatcher is { } dispatcher)
+            dispatcher.Invoke(raise);
         else
             raise();
     }
@@ -349,9 +354,9 @@ public class MacOSPlatform : IApplicationPlatform
     /// when called there, else queued.</summary>
     internal void RunOnMainThread(Action action)
     {
-        if (!IsOnUIThread)
+        if (!CheckAccess())
         {
-            (Dispatcher ?? Threading.Dispatcher.CurrentDispatcher).Invoke(action);
+            Invoke(action);
             return;
         }
 
@@ -372,11 +377,10 @@ public class MacOSPlatform : IApplicationPlatform
     {
         try
         {
-            if (IsOnUIThread)
+            if (CheckAccess())
                 RunOnMainThread(action);
             else
-                (Dispatcher ?? Threading.Dispatcher.CurrentDispatcher).InvokeAsync(() => RunOnMainThread(action)).GetAwaiter()
-                    .GetResult();
+                InvokeAsync(() => RunOnMainThread(action)).GetAwaiter().GetResult();
         }
         finally
         {

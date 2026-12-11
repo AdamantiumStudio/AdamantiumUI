@@ -370,7 +370,7 @@ public static class MarkupHotReload
 
         if (context != null)
         {
-            context.Dispatcher.Loop.RunOnLoop(Apply);
+            context.Dispatcher.Invoke(Apply);
         }
         else
         {

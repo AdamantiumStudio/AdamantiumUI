@@ -235,7 +235,7 @@ public class ToolTipServiceTests
 
         // A frame between: what the card's move into this test's context posted runs, as the application's next frame
         // runs it.
-        _app.Dispatcher.Loop.Drain();
+        _app.Dispatcher.Drain();
         Assert.That(_themes.SetVariant(ThemeVariant.Dark), Is.True, "Fluent has a dark variant");
         _app.ResourceManager.FlushResourceChanges();   // as a layout pass hands the changed resources out
         ShowOnLayer(one, window);

@@ -111,7 +111,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     public void RequestFrame()
     {
         Interlocked.Increment(ref _frameRequests);
-        RenderSignal.Wake(Window?.Dispatcher?.Loop);
+        RenderSignal.Wake(Window?.Dispatcher);
     }
 
     public void RequestScreenshot(Action<BitmapSource> onReady)
@@ -130,7 +130,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         // Answered by a frame that applied a record taken after this ask, so it shows what the window held when asked.
         _screenshots.Enqueue(new ScreenshotRequest(onReady, Interlocked.Read(ref _recordsTaken) + 1));
-        Window?.Dispatcher?.Loop.Request();
+        Window?.Dispatcher?.Request();
         RequestFrame();
     }
 
@@ -225,7 +225,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     {
         if (Window?.UIContext?.Dispatcher is { } dispatcher)
         {
-            dispatcher.Post(() => onReady(picture));
+            dispatcher.Invoke(() => onReady(picture));
         }
         else
         {
@@ -536,7 +536,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         if (Window.ShouldDisplayWindow && HasPresentedContent)
         {
-            Window.UIContext.Dispatcher.Invoke(() => Window.Show());
+            Window.Desktop?.Invoke(() => Window.Show());
         }
     }
     

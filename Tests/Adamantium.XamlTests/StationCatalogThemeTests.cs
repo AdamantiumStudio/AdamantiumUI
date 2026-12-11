@@ -152,28 +152,28 @@ public class StationCatalogThemeTests
             SearchCommand = new AdamantiumCommand(() => searches++),
         };
         catalog.Country = "Germany";
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.Zero, "nothing asked before it is shown");
 
         Shown(catalog);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(1), "shown");
 
         catalog.Country = null;
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(2), "the country");
 
         codecs.Add("OGG");
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(3), "the formats applied");
 
         catalog.SelectedCodecs = new TrackingCollection<object> { "MP3" };
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(4), "formats given anew");
 
         catalog.SearchText = "j";
         catalog.SearchText = "ja";
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(4), "typing is not searched a key");
     }
 
@@ -187,14 +187,14 @@ public class StationCatalogThemeTests
         catalog.SetBinding(StationCatalog.CountryProperty, new Binding(nameof(CatalogChoices.Country)) { Mode = BindingMode.TwoWay });
         catalog.SetBinding(StationCatalog.SearchCommandProperty, new Binding(nameof(CatalogChoices.Search)));
         Shown(catalog);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         catalog.Country = "Germany";
         Settle();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         catalog.Country = "Japan";
         Settle();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.That(choices.Searched, Is.EqualTo(new[] { null, "Germany", "Japan" }));
     }
@@ -210,10 +210,10 @@ public class StationCatalogThemeTests
         {
             Codecs = ["MP3", "OGG", "AAC"], SelectedCodecs = codecs, SearchCommand = new AdamantiumCommand(() => searches++),
         });
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         ((SplitButton)Part(catalog, "CatalogFormats")).ClearSelectionCommand.Execute(null);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.That(codecs, Is.Empty);
         Assert.That(searches, Is.EqualTo(2));
@@ -226,10 +226,10 @@ public class StationCatalogThemeTests
         Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
         var searches = 0;
         var catalog = Shown(new StationCatalog());
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         catalog.SearchCommand = new AdamantiumCommand(() => searches++);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.That(searches, Is.EqualTo(1));
     }
@@ -241,16 +241,16 @@ public class StationCatalogThemeTests
         Use(() => new Adamantium.UI.Themes.FluentTheme.Fluent());
         var searches = 0;
         var catalog = Shown(new StationCatalog { SearchCommand = new AdamantiumCommand(() => searches++) });
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         _window.Content = null;
         Settle();
 
         catalog.SearchText = "jazz";
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(1), "not while away");
 
         Shown(catalog);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(searches, Is.EqualTo(2));
     }
 

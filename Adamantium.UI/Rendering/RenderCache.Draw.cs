@@ -2281,7 +2281,7 @@ public partial class RenderCache
             System.Threading.Interlocked.Increment(ref _withheldFrames);
             device?.WithholdFrame();
             StreamStaleBecause("deferredForRoom");
-            Dirty.Loop?.Request();
+            Dirty.Dispatcher?.Request();
             // The next frame, its buffers grown, draws it: nothing recorded owes the surface that frame.
             AskForFrame?.Invoke();
         }
@@ -2290,7 +2290,7 @@ public partial class RenderCache
         {
             _copyFadeNotLive = false;
             StreamStaleBecause("copyFadeSlot");
-            Dirty.Loop?.Request();
+            Dirty.Dispatcher?.Request();
         }
 
         }
@@ -2379,7 +2379,7 @@ public partial class RenderCache
     private void StrokesStale(string reason)
     {
         StreamStaleBecause(reason);
-        Dirty.Loop?.Request();
+        Dirty.Dispatcher?.Request();
     }
 
     // How many window units one local unit of `world` spans, on average over its two axes.

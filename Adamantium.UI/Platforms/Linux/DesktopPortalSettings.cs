@@ -151,7 +151,7 @@ internal sealed class DesktopPortalSettings : IDisposable
         var value = reader.ReadVariant().Value;
         if (group == Appearance && key == ColorScheme && value is uint scheme)
         {
-            Threading.Dispatcher.CurrentDispatcher?.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
+            UIApplication.Current?.Desktop.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
         }
         else if (group == InputSources && key == Sources)
         {

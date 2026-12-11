@@ -10,6 +10,8 @@ using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.Wayland;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Platforms.Wayland;
 
 /// <summary>A window on Wayland: an xdg_toplevel surface drawn by its Vulkan swapchain, in logical sizes shown through a
@@ -73,10 +75,10 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     private bool blocking;
     private volatile bool inputBlocked;
 
-    public WaylandWindowWorker(UIContext uiContext)
+    public WaylandWindowWorker(UIContext uiContext, IDesktop desktop)
     {
         UIContext = uiContext;
-        platform = (WaylandPlatform)uiContext.Resolve<IApplicationPlatform>();
+        platform = (WaylandPlatform)desktop;
     }
 
     public UIContext UIContext { get; }
@@ -301,7 +303,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
     public void SetOwner(IWindow owner)
     {
-        platform.Invoke(() =>
+        platform.RunOnDesktopThread(() =>
         {
             if (closed)
             {
@@ -424,7 +426,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     {
         var transparent = window.TransparentToInput;
         var opacity = window.WindowOpacity;
-        platform.Invoke(() =>
+        platform.RunOnDesktopThread(() =>
         {
             if (closed)
             {
@@ -479,7 +481,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
                 else if (!remapping)
                 {
                     remapping = true;
-                    platform.Queue(Remap);
+                    platform.Invoke(Remap);
                 }
             }
         }
@@ -511,7 +513,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
                 }
                 else
                 {
-                    platform.Queue(Unmap);
+                    platform.Invoke(Unmap);
                 }
             });
         }
@@ -594,7 +596,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         }
 
         var answered = new System.Threading.Tasks.TaskCompletionSource();
-        platform.Invoke(() =>
+        platform.RunOnDesktopThread(() =>
         {
             if (closed || exported != null)
             {
@@ -614,7 +616,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         return exportedHandle;
     }
 
-    public void Activate() => platform.Invoke(RequestActivation);
+    public void Activate() => platform.RunOnDesktopThread(RequestActivation);
 
     private void RequestActivation()
     {
@@ -645,7 +647,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public Task<string> CreateActivationTokenAsync()
     {
         var created = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        platform.Invoke(() =>
+        platform.RunOnDesktopThread(() =>
         {
             if (platform.Activation == null || !platform.IsApplication)
             {
@@ -700,7 +702,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen)
     {
         var at = new Vector2<double>(restoreScreen.X / Scale, restoreScreen.Y / Scale);
-        platform.Invoke(() =>
+        platform.RunOnDesktopThread(() =>
         {
             if (closed)
             {
@@ -724,7 +726,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     public void SetInputMethodEnabled(bool enabled)
     {
         WantsInputMethod = enabled;
-        platform.Invoke(() => platform.TextInput?.Update());
+        platform.RunOnDesktopThread(() => platform.TextInput?.Update());
     }
 
     public void BeginMoveDrag()
@@ -1089,7 +1091,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
         UIContext.UIApplication.RemoveWindow(window);
         window.SetHandle(IntPtr.Zero);
 
-        platform.Queue(() =>
+        platform.Invoke(() =>
         {
             platform.Seat.Forget(this);
             platform.Outputs.Changed -= UpdateDisplayRefreshRate;

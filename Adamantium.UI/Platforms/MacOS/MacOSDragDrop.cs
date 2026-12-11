@@ -98,8 +98,8 @@ internal sealed class MacOSDragDrop : INativeDragDrop
         NSPasteboard.SetData(items[0], [1], OwnType);
 
         var cursor = NSEvent.MouseLocation;
-        var at = _platform.Desktop.ToPixels(cursor.X, cursor.Y);
-        var scale = _platform.Desktop.ScaleAt(at.X, at.Y);
+        var at = _platform.Screens.ToPixels(cursor.X, cursor.Y);
+        var scale = _platform.Screens.ScaleAt(at.X, at.Y);
         var size = ghost.IsEmpty ? new CGSize(1, 1) : new CGSize(ghost.Width / scale, ghost.Height / scale);
         var image = IntPtr.Zero;
         if (!ghost.IsEmpty)
@@ -200,7 +200,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
         get
         {
             var cursor = NSEvent.MouseLocation;
-            var at = _platform.Desktop.ToPixels(cursor.X, cursor.Y);
+            var at = _platform.Screens.ToPixels(cursor.X, cursor.Y);
             return new PixelPoint((int)Math.Round(at.X), (int)Math.Round(at.Y));
         }
     }

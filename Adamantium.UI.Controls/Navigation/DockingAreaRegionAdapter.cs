@@ -228,7 +228,7 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
 
         // The area's context's queue tells when it goes; until the area is in one, whichever queue releases it does.
         DiscardedVisuals.Discarded += Release;
-        area.RunOnLoop(Listen);
+        area.RunOnUIThread(Listen);
 
         void Listen()
         {

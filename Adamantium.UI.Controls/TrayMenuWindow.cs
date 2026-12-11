@@ -160,9 +160,9 @@ public sealed class TrayMenuWindow : Window
         }
 
         _fittedSize = size;
-        if (UIAppContext.Current is { } application)
+        if (Desktop is { } desktop)
         {
-            application.ExecuteOnUIThreadAsync(() => FitToMenu(size));
+            desktop.InvokeAsync(() => FitToMenu(size));
         }
         else
         {

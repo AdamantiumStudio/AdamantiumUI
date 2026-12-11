@@ -24,7 +24,7 @@ public class ThemingBoundaryTests
         var theme = new Adamantium.UI.Core.Resources.Theme("plain");
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        return new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), themes, resources);
+        return new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), themes, resources);
     }
 
     // A control whose theming fails the way a bad attribute makes it fail.

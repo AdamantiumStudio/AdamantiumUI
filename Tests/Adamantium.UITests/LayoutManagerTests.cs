@@ -80,7 +80,7 @@ public class LayoutManagerTests
     public void LayoutSettled_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
-        var dispatcher = new UIContext(new LoopDispatcher(), null, null);
+        var dispatcher = new UIContext(new UIDispatcher(), null, null);
         var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = dispatcher };
         root.Children.Add(leaf);
 
@@ -121,8 +121,8 @@ public class LayoutManagerTests
     [Test]
     public void LayoutSettled_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
     {
-        var first = new UIContext(new LoopDispatcher(), null, null);
-        var second = new UIContext(new LoopDispatcher(), null, null);
+        var first = new UIContext(new UIDispatcher(), null, null);
+        var second = new UIContext(new UIDispatcher(), null, null);
         var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = first };
         var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = second };
 

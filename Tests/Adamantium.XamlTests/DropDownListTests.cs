@@ -215,7 +215,7 @@ public class DropDownListTests
     {
         for (var i = 0; i < times; i++)
         {
-            Adamantium.UI.Core.UIAppContext.Current.Dispatcher.Loop.Drain();
+            Adamantium.UI.Core.UIAppContext.Current.Dispatcher.Drain();
             TreeLoop.Of(window);
             WindowExtension.UpdateTree(window);
             window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(window.Width, window.Height));

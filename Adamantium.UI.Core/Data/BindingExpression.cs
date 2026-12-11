@@ -1160,7 +1160,7 @@ public class BindingExpression : BindingExpressionBase
       var converter = Binding.Converter;
       var parameter = Binding.ConverterParameter;
       var context = TargetContext ?? UIContext.OfThisThread;
-      if (source == null || source.GetType().IsValueType || context?.Dispatcher.Loop is not { IsLoopThread: true })
+      if (source == null || source.GetType().IsValueType || context?.Dispatcher is not { IsLoopThread: true })
          return converter.Convert(raw, targetType, parameter, culture);
 
       return context.Converted.Convert(source, SourcePropertyName, converter, raw, targetType, parameter, culture);

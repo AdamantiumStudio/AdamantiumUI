@@ -25,7 +25,7 @@ public class HeadlessApplicationTests
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         window.Close();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         while (TreeLoop.Discards.Drain(64) > 0) { }
 
         Assert.Multiple(() =>

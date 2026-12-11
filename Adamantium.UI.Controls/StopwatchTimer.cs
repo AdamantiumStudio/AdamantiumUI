@@ -274,7 +274,7 @@ public class StopwatchTimer : Control
         Elapsed = IsRunning ? TimeSpan.FromSeconds(Math.Floor(passed.TotalSeconds)) : passed;
         _clock?.Count(_passed, 1, _since, null);
         _tick?.Stop();
-        if (IsRunning && _attached && _tick != null && (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
+        if (IsRunning && _attached && _tick != null && (Dispatcher is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
         {
             _tick.Start(TimeSpan.FromTicks(TimeSpan.TicksPerSecond - passed.Ticks % TimeSpan.TicksPerSecond));
         }

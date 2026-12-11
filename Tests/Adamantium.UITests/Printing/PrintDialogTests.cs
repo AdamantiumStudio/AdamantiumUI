@@ -343,7 +343,7 @@ public class PrintDialogTests
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
         var testLoop = new TestLoop();
-        testLoop.Loop.Claim();
+        testLoop.Dispatcher.Claim();
         try
         {
             var view = new Adamantium.UI.Printing.PrintDialogView { UIContext = testLoop.UIContext };
@@ -369,7 +369,7 @@ public class PrintDialogTests
         }
         finally
         {
-            testLoop.Loop.Unclaim();
+            testLoop.Dispatcher.Unclaim();
             testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }

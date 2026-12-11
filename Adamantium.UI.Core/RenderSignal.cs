@@ -17,11 +17,11 @@ public static class RenderSignal
 
     /// <summary>Wakes the render thread to look at its windows; with none, <paramref name="loop"/> - the loop of the
     /// windows asking, which draws them then. Safe from any thread.</summary>
-    public static void Wake(Dispatcher.DispatcherLoop loop)
+    public static void Wake(Dispatcher.IDispatcher dispatcher)
     {
         if (Volatile.Read(ref _renderThreads) == 0)
         {
-            loop?.Request();
+            dispatcher?.Request();
             return;
         }
 

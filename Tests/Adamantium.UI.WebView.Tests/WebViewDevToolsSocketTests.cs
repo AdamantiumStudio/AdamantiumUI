@@ -26,7 +26,7 @@ public class WebViewDevToolsSocketTests
             .Wait(5000);
         SpinWait.SpinUntil(() =>
         {
-            UIAppContext.Current?.Dispatcher?.Loop.Drain();
+            UIAppContext.Current?.Dispatcher?.Drain();
             return received.Count > 0;
         }, 5000);
 
@@ -62,7 +62,7 @@ public class WebViewDevToolsSocketTests
         using var second = Connect(socket, SocketAddress(socket), "devtools://devtools");
         SpinWait.SpinUntil(() =>
         {
-            UIAppContext.Current?.Dispatcher?.Loop.Drain();
+            UIAppContext.Current?.Dispatcher?.Drain();
             return gone > 0;
         }, 5000);
 

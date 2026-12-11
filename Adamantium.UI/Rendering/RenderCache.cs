@@ -177,7 +177,7 @@ public partial class RenderCache
 
             // Dirty marks are not enough: the stream no longer matches the arena, which only a full record fixes.
             _forceFullNextFrame = true;
-            Dirty.Loop?.Request();
+            Dirty.Dispatcher?.Request();
         }
     }
 
@@ -187,7 +187,7 @@ public partial class RenderCache
     internal Action AskForFrame { get; set; }
 
     // Where no window asks for this cache's frames: the loop its marks wake.
-    private void WakeLoop() => Dirty.Loop?.Request();
+    private void WakeLoop() => Dirty.Dispatcher?.Request();
 
     /// <summary>The dirty marks THIS cache builds from. A cache draws one surface - a window's content, a popup layer, an
     /// adorner layer - and each of those has its own marks (see RenderDirtyRouter), so "is there work?" is a question

@@ -50,7 +50,7 @@ public sealed class HeadlessHost : IAutomationHost
             // the application's loop, which the host drains.
             if (window is FundamentalUIComponent { UIContext: null } element)
             {
-                element.UIContext = _application?.UIContext ?? (_ownContext ??= new UIContext(new LoopDispatcher(), null, null));
+                element.UIContext = _application?.UIContext ?? (_ownContext ??= new UIContext(new UIDispatcher(), null, null));
             }
         }
     }
@@ -70,8 +70,8 @@ public sealed class HeadlessHost : IAutomationHost
             _application?.RemoveWindow(window);
         }
 
-        _application?.Dispatcher?.Loop.Drain();
-        _ownContext?.Dispatcher.Loop.Drain();
+        _application?.Dispatcher?.Drain();
+        _ownContext?.Dispatcher.Drain();
         ReleaseDiscarded();
     }
 
@@ -90,8 +90,8 @@ public sealed class HeadlessHost : IAutomationHost
     {
         for (var pass = 0; pass < SettlePasses; pass++)
         {
-            _application?.Dispatcher?.Loop.Drain();
-            _ownContext?.Dispatcher.Loop.Drain();
+            _application?.Dispatcher?.Drain();
+            _ownContext?.Dispatcher.Drain();
             foreach (var window in _windows)
             {
                 (window as FundamentalUIComponent)?.ApplyCurrentTheme();

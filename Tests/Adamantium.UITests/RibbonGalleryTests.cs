@@ -120,7 +120,7 @@ public class RibbonGalleryTests
         };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         window.Close();
-        window.Dispatcher.Loop.Drain();
+        window.Dispatcher.Drain();
         while (TreeLoop.Discards.Drain(64) > 0) { }
         window.UIContext.RenderMarks.Clear();
         return new System.WeakReference(gallery);

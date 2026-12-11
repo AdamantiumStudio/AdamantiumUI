@@ -83,10 +83,10 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     {
         foreach (var root in LayoutRoots.Select(root => root.Key).ToList())
         {
-            root.Dispatcher?.Loop.Drain();
+            root.Dispatcher?.Drain();
         }
 
-        UIAppContext.Current?.Dispatcher?.Loop.Drain();
+        UIAppContext.Current?.Dispatcher?.Drain();
     }
 
     private static void ForgetFields(object fixture)

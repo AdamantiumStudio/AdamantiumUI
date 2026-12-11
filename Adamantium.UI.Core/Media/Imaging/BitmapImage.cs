@@ -20,7 +20,7 @@ public sealed class BitmapImage : BitmapSource
    private volatile bool _released;
    private readonly Lock _loading = new();
    // The loop that asked for the picture last: a reload is applied there.
-   private Dispatcher.DispatcherLoop _answerTo;
+   private Dispatcher.IDispatcher _answerTo;
    private int _loadGeneration;
    private volatile ITexture _framePalette;
 
@@ -105,7 +105,7 @@ public sealed class BitmapImage : BitmapSource
       lock (_loading)
       {
          var generation = ++_loadGeneration;
-         _answerTo = Dispatcher.DispatcherLoop.OfThisThread;
+         _answerTo = UIContext.OfThisThread?.Dispatcher;
          if (file == null)
          {
             LoadError = error;
@@ -538,14 +538,14 @@ public sealed class BitmapImage : BitmapSource
 
       // A reload is applied on the loop that asked for it, which draws with the picture; a first load, or one asked for
       // off any running loop, at once.
-      var loop = _answerTo;
-      if (first || loop is not { IsClaimed: true })
+      var dispatcher = _answerTo;
+      if (first || dispatcher is not { IsClaimed: true })
       {
          return Task.FromResult(Apply(read, failed, generation));
       }
 
       var applied = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
-      loop.Post(() => applied.SetResult(Apply(read, failed, generation)));
+      dispatcher.Post(() => applied.SetResult(Apply(read, failed, generation)));
       return applied.Task;
    }
 

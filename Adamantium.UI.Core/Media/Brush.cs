@@ -169,7 +169,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    {
       foreach (var brush in context.BrushesWithOwners.Select(entry => entry.Key).ToList())
       {
-         brush.SweepOwnersOutOfTheTree(context.Dispatcher.Loop);
+         brush.SweepOwnersOutOfTheTree(context.Dispatcher);
       }
    }
 
@@ -219,7 +219,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       bool overdue;
       lock (_ownersLock) overdue = _owners.Count > _sweepAt;
       if (overdue)
-          SweepOwnersOutOfTheTree(context?.Dispatcher.Loop);
+          SweepOwnersOutOfTheTree(context?.Dispatcher);
    }
 
    void IRenderAttachable.DetachFrom(AdamantiumComponent owner)
@@ -279,7 +279,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    // Only the owners of the instance of the loop sweeping, or of none: another instance's are its own to judge, on its
    // thread.
-   private void SweepOwnersOutOfTheTree(Dispatcher.DispatcherLoop loop)
+   private void SweepOwnersOutOfTheTree(Dispatcher.IDispatcher dispatcher)
    {
       List<AdamantiumComponent> gone = null;
 
@@ -290,7 +290,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       {
       foreach (var owner in _owners.Keys)
       {
-         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher?.Loop, loop))
+         if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher, dispatcher))
              continue;
 
          // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.

@@ -31,7 +31,7 @@ public sealed class CanvasGraphRunner : IDisposable
     private SynchronizationContext _context;
 
     // The loop of the instance the graph is built in, where it lives; and whether a pump is on its way there.
-    private DispatcherLoop _loop;
+    private IDispatcher _dispatcher;
     private bool _pumpSent;
     private CancellationTokenSource _inFlight;
     private CancellationToken _asked;
@@ -50,7 +50,7 @@ public sealed class CanvasGraphRunner : IDisposable
 
         _nodes = nodes;
         _context = SynchronizationContext.Current;
-        _loop = DispatcherLoop.OfThisThread;
+        _dispatcher = UIContext.OfThisThread?.Dispatcher;
 
         _nodes.CollectionChanged += OnNodes;
 
@@ -360,11 +360,11 @@ public sealed class CanvasGraphRunner : IDisposable
         // that one marshals onto the message-pump thread - so the pass walked the very sockets and nodes the loop
         // thread was editing. Two threads in one graph is corruption waiting to be noticed; it showed up first as a
         // freeze, with the pump inside a pass and the loop inside a wire being cut.
-        _loop ??= DispatcherLoop.OfThisThread;
-        if (_loop is { } loop)
+        _dispatcher ??= UIContext.OfThisThread?.Dispatcher;
+        if (_dispatcher is { } dispatcher)
         {
             _pumpSent = true;
-            loop.Post(() => Pump(null));
+            dispatcher.Post(() => Pump(null));
             return;
         }
 

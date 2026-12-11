@@ -91,7 +91,7 @@ internal sealed class LanguageFollowers
             if (binding.TargetContext is { } moved && !ReferenceEquals(moved, context))
             {
                 FollowIn(binding, moved);
-                moved.Dispatcher.Loop.RunOnLoop(binding.OnLanguageChanged);
+                moved.Dispatcher.Invoke(binding.OnLanguageChanged);
                 continue;
             }
 

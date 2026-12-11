@@ -92,7 +92,7 @@ public sealed partial class ControlProcessor
             ui.Forget(overlay);
         }
 
-        ui.Dispatcher.Loop.RunOnLoop(() =>
+        ui.Dispatcher.Invoke(() =>
         {
             overlay?.Children.Clear();
             if (ReferenceEquals(_overlay, overlay))
@@ -131,7 +131,7 @@ public sealed partial class ControlProcessor
             See(scene, camera);
             // Working as the instance's loop while it lays out and records: what is made there answers there.
             var before = SynchronizationContext.Current;
-            SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(ui.Dispatcher.Loop));
+            SynchronizationContext.SetSynchronizationContext(ui.UIContext.SynchronizationContext);
             try
             {
                 LayOut(camera, ui);

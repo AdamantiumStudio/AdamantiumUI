@@ -130,7 +130,7 @@ public partial class RenderCache
             if (patch && unit.Component is { } component && _glyphArrivalSet.Add(component)) _glyphArrivals.Add(component);
         }
 
-        if (arrived) Dirty.Loop?.Request();
+        if (arrived) Dirty.Dispatcher?.Request();
     }
 
     // The texts that got their letters are patched this frame - re-baked from their new runs, spliced where the count of

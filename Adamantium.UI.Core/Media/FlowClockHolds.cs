@@ -75,7 +75,7 @@ internal sealed class FlowClockHolds
 
             foreach (var owner in holders)
             {
-                owner.RunOnLoop(() => SetSpeed(owner));
+                owner.RunOnUIThread(() => SetSpeed(owner));
             }
         }
     }
@@ -90,7 +90,7 @@ internal sealed class FlowClockHolds
             flowing = _flowing;
         }
 
-        if (flowing) owner.RunOnLoop(() => Hold(owner));
+        if (flowing) owner.RunOnUIThread(() => Hold(owner));
     }
 
     /// <summary><paramref name="owner"/> draws the fill no more: the clock it held goes.</summary>
@@ -101,7 +101,7 @@ internal sealed class FlowClockHolds
             if (!_owners.Remove(owner)) return;
         }
 
-        owner.RunOnLoop(() => Let(owner));
+        owner.RunOnUIThread(() => Let(owner));
     }
 
     /// <summary>The fill starts or stops flowing: every element drawing it takes its clock, or lets it go.</summary>
@@ -117,7 +117,7 @@ internal sealed class FlowClockHolds
 
         foreach (var owner in owners)
         {
-            owner.RunOnLoop(flowing ? () => Hold(owner) : () => Let(owner));
+            owner.RunOnUIThread(flowing ? () => Hold(owner) : () => Let(owner));
         }
     }
 

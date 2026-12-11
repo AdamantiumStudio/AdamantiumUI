@@ -126,7 +126,7 @@ public class TrayIconTests
         });
 
         icon.TakeAway();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         Assert.That(menu.IsOpen, Is.False, "taken away, the icon closes its menu");
     }
 
@@ -135,13 +135,13 @@ public class TrayIconTests
     private void AskMenu(TrayIcon icon, PixelPoint point)
     {
         _area.Shown.Single().AskMenu(point);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         for (var frame = 0; frame < 6 && icon.MenuWindow is { } window; frame++)
         {
             TreeLoop.Of(window);
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
             ((IPopupHost)window).PopupLayer.UpdateLayout(new Size<double>(window.ClientWidth, window.ClientHeight));
-            UIAppContext.Current.Dispatcher.Loop.Drain();
+            UIAppContext.Current.Dispatcher.Drain();
         }
     }
 
@@ -167,7 +167,7 @@ public class TrayIconTests
                 "opened in its window");
         });
         icon.TakeAway();
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
     }
 
     // A press on the task bar or another application's window never reaches the menu's window: it only stops being the
@@ -203,7 +203,7 @@ public class TrayIconTests
         var window = (WindowBase)FocusManager.WindowOf((UIComponent)menu.PlacementTarget);
 
         menu.IsOpen = false;
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.That(window.IsClosed, Is.True);
         icon.TakeAway();

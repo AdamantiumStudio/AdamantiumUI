@@ -90,8 +90,8 @@ public class TwoInstancesTests
         {
             try
             {
-                Context = new UIContext(new LoopDispatcher(), null, null);
-                Dispatcher.Loop.Claim();
+                Context = new UIContext(new UIDispatcher(), null, null);
+                Dispatcher.Claim();
                 Root = new Rendering.TestRoot(800, 600) { UIContext = Context };
                 Build();
                 start.SignalAndWait();
@@ -102,7 +102,7 @@ public class TwoInstancesTests
 
                 // Both done: what the other changed last reaches this one's next frame.
                 finish.SignalAndWait();
-                Dispatcher.Loop.Drain();
+                Dispatcher.Drain();
                 LayoutManager.GetOrCreate(Root).ExecuteLayoutPass();
             }
             catch (Exception failure)
@@ -158,8 +158,7 @@ public class TwoInstancesTests
             // Work posted from a worker, as a store loading in the background answers.
             Task.Run(() => Root.PostToLoop(() => PostedRan++)).Wait();
 
-            var loop = Dispatcher.Loop;
-            loop.Drain();
+            Dispatcher.Drain();
             Context.Animations.Tick(1.0 / 60);
             LayoutManager.GetOrCreate(Root).ExecuteLayoutPass();
 

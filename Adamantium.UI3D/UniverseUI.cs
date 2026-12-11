@@ -24,7 +24,7 @@ public class UniverseUI : IUniverseUI
     private const double StallAnimationStep = 0.004;
     private const int DiscardReleasesPerFrame = 128;
 
-    private readonly LoopDispatcher _dispatcher = new();
+    private readonly UIDispatcher _dispatcher = new();
     private readonly ThemeManager _themes;
     // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
     private readonly UniverseServices _services = new();
@@ -109,21 +109,21 @@ public class UniverseUI : IUniverseUI
     /// lets go of what was discarded.</remarks>
     public virtual void BeginFrame()
     {
-        var loop = _dispatcher.Loop;
-        if (!loop.IsClaimed)
+        var dispatcher = _dispatcher;
+        if (!dispatcher.IsClaimed)
         {
-            loop.Claim();
+            dispatcher.Claim();
             _clock.Start();
             StartOnTheChosenTheme();
         }
 
         var before = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
+        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
         try
         {
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
-            loop.Drain();
+            dispatcher.Drain();
             UIContext.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
             if (step < StallFrameSeconds)
             {
@@ -176,7 +176,7 @@ public class UniverseUI : IUniverseUI
 
     private void RefuseOnceStarted()
     {
-        if (_dispatcher.Loop.IsClaimed)
+        if (_dispatcher.IsClaimed)
         {
             throw new InvalidOperationException(
                 "The scene's UI has started: its theme changes by its own command (ThemeManager.SetTheme).");

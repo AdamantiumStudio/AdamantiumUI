@@ -40,7 +40,7 @@ public class PopupInstanceTests
         var said = new TextBlock();
         said.SetBinding(TextBlock.TextProperty, new Binding(nameof(Words.Said)) { Source = words });
         var target = new TextBlock { Text = "here" };
-        var context = new UIContext(new LoopDispatcher(), null, null);
+        var context = new UIContext(new UIDispatcher(), null, null);
         var window = new Window
         {
             Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, UIContext = context,
@@ -51,7 +51,7 @@ public class PopupInstanceTests
 
         popup.IsOpen = true;
         words.Said = "second";
-        context.Dispatcher.Loop.Drain();
+        context.Dispatcher.Drain();
         WindowExtension.UpdateTree(window);
 
         Assert.Multiple(() =>

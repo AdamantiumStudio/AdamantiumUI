@@ -10,7 +10,7 @@ namespace Adamantium.UI.Core;
 /// them can let go. Deferred so teardown stays cheap and elements that came back meanwhile are skipped.</summary>
 public sealed class DiscardQueue
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
     private readonly UIContext _context;
 
     // Waiting to be released. Elements only - what holds them is asked at drain time, not now.
@@ -25,7 +25,7 @@ public sealed class DiscardQueue
     internal DiscardQueue(UIContext context)
     {
         _context = context;
-        _loop = context.Dispatcher.Loop;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>Raised from the drain once per released batch, on the loop's thread, after the loop's own animations,

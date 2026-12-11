@@ -92,10 +92,9 @@ public class ConvertCacheTests
         var thread = new System.Threading.Thread(() =>
         {
             // As the loop's thread of a UI context runs: claimed, with the loop's synchronization context.
-            var context = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null);
-            context.Dispatcher.Loop.Claim();
-            System.Threading.SynchronizationContext.SetSynchronizationContext(
-                new Adamantium.UI.Core.LoopSynchronizationContext(context.Dispatcher.Loop));
+            var context = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null);
+            context.Dispatcher.Claim();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(context.SynchronizationContext);
             Unhosted(swatch, converter);
             shown = Unhosted(swatch, converter).Background;
         }) { IsBackground = true };

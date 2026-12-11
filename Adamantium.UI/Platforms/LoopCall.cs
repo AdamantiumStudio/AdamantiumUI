@@ -16,9 +16,9 @@ internal static class LoopCall
     /// <paramref name="loop"/>, the elements' - and gives what it gave, or throws what it threw;
     /// <see cref="TimeoutException"/> when it does not finish within <paramref name="timeout"/>, twice over once it has
     /// started.</summary>
-    public static T Run<T>(DispatcherLoop loop, Action<Action> post, Func<T> work, TimeSpan timeout)
+    public static T Run<T>(IDispatcher dispatcher, Action<Action> post, Func<T> work, TimeSpan timeout)
     {
-        if (loop is { IsLoopThread: true })
+        if (dispatcher is { IsLoopThread: true })
         {
             return work();
         }

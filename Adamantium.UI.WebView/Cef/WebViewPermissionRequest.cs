@@ -141,12 +141,12 @@ internal sealed unsafe class WebViewPermissionRequest
 
     private void TellClosed()
     {
-        if (ApplicationLoop.IsCurrent)
+        if (ApplicationDispatcher.IsCurrent)
         {
             Closed?.Invoke(this, EventArgs.Empty);
             return;
         }
 
-        ApplicationLoop.Post(() => Closed?.Invoke(this, EventArgs.Empty));
+        ApplicationDispatcher.Post(() => Closed?.Invoke(this, EventArgs.Empty));
     }
 }

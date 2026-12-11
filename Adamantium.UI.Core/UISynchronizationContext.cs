@@ -1,33 +1,31 @@
 using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
-using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Core;
 
-/// <summary>
-/// A loop thread's synchronization context: what follows an <c>await</c> there goes on there, posted to its
-/// <see cref="Loop"/>, and not on the thread pool - the visual tree is the loop thread's alone. The dispatcher's context
-/// belongs to the thread pumping the system's messages, another thread. Never wait on a task synchronously on the loop
-/// thread: what that task awaits comes back to the loop, which is busy waiting.
-/// </summary>
-public sealed class LoopSynchronizationContext(DispatcherLoop loop) : SynchronizationContext
+/// <summary>The synchronization context of the thread a UI context's trees are worked on: what follows an
+/// <c>await</c> there goes on there, through the context's dispatcher, not on the thread pool; and what has only the
+/// thread finds the context here (<see cref="UIContext.OfThisThread"/>). Never wait on a task synchronously on that
+/// thread: what the task awaits comes back to it, busy waiting.</summary>
+internal sealed class UISynchronizationContext(UIContext context) : SynchronizationContext
 {
-    /// <summary>The loop whose thread this context is installed on.</summary>
-    public DispatcherLoop Loop { get; } = loop ?? throw new ArgumentNullException(nameof(loop));
+    /// <summary>The UI context whose trees the thread works.</summary>
+    public UIContext Context { get; } = context;
 
     public override void Post(SendOrPostCallback callback, object state)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        Loop.Post(() => callback(state));
+        Context.Dispatcher.Post(() => callback(state));
     }
 
-    /// <summary>Runs <paramref name="callback"/> on the loop thread and waits for it: at once on the loop thread itself.
+    /// <summary>Runs <paramref name="callback"/> on the trees' thread and waits for it: at once on that thread itself.
     /// </summary>
     public override void Send(SendOrPostCallback callback, object state)
     {
         ArgumentNullException.ThrowIfNull(callback);
-        if (Loop.IsLoopThread)
+        var dispatcher = Context.Dispatcher;
+        if (dispatcher.IsLoopThread)
         {
             callback(state);
             return;
@@ -35,7 +33,7 @@ public sealed class LoopSynchronizationContext(DispatcherLoop loop) : Synchroniz
 
         using var done = new ManualResetEventSlim(false);
         ExceptionDispatchInfo failure = null;
-        Loop.Post(() =>
+        dispatcher.Post(() =>
         {
             try
             {

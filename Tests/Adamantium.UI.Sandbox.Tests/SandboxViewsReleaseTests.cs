@@ -89,7 +89,7 @@ public class SandboxViewsReleaseTests
         var marks = window.UIContext?.RenderMarks;
         marks?.Clear();
         window.Close();
-        UIAppContext.Current?.Dispatcher?.Loop.Drain();
+        UIAppContext.Current?.Dispatcher?.Drain();
         DiscardedVisuals.ReleaseNow([window, .. load.SourceMap.Keys.OfType<IUIComponent>()]);
         marks?.Clear();
         return new WeakReference(root);

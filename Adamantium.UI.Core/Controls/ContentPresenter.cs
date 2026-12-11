@@ -408,7 +408,7 @@ public class ContentPresenter : InputUIComponent
                 // of its resources - is of that context.
                 var before = System.Threading.SynchronizationContext.Current;
                 System.Threading.SynchronizationContext.SetSynchronizationContext(
-                    new LoopSynchronizationContext(context.Dispatcher.Loop));
+                    context.SynchronizationContext);
                 try
                 {
                     built = template.Build(this);

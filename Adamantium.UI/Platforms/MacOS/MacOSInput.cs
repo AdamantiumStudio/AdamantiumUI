@@ -56,12 +56,12 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
         get
         {
             var at = NSEvent.MouseLocation;
-            var pixel = _platform.Desktop.ToPixels(at.X, at.Y);
+            var pixel = _platform.Screens.ToPixels(at.X, at.Y);
             return new PixelPoint((int)Math.Round(pixel.X), (int)Math.Round(pixel.Y));
         }
         set
         {
-            CoreGraphicsInterop.WarpCursor(_platform.Desktop.ToPointsFromTop(value.X, value.Y));
+            CoreGraphicsInterop.WarpCursor(_platform.Screens.ToPointsFromTop(value.X, value.Y));
             // Or the cursor stands still for a moment after; held still by a window that looks by the mouse, it stays so.
             if (!_platform.IsMouseRelative)
                 CoreGraphicsInterop.AssociateMouseAndCursor(true);
@@ -105,7 +105,7 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
         get
         {
             var at = NSEvent.MouseLocation;
-            var threshold = DragPoints * _platform.Desktop.ScaleAtPoint(at.X, at.Y);
+            var threshold = DragPoints * _platform.Screens.ScaleAtPoint(at.X, at.Y);
             return new Size<double>(threshold, threshold);
         }
     }

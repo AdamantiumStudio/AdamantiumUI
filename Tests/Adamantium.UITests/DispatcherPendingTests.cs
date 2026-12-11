@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>Work invoked on the dispatcher is pending until it has run - also when it throws - so waiting for the
+/// <summary>Work queued to the desktop's thread is pending until it has run - also when it throws - so waiting for the
 /// application to go idle waits for it too. A window closed that way, or a drop finished that way, was still to come when
 /// automation was told the application had settled.</summary>
 [TestFixture]
@@ -14,7 +14,7 @@ public class DispatcherPendingTests
     [Test]
     public void AnInvokedOperation_IsPendingUntilItHasRun_EvenWhenItThrows()
     {
-        var executor = new DispatcherOperationExecutor(null);
+        var executor = new DesktopQueue(() => { });
         var before = executor.HasPending;
 
         _ = executor.InvokeAsync(() => { }, DispatcherPriority.Normal);

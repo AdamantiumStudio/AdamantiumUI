@@ -526,7 +526,7 @@ public class Clock : Control
 
         if (shown is { } now && Running && _attached)
         {
-            if (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null)
+            if (Dispatcher is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null)
             {
                 var untilNext = UntilNextSecond(now);
                 var bySecond = !IsAnalog || _remaining != null;

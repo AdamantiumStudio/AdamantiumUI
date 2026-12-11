@@ -134,7 +134,7 @@ public partial class TreeDataGrid
         if (list == null) return;
 
         var held = Snapshot(list);
-        if (!Holds(held, WantedInList(held, SelectedRecords()))) Dispatcher?.Loop?.Post(SyncSelectedItems);
+        if (!Holds(held, WantedInList(held, SelectedRecords()))) Dispatcher?.Post(SyncSelectedItems);
     }
 
     // Rows come in: those of records waiting for them are selected as well.

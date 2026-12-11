@@ -15,6 +15,8 @@ using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Platforms.MacOS.Accessibility;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>A window on macOS: an NSWindow whose content view hosts the CAMetalLayer the window is drawn into. AppKit
@@ -54,10 +56,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private volatile bool _hidesComposition;
     private MacOSModality _modality;
 
-    public MacOSWindowWorker(UIContext context)
+    public MacOSWindowWorker(UIContext context, IDesktop desktop)
     {
         UIContext = context;
-        _platform = (MacOSPlatform)context.Resolve<IApplicationPlatform>();
+        _platform = (MacOSPlatform)desktop;
     }
 
     public UIContext UIContext { get; }
@@ -78,7 +80,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     // In physical pixels of the desktop.
     private Vector2<double> TopLeftOf(CGRect frame) =>
-        _platform.Desktop.ToPixels(frame.Origin.X, frame.Origin.Y + frame.Size.Height);
+        _platform.Screens.ToPixels(frame.Origin.X, frame.Origin.Y + frame.Size.Height);
 
     private bool IsFullScreen => (NSWindow.StyleMaskOf(_nsWindow) & NSWindowStyleMask.FullScreen) != 0;
 
@@ -96,8 +98,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     public void SetWindow(IWindow window)
     {
         // AppKit aborts the process over a window made on any other thread.
-        if (!_platform.IsOnUIThread)
-            throw new Exceptions.DispatcherException("A window is made on the main thread: use IUIApplication.ExecuteOnUIThread");
+        if (!_platform.CheckAccess())
+            throw new Exceptions.DispatcherException("A window is made on the main thread: use its Desktop");
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate);
@@ -107,7 +109,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         var width = InitialExtent(window.ClientWidth, window.Width, DefaultWidth);
         var height = InitialExtent(window.ClientHeight, window.Height, DefaultHeight);
-        var corner = _platform.Desktop.ToPoints(double.IsNaN(window.Left) ? 0 : window.Left,
+        var corner = _platform.Screens.ToPoints(double.IsNaN(window.Left) ? 0 : window.Left,
             double.IsNaN(window.Top) ? 0 : window.Top);
         var content = new CGRect(corner.X, corner.Y - height, width, height);
 
@@ -180,7 +182,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     public void SetTitle(string title) => OnMainThread(() => NSWindow.SetTitle(_nsWindow, title));
 
-    public void SetPosition(double left, double top) => OnMainThread(() => MoveTo(_platform.Desktop.ToPoints(left, top)));
+    public void SetPosition(double left, double top) => OnMainThread(() => MoveTo(_platform.Screens.ToPoints(left, top)));
 
     private void MoveTo(CGPoint topLeft)
     {
@@ -277,7 +279,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         if (to == WindowState.Minimized)
         {
             // Once AppKit is done with the full screen it left, not from within its telling of it.
-            (_platform.Dispatcher ?? Threading.Dispatcher.CurrentDispatcher).InvokeAsync(() => OnMainThread(() =>
+            _platform.InvokeAsync(() => OnMainThread(() =>
             {
                 if (!NSWindow.IsMiniaturized(_nsWindow))
                     GoToDock();
@@ -813,7 +815,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ? null
         : _accessibility ??= new MacOSAccessibility(
             () => (_window as UIComponent)?.GetAutomationPeer(), _view, ToAppKitPoints, ToDesktopPixels,
-            _window.Dispatcher.Loop, onMainThread: _platform.RunOnMainThread);
+            _window.Dispatcher, onMainThread: _platform.RunOnMainThread);
 
     // A rectangle on the desktop in pixels from the top, as AppKit takes it: in points, from the bottom.
     private CGRect ToAppKitPoints(Rect pixels)
@@ -822,14 +824,14 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return default;
 
         // Both corners, each on its own monitor: one spanning two of different scales is measured on both.
-        var bottomLeft = _platform.Desktop.ToPoints(pixels.X, pixels.Bottom);
-        var topRight = _platform.Desktop.ToPoints(pixels.Right, pixels.Y);
+        var bottomLeft = _platform.Screens.ToPoints(pixels.X, pixels.Bottom);
+        var topRight = _platform.Screens.ToPoints(pixels.Right, pixels.Y);
         return new CGRect(bottomLeft.X, bottomLeft.Y, Math.Max(0, topRight.X - bottomLeft.X), Math.Max(0, topRight.Y - bottomLeft.Y));
     }
 
     private PixelPoint ToDesktopPixels(CGPoint point)
     {
-        var pixel = _platform.Desktop.ToPixels(point.X, point.Y);
+        var pixel = _platform.Screens.ToPixels(point.X, point.Y);
         return new PixelPoint((int)Math.Floor(pixel.X), (int)Math.Floor(pixel.Y));
     }
 

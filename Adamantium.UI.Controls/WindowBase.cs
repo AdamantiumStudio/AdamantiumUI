@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
@@ -75,7 +76,17 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private readonly object _dialogLock = new();
     private volatile bool _isModal;
     private TaskCompletionSource _dialogClosed;
+    private IDesktop _desktop;
     protected IWindowWorkerService WindowWorkerService { get; private set; }
+
+    /// <summary>The connection to the desktop the window is shown through: the one its creator set before showing it,
+    /// the application's otherwise - for a window in no context yet, the application <see cref="Window.Show"/> attaches
+    /// it to. Showing and closing it from the trees' thread go to this one's thread.</summary>
+    public IDesktop Desktop
+    {
+        get => _desktop ?? (UIContext?.UIApplication ?? UIAppContext.Current)?.Desktop;
+        set => _desktop = value;
+    }
 
     public bool ComposesFromPixels => WindowWorkerService?.ComposesFromPixels == true;
 
@@ -1319,7 +1330,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// <summary>The platform side of this window - an OS window and its message loop. A window drawn inside something
     /// else has none and returns null; everything that talks to the worker then does nothing.</summary>
     protected virtual IWindowWorkerService CreateWindowWorker(UIContext context) =>
-        UIAppContext.PlatformService.GetWindowWorker(context);
+        UIAppContext.PlatformService.GetWindowWorker(context, Desktop);
 
     private void OnThemeChanging(object sender, ThemeChangedEventArgs e)
     {

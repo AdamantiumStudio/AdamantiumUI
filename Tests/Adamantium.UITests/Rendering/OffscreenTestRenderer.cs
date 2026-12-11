@@ -114,7 +114,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
     {
         Claim(root);
         // A frame runs what was posted to its instance's loop first, as the loop's own frame does.
-        (root as FundamentalUIComponent)?.Dispatcher?.Loop.Drain();
+        (root as FundamentalUIComponent)?.Dispatcher?.Drain();
         var projection = root.GetProjectionMatrix();
         _renderCache.BuildFromVisualTree(root);
         if (_renderCache.NeedsTransformRebake)   // as the window renderer decides it

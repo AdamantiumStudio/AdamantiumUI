@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Threading;
+using System.Threading.Tasks;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Text;
@@ -11,7 +13,8 @@ namespace Adamantium.UI.Platforms.Windows;
 
 public class WindowsPlatform : IApplicationPlatform
 {
-    private Thread uiThread;
+    private readonly Thread desktopThread;
+    private readonly Threading.DesktopQueue work;
     private DispatcherWin32NativeSourceWrapper window;
     private uint dispatchMessage;
 
@@ -25,7 +28,8 @@ public class WindowsPlatform : IApplicationPlatform
     internal WindowsPlatform(bool application)
     {
         IsApplication = application;
-        uiThread = Thread.CurrentThread;
+        desktopThread = Thread.CurrentThread;
+        work = new Threading.DesktopQueue(Signal);
         window = new DispatcherWin32NativeSourceWrapper();
         window.AddHook(WndProc);
         dispatchMessage = Messages.RegisterWindowMessage("DispatcherProcessingMessage");
@@ -47,7 +51,7 @@ public class WindowsPlatform : IApplicationPlatform
         FileDialog.Platform = new WindowsFileDialog();               // where a file goes is the user's to say
         FileManager.Platform = new ExplorerFileManager();
         Trash.Platform = new RecycleBinTrash();
-        NotificationArea.Platform = new WindowsNotificationArea();
+        NotificationArea.Platform = new WindowsNotificationArea(this);
         SystemPrinting.Platform = new Printing.WindowsPrintPlatform();   // the spooler's printers, jobs as XPS
         WindowsOle.Initialize();   // OLE on THIS (the UI) thread - the precondition for OS drag-drop on every window
     }
@@ -114,20 +118,25 @@ public class WindowsPlatform : IApplicationPlatform
         }
         else if (msg == dispatchMessage)
         {
-            Signaled?.Invoke();
+            work.Execute();
         }
             
         return IntPtr.Zero;
     }
 
-    public bool IsOnUIThread => uiThread == Thread.CurrentThread;
-    
-    public void Signal()
+    public bool CheckAccess() => desktopThread == Thread.CurrentThread;
+
+    public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => work.Invoke(action, priority);
+
+    public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal) =>
+        work.InvokeAsync(action, priority);
+
+    public bool HasPendingWork => work.HasPending;
+
+    private void Signal()
     {
         Messages.PostMessage(window.Handle, dispatchMessage, IntPtr.Zero, IntPtr.Zero);
     }
-
-    public event Action Signaled;
 
     public IntPtr WindowFromScreenPoint(Adamantium.UI.Core.PixelPoint point) =>
         Win32Interop.WindowFromPoint(new Adamantium.Mathematics.NativePoint((int)point.X, (int)point.Y));

@@ -34,7 +34,7 @@ internal sealed class MacOSAccessibility : IDisposable
     private readonly Func<Rect, CGRect> _toPoints;
     private readonly Func<CGPoint, PixelPoint> _toPixels;
     // The loop of the window's elements: work asked from its own thread runs at once.
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
     private readonly Action<Action> _read;
     private readonly Action<Action> _act;
     private readonly Action<IntPtr, string> _notify;
@@ -68,7 +68,7 @@ internal sealed class MacOSAccessibility : IDisposable
     /// for a minute, to tell nothing while none is.</param>
     /// <param name="clock">What tells how long nothing was asked - the system's steady clock when null.</param>
     public MacOSAccessibility(Func<AutomationPeer> root, IntPtr container, Func<Rect, CGRect> toPoints,
-        Func<CGPoint, PixelPoint> toPixels, DispatcherLoop loop, Action<Action> post = null,
+        Func<CGPoint, PixelPoint> toPixels, IDispatcher dispatcher, Action<Action> post = null,
         Action<IntPtr, string> notify = null,
         Action<Action> onMainThread = null, Func<bool> assistiveTechnologyOn = null, TimeProvider clock = null)
     {
@@ -80,9 +80,9 @@ internal sealed class MacOSAccessibility : IDisposable
         _container = container;
         _toPoints = toPoints;
         _toPixels = toPixels;
-        _loop = loop;
-        _read = post ?? loop.PostBetweenFrames;
-        _act = post ?? loop.Post;
+        _dispatcher = dispatcher;
+        _read = post ?? dispatcher.PostBetweenFrames;
+        _act = post ?? dispatcher.Post;
         _notify = notify ?? ((element, name) => Notify(element, name, onMainThread));
     }
 
@@ -226,7 +226,7 @@ internal sealed class MacOSAccessibility : IDisposable
         Relay();
         try
         {
-            return LoopCall.Run(_loop, _read, read, CallTimeout);
+            return LoopCall.Run(_dispatcher, _read, read, CallTimeout);
         }
         catch (Exception e)
         {

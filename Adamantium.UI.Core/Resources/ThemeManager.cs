@@ -88,7 +88,7 @@ public class ThemeManager : IThemeManager
     public bool SetVariant(ThemeVariant variant)
     {
         // On the loop of the instance, whoever asks: its brushes are repainted there.
-        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        if (AppDispatcher is { IsClaimed: true, IsLoopThread: false } elsewhere)
         {
             // Answered here, as on the loop: whether the theme has that variant to apply.
             if (CurrentTheme is not Theme asked)
@@ -136,7 +136,7 @@ public class ThemeManager : IThemeManager
     public void SetTheme(ITheme theme)
     {
         // On the loop of the instance, whoever asks: its trees are restyled there.
-        if (AppLoop is { IsClaimed: true, IsLoopThread: false } elsewhere)
+        if (AppDispatcher is { IsClaimed: true, IsLoopThread: false } elsewhere)
         {
             elsewhere.Post(() => SetTheme(theme));
             return;
@@ -170,7 +170,7 @@ public class ThemeManager : IThemeManager
         }
 
         // No loop to wait a frame on (no application): the swap goes through at once.
-        if (Context is not { Dispatcher.Loop: { } } context)
+        if (Context is not { } context)
         {
             BeginContentCascade();
             TryFinishSwap();
@@ -196,8 +196,8 @@ public class ThemeManager : IThemeManager
         });
     }
 
-    // The loop of the context the themes are of: its trees swap on it.
-    private DispatcherLoop AppLoop => Context?.Dispatcher.Loop ?? _resourceManager.Loop;
+    // The dispatcher of the context the themes are of: its trees swap on its thread.
+    private IDispatcher AppDispatcher => Context?.Dispatcher ?? _resourceManager.Dispatcher;
 
     /// <summary>The context that wears these themes, told as it takes them: its animations pace a swap, and its brushes are
     /// swept after one.</summary>

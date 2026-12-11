@@ -34,7 +34,7 @@ internal sealed class PrintDialogView : Border
 
         // On the loop, which owns the tree: the dialog's window is made on the thread pumping the system's messages, and
         // the questions its platform starts here would answer - showing and hiding rows - there.
-        RunOnLoop(() =>
+        RunOnUIThread(() =>
         {
             if (!ReferenceEquals(model, _model))
             {

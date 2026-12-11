@@ -35,7 +35,6 @@ public sealed class UIContext
         _resolver = resolver;
         UIApplication = application;
 
-        var loop = dispatcher.Loop;
         Bindings = new BindingUpdateQueue(this);
         RenderMarks = new RenderMarks(this);
         Compositor = new Compositor(this);
@@ -45,7 +44,7 @@ public sealed class UIContext
         Parked = new ParkedVisuals();
         if (resources != null)
         {
-            resources.Loop = loop;
+            resources.Dispatcher = dispatcher;
         }
 
         if (themes is ThemeManager manager)
@@ -53,55 +52,22 @@ public sealed class UIContext
             manager.Context = this;
         }
 
-        // The context whose trees the loop's thread works: what has only that thread finds it there.
-        loop.Context = this;
+        SynchronizationContext = new UISynchronizationContext(this);
 
         // What the whole process tells - the OS turning dark, the language changing - each context takes on its own
         // thread, for its own trees.
         ProcessWideChanges.Hear(this);
     }
 
-    // Everything of the shared context but its dispatcher and services: a window shown on the same trees' thread through
-    // a connection of its own, as the splash window is.
-    private UIContext(UIContext shared, IDispatcher dispatcher, IDependencyResolver resolver)
-    {
-        Dispatcher = dispatcher;
-        ThemeManager = shared.ThemeManager;
-        ResourceManager = shared.ResourceManager;
-        _resolver = resolver;
-        UIApplication = shared.UIApplication;
-        Bindings = shared.Bindings;
-        RenderMarks = shared.RenderMarks;
-        Compositor = shared.Compositor;
-        Animations = shared.Animations;
-        Requery = shared.Requery;
-        Discards = shared.Discards;
-        Parked = shared.Parked;
-        Converted = shared.Converted;
-        BackgroundBuilds = shared.BackgroundBuilds;
-        LayoutManagers = shared.LayoutManagers;
-        LanguageFollowers = shared.LanguageFollowers;
-        SystemFollowers = shared.SystemFollowers;
-        BrushesWithOwners = shared.BrushesWithOwners;
-        _sharedSettled = shared;
-    }
+    /// <summary>The context whose trees the calling thread works, as the thread's synchronization context tells; none
+    /// on any other thread.</summary>
+    public static UIContext OfThisThread => (System.Threading.SynchronizationContext.Current as UISynchronizationContext)?.Context;
 
-    // The context whose layout-settled event this one raises: its own, or the one it shares the trees with.
-    private readonly UIContext _sharedSettled;
+    /// <summary>The synchronization context of the thread working the context's trees: whoever works them installs it
+    /// there, so what follows an <c>await</c> comes back to them and the thread knows its context.</summary>
+    public SynchronizationContext SynchronizationContext { get; }
 
-    /// <summary>A context with everything of this one - themes, resources, bindings, animations - but its dispatcher
-    /// and the services it resolves: for a window on the same trees' thread that talks to the desktop its own way.
-    /// </summary>
-    public UIContext SharedThrough(IDispatcher dispatcher, IDependencyResolver resolver)
-    {
-        ArgumentNullException.ThrowIfNull(dispatcher);
-        return new UIContext(this, dispatcher, resolver);
-    }
-
-    /// <summary>The context whose trees the calling thread works, as its loop tells; none off any loop.</summary>
-    public static UIContext OfThisThread => DispatcherLoop.OfThisThread?.Context;
-
-    /// <summary>Brings work to the context's threads: the trees' loop, and the desktop's where there is one.</summary>
+    /// <summary>Brings work to the thread the context's trees are worked on, and runs its frames.</summary>
     public IDispatcher Dispatcher { get; }
 
     /// <summary>The application that made the context; none for a universe's scene controls in a game.</summary>
@@ -160,27 +126,9 @@ public sealed class UIContext
 
     /// <summary>Raised after a layout pass of one of the context's trees found nothing to do: that tree has settled.
     /// </summary>
-    public event Action<LayoutManager> LayoutSettled
-    {
-        add
-        {
-            if (_sharedSettled != null) _sharedSettled.LayoutSettled += value;
-            else _layoutSettled += value;
-        }
-        remove
-        {
-            if (_sharedSettled != null) _sharedSettled.LayoutSettled -= value;
-            else _layoutSettled -= value;
-        }
-    }
+    public event Action<LayoutManager> LayoutSettled;
 
-    private Action<LayoutManager> _layoutSettled;
-
-    internal void NotifyLayoutSettled(LayoutManager manager)
-    {
-        if (_sharedSettled != null) _sharedSettled.NotifyLayoutSettled(manager);
-        else _layoutSettled?.Invoke(manager);
-    }
+    internal void NotifyLayoutSettled(LayoutManager manager) => LayoutSettled?.Invoke(manager);
 
     /// <summary>The service of <typeparamref name="T"/> the context's services give; default without any.</summary>
     public T Resolve<T>(string name = "") => _resolver == null ? default : (T)_resolver.Resolve(typeof(T), name);

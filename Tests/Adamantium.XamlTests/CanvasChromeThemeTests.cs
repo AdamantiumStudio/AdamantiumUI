@@ -1715,7 +1715,7 @@ public class CanvasChromeThemeTests
             canvas.UIContext = UIAppContext.Current.UIContext;
         }
 
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
         TreeLoop.Of(canvas);
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(canvas);
         TreeLoop.Flush(canvas);

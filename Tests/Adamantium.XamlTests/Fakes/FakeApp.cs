@@ -18,7 +18,7 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     private readonly IDependencyResolver _resolver;
     private IResourceManager _resources;
     private IThemeManager _themes;
-    private IDispatcher _dispatcher = new LoopDispatcher();
+    private IDispatcher _dispatcher = new UIDispatcher();
 
     public FakeApp(IDependencyResolver resolver)
     {
@@ -71,8 +71,7 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     public void RemoveWindow(IWindow window) => Windows = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(Windows, listed => !ReferenceEquals(listed, window)));
     public void SetActiveWindow(IWindow window) { }
     public void InactivateWindow(IWindow window) { }
-    public void ExecuteOnUIThread(Action action) => action();
-    public Task ExecuteOnUIThreadAsync(Action action) { action(); return Task.CompletedTask; }
+    public IDesktop Desktop { get; } = new NoDesktop();
     public bool IsFixedTimeStep { get; set; }
     public double TimeStep => 0;
     public uint DesiredFPS { get; set; }

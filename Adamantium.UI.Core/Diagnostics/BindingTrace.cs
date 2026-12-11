@@ -48,12 +48,12 @@ public static class BindingTrace
             Suspects.Add((expression, message));
         }
 
-        expression.TargetLoop?.Request();
+        expression.TargetDispatcher?.Request();
     }
 
     /// <summary>Takes the suspects whose targets are of <paramref name="loop"/>: each loop retries its own, on its own
     /// thread, after its own flush.</summary>
-    internal static (BindingExpressionBase Expression, string Message)[] TakeSuspects(Dispatcher.DispatcherLoop loop)
+    internal static (BindingExpressionBase Expression, string Message)[] TakeSuspects(Dispatcher.IDispatcher dispatcher)
     {
         lock (Suspects)
         {
@@ -65,7 +65,7 @@ public static class BindingTrace
             var taken = new List<(BindingExpressionBase Expression, string Message)>();
             Suspects.RemoveAll(suspect =>
             {
-                if (!ReferenceEquals(suspect.Expression.TargetLoop, loop))
+                if (!ReferenceEquals(suspect.Expression.TargetDispatcher, dispatcher))
                 {
                     return false;
                 }

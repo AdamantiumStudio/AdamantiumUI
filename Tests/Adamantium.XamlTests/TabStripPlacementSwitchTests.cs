@@ -252,7 +252,7 @@ public class TabStripPlacementSwitchTests
         var watch = Stopwatch.StartNew();
         while (watch.Elapsed.TotalSeconds < seconds)
         {
-            UIAppContext.Current.Dispatcher.Loop.Drain();
+            UIAppContext.Current.Dispatcher.Drain();
             Lay(control);
             if (done())
             {

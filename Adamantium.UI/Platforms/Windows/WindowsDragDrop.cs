@@ -123,7 +123,7 @@ public sealed class WindowsDragDrop : INativeDragDrop
         }
 
         var outcome = effects;
-        Threading.Dispatcher.CurrentDispatcher?.Post(() => completed?.Invoke(outcome));
+        Win32WindowWorker.DispatchInput(() => completed?.Invoke(outcome));
     }
 
     // Hand our baked ghost to the shell so IT carries the picture for the whole gesture - including over other

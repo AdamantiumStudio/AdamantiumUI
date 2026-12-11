@@ -230,7 +230,7 @@ internal static class DrawingImageRaster
         // filed under is handed to every later ask for that key.
         var asked = slice;
         Wait(owner);
-        dispatcher.Post(() => Bake(key, new Size<double>(key.Width, key.Height), owner, key.Palette, asked));
+        dispatcher.Invoke(() => Bake(key, new Size<double>(key.Width, key.Height), owner, key.Palette, asked));
     }
 
     /// <summary>Throw away everything baked from this drawing - its picture changed, so every size of it is now wrong.</summary>

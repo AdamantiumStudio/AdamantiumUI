@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Core;
 
 /// <summary>Per-frame record of what changed, so the render cache redoes only that: Geometry (re-render those), Transform
@@ -35,17 +37,17 @@ public sealed class RenderDirtyScope
         set
         {
             _context = value;
-            _loop = value?.Dispatcher.Loop;
+            _dispatcher = value?.Dispatcher;
         }
     }
 
     private UIContext _context;
 
     // The set context's loop, kept: every mark asks it for a frame.
-    private Dispatcher.DispatcherLoop _loop;
+    private IDispatcher _dispatcher;
 
     /// <summary>The loop the marks ask for a frame: the scope's context's.</summary>
-    public Dispatcher.DispatcherLoop Loop => _loop ?? ClaimedBy?.UIContext?.Dispatcher.Loop;
+    public IDispatcher Dispatcher => _dispatcher ?? ClaimedBy?.UIContext?.Dispatcher;
 
     /// <summary>The root that claimed the scope for its stage (<c>UIComponent.ClaimRenderScope</c>).</summary>
     internal IFundamentalUIComponent ClaimedBy { get; set; }
@@ -80,7 +82,7 @@ public sealed class RenderDirtyScope
         }
 
         lock (_geometryLock) GeometrySet.Add(component);
-        Loop?.Request();   // the scene changed - the loop owes a frame
+        Dispatcher?.Request();   // the scene changed - the loop owes a frame
     }
 
     /// <summary>Marks <paramref name="root"/> and everything drawn under it as re-rendering. A hidden element hides its
@@ -129,7 +131,7 @@ public sealed class RenderDirtyScope
             _paintMarks++;
             PaintSet[component] = _paintMarks;
         }
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     /// <summary>A record of this scope begins: a paint mark taken from here on arrived too late for it, and outlives the
@@ -182,7 +184,7 @@ public sealed class RenderDirtyScope
             EffectSet[component] = _effectMarks;
         }
 
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     /// <summary>How many effect marks this scope has ever taken; monotonic, as <see cref="TotalPaintMarks"/>.</summary>
@@ -217,7 +219,7 @@ public sealed class RenderDirtyScope
         }
 
         _transform = true;
-        Loop?.Request();
+        Dispatcher?.Request();
         if (component == null) { _transformUnknown = true; return; }
         lock (_movedLock) MovedSet.Add(component);   // locked: movers arrive from the parallel arrange too (see MarkGeometry)
     }
@@ -248,7 +250,7 @@ public sealed class RenderDirtyScope
             return;
         }
 
-        Loop?.Request();
+        Dispatcher?.Request();
         if (node == null) return;
         lock (_nodeLock) NodeSet.Add(node);
     }
@@ -280,7 +282,7 @@ public sealed class RenderDirtyScope
         }
 
         lock (_placementLock) PlacementSet.Add(placement);
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     /// <summary>Atomically snapshot the moved placements (same locking discipline as <see cref="SnapshotGeometryInto"/>).</summary>
@@ -310,7 +312,7 @@ public sealed class RenderDirtyScope
         System.Threading.Interlocked.Increment(ref _detachGeneration);
         // ...and ask for a frame: withdrawing it happens in a BUILD, and on an otherwise idle scene there is no next
         // build to ride on - the departed view would simply stay on screen until something else asked for one.
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     public long DetachGeneration => System.Threading.Interlocked.Read(ref _detachGeneration);
@@ -326,7 +328,7 @@ public sealed class RenderDirtyScope
         }
 
         _structural = true;
-        Loop?.Request();
+        Dispatcher?.Request();
         TotalStructuralMarks++;
         if (component == null) { _structuralUnknown = true; return; }
         lock (_structuralLock) StructuralSet.Add(component);   // locked: marks arrive from the parallel arrange too
@@ -356,7 +358,7 @@ public sealed class RenderDirtyScope
         }
 
         _forceUntilSettled = true;
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     /// <summary>Called by the layout manager after a pass that found NO work (every queue empty) - the settle signal for

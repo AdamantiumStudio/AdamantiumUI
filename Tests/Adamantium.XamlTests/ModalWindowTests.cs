@@ -24,7 +24,7 @@ public class ModalWindowTests
     public void SetUp()
     {
         var resolver = new AdamantiumDependencyContainer();
-        _app = new FakeApp(resolver) { Dispatcher = new InlineDispatcher() };
+        _app = new FakeApp(resolver);
         _previousApp = UIAppContext.Current;
         _previousPlatform = UIAppContext.PlatformService;
         UIAppContext.Replace(_app, _previousPlatform);
@@ -345,30 +345,6 @@ public class ModalWindowTests
         public RecordingWorker Worker { get; } = worker;
 
         protected override IWindowWorkerService CreateWindowWorker(UIContext context) => Worker;
-    }
-
-    private sealed class InlineDispatcher : IDispatcher
-    {
-        public DispatcherLoop Loop { get; } = new();
-        public bool IsRunning => true;
-        public void Run(CancellationToken token) { }
-        public bool CheckAccess() => true;
-        public void VerifyAccess() { }
-        public Thread MainThread => Thread.CurrentThread;
-        public Thread UIThread { get; set; } = Thread.CurrentThread;
-        public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => action();
-        public void Invoke(Delegate action, object args) => action.DynamicInvoke(args);
-        public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal)
-        {
-            action();
-            return Task.CompletedTask;
-        }
-        public Task InvokeAsync(Delegate action, object args)
-        {
-            action.DynamicInvoke(args);
-            return Task.CompletedTask;
-        }
-        public void Post(Action action) => action();
     }
 
     private sealed class RecordingWorker : IWindowWorkerService

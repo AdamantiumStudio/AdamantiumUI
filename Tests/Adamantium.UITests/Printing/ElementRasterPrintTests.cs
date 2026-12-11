@@ -265,7 +265,7 @@ public class ElementRasterPrintTests
         // printer's, at once. Calling each other's making off, neither would ever end - the loop with them.
         var previousContext = SynchronizationContext.Current;
         var testLoop = new TestLoop();
-        testLoop.Loop.Claim();
+        testLoop.Dispatcher.Claim();
         try
         {
             var card = Card(out _);
@@ -300,7 +300,7 @@ public class ElementRasterPrintTests
         }
         finally
         {
-            testLoop.Loop.Unclaim();
+            testLoop.Dispatcher.Unclaim();
             testLoop.Dispose();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }

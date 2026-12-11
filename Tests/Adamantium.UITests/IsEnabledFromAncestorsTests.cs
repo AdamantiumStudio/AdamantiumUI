@@ -74,7 +74,7 @@ public class IsEnabledFromAncestorsTests
         _window = new Window
         {
             Width = 300, Height = 200, Content = new StackPanel { Children = { panel } },
-            UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
+            UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         Settle();
         return panel;

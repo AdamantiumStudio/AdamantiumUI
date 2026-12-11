@@ -10,7 +10,7 @@ namespace Adamantium.UI.Core.Data;
 /// </summary>
 public sealed class BindingUpdateQueue
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
     private readonly UIContext _context;
     private readonly Lock _sync = new();
     private readonly HashSet<BindingExpressionBase> _dirty = new();
@@ -19,7 +19,7 @@ public sealed class BindingUpdateQueue
     internal BindingUpdateQueue(UIContext context)
     {
         _context = context;
-        _loop = context.Dispatcher.Loop;
+        _dispatcher = context.Dispatcher;
     }
 
     /// <summary>F2 budget: the maximum number of binding updates applied per <see cref="Flush"/> (i.e. per frame).
@@ -55,7 +55,7 @@ public sealed class BindingUpdateQueue
             expression.QueuedIn = this;
         }
 
-        _loop.Request();   // a value is waiting to be pushed to its target - the loop owes a frame
+        _dispatcher.Request();   // a value is waiting to be pushed to its target - the loop owes a frame
     }
 
     /// <summary>Drops a (e.g. closed) expression so a dead binding is never applied.</summary>
@@ -74,7 +74,7 @@ public sealed class BindingUpdateQueue
     public void Flush()
     {
         // The failures reported BEFORE this flush have had their frame to mend; what is still broken after it is broken.
-        var suspects = BindingTrace.TakeSuspects(_loop);
+        var suspects = BindingTrace.TakeSuspects(_dispatcher);
 
         // Drain the cascade now so layout never sees one of two dependent bindings stale; the budget spans all rounds.
         var remaining = MaxAppliesPerFlush > 0 ? MaxAppliesPerFlush : int.MaxValue;

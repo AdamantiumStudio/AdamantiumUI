@@ -63,7 +63,7 @@ public class RibbonApplicationMenuDeferredPageTests
 
         var window = new Window
         {
-            Width = 800, Height = 600, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
+            Width = 800, Height = 600, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 

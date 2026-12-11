@@ -30,9 +30,9 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
     }
 
     /// <param name="loopOf">The loop of the control showing these - changes from other threads are taken in there.</param>
-    internal ItemCollection(Func<DispatcherLoop> loopOf) : this()
+    internal ItemCollection(Func<IDispatcher> dispatcherOf) : this()
     {
-        _changes.LoopOf = loopOf;
+        _changes.DispatcherOf = dispatcherOf;
     }
 
     public event NotifyCollectionChangedEventHandler CollectionChanged;
@@ -90,7 +90,7 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
             {
                 view.SourceTaken += OnSourceTaken;
                 // A view lives where it is shown.
-                view.ShownOn(_changes.LoopOf);
+                view.ShownOn(_changes.DispatcherOf);
             }
         }
 

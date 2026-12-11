@@ -61,7 +61,7 @@ public class MarkupHotReloadTests
     {
         MarkupHotReload.Failed -= _failed;
         MarkupHotReload.Reset();
-        MarkupHotReload.Dispatch = UIAppContext.Current.Dispatcher.Loop.Post;
+        MarkupHotReload.Dispatch = UIAppContext.Current.Dispatcher.Post;
         MarkupHotReload.Mode = MarkupReloadMode.OnSave;
         Directory.Delete(_directory, true);
     }
@@ -391,7 +391,7 @@ public class MarkupHotReloadTests
     {
         var panel = Built(Panel("Before"));
         var edited = (TextBlock)panel.Children[0];
-        var context = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null);
+        var context = new UIContext(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null);
         panel.UIContext = context;
         var dispatcher = context.Dispatcher;
         int? writtenOn = null;
@@ -405,15 +405,15 @@ public class MarkupHotReloadTests
         var thread = new Thread(() =>
         {
             loopThread = Environment.CurrentManagedThreadId;
-            dispatcher.Loop.Claim();
+            dispatcher.Claim();
             while (!stop.IsCancellationRequested)
             {
-                dispatcher.Loop.Drain();
+                dispatcher.Drain();
                 Thread.Sleep(1);
             }
         });
         thread.Start();
-        while (!dispatcher.Loop.IsClaimed) await Task.Delay(1);
+        while (!dispatcher.IsClaimed) await Task.Delay(1);
 
         File.WriteAllText(_file, Panel("After"));
         var reports = await MarkupHotReload.ApplyAsync([_file]);

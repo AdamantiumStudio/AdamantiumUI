@@ -784,7 +784,7 @@ public class DataPager : Control
     // A view the pager makes lives on the pager's loop: changes from other threads are taken in there.
     private CollectionView ShownHere(CollectionView view)
     {
-        view.ShownOn(() => Dispatcher?.Loop);
+        view.ShownOn(() => Dispatcher);
         return view;
     }
 

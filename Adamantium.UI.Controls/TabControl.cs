@@ -529,7 +529,7 @@ public class TabControl : Selector
         }
 
         // Built off the loop, it is the builder's until it is attached.
-        if (Dispatcher?.Loop is { IsClaimed: true, IsLoopThread: false }) return;
+        if (Dispatcher is { IsClaimed: true, IsLoopThread: false }) return;
 
         if (MaxOpenedTabs <= 0 || _limitQueued || _evicting) return;
 

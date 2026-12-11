@@ -338,7 +338,7 @@ public static partial class DragDrop
         return UIApplication.Current?.ActiveWindow;
     }
 
-    /// <summary>Queue work onto the UI loop thread (runs inline when already there). The platform's drag callbacks use
-    /// it to get off their own thread before touching anything the loop owns.</summary>
-    private static void Post(Action action) => Threading.Dispatcher.CurrentDispatcher?.Post(action);
+    /// <summary>Runs work on the trees' thread (inline when already there). The platform's drag callbacks use it to get
+    /// off their own thread before touching the trees.</summary>
+    private static void Post(Action action) => UIApplication.Current?.Dispatcher?.Invoke(action);
 }

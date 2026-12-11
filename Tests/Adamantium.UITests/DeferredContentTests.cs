@@ -34,7 +34,7 @@ public class DeferredContentTests
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed.TotalSeconds < seconds)
         {
-            presenter.Dispatcher.Loop.Drain();
+            presenter.Dispatcher.Drain();
             presenter.Measure(Host);
             presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
             if (tick > 0) TreeLoop.Animations.Tick(tick);
@@ -179,7 +179,7 @@ public class DeferredContentTests
         IMeasurableComponent adopted = null;
         while (adopted == null && sw.Elapsed.TotalSeconds < 5)
         {
-            presenter.Dispatcher.Loop.Drain();
+            presenter.Dispatcher.Drain();
             if (presenter.VisualChildren.FirstOrDefault(c => !ReferenceEquals(c, spinner)) is IMeasurableComponent child)
             {
                 adopted = child;

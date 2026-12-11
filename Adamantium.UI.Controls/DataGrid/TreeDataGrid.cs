@@ -557,7 +557,7 @@ public partial class TreeDataGrid : Selector
         _roots = newValue;
         _sourceChanges ??= new CrossThreadChanges<NotifyCollectionChangedEventArgs>(ApplySourceChange)
         {
-            LoopOf = () => Dispatcher?.Loop
+            DispatcherOf = () => Dispatcher
         };
         _sourceChanges.Clear();
         _sourceChanges.TakeThisThread();
@@ -663,7 +663,7 @@ public partial class TreeDataGrid : Selector
                 hasChildren: hasChildren == null ? null : node => node is DataGridGroup ? null : hasChildren(node),
                 hasChildrenMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(HasChildrenPath),
                 isExpandedMember: Adamantium.UI.Core.Data.PathSegments.RecordMember(IsExpandedPath),
-                loopOf: () => Dispatcher?.Loop);
+                dispatcherOf: () => Dispatcher);
             _shapedRoots = Group(Shape(_relation != null ? _relation.Roots : roots));
             _flattener.SetRoots(_shapedRoots);
         }
@@ -1839,8 +1839,8 @@ public partial class TreeDataGrid : Selector
     // interface is touched from here, which is the whole reason this is allowed.
     private void WalkSearchAway(int run, List<object> items)
     {
-        var loop = Dispatcher;
-        if (loop == null)
+        var dispatcher = Dispatcher;
+        if (dispatcher == null)
         {
             // Nothing to come back to - a test, a grid built by hand. Then it is simply done here and now.
             WalkSearch(run);
@@ -1871,11 +1871,11 @@ public partial class TreeDataGrid : Selector
 
                 var found = batch;
                 batch = new List<(object, int)>();
-                loop.Post(() => TakeSearchBatch(run, found, false));
+                dispatcher.Post(() => TakeSearchBatch(run, found, false));
             }
 
             var last = batch;
-            loop.Post(() => TakeSearchBatch(run, last, true));
+            dispatcher.Post(() => TakeSearchBatch(run, last, true));
         });
     }
 
@@ -1916,15 +1916,15 @@ public partial class TreeDataGrid : Selector
     {
         if (run != _searchRun) return;
 
-        var loop = Dispatcher;
+        var dispatcher = Dispatcher;
 
         do
         {
             SearchOneChunk();
         }
-        while (_searchItems != null && loop == null);
+        while (_searchItems != null && dispatcher == null);
 
-        if (_searchItems != null) loop.Post(() => WalkSearch(run));
+        if (_searchItems != null) dispatcher.Post(() => WalkSearch(run));
     }
 
     private void SearchOneChunk()

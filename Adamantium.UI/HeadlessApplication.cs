@@ -69,8 +69,8 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
 
     public IGraphicsContext GraphicsContext => null;
 
-    /// <summary>Only a loop: worked by whoever drains it - a test, or the thread drawing a game's scene.</summary>
-    public IDispatcher Dispatcher { get; } = new LoopDispatcher();
+    /// <summary>Worked by whoever drains it - a test, or the thread drawing a game's scene.</summary>
+    public IDispatcher Dispatcher { get; } = new UIDispatcher();
 
     public UIContext UIContext { get; }
 
@@ -83,7 +83,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     public bool DisableRendering { get; set; } = true;
 
     /// <summary>None: a headless window has no window of the system behind it.</summary>
-    public IWindowWorkerService GetWindowWorker(UIContext uiContext) => null;
+    public IWindowWorkerService GetWindowWorker(UIContext uiContext, IDesktop desktop) => null;
 
     public void AddWindow(IWindow window)
     {
@@ -106,11 +106,6 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     {
     }
 
-    public void ExecuteOnUIThread(Action action) => action();
-
-    public Task ExecuteOnUIThreadAsync(Action action)
-    {
-        action();
-        return Task.CompletedTask;
-    }
+    /// <summary>None: what is asked of the desktop runs at once.</summary>
+    public IDesktop Desktop { get; } = new NoDesktop();
 }

@@ -19,13 +19,13 @@ public sealed class DispatcherTimer : IDisposable
     private long _dueAt;
 
     // The loop of the thread the timer was made on, its ticks raised there when it has no owner; none off any loop.
-    private readonly DispatcherLoop _madeOn;
+    private readonly IDispatcher _madeOn;
     private readonly IDispatcherComponent _owner;
 
     public DispatcherTimer()
     {
         _syncContext = SynchronizationContext.Current;
-        _madeOn = DispatcherLoop.OfThisThread;
+        _madeOn = UIContext.OfThisThread?.Dispatcher;
         _post = _ => RaiseTick();
         _timer = new Timer(OnTimerTick, null, Timeout.Infinite, Timeout.Infinite);
     }
@@ -37,7 +37,7 @@ public sealed class DispatcherTimer : IDisposable
         _owner = owner;
     }
 
-    private DispatcherLoop Loop => _owner?.Dispatcher?.Loop ?? _madeOn;
+    private IDispatcher Dispatcher => _owner?.Dispatcher ?? _madeOn;
 
     public event EventHandler Tick;
 
@@ -111,7 +111,7 @@ public sealed class DispatcherTimer : IDisposable
     {
         var generation = Volatile.Read(ref _generation);
         if (!_isEnabled || System.Diagnostics.Stopwatch.GetTimestamp() < Volatile.Read(ref _dueAt)) return;
-        if (Loop is { } loop)
+        if (Dispatcher is { } dispatcher)
         {
             if (Interlocked.Exchange(ref _queued, 1) == 0)
             {
@@ -121,7 +121,7 @@ public sealed class DispatcherTimer : IDisposable
                     return;
                 }
 
-                loop.Post(() => RaiseQueued(generation));
+                dispatcher.Post(() => RaiseQueued(generation));
             }
         }
         else if (_syncContext != null && _syncContext != SynchronizationContext.Current)

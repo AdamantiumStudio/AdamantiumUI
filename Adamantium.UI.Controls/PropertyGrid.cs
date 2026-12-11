@@ -286,7 +286,7 @@ public class PropertyGrid : Control
         Sections.CollectionChanged += OnSectionsChanged;
         _sourceChanges = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(_ => Rebuild())
         {
-            LoopOf = () => Dispatcher?.Loop
+            DispatcherOf = () => Dispatcher
         };
     }
 

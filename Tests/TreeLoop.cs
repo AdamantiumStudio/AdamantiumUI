@@ -13,7 +13,7 @@ internal static class TreeLoop
 
     /// <summary>The context a test's trees are in: its application's, or - for tests with none - the one context the
     /// tests share, as every test shared the one process-wide loop before contexts had their own.</summary>
-    public static UIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= new UIContext(new LoopDispatcher(), null, null));
+    public static UIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= new UIContext(new UIDispatcher(), null, null));
 
     /// <summary>The dispatcher of <see cref="Context"/>.</summary>
     public static IDispatcher Shared => Context.Dispatcher;
@@ -55,7 +55,7 @@ internal static class TreeLoop
     public static void Flush(IFundamentalUIComponent element)
     {
         var context = ContextOf(element);
-        context.Dispatcher.Loop.Drain();
+        context.Dispatcher.Drain();
         context.Bindings.Flush();
     }
 
@@ -65,7 +65,7 @@ internal static class TreeLoop
 
     /// <summary>The loop of the tree of <paramref name="element"/>; its root given a context first if the tree is in none.
     /// </summary>
-    public static DispatcherLoop Of(IFundamentalUIComponent element) => ContextOf(element).Dispatcher.Loop;
+    public static IDispatcher Of(IFundamentalUIComponent element) => ContextOf(element).Dispatcher;
 
     /// <summary>The context of the tree of <paramref name="element"/>; its root given one if the tree is in none.</summary>
     public static UIContext ContextOf(IFundamentalUIComponent element)
@@ -94,7 +94,7 @@ internal static class TreeLoop
     public static System.IDisposable AsLoopThread()
     {
         var before = System.Threading.SynchronizationContext.Current;
-        System.Threading.SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(Shared.Loop));
+        System.Threading.SynchronizationContext.SetSynchronizationContext(Context.SynchronizationContext);
         return new Restore(before);
     }
 

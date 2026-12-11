@@ -3,14 +3,15 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
+using System.Threading.Tasks;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
-/// <summary>A dispatcher's loop: the channel its trees' work is posted to and its deduplicated wake tokens, and the
-/// thread that runs it. The loop blocks on it between frames, so an idle window costs nothing; animations are paced by
-/// frames instead. Each context of the UI has its own (<see cref="UIContext"/>) - the application's windows one, a
-/// scene's controls another - and they never touch.</summary>
-public sealed class DispatcherLoop
+/// <summary>The dispatcher of a context's trees: the channel their work is posted to, its deduplicated wake tokens, and
+/// the thread that works them. It blocks between frames, so an idle window costs nothing; animations are paced by frames
+/// instead. Each context of the UI has its own (<see cref="UIContext"/>) - the application's windows one, a scene's
+/// controls another - and they never touch.</summary>
+public sealed class UIDispatcher : IDispatcher
 {
     // Single reader: the loop thread. Unbounded: a posted action must never be dropped.
     private readonly Channel<Action> _pipe =
@@ -28,7 +29,7 @@ public sealed class DispatcherLoop
     private long _requests;
     private long _frameRequests;
 
-    private int _loopThread;
+    private Thread _loopThread;
     private int _claimed;
 
     // The wait a sleep timed out on, kept for the next one: a new wait on the single-reader pipe cancels the one before,
@@ -37,7 +38,7 @@ public sealed class DispatcherLoop
 
     /// <summary>Whether the calling thread is the one running the loop - the one that last ran <see cref="Drain"/>.
     /// </summary>
-    public bool IsLoopThread => Environment.CurrentManagedThreadId == Volatile.Read(ref _loopThread);
+    public bool IsLoopThread => ReferenceEquals(Volatile.Read(ref _loopThread), Thread.CurrentThread);
 
     /// <summary>Whether a thread has claimed this loop (<see cref="Claim"/>): what runs by a timer goes to it from then
     /// on.</summary>
@@ -46,7 +47,7 @@ public sealed class DispatcherLoop
     /// <summary>Makes the calling thread the loop - before it runs its first frame.</summary>
     public void Claim()
     {
-        Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+        Volatile.Write(ref _loopThread, Thread.CurrentThread);
         Volatile.Write(ref _claimed, 1);
     }
 
@@ -55,15 +56,10 @@ public sealed class DispatcherLoop
 
     /// <summary>Makes the calling thread the one the loop's trees are worked on - what a layout pass says by running.
     /// </summary>
-    public void TakeThisThread() => Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+    public void TakeThisThread() => Volatile.Write(ref _loopThread, Thread.CurrentThread);
 
     /// <summary>Whether a thread works the loop's trees yet: until one does, every thread may.</summary>
-    public bool HasThread => Volatile.Read(ref _loopThread) != 0;
-
-    /// <summary>The loop the calling thread works, as the context a loop installs on its thread tells; none off any
-    /// loop. What is made on a loop and answered from other threads - a timer, a store loading on workers - keeps this to
-    /// be answered on.</summary>
-    public static DispatcherLoop OfThisThread => (SynchronizationContext.Current as LoopSynchronizationContext)?.Loop;
+    public bool HasThread => Volatile.Read(ref _loopThread) != null;
 
     /// <summary>True while a posted action waits for the loop.</summary>
     public bool HasPostedWork => Volatile.Read(ref _posted) > 0;
@@ -75,14 +71,43 @@ public sealed class DispatcherLoop
     /// <summary>How many times a frame was asked for by <see cref="Request"/>; posted work does not count.</summary>
     public long FrameRequests => Interlocked.Read(ref _frameRequests);
 
-    /// <summary>The context whose trees the loop's thread works - the one that made its parts on it: what has only the
-    /// thread finds them there (<see cref="UIContext.OfThisThread"/>).</summary>
-    internal UIContext Context { get; set; }
+    public Thread UIThread => Volatile.Read(ref _loopThread);
 
-    /// <summary>Runs work on the loop thread, which owns the trees: at once there, or where no loop runs yet; queued to it
-    /// from any other thread (<see cref="Post"/>).</summary>
-    public void RunOnLoop(Action action)
+    public bool CheckAccess() => !HasThread || IsLoopThread;
+
+    public void VerifyAccess()
     {
+        if (!CheckAccess())
+        {
+            throw new InvalidOperationException("The object belongs to another thread's UI.");
+        }
+    }
+
+    public Task InvokeAsync(Action action)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Invoke(() =>
+        {
+            try
+            {
+                action();
+                done.SetResult();
+            }
+            catch (Exception exception)
+            {
+                done.SetException(exception);
+            }
+        });
+        return done.Task;
+    }
+
+    public void Invoke(Action action)
+    {
+        if (action == null)
+        {
+            return;
+        }
+
         if (IsClaimed && !IsLoopThread)
         {
             Post(action);
@@ -176,7 +201,7 @@ public sealed class DispatcherLoop
     /// swallowed.</summary>
     public void Drain()
     {
-        Volatile.Write(ref _loopThread, Environment.CurrentManagedThreadId);
+        Volatile.Write(ref _loopThread, Thread.CurrentThread);
         Interlocked.Exchange(ref _wakePending, 0);
         while (_pipe.Reader.TryRead(out var action))
         {

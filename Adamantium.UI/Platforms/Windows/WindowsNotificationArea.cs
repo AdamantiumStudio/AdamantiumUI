@@ -6,6 +6,8 @@ using Adamantium.UI.Core;
 using Adamantium.Win32;
 using Serilog;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Platforms.Windows;
 
 /// <summary>Icons of the task bar's notification area (<c>Shell_NotifyIconW</c>). What is done to them is told to a hidden
@@ -17,8 +19,15 @@ internal sealed partial class WindowsNotificationArea : INotificationAreaPlatfor
     private static readonly uint TaskbarCreatedMessage = Messages.RegisterWindowMessage("TaskbarCreated");
 
     private readonly object _lock = new();
+    private readonly IDesktop _desktop;
     private readonly Dictionary<uint, Icon> _icons = new();
     private Win32NativeWindowWrapper _window;
+
+    /// <param name="desktop">The desktop whose thread pumps the icons' window.</param>
+    public WindowsNotificationArea(IDesktop desktop)
+    {
+        _desktop = desktop;
+    }
 
     /// <summary>A task bar runs: Explorer's, which holds the notification area - not another shell, nor Explorer while it
     /// restarts.</summary>
@@ -43,15 +52,14 @@ internal sealed partial class WindowsNotificationArea : INotificationAreaPlatfor
 
         // The window is made for the first icon - an application with none pays nothing - on the pump thread, which runs
         // its messages; asked from another thread, the icon is shown there, after the ones asked before it.
-        var dispatcher = Threading.Dispatcher.CurrentDispatcher;
-        if (dispatcher == null || dispatcher.CheckAccess())
+        if (_desktop.CheckAccess())
         {
             MakeWindow();
             icon.Show(tellChange: false);
         }
         else
         {
-            dispatcher.Invoke(() =>
+            _desktop.Invoke(() =>
             {
                 MakeWindow();
                 icon.Show(tellChange: false);

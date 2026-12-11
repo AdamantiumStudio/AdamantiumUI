@@ -82,13 +82,13 @@ public class SourceThreadBindingTests
     public void ClaimTheLoop()
     {
         _loop = new TestLoop();
-        _loop.Loop.Claim();
+        _loop.Dispatcher.Claim();
     }
 
     [TearDown]
     public void LetTheLoopGo()
     {
-        _loop.Loop.Unclaim();
+        _loop.Dispatcher.Unclaim();
         _loop.Dispose();
     }
 

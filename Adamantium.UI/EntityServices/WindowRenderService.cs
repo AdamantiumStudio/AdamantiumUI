@@ -269,7 +269,7 @@ public class WindowRenderService : UiRenderService
 
         if (trailing)
         {
-            Window?.Dispatcher?.Loop.Request();
+            Window?.Dispatcher?.Request();
         }
 
         // Rebuilt here, on this thread, so nothing is submitted against a stale swapchain. Suboptimal counts too: that is

@@ -9,6 +9,8 @@ using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
+using Adamantium.UI.Core.Dispatcher;
+
 namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>A window of an application nobody is to see (<see cref="MacOSPlatform.IsHidden"/>): no NSWindow stands behind
@@ -28,10 +30,10 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     private volatile bool _shown;
     private volatile bool _closed;
 
-    public MacOSHiddenWindowWorker(UIContext context)
+    public MacOSHiddenWindowWorker(UIContext context, IDesktop desktop)
     {
         UIContext = context;
-        _platform = (MacOSPlatform)context.Resolve<IApplicationPlatform>();
+        _platform = (MacOSPlatform)desktop;
     }
 
     public UIContext UIContext { get; }
@@ -51,8 +53,8 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
 
     public void SetWindow(IWindow window)
     {
-        if (!_platform.IsOnUIThread)
-            throw new Exceptions.DispatcherException("A window is made on the main thread: use IUIApplication.ExecuteOnUIThread");
+        if (!_platform.CheckAccess())
+            throw new Exceptions.DispatcherException("A window is made on the main thread: use its Desktop");
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate);
@@ -62,7 +64,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         var top = double.IsNaN(window.Top) ? 0 : window.Top;
         var width = Extent(window.ClientWidth, window.Width, DefaultWidth);
         var height = Extent(window.ClientHeight, window.Height, DefaultHeight);
-        var scale = _platform.Desktop.ScaleAt(left, top);
+        var scale = _platform.Screens.ScaleAt(left, top);
         var bounds = new Rect(left, top, width * scale, height * scale);
         _placement = new Placement(bounds, bounds, scale, false, false);
 
@@ -88,7 +90,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
 
     public void SetPosition(double left, double top) => Move(placement =>
     {
-        var scale = _platform.Desktop.ScaleAt(left, top);
+        var scale = _platform.Screens.ScaleAt(left, top);
         return new Rect(left, top, placement.Bounds.Width / placement.Scale * scale,
             placement.Bounds.Height / placement.Scale * scale);
     });
@@ -359,7 +361,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
             action();
     });
 
-    private double ScaleOf(Rect bounds) => _platform.Desktop.ScaleAt(bounds.X, bounds.Y);
+    private double ScaleOf(Rect bounds) => _platform.Screens.ScaleAt(bounds.X, bounds.Y);
 
     private static ScreenInfo ScreenOf(Rect bounds) =>
         Displays.Screens.Count == 0 ? null : WindowPlacer.ScreenOf(bounds, Displays.Screens);

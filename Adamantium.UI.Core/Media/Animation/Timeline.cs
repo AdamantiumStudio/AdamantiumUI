@@ -115,7 +115,7 @@ public abstract class Timeline : AdamantiumComponent
         }
 
         // On the instance's loop: a start that waited may be let go on whatever thread took its target.
-        element.RunOnLoop(() =>
+        element.RunOnUIThread(() =>
         {
             _animations = animations;
             Begin(animations, target, completed, resumeElapsed);

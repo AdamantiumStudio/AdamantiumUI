@@ -221,7 +221,7 @@ public sealed class TrayIcon : FundamentalUIComponent
             return;
         }
 
-        OnUiThread(() =>
+        OnDesktopThread(() =>
         {
             // A window for each opening: the one before closes with its menu.
             _menuWindow?.Dismiss();
@@ -242,18 +242,18 @@ public sealed class TrayIcon : FundamentalUIComponent
         }
     }
 
-    private void CloseMenuWindow() => OnUiThread(() =>
+    private void CloseMenuWindow() => OnDesktopThread(() =>
     {
         _menuWindow?.Dismiss();
         _menuWindow = null;
     });
 
-    // Windows are shown, placed and closed on the UI thread.
-    private static void OnUiThread(Action action)
+    // Windows are shown, placed and closed on the desktop's thread.
+    private static void OnDesktopThread(Action action)
     {
         if (UIAppContext.Current is { } application)
         {
-            application.ExecuteOnUIThreadAsync(action);
+            application.Desktop.InvokeAsync(action);
         }
         else
         {

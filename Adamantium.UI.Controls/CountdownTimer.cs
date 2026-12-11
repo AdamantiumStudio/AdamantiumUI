@@ -350,7 +350,7 @@ public class CountdownTimer : Control
         IsAtStart = !IsRunning && _left == Allowed(Duration);
         _clock?.Count(_left, -1, _since, Allowed(Duration));
         _tick?.Stop();
-        if (IsRunning && (Dispatcher?.Loop is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
+        if (IsRunning && (Dispatcher is { IsClaimed: true } || System.Threading.SynchronizationContext.Current != null))
         {
             if (_tick == null)
             {

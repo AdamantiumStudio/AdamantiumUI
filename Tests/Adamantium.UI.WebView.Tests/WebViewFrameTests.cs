@@ -2316,7 +2316,7 @@ public partial class WebViewFrameTests
         var until = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
         while (!done() && Environment.TickCount64 < until)
         {
-            UIAppContext.Current?.Dispatcher?.Loop.Drain();
+            UIAppContext.Current?.Dispatcher?.Drain();
             if (view != null)
             {
                 consumer?.Take(view.Shown);

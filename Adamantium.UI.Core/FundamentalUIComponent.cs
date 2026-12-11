@@ -97,7 +97,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
                 element._postedBeforeLoop = null;
                 foreach (var action in waiting)
                 {
-                    context.Dispatcher.Loop.Post(action);
+                    context.Dispatcher.Post(action);
                 }
             }
         }
@@ -155,7 +155,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     {
         if (_context is { } context)
         {
-            context.Dispatcher.Loop.Post(action);
+            context.Dispatcher.Post(action);
             return;
         }
 
@@ -163,7 +163,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         {
             if (_context is { } joined)
             {
-                joined.Dispatcher.Loop.Post(action);
+                joined.Dispatcher.Post(action);
                 return;
             }
 
@@ -171,13 +171,13 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         }
     }
 
-    /// <summary>Runs work on the loop thread of the element's context: at once there, or for an element in no context's
-    /// tree; posted to it from any other thread.</summary>
-    public void RunOnLoop(Action action)
+    /// <summary>Runs work on the UI thread of the element's context: at once there, or for an element in no context's
+    /// tree; queued to it from any other thread.</summary>
+    public void RunOnUIThread(Action action)
     {
         if (_context is { } context)
         {
-            context.Dispatcher.Loop.RunOnLoop(action);
+            context.Dispatcher.Invoke(action);
             return;
         }
 
@@ -186,7 +186,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     /// <summary>Asks the loop of the element's context for a frame; nothing for an element in no context's tree, which
     /// nothing draws.</summary>
-    public void RequestFrame() => _context?.Dispatcher.Loop.Request();
+    public void RequestFrame() => _context?.Dispatcher.Request();
 
     /// <inheritdoc />
     public void AddTicker(Func<double, bool> advance)

@@ -2122,7 +2122,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             refused = true;
             Serilog.Log.Logger.Warning(exception, "The page's texture is not copied; it is drawn into memory instead");
             engine.SharedTextureRefused();
-            ApplicationLoop.Post(() => view.SharedTextureRefused(this));
+            ApplicationDispatcher.Post(() => view.SharedTextureRefused(this));
         }
     }
 
@@ -2141,7 +2141,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         // Not let go of here: the page closed itself. Told after CEF's callback, which the view's answer would re-enter.
         if (!closing)
         {
-            ApplicationLoop.Post(() => view.PageClosed(this));
+            ApplicationDispatcher.Post(() => view.PageClosed(this));
         }
     }
 

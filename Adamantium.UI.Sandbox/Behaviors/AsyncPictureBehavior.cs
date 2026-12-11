@@ -56,7 +56,7 @@ public class AsyncPictureBehavior : Behavior<Image>
 
             // Back onto the LOOP thread, which is the one that owns the visual tree - hence Post, not Invoke: Invoke
             // runs the work on the message-pump thread instead, where touching layout/render state races the loop.
-            UIAppContext.Current.Dispatcher.Post(() =>
+            UIAppContext.Current.Dispatcher.Invoke(() =>
             {
                 if (!ReferenceEquals(Picture, picture)) return;   // container recycled onto another item meanwhile
                 if (bitmap != null) image.Source = new BitmapImage(bitmap);

@@ -417,7 +417,7 @@ public class TreeView : ItemsControl
             hasChildren: hasChildren == null ? null : node => hasChildren(node),
             hasChildrenMember: PathSegments.RecordMember(HasChildrenPath),
             filter: Filter,
-            loopOf: () => Dispatcher?.Loop);
+            dispatcherOf: () => Dispatcher);
         _setNodeExpanded = TreeChildResolver.SetterForBoolPath(expandPath);
         _setNodeSelected = TreeChildResolver.SetterForBoolPath(selectPath);
         _flattener.SetRoots(_roots);

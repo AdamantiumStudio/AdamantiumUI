@@ -140,7 +140,7 @@ public class ViewModelWiringTests
     public void InAContextWithNoServices_AView_KeepsWhatItInherits()
     {
         var parentVm = new object();
-        var parent = new ContentControl { DataContext = parentVm, UIContext = new UIContext(new LoopDispatcher(), null, null) };
+        var parent = new ContentControl { DataContext = parentVm, UIContext = new UIContext(new UIDispatcher(), null, null) };
         var view = new FooView();
 
         parent.AddLogicalChild(view);

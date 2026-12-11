@@ -165,8 +165,8 @@ public sealed class DesignerSession : IDisposable
         EnsureBooted(LoadProjectAssembly(aumlSourcePath));
 
         // This thread is the preview's loop - the application's: what is posted to it - a timer's tick - comes back here.
-        _app.Dispatcher.Loop.Claim();
-        SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(_app.Dispatcher.Loop));
+        _app.Dispatcher.Claim();
+        SynchronizationContext.SetSynchronizationContext(_app.UIContext.SynchronizationContext);
 
         // Hot reload: an edit to a file we already have live -> reconcile the EXISTING tree in place (changed properties
         // re-applied so transitions ease, added/removed children spliced in) instead of rebuilding it. The animation
@@ -298,7 +298,7 @@ public sealed class DesignerSession : IDisposable
 
         // The work posted while the tree was built - its view model's own - runs as the loop would run it, on every
         // preview alike; then the tree is laid out again so that what it changed is in the frame.
-        _app.Dispatcher.Loop.Drain();
+        _app.Dispatcher.Drain();
         window.Update(_app.ThemeManager, new AppTime());
 
         (designWidth, designHeight) = ShrinkToContent(window, authoredVisual, sizeSource, designWidth, designHeight);
@@ -329,7 +329,7 @@ public sealed class DesignerSession : IDisposable
 
         _lastHoverElement = null;
         window.Close();
-        _app.Dispatcher.Loop.Drain();
+        _app.Dispatcher.Drain();
         DiscardedVisuals.ReleaseNow([window, .. _built.Select(pair => pair.Key)]);
         _built = new();
     }
@@ -598,7 +598,7 @@ public sealed class DesignerSession : IDisposable
             return RenderResult.Fail("no live session to advance", null);
 
         const double dt = 1.0 / 60.0;
-        _app.Dispatcher.Loop.Drain();
+        _app.Dispatcher.Drain();
         _app.UIContext.Compositor.StartPending();
         Animations.Tick(dt);
         DesignTimeMediaClock.Tick(dt);                     // advance animated images by virtual time

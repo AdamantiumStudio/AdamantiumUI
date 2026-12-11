@@ -152,14 +152,14 @@ public sealed class VisualRenderer : IVisualRenderer
     // in no tree asked off any loop, the application's, which takes the request.
     private static Action<ImageSource> Answered(IUIComponent visual, Action<ImageSource> onReady)
     {
-        var loop = visual.Dispatcher?.Loop ?? Core.Dispatcher.DispatcherLoop.OfThisThread
-                   ?? UIApplication.Current?.Dispatcher?.Loop;
-        return image => loop?.Post(() => onReady(image));
+        var answerOn = visual.Dispatcher ?? Core.UIContext.OfThisThread?.Dispatcher
+                   ?? UIApplication.Current?.Dispatcher;
+        return image => answerOn?.Post(() => onReady(image));
     }
 
-    // The loop that takes the request: the visual's instance's, or the application's for one in no tree.
+    // The dispatcher that takes the request: the visual's instance's, or the application's for one in no tree.
     private static void WakeFor(IUIComponent visual) =>
-        (visual.Dispatcher ?? UIApplication.Current?.Dispatcher)?.Loop.Request();
+        (visual.Dispatcher ?? UIApplication.Current?.Dispatcher)?.Request();
 
     /// <summary>UI-thread API: a snapshot of <paramref name="region"/> of a LIVE element at <paramref name="scale"/>,
     /// unfaded, split as <see cref="RequestSnapshot(IUIComponent, Action{ImageSource})"/> is. An element in no tree has
@@ -244,7 +244,7 @@ public sealed class VisualRenderer : IVisualRenderer
 
             _drawQueue.Enqueue((built.Value.Cache, built.Value.Width, built.Value.Height, built.Value.Clear,
                 built.Value.Scale, onReady));
-            RenderSignal.Wake(UIApplication.Current?.Dispatcher?.Loop);
+            RenderSignal.Wake(UIApplication.Current?.Dispatcher);
         }
         catch (Exception ex)
         {

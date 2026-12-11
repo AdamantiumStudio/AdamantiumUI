@@ -749,7 +749,7 @@ public class DropDownButtonTests
         button.SetBinding(DropDownButton.IsDropDownOpenProperty,
             new Adamantium.UI.Core.Data.Binding(nameof(Opening.Open)) { Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay });
         Shown(button);
-        UIAppContext.Current.Dispatcher.Loop.Drain();
+        UIAppContext.Current.Dispatcher.Drain();
 
         Assert.Multiple(() =>
         {

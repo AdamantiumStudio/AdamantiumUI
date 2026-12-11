@@ -27,7 +27,7 @@ public class InstanceThemeTests
         {
             Resources = new ResourceManager();
             Themes = new ThemeManager(Resources, () => _windows);
-            UIContext = new UIContext(new LoopDispatcher(), Themes, Resources);
+            UIContext = new UIContext(new UIDispatcher(), Themes, Resources);
             var fluent = new Fluent();
             Themes.AddTheme(fluent.Name, fluent);
             Themes.SetTheme(fluent);

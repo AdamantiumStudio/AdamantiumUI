@@ -11,7 +11,7 @@ using Adamantium.UI.Platforms.Windows;
 
 namespace Adamantium.UI;
 
-/// <summary>Runs the splash window on a thread, a dispatcher and a connection to the desktop of its own, so that it
+/// <summary>Runs the splash window on a thread and a connection to the desktop of its own, so that it
 /// shows, moves and answers its close button while the application's own thread is busy starting. On macOS the thread is
 /// the application's own (<see cref="IsOnApplicationThread"/>): it draws throughout and answers between steps.</summary>
 internal sealed class SplashScreen : ISplashScreen
@@ -20,7 +20,6 @@ internal sealed class SplashScreen : ISplashScreen
     private readonly Type _windowType;
     private readonly WindowPlacement _startupPlacement;
     private readonly CancellationTokenSource _stop = new();
-    private Threading.Dispatcher _dispatcher;
     private IApplicationPlatform _platform;
     private SplashWindow _window;
     private IWindow _below;
@@ -121,7 +120,7 @@ internal sealed class SplashScreen : ISplashScreen
             return;
         }
 
-        _dispatcher.InvokeAsync(() => StayAbove(window));
+        _platform.InvokeAsync(() => StayAbove(window));
     }
 
     /// <summary>Ends the splash window's loop and its connection because the application is ending - after its windows'
@@ -152,9 +151,9 @@ internal sealed class SplashScreen : ISplashScreen
 
         try
         {
-            if (_dispatcher != null && Window != null)
+            if (_platform != null && Window != null)
             {
-                _dispatcher.Run(_stop.Token);
+                _platform.Run(_stop.Token);
             }
         }
         catch (Exception e)
@@ -170,27 +169,17 @@ internal sealed class SplashScreen : ISplashScreen
     private void End()
     {
         _shown.TrySetResult();
-        (_platform as MacOSPlatform)?.Disconnect();   // does what is still queued on the dispatcher
-        _dispatcher?.Detach();
+        (_platform as MacOSPlatform)?.Disconnect();   // does what is still queued on its desktop
         (_platform as WaylandPlatform)?.Disconnect();
         (_platform as WindowsPlatform)?.Disconnect();
         _running = false;
-        _application.Dispatcher?.Loop.Request();
+        _application.Dispatcher?.Request();
     }
 
     private void Open()
     {
+        // Its own desktop, but the application's context: the application's trees' thread lays it out and draws it.
         _platform = CreatePlatform();
-        // Its own platform messages, but the application's loop: that loop lays the window out and draws it.
-        _dispatcher = new Threading.Dispatcher(_platform, _application.Dispatcher.Loop);
-        if (_platform is WaylandPlatform wayland)
-        {
-            wayland.Dispatcher = _dispatcher;
-        }
-        else if (_platform is MacOSPlatform macOS)
-        {
-            macOS.Dispatcher = _dispatcher;
-        }
 
         var window = (SplashWindow)Activator.CreateInstance(_windowType);
         if (ThemeContext.GetTheme(window) == null)
@@ -204,8 +193,8 @@ internal sealed class SplashScreen : ISplashScreen
             window.Message = Message;
         }
         Volatile.Write(ref _window, window);
-        window.AttachContextAndInitialize(_application.UIContext.SharedThrough(_dispatcher,
-            new SplashServices(_application.Container, _platform)));
+        window.Desktop = _platform;
+        window.AttachContextAndInitialize(_application.UIContext);
         window.Closed += OnClosed;
         window.Displayed += OnDisplayed;
         Interlocked.Exchange(ref _closable, 1);
@@ -239,7 +228,7 @@ internal sealed class SplashScreen : ISplashScreen
     {
         if (Window is { } window && Interlocked.Exchange(ref _closing, 1) == 0)
         {
-            _application.Dispatcher?.Loop.Post(() =>
+            _application.Dispatcher?.Post(() =>
             {
                 if (!window.IsClosed)
                 {
@@ -268,7 +257,7 @@ internal sealed class SplashScreen : ISplashScreen
             Canceled?.Invoke();
         }
 
-        _dispatcher.InvokeAsync(_stop.Cancel);
+        _platform.InvokeAsync(_stop.Cancel);
     }
 
     private IApplicationPlatform CreatePlatform() => Configuration.Platform switch

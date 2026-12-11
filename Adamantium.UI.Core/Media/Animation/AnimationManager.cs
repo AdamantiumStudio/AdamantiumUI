@@ -15,7 +15,7 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class AnimationManager
 {
-    private readonly DispatcherLoop _loop;
+    private readonly IDispatcher _dispatcher;
     private readonly UIContext _context;
     private readonly List<IRunningAnimation> _active = new();
 
@@ -40,7 +40,7 @@ public sealed class AnimationManager
     internal AnimationManager(UIContext context)
     {
         _context = context;
-        _loop = context.Dispatcher.Loop;
+        _dispatcher = context.Dispatcher;
         NoiseClock = new PhaseClock(this);
         FractalClock = new PhaseClock(this);
     }

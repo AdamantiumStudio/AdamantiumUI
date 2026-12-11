@@ -24,14 +24,14 @@ internal sealed class LanguageInstanceOnItsThread
         try
         {
             Thread = Environment.CurrentManagedThreadId;
-            var context = new UIContext(new LoopDispatcher(), null, null);
-            context.Dispatcher.Loop.Claim();
+            var context = new UIContext(new UIDispatcher(), null, null);
+            context.Dispatcher.Claim();
             var root = new Rendering.TestRoot { UIContext = context };
             var text = new TextBlock();
             root.Add(text);
             text.SetBinding(TextBlock.TextProperty,
                 new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
-            context.Dispatcher.Loop.Drain();
+            context.Dispatcher.Drain();
             context.Bindings.Flush();
             text.PropertyChanged += (_, e) =>
             {
@@ -45,7 +45,7 @@ internal sealed class LanguageInstanceOnItsThread
             languageChanged.Wait(TimeSpan.FromSeconds(30));
             for (var turn = 0; turn < 1000 && !_changed; turn++)
             {
-                context.Dispatcher.Loop.Drain();
+                context.Dispatcher.Drain();
                 context.Bindings.Flush();
                 System.Threading.Thread.Sleep(1);
             }

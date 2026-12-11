@@ -19,7 +19,7 @@ public class ContentTransitionSizeTests
 
     private static void Frame(ContentPresenter presenter, double tick)
     {
-        presenter.Dispatcher?.Loop.Drain();
+        presenter.Dispatcher?.Drain();
         presenter.Measure(Host);
         presenter.Arrange(new Rect(0, 0, Host.Width, Host.Height));
         TreeLoop.Animations.Tick(tick);

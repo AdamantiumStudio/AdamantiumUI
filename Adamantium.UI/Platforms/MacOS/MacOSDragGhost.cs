@@ -29,7 +29,7 @@ internal sealed class MacOSDragGhost : IDragGhost
         get
         {
             var cursor = Mouse.ScreenCoordinates;
-            return (uint)Math.Round(96 * _platform.Desktop.ScaleAt(cursor.X, cursor.Y));
+            return (uint)Math.Round(96 * _platform.Screens.ScaleAt(cursor.X, cursor.Y));
         }
     }
 
@@ -48,7 +48,7 @@ internal sealed class MacOSDragGhost : IDragGhost
         _platform.RunOnMainThread(() =>
         {
             EnsureWindow();
-            var scale = _platform.Desktop.ScaleAt(screenX, screenY);
+            var scale = _platform.Screens.ScaleAt(screenX, screenY);
             _width = width / scale;
             _height = height / scale;
             var layer = NSView.LayerOf(_view);
@@ -103,7 +103,7 @@ internal sealed class MacOSDragGhost : IDragGhost
 
     private void Place(int screenX, int screenY)
     {
-        var corner = _platform.Desktop.ToPoints(screenX, screenY);
+        var corner = _platform.Screens.ToPoints(screenX, screenY);
         NSWindow.SetFrame(_window, new CGRect(corner.X, corner.Y - _height, _width, _height));
     }
 }

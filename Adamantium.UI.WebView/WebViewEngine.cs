@@ -58,7 +58,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         this.options = options ?? new WebViewOptions();
         // Chromium lives on AppKit's main thread on Apple's platforms, as it must there; on a thread of its own elsewhere.
         cef = OperatingSystem.IsMacOS() && application != null
-            ? ChromiumThread.On(work => application.Dispatcher.Invoke(work))
+            ? ChromiumThread.On(work => application.Desktop.Invoke(work))
             : ChromiumThread.OwnThread();
         ProfileFolder = this.options.ProfileFolder ?? DefaultProfileFolder();
         sitePermissions = new WebViewSitePermissions(ProfileFolder);

@@ -56,7 +56,7 @@ internal sealed class WebViewAccessibilityReading : IDisposable
 
     // Taken in on the loop; what goes wrong there is told as any CEF callback's is.
     private static void Hand(Action take) =>
-        ApplicationLoop.Post(() =>
+        ApplicationDispatcher.Post(() =>
         {
             try
             {

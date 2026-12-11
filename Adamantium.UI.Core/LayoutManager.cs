@@ -216,7 +216,7 @@ public sealed class LayoutManager
     // this the loop only woke on its 250 ms safety timeout and a tab's content crawled in at ~4 passes/sec.
     public void InvalidateStyle(IUIComponent node)
     {
-        Loop?.Request();
+        Dispatcher?.Request();
         if (OffPassThread) { Defer(DeferredKind.Style, node); return; }
         ToStyle.Enqueue(node);
     }
@@ -224,7 +224,7 @@ public sealed class LayoutManager
     /// <summary>Has <paramref name="node"/> read the application language again on the next pass.</summary>
     public void InvalidateLanguage(IUIComponent node)
     {
-        Loop?.Request();
+        Dispatcher?.Request();
         if (OffPassThread) { Defer(DeferredKind.Language, node); return; }
         ToReadLanguage.Enqueue(node);
     }
@@ -234,7 +234,7 @@ public sealed class LayoutManager
 
     public void InvalidateMeasure(IUIComponent node)
     {
-        Loop?.Request();
+        Dispatcher?.Request();
         if (OffPassThread) { Defer(DeferredKind.Measure, node); return; }
         // A measure-invalid node also needs re-arranging: enqueue both so arrange re-runs after measure recomputes sizes.
         ToMeasure.Enqueue(node);
@@ -243,13 +243,13 @@ public sealed class LayoutManager
 
     public void InvalidateArrange(IUIComponent node)
     {
-        Loop?.Request();
+        Dispatcher?.Request();
         if (OffPassThread) { Defer(DeferredKind.Arrange, node); return; }
         ToArrange.Enqueue(node);
     }
 
     // The loop of the root's instance, woken by every invalidation. None for a root in no instance's tree.
-    private Dispatcher.DispatcherLoop Loop => _root.Dispatcher?.Loop;
+    private IDispatcher Dispatcher => _root.Dispatcher;
 
     // The thread that ran this root's last pass: it owns these queues. Only theirs - the loop's own thread is the loop's.
     private volatile int _passThreadId;
@@ -311,7 +311,7 @@ public sealed class LayoutManager
     public void InvalidateMeasureNextPass(IUIComponent node)
     {
         ToMeasureNextPass.Add(node);
-        Loop?.Request();
+        Dispatcher?.Request();
     }
 
     /// <summary>Raised at the end of a pass that actually did work (queues drained) - layout settled for this frame. Not

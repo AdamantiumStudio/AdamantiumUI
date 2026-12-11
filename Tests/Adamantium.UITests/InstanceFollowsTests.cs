@@ -60,9 +60,9 @@ public class InstanceFollowsTests
     {
         // Elements of two instances painting with one brush, in no tree: what a sweep is for.
         var shared = new SolidColorBrush(Colors.Teal);
-        var firstInstance = new UIContext(new LoopDispatcher(), null, null);
+        var firstInstance = new UIContext(new UIDispatcher(), null, null);
         var first = new Border { UIContext = firstInstance, Background = shared };
-        var second = new Border { UIContext = new UIContext(new LoopDispatcher(), null, null), Background = shared };
+        var second = new Border { UIContext = new UIContext(new UIDispatcher(), null, null), Background = shared };
         var owned = (shared.IsOwnedBy(first), shared.IsOwnedBy(second));
 
         Brush.SweepEveryBrush(firstInstance);
@@ -95,8 +95,8 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptByItsOwnInstance_FromTheMomentItJoins()
     {
-        var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new LoopDispatcher(), null, null) };
-        var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new LoopDispatcher(), null, null) };
+        var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+        var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
         var inFirst = new Border();
         firstRoot.Add(inFirst);
         ThemeContext.SetVariant(inFirst, ThemeVariant.System);
@@ -115,8 +115,8 @@ public class InstanceFollowsTests
     [Test]
     public void ATheme_ChangesOnItsInstancesLoop_WhoeverAsks()
     {
-        var context = new UIContext(new LoopDispatcher(), null, null);
-        var resources = new ResourceManager { Loop = context.Dispatcher.Loop };
+        var context = new UIContext(new UIDispatcher(), null, null);
+        var resources = new ResourceManager { Dispatcher = context.Dispatcher };
         var themes = new ThemeManager(resources, () => []);
         var fluent = new Fluent();
         themes.AddTheme(fluent.Name, fluent);
@@ -128,10 +128,10 @@ public class InstanceFollowsTests
         var thread = new Thread(() =>
         {
             loopThread = Environment.CurrentManagedThreadId;
-            context.Dispatcher.Loop.Claim();
+            context.Dispatcher.Claim();
             claimed.Set();
             asked.Wait(TimeSpan.FromSeconds(30));
-            context.Dispatcher.Loop.Drain();
+            context.Dispatcher.Drain();
         });
         thread.Start();
         claimed.Wait(TimeSpan.FromSeconds(30));
@@ -163,7 +163,7 @@ public class InstanceFollowsTests
                 caption.SetBinding(CaptionOfNoElement.TextProperty,
                     new Binding("Value") { Source = new FormattedReading(), StringFormat = "{0:N1}" });
                 Languages.Current = "ru";
-                TreeLoop.Shared.Loop.Drain();
+                TreeLoop.Shared.Drain();
                 TreeLoop.Context.Bindings.Flush();
             }
 
@@ -182,8 +182,8 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new LoopDispatcher(), null, null) };
-            var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new LoopDispatcher(), null, null) };
+            var firstRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
+            var secondRoot = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
             var text = new TextBlock();
             firstRoot.Add(text);
             var binding = text.SetBinding(TextBlock.TextProperty,
@@ -193,8 +193,8 @@ public class InstanceFollowsTests
             secondRoot.Add(text);
 
             Languages.Current = "ru";
-            firstRoot.Dispatcher.Loop.Drain();
-            secondRoot.Dispatcher.Loop.Drain();
+            firstRoot.Dispatcher.Drain();
+            secondRoot.Dispatcher.Drain();
             secondRoot.UIContext.Bindings.Flush();
 
             Assert.Multiple(() =>
@@ -212,7 +212,7 @@ public class InstanceFollowsTests
     [Test]
     public void AnElementFollowingTheOs_IsKeptOnce_HoweverOftenItComesBack()
     {
-        var root = new Rendering.TestRoot { UIContext = new UIContext(new LoopDispatcher(), null, null) };
+        var root = new Rendering.TestRoot { UIContext = new UIContext(new UIDispatcher(), null, null) };
         var holder = new Border();
         root.Add(holder);
         var border = new Border();

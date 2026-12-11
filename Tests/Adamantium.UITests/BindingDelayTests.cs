@@ -66,7 +66,7 @@ public class BindingDelayTests
     public void Bind()
     {
         _loop = new TestLoop();
-        _loop.Loop.Claim();
+        _loop.Dispatcher.Claim();
         _item = new Item();
         _box = new TextBox { DataContext = _item };
         _other = new TextBox();
@@ -82,7 +82,7 @@ public class BindingDelayTests
     {
         BindingEngine.ClearBindings(_box);
         FocusManager.Focus(null);
-        _loop.Loop.Unclaim();
+        _loop.Dispatcher.Unclaim();
         _loop.Dispose();
     }
 

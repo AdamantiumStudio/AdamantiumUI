@@ -1,25 +1,27 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Core.Dispatcher;
-using Adamantium.UI.Platforms;
 
 namespace Adamantium.UI.Threading;
 
-internal class DispatcherOperationExecutor
+/// <summary>The work queued to a connection's desktop thread, by priority: the connection is woken as work arrives and runs
+/// it on that thread (<see cref="Execute"/>).</summary>
+internal sealed class DesktopQueue
 {
     private Queue<IDispatcherOperation>[] operationQueue = Enumerable
         .Range(0, (int) DispatcherPriority.MaxValue + 1).
         Select(_ => new Queue<IDispatcherOperation>()).ToArray();
-    private IApplicationPlatform platform;
+    private readonly Action wake;
     private object locker = new object();
     private int pending;
 
-    public DispatcherOperationExecutor(IApplicationPlatform platform)
+    /// <param name="wake">Wakes the desktop's thread to run what was queued.</param>
+    public DesktopQueue(Action wake)
     {
-        this.platform = platform;
+        this.wake = wake;
     }
 
     public void Invoke(Action action, DispatcherPriority priority)
@@ -92,7 +94,7 @@ internal class DispatcherOperationExecutor
 
             if (sendNotification)
             {
-                platform?.Signal();
+                wake();
             }
         }
             
