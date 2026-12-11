@@ -135,7 +135,7 @@ public static class ScenarioTranslator
             "Wheel" => step.Attribute("At") == null
                 ? $"{Target(step)}.WheelAsync({Number(step, "Notches")})"
                 : $"{Target(step)}.WheelAsync({Number(step, "Notches")}, {Pair(step, "At")})",
-            "Drag" => $"{Target(step)}.DragAsync({Pair(step, "From")}, {Pair(step, "To")})",
+            "Drag" => $"{Target(step)}.DragAsync({Pair(step, "From")}, {Pair(step, "To")}{(Flag(step, "Middle") ? ", middle: true" : "")})",
             "Drop" => $"{Target(step)}.DropOntoAsync({Find(step.Attribute("Onto"))}, {Automation}DropSide.{step.Attribute("Side")?.Value ?? "Onto"})",
             "Connect" => $"{Target(step)}.ConnectAsync({Find(step.Attribute("To"))})",
             "Disconnect" => $"{Target(step)}.DisconnectAsync({(step.Attribute("From") is { } from ? Find(from) : "null")})",

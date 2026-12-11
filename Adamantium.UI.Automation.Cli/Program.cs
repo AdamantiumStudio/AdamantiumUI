@@ -48,7 +48,8 @@ public static class Program
           select <selector> --add | unselect <selector>       add to a selection of many, or take out of it
           click | dblclick | rclick | hover <selector>        or by input made inside the application
           click | dblclick | hover <selector> <x,y>           at a point of it, in its own units
-          drag <selector> <x1,y1> <x2,y2>                     a left-button drag across it, in its own units
+          drag <selector> <x1,y1> <x2,y2> [--middle]          a left-button drag across it, in its own units, or a
+                                                              middle-button one
           touch <selector> tap | hold | drag <x1,y1> <x2,y2>  a finger on it, inside the application; hold is a
                                                               long press, the touch way of a right click
           touch <selector> hold --to <selector>               held, the finger slides on to another element - one

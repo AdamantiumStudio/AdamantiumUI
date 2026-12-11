@@ -335,8 +335,10 @@ public sealed class AutomationExecutor
         var steps = await _host.RunOnLoopAsync(() =>
         {
             var peer = Enabled(Resolve(request.Target));
-            var (from, to) = DragPoints(request.Value);
-            return InputSimulator.Drag(OwnerOf(peer), Label(peer), from, to).GetEnumerator();
+            const string byMiddle = " middle";
+            var middle = request.Value?.EndsWith(byMiddle, StringComparison.Ordinal) == true;
+            var (from, to) = DragPoints(middle ? request.Value[..^byMiddle.Length] : request.Value);
+            return InputSimulator.Drag(OwnerOf(peer), Label(peer), from, to, middle).GetEnumerator();
         }, timeout);
         try
         {

@@ -11,7 +11,7 @@
     <Phrase Key="SwapButtons" Text="Swap the buttons"/>
     <Phrase Key="StringFormat" Text="String format"/>
     <Phrase Key="IntegersOnly" Text="Integers only"/>
-    <Phrase Key="DragSideways" Text="Drag me sideways"/>
+    <Phrase Key="DragSideways" Text="Drag me sideways with the middle button"/>
     <Phrase Key="ReadOnly" Text="Read-only"/>
     <Phrase Key="DragCursorLeft" Text="Drag cursor, left:"/>
     <Phrase Key="DragCursorRight" Text="right:"/>

@@ -11,7 +11,7 @@
     <Phrase Key="SwapButtons" Text="Поменять кнопки местами"/>
     <Phrase Key="StringFormat" Text="Формат строки"/>
     <Phrase Key="IntegersOnly" Text="Только целые"/>
-    <Phrase Key="DragSideways" Text="Тяните меня вбок"/>
+    <Phrase Key="DragSideways" Text="Тяните вбок средней кнопкой"/>
     <Phrase Key="ReadOnly" Text="Только чтение"/>
     <Phrase Key="DragCursorLeft" Text="Курсор протяжки, влево:"/>
     <Phrase Key="DragCursorRight" Text="вправо:"/>
