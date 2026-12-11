@@ -7,7 +7,7 @@ namespace Adamantium.UI.Core.Controls;
 
 /// <summary>
 /// A UI instance's store of visuals kept between visits (<c>x:KeepAlive</c>): parking, the key each waits under, and the
-/// eviction that keeps it from being a leak - its loop's (<see cref="Dispatcher.DispatcherLoop.Parked"/>). Callers differ
+/// eviction that keeps it from being a leak - its context's (<see cref="UIContext.Parked"/>). Callers differ
 /// only in the key they pass.
 /// </summary>
 public sealed class ParkedVisuals

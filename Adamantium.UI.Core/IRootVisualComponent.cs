@@ -41,6 +41,4 @@ public interface IRootVisualComponent : IUIComponent
    Double ClientWidth { get; set; }
 
    Double ClientHeight { get; set; }
-   
-   UIContext UIContext { get; }
 }
