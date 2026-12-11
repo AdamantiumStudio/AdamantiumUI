@@ -151,7 +151,11 @@ internal sealed class DesktopPortalSettings : IDisposable
         var value = reader.ReadVariant().Value;
         if (group == Appearance && key == ColorScheme && value is uint scheme)
         {
-            UIApplication.Current?.Desktop.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
+            // Only to a desktop already connected: asked here first, it would be made on this thread.
+            if (UIApplication.Current is { IsInitialized: true } application)
+            {
+                application.Desktop.InvokeAsync(() => SystemAppearance.PrefersDark = scheme == 1);
+            }
         }
         else if (group == InputSources && key == Sources)
         {

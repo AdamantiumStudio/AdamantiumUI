@@ -59,7 +59,7 @@ internal sealed class MacOSAccessibility : IDisposable
     /// <param name="toPoints">A rectangle on screen in pixels, from the top, as AppKit's desktop has it: in points,
     /// from the bottom.</param>
     /// <param name="toPixels">The reverse, for a point.</param>
-    /// <param name="loop">The loop of the window's elements; work asked from its own thread runs at once.</param>
+    /// <param name="dispatcher">The loop of the window's elements; work asked from its own thread runs at once.</param>
     /// <param name="post">Where the peers are read and acted on - the application's loop when null.</param>
     /// <param name="notify">Tells the system a notification of an element, which it is handed held and lets go of
     /// - on AppKit's thread, which <paramref name="onMainThread"/> runs work on, when null.</param>

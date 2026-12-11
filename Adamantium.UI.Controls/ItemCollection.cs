@@ -29,7 +29,7 @@ public sealed class ItemCollection : IList<object>, IReadOnlyList<object>, INoti
         _changes = new CrossThreadChanges<NotifyCollectionChangedEventArgs>(Apply);
     }
 
-    /// <param name="loopOf">The loop of the control showing these - changes from other threads are taken in there.</param>
+    /// <param name="dispatcherOf">The loop of the control showing these - changes from other threads are taken in there.</param>
     internal ItemCollection(Func<IDispatcher> dispatcherOf) : this()
     {
         _changes.DispatcherOf = dispatcherOf;

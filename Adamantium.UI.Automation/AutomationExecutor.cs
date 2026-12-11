@@ -684,10 +684,10 @@ public sealed class AutomationExecutor
                 Pattern<IWindowProvider>(peer, PatternId.Window).Close();
                 break;
             case AutomationCommand.Hide:
-                OnDesktop(WindowOf(peer).Hide);
+                OnDesktopOf(WindowOf(peer), window => window.Hide());
                 break;
             case AutomationCommand.Show:
-                OnDesktop(WindowOf(peer).Show);
+                OnDesktopOf(WindowOf(peer), window => window.Show());
                 break;
             case AutomationCommand.Select:
                 Pattern<ISelectionItemProvider>(peer, PatternId.SelectionItem).Select();
@@ -1468,16 +1468,16 @@ public sealed class AutomationExecutor
             ? $"{Label(peer)} has no element yet; scroll it into view first."
             : $"{Label(peer)} stands for no element of the tree.");
 
-    // Windows are shown and hidden on the desktop's thread.
-    private static void OnDesktop(Action action)
+    // Windows are shown and hidden on the thread of the desktop each is shown through.
+    private static void OnDesktopOf(IWindow window, Action<IWindow> action)
     {
-        if (UIAppContext.Current?.Desktop is { } desktop)
+        if (window.Desktop is { } desktop)
         {
-            _ = desktop.InvokeAsync(action);
+            _ = desktop.InvokeAsync(() => action(window));
         }
         else
         {
-            action();
+            action(window);
         }
     }
 

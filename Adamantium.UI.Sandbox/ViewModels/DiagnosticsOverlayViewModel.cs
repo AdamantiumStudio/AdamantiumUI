@@ -82,7 +82,7 @@ public partial class DiagnosticsOverlayViewModel : AdamantiumViewModel, IOverlay
     {
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
         var seconds = System.Diagnostics.Stopwatch.GetElapsedTime(_lastSample, now).TotalSeconds;
-        var dispatcher = Interlocked.Read(ref _loopFrames);
+        var loopFrames = Interlocked.Read(ref _loopFrames);
         var presented = Interlocked.Read(ref RuntimeStats.PresentedFrames);
 
         // The frames the diagnostics draw for themselves - this title, the plate - are not the application's: counted, an
@@ -91,9 +91,9 @@ public partial class DiagnosticsOverlayViewModel : AdamantiumViewModel, IOverlay
         var own = DiagnosticsOverlayBehavior.OwnFrames;
         var drawn = Math.Max(0, presented - _lastPresented - (own - _lastOwn));
         var render = (int)Math.Round(drawn / seconds);
-        var cycles = drawn > 0 ? (int)Math.Round((dispatcher - _lastLoopFrames) / seconds) : 0;
+        var cycles = drawn > 0 ? (int)Math.Round((loopFrames - _lastLoopFrames) / seconds) : 0;
         _lastSample = now;
-        _lastLoopFrames = dispatcher;
+        _lastLoopFrames = loopFrames;
         _lastPresented = presented;
         _lastOwn = own;
 

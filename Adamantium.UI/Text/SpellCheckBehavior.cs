@@ -113,7 +113,7 @@ public class SpellCheckBehavior : Behavior<TextBox>
         }
 
         var language = Language();
-        if (!ChecksInBackground || _box?.Dispatcher is not { IsLoopThread: true } dispatcher)
+        if (!ChecksInBackground || _box?.Dispatcher is not { IsClaimed: true, IsLoopThread: true } dispatcher)
         {
             Mark(Checked(checker, text, language), text);
             return;

@@ -51,7 +51,7 @@ public static class BindingTrace
         expression.TargetDispatcher?.Request();
     }
 
-    /// <summary>Takes the suspects whose targets are of <paramref name="loop"/>: each loop retries its own, on its own
+    /// <summary>Takes the suspects whose targets are of <paramref name="dispatcher"/>: each loop retries its own, on its own
     /// thread, after its own flush.</summary>
     internal static (BindingExpressionBase Expression, string Message)[] TakeSuspects(Dispatcher.IDispatcher dispatcher)
     {

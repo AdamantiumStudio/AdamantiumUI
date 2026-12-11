@@ -13,7 +13,7 @@ internal static class LoopCall
     private const int Abandoned = 2;
 
     /// <summary>Runs <paramref name="work"/> where <paramref name="post"/> runs work - at once on the thread of
-    /// <paramref name="loop"/>, the elements' - and gives what it gave, or throws what it threw;
+    /// <paramref name="dispatcher"/>, the elements' - and gives what it gave, or throws what it threw;
     /// <see cref="TimeoutException"/> when it does not finish within <paramref name="timeout"/>, twice over once it has
     /// started.</summary>
     public static T Run<T>(IDispatcher dispatcher, Action<Action> post, Func<T> work, TimeSpan timeout)
