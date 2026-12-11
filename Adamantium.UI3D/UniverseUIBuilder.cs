@@ -12,6 +12,7 @@ public static class UniverseUIBuilder
     {
         ArgumentNullException.ThrowIfNull(universe);
         ArgumentNullException.ThrowIfNull(ui);
+        ui.UseServicesOf(universe.Container);
         universe.Satellites.Add(ui);
         universe.EntityWorld.AddServices(new UniverseUIService(universe.EntityWorld, ui));
         return universe;

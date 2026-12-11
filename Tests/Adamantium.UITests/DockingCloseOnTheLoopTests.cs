@@ -31,13 +31,12 @@ public class DockingCloseOnTheLoopTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(IUIContext context) { }
+        public void AttachContextAndInitialize(UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public IUIContext UIContext => null;
     }
 
     private static void Frame(TestWindowRoot root, RenderCache cache)
@@ -107,7 +106,7 @@ public class DockingCloseOnTheLoopTests
         // As the application's loop thread: claimed, with its own context - the tree's.
         var testLoop = new TestLoop();
         testLoop.Loop.Claim();
-        root.Dispatcher = testLoop.Dispatcher;
+        root.UIContext = testLoop.UIContext;
         try
         {
             var close = area.ClosePaneAsync("siege");

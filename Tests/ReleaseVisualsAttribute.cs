@@ -21,12 +21,12 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic |
                                                 BindingFlags.DeclaredOnly;
 
-    private static readonly PropertyInfo LoopLayouts = typeof(Adamantium.UI.Core.Dispatcher.DispatcherLoop)
+    private static readonly PropertyInfo ContextLayouts = typeof(UIContext)
         .GetProperty("LayoutManagers", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    // The roots laid out in the tests' instance - its application's, or the one the tests share.
+    // The roots laid out in the tests' context - its application's, or the one the tests share.
     private static IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =>
-        (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)LoopLayouts.GetValue(TreeLoop.Shared.Loop);
+        (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)ContextLayouts.GetValue(TreeLoop.Context);
 
     // The process's one tool tip, shown in window after window.
     private static readonly FieldInfo SharedToolTip =
@@ -72,10 +72,10 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
         // The marks of the instances still up, and the application's.
         foreach (var root in LayoutRoots.Select(root => root.Key).ToList())
         {
-            root.Dispatcher?.Loop.RenderMarks.Clear();
+            root.UIContext?.RenderMarks.Clear();
         }
 
-        UIAppContext.Current?.Dispatcher?.Loop.RenderMarks.Clear();
+        UIAppContext.Current?.UIContext?.RenderMarks.Clear();
     }
 
     // The loops of the trees still up, and the application's: each runs what was posted to it.

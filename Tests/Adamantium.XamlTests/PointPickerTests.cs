@@ -45,7 +45,6 @@ public class PointPickerTests(Type themeType)
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
         var theme = (Theme)Activator.CreateInstance(themeType);
         themes.AddTheme(theme.Name, theme);

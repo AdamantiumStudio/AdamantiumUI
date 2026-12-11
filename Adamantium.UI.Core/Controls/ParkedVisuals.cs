@@ -17,7 +17,7 @@ public sealed class ParkedVisuals
     }
 
     /// <summary>The parked views of <paramref name="element"/>'s instance; none while it is in no instance's tree.</summary>
-    public static ParkedVisuals Of(IFundamentalUIComponent element) => element?.Dispatcher?.Loop.Parked;
+    public static ParkedVisuals Of(IFundamentalUIComponent element) => element?.UIContext?.Parked;
 
     private int _limit = 20;
 

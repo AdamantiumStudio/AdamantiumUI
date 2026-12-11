@@ -73,13 +73,13 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
     private bool blocking;
     private volatile bool inputBlocked;
 
-    public WaylandWindowWorker(IUIContext uiContext)
+    public WaylandWindowWorker(UIContext uiContext)
     {
         UIContext = uiContext;
         platform = (WaylandPlatform)uiContext.Resolve<IApplicationPlatform>();
     }
 
-    public IUIContext UIContext { get; }
+    public UIContext UIContext { get; }
 
     /// <summary>The window, or null once it is closed: events still on their way for it go nowhere.</summary>
     public IWindow Window => closed ? null : window;
@@ -190,7 +190,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
             Input.DragDrop.RegisterNativeDropTarget(window);
         }
 
-        UIContext.ThemeEngine.ApplyCurrentTheme(window);
+        UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
 
         window.OnSourceInitialized();

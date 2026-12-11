@@ -688,7 +688,7 @@ public partial class RenderCache
 
     private void TakeFlowTimes()
     {
-        var animations = Dirty.Loop?.Animations;
+        var animations = Dirty.Context?.Animations;
         _flowTimes.Noise = animations?.NoiseClock.Time ?? 0;
         _flowTimes.Fractal = animations?.FractalClock.Time ?? 0;
     }
@@ -696,7 +696,7 @@ public partial class RenderCache
     // Only while its clock moves: a stopped one draws the same picture again.
     private bool DrewMoving()
     {
-        var animations = Dirty.Loop?.Animations;
+        var animations = Dirty.Context?.Animations;
         return (animations?.NoiseClock.Advancing == true
                 && (_haloLivingUnder?.DrewMoving == true || _haloLivingOver?.DrewMoving == true
                     || _patternBatch?.DrewMoving == true || _instancedFill?.DrewMoving == true || _unitDrewMoving))
@@ -850,7 +850,7 @@ public partial class RenderCache
             ForgetReleased();
         }
 
-        if ((Dirty.Loop?.Discards.ReleasedBatches ?? 0) is var releases && releases != _liveReadReleasesSeen)
+        if ((Dirty.Context?.Discards.ReleasedBatches ?? 0) is var releases && releases != _liveReadReleasesSeen)
         {
             _liveReadReleasesSeen = releases;
             ForgetReleasedLiveReads();
@@ -2392,7 +2392,7 @@ public partial class RenderCache
     {
         _traceComposited = 0;
         if (device == null || _transformTable == null) return;
-        if (Dirty.Loop?.Compositor is not { } compositor
+        if (Dirty.Context?.Compositor is not { } compositor
             || !compositor.Tick(_compositedBuf, _appliedCompositorFrame))   // recomposes matrices AND republishes paint snapshots
         {
             if (_compositedOwners.Count > 0) _compositedOwners.Clear();

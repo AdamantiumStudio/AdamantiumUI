@@ -34,7 +34,7 @@ public class ScrollRubberBandTests
 
         // Ten 100-high rows in a 300-high viewport: 700 to scroll down, nothing across.
         _scroller = new ScrollContentPresenter { Content = _rows, Width = 100, Height = 300 };
-        _window = new Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 300, Content = _scroller };
+        _window = new Window { UIContext = TreeLoop.Context, Width = 100, Height = 300, Content = _scroller };
         Layout();
     }
 

@@ -31,7 +31,6 @@ public class ExpanderThemeTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = _themes;
 
         _themes.AddTheme(theme.Name, theme);
         _themes.SetTheme(theme);

@@ -26,16 +26,26 @@ public sealed class RenderDirtyScope
     private bool _forceUntilSettled;
     private bool _finalForcedBuild;
 
-    /// <summary>The loop the marks ask for a frame: the one set, or that of the root which claimed the scope for the
-    /// stage drawing it - read when asked, so a root that joins its instance later is followed. None for a scope no stage
+    /// <summary>The context the scope's marks are of: the one set, or that of the root which claimed the scope for the
+    /// stage drawing it - read when asked, so a root that joins its context later is followed. None for a scope no stage
     /// draws from yet.</summary>
-    public Dispatcher.DispatcherLoop Loop
+    public UIContext Context
     {
-        get => _loop ?? ClaimedBy?.Dispatcher?.Loop;
-        set => _loop = value;
+        get => _context ?? ClaimedBy?.UIContext;
+        set
+        {
+            _context = value;
+            _loop = value?.Dispatcher.Loop;
+        }
     }
 
+    private UIContext _context;
+
+    // The set context's loop, kept: every mark asks it for a frame.
     private Dispatcher.DispatcherLoop _loop;
+
+    /// <summary>The loop the marks ask for a frame: the scope's context's.</summary>
+    public Dispatcher.DispatcherLoop Loop => _loop ?? ClaimedBy?.UIContext?.Dispatcher.Loop;
 
     /// <summary>The root that claimed the scope for its stage (<c>UIComponent.ClaimRenderScope</c>).</summary>
     internal IFundamentalUIComponent ClaimedBy { get; set; }

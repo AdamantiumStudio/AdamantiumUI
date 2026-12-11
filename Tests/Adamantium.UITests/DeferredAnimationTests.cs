@@ -53,7 +53,7 @@ public class DeferredAnimationTests
 
         var root = new StackPanel();
         root.Children.Add(border);
-        var host = new Adamantium.UI.Controls.Window { Dispatcher = TreeLoop.Shared, Width = 100, Height = 100 };
+        var host = new Adamantium.UI.Controls.Window { UIContext = TreeLoop.Context, Width = 100, Height = 100 };
         host.Content = root;
         ((Adamantium.UI.Core.IMeasurableComponent)host).Measure(new Size<double>(100, 100));
 

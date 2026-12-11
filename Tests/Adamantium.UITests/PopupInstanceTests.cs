@@ -1,3 +1,4 @@
+using Adamantium.UI.Core;
 using System.ComponentModel;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
@@ -39,10 +40,10 @@ public class PopupInstanceTests
         var said = new TextBlock();
         said.SetBinding(TextBlock.TextProperty, new Binding(nameof(Words.Said)) { Source = words });
         var target = new TextBlock { Text = "here" };
-        var dispatcher = new LoopDispatcher();
+        var context = new UIContext(new LoopDispatcher(), null, null);
         var window = new Window
         {
-            Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Dispatcher = dispatcher,
+            Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, UIContext = context,
             Content = new StackPanel { Children = { target } }
         };
         WindowExtension.UpdateTree(window);
@@ -50,12 +51,12 @@ public class PopupInstanceTests
 
         popup.IsOpen = true;
         words.Said = "second";
-        dispatcher.Loop.Drain();
+        context.Dispatcher.Loop.Drain();
         WindowExtension.UpdateTree(window);
 
         Assert.Multiple(() =>
         {
-            Assert.That(said.Dispatcher, Is.SameAs(dispatcher), "the content is of its window's instance");
+            Assert.That(said.UIContext, Is.SameAs(context), "the content is of its window's context");
             Assert.That(said.Text, Is.EqualTo("second"), "a change waits for the window's frame, and the frame applies it");
         });
     }

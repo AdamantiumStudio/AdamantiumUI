@@ -8,5 +8,5 @@ public static class RenderDirtyRouter
     /// a scrolling frame marks thousands of components. None for a component in no instance's tree: nothing draws it,
     /// and joining a tree marks it whole.</summary>
     public static RenderDirtyScope Of(IUIComponent component) =>
-        component?.RenderScope ?? component?.Dispatcher?.Loop.RenderMarks.Default;
+        component?.RenderScope ?? component?.UIContext?.RenderMarks.Default;
 }

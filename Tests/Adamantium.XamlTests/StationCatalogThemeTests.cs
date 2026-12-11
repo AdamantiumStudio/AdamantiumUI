@@ -47,7 +47,6 @@ public class StationCatalogThemeTests
         var theme = made();
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
         // The catalog adds its look once, to the themes of then; these are new.
@@ -67,7 +66,7 @@ public class StationCatalogThemeTests
 
     private StationCatalog Shown(StationCatalog catalog)
     {
-        _window = new Window { Width = 900, Height = 500, Content = catalog, Dispatcher = UIAppContext.Current.Dispatcher };
+        _window = new Window { Width = 900, Height = 500, Content = catalog, UIContext = UIAppContext.Current.UIContext };
         TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();
         Settle();

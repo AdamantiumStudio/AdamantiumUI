@@ -192,7 +192,7 @@ public class KeptContentAcrossTemplatesTests
         Assume.That(page, Is.Not.Null, "the page shown first");
 
         control.Visibility = Visibility.Collapsed;
-        Use(new Graphite());
+        Swap(new Graphite());
         Lay(control);
         control.Template = null;
         control.Visibility = Visibility.Visible;
@@ -238,13 +238,24 @@ public class KeptContentAcrossTemplatesTests
     private static KeptPage Shown(TemplatedUIComponent control, string part) =>
         (control.GetTemplateChild(part) as IUIComponent)?.VisualChildren.OfType<KeptPage>().FirstOrDefault();
 
+    // The application's themes swapped to another, as a swap runs: through the frames of its context.
+    private void Swap(Theme theme)
+    {
+        var themes = (ThemeManager)_app.ThemeManager;
+        themes.AddTheme(theme.Name, theme);
+        themes.SetTheme(theme);
+        for (var frame = 0; frame < 20 && themes.IsThemeChanging; frame++)
+        {
+            TreeLoop.Animations.Tick(0.05);
+        }
+    }
+
     private void Use(Theme theme)
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
     }

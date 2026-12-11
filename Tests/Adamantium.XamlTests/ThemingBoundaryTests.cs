@@ -17,17 +17,14 @@ public class ThemingBoundaryTests
     public void EnsureAppContext() => UIAppContext.Initialize(new FakeApp(new AdamantiumDependencyContainer()), null);
 
     // An instance with a theme.
-    private static Adamantium.UI.Core.Dispatcher.IDispatcher Themed()
+    private static UIContext Themed()
     {
-        var dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher();
         var resources = new Adamantium.UI.Core.Resources.ResourceManager();
         var themes = new Adamantium.UI.Core.Resources.ThemeManager(resources, null);
         var theme = new Adamantium.UI.Core.Resources.Theme("plain");
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        dispatcher.Loop.ResourceManager = resources;
-        dispatcher.Loop.ThemeManager = themes;
-        return dispatcher;
+        return new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), themes, resources);
     }
 
     // A control whose theming fails the way a bad attribute makes it fail.
@@ -77,7 +74,7 @@ public class ThemingBoundaryTests
     [Test]
     public void AFailureIsNotRetriedForever()
     {
-        var control = new Unthemeable { Dispatcher = Themed() };
+        var control = new Unthemeable { UIContext = Themed() };
 
         Assert.That(control.IsStyleApplied, Is.True,
             "left unapplied, the layout pass would re-theme it - and fail - every single frame");
@@ -91,7 +88,7 @@ public class ThemingBoundaryTests
         var control = new Themeable();
 
         // Joining an instance themes it.
-        control.Dispatcher = Themed();
+        control.UIContext = Themed();
 
         Assert.Multiple(() =>
         {

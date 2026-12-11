@@ -391,8 +391,9 @@ public class MarkupHotReloadTests
     {
         var panel = Built(Panel("Before"));
         var edited = (TextBlock)panel.Children[0];
-        var dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher();
-        panel.Dispatcher = dispatcher;
+        var context = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null);
+        panel.UIContext = context;
+        var dispatcher = context.Dispatcher;
         int? writtenOn = null;
         edited.PropertyChanged += (_, e) =>
         {

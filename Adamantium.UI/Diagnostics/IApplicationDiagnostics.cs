@@ -5,7 +5,7 @@ using Adamantium.UI.Rendering.Verification;
 namespace Adamantium.UI.Diagnostics;
 
 /// <summary>What automation and debugging read of a running application and the tools they attach to it - not for the
-/// application's own work. Resolved from the application's container (<c>UIContext.Resolve</c>).</summary>
+/// application's own work. Resolved from the application's container (<c>UIApplication.Container</c>).</summary>
 public interface IApplicationDiagnostics
 {
     /// <summary>The pace the loop keeps now, in hertz.</summary>

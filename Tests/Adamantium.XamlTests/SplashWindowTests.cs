@@ -38,7 +38,6 @@ public class SplashWindowTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         _themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = _themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = _themes;
     }
 
     private static SplashWindow Splash()
@@ -50,7 +49,7 @@ public class SplashWindowTests
 
     private sealed class Unhosted : SplashWindow
     {
-        protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => null;
+        protected override IWindowWorkerService CreateWindowWorker(UIContext context) => null;
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using Adamantium.UI.Core;
 using System;
 using System.Globalization;
 using Adamantium.Mathematics;
@@ -76,7 +77,7 @@ public class ConvertCacheTests
         var brush = new WeakReference(first.Background);
         Adamantium.UI.Core.DiscardedVisuals.Publish(first);
         TreeLoop.Discards.Drain(int.MaxValue);
-        first.Dispatcher?.Loop.RenderMarks.Clear();
+        first.UIContext?.RenderMarks.Clear();
         return brush;
     }
 
@@ -90,11 +91,11 @@ public class ConvertCacheTests
         Brush shown = null;
         var thread = new System.Threading.Thread(() =>
         {
-            // As the loop's thread runs: claimed, with the loop's context.
-            var dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher();
-            dispatcher.Loop.Claim();
+            // As the loop's thread of a UI context runs: claimed, with the loop's synchronization context.
+            var context = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null);
+            context.Dispatcher.Loop.Claim();
             System.Threading.SynchronizationContext.SetSynchronizationContext(
-                new Adamantium.UI.Core.LoopSynchronizationContext(dispatcher.Loop));
+                new Adamantium.UI.Core.LoopSynchronizationContext(context.Dispatcher.Loop));
             Unhosted(swatch, converter);
             shown = Unhosted(swatch, converter).Background;
         }) { IsBackground = true };

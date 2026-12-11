@@ -194,7 +194,7 @@ public sealed class DesignerSession : IDisposable
                 // nothing to rebuild them -> white screen). The changed control re-renders itself via its invalidation.
                 var reconciled = RenderTail(win, dw, dh, scale, outPath, live, rec.Diagnostics, resetCache: false);
                 // What the edit took out is released after the frame that drew it gone, as the loop releases after its frame.
-                _app.Dispatcher.Loop.Discards.DrainAll();
+                _app.UIContext.Discards.DrainAll();
                 return reconciled;
             }
 
@@ -564,7 +564,7 @@ public sealed class DesignerSession : IDisposable
         if (resetCache) service.ResetFrameCache();
 
         // An animation started while the tree was built captured where its element stood before it was arranged.
-        _app.Dispatcher.Loop.Compositor.RefreshBases();
+        _app.UIContext.Compositor.RefreshBases();
 
         // One device + one presenter for the whole session: the service re-points/resizes to this window + scale (no
         // recreation), renders content + adorner overlays (its processor), and the frame is read from the resolve texture.
@@ -584,7 +584,7 @@ public sealed class DesignerSession : IDisposable
     }
 
     // The animations of the session's instance: its preview trees play in them.
-    private AnimationManager Animations => _app.Dispatcher.Loop.Animations;
+    private AnimationManager Animations => _app.UIContext.Animations;
 
     /// <summary>
     /// Advances the live preview by one frame: ticks the design-time animation clocks, re-lays-out and re-renders the
@@ -599,11 +599,11 @@ public sealed class DesignerSession : IDisposable
 
         const double dt = 1.0 / 60.0;
         _app.Dispatcher.Loop.Drain();
-        _app.Dispatcher.Loop.Compositor.StartPending();
+        _app.UIContext.Compositor.StartPending();
         Animations.Tick(dt);
         DesignTimeMediaClock.Tick(dt);                     // advance animated images by virtual time
         _lastWindow.Update(_app.ThemeManager, new AppTime());   // re-run layout for any animation-driven size change
-        _app.Dispatcher.Loop.Compositor.RefreshBases();
+        _app.UIContext.Compositor.RefreshBases();
 
         if (!_renderService.RenderHeadlessFrame(_liveWindow, _liveScale, new AppTime()))
             return RenderResult.Fail("render failed", null);
@@ -1151,7 +1151,7 @@ public sealed class DesignerSession : IDisposable
     {
         Retire(_lastWindow);
         // No frame follows to consume what letting go marked in the window's instance.
-        (_lastWindow as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Clear();
+        (_lastWindow as IDispatcherComponent)?.UIContext?.RenderMarks.Clear();
         _lastWindow = null;
         _liveWindow = null;
         _renderService?.UnloadContent();

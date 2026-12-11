@@ -48,15 +48,15 @@ public sealed class LayoutManager
         _root = root ?? throw new ArgumentNullException(nameof(root));
     }
 
-    /// <summary>Forgets the managers of the roots among <paramref name="gone"/>, released from <paramref name="loop"/>'s
+    /// <summary>Forgets the managers of the roots among <paramref name="gone"/>, released from <paramref name="context"/>'s
     /// queue: nothing lays them out again, and what they queued would hold their nodes.</summary>
-    internal static void Forget(DispatcherLoop loop, ReadOnlySpan<IFundamentalUIComponent> gone)
+    internal static void Forget(UIContext context, ReadOnlySpan<IFundamentalUIComponent> gone)
     {
         foreach (var component in gone)
         {
-            if (component is IUIComponent root && loop.LayoutManagers.TryGetValue(root, out var manager))
+            if (component is IUIComponent root && context.LayoutManagers.TryGetValue(root, out var manager))
             {
-                loop.LayoutManagers.Remove(root);
+                context.LayoutManagers.Remove(root);
                 manager.Clear();
             }
 
@@ -70,16 +70,16 @@ public sealed class LayoutManager
         Interlocked.Exchange(ref element.DetachedLayout, null)?.Clear();
     }
 
-    /// <summary>Files the manager <paramref name="element"/> kept while in no instance with <paramref name="loop"/>, the
-    /// instance it joined: a root still, it is laid out by that loop from now on.</summary>
-    internal static void Adopt(FundamentalUIComponent element, DispatcherLoop loop)
+    /// <summary>Files the manager <paramref name="element"/> kept while in no context with <paramref name="context"/>, the
+    /// one it joined: a root still, it is laid out on that context's loop from now on.</summary>
+    internal static void Adopt(FundamentalUIComponent element, UIContext context)
     {
         if (Interlocked.Exchange(ref element.DetachedLayout, null) is not { } manager || element is not IUIComponent root)
         {
             return;
         }
 
-        loop.LayoutManagers.AddOrUpdate(root, manager);
+        context.LayoutManagers.AddOrUpdate(root, manager);
     }
 
     private void Clear()
@@ -96,9 +96,9 @@ public sealed class LayoutManager
     // until it joins one.
     private static LayoutManager Find(IUIComponent root)
     {
-        if (root.Dispatcher?.Loop is { } loop)
+        if (root.UIContext is { } context)
         {
-            return loop.LayoutManagers.TryGetValue(root, out var manager) ? manager : null;
+            return context.LayoutManagers.TryGetValue(root, out var manager) ? manager : null;
         }
 
         return (root as FundamentalUIComponent)?.DetachedLayout;
@@ -107,9 +107,9 @@ public sealed class LayoutManager
     /// <summary>Gets (creating once) the manager that owns the given root (a window at runtime, a subtree root in tests).</summary>
     public static LayoutManager GetOrCreate(IUIComponent root)
     {
-        if (root.Dispatcher?.Loop is { } loop)
+        if (root.UIContext is { } context)
         {
-            return loop.LayoutManagers.GetValue(root, static r => new LayoutManager(r));
+            return context.LayoutManagers.GetValue(root, static r => new LayoutManager(r));
         }
 
         // In no instance yet: the root keeps its manager itself, and hands it to its loop once it joins one.
@@ -127,7 +127,7 @@ public sealed class LayoutManager
         var held = Interlocked.CompareExchange(ref element.DetachedLayout, made, null) ?? made;
 
         // Joined an instance meanwhile, on its loop: the adopt there may have run before this was stored.
-        if (root.Dispatcher?.Loop is { } joined) Adopt(element, joined);
+        if (root.UIContext is { } joined) Adopt(element, joined);
         return held;
     }
 
@@ -147,7 +147,7 @@ public sealed class LayoutManager
             return;
         }
 
-        if (formerRoot.Dispatcher?.Loop is { } loop) loop.LayoutManagers.Remove(formerRoot);
+        if (formerRoot.UIContext is { } context) context.LayoutManagers.Remove(formerRoot);
         else if (formerRoot is FundamentalUIComponent element) Interlocked.CompareExchange(ref element.DetachedLayout, null, manager);
         Move(manager._toReadLanguage, static node => For(node).InvalidateLanguage(node));
         Move(manager._toStyle, static node => For(node).InvalidateStyle(node));
@@ -351,7 +351,7 @@ public sealed class LayoutManager
         // invalidations they trigger drain in this same pass. The queue is the loop's: its first root's pass empties it.
         if (appliesBindings)
         {
-            Loop?.Bindings.Flush();
+            _root.UIContext?.Bindings.Flush();
         }
 
         // Promote nodes that deferred to this pass. Snapshot+clear first: a promoted node may re-defer for the NEXT pass,
@@ -404,8 +404,8 @@ public sealed class LayoutManager
         // it is told on the root's loop, to whoever started the cascade there.
         if (!didWork)
         {
-            Loop?.RenderMarks.NotifyLayoutSettled();
-            Loop?.NotifyLayoutSettled(this);
+            _root.UIContext?.RenderMarks.NotifyLayoutSettled();
+            _root.UIContext?.NotifyLayoutSettled(this);
         }
 
         RuntimeStats.LastLayoutPassMs = PassStopwatch.Elapsed.TotalMilliseconds;
@@ -422,7 +422,7 @@ public sealed class LayoutManager
 
         // Coalesced resource-change notification: the style drain may have loaded a new theme's dictionaries, so fire
         // ResourcesChanged once, here, after they're present. No-op (a flag read) when nothing changed.
-        Loop?.ResourceManager?.FlushResourceChanges();
+        _root.UIContext?.ResourceManager?.FlushResourceChanges();
     }
 
     internal static bool HasCollapsedAncestor(IUIComponent node)

@@ -382,14 +382,14 @@ public class ContentPresenter : InputUIComponent
         else _afterTransition = () => ShowLoadingVisual(content);
 
         // Built in the background of the presenter's instance: one in none yet starts once it joins one.
-        if (Dispatcher?.Loop is { } loop) BuildInBackground(loop, token, owner, content, template);
-        else PostToLoop(() => BuildInBackground(Dispatcher.Loop, token, owner, content, template));
+        if (UIContext is { } context) BuildInBackground(context, token, owner, content, template);
+        else PostToLoop(() => BuildInBackground(UIContext, token, owner, content, template));
     }
 
-    private void BuildInBackground(Adamantium.UI.Core.Dispatcher.DispatcherLoop loop, int token, object owner, object content, DataTemplate template)
+    private void BuildInBackground(UIContext context, int token, object owner, object content, DataTemplate template)
     {
-        // One background build at a time in the instance (see DispatcherLoop.BackgroundBuilds).
-        var builds = loop.BackgroundBuilds;
+        // One background build at a time in the context (see UIContext.BackgroundBuilds).
+        var builds = context.BackgroundBuilds;
         Task.Run(async () =>
         {
             TemplateResult built = null;
@@ -404,10 +404,11 @@ public class ContentPresenter : InputUIComponent
                     return;
                 }
 
-                // Built for the loop, as on its thread: what of the view is no element - a selector, a brush of its
-                // resources - is of the loop's instance.
-                var context = System.Threading.SynchronizationContext.Current;
-                System.Threading.SynchronizationContext.SetSynchronizationContext(new LoopSynchronizationContext(loop));
+                // Built for the context's loop, as on its thread: what of the view is no element - a selector, a brush
+                // of its resources - is of that context.
+                var before = System.Threading.SynchronizationContext.Current;
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new LoopSynchronizationContext(context.Dispatcher.Loop));
                 try
                 {
                     built = template.Build(this);
@@ -418,7 +419,7 @@ public class ContentPresenter : InputUIComponent
                 }
                 finally
                 {
-                    System.Threading.SynchronizationContext.SetSynchronizationContext(context);
+                    System.Threading.SynchronizationContext.SetSynchronizationContext(before);
                 }
 
                 // Posted before the next build may start: one left behind - its tab left and entered again - is adopted
@@ -466,13 +467,13 @@ public class ContentPresenter : InputUIComponent
         if (_currentRoot == null && built?.RootComponent != null)
         {
             ShowLoadingVisual(content);
-            if (_currentRoot != null && Dispatcher?.Loop is { } loop)
+            if (_currentRoot != null && UIContext is { } shown)
             {
-                var shownAt = loop.Animations.Ticks;
-                var recordedAt = loop.Compositor.Recorded;
-                loop.Animations.AddTicker(_ =>
+                var shownAt = shown.Animations.Ticks;
+                var recordedAt = shown.Compositor.Recorded;
+                shown.Animations.AddTicker(_ =>
                 {
-                    if (!loop.Compositor.RecordedSince(recordedAt, shownAt)) return false;
+                    if (!shown.Compositor.RecordedSince(recordedAt, shownAt)) return false;
                     AdoptDeferred(token, owner, content, template, built, failure);
                     return true;
                 });
@@ -588,7 +589,7 @@ public class ContentPresenter : InputUIComponent
     }
 
     // The parked views of the presenter's instance.
-    private ParkedVisuals Parked => Dispatcher?.Loop.Parked;
+    private ParkedVisuals Parked => UIContext?.Parked;
 
     private void ParkCurrent(object key, IUIComponent root, TemplateResult built, DataTemplate template)
     {

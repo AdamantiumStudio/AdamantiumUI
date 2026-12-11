@@ -8,6 +8,7 @@ using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
+using Adamantium.UI.Core;
 
 namespace Adamantium.UITests;
 
@@ -62,7 +63,7 @@ public class RibbonApplicationMenuDeferredPageTests
 
         var window = new Window
         {
-            Width = 800, Height = 600, Content = menu, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 800, Height = 600, Content = menu, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 

@@ -46,7 +46,6 @@ public class TileInsetChainTests
         ITheme theme = which == "macOS"
             ? new Adamantium.UI.Themes.MacOsTheme.MacOs()
             : new Fluent();
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
 
@@ -77,7 +76,6 @@ public class TileInsetChainTests
             : new Fluent();
         // Without this the theme is set but nothing is TEMPLATED - the containers come out as bare TextBlocks and the
         // whole measurement reads "nothing insets anything", which is what the first two versions of this test said.
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
         TestContext.WriteLine($"--- theme: {theme.Name} ---");

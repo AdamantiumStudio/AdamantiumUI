@@ -121,7 +121,7 @@ public class DottedPathBindingTests
         var scene = new Scene { Light = first };
         var button = Bound(scene);
         var popup = new Popup { TemplatedParent = button };
-        var flyout = new ColorPicker { DataContext = button, TemplatedParent = popup, Dispatcher = button.Dispatcher };
+        var flyout = new ColorPicker { DataContext = button, TemplatedParent = popup, UIContext = button.UIContext };
         flyout.SetBinding("SelectedColor", new Binding("SelectedColor") { Mode = BindingMode.TwoWay });
         TreeLoop.Flush(flyout);
 

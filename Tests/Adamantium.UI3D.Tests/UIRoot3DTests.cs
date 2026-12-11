@@ -34,7 +34,7 @@ public class UIRoot3DTests
         stack.Children.Add(_health);
         _root = new UIRoot3D { Content = new Border { Padding = new Thickness(4), Child = stack } };
         // Of the application's instance, as the control processor makes it.
-        _overlay = new SceneOverlay { Dispatcher = UIAppContext.Current.Dispatcher };
+        _overlay = new SceneOverlay { UIContext = UIAppContext.Current.UIContext };
         _overlay.Children.Add(_root);
     }
 

@@ -141,7 +141,7 @@ public class LayoutDetachedNodeSettleTests
         manager.ExecuteLayoutPass();
         part.Children.Clear();
         manager.ExecuteLayoutPass();
-        root.Dispatcher?.Loop.RenderMarks.Clear();
+        root.UIContext?.RenderMarks.Clear();
 
         GC.Collect();
         GC.WaitForPendingFinalizers();

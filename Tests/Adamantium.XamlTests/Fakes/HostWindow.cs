@@ -8,9 +8,9 @@ namespace Adamantium.XamlTests;
 /// a new language - until it is closed.</summary>
 internal sealed class HostWindow : Window
 {
-    protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => null;
+    protected override IWindowWorkerService CreateWindowWorker(UIContext context) => null;
 
-    public static HostWindow Around(object content, double width, double height, IUIContext context)
+    public static HostWindow Around(object content, double width, double height, UIContext context)
     {
         var window = new HostWindow
         {

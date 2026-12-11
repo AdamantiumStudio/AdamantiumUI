@@ -168,7 +168,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         ApplicationBuilder.Build(Container);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
-        UIContext =  new UIContext(Container, this);
 
         GraphicsDeviceService = new GraphicsDeviceService(Container.Resolve<IGraphicsDeviceFactory>(), EnableGraphicsDebug,
             CreateGraphicsSettings());
@@ -491,7 +490,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     /// <summary>The application's themes: those of its own instance, which its loop is given.</summary>
     public new IThemeManager ThemeManager { get; private set; }
-    public IUIContext UIContext { get; private set; }
 
     public Adamantium.Navigation.INavigationService Navigation { get; private set; }
 
@@ -604,7 +602,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     }
 
     public IReadOnlyList<IWindow> Windows => windowsCollection;
-    public IWindowWorkerService GetWindowWorker(IUIContext uiContext)
+    public IWindowWorkerService GetWindowWorker(UIContext uiContext)
     {
         switch (Configuration.Platform)
         {
@@ -966,7 +964,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
         // Before any view is made: a table may ask for its rows to be dragged as it is built.
         Input.DragDrop.Start();
-        Threading.Dispatcher.Initialize(UIContext);
+        Threading.Dispatcher.Initialize(Container);
         TakeDispatcher(Threading.Dispatcher.CurrentDispatcher);
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.
         TakeFromBlueprint(EnableGraphicsDebugProperty, BlueprintAttribute is { EnableGraphicsDebug: true } ? true : null);
@@ -1020,14 +1018,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
     }
 
-    // The application's own dispatcher, as an element's: what it holds takes it from here, and its resources and a
-    // markup reload are taken in on its loop.
+    // The application's own dispatcher and the context of its windows on it: what it holds takes them from here, and a
+    // markup reload is taken in on its loop.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        Dispatcher = dispatcher;
-        ResourceManager.Loop = dispatcher.Loop;
-        dispatcher.Loop.ResourceManager = ResourceManager;
-        dispatcher.Loop.ThemeManager = ThemeManager;
+        UIContext = new UIContext(dispatcher, ThemeManager, ResourceManager, Container, this);
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Loop.Post;
     }
 
@@ -1471,7 +1466,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         return true;
     }
 
-    private Platforms.IApplicationPlatform ApplicationPlatform => UIContext.Resolve<Platforms.IApplicationPlatform>();
+    private Platforms.IApplicationPlatform ApplicationPlatform => Container.Resolve<Platforms.IApplicationPlatform>();
 
     // Between the steps of the start, where the splash window has no thread of its own to answer on.
     private void AnswerSplash()
@@ -1903,12 +1898,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     }
 
     // The render marks of the application's instance: its windows' and stages' scopes.
-    private RenderMarks Marks => Dispatcher.Loop.RenderMarks;
+    private RenderMarks Marks => UIContext.RenderMarks;
 
     // The application's instance's animations, and the animations of it the render thread plays.
-    private AnimationManager Animations => Dispatcher.Loop.Animations;
+    private AnimationManager Animations => UIContext.Animations;
 
-    private Compositor Compositor => Dispatcher.Loop.Compositor;
+    private Compositor Compositor => UIContext.Compositor;
 
     private void OnCycleFinishedInternal()
     {
@@ -2023,7 +2018,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        if (!Dispatcher.Loop.Bindings.IsEmpty)
+        if (!UIContext.Bindings.IsEmpty)
         {
             return "bindings still to push";
         }
@@ -2487,7 +2482,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // Teardowns are paid here, a bounded number per frame and never on a stall, not in the frame that caused them.
         // A long frame spent WAITING is no stall: an idle window wakes a few times a second, and taking those wakes for
         // stalls left whatever it had let go - a removed panel and all it showed - unreleased until something moved.
-        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) Dispatcher.Loop.Discards.Drain(DiscardReleasesPerFrame);
+        if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) UIContext.Discards.Drain(DiscardReleasesPerFrame);
     }
 
     /// <summary>Draws every window due a frame; true when one did.</summary>

@@ -70,7 +70,7 @@ public class BindingDelayTests
         _item = new Item();
         _box = new TextBox { DataContext = _item };
         _other = new TextBox();
-        var panel = new StackPanel { Dispatcher = _loop.Dispatcher };
+        var panel = new StackPanel { UIContext = _loop.UIContext };
         panel.Children.Add(_box);
         panel.Children.Add(_other);
         _box.SetBinding("Text", new Binding("Name") { Mode = BindingMode.TwoWay, Delay = Delay });
@@ -92,7 +92,7 @@ public class BindingDelayTests
     {
         Thread.Sleep(milliseconds);
         _loop.Drain();
-        _loop.Loop.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
     }
 
     // Typed, as a text box writes what is typed: under the binding, which goes on showing its source.
@@ -183,7 +183,7 @@ public class BindingDelayTests
         var first = new Item();
         var second = new Item();
         var chooser = new Chooser { Selected = first };
-        var box = new TextBox { DataContext = chooser, Dispatcher = _loop.Dispatcher };
+        var box = new TextBox { DataContext = chooser, UIContext = _loop.UIContext };
         box.SetBinding("Text", new Binding("Selected.Name") { Mode = BindingMode.TwoWay, Delay = Delay });
         try
         {

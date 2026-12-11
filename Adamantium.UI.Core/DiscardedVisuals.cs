@@ -77,16 +77,16 @@ public static class DiscardedVisuals
     /// headless build.</summary>
     public static void ReleaseNow(IEnumerable<IUIComponent> roots)
     {
-        var loops = new HashSet<Dispatcher.DispatcherLoop>(ReferenceEqualityComparer.Instance);
+        var contexts = new HashSet<UIContext>(ReferenceEqualityComparer.Instance);
         foreach (var root in roots)
         {
-            if (root.Dispatcher?.Loop is { } loop) loops.Add(loop);
+            if (root.UIContext is { } context) contexts.Add(context);
             PublishSubtree(root);
         }
 
-        foreach (var loop in loops)
+        foreach (var context in contexts)
         {
-            loop.Discards.DrainAll();
+            context.Discards.DrainAll();
         }
     }
 

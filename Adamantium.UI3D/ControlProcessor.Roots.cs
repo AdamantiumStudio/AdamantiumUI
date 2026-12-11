@@ -225,7 +225,7 @@ public sealed partial class ControlProcessor
             }
 
             // A root of the universe's instance: the trees under it take its dispatcher.
-            _overlay = new SceneOverlay { Dispatcher = ui.Dispatcher };
+            _overlay = new SceneOverlay { UIContext = ui.UIContext };
             _overlay.ClaimRenderScope(_rootMarks);
             ui.Show(_overlay);
         }

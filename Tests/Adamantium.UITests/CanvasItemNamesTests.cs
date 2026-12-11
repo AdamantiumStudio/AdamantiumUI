@@ -162,7 +162,7 @@ public class CanvasItemNamesTests
         scene.Add(Box("Bolts"));
         scene.Add(Box("Nuts"));
         scene.Add(Box("Bolt cover"));
-        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
+        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
         var inspector = new CanvasInspector { Canvas = board };
 
         board.SearchText = "bolt";
@@ -186,8 +186,8 @@ public class CanvasItemNamesTests
     public void TheInspectorsList_IsReadOnce_ForManyItemsPutIn()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
-        var inspector = new CanvasInspector { Canvas = board, ShowsStructure = true, Dispatcher = _loop.Dispatcher };
+        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
+        var inspector = new CanvasInspector { Canvas = board, ShowsStructure = true, UIContext = _loop.UIContext };
         _loop.Drain();
         var before = inspector.Structure;
 
@@ -212,8 +212,8 @@ public class CanvasItemNamesTests
     public void TheInspectorsListNotShown_IsCounted_AndMadeWhenTurnedTo()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene, Dispatcher = _loop.Dispatcher };
-        var inspector = new CanvasInspector { Canvas = board, ShowsProperties = true, Dispatcher = _loop.Dispatcher };
+        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
+        var inspector = new CanvasInspector { Canvas = board, ShowsProperties = true, UIContext = _loop.UIContext };
         _loop.Drain();
         var before = inspector.Structure;
 

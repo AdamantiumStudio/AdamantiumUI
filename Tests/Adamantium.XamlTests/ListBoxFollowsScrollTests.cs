@@ -32,7 +32,6 @@ public class ListBoxFollowsScrollTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
     }
@@ -177,7 +176,7 @@ public class ListBoxFollowsScrollTests
         var list = new ListBox { ItemsSource = items, FollowsScroll = follows };
         _window = new Window
         {
-            Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200, Dispatcher = UIAppContext.Current.Dispatcher
+            Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200, UIContext = UIAppContext.Current.UIContext
         };
         TreeLoop.Of(_window);
         _window.ApplyCurrentTheme();

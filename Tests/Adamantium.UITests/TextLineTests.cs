@@ -72,7 +72,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { Height = 13, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 200, Content = around, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
         };
 
         Settle(window);
@@ -120,7 +120,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 10, Child = presenter };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 200, Content = around, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
         };
 
         Settle(window);
@@ -165,7 +165,7 @@ public class TextLineTests
 
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 200, Content = around, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
         };
         Settle(window);
 
@@ -181,7 +181,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 12, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, Dispatcher = new Adamantium.UI.Core.Dispatcher.LoopDispatcher()
+            Width = 400, Height = 200, Content = around, UIContext = new UIContext(new Adamantium.UI.Core.Dispatcher.LoopDispatcher(), null, null)
         };
 
         // Through the ORDINARY passes and not a forced measure: a forced one re-measures whatever the state of the

@@ -27,7 +27,6 @@ public class TextBaselineTests
         app.Windows = [];
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         app.ThemeManager = themes;
-        ((FakeContext)app.UIContext).ThemeEngine = themes;
         var fluent = new Fluent();
         themes.AddTheme(fluent.Name, fluent);
         themes.SetTheme(fluent);

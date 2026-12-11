@@ -84,7 +84,7 @@ public class ToolBarTrayTests
         var root = new Border
         {
             Width = width, Height = 300, Child = new StackPanel { Children = { tray } },
-            Dispatcher = TreeLoop.Shared   // a window's tree is of an instance
+            UIContext = TreeLoop.Context   // a window's tree is of an instance
         };
         Show(root);
         return root;
@@ -694,7 +694,7 @@ public class ToolBarTrayTests
         var taken = WrapAndTakeOff(bar);
         // What the frame would let go of on its own: the queues of visuals taken off and of what to draw again.
         while (TreeLoop.Discards.Drain(64) > 0) { }
-        bar.Dispatcher?.Loop.RenderMarks.Clear();
+        bar.UIContext?.RenderMarks.Clear();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

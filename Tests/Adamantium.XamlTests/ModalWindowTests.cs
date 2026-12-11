@@ -17,7 +17,6 @@ namespace Adamantium.XamlTests;
 public class ModalWindowTests
 {
     private FakeApp _app;
-    private FakeContext _context;
     private IUIApplication _previousApp;
     private IWindowPlatformService _previousPlatform;
 
@@ -26,7 +25,6 @@ public class ModalWindowTests
     {
         var resolver = new AdamantiumDependencyContainer();
         _app = new FakeApp(resolver) { Dispatcher = new InlineDispatcher() };
-        _context = new FakeContext(resolver) { UIApplication = _app };
         _previousApp = UIAppContext.Current;
         _previousPlatform = UIAppContext.PlatformService;
         UIAppContext.Replace(_app, _previousPlatform);
@@ -298,7 +296,7 @@ public class ModalWindowTests
         var owner = Open();
         var window = new TestWindow(new RecordingWorker()) { ActivateOnShow = false, Owner = owner };
 
-        window.AttachContextAndInitialize(_context);
+        window.AttachContextAndInitialize(_app.UIContext);
 
         Assert.That(window.Worker.OwnerAtCreation, Is.SameAs(owner));
     }
@@ -337,7 +335,7 @@ public class ModalWindowTests
     private TestWindow Open(TestWindow owner = null)
     {
         var window = new TestWindow(new RecordingWorker()) { ActivateOnShow = false };
-        window.AttachContextAndInitialize(_context);
+        window.AttachContextAndInitialize(_app.UIContext);
         window.Owner = owner;
         return window;
     }
@@ -346,7 +344,7 @@ public class ModalWindowTests
     {
         public RecordingWorker Worker { get; } = worker;
 
-        protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => Worker;
+        protected override IWindowWorkerService CreateWindowWorker(UIContext context) => Worker;
     }
 
     private sealed class InlineDispatcher : IDispatcher
@@ -406,6 +404,6 @@ public class ModalWindowTests
         public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen) { }
         public void SetInputMethodEnabled(bool enabled) { }
         public void BeginMoveDrag() { }
-        public IUIContext UIContext => null;
+        public UIContext UIContext => null;
     }
 }

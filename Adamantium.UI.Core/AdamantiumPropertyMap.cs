@@ -126,11 +126,11 @@ public static class AdamantiumPropertyMap
          if (property.GetDefaultMetadata(t) is { Inherits: true }) found.Add(property);
       }
 
-      // The instance's dispatcher first: what another inherited value's change runs as an element joins a tree - its
-      // data context's work - is the instance's it joined, on that instance's loop.
-      if (found.Remove(FundamentalUIComponent.DispatcherProperty))
+      // The context first: what another inherited value's change runs as an element joins a tree - its data context's
+      // work - is the context's it joined, on that context's loop.
+      if (found.Remove(FundamentalUIComponent.UIContextProperty))
       {
-         found.Insert(0, FundamentalUIComponent.DispatcherProperty);
+         found.Insert(0, FundamentalUIComponent.UIContextProperty);
       }
 
       return found.ToArray();

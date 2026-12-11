@@ -23,7 +23,7 @@ public class CanvasNodesSourceTests
 
     private (NodeGraph canvas, CanvasScene scene, TrackingCollection<ICanvasNode> nodes) Stage()
     {
-        var canvas = new NodeGraph { Dispatcher = _loop.Dispatcher };
+        var canvas = new NodeGraph { UIContext = _loop.UIContext };
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
 
@@ -439,7 +439,7 @@ public class CanvasNodesSourceTests
     [Test]
     public void ALinePutBackWithItsNodes_IsTheGraphsWire_NotASecond()
     {
-        var canvas = new NodeGraph { Dispatcher = _loop.Dispatcher };
+        var canvas = new NodeGraph { UIContext = _loop.UIContext };
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
         var scene = new CanvasScene();
@@ -653,7 +653,7 @@ public class CanvasNodesSourceTests
         Assume.That(scene.Items.Count, Is.GreaterThan(0), "the canvas put its nodes and the wire on the scene");
 
         DiscardedVisuals.Publish(canvas);
-        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
+        _loop.UIContext.Discards.Drain(int.MaxValue);
 
         Assert.Multiple(() =>
         {
@@ -674,8 +674,8 @@ public class CanvasNodesSourceTests
         var control = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
 
         DiscardedVisuals.Publish(canvas);
-        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
-        _loop.Dispatcher.Loop.Discards.Drain(int.MaxValue);
+        _loop.UIContext.Discards.Drain(int.MaxValue);
+        _loop.UIContext.Discards.Drain(int.MaxValue);
         model.Title = "Lerp";
         TreeLoop.Flush(canvas);
 

@@ -104,7 +104,7 @@ public class TabControlTests
         var vm = new TabsVm();
         foreach (var name in new[] { "A", "B", "C", "D", "E", "F" }) vm.Tabs.Add(name);
         var view = new CollectionView(vm.Tabs);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = view, SelectedItem = "D" };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = view, SelectedItem = "D" };
         view.Filter = tab => tab is "B" or "D" or "F";
         return (tabs, vm, view);
     }
@@ -189,19 +189,19 @@ public class TabControlTests
     [Test]
     public void AHiddenTab_KeepsItsPage_UntilItLeavesTheList()
     {
-        _loop.Dispatcher.Loop.Parked.Clear();
+        _loop.UIContext.Parked.Clear();
         var (tabs, vm, view) = Filtered();
         view.Filter = null;
-        _loop.Dispatcher.Loop.Parked.Keep(tabs, "A", new ParkedView());
+        _loop.UIContext.Parked.Keep(tabs, "A", new ParkedView());
 
         view.Filter = tab => tab is "B" or "D";
         view.Refresh();
-        Assert.That(_loop.Dispatcher.Loop.Parked.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
+        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
 
-        _loop.Dispatcher.Loop.Parked.Keep(tabs, "A", kept);
+        _loop.UIContext.Parked.Keep(tabs, "A", kept);
         vm.Tabs.Remove("A");
-        Assert.That(_loop.Dispatcher.Loop.Parked.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
-        _loop.Dispatcher.Loop.Parked.Clear();
+        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
+        _loop.UIContext.Parked.Clear();
     }
 
     [Test]
@@ -213,7 +213,7 @@ public class TabControlTests
         vm.Tabs.Add(first);
         vm.Tabs.Add("other");
         vm.Tabs.Add(second);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(vm.Tabs) };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = new CollectionView(vm.Tabs) };
 
         tabs.MoveItem(2, 1);
 
@@ -242,7 +242,7 @@ public class TabControlTests
         ContentPresenter presenter = null;
         var tabs = new TabControl
         {
-            Dispatcher = _loop.Dispatcher,
+            UIContext = _loop.UIContext,
             ItemsSource = view,
             Template = new ControlTemplate(() =>
             {
@@ -258,7 +258,7 @@ public class TabControlTests
         view.Filter = item => ReferenceEquals(item, second);
         tabs.SelectedItem = second;
         tabs.Measure(new Size<double>(101, 100));
-        while (_loop.Dispatcher.Loop.Discards.Drain(64) > 0) { }
+        while (_loop.UIContext.Discards.Drain(64) > 0) { }
 
         Assert.That(((IUIComponent)second).VisualParent, Is.SameAs(presenter));
         Assert.That(first.IsDiscarded, Is.False);
@@ -283,7 +283,7 @@ public class TabControlTests
     public void ATabOpenedPastTheCap_OfAListOthersFollowToo_ClosesTheOldest()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3, SelectedItem = "C" };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3, SelectedItem = "C" };
         var other = new CollectionView(list);
 
         Assert.DoesNotThrow(() => list.Add("D"));
@@ -301,7 +301,7 @@ public class TabControlTests
     public void ATabPutBackAsTheCapClosesIt_DoesNotHoldTheLoop()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list, MaxOpenedTabs = 3, SelectedItem = "C" };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = list, MaxOpenedTabs = 3, SelectedItem = "C" };
         var closed = 0;
         list.CollectionChanged += (_, e) =>
         {
@@ -319,7 +319,7 @@ public class TabControlTests
     public void TabsOfATrackingCollection_AreClosedAndMoved()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = list };
 
         tabs.CloseTab("B");
         tabs.MoveItem(0, 1);
@@ -333,7 +333,7 @@ public class TabControlTests
     public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbour()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = list, SelectedItem = "B" };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = list, SelectedItem = "B" };
         var asked = new System.Collections.Generic.List<object>();
         tabs.TabCloseRequested += (_, e) => asked.Add(e.Item);
 
@@ -354,7 +354,7 @@ public class TabControlTests
     public void SeveralTabsAddedAtOncePastTheCap_LeaveTheViewAndItsListAgreeing()
     {
         var list = new TrackingCollection<string>(["A", "B"]);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3 };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = new CollectionView(list), MaxOpenedTabs = 3 };
 
         Assert.DoesNotThrow(() => list.AddRange(["C", "D", "E"]));
         _loop.Drain();
@@ -370,7 +370,7 @@ public class TabControlTests
         var told = new System.Collections.Generic.List<string>();
         var tabs = new TabControl
         {
-            Dispatcher = _loop.Dispatcher,
+            UIContext = _loop.UIContext,
             ItemsSource = new CollectionView(list),
             CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(item =>
             {
@@ -392,7 +392,7 @@ public class TabControlTests
         var told = new System.Collections.Generic.List<string>();
         var tabs = new TabControl
         {
-            Dispatcher = _loop.Dispatcher,
+            UIContext = _loop.UIContext,
             ItemsSource = new CollectionView(list),
             CloseTabCommand = new Adamantium.MVVM.AdamantiumCommand<string>(told.Add),
         };
@@ -410,7 +410,7 @@ public class TabControlTests
     {
         var vm = new TabsVm();
         foreach (var name in new[] { "A", "B", "C", "D" }) vm.Tabs.Add(name);
-        var tabs = new TabControl { Dispatcher = _loop.Dispatcher, ItemsSource = new CollectionView(vm.Tabs), SelectedItem = "D" };
+        var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = new CollectionView(vm.Tabs), SelectedItem = "D" };
         var keep = true;
         tabs.TabCloseRequested += (_, e) => e.Cancel = keep;
         tabs.MaxOpenedTabs = 2;

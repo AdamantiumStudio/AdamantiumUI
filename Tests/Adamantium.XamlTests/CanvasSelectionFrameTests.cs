@@ -35,7 +35,6 @@ public class CanvasSelectionFrameTests
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
 
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
 

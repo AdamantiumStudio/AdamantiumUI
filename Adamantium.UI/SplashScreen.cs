@@ -78,7 +78,7 @@ internal sealed class SplashScreen : ISplashScreen
         if (IsOnApplicationThread)
         {
             _stop.Token.Register(End);
-            ((MacOSPlatform)_application.UIContext.Resolve<IApplicationPlatform>()).RunOnMainThread(() =>
+            ((MacOSPlatform)_application.Container.Resolve<IApplicationPlatform>()).RunOnMainThread(() =>
             {
                 TryOpen();
                 if (Window == null)
@@ -204,7 +204,8 @@ internal sealed class SplashScreen : ISplashScreen
             window.Message = Message;
         }
         Volatile.Write(ref _window, window);
-        window.AttachContextAndInitialize(new SplashUIContext(_application.UIContext, _platform, _dispatcher));
+        window.AttachContextAndInitialize(_application.UIContext.SharedThrough(_dispatcher,
+            new SplashServices(_application.Container, _platform)));
         window.Closed += OnClosed;
         window.Displayed += OnDisplayed;
         Interlocked.Exchange(ref _closable, 1);
@@ -274,7 +275,7 @@ internal sealed class SplashScreen : ISplashScreen
     {
         Platform.Linux => new WaylandPlatform(false),
         Platform.Windows => new WindowsPlatform(false),
-        Platform.OSX => new MacOSPlatform((MacOSPlatform)_application.UIContext.Resolve<IApplicationPlatform>()),
+        Platform.OSX => new MacOSPlatform((MacOSPlatform)_application.Container.Resolve<IApplicationPlatform>()),
         _ => throw new PlatformNotSupportedException($"No splash window on {Configuration.Platform} yet.")
     };
 }

@@ -52,7 +52,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         }
 
         TreeLoop.Of(element);
-        TreeLoop.GiveInstance(element, element.Dispatcher);
+        TreeLoop.GiveContext(element, element.UIContext);
         element.ClaimRenderScope(_renderCache.Dirty);
         // Another tree than the one recorded, whose marks reached no scope: the whole of it, as a retargeted window.
         _renderCache.Dirty.MarkStructural();

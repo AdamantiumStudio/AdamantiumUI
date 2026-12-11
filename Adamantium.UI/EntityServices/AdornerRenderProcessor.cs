@@ -65,7 +65,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
 
         var window = AssociatedService.Window;
         // The stage is its window's: its marks are cleared and woken with that instance, whatever an adorner is of.
-        (window as IDispatcherComponent)?.Dispatcher?.Loop.RenderMarks.Add(_scope);
+        (window as IDispatcherComponent)?.UIContext?.RenderMarks.Add(_scope);
         _flat.Clear();
         foreach (var adorner in window.Adorners)
         {

@@ -3,15 +3,13 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Channels;
-using Adamantium.UI.Core.Data;
-using Adamantium.UI.Core.Media.Animation;
 
 namespace Adamantium.UI.Core.Dispatcher;
 
 /// <summary>A dispatcher's loop: the channel its trees' work is posted to and its deduplicated wake tokens, and the
 /// thread that runs it. The loop blocks on it between frames, so an idle window costs nothing; animations are paced by
-/// frames instead. Each instance of the UI has its own - the application's windows one, a scene's controls another -
-/// and they never touch.</summary>
+/// frames instead. Each context of the UI has its own (<see cref="UIContext"/>) - the application's windows one, a
+/// scene's controls another - and they never touch.</summary>
 public sealed class DispatcherLoop
 {
     // Single reader: the loop thread. Unbounded: a posted action must never be dropped.
@@ -77,77 +75,9 @@ public sealed class DispatcherLoop
     /// <summary>How many times a frame was asked for by <see cref="Request"/>; posted work does not count.</summary>
     public long FrameRequests => Interlocked.Read(ref _frameRequests);
 
-    public DispatcherLoop()
-    {
-        Bindings = new BindingUpdateQueue(this);
-        RenderMarks = new RenderMarks(this);
-        Compositor = new Compositor(this);
-        Animations = new AnimationManager(this);
-        Requery = new Input.CommandRequery(this);
-        Discards = new DiscardQueue(this);
-        Parked = new Controls.ParkedVisuals();
-
-        // What the whole process tells - the OS turning dark, the language changing - each instance takes on its own loop,
-        // for its own trees.
-        ProcessWideChanges.Hear(this);
-    }
-
-    /// <summary>The themes of the loop's instance: given by whoever makes the instance, and its own - another instance's
-    /// theme changing leaves it as it is.</summary>
-    public Resources.IThemeManager ThemeManager { get; set; }
-
-    /// <summary>The resources of the loop's instance, given with its <see cref="ThemeManager"/>.</summary>
-    public Resources.IResourceManager ResourceManager { get; set; }
-
-    /// <summary>The values the loop's bindings converted, kept per source.</summary>
-    internal ConvertedValues Converted { get; } = new();
-
-    /// <summary>The loop's background builds of views (a deferred content's template), one at a time: a build left behind
-    /// is posted for adoption before the next starts, so the next can take up the parked one instead.</summary>
-    internal SemaphoreSlim BackgroundBuilds { get; } = new(1, 1);
-
-    /// <summary>The loop's discarded elements, released in batches between its frames.</summary>
-    public DiscardQueue Discards { get; }
-
-    /// <summary>The views the loop's instance keeps between visits (<c>x:KeepAlive</c>).</summary>
-    public Controls.ParkedVisuals Parked { get; }
-
-    /// <summary>The layout managers of the loop's roots, kept weakly by root so they go with their trees.</summary>
-    internal System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; } =
-        new();
-
-    /// <summary>The bindings of the loop's instance that write again when the language changes.</summary>
-    internal Localization.LanguageFollowers LanguageFollowers { get; } = new();
-
-    /// <summary>The elements of the loop's instance that asked to follow the OS appearance (<c>ThemeContext.Variant</c>
-    /// System), held weakly: restyled on the loop when it changes.</summary>
-    internal System.Collections.Generic.List<WeakReference<FundamentalUIComponent>> SystemFollowers { get; } = new();
-
-    /// <summary>The brushes elements of the loop's instance paint with, held weakly: a theme swap here sweeps from them
-    /// the elements of this instance that are gone.</summary>
-    internal System.Runtime.CompilerServices.ConditionalWeakTable<Media.Brush, object> BrushesWithOwners { get; } = new();
-
-    /// <summary>The loop's ask for its command sources to ask their commands again.</summary>
-    internal Input.CommandRequery Requery { get; }
-
-    /// <summary>The loop's animations and tickers, advanced once a frame.</summary>
-    public AnimationManager Animations { get; }
-
-    /// <summary>The animations of the loop's instance the render thread plays, and the number of the frame being built.
-    /// </summary>
-    public Compositor Compositor { get; }
-
-    /// <summary>The render marks of the loop's instance: its scopes, their clear, and its frame.</summary>
-    public RenderMarks RenderMarks { get; }
-
-    /// <summary>The loop's bindings waiting to push their values to their targets, applied before each layout pass.
-    /// </summary>
-    public BindingUpdateQueue Bindings { get; }
-
-    /// <summary>Raised after a layout pass of one of the loop's trees found nothing to do: that tree has settled.</summary>
-    public event Action<LayoutManager> LayoutSettled;
-
-    internal void NotifyLayoutSettled(LayoutManager manager) => LayoutSettled?.Invoke(manager);
+    /// <summary>The context whose trees the loop's thread works - the one that made its parts on it: what has only the
+    /// thread finds them there (<see cref="UIContext.OfThisThread"/>).</summary>
+    internal UIContext Context { get; set; }
 
     /// <summary>Runs work on the loop thread, which owns the trees: at once there, or where no loop runs yet; queued to it
     /// from any other thread (<see cref="Post"/>).</summary>

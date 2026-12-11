@@ -11,13 +11,15 @@ namespace Adamantium.UI.Core.Data;
 public sealed class BindingUpdateQueue
 {
     private readonly DispatcherLoop _loop;
+    private readonly UIContext _context;
     private readonly Lock _sync = new();
     private readonly HashSet<BindingExpressionBase> _dirty = new();
     private readonly List<BindingExpressionBase> _batch = new();   // reused snapshot buffer
 
-    internal BindingUpdateQueue(DispatcherLoop loop)
+    internal BindingUpdateQueue(UIContext context)
     {
-        _loop = loop;
+        _context = context;
+        _loop = context.Dispatcher.Loop;
     }
 
     /// <summary>F2 budget: the maximum number of binding updates applied per <see cref="Flush"/> (i.e. per frame).
@@ -119,10 +121,10 @@ public sealed class BindingUpdateQueue
         var count = _batch.Count;
         foreach (var expression in _batch)
         {
-            // A target that joined another instance's tree meanwhile is that loop's to write.
-            if (expression.TargetLoop is { } loop && !ReferenceEquals(loop, _loop))
+            // A target that joined another context's tree meanwhile is that context's to write.
+            if (expression.TargetContext is { } context && !ReferenceEquals(context.Bindings, this))
             {
-                loop.Bindings.Enqueue(expression);
+                context.Bindings.Enqueue(expression);
                 continue;
             }
 

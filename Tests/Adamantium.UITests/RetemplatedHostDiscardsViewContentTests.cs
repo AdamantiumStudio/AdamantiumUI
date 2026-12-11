@@ -23,13 +23,12 @@ public class RetemplatedHostDiscardsViewContentTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(IUIContext context) { }
+        public void AttachContextAndInitialize(UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public IUIContext UIContext => null;
     }
 
     private sealed class CountingBehavior : Behavior<Grid>

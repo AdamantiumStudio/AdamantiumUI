@@ -49,7 +49,7 @@ public class DockingLifecycleTests
 
     private static DockingArea Area()
     {
-        var area = new DockingArea { Dispatcher = TreeLoop.Shared, DividerThickness = 0 };
+        var area = new DockingArea { UIContext = TreeLoop.Context, DividerThickness = 0 };
         var documents = new PaneGroup { Name = "documents", Zone = DockZone.Center };
         documents.Items.Add(new Pane { Header = "scene", Id = "scene" });
         area.Children.Add(documents);

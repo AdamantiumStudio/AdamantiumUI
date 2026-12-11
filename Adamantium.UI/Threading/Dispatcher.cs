@@ -25,12 +25,12 @@ public sealed class Dispatcher : IDispatcher
     
     public static bool Initialized { get; private set; }
         
-    internal static void Initialize(IUIContext uiContext)
+    internal static void Initialize(Adamantium.Core.DependencyInjection.IDependencyResolver services)
     {
         if (Initialized) return;
         
         dispatchers = new Dictionary<DispatcherContext, Dispatcher>();
-        CurrentDispatcher = new Dispatcher(uiContext.Resolve<IApplicationPlatform>());
+        CurrentDispatcher = new Dispatcher(services.Resolve<IApplicationPlatform>());
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(CurrentDispatcher));
         
         Initialized = true;

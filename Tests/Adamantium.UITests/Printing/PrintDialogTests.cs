@@ -346,7 +346,7 @@ public class PrintDialogTests
         testLoop.Loop.Claim();
         try
         {
-            var view = new Adamantium.UI.Printing.PrintDialogView { Dispatcher = testLoop.Dispatcher };
+            var view = new Adamantium.UI.Printing.PrintDialogView { UIContext = testLoop.UIContext };
             var dialog = view.Dialog;
             Task.Run(() => view.DataContext = model).Wait();
             Task.Run(() => platform.Printers.SetResult([Platform.Laser])).Wait();

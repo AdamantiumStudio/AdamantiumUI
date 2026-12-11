@@ -247,7 +247,7 @@ public class TreeViewRevealTests
 
     private TreeView MovingTree(ObservableCollection<Moving> roots) => new()
     {
-        Dispatcher = _loop.Dispatcher,
+        UIContext = _loop.UIContext,
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Moving.Children))

@@ -22,29 +22,29 @@ public class RenderMarksTests
         var root = new Border();
         var scope = new RenderDirtyScope();
         root.ClaimRenderScope(scope);
-        var dispatcher = new LoopDispatcher();
+        var context = new UIContext(new LoopDispatcher(), null, null);
 
-        root.Dispatcher = dispatcher;
+        root.UIContext = context;
 
-        Assert.That(dispatcher.Loop.RenderMarks.All(), Does.Contain(scope));
+        Assert.That(context.RenderMarks.All(), Does.Contain(scope));
     }
 
     // A stage makes its scope its window's; a root of another instance claiming it does not take it there.
     [Test]
     public void AStagesScope_StaysWithItsWindow_WhenARootOfAnotherInstanceClaimsIt()
     {
-        var window = new LoopDispatcher();
-        var other = new LoopDispatcher();
+        var window = new UIContext(new LoopDispatcher(), null, null);
+        var other = new UIContext(new LoopDispatcher(), null, null);
         var scope = new RenderDirtyScope();
-        window.Loop.RenderMarks.Add(scope);
-        var root = new Border { Dispatcher = other };
+        window.RenderMarks.Add(scope);
+        var root = new Border { UIContext = other };
 
         root.ClaimRenderScope(scope);
 
         Assert.Multiple(() =>
         {
-            Assert.That(window.Loop.RenderMarks.All(), Does.Contain(scope));
-            Assert.That(other.Loop.RenderMarks.All(), Does.Not.Contain(scope));
+            Assert.That(window.RenderMarks.All(), Does.Contain(scope));
+            Assert.That(other.RenderMarks.All(), Does.Not.Contain(scope));
         });
     }
 
@@ -60,10 +60,10 @@ public class RenderMarksTests
         var image = new Image
         {
             Source = new DrawingImage { Drawing = new DrawingGroup { Transform = transform, Children = { shape } } },
-            Dispatcher = new LoopDispatcher()
+            UIContext = new UIContext(new LoopDispatcher(), null, null)
         };
         image.Measure(new Size<double>(16, 16));
-        var marks = image.Dispatcher.Loop.RenderMarks;
+        var marks = image.UIContext.RenderMarks;
         marks.Clear();
 
         transform.TranslateX = 5;

@@ -126,7 +126,7 @@ public class ParkedVisualsReleaseTests
         var owner = new Border();
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
         var page = new object();
-        var first = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = page, TemplatedParent = owner };
+        var first = new ContentPresenter { UIContext = TreeLoop.Context, ContentTemplate = template, Content = page, TemplatedParent = owner };
         first.Measure(new Size<double>(100, 100));
         var view = (ParkedView)first.VisualChildren.Single();
         Assume.That(view.TemplatedParent, Is.SameAs(first));
@@ -140,7 +140,7 @@ public class ParkedVisualsReleaseTests
         DiscardedVisuals.Publish(first);
         while (TreeLoop.Discards.Drain(64) > 0) { }
 
-        var second = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = page, TemplatedParent = owner };
+        var second = new ContentPresenter { UIContext = TreeLoop.Context, ContentTemplate = template, Content = page, TemplatedParent = owner };
         second.Measure(new Size<double>(100, 100));
 
         Assert.Multiple(() =>
@@ -158,10 +158,10 @@ public class ParkedVisualsReleaseTests
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
         var firstItem = new object();
         var secondItem = new object();
-        var owner = new TabControl { Dispatcher = TreeLoop.Shared };
+        var owner = new TabControl { UIContext = TreeLoop.Context };
         owner.Items.Add(firstItem);
         owner.Items.Add(secondItem);
-        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = firstItem, TemplatedParent = owner };
+        var presenter = new ContentPresenter { UIContext = TreeLoop.Context, ContentTemplate = template, Content = firstItem, TemplatedParent = owner };
         presenter.Measure(new Size<double>(100, 100));
         var firstPage = (ParkedView)presenter.VisualChildren.Single();
 
@@ -219,7 +219,7 @@ public class ParkedVisualsReleaseTests
         var (owner, tab, view, _) = TwoTabsAwayFromTheFirst();
 
         owner.Items.Remove(tab);
-        var elsewhere = new TabControl { Dispatcher = TreeLoop.Shared };
+        var elsewhere = new TabControl { UIContext = TreeLoop.Context };
         elsewhere.Items.Add(tab);
 
         Assert.Multiple(() =>
@@ -250,11 +250,11 @@ public class ParkedVisualsReleaseTests
     {
         var view = new ParkedView();
         var other = new Border();
-        var owner = new TabControl { Dispatcher = TreeLoop.Shared };
+        var owner = new TabControl { UIContext = TreeLoop.Context };
         var tab = new TabItem { Content = view };
         owner.Items.Add(tab);
         owner.Items.Add(new TabItem { Content = other });
-        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, Content = view, TemplatedParent = owner };
+        var presenter = new ContentPresenter { UIContext = TreeLoop.Context, Content = view, TemplatedParent = owner };
         presenter.Measure(new Size<double>(100, 100));
 
         presenter.Content = other;
@@ -268,7 +268,7 @@ public class ParkedVisualsReleaseTests
     public void OneTemplateOutsideAnOwnerOfItems_ReusesItsPage()
     {
         var template = new DataTemplate(() => new TemplateResult { RootComponent = new ParkedView() });
-        var presenter = new ContentPresenter { Dispatcher = TreeLoop.Shared, ContentTemplate = template, Content = new object(), TemplatedParent = new Border() };
+        var presenter = new ContentPresenter { UIContext = TreeLoop.Context, ContentTemplate = template, Content = new object(), TemplatedParent = new Border() };
         presenter.Measure(new Size<double>(100, 100));
         var page = presenter.VisualChildren.Single();
 

@@ -569,7 +569,7 @@ public class ToolBarTray : ItemsControl
         // Of the tray's instance, whose theme it wears.
         _cue = new DropInsertionIndicator
         {
-            AdornedElement = this, Orientation = line, TargetRect = target, Dispatcher = Dispatcher
+            AdornedElement = this, Orientation = line, TargetRect = target, UIContext = UIContext
         };
         _cue.ApplyCurrentTheme();
         _cueLayer = layer;

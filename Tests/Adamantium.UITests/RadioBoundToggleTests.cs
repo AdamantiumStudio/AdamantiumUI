@@ -1,3 +1,4 @@
+using Adamantium.UI.Core;
 using System.ComponentModel;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Primitives;
@@ -67,9 +68,9 @@ public class RadioBoundToggleTests
         var faces = new Faces();
         var drawing = Bound(faces, nameof(Faces.IsDrawing), group);
         var graph = Bound(faces, nameof(Faces.IsGraph), group);
-        var dispatcher = new LoopDispatcher();
-        drawing.Dispatcher = dispatcher;
-        graph.Dispatcher = dispatcher;
+        var context = new UIContext(new LoopDispatcher(), null, null);
+        drawing.UIContext = context;
+        graph.UIContext = context;
 
         Settle(drawing);
 

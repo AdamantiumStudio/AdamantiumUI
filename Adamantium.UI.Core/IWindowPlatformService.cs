@@ -8,5 +8,5 @@ public interface IWindowPlatformService
     
     IReadOnlyList<IWindow> Windows { get; }
     
-    IWindowWorkerService GetWindowWorker(IUIContext uiContext);
+    IWindowWorkerService GetWindowWorker(UIContext uiContext);
 }

@@ -41,19 +41,18 @@ public class ElementTriggerTests
         public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
         public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }
-        public void AttachContextAndInitialize(IUIContext context) { }
+        public void AttachContextAndInitialize(UIContext context) { }
         public double Left { get; set; }
         public double Top { get; set; }
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
-        public IUIContext UIContext => null;
     }
 
     [Test]
     public void ElementLevelTrigger_AppliedOnAttach_FiresAnimationOnHover()
     {
-        var parent = new TestVisualRoot { Dispatcher = TreeLoop.Shared };   // in the tests' instance, as a window
+        var parent = new TestVisualRoot { UIContext = TreeLoop.Context };   // in the tests' instance, as a window
         var button = new Button { Width = 120 };
 
         // Mirror exactly what the codegen emits: string Value / string keyframe setters.

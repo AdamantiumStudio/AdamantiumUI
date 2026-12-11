@@ -36,7 +36,6 @@ public class CanvasWheelTests
 
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
 
         var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
         themes.AddTheme(theme.Name, theme);

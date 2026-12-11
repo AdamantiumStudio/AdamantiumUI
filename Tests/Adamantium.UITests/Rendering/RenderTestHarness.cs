@@ -18,7 +18,7 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
     public TestRoot(double width = 800, double height = 600)
     {
         // In the tests' instance, as a window is in its application's: what is in it animates there.
-        Dispatcher = TreeLoop.Shared;
+        UIContext = TreeLoop.Context;
         ClientWidth = width;
         ClientHeight = height;
     }
@@ -27,10 +27,10 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
     /// it is asked for instead of arriving later.</summary>
     public bool RendersOnce => true;
 
-    // A visual child only - what a window's content is - so it is given the root's instance, as a window gives its own.
+    // A visual child only - what a window's content is - so it is given the root's context, as a window gives its own.
     public void Add(IUIComponent child)
     {
-        TreeLoop.GiveInstance(child, Dispatcher);
+        TreeLoop.GiveContext(child, UIContext);
         AddVisualChild(child);
     }
     public void Remove(IUIComponent child) => RemoveVisualChild(child);
@@ -48,8 +48,7 @@ internal sealed class TestRoot : UIComponent, IRootVisualComponent
     public string Title { get; set; }
     public double ClientWidth { get; set; }
     public double ClientHeight { get; set; }
-    public IUIContext UIContext => null;
-    public void AttachContextAndInitialize(IUIContext context) { }
+    public void AttachContextAndInitialize(UIContext context) { }
     public Vector2<double> PointToClient(PixelPoint point) => new((float)point.X, (float)point.Y);
     public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
         public PixelPoint Position { get; set; }

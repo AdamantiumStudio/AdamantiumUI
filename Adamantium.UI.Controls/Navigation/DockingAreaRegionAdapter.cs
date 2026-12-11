@@ -226,13 +226,13 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
             DiscardedVisuals.Discarded -= Release;
         }
 
-        // The area's instance's queue tells when it goes; until the area is in one, whichever queue releases it does.
+        // The area's context's queue tells when it goes; until the area is in one, whichever queue releases it does.
         DiscardedVisuals.Discarded += Release;
         area.RunOnLoop(Listen);
 
         void Listen()
         {
-            if (area.Dispatcher?.Loop is not { } loop)
+            if (area.UIContext is not { } context)
             {
                 area.PostToLoop(Listen);
                 return;
@@ -240,7 +240,7 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
 
             if (area.IsDiscarded) return;   // released already, or about to be, by whichever queue holds it
             DiscardedVisuals.Discarded -= Release;
-            discards = loop.Discards;
+            discards = context.Discards;
             discards.Released += Release;
         }
 

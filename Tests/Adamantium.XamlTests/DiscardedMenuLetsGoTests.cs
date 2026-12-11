@@ -28,7 +28,6 @@ public class DiscardedMenuLetsGoTests
         _app.Windows = [];
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         var fluent = new Fluent();
         themes.AddTheme(fluent.Name, fluent);
         themes.SetTheme(fluent);

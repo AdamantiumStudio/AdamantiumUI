@@ -40,7 +40,7 @@ public class SnapshotCacheReleaseTests
         renderer.Cache.DisposeUnits();
         // What the tree posted to its instance's loop, and the marks it left there, go - as a frame of it would take them.
         TreeLoop.Shared.Loop.Drain();
-        TreeLoop.Shared.Loop.RenderMarks.Clear();
+        TreeLoop.Context.RenderMarks.Clear();
 
         for (var i = 0; i < 3 && gone.IsAlive; i++)
         {

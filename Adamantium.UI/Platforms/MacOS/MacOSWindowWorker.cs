@@ -54,13 +54,13 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private volatile bool _hidesComposition;
     private MacOSModality _modality;
 
-    public MacOSWindowWorker(IUIContext context)
+    public MacOSWindowWorker(UIContext context)
     {
         UIContext = context;
         _platform = (MacOSPlatform)context.Resolve<IApplicationPlatform>();
     }
 
-    public IUIContext UIContext { get; }
+    public UIContext UIContext { get; }
 
     public Rect RestoreBounds => _placement.RestoreBounds;
 
@@ -158,7 +158,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         // A titled window's corners are the ones the theme's windows follow; a bare one has its own, or none.
         if ((NSWindow.StyleMaskOf(_nsWindow) & NSWindowStyleMask.Titled) != 0)
             _platform.TakeWindowCornerRadius(_nsWindow, UIContext.UIApplication);
-        UIContext.ThemeEngine.ApplyCurrentTheme(window);
+        UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(this);
         Input.DragDrop.RegisterNativeDropTarget(window);

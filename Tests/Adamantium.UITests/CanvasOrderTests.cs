@@ -44,7 +44,7 @@ public class CanvasOrderTests
 
     private T Canvas<T>(T canvas) where T : InfiniteCanvas
     {
-        canvas.Dispatcher = _loop.Dispatcher;
+        canvas.UIContext = _loop.UIContext;
         canvas.Scene = new CanvasScene();
         canvas.Template = Template();
 

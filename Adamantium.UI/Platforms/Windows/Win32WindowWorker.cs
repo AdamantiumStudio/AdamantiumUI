@@ -62,7 +62,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         catch { /* pre-1703 OS without the API, or awareness already pinned by a manifest - ignore */ }
     }
 
-    public Win32WindowWorker(IUIContext uiContext)
+    public Win32WindowWorker(UIContext uiContext)
     {
         UIContext = uiContext;
         collectBlocked = CollectBlocked;
@@ -261,7 +261,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Input.DragDrop.RegisterNativeDropTarget(this.window);
         }
 
-        UIContext.ThemeEngine.ApplyCurrentTheme(this.window);
+        UIContext.ThemeManager.ApplyCurrentTheme(this.window);
         UIContext.UIApplication.AddWindow(this.window);
                 
         this.window.OnSourceInitialized();
@@ -721,7 +721,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             SetWindowPosFlags.Nomove | SetWindowPosFlags.Nosize | SetWindowPosFlags.Noactivate | SetWindowPosFlags.Showwindow);
     }
 
-    public IUIContext UIContext { get; }
+    public UIContext UIContext { get; }
 
     private void WindowOnStateChanged(object sender, StateChangedEventArgs e)
     {

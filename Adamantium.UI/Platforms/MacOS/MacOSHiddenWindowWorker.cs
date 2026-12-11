@@ -28,13 +28,13 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
     private volatile bool _shown;
     private volatile bool _closed;
 
-    public MacOSHiddenWindowWorker(IUIContext context)
+    public MacOSHiddenWindowWorker(UIContext context)
     {
         UIContext = context;
         _platform = (MacOSPlatform)context.Resolve<IApplicationPlatform>();
     }
 
-    public IUIContext UIContext { get; }
+    public UIContext UIContext { get; }
 
     public Rect RestoreBounds => Current?.Restore ?? Rect.Empty;
 
@@ -73,7 +73,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         Tell();
 
         Input.DragDrop.RegisterNativeDropTarget(window);
-        UIContext.ThemeEngine.ApplyCurrentTheme(window);
+        UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(_modality);
         window.OnSourceInitialized();

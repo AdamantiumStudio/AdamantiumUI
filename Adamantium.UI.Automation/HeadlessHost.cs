@@ -20,8 +20,8 @@ public sealed class HeadlessHost : IAutomationHost
     // The application the windows are listed in, until the host is done with them.
     private readonly IUIApplication _application = UIAppContext.Current;
 
-    // The host's own instance for windows of no application: what they post and bind runs as the host settles them.
-    private LoopDispatcher _ownLoop;
+    // The host's own context for windows of no application: what they post and bind runs as the host settles them.
+    private UIContext _ownContext;
 
     /// <summary>Hosts <paramref name="windows"/> with a pointer of its own: a capture an earlier test left on the shared
     /// mouse device is let go. Under a platform - a <see cref="HeadlessApplication"/> - a window not yet initialized is
@@ -46,11 +46,11 @@ public sealed class HeadlessHost : IAutomationHost
         foreach (var window in _windows)
         {
             _application?.AddWindow(window);
-            // A window of the application's instance, as a platform window is once attached: what its tree posts runs on
+            // A window of the application's context, as a platform window is once attached: what its tree posts runs on
             // the application's loop, which the host drains.
-            if (window is FundamentalUIComponent { Dispatcher: null } element)
+            if (window is FundamentalUIComponent { UIContext: null } element)
             {
-                element.Dispatcher = _application?.Dispatcher ?? (_ownLoop ??= new LoopDispatcher());
+                element.UIContext = _application?.UIContext ?? (_ownContext ??= new UIContext(new LoopDispatcher(), null, null));
             }
         }
     }
@@ -71,15 +71,15 @@ public sealed class HeadlessHost : IAutomationHost
         }
 
         _application?.Dispatcher?.Loop.Drain();
-        _ownLoop?.Loop.Drain();
+        _ownContext?.Dispatcher.Loop.Drain();
         ReleaseDiscarded();
     }
 
     // What was discarded goes at once: the host draws no frames to release it between.
     private void ReleaseDiscarded()
     {
-        _application?.Dispatcher?.Loop.Discards.DrainAll();
-        _ownLoop?.Loop.Discards.DrainAll();
+        _application?.UIContext?.Discards.DrainAll();
+        _ownContext?.Discards.DrainAll();
     }
 
     public IReadOnlyList<IWindow> Windows => _windows;
@@ -91,12 +91,12 @@ public sealed class HeadlessHost : IAutomationHost
         for (var pass = 0; pass < SettlePasses; pass++)
         {
             _application?.Dispatcher?.Loop.Drain();
-            _ownLoop?.Loop.Drain();
+            _ownContext?.Dispatcher.Loop.Drain();
             foreach (var window in _windows)
             {
                 (window as FundamentalUIComponent)?.ApplyCurrentTheme();
                 WindowExtension.UpdateTree(window);
-                window.Dispatcher?.Loop.Bindings.Flush();
+                window.UIContext?.Bindings.Flush();
                 window.LayoutPopups();
             }
         }

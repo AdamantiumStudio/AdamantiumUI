@@ -59,96 +59,111 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
         typeof(Boolean), typeof(FundamentalUIComponent), new PropertyMetadata(true));
 
-    /// <summary>The dispatcher of the UI instance the element belongs to: set on a root - a window, the scene's overlay - and
+    /// <summary>The context of the UI the element belongs to: set on a root - a window, the scene's overlay - and
     /// inherited by its whole tree, as the data context is.</summary>
-    public static readonly AdamantiumProperty DispatcherProperty = AdamantiumProperty.Register(nameof(Dispatcher),
-        typeof(Dispatcher.IDispatcher), typeof(FundamentalUIComponent),
-        new PropertyMetadata(null, PropertyMetadataOptions.Inherits, DispatcherChangedCallBack));
+    public static readonly AdamantiumProperty UIContextProperty = AdamantiumProperty.Register(nameof(UIContext),
+        typeof(UIContext), typeof(FundamentalUIComponent),
+        new PropertyMetadata(null, PropertyMetadataOptions.Inherits, UIContextChangedCallBack));
 
-    // The resolved dispatcher, kept in a field: the hottest paths there are - every mark, every invalidation - ask for it,
+    // The resolved context, kept in a field: the hottest paths there are - every mark, every invalidation - ask for it,
     // some from other threads, and an inherited lookup is neither cheap nor safe off the element's thread.
-    private volatile Dispatcher.IDispatcher _dispatcher;
+    private volatile UIContext _context;
 
-    // Work posted while the element was in no instance's tree, run on the loop of the one it joins. One gate for all
+    // Work posted while the element was in no context's tree, run on the loop of the one it joins. One gate for all
     // elements: posting before joining a tree is rare, and a lock of its own would cost every element a field.
     private List<Action> _postedBeforeLoop;
     private static readonly Lock PostedBeforeLoopGate = new();
 
-    private static void DispatcherChangedCallBack(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    private static void UIContextChangedCallBack(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is not FundamentalUIComponent element)
         {
             return;
         }
 
-        // An element that leaves its tree still belongs to the instance it lived in, on its thread - a page built while its
-        // tab was away answers there: only joining another instance's tree changes it.
-        if (e.NewValue is not Dispatcher.IDispatcher dispatcher)
+        // An element that leaves its tree still belongs to the context it lived in, on its thread - a page built while its
+        // tab was away answers there: only joining another context's tree changes it.
+        if (e.NewValue is not UIContext context)
         {
             return;
         }
 
         lock (PostedBeforeLoopGate)
         {
-            element._dispatcher = dispatcher;
+            element._context = context;
             if (element._postedBeforeLoop is { } waiting)
             {
                 // Under the gate, so nothing posted meanwhile goes ahead of what waited.
                 element._postedBeforeLoop = null;
                 foreach (var action in waiting)
                 {
-                    dispatcher.Loop.Post(action);
+                    context.Dispatcher.Loop.Post(action);
                 }
             }
         }
 
-        element.OnJoinedInstance(dispatcher);
+        element.OnJoinedContext(context);
     }
 
-    /// <summary>The element is of <paramref name="dispatcher"/>'s instance from now on - what it keeps of its own joins it,
-    /// and it wears that instance's theme.</summary>
-    private protected virtual void OnJoinedInstance(Dispatcher.IDispatcher dispatcher)
+    /// <summary>The element is of <paramref name="context"/> from now on - what it keeps of its own joins it, and it wears
+    /// that context's theme.</summary>
+    private protected virtual void OnJoinedContext(UIContext context)
     {
-        LayoutManager.Adopt(this, dispatcher.Loop);
+        LayoutManager.Adopt(this, context);
         ResourceContext.Join(this);
         ResourceResolver.Join(this);
-        ThemeContext.Join(this, dispatcher.Loop);
-        TellAttachmentsOfInstance(dispatcher.Loop);
-        if (_styledInThemeVersion != 0 && _styledInThemeVersion != dispatcher.Loop.ThemeManager?.Version)
+        ThemeContext.Join(this, context);
+        TellAttachmentsOfContext(context);
+        if (_styledInThemeVersion != 0 && _styledInThemeVersion != context.ThemeManager?.Version)
         {
             IsStyleApplied = false;
         }
 
-        // Unstyled in no instance: styled with this one's theme now, as it would have been on joining its parent - unless
+        // Unstyled in no context: styled with this one's theme now, as it would have been on joining its parent - unless
         // it is joining by taking a parent, which styles it itself.
-        if (!IsStyleApplied && !_takingParent && dispatcher.Loop.ThemeManager != null) ApplyCurrentTheme();
+        if (!IsStyleApplied && !_takingParent && context.ThemeManager != null) ApplyCurrentTheme();
+
+        // A view model of x:ViewModel comes from the services of the context the view is in: one attached before it had
+        // any takes it now.
+        if (!_viewModelApplied && LogicalParent != null) ApplyViewModel();
     }
 
-    /// <summary>The themes of the element's instance; null while it is in none.</summary>
-    public IThemeManager ThemeManager => _dispatcher?.Loop.ThemeManager;
+    /// <summary>See <see cref="UIContextProperty"/>: of the context the element joined last - one that left its tree keeps
+    /// it; null for one that never joined any. Read from a field, on any thread.</summary>
+    public UIContext UIContext
+    {
+        get => _context;
+        set => SetValue(UIContextProperty, value);
+    }
 
-    /// <summary>The resources of the element's instance; null while it is in none.</summary>
-    public IResourceManager ResourceManager => _dispatcher?.Loop.ResourceManager;
+    /// <summary>Brings work to the threads of the element's context; null while it is in none.</summary>
+    public Dispatcher.IDispatcher Dispatcher => _context?.Dispatcher;
 
-    /// <summary>The layout manager this element keeps as a root in no instance - a subtree being built - until it joins
-    /// one and the loop keeps it (see <see cref="LayoutManager.GetOrCreate"/>).</summary>
+    /// <summary>The themes of the element's context; null while it is in none.</summary>
+    public IThemeManager ThemeManager => _context?.ThemeManager;
+
+    /// <summary>The resources of the element's context; null while it is in none.</summary>
+    public IResourceManager ResourceManager => _context?.ResourceManager;
+
+    /// <summary>The layout manager this element keeps as a root in no context - a subtree being built - until it joins
+    /// one and the context keeps it (see <see cref="LayoutManager.GetOrCreate"/>).</summary>
     internal LayoutManager DetachedLayout;
 
-    /// <summary>Queues work for the loop of the element's instance - the next frame there; an element in no instance's
-    /// tree keeps it until it joins one.</summary>
+    /// <summary>Queues work for the loop of the element's context - the next frame there; an element in no context's tree
+    /// keeps it until it joins one.</summary>
     public void PostToLoop(Action action)
     {
-        if (_dispatcher is { } dispatcher)
+        if (_context is { } context)
         {
-            dispatcher.Loop.Post(action);
+            context.Dispatcher.Loop.Post(action);
             return;
         }
 
         lock (PostedBeforeLoopGate)
         {
-            if (_dispatcher is { } joined)
+            if (_context is { } joined)
             {
-                joined.Loop.Post(action);
+                joined.Dispatcher.Loop.Post(action);
                 return;
             }
 
@@ -156,45 +171,45 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         }
     }
 
-    /// <summary>Runs work on the loop thread of the element's instance: at once there, or for an element in no instance's
+    /// <summary>Runs work on the loop thread of the element's context: at once there, or for an element in no context's
     /// tree; posted to it from any other thread.</summary>
     public void RunOnLoop(Action action)
     {
-        if (_dispatcher is { } dispatcher)
+        if (_context is { } context)
         {
-            dispatcher.Loop.RunOnLoop(action);
+            context.Dispatcher.Loop.RunOnLoop(action);
             return;
         }
 
         action();
     }
 
-    /// <summary>Asks the loop of the element's instance for a frame; nothing for an element in no instance's tree, which
+    /// <summary>Asks the loop of the element's context for a frame; nothing for an element in no context's tree, which
     /// nothing draws.</summary>
-    public void RequestFrame() => _dispatcher?.Loop.Request();
+    public void RequestFrame() => _context?.Dispatcher.Loop.Request();
 
     /// <inheritdoc />
     public void AddTicker(Func<double, bool> advance)
     {
-        if (_dispatcher is { } dispatcher)
+        if (_context is { } context)
         {
-            dispatcher.Loop.Animations.AddTicker(advance);
+            context.Animations.AddTicker(advance);
             return;
         }
 
-        PostToLoop(() => _dispatcher.Loop.Animations.AddTicker(advance));
+        PostToLoop(() => _context.Animations.AddTicker(advance));
     }
 
     /// <inheritdoc />
     public void AddEndlessTicker(Func<double, bool> advance)
     {
-        if (_dispatcher is { } dispatcher)
+        if (_context is { } context)
         {
-            dispatcher.Loop.Animations.AddEndlessTicker(advance);
+            context.Animations.AddEndlessTicker(advance);
             return;
         }
 
-        PostToLoop(() => _dispatcher.Loop.Animations.AddEndlessTicker(advance));
+        PostToLoop(() => _context.Animations.AddEndlessTicker(advance));
     }
 
     private static void DataContextChangedCallBack(AdamantiumComponent adamantiumAdamantiumComponent, AdamantiumPropertyChangedEventArgs e)
@@ -643,14 +658,6 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         set => SetValue(DataContextProperty, value);
     }
 
-    /// <summary>See <see cref="DispatcherProperty"/>: of the instance the element joined last - one that left its tree
-    /// keeps it; null for one that never joined any. Read from a field, on any thread.</summary>
-    public Dispatcher.IDispatcher Dispatcher
-    {
-        get => _dispatcher;
-        set => SetValue(DispatcherProperty, value);
-    }
-
     private bool _viewModelApplied;
 
     /// <summary>
@@ -694,12 +701,15 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             return;
         }
 
-        var context = UIAppContext.Current?.UIContext;
-        if (context == null) return;    // app context not ready yet; a later attach will retry
+        // A view built off the tree for a context - a deferred content's build in the background - is that context's.
+        var context = _context ?? UIContext.OfThisThread;
+        if (context == null) return;    // in no context yet; joining one retries
 
         try
         {
-            DataContext = context.Resolve(viewModelType);
+            // A context with no services to give it one leaves the view what it inherits, and asks again in the next.
+            if (context.Resolve(viewModelType) is not { } viewModel) return;
+            DataContext = viewModel;
         }
         catch (Exception e) when (Design.IsDesignMode)
         {
@@ -835,23 +845,23 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     }
 
     // Release is queued for idle time rather than done inside the frame; anything that comes back meanwhile is skipped -
-    // by the element's instance, or one in none by the instance whose loop discards it, as a panel letting go of content
+    // by the element's context, or one in none by the context whose loop discards it, as a panel letting go of content
     // not shown yet. True when queued; false when there is no loop to queue for, and the caller releases it; null when
     // it was discarded or set aside already.
     internal bool? MarkDiscardedQueued()
     {
         if (IsDiscarded || IsAwaitingReturn) return null;
 
-        if ((_dispatcher?.Loop ?? Adamantium.UI.Core.Dispatcher.DispatcherLoop.OfThisThread) is not { } loop)
+        if ((_context ?? UIContext.OfThisThread) is not { } context)
         {
             DiscardedAt = long.MaxValue;
             Lifecycle = VisualLifecycle.Discarded;
             return false;
         }
 
-        DiscardedAt = loop.Discards.NextDiscard();
+        DiscardedAt = context.Discards.NextDiscard();
         Lifecycle = VisualLifecycle.Discarded;
-        loop.Discards.Enqueue(this);
+        context.Discards.Enqueue(this);
         return true;
     }
 
@@ -1509,7 +1519,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     protected virtual void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
     {
         // A nested view (created via 'new' by its parent's generated code) declares its view-model with x:ViewModel;
-        // resolve it now that the element is part of a live tree and the app context is reachable.
+        // resolve it now that the element is part of a live tree and its context is reachable.
         ApplyViewModel();
         ApplyTriggers();
         // Raise the public event so consumers can react to LOGICAL attach - the hook a non-visual element (which never
@@ -1608,9 +1618,9 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     /// <summary>Throws unless called on the thread of the element's instance; an element in no instance's tree is
     /// anyone's.</summary>
-    public void VerifyAccess() => _dispatcher?.VerifyAccess();
+    public void VerifyAccess() => _context?.Dispatcher.VerifyAccess();
 
     /// <summary>Whether the call is on the thread of the element's instance; any thread for an element in no instance's
     /// tree.</summary>
-    public bool CheckAccess() => _dispatcher?.CheckAccess() ?? true;
+    public bool CheckAccess() => _context?.Dispatcher.CheckAccess() ?? true;
 }

@@ -32,9 +32,9 @@ public class ContentTransitionSizeTests
         var presenter = new ContentPresenter
         {
             ContentTransition = ContentTransition.SlideLeft, TransitionDuration = 0.2,
-            Dispatcher = TreeLoop.Shared
+            UIContext = TreeLoop.Context
         };
-        var window = new Window { Dispatcher = TreeLoop.Shared, Width = 400, Height = 300, Content = presenter };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
         presenter.Content = new Border { Width = 100, Height = 900 };
         Frame(presenter, 0);

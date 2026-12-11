@@ -13,5 +13,5 @@ public sealed class RecordingWindow : Window
     /// <summary>"held", or "let go at x,y" in screen pixels, one line a call.</summary>
     public BlockingCollection<string> MouseModes => _worker.MouseModes;
 
-    protected override IWindowWorkerService CreateWindowWorker(IUIContext context) => _worker;
+    protected override IWindowWorkerService CreateWindowWorker(UIContext context) => _worker;
 }

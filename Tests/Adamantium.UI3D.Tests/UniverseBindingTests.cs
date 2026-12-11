@@ -22,7 +22,7 @@ public class UniverseBindingTests
     {
         _ui = new UniverseUI();
         _ui.BeginFrame();
-        _overlay = new SceneOverlay { Dispatcher = _ui.Dispatcher };
+        _overlay = new SceneOverlay { UIContext = _ui.UIContext };
         _ui.Show(_overlay);
         _shown = new TextBlock();
         _root = new UIRoot3D { Content = _shown };

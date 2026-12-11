@@ -35,7 +35,6 @@ public class DropDownListTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        ((FakeContext)_app.UIContext).ThemeEngine = themes;
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
     }
@@ -99,7 +98,7 @@ public class DropDownListTests
         box.VerticalAlignment = VerticalAlignment.Top;
         window = new Window
         {
-            Width = 800, Height = 600, Content = box, Dispatcher = Adamantium.UI.Core.UIAppContext.Current.Dispatcher
+            Width = 800, Height = 600, Content = box, UIContext = Adamantium.UI.Core.UIAppContext.Current.UIContext
         };
         TreeLoop.Of(window);
         window.ApplyCurrentTheme();

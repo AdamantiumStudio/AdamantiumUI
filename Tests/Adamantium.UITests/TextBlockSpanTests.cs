@@ -25,7 +25,7 @@ public class TextBlockSpanTests
 {
     private static TextBlock Hosted(TextBlock text, Func<bool> arrived = null)
     {
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { UIContext = new UIContext(new LoopDispatcher(), null, null), Width = 600, Height = 300, Content = new Border { Child = text } };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -78,7 +78,7 @@ public class TextBlockSpanTests
         });
         span.Inlines.Add(run);
         text.Inlines.Add(span);
-        var window = new Window { Dispatcher = new LoopDispatcher(), Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { UIContext = new UIContext(new LoopDispatcher(), null, null), Width = 600, Height = 300, Content = new Border { Child = text } };
         WindowExtension.UpdateTree(window);
 
         var lines = At(text, 0).DecorationLines;
