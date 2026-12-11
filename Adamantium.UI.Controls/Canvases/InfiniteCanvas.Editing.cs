@@ -1461,11 +1461,11 @@ public partial class InfiniteCanvas
     private bool FingersInk() => FingerInk switch
     {
         CanvasFingerInk.Never => false,
-        CanvasFingerInk.WhenNoPen => !PointerDevice.Current.Pointers.Any(pointer => pointer.Type == PointerType.Pen),
+        CanvasFingerInk.WhenNoPen => !(UIContext?.Pointers.Pointers ?? []).Any(pointer => pointer.Type == PointerType.Pen),
         _ => true
     };
 
-    private static bool PenTouches() => PointerDevice.Current.Pointers.Any(pointer =>
+    private bool PenTouches() => (UIContext?.Pointers.Pointers ?? []).Any(pointer =>
         pointer.Type == PointerType.Pen && (pointer.Properties.IsLeftButtonPressed || pointer.Properties.IsRightButtonPressed));
 
     /// <summary>Holds the pointer that is working the canvas, so a tool's drag keeps its moves and its release when the

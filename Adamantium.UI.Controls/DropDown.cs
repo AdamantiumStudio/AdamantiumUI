@@ -77,7 +77,7 @@ public class DropDown : Selector
     {
         base.OnLostFocus(e);
         if (!IsDropDownOpen) return;
-        if (FocusManager.Focused is DropDownItem row && ReferenceEquals(row.Owner, this)) return;
+        if (UIContext?.Focus.Focused is DropDownItem row && ReferenceEquals(row.Owner, this)) return;
         IsDropDownOpen = false;
     }
 
@@ -527,7 +527,7 @@ public class DropDown : Selector
     {
         _edited = false;
         ShowText();
-        if (IsDropDownOpen && !(FocusManager.Focused is DropDownItem row && ReferenceEquals(row.Owner, this)))
+        if (IsDropDownOpen && !(UIContext?.Focus.Focused is DropDownItem row && ReferenceEquals(row.Owner, this)))
         {
             IsDropDownOpen = false;
         }
@@ -648,7 +648,7 @@ public class DropDown : Selector
         {
             Focus();
         }
-        else if (!ReferenceEquals(FocusManager.Focused, _text))
+        else if (!ReferenceEquals(UIContext?.Focus.Focused, _text))
         {
             // Into the box, unless the keyboard is there already - with what is typed in it.
             _text?.Focus();

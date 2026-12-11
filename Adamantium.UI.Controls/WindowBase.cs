@@ -153,7 +153,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         if (_hoverHooked) return;
 
         _hoverHooked = true;
-        LayoutManager.GetOrCreate(this).LayoutUpdated += (_, _) => PointerDevice.Current.RefreshPointerOver(this);
+        LayoutManager.GetOrCreate(this).LayoutUpdated += (_, _) => UIContext?.Pointers.RefreshPointerOver(this);
     }
 
     // A modal overlay window shown over this window holds its keyboard, as its scrim holds the pointer. Its own keys run in
@@ -202,9 +202,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
         // Escape that nobody handled on the way up - nor a key binding of the window would - clears keyboard focus, the
         // only way to drop the focus ring.
-        if (e.Key == Key.Escape && FocusManager.Focused != null && !CommandManager.IsBoundInWindow(this, e))
+        if (e.Key == Key.Escape && UIContext?.Focus.Focused != null && !CommandManager.IsBoundInWindow(this, e))
         {
-            FocusManager.Release(FocusManager.Focused);
+            UIContext.Focus.Release(UIContext?.Focus.Focused);
             e.Handled = true;
             return;
         }
@@ -227,7 +227,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     // nowhere in particular. The action returns false when that viewer cannot move, and the search goes on.
     private bool ScrollNearest(Func<ScrollViewer, bool> scroll)
     {
-        for (var node = FocusManager.Focused as IUIComponent; node != null; node = node.VisualParent)
+        for (var node = UIContext?.Focus.Focused as IUIComponent; node != null; node = node.VisualParent)
             if (node is ScrollViewer focused && scroll(focused)) return true;
 
         return ScrollFirstScrollable(this, scroll);
@@ -1269,7 +1269,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         else if (StartupLocation != WindowStartupLocation.Manual)
         {
             var screen = WindowPlacer.FindScreen(context.UIApplication?.DefaultScreen, screens)
-                         ?? WindowPlacer.ScreenAt(Mouse.ScreenCoordinates, screens);
+                         ?? WindowPlacer.ScreenAt(context.Pointers.MousePointer.GetScreenPosition(), screens);
             Position = WindowPlacer.Center(screen.WorkArea, SizeOn(screen));
             _centeredOn = screen;
         }

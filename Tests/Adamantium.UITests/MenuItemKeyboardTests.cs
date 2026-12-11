@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 public class MenuItemKeyboardTests
 {
     private static KeyEventArgs Press(Key key) =>
-        new(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        new(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent };
 
     [Test]
     public void EnterRunsALeafRow()

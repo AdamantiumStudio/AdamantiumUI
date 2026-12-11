@@ -104,7 +104,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate, TurnModal);
         TextInput = new MacOSTextInput(this);
-        FocusManager.FocusMoved += OnFocusMoved;
+        UIContext.Focus.Moved += OnFocusMoved;
         window.Closed += OnWindowClosed;
 
         var width = InitialExtent(window.ClientWidth, window.Width, DefaultWidth);
@@ -623,7 +623,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         Report(() =>
         {
-            PointerDevice.Current.ProcessEvent(args);
+            UIContext.Pointers.ProcessEvent(args);
             FindWhetherTextIsTaken();
         });
     }
@@ -660,14 +660,14 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         Report(() =>
         {
-            if (pan != null && PointerDevice.Current.ProcessTrackpad(pan) || blocked)
+            if (pan != null && UIContext.Pointers.ProcessTrackpad(pan) || blocked)
                 return;
 
             if (vertical != 0)
-                PointerDevice.Current.ProcessEvent(
+                UIContext.Pointers.ProcessEvent(
                     new RawPointerWheelEventArgs(vertical, window, position, modifiers, time, false));
             if (horizontal != 0 && !_closed)
-                PointerDevice.Current.ProcessEvent(
+                UIContext.Pointers.ProcessEvent(
                     new RawPointerWheelEventArgs(horizontal, window, position, modifiers, time, true));
         });
     }
@@ -714,7 +714,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             Modifiers(nsEvent), TimeOf(nsEvent)) { Scale = scale };
         Report(() =>
         {
-            if (!PointerDevice.Current.ProcessTrackpad(args))
+            if (!UIContext.Pointers.ProcessTrackpad(args))
                 TurnWheelByPinch(args);
         });
     }
@@ -732,7 +732,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return;
 
         _pinchNotches -= notches;
-        PointerDevice.Current.ProcessEvent(new RawPointerWheelEventArgs(notches * WheelNotch, e.RootComponent, e.Position,
+        UIContext.Pointers.ProcessEvent(new RawPointerWheelEventArgs(notches * WheelNotch, e.RootComponent, e.Position,
             e.InputModifiers | InputModifiers.LeftControl, e.Timestamp));
     }
 
@@ -744,7 +744,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         var args = new RawTrackpadEventArgs(type, ManipulationKinds.Rotate, window, PositionOf(nsEvent),
             Modifiers(nsEvent), TimeOf(nsEvent)) { Rotation = -NSEvent.RotationOf(nsEvent) };
-        Report(() => PointerDevice.Current.ProcessTrackpad(args));
+        Report(() => UIContext.Pointers.ProcessTrackpad(args));
     }
 
     private void ReportDelta(IWindow window, IntPtr nsEvent)
@@ -754,7 +754,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return;
 
         var args = new RawMouseDeltaEventArgs(moved, window, Modifiers(nsEvent), TimeOf(nsEvent));
-        Report(() => PointerDevice.Current.ProcessDelta(args));
+        Report(() => UIContext.Pointers.ProcessDelta(args));
     }
 
     internal void OnKey(IntPtr nsEvent, bool down)
@@ -823,7 +823,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         var modifiers = Modifiers(nsEvent);
         var time = TimeOf(nsEvent);
-        Report(() => KeyboardDevice.CurrentDevice.ProcessEvent(
+        Report(() => UIContext.Keyboard.ProcessEvent(
             new RawTextInputEventArgs(text, modifiers, time), window));
     }
 
@@ -869,7 +869,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private int? _toldComposition;
 
     private void FindWhetherTextIsTaken() =>
-        _takesText = CommandManager.EntryAround(FocusManager.Focused as IUIComponent) != null;
+        _takesText = CommandManager.EntryAround(UIContext.Focus.Focused as IUIComponent) != null;
 
     private void OnFocusMoved(object sender, FocusMovedEventArgs e)
     {
@@ -906,7 +906,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         if (_modality.IsBlocked)
             return;
 
-        Report(() => KeyboardDevice.CurrentDevice.ProcessEvent(
+        Report(() => UIContext.Keyboard.ProcessEvent(
             new RawTextInputEventArgs(text, InputModifiers.None, Now), window));
     }
 
@@ -921,7 +921,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _toldComposition = type == RawTextCompositionEventType.Ended ? null : number;
             if (isShown)
             {
-                KeyboardDevice.CurrentDevice.ProcessEvent(
+                UIContext.Keyboard.ProcessEvent(
                     new RawTextCompositionEventArgs(type, text, cursor, InputModifiers.None, Now), window);
             }
         });
@@ -935,14 +935,14 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         Report(() =>
         {
-            if (CommandManager.EntryAround(FocusManager.Focused as IUIComponent)?.IsBeforeCaret(text) != true)
+            if (CommandManager.EntryAround(UIContext.Focus.Focused as IUIComponent)?.IsBeforeCaret(text) != true)
                 return;
 
             var count = new StringInfo(text).LengthInTextElements;
             for (var i = 0; i < count; i++)
             {
-                KeyboardDevice.CurrentDevice.ProcessEvent(BackspaceOf(RawKeyboardEventType.KeyDown), window);
-                KeyboardDevice.CurrentDevice.ProcessEvent(BackspaceOf(RawKeyboardEventType.KeyUp), window);
+                UIContext.Keyboard.ProcessEvent(BackspaceOf(RawKeyboardEventType.KeyDown), window);
+                UIContext.Keyboard.ProcessEvent(BackspaceOf(RawKeyboardEventType.KeyUp), window);
             }
         });
     }
@@ -1029,7 +1029,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         Report(() =>
         {
             var args = new RawKeyboardEventArgs(key, type, press, modifiers, time);
-            KeyboardDevice.CurrentDevice.ProcessEvent(args, window);
+            UIContext.Keyboard.ProcessEvent(args, window);
             // A shortcut that is a dead key as well begins no accent.
             if (beginsAccent && args.IsHandled)
                 Discard(composition);
@@ -1320,7 +1320,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return;
 
         _closed = true;
-        FocusManager.FocusMoved -= OnFocusMoved;
+        UIContext.Focus.Moved -= OnFocusMoved;
         _window.StateChanged -= WindowOnStateChanged;
         _window.ResizeModeChanged -= WindowOnResizeModeChanged;
         _platform.Unregister(this);

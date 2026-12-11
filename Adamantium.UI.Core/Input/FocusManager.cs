@@ -1,15 +1,16 @@
-﻿using System.Runtime.CompilerServices;
-using Adamantium.UI.Core.Automation;
-using Adamantium.UI.Core.RoutedEvents;
+﻿using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Input;
 
+/// <summary>The focus events and attached properties, and the focus of an element's UI context moved through that
+/// element: each context keeps its own focus (<see cref="IUIContext.Focus"/>), and what has no element to say whose it is
+/// goes there.</summary>
 public static class FocusManager
 {
    public static readonly RoutedEvent GotFocusEvent = EventManager.RegisterRoutedEvent("GotFocus",
       RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(FocusManager));
 
-   /// <summary>Raised on the focused element when <see cref="Reveal"/> shows where the focus is; bubbles up the chain
+   /// <summary>Raised on the focused element when <see cref="KeyboardFocus.Reveal"/> shows where the focus is; bubbles up the chain
    /// that holds it.</summary>
    public static readonly RoutedEvent FocusRevealedEvent = EventManager.RegisterRoutedEvent("FocusRevealed",
       RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(FocusManager));
@@ -28,23 +29,6 @@ public static class FocusManager
    public static readonly AdamantiumProperty ReturnsFocusProperty = AdamantiumProperty.RegisterAttached("ReturnsFocus",
       typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false));
 
-   // What had the focus last in each focus scope, and in each window outside every scope; weak both ways.
-   private static readonly ConditionalWeakTable<IUIComponent, WeakReference<IInputComponent>> focusedInScope = new();
-
-   public static IInputComponent Focused { get; private set; }
-
-   /// <summary>Raised once the focus has moved - the elements told, the keyboard's keys going to the new one - wherever
-   /// it went: an element of any window, one on a popup or in a dialog, or none. For what follows the focus everywhere,
-   /// as an on-screen keyboard; an element's own focus events reach only the tree it is in. While a window is left,
-   /// <see cref="IsLeavingWindow"/> says the focus comes back when it is active again. Whoever listens stops when it
-   /// goes.</summary>
-   public static event EventHandler<FocusMovedEventArgs> FocusMoved;
-
-   public static IInputComponent Scope { get; private set; }
-
-   // Weakly keyed: a scope dropped without leaving the tree is not kept by having once held the focus.
-   private static readonly ConditionalWeakTable<IInputComponent, IInputComponent> focusScopes = new();
-
    static FocusManager()
    {
       PointerEvents.PreviewPointerPressedEvent.RegisterClassHandler<IInputComponent>(new PointerPressedEventHandler(OnPreviewPointerPressed));
@@ -61,29 +45,18 @@ public static class FocusManager
          }
          else if (element != null && !CanFocus(element))
          {
-            // Walk up to the first FOCUSABLE self-or-ancestor (skip non-focusable input parts like a TextBox's inner
-            // TextPresenter). FirstOrDefault() without the predicate returns `element` itself (self is first), which is
-            // exactly the non-focusable part we're trying to skip - so focus never reached the real control.
+            // Walk up to the first FOCUSABLE self-or-ancestor, skipping non-focusable input parts like a TextBox's inner
+            // TextPresenter.
             element = element.GetSelfAndVisualAncestors().OfType<IInputComponent>().FirstOrDefault(CanFocus);
          }
 
-         // A CLICK, so the move is announced by Focus itself (see AnnounceFocusMove) - including that this one must not
-         // light a focus ring: the click already said where you are.
+         // A CLICK, so the move is announced by Focus itself - including that this one must not light a focus ring.
          if (element != null) Focus(element, NavigationMethod.Mouse);
       }
    }
 
-   private static IEnumerable<IInputComponent> GetFocusScopeAncestors(IInputComponent scope)
-   {
-      var inputList = scope.GetSelfAndVisualAncestors().OfType<IInputComponent>();
-      foreach (var inputElement in inputList)
-      {
-         if (CanFocus(inputElement))
-         {
-            yield return inputElement;
-         }
-      }
-   }
+   // The focus of the context the element is of; none for an element that never joined one.
+   private static KeyboardFocus FocusOf(IUIComponent element) => element?.UIContext?.Focus;
 
    public static Boolean CanFocus(IInputComponent inputComponent)
    {
@@ -91,257 +64,29 @@ public static class FocusManager
              inputComponent.Focusable;
    }
 
-   public static void ResetFocus()
-   {
-      Trace(Focused, null);
-      Focused = null;
-   }
-
-   // WHO TOOK THE FOCUS. ADAM_FOCUS_TRACE=<path> writes every move of it with the stack that made it - a probe for
-   // focus going somewhere nobody asked for, and off unless asked for.
-   private static void Trace(IInputComponent from, IInputComponent to)
-   {
-      if (Environment.GetEnvironmentVariable("ADAM_FOCUS_TRACE") is not { Length: > 0 } path) return;
-
-      try
-      {
-         System.IO.File.AppendAllText(path,
-            $"{DateTime.Now:HH:mm:ss.fff} {Name(from)} -> {Name(to)}{Environment.NewLine}" +
-            Environment.StackTrace + Environment.NewLine + Environment.NewLine);
-      }
-      catch (System.IO.IOException)
-      {
-      }
-   }
-
-   private static string Name(IInputComponent component) =>
-      component == null ? "nothing" : $"{component.GetType().Name}({(component as IUIComponent)?.Name})";
-
-   /// <summary>Gives up the focus if it is on <paramref name="element"/>, announcing the move so the ring goes out with
-   /// it. What a control calls when it LEAVES the visual tree: the focus cannot stay on something that is no longer on
-   /// screen - the keyboard would go on walking a tree nobody can see (measured: after a tab swap, Tab kept moving
-   /// through the page that had just been replaced).</summary>
-   public static void Release(IInputComponent element)
-   {
-      if (element == null)
-         return;
-
-      // Clear the keyboard device's pointer too: it is an app-lifetime singleton and would keep a removed element alive.
-      var keyboard = KeyboardDevice.CurrentDevice;
-      if (keyboard != null && ReferenceEquals(keyboard.FocusedComponent, element))
-      {
-         keyboard.SetFocusedElement(null);
-      }
-
-      // ...and the scope map, which is written on every focus move. Its key is weak but what a scope remembers is not,
-      // so a departed element would sit there as a live scope's remembered element.
-      DropFromScopes(element);
-      if (!ReferenceEquals(Focused, element))
-         return;
-
-      var previous = Focused;
-      Focused = null;
-      AnnounceFocusMove(previous, null, NavigationMethod.Unspecified, InputModifiers.None);
-      TellFocusMoved(previous, null, NavigationMethod.Unspecified, InputModifiers.None);
-   }
-
-   /// <summary>Moves the focus out of <paramref name="element"/>, which has just been hidden or disabled, onto the nearest
-   /// ancestor that can hold it - so keys go on reaching something usable, as they reach a game's surface again once
-   /// the menu laid over it closes. With no ancestor to take it the focus is let go of.</summary>
-   public static void LeaveUnusable(IUIComponent element)
-   {
-      if (Focused == null || !IsWithin(Focused, element))
-      {
-         return;
-      }
-
-      for (var node = element.VisualParent; node != null; node = node.VisualParent)
-      {
-         if (node is IInputComponent candidate && CanFocus(candidate))
-         {
-            Return(candidate, IsFocusVisible);
-            return;
-         }
-      }
-
-      // Let go of, not moved by a click: the keyboard is as much in use as it was, for what takes the focus next.
-      var ringVisible = IsFocusVisible;
-      Release(Focused);
-      IsFocusVisible = ringVisible;
-   }
-
-   private static bool IsShown(IUIComponent element)
-   {
-      for (var node = element.VisualParent; node != null; node = node.VisualParent)
-      {
-         if (node.Visibility != Visibility.Visible)
-         {
-            return false;
-         }
-      }
-
-      return true;
-   }
-
-   private static bool IsWithin(IUIComponent element, IUIComponent container)
-   {
-      for (var node = element; node != null; node = node.VisualParent)
-      {
-         if (ReferenceEquals(node, container))
-         {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   private static void DropFromScopes(IInputComponent element)
-   {
-      List<IInputComponent> stale = null;
-      foreach (var pair in (IEnumerable<KeyValuePair<IInputComponent, IInputComponent>>)focusScopes)
-      {
-         if (ReferenceEquals(pair.Key, element) || ReferenceEquals(pair.Value, element))
-            (stale ??= new List<IInputComponent>()).Add(pair.Key);
-      }
-
-      if (stale == null) return;
-      foreach (var scope in stale) focusScopes.Remove(scope);
-   }
-
+   /// <summary>Moves the focus of <paramref name="component"/>'s context to it - see <see cref="KeyboardFocus.Focus"/>.
+   /// </summary>
    public static bool Focus(IInputComponent component, NavigationMethod navigationMethod = NavigationMethod.Unspecified,
-      InputModifiers modifiers = InputModifiers.None)
-   {
-      if (component != null)
-      {
-         // Focusable=false is honored on every path, not just mouse clicks.
-         if (!CanFocus(component)) return false;
+      InputModifiers modifiers = InputModifiers.None) =>
+      FocusOf(component)?.Focus(component, navigationMethod, modifiers) == true;
 
-         if (ReferenceEquals(Focused, component)) return true;
+   /// <summary>Gives up the focus if it is on <paramref name="element"/> - see <see cref="KeyboardFocus.Release"/>.</summary>
+   public static void Release(IInputComponent element) => FocusOf(element)?.Release(element);
 
-         var scope = GetFocusScopeAncestors(component).FirstOrDefault();
-         var previous = Focused;
-         Trace(previous, component);
-         Focused = component;
-         Remember(component);   // per WINDOW, so switching away and back comes back HERE - see FocusByRoot
+   /// <summary>Moves the focus out of <paramref name="element"/>, just hidden or disabled - see
+   /// <see cref="KeyboardFocus.LeaveUnusable"/>.</summary>
+   public static void LeaveUnusable(IUIComponent element) => FocusOf(element)?.LeaveUnusable(element);
 
-         // Announce the move HERE, not only on the mouse path. Focus set programmatically - which is every keyboard
-         // move, and every control that focuses itself - used to change nothing visible at all, because the events that
-         // drive IsFocused were raised by the mouse handler alone.
-         AnnounceFocusMove(previous, component, navigationMethod, modifiers);
-
-         if (scope != null)
-         {
-            Scope = scope;
-            SetFocusedElement(component, scope, navigationMethod, modifiers);
-            TellFocusMoved(previous, component, navigationMethod, modifiers);
-            return true;
-         }
-
-         TellFocusMoved(previous, component, navigationMethod, modifiers);
-      }
-      else if (Focused != null)
-      {
-         // If control is null, set focus to the topmost focus scope.
-         foreach (var scope in GetFocusScopeAncestors(Focused).Reverse().ToList())
-         {
-            if (focusScopes.TryGetValue(scope, out var remembered))
-            {
-               Focus(remembered, navigationMethod, modifiers);
-            }
-         }
-      }
-      return false;
-   }
-
-   /// <summary>True while the focus was last moved BY THE KEYBOARD. What a focus visual keys off: a ring that also
-   /// appeared on every click is noise, since a click already says where you are.</summary>
-   public static bool IsFocusVisible { get; private set; }
-
-   /// <summary>Shows where the focus is without moving it, and marks the keyboard as in use until the focus next moves,
-   /// for whoever asks <see cref="IsFocusVisible"/> before moving it - a menu opening. A focus the mouse put somewhere
-   /// wears no ring; the first arrow and Alt ask for the ring rather than moving - Tab moves. False when there is nothing
-   /// to show.</summary>
-   public static bool Reveal()
-   {
-      if (IsFocusVisible)
-      {
-         return false;
-      }
-
-      IsFocusVisible = true;
-      if (Focused == null)
-      {
-         return false;
-      }
-
-      Focused.RaiseEvent(new RoutedEventArgs(FocusRevealedEvent));
-      return true;
-   }
-
-   /// <summary>True while <see cref="Return"/> is putting the focus back: nothing is scrolled to bring it into view.</summary>
-   public static bool IsReturning { get; private set; }
-
-   /// <summary>Puts the focus back on <paramref name="component"/> - a row a list shows again - with the ring only if it
-   /// had one. A return is not a move: nothing is scrolled to it.</summary>
-   public static bool Return(IInputComponent component, bool ringVisible)
-   {
-      IsReturning = true;
-      try
-      {
-         return Focus(component, ringVisible ? NavigationMethod.Directional : NavigationMethod.Unspecified);
-      }
-      finally
-      {
-         IsReturning = false;
-      }
-   }
-
-   // One place that tells everyone the focus moved: the two elements themselves, and every element that gained or lost
-   // "the focus is somewhere inside me" (the same ancestor-chain machinery IsPointerOver runs on - a composite control has
-   // to know the focus is in its editor without being the focused element itself).
-   private static void AnnounceFocusMove(IInputComponent previous, IInputComponent current, NavigationMethod method,
-      InputModifiers modifiers)
-   {
-      IsFocusVisible = method is NavigationMethod.Tab or NavigationMethod.Directional;
-
-      // A fresh args per raise: RaiseEvent only fills Source/OriginalSource when they are null, so one shared object
-      // would carry the LOST element into the GOT event - and IsFocused is derived from exactly that. The GOT one says
-      // how the focus came, and with which modifiers: Shift+Tab arriving at a field of parts starts at its last.
-      previous?.RaiseEvent(new RoutedEventArgs(LostFocusEvent));
-      current?.RaiseEvent(new KeyboardGotFocusEventArgs(previous, current, method, modifiers) { RoutedEvent = GotFocusEvent });
-
-      AncestorState.Transition(previous, current,
-         Keyboard.GotKeyboardFocusWithinEvent, Keyboard.LostKeyboardFocusWithinEvent,
-         evt => new RoutedEventArgs(evt));
-
-      if (current != null && AutomationEvents.IsListening)
-      {
-         AutomationEvents.Raise(current, AutomationEvent.FocusChanged);
-      }
-
-      if (current is IUIComponent element && GetFocusScope(element) is { } scope)
-      {
-         focusedInScope.AddOrUpdate(scope, new WeakReference<IInputComponent>(current));
-      }
-
-      CommandManager.InvalidateRequerySuggested((current ?? previous) as IFundamentalUIComponent);
-   }
-
-   // Last, once a move is over. Moved on again meanwhile by an element told of it, it is not told: the move that took
-   // the focus further was.
-   private static void TellFocusMoved(IInputComponent previous, IInputComponent current, NavigationMethod method,
-      InputModifiers modifiers)
-   {
-      if (FocusMoved is { } moved && ReferenceEquals(Focused, current))
-         moved(null, new FocusMovedEventArgs(previous, current, method, modifiers));
-   }
+   /// <summary>Puts the focus back on <paramref name="component"/> - see <see cref="KeyboardFocus.Return"/>.</summary>
+   public static bool Return(IInputComponent component, bool ringVisible) =>
+      FocusOf(component)?.Return(component, ringVisible) == true;
 
    /// <summary>The modifiers held as the focus came, as <paramref name="gotFocus"/> - a <see cref="GotFocusEvent"/> -
-   /// carries them, and as the keyboard holds them: a key that moved it says so itself, and focus given by a control in
-   /// answer to a key it handled (a grid's cell editor on Shift+Tab) is read off the keyboard.</summary>
+   /// carries them, and as the keyboard of the element it reached holds them: focus given by a control in answer to a key
+   /// it handled is read off the keyboard.</summary>
    public static InputModifiers ModifiersOf(RoutedEventArgs gotFocus) =>
-      (gotFocus is KeyboardGotFocusEventArgs focus ? focus.Modifiers : InputModifiers.None) | Keyboard.Modifiers;
+      (gotFocus is KeyboardGotFocusEventArgs focus ? focus.Modifiers : InputModifiers.None)
+      | ((gotFocus.Source as IUIComponent)?.UIContext?.Keyboard.Modifiers ?? InputModifiers.None);
 
    public static bool GetIsFocusScope(IAdamantiumComponent element) => element.GetValue<bool>(IsFocusScopeProperty);
 
@@ -353,28 +98,8 @@ public static class FocusManager
    public static void SetReturnsFocus(IAdamantiumComponent element, bool value) =>
       element.SetValue(ReturnsFocusProperty, value);
 
-   // Where the focus goes back to once a command from source has run: the element that has it in the first scope
-   // around that does not give it back itself (a quick-access bar sits inside a ribbon); null when source's scope keeps it.
-   internal static IInputComponent FocusToReturnTo(IUIComponent source)
-   {
-      var scope = GetFocusScope(source);
-      if (scope == null || !GetReturnsFocus(scope))
-      {
-         return null;
-      }
-
-      while (GetReturnsFocus(scope))
-      {
-         if (ParentOf(scope) is not { } around)
-         {
-            return null;
-         }
-
-         scope = GetFocusScope(around);
-      }
-
-      return GetFocusedElement(scope);
-   }
+   // Where the focus goes back to once a command from source has run - see KeyboardFocus.FocusToReturnTo.
+   internal static IInputComponent FocusToReturnTo(IUIComponent source) => FocusOf(source)?.FocusToReturnTo(source);
 
    // Whether a command from source gives the focus back at all: its scope does, or one around it - a ribbon's drop-down
    // is a scope of its own inside the ribbon's.
@@ -391,16 +116,9 @@ public static class FocusManager
       return false;
    }
 
-   // Back to field after a command - unless the command moved the focus from where it was before (a search box, a
-   // dialog); gone with a source taken out of the tree counts as not moved.
-   internal static void ReturnFocus(IInputComponent field, IInputComponent before)
-   {
-      var focused = Focused;
-      if (field != null && !ReferenceEquals(field, focused) && (focused == null || ReferenceEquals(focused, before)))
-      {
-         field.Focus();
-      }
-   }
+   // Back to field after a command - unless the command moved the focus from where it was before.
+   internal static void ReturnFocus(IInputComponent field, IInputComponent before) =>
+      FocusOf(field)?.ReturnFocus(field, before);
 
    /// <summary>The focus scope <paramref name="element"/> is in: the nearest element marked
    /// <see cref="IsFocusScopeProperty"/> at or above it, else the top of its tree - its window. A popup's content is in
@@ -421,113 +139,38 @@ public static class FocusManager
       return top;
    }
 
-   /// <summary>What had the focus last inside <paramref name="scope"/> (a focus scope or a window), while it is still
-   /// there, shown, and can have it.</summary>
-   public static IInputComponent GetFocusedElement(IUIComponent scope)
-   {
-      if (scope == null || !focusedInScope.TryGetValue(scope, out var reference) ||
-          !reference.TryGetTarget(out var focused) || !CanFocus(focused) || focused is not IUIComponent element ||
-          !IsShown(element) || !ReferenceEquals(GetFocusScope(element), scope))
-      {
-         return null;
-      }
-
-      return focused;
-   }
+   /// <summary>What had the focus last inside <paramref name="scope"/> - see <see cref="KeyboardFocus.GetFocusedElement"/>.
+   /// </summary>
+   public static IInputComponent GetFocusedElement(IUIComponent scope) => FocusOf(scope)?.GetFocusedElement(scope);
 
    /// <summary>The element above <paramref name="element"/>: its visual parent, or for a popup's content, which has
    /// none, the popup that shows it.</summary>
    public static IUIComponent ParentOf(IUIComponent element) =>
       element.VisualParent ?? (element as IFundamentalUIComponent)?.LogicalParent as IUIComponent;
 
-   // The last focused element per window, restored when that window is activated; weak so closed windows can go.
-   private static readonly ConditionalWeakTable<IUIComponent, IInputComponent> FocusByRoot = new();
-
    /// <summary>The window <paramref name="node"/> is in - through the popup that shows it, for a popup's or a dialog's
-   /// content, whose visual tree ends at its overlay root: focus in a window's popup is that window's to remember,
-   /// release and restore. The element itself when it is in no window.</summary>
+   /// content, whose visual tree ends at its overlay root. The element itself when it is in no window.</summary>
    public static IUIComponent WindowOf(IUIComponent node)
    {
       while (node != null && ParentOf(node) is { } parent) node = parent;
       return node;
    }
 
-   private static void Remember(IInputComponent element)
-   {
-      if (WindowOf(element) is not { } root) return;
-      FocusByRoot.Remove(root);
-      FocusByRoot.Add(root, element);
-   }
+   /// <summary>Puts the focus back where it was in <paramref name="root"/> - see
+   /// <see cref="KeyboardFocus.TryRestoreFocus"/>.</summary>
+   public static bool TryRestoreFocus(IInputComponent root) => FocusOf(root)?.TryRestoreFocus(root) == true;
 
-   /// <summary>Puts the focus back where it was in <paramref name="root"/> - what a window does when it is activated.
-   /// False when this window has no place to go back to (it has never been focused, or what it remembers is gone), which
-   /// is how the caller knows to enter it at its first stop instead.</summary>
-   public static bool TryRestoreFocus(IInputComponent root)
-   {
-      if (root == null || !FocusByRoot.TryGetValue(root, out var remembered) || !CanFocus(remembered)
-          || !IsShown(remembered))
-      {
-         return false;
-      }
+   /// <summary>The window is active - see <see cref="KeyboardFocus.EnterWindow"/>.</summary>
+   public static void EnterWindow(IInputComponent root) => FocusOf(root)?.EnterWindow(root);
 
-      // It has to still be IN this window: the remembered element may have been removed with a closed tab, or moved to
-      // another window entirely by a tear-off.
-      if (!ReferenceEquals(WindowOf(remembered), root))
-         return false;
-
-      return Focus(remembered);
-   }
-
-   /// <summary>The window is active: the focus goes back where it was in it - in one of its popups too - and a window
-   /// seen for the first time, with nowhere to go back to, starts at its first stop; otherwise it would come up with no
-   /// focus at all and stay dead until something in it was clicked. Unspecified, not Tab: activation is not a keyboard
-   /// move, so no ring lights up.</summary>
-   public static void EnterWindow(IInputComponent root)
-   {
-      if (!TryRestoreFocus(root))
-      {
-         KeyboardNavigation.MoveInto(root, NavigationMethod.Unspecified);
-      }
-   }
-
-   /// <summary>The window is no longer active: remember where the focus was in it and let it go. Keeping it would leave
-   /// the ring lit in a window the keyboard has left, and leave the ONE focused element pointing into a window that no
-   /// longer receives keys - which is what stopped the newly activated window from responding at all.</summary>
-   public static void LeaveWindow(IUIComponent root)
-   {
-      if (Focused == null || !ReferenceEquals(WindowOf(Focused), root))
-         return;
-
-      Remember(Focused);
-      IsLeavingWindow = true;
-      try
-      {
-         Release(Focused);
-      }
-      finally
-      {
-         IsLeavingWindow = false;
-      }
-   }
-
-   /// <summary>True while <see cref="LeaveWindow"/> lets the focus go: the element will get it back when the window is
-   /// activated again, so what it holds for the keyboard - a selection, say - is kept.</summary>
-   public static bool IsLeavingWindow { get; private set; }
+   /// <summary>The window is no longer active - see <see cref="KeyboardFocus.LeaveWindow"/>.</summary>
+   public static void LeaveWindow(IUIComponent root) => FocusOf(root)?.LeaveWindow(root);
 
    public static void SetFocusedElement(IInputComponent component, IInputComponent scope,
       NavigationMethod navigationMethod = NavigationMethod.Unspecified,
       InputModifiers modifiers = InputModifiers.None)
    {
-      if (scope == null)
-      {
-         throw new ArgumentNullException(nameof(scope));
-      }
-
-      focusScopes.AddOrUpdate(scope, component);
-
-      if (Scope == scope)
-      {
-         KeyboardDevice.CurrentDevice.SetFocusedElement(component, navigationMethod, modifiers);
-      }
+      ArgumentNullException.ThrowIfNull(scope);
+      FocusOf(scope)?.SetFocusedElement(component, scope, navigationMethod, modifiers);
    }
 }

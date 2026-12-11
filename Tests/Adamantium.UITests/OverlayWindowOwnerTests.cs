@@ -28,12 +28,12 @@ public class OverlayWindowOwnerTests
         Canvas.SetLeft(_owner, 100);
         Canvas.SetTop(_owner, 100);
         _canvas = new Canvas { Children = { _owner } };
-        _window = new Window { Width = 800, Height = 600, Content = _canvas };
+        _window = new Window { UIContext = TreeLoop.Context, Width = 800, Height = 600, Content = _canvas };
         Settle();
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.Focus(null);
+    public void LetGo() => TreeLoop.Context.Focus.Focus(null);
 
     [Test]
     public void TheOwnerCollapsed_TheWindowHides_AndComesBackWhereItWas()
@@ -82,7 +82,7 @@ public class OverlayWindowOwnerTests
         var (overlay, inside) = Overlay();
         Show(overlay, 150, 150);
         FocusManager.Focus(inside);
-        var hadIt = FocusManager.Focused;
+        var hadIt = TreeLoop.Context.Focus.Focused;
 
         _owner.Visibility = Visibility.Collapsed;
         Settle();
@@ -90,7 +90,7 @@ public class OverlayWindowOwnerTests
         Assert.Multiple(() =>
         {
             Assert.That(hadIt, Is.SameAs(inside));
-            Assert.That(FocusManager.Focused, Is.Null, "not left in a window not seen, nor given to the owner, not seen either");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.Null, "not left in a window not seen, nor given to the owner, not seen either");
         });
         overlay.Close();
     }
@@ -118,7 +118,7 @@ public class OverlayWindowOwnerTests
     public void TheOwnerTakenToAnotherWindow_ItHides()
     {
         var overlay = Shown(left: 150, top: 150);
-        var other = new Window { Width = 400, Height = 300 };
+        var other = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300 };
 
         _canvas.Children.Remove(_owner);
         other.Content = _owner;
@@ -156,7 +156,7 @@ public class OverlayWindowOwnerTests
     public void ShownAgainOverTheWindowItsOwnerWasTakenTo_ItIsAsFarFromTheOwnerAsItWas()
     {
         var overlay = Shown(left: 150, top: 170);
-        var other = new Window { Width = 600, Height = 400 };
+        var other = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 400 };
         var otherCanvas = new Canvas();
         other.Content = otherCanvas;
 

@@ -545,7 +545,7 @@ public class CanvasNodeThemeTests
         var grip = Grips(node)[0];
 
         var press = new Adamantium.UI.Core.Input.PointerPressedEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerPressedEvent,
@@ -584,7 +584,7 @@ public class CanvasNodeThemeTests
             Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton);
         Point(window, 0);
         ((IObservableComponent)grip).RaiseEvent(new Adamantium.UI.Core.Input.PointerPressedEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerPressedEvent,
@@ -594,7 +594,7 @@ public class CanvasNodeThemeTests
         // Well past the last row: a socket cannot be drawn off its own side, so this is the bottom of the list.
         Point(window, 1000);
         ((IObservableComponent)node).RaiseEvent(new Adamantium.UI.Core.Input.PointerEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerMovedEvent,
             Properties = held
@@ -614,7 +614,7 @@ public class CanvasNodeThemeTests
         });
 
         ((IObservableComponent)node).RaiseEvent(new Adamantium.UI.Core.Input.PointerReleasedEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.None, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerReleasedEvent,
@@ -646,7 +646,7 @@ public class CanvasNodeThemeTests
     }
 
     private static void Point(Window window, double y) =>
-        Adamantium.UI.Core.Input.PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(20, y));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(20, y));
 
     private static List<IUIComponent> Grips(IUIComponent within)
     {

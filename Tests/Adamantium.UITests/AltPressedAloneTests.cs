@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 public class AltPressedAloneTests
 {
     private static KeyEventArgs Key(Key key, InputModifiers modifiers = InputModifiers.None) =>
-        new(KeyboardDevice.CurrentDevice, key, modifiers, 0);
+        new(TreeLoop.Context.Keyboard, key, modifiers, 0);
 
     [Test]
     public void AltPressedAndReleasedAlone_Completes()

@@ -262,6 +262,7 @@ public class TreeViewVirtualizationTests
 
         return new TreeView
         {
+            UIContext = TreeLoop.Context,
             ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
             {
                 ItemsSource = new Binding("Children")
@@ -331,7 +332,7 @@ public class TreeViewVirtualizationTests
     }
 
     private static void Press(TreeView tree, Key key) =>
-        tree.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        tree.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -469,7 +470,7 @@ public class TreeViewVirtualizationTests
         // A recycled container: the panel has just bound it to ANOTHER row while it still holds the focus. That is what
         // a scroll does to every container it reuses, and reading the keyboard's place off one made the next arrow step
         // from the wrong row - the focus ring landing a row or two away from the row that was actually selected.
-        var recycled = new TreeViewItem();
+        var recycled = new TreeViewItem { UIContext = TreeLoop.Context };
         tree.PrepareContainer(recycled, tree.Items[0]);   // now shows "a"
         FocusManager.Focus(recycled);
 
@@ -483,7 +484,7 @@ public class TreeViewVirtualizationTests
         var tree = KeyboardTree(out _);
         Press(tree, Key.DownArrow);   // "a" owns the keyboard place
 
-        var container = new TreeViewItem();
+        var container = new TreeViewItem { UIContext = TreeLoop.Context };
         Bind(tree, container, 0);   // showing "a"
         FocusManager.Focus(container);
 
@@ -493,13 +494,13 @@ public class TreeViewVirtualizationTests
         Assert.Multiple(() =>
         {
             Assert.That(container.IsFocused, Is.False, "the ring does not stay on a container showing someone else's row");
-            Assert.That(FocusManager.Focused, Is.SameAs(tree), "the tree holds the keyboard while that row has no visual");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(tree), "the tree holds the keyboard while that row has no visual");
         });
 
         // ...and the row coming back into view takes its focus back, on whichever container now shows it.
-        var returned = new TreeViewItem();
+        var returned = new TreeViewItem { UIContext = TreeLoop.Context };
         Bind(tree, returned, 0);
-        Assert.That(FocusManager.Focused, Is.SameAs(returned), "the row is visible again, so the ring returns to it");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(returned), "the row is visible again, so the ring returns to it");
     }
 
     [Test]
@@ -572,7 +573,7 @@ public class TreeViewVirtualizationTests
     public void AKeyTheTreeDoesNotWantIsLeftAlone()
     {
         var tree = KeyboardTree(out _);
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Tab, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Tab, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };

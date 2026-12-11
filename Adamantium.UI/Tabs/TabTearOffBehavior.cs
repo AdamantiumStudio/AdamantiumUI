@@ -111,7 +111,7 @@ public class TabTearOffBehavior : Behavior<TabControl>
             _ = new TornTab(window, e.Item);
         }
 
-        var gesture = new TornGesture(Mouse.ScreenCoordinates, Mouse.Platform?.Window != null);
+        var gesture = new TornGesture(Mouse.PointerOf(_tabs).GetScreenPosition(), Mouse.Platform?.Window != null);
         var tabs = _tabs;
         window.WindowSystem.InvokeAsync(() => Show(window, tabs, e.Item, content, gesture));
 
@@ -129,7 +129,7 @@ public class TabTearOffBehavior : Behavior<TabControl>
 
         var grab = PixelPoint.FromLogical(new Vector2<double>(window.ClientWidth / 2, window.TitleBarHeight / 2),
             window.DpiScale);
-        window.Position = (gesture.IsMade ? gesture.Pointer : Mouse.ScreenCoordinates) - grab;
+        window.Position = (gesture.IsMade ? gesture.Pointer : Mouse.PointerOf(tabs).GetScreenPosition()) - grab;
         if (!gesture.IsMade)
         {
             window.DragMove();

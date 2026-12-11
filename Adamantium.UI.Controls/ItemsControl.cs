@@ -752,7 +752,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
 
         if (e.OriginalSource == this)
         {
-            _ringWasVisible = FocusManager.IsFocusVisible;
+            _ringWasVisible = UIContext?.Focus.IsFocusVisible == true;
             return;
         }
 
@@ -806,11 +806,11 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
             return;
         }
 
-        var focused = FocusManager.Focused;
+        var focused = UIContext?.Focus.Focused;
         var ownsFocus = ReferenceEquals(focused, this) || ItemContainerGenerator.IndexFromContainer(focused as IUIComponent) >= 0;
         if (ownsFocus && container is IInputComponent { Focusable: true, IsFocused: false } input)
         {
-            FocusManager.Return(input, ReferenceEquals(focused, this) ? _ringWasVisible : FocusManager.IsFocusVisible);
+            FocusManager.Return(input, ReferenceEquals(focused, this) ? _ringWasVisible : UIContext?.Focus.IsFocusVisible == true);
         }
     }
 
@@ -818,7 +818,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
     {
         if (container is IInputComponent { IsFocused: true } && Focusable)
         {
-            var ring = FocusManager.IsFocusVisible;
+            var ring = UIContext?.Focus.IsFocusVisible == true;
             FocusManager.Focus(this, NavigationMethod.Unspecified);
             _ringWasVisible = ring;
         }

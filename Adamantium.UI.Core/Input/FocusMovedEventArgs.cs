@@ -1,6 +1,6 @@
 namespace Adamantium.UI.Core.Input;
 
-/// <summary>A move of the focus, told by <see cref="FocusManager.FocusMoved"/> once it is over.</summary>
+/// <summary>A move of the focus, told by <see cref="KeyboardFocus.Moved"/> once it is over.</summary>
 public sealed class FocusMovedEventArgs(IInputComponent oldFocus, IInputComponent newFocus,
     NavigationMethod navigationMethod, InputModifiers modifiers) : EventArgs
 {

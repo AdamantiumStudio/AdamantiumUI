@@ -23,7 +23,7 @@ public class TextBoxVerticalTests
     }
 
     private static void Press(TextBox box, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        box.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent });
+        box.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent });
 
     private static Rect Shown(TextBox box, int index) => box.SurfaceRects(index, index + 1)[0];
 

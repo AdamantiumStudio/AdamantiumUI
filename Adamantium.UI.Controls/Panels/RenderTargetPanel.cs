@@ -108,11 +108,12 @@ public class RenderTargetPanel : Grid
          Disengage();
       }
       else if (e.Key == Key.Tab && !e.Handled && AcceptsTab && ReferenceEquals(e.OriginalSource, this)
-               && (e.Modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0)
+               && (e.Modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0
+               && UIContext?.Focus is { } focus)
       {
          var backwards = (e.Modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
-         e.Handled = KeyboardNavigation.MoveToArea(backwards)
-                     || KeyboardNavigation.Move(backwards ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next,
+         e.Handled = KeyboardNavigation.MoveToArea(focus, backwards)
+                     || KeyboardNavigation.Move(focus, backwards ? FocusNavigationDirection.Previous : FocusNavigationDirection.Next,
                          e.Modifiers);
       }
    }
@@ -216,9 +217,9 @@ public class RenderTargetPanel : Grid
       _looking = true;
       // Remember the panel-relative cursor so it reappears there on release; the exact inverse of PointToScreen, so it
       // does not drift across engage cycles.
-      _engagePoint = this.PointToClient(Mouse.Pointer.GetScreenPosition());
+      _engagePoint = this.PointToClient(Mouse.PointerOf(this).GetScreenPosition());
       Focus();
-      Mouse.Pointer.Capture(this);
+      Mouse.PointerOf(this).Capture(this);
       (RootVisual?.Window as WindowBase)?.SetRelativeMouseMode(true, default);
    }
 
@@ -326,7 +327,7 @@ public class RenderTargetPanel : Grid
    protected override void OnGotFocus(RoutedEventArgs e)
    {
       base.OnGotFocus(e);
-      if (MouseLookMode == MouseLookMode.Continuous && ReferenceEquals(e.OriginalSource, this) && FocusManager.IsFocusVisible)
+      if (MouseLookMode == MouseLookMode.Continuous && ReferenceEquals(e.OriginalSource, this) && UIContext?.Focus.IsFocusVisible == true)
       {
          Engage();
       }

@@ -57,7 +57,7 @@ public class RoutedEventRaiseBenchmark
 
     private static void Measure(string label, Border leaf, RoutedEvent routedEvent)
     {
-        var args = new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = routedEvent };
+        var args = new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = routedEvent };
 
         var quietSince = Stopwatch.StartNew();
         var compiled = System.Runtime.JitInfo.GetCompiledMethodCount();

@@ -43,7 +43,7 @@ public class DurationFieldTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     private DurationField Shown(DurationField field, bool focused = true)
     {
@@ -75,7 +75,7 @@ public class DurationFieldTests
 
     private static bool Press(DurationField field, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         field.RaiseEvent(args);
         return args.Handled;
     }

@@ -177,7 +177,8 @@ public static partial class DragDrop
         _externalUpdatePending = false;
         if (!_externalActive || _externalWindow == null) return;
         _data = _externalData;
-        PointerDevice.Current.SetExternalMousePosition(_externalWindow as IInputComponent, ExternalPoint);
+        if (_externalWindow is IInputComponent window)
+            window.UIContext.Pointers.SetExternalMousePosition(window, ExternalPoint);
         UpdateDragOver();
     }
 
@@ -285,7 +286,7 @@ public static partial class DragDrop
         // Unhook BEFORE releasing the capture: the release raises PointerCaptureLost, which would cancel the very drag we
         // are handing over. From here the OS owns the pointer.
         Detach(source);
-        if (ReferenceEquals(Mouse.Pointer.Captured, source)) Mouse.Pointer.Capture(null);
+        if (Mouse.PointerOf(source) is { } mouse && ReferenceEquals(mouse.Captured, source)) mouse.Capture(null);
 
         // ptOffset (0,0): the cursor sits at the image's top-left, so the ghost trails down-right of it - the same
         // relationship our own floating ghost has.

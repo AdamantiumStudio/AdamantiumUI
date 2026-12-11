@@ -18,9 +18,6 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class WindowKeyBindingTests
 {
-    [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
-
     [Test]
     public void ABindingOffTheWayFromTheFocus_RunsFromAnywhereInTheWindow()
     {
@@ -36,7 +33,7 @@ public class WindowKeyBindingTests
         {
             Assert.That(ran, Is.EqualTo(1));
             Assert.That(args.Handled, Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(field), "a key a binding took does not clear the focus");
+            Assert.That(window.UIContext.Focus.Focused, Is.SameAs(field), "a key a binding took does not clear the focus");
         });
     }
 
@@ -226,7 +223,7 @@ public class WindowKeyBindingTests
         Assert.Multiple(() =>
         {
             Assert.That(ran, Is.EqualTo(new[] { "Ctrl+W", "F5" }));
-            Assert.That(FocusManager.Focused, Is.Null, "Esc in the field only leaves it");
+            Assert.That(window.UIContext.Focus.Focused, Is.Null, "Esc in the field only leaves it");
         });
     }
 
@@ -352,7 +349,7 @@ public class WindowKeyBindingTests
 
         Press(field, Key.Escape);
 
-        Assert.That(FocusManager.Focused, Is.Null);
+        Assert.That(window.UIContext.Focus.Focused, Is.Null);
     }
 
     private sealed class Commands
@@ -391,7 +388,7 @@ public class WindowKeyBindingTests
         FocusManager.Focus(behindField);
 
         FromTheKeyboard(behindField, Key.F6);
-        var focus = FocusManager.Focused;
+        var focus = window.UIContext.Focus.Focused;
         FromTheKeyboard(behindField, Key.Enter);
 
         Assert.Multiple(() =>
@@ -413,7 +410,7 @@ public class WindowKeyBindingTests
         FocusManager.Focus(behindField);
         window.Dispatcher.Drain();
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(window.UIContext.Focus.Focused, Is.SameAs(field));
     }
 
     // A window that may not close by Escape does not close by its Cancel button pressed by Escape either.
@@ -459,7 +456,7 @@ public class WindowKeyBindingTests
     // As the keyboard raises a key: the preview down from the window, then the key up from where it was pressed.
     private static void FromTheKeyboard(IInputComponent at, Key key)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        var args = new KeyEventArgs(at.UIContext.Keyboard, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         at.RaiseEvent(args);
         args.RoutedEvent = Keyboard.KeyDownEvent;
         at.RaiseEvent(args);
@@ -487,11 +484,11 @@ public class WindowKeyBindingTests
     }
 
     private static KeyEventArgs Args(IInputComponent at, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        new(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent, Source = at };
+        new(at.UIContext.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent, Source = at };
 
     private static KeyEventArgs Press(IInputComponent at, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(at.UIContext.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         at.RaiseEvent(args);
         return args;
     }

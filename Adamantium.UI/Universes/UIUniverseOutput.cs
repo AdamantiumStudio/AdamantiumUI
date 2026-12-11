@@ -41,7 +41,7 @@ namespace Adamantium.UI.Universes
         {
             get
             {
-                var point = Mouse.Pointer.GetScreenPosition();
+                var point = Mouse.PointerOf(InputComponent)?.GetScreenPosition() ?? Mouse.ScreenCoordinates;
                 return new Vector2F((float)point.X, (float)point.Y);
             }
         }
@@ -206,7 +206,7 @@ namespace Adamantium.UI.Universes
 
         public override bool IsPointerOver =>
             InputComponent.IsPointerDirectlyOver ||
-            PointerDevice.Current.Pointers.Any(pointer => ReferenceEquals(pointer.Captured, InputComponent));
+            InputComponent.UIContext?.Pointers.Pointers.Any(pointer => ReferenceEquals(pointer.Captured, InputComponent)) == true;
 
         protected IWindow HostWindow => InputComponent as IWindow ?? InputComponent.RootVisual?.Window;
 

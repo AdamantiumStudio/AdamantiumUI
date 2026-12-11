@@ -14,7 +14,7 @@ namespace Adamantium.UITests;
 public class FocusReturnTests
 {
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     [Test]
     public void AnElementGoneFromItsWindow_IsNotGivenTheFocusBack()
@@ -22,18 +22,18 @@ public class FocusReturnTests
         var opener = new Button();
         var panel = new StackPanel();
         panel.Children.Add(opener);
-        var window = new Window { Width = 200, Height = 100, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = panel };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         FocusManager.Focus(opener);
-        Assume.That(FocusManager.Focused, Is.SameAs(opener));
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener));
         var overlay = new Border();
         var focusReturn = new FocusReturn();
-        focusReturn.Capture();
+        focusReturn.Capture(TreeLoop.Context.Focus);
 
         panel.Children.Remove(opener);
         focusReturn.Restore(overlay);
 
-        Assert.That(FocusManager.Focused, Is.Not.SameAs(opener));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(opener));
     }
 
     // A card opened from a menu's item: the item is gone with its menu by the time the card closes, and the focus goes
@@ -49,20 +49,20 @@ public class FocusReturnTests
         var panel = new StackPanel();
         panel.Children.Add(field);
         panel.Children.Add(menu);
-        var window = new Window { Width = 200, Height = 100, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = panel };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         FocusManager.Focus(field);
         FocusManager.Focus(item);
-        Assume.That(FocusManager.Focused, Is.SameAs(item));
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.SameAs(item));
         var focusReturn = new FocusReturn();
-        focusReturn.Capture();
+        focusReturn.Capture(TreeLoop.Context.Focus);
         var overlay = new Border();
 
         panel.Children.Remove(menu);
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
         focusReturn.Restore(overlay, panel);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 
     [Test]
@@ -71,16 +71,16 @@ public class FocusReturnTests
         var opener = new Button();
         var panel = new StackPanel();
         panel.Children.Add(opener);
-        var window = new Window { Width = 200, Height = 100, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = panel };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         FocusManager.Focus(opener);
         var focusReturn = new FocusReturn();
-        focusReturn.Capture();
-        FocusManager.ResetFocus();
-        Assume.That(FocusManager.Focused, Is.Null, "the focus is let go of");
+        focusReturn.Capture(TreeLoop.Context.Focus);
+        TreeLoop.Context.Focus.Reset();
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.Null, "the focus is let go of");
 
         focusReturn.Restore(new Border());
 
-        Assert.That(FocusManager.Focused, Is.SameAs(opener));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener));
     }
 }

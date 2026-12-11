@@ -1302,8 +1302,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         var press = DecodePress(lParam);
         // ...to THIS window when nothing is focused: a window opens with no focused element, and a key dropped there
         // left the keyboard dead until something had been clicked. See KeyboardDevice.ProcessEvent.
-        DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(new RawKeyboardEventArgs((Key)Messages.GetKey(wParam),
-            RawKeyboardEventType.KeyDown, press, KeyboardDevice.CurrentDevice.Modifiers, GetTimeStamp()), window));
+        DispatchInput(() => UIContext.Keyboard.ProcessEvent(new RawKeyboardEventArgs((Key)Messages.GetKey(wParam),
+            RawKeyboardEventType.KeyDown, press, UIContext.Keyboard.Modifiers, GetTimeStamp()), window));
         handled = true;
         return IntPtr.Zero;
     }
@@ -1311,8 +1311,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     private IntPtr HandleKeyUp(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
     {
         var press = DecodePress(lParam);
-        DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(new RawKeyboardEventArgs((Key)Messages.GetKey(wParam),
-            RawKeyboardEventType.KeyUp, press, KeyboardDevice.CurrentDevice.Modifiers, GetTimeStamp()), window));
+        DispatchInput(() => UIContext.Keyboard.ProcessEvent(new RawKeyboardEventArgs((Key)Messages.GetKey(wParam),
+            RawKeyboardEventType.KeyUp, press, UIContext.Keyboard.Modifiers, GetTimeStamp()), window));
         handled = true;
         return IntPtr.Zero;
     }
@@ -1432,12 +1432,12 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     }
 
     private void DispatchText(string text) =>
-        DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(new RawTextInputEventArgs(text,
-            KeyboardDevice.CurrentDevice.Modifiers, GetTimeStamp())));
+        DispatchInput(() => UIContext.Keyboard.ProcessEvent(new RawTextInputEventArgs(text,
+            UIContext.Keyboard.Modifiers, GetTimeStamp())));
 
     private void DispatchComposition(RawTextCompositionEventType type, string text, int cursor) =>
-        DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(new RawTextCompositionEventArgs(type, text, cursor,
-            KeyboardDevice.CurrentDevice.Modifiers, GetTimeStamp()) { IsShownBySystem = true }));
+        DispatchInput(() => UIContext.Keyboard.ProcessEvent(new RawTextCompositionEventArgs(type, text, cursor,
+            UIContext.Keyboard.Modifiers, GetTimeStamp()) { IsShownBySystem = true }));
 
     private IntPtr HandleMouseMove(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
     {
@@ -1453,8 +1453,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             {
                 Win32Interop.SetCursorPos(_recenterScreen.X, _recenterScreen.Y);
                 var rawArgs = new RawMouseDeltaEventArgs(new Vector2<double>(dx, dy), window,
-                    WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam), GetTimeStamp());
-                DispatchInput(() => PointerDevice.Current.ProcessDelta(rawArgs));
+                    WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard), GetTimeStamp());
+                DispatchInput(() => UIContext.Pointers.ProcessDelta(rawArgs));
             }
             handled = true;
             return IntPtr.Zero;
@@ -1473,8 +1473,8 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Win32Interop.TrackMouseEvent(ref tm);
         }
         var eventArgs = new RawPointerEventArgs(RawPointerEventType.Move, window, ToLogical(Messages.PointFromLParam(lParam)),
-            WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam), GetTimeStamp());
-        DispatchInput(() => PointerDevice.Current.ProcessEvent(eventArgs));
+            WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard), GetTimeStamp());
+        DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         // A drag's override cursor: WM_SETCURSOR barely fires while the mouse is captured, so re-assert the override on
         // every move here (the reliable path) - otherwise the drop-effect cursor (Move / Copy / No) never shows.
         if (Mouse.OverrideCursor is { } dragCursor) Cursor.Platform?.Apply(dragCursor);
@@ -1486,19 +1486,19 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     {
         trackMouse = false;
         var eventArgs = new RawPointerEventArgs(RawPointerEventType.LeaveWindow, window, Vector2<double>.Zero,
-            KeyboardDevice.CurrentDevice.Modifiers, GetTimeStamp());
-        DispatchInput(() => PointerDevice.Current.ProcessEvent(eventArgs));
+            UIContext.Keyboard.Modifiers, GetTimeStamp());
+        DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         handled = true;
         return IntPtr.Zero;
     }
 
     private IntPtr HandleMouseLeftButtonDown(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
     {
-        var modifiers = WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam);
+        var modifiers = WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard);
         var eventType = WindowsMouseDeviceExtension.EventTypeFromMessage(windowMessage, wParam, out var button);
         var eventArgs = new RawPointerEventArgs(eventType, window, ToLogical(Messages.PointFromLParam(lParam)),
             modifiers, GetTimeStamp()) { ChangedButton = button };
-        DispatchInput(() => PointerDevice.Current.ProcessEvent(eventArgs));
+        DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
 
         // OS capture while any button is down (from wParam), so a release outside the window still arrives; set here on
         // the pump thread, independent of the mouse pointer's capture, which the loop thread sets later.
@@ -1539,7 +1539,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         handled = eventArgs != null;
         if (handled)
         {
-            DispatchInput(() => PointerDevice.Current.ProcessEvent(eventArgs));
+            DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         }
 
         return IntPtr.Zero;
@@ -1657,7 +1657,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         // the drag is still live. Capture() re-routes input against the visual tree, so marshal it onto the loop thread
         // (the check runs there too - no cross-thread read of Captured).
         osMouseCaptured = false;
-        DispatchInput(() => { if (Mouse.Pointer.Captured != null) Mouse.Pointer.Capture(null); });
+        DispatchInput(() => { if (UIContext.Pointers.MousePointer.Captured != null) UIContext.Pointers.MousePointer.Capture(null); });
         handled = true;
         return IntPtr.Zero;
     }
@@ -1668,10 +1668,10 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Messages.GetWheelDelta(wParam),
             window,
             window.PointToClient(ToPixel(Messages.PointFromLParam(lParam))),
-            WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam),
+            WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard),
             GetTimeStamp(),
             windowMessage == WindowMessages.MouseHwheel);
-        DispatchInput(() => PointerDevice.Current.ProcessEvent(eventArgs));
+        DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         handled = true;
         return IntPtr.Zero;
     }

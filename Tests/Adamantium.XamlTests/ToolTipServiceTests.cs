@@ -335,7 +335,7 @@ public class ToolTipServiceTests
     }
 
     private static Adamantium.UI.Core.Input.PointerPressedEventArgs PressOn(IInputComponent element) =>
-        new(Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+        new(TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.None, 0) { OriginalSource = element };
 
     // The "why" beside what cannot be used: the press goes to the disabled element, and the tip goes with it.

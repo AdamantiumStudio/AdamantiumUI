@@ -370,7 +370,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
 
         var time = (uint)((((ulong)utimeHi << 32) | utimeLo) / 1000);
         var args = new RawMouseDeltaEventArgs(new Vector2<double>(dx, dy) * worker.Scale, window, InputModifiers(), time);
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessDelta(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessDelta(args));
     }
 
     private void HideCursor()
@@ -503,7 +503,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
         }
 
         var args = new RawPointerEventArgs(RawPointerEventType.LeaveWindow, window, Vector2<double>.Zero, InputModifiers(), 0);
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private void Publish(WaylandWindowWorker worker)
@@ -544,7 +544,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
         }
 
         var args = new RawPointerEventArgs(RawPointerEventType.Move, window, pointerPosition, InputModifiers(), time);
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private void OnPointerButton(uint serial, uint time, uint button, WlPointer.ButtonState state)
@@ -578,7 +578,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
 
         var args = new RawPointerEventArgs(pressed ? RawPointerEventType.Down : RawPointerEventType.Up, window,
             pointerPosition, InputModifiers(), time) { ChangedButton = changed };
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private void OnAxis(uint time, WlPointer.Axis axis, double value)
@@ -649,13 +649,13 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
         pinchNotches -= (double)delta / Notch;
         var args = new RawPointerWheelEventArgs(delta, window, pointerPosition,
             InputModifiers() | Core.Input.InputModifiers.LeftControl, time, false);
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private void DispatchWheel(IWindow window, int delta, bool horizontal)
     {
         var args = new RawPointerWheelEventArgs(delta, window, pointerPosition, InputModifiers(), wheelTime, horizontal);
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private InputModifiers InputModifiers() => KeyModifiers() | buttons;
@@ -663,7 +663,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
     // The modifier keys held, and those xkb has in effect without a key held - latched or locked by Sticky Keys.
     private Core.Input.InputModifiers KeyModifiers()
     {
-        var modifiers = KeyboardDevice.CurrentDevice.Modifiers;
+        var modifiers = keyboardWindow?.UIContext.Keyboard.Modifiers ?? Core.Input.InputModifiers.None;
         var effective = xkb?.Modifiers ?? XkbModifiers.None;
         if ((effective & XkbModifiers.Shift) != 0 &&
             (modifiers & (Core.Input.InputModifiers.LeftShift | Core.Input.InputModifiers.RightShift)) == 0)
@@ -847,7 +847,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
                     PhysicalKey = EvdevKeyCodes.ToHidUsage(code), PressTime = time,
                 };
                 var modifiers = KeyModifiers();
-                WaylandPlatform.DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(
+                WaylandPlatform.DispatchInput(() => window.UIContext.Keyboard.ProcessEvent(
                     new RawKeyboardEventArgs(key, RawKeyboardEventType.KeyUp, press, modifiers, time), window));
             }
         }
@@ -870,7 +870,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
             PhysicalKey = EvdevKeyCodes.ToHidUsage(code), PressTime = time,
         };
         var modifiers = KeyModifiers();
-        WaylandPlatform.DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(
+        WaylandPlatform.DispatchInput(() => window.UIContext.Keyboard.ProcessEvent(
             new RawKeyboardEventArgs(key, RawKeyboardEventType.KeyDown, press, modifiers, time), window));
 
         var held = xkb.Modifiers;
@@ -895,7 +895,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
 
         if (text.Length > 0 && text[0] >= 32 && text[0] != 127)
         {
-            WaylandPlatform.DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(
+            WaylandPlatform.DispatchInput(() => window.UIContext.Keyboard.ProcessEvent(
                 new RawTextInputEventArgs(text, modifiers, time)));
         }
     }

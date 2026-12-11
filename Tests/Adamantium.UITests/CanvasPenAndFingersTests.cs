@@ -42,7 +42,7 @@ public class CanvasPenAndFingersTests
             Background = Brushes.White,
             Scene = _scene
         };
-        _window = new Window { Width = 1000, Height = 600, Content = _canvas };
+        _window = new Window { UIContext = TreeLoop.Context, Width = 1000, Height = 600, Content = _canvas };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
@@ -52,7 +52,7 @@ public class CanvasPenAndFingersTests
     [TearDown]
     public void TearDown()
     {
-        foreach (var left in PointerDevice.Current.Pointers.Where(p => p.Id >= FingerId && p.Id <= PenId).ToList())
+        foreach (var left in TreeLoop.Context.Pointers.Pointers.Where(p => p.Id >= FingerId && p.Id <= PenId).ToList())
         {
             Send(RawPointerEventType.Cancel, left.Id, left.Type, Vector2<double>.Zero);
         }
@@ -365,7 +365,7 @@ public class CanvasPenAndFingersTests
         if (kind == RawPointerEventType.Down) _down.Add(id);
         if (kind is RawPointerEventType.Up or RawPointerEventType.Cancel) _down.Remove(id);
 
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(kind, _window, at, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(kind, _window, at, InputModifiers.None, 0)
         {
             PointerId = id,
             PointerType = type,

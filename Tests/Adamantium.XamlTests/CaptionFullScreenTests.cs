@@ -66,8 +66,8 @@ public class CaptionFullScreenTests
 
     private static void MoveTo(VirtualWindow window, double y)
     {
-        PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(400, y));
-        window.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(400, y));
+        window.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None),
@@ -114,7 +114,7 @@ public class CaptionFullScreenTests
         SystemAppearance.CaptionDoubleClick = set;
         var dragArea = (IObservableComponent)TitleBarOf(window).GetTemplateChild("PART_DragArea");
 
-        dragArea.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.LeftMouseButton, 0)
+        dragArea.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton),

@@ -26,7 +26,7 @@ internal sealed partial class UiaWindowProvider : UiaProvider, IRawElementProvid
 
     public IRawElementProviderFragment GetFocus() => Bridge.Run(() =>
     {
-        var focused = FocusManager.Focused as IUIComponent;
+        var focused = Bridge.Window.UIContext?.Focus.Focused as IUIComponent;
         if (focused == null || !ReferenceEquals(focused.RootVisual?.Window, Bridge.Window))
         {
             return null;

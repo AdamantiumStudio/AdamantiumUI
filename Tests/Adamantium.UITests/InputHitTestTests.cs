@@ -331,9 +331,9 @@ public class InputHitTestTests
         root.Children.Add(document);
 
         AncestorState.Transition(null, side, PointerEvents.PointerEnteredEvent, PointerEvents.PointerExitedEvent,
-            evt => new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = evt });
+            evt => new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = evt });
         AncestorState.Transition(side, scene, PointerEvents.PointerEnteredEvent, PointerEvents.PointerExitedEvent,
-            evt => new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = evt });
+            evt => new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = evt });
 
         Assert.That(Mouse.Cursor, Is.EqualTo(Cursors.Crosshair));
     }

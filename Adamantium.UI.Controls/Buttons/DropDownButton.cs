@@ -169,7 +169,7 @@ public class DropDownButton : ItemsControl
     {
         base.OnLostFocus(e);
         if (IsDropDownOpen && _menu?.HasFocus != true
-                           && !(FocusManager.Focused is DropDownButtonItem row && ReferenceEquals(row.Owner, this)))
+                           && !(UIContext?.Focus.Focused is DropDownButtonItem row && ReferenceEquals(row.Owner, this)))
         {
             Open(false);
         }

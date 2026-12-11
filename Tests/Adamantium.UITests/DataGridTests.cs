@@ -1325,29 +1325,29 @@ public class DataGridTests
         Relayout(grid);
         var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
 
-        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(100, 10));
-        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(100, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
         });
         var cursor = row.Cursor;
-        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
         });
-        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(140, 10));
-        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.LeftMouseButton, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(140, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
         });
         PointerInput.Release(row);
         Relayout(grid);
-        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(50, 10));
-        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(50, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -1377,8 +1377,8 @@ public class DataGridTests
         grid.BeginEditFromRow(row, 1);
         Relayout(grid, row);
 
-        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(101, 10));
-        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(101, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
@@ -1574,8 +1574,8 @@ public class DataGridTests
     // A mouse press inside the row's first cell, the pointer kept there for the release.
     private static void PressRow(DataGridRow row)
     {
-        PointerDevice.Current.SetExternalMousePosition(row, new PixelPoint(50, 10));
-        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(50, 10));
+        ((IObservableComponent)row).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
@@ -4805,7 +4805,7 @@ public class DataGridTests
     }
 
     private static void PressKey(TreeDataGrid grid, Key key) =>
-        grid.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        grid.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

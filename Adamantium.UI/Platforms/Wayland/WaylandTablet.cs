@@ -137,7 +137,7 @@ internal sealed class WaylandTablet
                 return;
             }
 
-            var args = new RawPointerEventArgs(eventType, window, position, KeyboardDevice.CurrentDevice.Modifiers, time)
+            var args = new RawPointerEventArgs(eventType, window, position, window.UIContext.Keyboard.Modifiers, time)
             {
                 PointerId = pointerId,
                 PointerType = PointerType.Pen,
@@ -153,7 +153,7 @@ internal sealed class WaylandTablet
                     IsBarrelButtonPressed = barrel,
                 },
             };
-            WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+            WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
         }
     }
 }

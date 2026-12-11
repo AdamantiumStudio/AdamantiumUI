@@ -111,8 +111,11 @@ internal sealed class WaylandTextInput
         if (!string.IsNullOrEmpty(commit))
         {
             var text = commit;
-            WaylandPlatform.DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(
-                new RawTextInputEventArgs(text, KeyboardDevice.CurrentDevice.Modifiers, 0)));
+            if (focused?.UIContext.Keyboard is { } keyboard)
+            {
+                WaylandPlatform.DispatchInput(() =>
+                    keyboard.ProcessEvent(new RawTextInputEventArgs(text, keyboard.Modifiers, 0)));
+            }
         }
 
         if (!string.IsNullOrEmpty(preedit))
@@ -147,7 +150,15 @@ internal sealed class WaylandTextInput
         Compose(RawTextCompositionEventType.Ended, string.Empty, 0);
     }
 
-    private static void Compose(RawTextCompositionEventType type, string text, int cursor) =>
-        WaylandPlatform.DispatchInput(() => KeyboardDevice.CurrentDevice.ProcessEvent(
-            new RawTextCompositionEventArgs(type, text, cursor, KeyboardDevice.CurrentDevice.Modifiers, 0)));
+    // To the keyboard of the window the input method is on.
+    private void Compose(RawTextCompositionEventType type, string text, int cursor)
+    {
+        if (focused?.UIContext.Keyboard is not { } keyboard)
+        {
+            return;
+        }
+
+        WaylandPlatform.DispatchInput(() =>
+            keyboard.ProcessEvent(new RawTextCompositionEventArgs(type, text, cursor, keyboard.Modifiers, 0)));
+    }
 }

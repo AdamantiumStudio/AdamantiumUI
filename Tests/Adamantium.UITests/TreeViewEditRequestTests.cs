@@ -46,7 +46,7 @@ public class TreeViewEditRequestTests
         };
 
         // In a window, the keyboard in the tree: a click's request holds only while it stays there.
-        var window = new Window { Width = 200, Height = 200, Content = tree };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 200, Content = tree };
         WindowExtension.UpdateTree(window);
         tree.Focus();
         return tree;
@@ -54,7 +54,7 @@ public class TreeViewEditRequestTests
 
     private static KeyEventArgs Press(TreeView tree, Key key)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };
@@ -68,12 +68,15 @@ public class TreeViewEditRequestTests
     private static void WaitOut(RecordedEditCommand command, int count)
     {
         var watch = Stopwatch.StartNew();
+        // The tree's timer ticks on its context's loop, which the test runs.
         while (command.Count < count && watch.ElapsedMilliseconds < 2000)
         {
             Thread.Sleep(5);
+            TreeLoop.Shared.Drain();
         }
 
         Thread.Sleep(100);
+        TreeLoop.Shared.Drain();
     }
 
     // A key for editing is the markup's KeyBinding: the tree takes none of its own.
@@ -161,7 +164,7 @@ public class TreeViewEditRequestTests
 
         tree.ArmEdit(RowAt(tree, 0));
         var field = new TextBox();
-        var other = new Window { Width = 200, Height = 200, Content = field };
+        var other = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 200, Content = field };
         WindowExtension.UpdateTree(other);
         field.Focus();
 

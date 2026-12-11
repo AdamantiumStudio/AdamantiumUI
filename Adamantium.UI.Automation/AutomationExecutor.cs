@@ -385,7 +385,7 @@ public sealed class AutomationExecutor
             {
                 await _host.WaitForIdleAsync(timeout);
                 watch ??= Stopwatch.StartNew();
-                if (!await _host.RunOnLoopAsync(() => Waiting(contacts), timeout))
+                if (!await _host.RunOnLoopAsync(() => Waiting(down, contacts), timeout))
                 {
                     break;
                 }
@@ -426,11 +426,12 @@ public sealed class AutomationExecutor
         return await SettledAsync(request, mark, timeout);
     }
 
-    private static bool Waiting(IReadOnlyList<Contact> contacts)
+    // Each contact waited on by the pointers of the window it was put down in.
+    private static bool Waiting(IReadOnlyList<(IWindow Window, Vector2<double> Point)> down, IReadOnlyList<Contact> contacts)
     {
-        foreach (var contact in contacts)
+        for (var i = 0; i < contacts.Count; i++)
         {
-            if (PointerDevice.Current.Holding.IsWaiting(contact.Id))
+            if (down[i].Window.UIContext.Pointers.Holding.IsWaiting(contacts[i].Id))
             {
                 return true;
             }
@@ -513,7 +514,7 @@ public sealed class AutomationExecutor
 
             var watch = Stopwatch.StartNew();
             while (!await _host.RunOnLoopAsync(() => pressed.Count >= count &&
-                       !PointerDevice.Current.Pointers.Any(pointer => pressed.Contains(pointer.Id)), timeout))
+                       !window.UIContext.Pointers.Pointers.Any(pointer => pressed.Contains(pointer.Id)), timeout))
             {
                 if (watch.Elapsed >= timeout)
                 {
@@ -628,7 +629,7 @@ public sealed class AutomationExecutor
     {
         if (request.Command == AutomationCommand.Type && string.IsNullOrEmpty(request.Target))
         {
-            InputSimulator.Type(request.Value ?? string.Empty);
+            InputSimulator.Type(request.Value ?? string.Empty, KeyboardWindow().UIContext.Keyboard);
             return true;
         }
 
@@ -751,7 +752,7 @@ public sealed class AutomationExecutor
                 break;
             case AutomationCommand.Type:
                 peer.SetFocus();
-                InputSimulator.Type(request.Value ?? string.Empty);
+                InputSimulator.Type(request.Value ?? string.Empty, OwnerOf(peer).UIContext.Keyboard);
                 break;
             case AutomationCommand.Move:
                 MoveBy(peer, Point(request.Value));
@@ -815,8 +816,10 @@ public sealed class AutomationExecutor
         }
     }
 
+    // The window the focus of its context is in; the first one when none has it.
     private IInputComponent KeyboardWindow() =>
-        (FocusManager.Focused as IUIComponent)?.RootVisual?.Window as IInputComponent
+        _host.Windows.OfType<IInputComponent>().FirstOrDefault(window =>
+            window.UIContext?.Focus.Focused is IUIComponent focused && ReferenceEquals(focused.RootVisual?.Window, window))
         ?? _host.Windows.OfType<IInputComponent>().FirstOrDefault()
         ?? throw new AutomationException("No window is open.");
 
@@ -834,12 +837,13 @@ public sealed class AutomationExecutor
             return window;
         }
 
-        if (FocusManager.Focused is IUIComponent focused && !ReferenceEquals(focused.RootVisual?.Window, window))
+        var focus = window.UIContext.Focus;
+        if (focus.Focused is IUIComponent focused && !ReferenceEquals(focused.RootVisual?.Window, window))
         {
-            FocusManager.LeaveWindow(focused.RootVisual?.Window);
+            focus.LeaveWindow(focused.RootVisual?.Window);
         }
 
-        if (FocusManager.Focused == null && !FocusManager.TryRestoreFocus(window))
+        if (focus.Focused == null && !focus.TryRestoreFocus(window))
         {
             KeyboardNavigation.MoveInto(window, NavigationMethod.Unspecified);
         }

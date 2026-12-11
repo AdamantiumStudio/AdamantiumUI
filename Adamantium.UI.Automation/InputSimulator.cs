@@ -61,7 +61,7 @@ internal static class InputSimulator
         var layout = LayoutManager.GetOrCreate((IUIComponent)window);
         for (var i = 0; i < Math.Abs(notches); i++)
         {
-            PointerDevice.Current.ProcessEvent(new RawPointerWheelEventArgs(Math.Sign(notches) * notch,
+            window.UIContext.Pointers.ProcessEvent(new RawPointerWheelEventArgs(Math.Sign(notches) * notch,
                 (IInputComponent)window, point, InputModifiers.None, Now()));
             layout.ExecuteLayoutPass();
         }
@@ -291,7 +291,7 @@ internal static class InputSimulator
 
     // No button is named: which one a finger or a pen presses is the pointer device's to say.
     private static void Send(RawPointerEventType type, IWindow window, Vector2<double> point, Contact contact, uint timestamp) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, (IInputComponent)window, point, InputModifiers.None, timestamp)
+        window.UIContext.Pointers.ProcessEvent(new RawPointerEventArgs(type, (IInputComponent)window, point, InputModifiers.None, timestamp)
         {
             PointerId = contact.Id,
             PointerType = contact.Type,
@@ -414,7 +414,7 @@ internal static class InputSimulator
 
         var point = InWindow(element, local);
         Send(RawPointerEventType.Move, window, point, InputModifiers.None);
-        var over = Mouse.Pointer.DirectlyOver;
+        var over = window.UIContext.Pointers.MousePointer.DirectlyOver;
         if (!IsWithin(over, element))
         {
             throw new AutomationException(
@@ -425,11 +425,11 @@ internal static class InputSimulator
     }
 
     // One character per event, a surrogate pair whole, as the platform's window hands them on.
-    public static void Type(string text)
+    public static void Type(string text, KeyboardDevice keyboard)
     {
         foreach (var character in text.EnumerateRunes())
         {
-            KeyboardDevice.CurrentDevice.ProcessEvent(
+            keyboard.ProcessEvent(
                 new RawTextInputEventArgs(character.ToString(), InputModifiers.None, Now()));
         }
     }
@@ -455,7 +455,7 @@ internal static class InputSimulator
         SendKey(key, RawKeyboardEventType.KeyDown, held, window);
         if (CharacterOf(key, held) is { } character)
         {
-            KeyboardDevice.CurrentDevice.ProcessEvent(new RawTextInputEventArgs(character.ToString(), held, Now()), window);
+            window.UIContext.Keyboard.ProcessEvent(new RawTextInputEventArgs(character.ToString(), held, Now()), window);
         }
 
         SendKey(key, RawKeyboardEventType.KeyUp, held, window);
@@ -511,7 +511,7 @@ internal static class InputSimulator
     private static void SendKey(Key key, RawKeyboardEventType type, InputModifiers modifiers, IInputComponent window)
     {
         var press = new KeyPressInfo { PreviousState = type == RawKeyboardEventType.KeyDown ? KeyState.Up : KeyState.Down };
-        KeyboardDevice.CurrentDevice.ProcessEvent(new RawKeyboardEventArgs(key, type, press, modifiers, Now()), window);
+        window.UIContext.Keyboard.ProcessEvent(new RawKeyboardEventArgs(key, type, press, modifiers, Now()), window);
     }
 
     // The event goes to window; the pointer is over the window named, another one only while a captured gesture is over it.
@@ -524,7 +524,7 @@ internal static class InputSimulator
             pointer.Window = over ?? window;
         }
 
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, (IInputComponent)window, point, modifiers, Now())
+        window.UIContext.Pointers.ProcessEvent(new RawPointerEventArgs(type, (IInputComponent)window, point, modifiers, Now())
         {
             ChangedButton = changed
         });

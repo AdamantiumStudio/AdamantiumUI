@@ -14,7 +14,7 @@ public class ColorPaletteCommandTests
     private static readonly RoutedCommand LineColor = new("LineColor", typeof(ColorPaletteCommandTests));
 
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     private static ColorPalette PaletteInAnEditorAnswering(Color? color, bool showsCommandColor)
     {

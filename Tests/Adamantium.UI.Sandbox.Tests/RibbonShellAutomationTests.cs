@@ -225,13 +225,13 @@ public class RibbonShellAutomationTests
     {
         await using var session = await RibbonShell(backstage: false);
         var file = session.Find(By.Id("Band")).Find(By.Name("File"));
-        FocusManager.ResetFocus();
-        if (keyboardInUse) FocusManager.Reveal();
+        TreeLoop.Context.Focus.Reset();
+        if (keyboardInUse) TreeLoop.Context.Focus.Reveal();
 
         await file.ExpandAsync();
         await session.WaitForIdleAsync();
-        var focused = FocusManager.Focused;
-        var ring = FocusManager.IsFocusVisible;
+        var focused = TreeLoop.Context.Focus.Focused;
+        var ring = TreeLoop.Context.Focus.IsFocusVisible;
         await file.CollapseAsync();
 
         Assert.Multiple(() =>

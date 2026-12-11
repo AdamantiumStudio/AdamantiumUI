@@ -31,8 +31,8 @@ public class TabDragGestureTests
 
     private static void PressAt(TabItem tab, double x, double y)
     {
-        PointerDevice.Current.SetExternalMousePosition(tab, new PixelPoint(x, y));
-        var args = new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.LeftMouseButton, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(tab, new PixelPoint(x, y));
+        var args = new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
@@ -42,8 +42,8 @@ public class TabDragGestureTests
 
     private void MoveTo(TabItem tab, double x, double y)
     {
-        PointerDevice.Current.SetExternalMousePosition(tab, new PixelPoint(x, y));
-        var args = new PointerEventArgs(Mouse.Pointer, _held, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(tab, new PixelPoint(x, y));
+        var args = new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, _held, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(_held)

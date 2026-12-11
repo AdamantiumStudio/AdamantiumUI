@@ -229,7 +229,7 @@ public class RibbonMenuButtonTests
         // button subtracts its offset twice and the press lands in the wrong half.
         IUIComponent root = button;
         while (root.VisualParent != null) root = root.VisualParent;
-        PointerDevice.Current.SetExternalMousePosition((IInputComponent)root, new PixelPoint(x, y));
+        TreeLoop.Context.Pointers.SetExternalMousePosition((IInputComponent)root, new PixelPoint(x, y));
 
         // A click only counts while the pointer is over the button, and nothing hit-tests in a pure-CPU test.
         PointerInput.Enter(button);
@@ -281,7 +281,7 @@ public class RibbonMenuButtonTests
         PressAndRelease(button, ActionWidth + ArrowWidth / 2, 15);   // the press that made the arrow the last half hit
         button.IsDropDownOpen = false;
 
-        ((IObservableComponent)button).RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Enter, InputModifiers.None, 0)
+        ((IObservableComponent)button).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
         { RoutedEvent = Keyboard.KeyDownEvent });
 
         Assert.Multiple(() =>

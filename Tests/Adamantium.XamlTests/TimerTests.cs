@@ -328,7 +328,7 @@ public class TimerTests
         timer.Pause();
         Settle();
         Assert.That(Part(timer, "PART_Start").IsFocused, Is.True, "and back");
-        Adamantium.UI.Core.Input.FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
     }
 
     [Test]
@@ -345,7 +345,7 @@ public class TimerTests
 
         Assert.That(Part(timer, "PART_Reset").IsFocused, Is.True, "reset is still there to press");
         timer.Pause();
-        Adamantium.UI.Core.Input.FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
     }
 
     [Test]
@@ -422,7 +422,7 @@ public class TimerTests
             Settle();
             Assert.That(timer.Duration, Is.EqualTo(TimeSpan.FromMinutes(10)), "the field sets the length");
 
-            Assert.DoesNotThrow(() => field.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Delete,
+            Assert.DoesNotThrow(() => field.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Delete,
                 InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent }));
             Settle();
             Assert.That(timer.Duration, Is.EqualTo(TimeSpan.FromMinutes(10)), "an emptied part is not an empty length");
@@ -448,7 +448,7 @@ public class TimerTests
         }
         finally
         {
-            FocusManager.ResetFocus();
+            TreeLoop.Context.Focus.Reset();
             UIAppContext.Current.Dispatcher.Unclaim();
         }
     }
@@ -482,7 +482,7 @@ public class TimerTests
             Settle();
             Assert.That(timer.Clock.ShownText, Is.EqualTo("02:01:30"), "the face shows what is typed as it is typed");
 
-            field.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.RightArrow, InputModifiers.None, 0)
+            field.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.RightArrow, InputModifiers.None, 0)
                 { RoutedEvent = Keyboard.KeyDownEvent });
             Settle();
             Assert.That(timer.Duration, Is.EqualTo(new TimeSpan(2, 1, 30)), "written once the part is left");
@@ -490,7 +490,7 @@ public class TimerTests
         }
         finally
         {
-            FocusManager.ResetFocus();
+            TreeLoop.Context.Focus.Reset();
         }
     }
 
@@ -540,7 +540,7 @@ public class TimerTests
         }
         finally
         {
-            FocusManager.ResetFocus();
+            TreeLoop.Context.Focus.Reset();
             UIAppContext.Current.Dispatcher.Unclaim();
         }
     }

@@ -99,5 +99,5 @@ public class MenuItemSubmenuTests
 
     private static void Move(IInputComponent from, IInputComponent to) =>
         AncestorState.Transition(from, to, PointerEvents.PointerEnteredEvent, PointerEvents.PointerExitedEvent,
-            evt => new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = evt });
+            evt => new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = evt });
 }

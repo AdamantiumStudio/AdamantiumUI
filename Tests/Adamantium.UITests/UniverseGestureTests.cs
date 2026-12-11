@@ -34,7 +34,7 @@ public class UniverseGestureTests
         GestureEvent.HoldingTime = TimeSpan.FromHours(1);
 
         var view = new RenderTargetPanel { Background = Brushes.Gray };
-        _window = new Window { Width = 1000, Height = 600, Content = view };
+        _window = new Window { UIContext = TreeLoop.Context, Width = 1000, Height = 600, Content = view };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
@@ -105,7 +105,7 @@ public class UniverseGestureTests
     }
 
     private void Send(RawPointerEventType type, int finger, Vector2<double> at) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
         {
             PointerId = FirstId + (uint)finger,
             PointerType = PointerType.Touch,

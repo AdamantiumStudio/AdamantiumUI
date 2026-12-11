@@ -2,18 +2,19 @@
 
 namespace Adamantium.UI.Core.Input;
 
-public class KeyboardDevice
+/// <summary>The keyboard as a UI context has it (<see cref="IUIContext.Keyboard"/>): the element its keys go to, the key
+/// and text events it hands there, and the keys those events pressed. Live key state comes from the platform
+/// (<see cref="Keyboard.Platform"/>).</summary>
+public sealed class KeyboardDevice
 {
-   // Live key state comes from the platform (Keyboard.Platform); nothing here caches an OS-shaped state array.
    private readonly Dictionary<Key, KeyPressInfo> keyStates = new Dictionary<Key, KeyPressInfo>();
    private readonly HashSet<Key> _heldByApplication = [];
    private readonly Lock _heldByApplicationLock = new();
    private int _heldByApplicationCount;
 
-   private static KeyboardDevice currentDevice;
-
-   public static KeyboardDevice CurrentDevice => currentDevice ??= new KeyboardDevice();
-   
+   internal KeyboardDevice()
+   {
+   }
 
    public InputModifiers Modifiers
    {
@@ -150,10 +151,7 @@ public class KeyboardDevice
       return 0;
    }
 
-   public bool IsKeyToggled(Key key)
-   {
-      return Keyboard.Platform?.IsKeyToggled(key) ?? false;
-   }
+   public bool IsKeyToggled(Key key) => Keyboard.IsKeyToggled(key);
 
    /// <summary>Delivers a raw key/text event. <paramref name="fallback"/> - the window - takes a key when nothing is
    /// focused, so the first Tab can step into the tree.</summary>

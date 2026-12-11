@@ -14,7 +14,7 @@ public class RenderTargetPanelCaptureTests
     [TearDown]
     public void ReleaseThePointer()
     {
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
     }
 
     [Test]
@@ -24,11 +24,11 @@ public class RenderTargetPanelCaptureTests
 
         Press(panel, MouseButtons.Left);
 
-        Assert.That(Mouse.Pointer.Captured, Is.SameAs(panel));
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(panel));
 
         Release(panel, MouseButtons.Left);
 
-        Assert.That(Mouse.Pointer.Captured, Is.Null);
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null);
     }
 
     [Test]
@@ -40,11 +40,11 @@ public class RenderTargetPanelCaptureTests
 
         Release(panel, MouseButtons.Left);
 
-        Assert.That(Mouse.Pointer.Captured, Is.SameAs(panel));
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(panel));
 
         Release(panel, MouseButtons.Middle);
 
-        Assert.That(Mouse.Pointer.Captured, Is.Null);
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null);
     }
 
     [Test]
@@ -53,11 +53,11 @@ public class RenderTargetPanelCaptureTests
         var panel = Built();
         Press(panel, MouseButtons.Left);
 
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Press(panel, MouseButtons.Right);
         Release(panel, MouseButtons.Right);
 
-        Assert.That(Mouse.Pointer.Captured, Is.Null);
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null);
     }
 
     // The keys go to the universe only while the panel has the focus: a left click into the picture takes it from the
@@ -67,28 +67,28 @@ public class RenderTargetPanelCaptureTests
     {
         var panel = new RenderTargetPanel { Width = 200, Height = 100 };
         var button = new Button { Content = "Tool" };
-        var window = new Window { Width = 400, Height = 300, Content = new StackPanel { Children = { button, panel } } };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = new StackPanel { Children = { button, panel } } };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
         }
 
         button.Focus();
-        var before = FocusManager.Focused;
+        var before = TreeLoop.Context.Focus.Focused;
         Press(panel, MouseButtons.Left);
         Release(panel, MouseButtons.Left);
 
         Assert.Multiple(() =>
         {
             Assert.That(before, Is.SameAs(button));
-            Assert.That(FocusManager.Focused, Is.SameAs(panel));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(panel));
         });
     }
 
     private static RenderTargetPanel Built()
     {
         var panel = new RenderTargetPanel { Width = 200, Height = 100 };
-        var window = new Window { Width = 400, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -99,9 +99,9 @@ public class RenderTargetPanelCaptureTests
 
     private static void Press(RenderTargetPanel panel, MouseButtons button) =>
         ((IObservableComponent)panel).RaiseEvent(
-            new PointerPressedEventArgs(Mouse.Pointer, button, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerPressedEvent });
+            new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, button, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerPressedEvent });
 
     private static void Release(RenderTargetPanel panel, MouseButtons button) =>
         ((IObservableComponent)panel).RaiseEvent(
-            new PointerReleasedEventArgs(Mouse.Pointer, button, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerReleasedEvent });
+            new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, button, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerReleasedEvent });
 }

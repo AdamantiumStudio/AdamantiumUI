@@ -15,7 +15,7 @@ public class TextBoxBidiTests
         => tb.RaiseEvent(new TextInputEventArgs(text) { RoutedEvent = Keyboard.TextInputEvent });
 
     private static void Press(TextBox tb, Key key)
-        => tb.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent });
+        => tb.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent });
 
     private static double CaretX(TextBox tb) => tb.CaretRect(tb.CaretIndex).X;
 
@@ -117,7 +117,7 @@ public class TextBoxBidiTests
         var xs = new List<double> { CaretX(tb) };
         for (var step = 0; step < 6; step++)
         {
-            tb.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.RightArrow, InputModifiers.LeftControl, 0)
+            tb.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.RightArrow, InputModifiers.LeftControl, 0)
             {
                 RoutedEvent = Keyboard.KeyDownEvent,
             });

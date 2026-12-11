@@ -42,7 +42,7 @@ public class DateTimePickerTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     private T Shown<T>(T picker, bool focused = true) where T : DateTimePickerBase
     {
@@ -74,7 +74,7 @@ public class DateTimePickerTests
 
     private static bool Press(IInputComponent target, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent,
         };
@@ -140,7 +140,7 @@ public class DateTimePickerTests
             Assert.That(first.Bounds.X, Is.LessThan(0), "slid along");
         });
 
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
         picker.RaiseEvent(new Adamantium.UI.Core.RoutedEvents.RoutedEventArgs(FocusManager.LostFocusEvent));
         Settle();
 
@@ -306,7 +306,7 @@ public class DateTimePickerTests
             focused: false);
 
         Assert.That(picker.DropDownCalendar.SelectedDate, Is.EqualTo(new DateTime(2020, 5, 7)));
-        Assert.That(FocusManager.Focused, Is.SameAs(picker.DropDownCalendar), "the keyboard goes into the calendar");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(picker.DropDownCalendar), "the keyboard goes into the calendar");
     }
 
     [Test]

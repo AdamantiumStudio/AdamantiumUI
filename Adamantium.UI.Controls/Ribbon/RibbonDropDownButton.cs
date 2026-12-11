@@ -75,7 +75,7 @@ public class RibbonDropDownButton : RibbonToggleButton, IKeyTipTarget
     {
         // Dropped by a click and put away with nothing picked - Escape, a press elsewhere - the keyboard goes back to the
         // field the ribbon acts for, as after a command; dropped from the keyboard, it stays on the button.
-        var returnFocus = _droppedByPointer && ReferenceEquals(FocusManager.Focused, this);
+        var returnFocus = _droppedByPointer && ReferenceEquals(UIContext?.Focus.Focused, this);
         _droppedByPointer = false;
         SetCurrentValue(IsDropDownOpenProperty, false);
         if (returnFocus)

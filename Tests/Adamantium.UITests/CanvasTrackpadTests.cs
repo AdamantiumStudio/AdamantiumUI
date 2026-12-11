@@ -77,7 +77,7 @@ public class CanvasTrackpadTests
 
     private bool Send(RawTrackpadEventType type, ManipulationKinds kind, Vector2<double> translation = default,
         double scale = 1) =>
-        PointerDevice.Current.ProcessTrackpad(new RawTrackpadEventArgs(type, kind, _window, Middle, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(type, kind, _window, Middle, InputModifiers.None, 0)
         {
             Translation = translation, Scale = scale
         });

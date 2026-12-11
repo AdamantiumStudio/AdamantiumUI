@@ -325,14 +325,14 @@ public class ItemsControlTests
         Assert.Multiple(() =>
         {
             Assert.That(generator.ContainerFromIndex(0), Is.Null, "the first row went out of the window");
-            Assert.That(FocusManager.Focused, Is.SameAs(list), "the list holds the keyboard while its row has no container");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(list), "the list holds the keyboard while its row has no container");
         });
 
         ScrollTo(list, 0);
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(generator.ContainerFromIndex(0)), "the row is back, and so is its focus");
-            Assert.That(FocusManager.IsFocusVisible, Is.False, "a row focused without the keyboard came back wearing its ring");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(generator.ContainerFromIndex(0)), "the row is back, and so is its focus");
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.False, "a row focused without the keyboard came back wearing its ring");
         });
     }
 
@@ -348,6 +348,7 @@ public class ItemsControlTests
         containerStyle.Setters.Add(new Setter("Template", ListBoxItemChromeTemplate()));
         var list = new T
         {
+            UIContext = TreeLoop.Context,
             ItemContainerStyle = containerStyle,
             ItemTemplate = new DataTemplate(() => new TemplateResult { RootComponent = row() }),
             ItemsSource = items,
@@ -368,7 +369,7 @@ public class ItemsControlTests
 
         ScrollTo(list, 5000);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(list), "a row holding an equal item took the focus of the one scrolled away");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(list), "a row holding an equal item took the focus of the one scrolled away");
     }
 
     // The keyboard place moves with the items: an item inserted above it does not hand the focus to its neighbor.
@@ -384,7 +385,7 @@ public class ItemsControlTests
         ScrollTo(list, 5000);
         ScrollTo(list, 0);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(generator.ContainerFromIndex(1)), "the focus went back to the old index");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(generator.ContainerFromIndex(1)), "the focus went back to the old index");
     }
 
     // Only a focused ROW gives its focus to the list. A focus inside one - an editor in a cell - is left alone: taking it
@@ -398,7 +399,7 @@ public class ItemsControlTests
 
         ScrollTo(list, 5000);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(inner));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inner));
     }
 
     // The keyboard jumps to a row not built yet while the row it left stays in the window: the focus follows it there,
@@ -417,7 +418,7 @@ public class ItemsControlTests
         Assert.Multiple(() =>
         {
             Assert.That(generator.ContainerFromIndex(10), Is.Not.Null, "the row it left is still in the window");
-            Assert.That(FocusManager.Focused, Is.SameAs(generator.ContainerFromIndex(20)));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(generator.ContainerFromIndex(20)));
         });
     }
 
@@ -429,7 +430,7 @@ public class ItemsControlTests
         var list = LongList<ListBox>(Enumerable.Range(0, 1000).Cast<object>().ToList());
         list.Height = 300;
         var before = new Button { Width = 40, Height = 20 };
-        var root = new StackPanel();
+        var root = new StackPanel { UIContext = TreeLoop.Context };
         root.Children.Add(before);
         root.Children.Add(list);
         root.Measure(new Size<double>(100, 400));
@@ -440,11 +441,11 @@ public class ItemsControlTests
 
         ScrollTo(list, 5000);
         Assume.That(generator.ContainerFromIndex(3), Is.Null, "the keyboard row went out of the window");
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
-        Assert.That(FocusManager.Focused, Is.SameAs(list), "the row is out of the window, so the list holds the place");
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(list), "the row is out of the window, so the list holds the place");
 
         ScrollTo(list, 0);
-        Assert.That(FocusManager.Focused, Is.SameAs(generator.ContainerFromIndex(3)), "and hands it to the row as it comes in");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(generator.ContainerFromIndex(3)), "and hands it to the row as it comes in");
     }
 
     private static (StackPanel Root, Button Before, Button After) AroundAList(ListBox list)
@@ -452,7 +453,7 @@ public class ItemsControlTests
         list.Height = 300;
         var before = new Button { Width = 40, Height = 20 };
         var after = new Button { Width = 40, Height = 20 };
-        var root = new StackPanel();
+        var root = new StackPanel { UIContext = TreeLoop.Context };
         root.Children.Add(before);
         root.Children.Add(list);
         root.Children.Add(after);
@@ -473,11 +474,11 @@ public class ItemsControlTests
         ScrollTo(list, 5000);
         list.IsEnabled = false;
 
-        var moved = KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        var moved = KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.Not.SameAs(before), "the Tab went nowhere");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(before), "the Tab went nowhere");
             Assert.That(moved, Is.True);
         });
     }
@@ -492,9 +493,9 @@ public class ItemsControlTests
         FocusManager.Focus(field, NavigationMethod.Tab);
         FocusManager.Focus(before, NavigationMethod.Tab);
 
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 
     // Whether the ring comes back is decided by how the focus last came to the list, not by how it once left a row.
@@ -506,14 +507,14 @@ public class ItemsControlTests
         FocusManager.Focus((ListBoxItem)generator.ContainerFromIndex(0), NavigationMethod.Directional);
 
         ScrollTo(list, 5000);
-        FocusManager.Focus(new Button(), NavigationMethod.Mouse);
+        FocusManager.Focus(new Button { UIContext = TreeLoop.Context }, NavigationMethod.Mouse);
         FocusManager.Focus(list, NavigationMethod.Mouse);
         ScrollTo(list, 0);
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(generator.ContainerFromIndex(0)));
-            Assert.That(FocusManager.IsFocusVisible, Is.False, "a list taken by the mouse brought its row back with a ring");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(generator.ContainerFromIndex(0)));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.False, "a list taken by the mouse brought its row back with a ring");
         });
     }
 
@@ -529,7 +530,7 @@ public class ItemsControlTests
             ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult { RootComponent = new Grid() })
         };
         ic.Template = ItemsPresenterTemplate();
-        var window = new Window { Width = 400, Height = 300, Content = ic };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = ic };
         WindowExtension.UpdateTree(window);
 
         var panel = ic.ItemsHostPanel;

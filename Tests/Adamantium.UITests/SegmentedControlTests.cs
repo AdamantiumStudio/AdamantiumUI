@@ -30,7 +30,7 @@ public class SegmentedControlTests
         (SegmentedControlItem)control.ItemContainerGenerator.Realize(index);
 
     private static void Press(SegmentedControl control, Key key) =>
-        control.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        control.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

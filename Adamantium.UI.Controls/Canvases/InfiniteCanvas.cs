@@ -1013,7 +1013,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     /// unless Alt is held, then the crossings of the grid AS DRAWN - the coarsened step, not the declared one - so what
     /// snaps is what can be seen to snap.</summary>
     public bool TrySnap(Vector2<double> world, out Vector2<double> snapped) =>
-        Snap(world, Keyboard.Modifiers, out snapped, out _);
+        Snap(world, UIContext?.Keyboard.Modifiers ?? InputModifiers.None, out snapped, out _);
 
     // The one answer to where a point is pulled, with the kind of point it is; the modifiers are the gesture's own.
     private bool Snap(Vector2<double> world, InputModifiers modifiers, out Vector2<double> snapped, out string kind)

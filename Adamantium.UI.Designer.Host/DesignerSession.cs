@@ -1105,8 +1105,8 @@ public sealed class DesignerSession : IDisposable
         {
             // Where the pointer is, for a control that zooms or steps about it (a ZoomBox, a canvas); nothing else here
             // moves the mouse.
-            PointerDevice.Current.SetExternalMousePosition(root, root.PointToScreen(new Vector2<double>(x, y)));
-            var args = new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, delta, 0, horizontal)
+            root.UIContext.Pointers.SetExternalMousePosition(root, root.PointToScreen(new Vector2<double>(x, y)));
+            var args = new PointerWheelEventArgs(Mouse.PointerOf(root), InputModifiers.None, delta, 0, horizontal)
             {
                 RoutedEvent = PointerEvents.PreviewPointerWheelChangedEvent
             };

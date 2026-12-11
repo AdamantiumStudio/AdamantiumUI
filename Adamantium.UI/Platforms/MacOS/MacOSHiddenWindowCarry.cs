@@ -29,11 +29,11 @@ internal sealed class MacOSHiddenWindowCarry
 
         _carried = worker;
         _window = window;
-        _grab = worker.GrabAt(Mouse.ScreenCoordinates);
+        _grab = worker.GrabAt(window.UIContext.Pointers.MousePointer.GetScreenPosition());
 
         // The mouse is the carry's while it lasts, as a window server's move holds it. Held by something in the window
         // already, its moves and its release still come up to the window.
-        var mouse = PointerDevice.Current.MousePointer;
+        var mouse = window.UIContext.Pointers.MousePointer;
         _captured = mouse.Captured == null && mouse.Capture(window);
         window.AddHandler(PointerEvents.PointerMovedEvent, _onMoved, true);
         window.AddHandler(PointerEvents.PointerReleasedEvent, _onReleased, true);
@@ -46,7 +46,7 @@ internal sealed class MacOSHiddenWindowCarry
             Stop();
     }
 
-    private void OnMoved(object sender, PointerEventArgs e) => _carried?.CarryTo(Mouse.ScreenCoordinates, _grab);
+    private void OnMoved(object sender, PointerEventArgs e) => _carried?.CarryTo(e.Pointer.GetScreenPosition(), _grab);
 
     private void OnReleased(object sender, PointerReleasedEventArgs e)
     {
@@ -62,8 +62,9 @@ internal sealed class MacOSHiddenWindowCarry
     {
         _window.RemoveHandler(PointerEvents.PointerMovedEvent, _onMoved);
         _window.RemoveHandler(PointerEvents.PointerReleasedEvent, _onReleased);
-        if (_captured && ReferenceEquals(PointerDevice.Current.MousePointer.Captured, _window))
-            PointerDevice.Current.MousePointer.Capture(null);
+        var mouse = _window.UIContext.Pointers.MousePointer;
+        if (_captured && ReferenceEquals(mouse.Captured, _window))
+            mouse.Capture(null);
 
         _captured = false;
         _carried = null;

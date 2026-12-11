@@ -2183,7 +2183,7 @@ public class DockingArea : Panel
         // A gesture made inside the application - automation - holds no button the platform's move loop could take: the
         // window stays where it ended, and the person's real mouse is left alone.
         var made = Mouse.Platform?.Window != null;
-        var gesturePointer = Mouse.ScreenCoordinates;
+        var gesturePointer = Mouse.PointerOf(this).GetScreenPosition();
 
         // Showing a window is the window system's work while the gesture runs on the trees' thread. InvokeAsync, not Invoke:
         // blocking into the pump would stall the very frame the drag is in.
@@ -2201,7 +2201,7 @@ public class DockingArea : Panel
 
             // The cursor is read HERE, live - it has moved on since the threshold was crossed. Both sides PHYSICAL (see
             // WindowBase.Left); the caption height is logical, so only it is converted.
-            var cursor = made ? gesturePointer : Mouse.ScreenCoordinates;
+            var cursor = made ? gesturePointer : Mouse.PointerOf(this).GetScreenPosition();
             window.Left = cursor.X - grabX;
             window.Top = cursor.Y - window.TitleBarHeight * DpiScale.Y / 2;
 
@@ -2226,7 +2226,7 @@ public class DockingArea : Panel
                 : new Vector2<double>(-1, -1);
         }
 
-        return (Mouse.ScreenCoordinates - this.PointToScreen(Vector2<double>.Zero)).ToLogical(DpiScale);
+        return (Mouse.PointerOf(this).GetScreenPosition() - this.PointToScreen(Vector2<double>.Zero)).ToLogical(DpiScale);
     }
 
     private Vector2<double> DpiScale => RootVisual?.Window is { } window ? window.DpiScale : Vector2<double>.One;

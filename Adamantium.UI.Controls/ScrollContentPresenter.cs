@@ -357,7 +357,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         // A second finger leaves the first one's scroll alone. A first finger whose lift went elsewhere - an outer scroll
         // area took it, or it lifted outside - is gone from the surface, and the new one replaces it.
         if (!IsTouchScrollEnabled || e.Pointer.Type != PointerType.Touch ||
-            _finger != null && PointerDevice.Current.Pointers.Contains(_finger))
+            _finger != null && (UIContext?.Pointers.Pointers ?? []).Contains(_finger))
         {
             return;
         }

@@ -18,7 +18,7 @@ public class TextBoxTests
         => tb.RaiseEvent(new TextInputEventArgs(text) { RoutedEvent = Keyboard.TextInputEvent });
 
     private static void Press(TextBox tb, Key key, InputModifiers modifiers = InputModifiers.None)
-        => tb.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent });
+        => tb.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent });
 
     // Shown while the box is empty, the keyboard in it or not: a search box opened with the keyboard in it said nothing
     // of what it was for.
@@ -45,7 +45,7 @@ public class TextBoxTests
         }
         finally
         {
-            FocusManager.ResetFocus();
+            TreeLoop.Context.Focus.Reset();
         }
 
         Assert.Multiple(() =>
@@ -214,7 +214,7 @@ public class TextBoxTests
         var tb = new TextBox { AcceptsReturn = acceptsReturn };
         Clipboard.SetText("one" + (char)0x2029 + "two");
 
-        tb.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.V, InputModifiers.LeftControl, 0)
+        tb.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.V, InputModifiers.LeftControl, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });

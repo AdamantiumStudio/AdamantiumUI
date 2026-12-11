@@ -11,7 +11,7 @@ namespace Adamantium.UITests;
 public class DropDownKeyboardTests
 {
     private static KeyEventArgs Press(Key key, object on) =>
-        new(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        new(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
             OriginalSource = on

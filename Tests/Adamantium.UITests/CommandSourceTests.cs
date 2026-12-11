@@ -20,7 +20,7 @@ public class CommandSourceTests
         new KeyGesture(Key.B, ModifierKeys.Control));
 
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     [Test]
     public void MenusRibbonsAndPopups_AreFocusScopes()
@@ -41,7 +41,7 @@ public class CommandSourceTests
         var (field, editor) = Editor();
         var row = new Button { Focusable = true };
         var popup = new Popup { Child = new StackPanel { Children = { row } } };
-        _ = new StackPanel { Children = { editor, popup } };
+        _ = new StackPanel { Children = { editor, popup }, UIContext = TreeLoop.Context };
         var ran = 0;
         CommandManager.GetCommandBindings(editor).Add(new CommandBinding(Bold, (_, _) => ran++));
         FocusManager.Focus(field);
@@ -168,7 +168,7 @@ public class CommandSourceTests
         FocusManager.Focus(toggle);
         toggle.PerformClick();
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 
     // The target is inherited: a row in a ribbon's drop-down sends its command to it too.
@@ -190,7 +190,7 @@ public class CommandSourceTests
         Assert.Multiple(() =>
         {
             Assert.That(ran, Is.EqualTo(1));
-            Assert.That(FocusManager.Focused, Is.SameAs(field), "and the focus is in it, as the ribbon's own buttons leave it");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field), "and the focus is in it, as the ribbon's own buttons leave it");
         });
     }
 
@@ -407,10 +407,10 @@ public class CommandSourceTests
         Requery();
 
         FocusManager.Focus(box);
-        var focused = FocusManager.Focused;
+        var focused = TreeLoop.Context.Focus.Focused;
         ((NumericUpDownAutomationPeer)box.GetAutomationPeer()).SetValue(5.0);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(focused));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(focused));
     }
 
     // A click on a ribbon's command lands the focus on the button; once the command has run, it is back in the field.
@@ -434,7 +434,7 @@ public class CommandSourceTests
         can = runs;
         CommandManager.ExecuteFrom(Bold, null, button, null);
 
-        return ReferenceEquals(FocusManager.Focused, field) ? "field" : ReferenceEquals(FocusManager.Focused, button) ? "button" : "other";
+        return ReferenceEquals(TreeLoop.Context.Focus.Focused, field) ? "field" : ReferenceEquals(TreeLoop.Context.Focus.Focused, button) ? "button" : "other";
     }
 
     // A bar inside the ribbon gives the focus back past the ribbon too; a command that moves it keeps it where it put it.
@@ -465,7 +465,7 @@ public class CommandSourceTests
         Requery();
         FocusManager.Focus(save);
         CommandManager.ExecuteFrom(Bold, null, save, null);
-        var past = FocusManager.Focused;
+        var past = TreeLoop.Context.Focus.Focused;
 
         moves = true;
         FocusManager.Focus(save);
@@ -474,7 +474,7 @@ public class CommandSourceTests
         Assert.Multiple(() =>
         {
             Assert.That(past, Is.SameAs(field));
-            Assert.That(FocusManager.Focused, Is.SameAs(search));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(search));
         });
     }
 

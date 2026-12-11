@@ -19,7 +19,7 @@ internal sealed class DroppedMenu(InputUIComponent button, Action putAway)
     public ContextMenu Menu { get; private set; }
 
     /// <summary>Whether the keyboard is on one of the menu's rows, a submenu's included.</summary>
-    public bool HasFocus => Menu != null && FocusManager.Focused is IFundamentalUIComponent focused
+    public bool HasFocus => Menu != null && button.UIContext?.Focus.Focused is IFundamentalUIComponent focused
                                          && focused.GetSelfAndLogicalAncestors().Contains(Menu);
 
     /// <summary>The button's menu is another, or none: the old one is put away and given back as it came.</summary>

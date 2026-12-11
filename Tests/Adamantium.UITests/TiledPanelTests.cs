@@ -22,7 +22,7 @@ namespace Adamantium.UITests;
 public class TiledPanelTests
 {
     [TearDown]
-    public void LetGo() => Mouse.Pointer.Capture(null);
+    public void LetGo() => TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
     [Test]
     public void FourTilesTwoByTwo_InTheChildrensOrder_TheGapsBetweenThem()
@@ -571,7 +571,7 @@ public class TiledPanelTests
 
         Press(panel, new Vector2<double>(100, 20));
         MoveTo(panel, new Vector2<double>(199, 20));
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Update(window);
 
         Assert.That(ContainerOf(panel, "B").Bounds.Width, Is.EqualTo(98).Within(1e-9));
@@ -790,8 +790,8 @@ public class TiledPanelTests
 
     private static void PressCorner(TiledPanel panel, Vector2<double> at)
     {
-        PointerDevice.Current.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
-        ((IObservableComponent)panel).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
+        ((IObservableComponent)panel).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PreviewPointerPressedEvent,
@@ -801,8 +801,8 @@ public class TiledPanelTests
 
     private static void HoverAt(TiledPanel panel, Vector2<double> at)
     {
-        PointerDevice.Current.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
-        ((IObservableComponent)panel).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
+        ((IObservableComponent)panel).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PreviewPointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -844,8 +844,8 @@ public class TiledPanelTests
 
     private static void Press(TiledPanel panel, Vector2<double> at, int clicks = 1)
     {
-        PointerDevice.Current.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
-        ((IObservableComponent)panel).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
+        ((IObservableComponent)panel).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
@@ -856,8 +856,8 @@ public class TiledPanelTests
 
     private static void MoveTo(TiledPanel panel, Vector2<double> at)
     {
-        PointerDevice.Current.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
-        ((IObservableComponent)panel).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.LeftMouseButton, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(panel, new PixelPoint(at.X, at.Y));
+        ((IObservableComponent)panel).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
@@ -866,7 +866,7 @@ public class TiledPanelTests
 
     private static bool PressEscape(Window window)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Escape, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent
         };
@@ -876,7 +876,7 @@ public class TiledPanelTests
 
     private static void Release(TiledPanel panel)
     {
-        ((IObservableComponent)panel).RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        ((IObservableComponent)panel).RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,

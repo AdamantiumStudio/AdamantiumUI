@@ -84,7 +84,7 @@ public class PointPickerTests(Type themeType)
     }
 
     private static void Press(PointPicker picker, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        picker.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        picker.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

@@ -13,7 +13,7 @@ public class KeyboardFocusEventsTests
     [Test]
     public void TheElementTakingTheFocus_IsToldBeforeAndAfter_WhereItCameFrom()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var before = device.FocusedComponent;
         var from = new Border();
         var to = new Border();
@@ -45,7 +45,7 @@ public class KeyboardFocusEventsTests
     [Test]
     public void APreviewHandled_KeepsTheFocusWhereItIs()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var before = device.FocusedComponent;
         var from = new Border();
         var to = new Border();
@@ -79,7 +79,7 @@ public class KeyboardFocusEventsTests
     [Test]
     public void APreviewThatMovesTheFocusElsewhere_Wins_AndEachElementIsToldOnce()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var before = device.FocusedComponent;
         var from = new Border();
         var to = new Border();

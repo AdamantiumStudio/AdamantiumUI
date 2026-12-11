@@ -95,7 +95,7 @@ public class UniverseOutputSubscriptionTests
         var stack = new StackPanel();
         stack.Children.Add(panel);
         stack.Children.Add(next);
-        var window = new Window { Width = 200, Height = 100, Content = stack };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = stack };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var output = Output(panel);
         FocusManager.Focus(panel);
@@ -106,14 +106,14 @@ public class UniverseOutputSubscriptionTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(FocusManager.Focused, Is.SameAs(next));
+                Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(next));
                 Assert.That(key.Handled, Is.True);
                 Assert.That(output.Input.KeyboardInputs, Is.Empty, "the key that leaves is not the universe's");
             });
         }
         finally
         {
-            FocusManager.ResetFocus();
+            TreeLoop.Context.Focus.Reset();
         }
     }
 
@@ -155,7 +155,7 @@ public class UniverseOutputSubscriptionTests
         var panel = new RenderTargetPanel();
         var output = Output(panel);
 
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.LeftAlt, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftAlt, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyUpEvent, Handled = true
         };
@@ -173,7 +173,7 @@ public class UniverseOutputSubscriptionTests
         var panel = new RenderTargetPanel();
         var output = Output(panel);
 
-        panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right,
+        panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right,
             InputModifiers.LeftAlt | InputModifiers.RightMouseButton, default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
@@ -193,7 +193,7 @@ public class UniverseOutputSubscriptionTests
     private static KeyEventArgs Press(IObservableComponent target, Key key = Key.W, InputModifiers modifiers = InputModifiers.None,
         bool handled = false)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent, Handled = handled
         };

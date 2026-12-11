@@ -388,7 +388,7 @@ public class TitleBar : Control
             return;
         }
 
-        var optionHeld = (Keyboard.Modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
+        var optionHeld = ((UIContext?.Keyboard.Modifiers ?? InputModifiers.None) & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
         if (MaximizeButtonAction == CaptionMaximizeAction.FullScreen && !optionHeld)
         {
             window.ToggleFullScreen();

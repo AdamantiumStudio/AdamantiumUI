@@ -21,8 +21,8 @@ public class CanvasMouseBandTests
     [TearDown]
     public void LetThePointerGo()
     {
-        Mouse.Pointer.Capture(null);
-        Mouse.Pointer.ScreenPosition = default;
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = default;
         TreeLoop.Animations.Reset();
     }
 
@@ -51,8 +51,8 @@ public class CanvasMouseBandTests
     private static void Press(InfiniteCanvas canvas, int x, uint at)
     {
         var held = InputModifiers.MiddleMouseButton;
-        Mouse.Pointer.ScreenPosition = new PixelPoint(x, 100);
-        canvas.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Middle, held, at)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(x, 100);
+        canvas.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, held, at)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(held)
@@ -62,8 +62,8 @@ public class CanvasMouseBandTests
     private static void MoveTo(InfiniteCanvas canvas, int x, uint at, int y = 100)
     {
         var held = InputModifiers.MiddleMouseButton;
-        Mouse.Pointer.ScreenPosition = new PixelPoint(x, y);
-        canvas.RaiseEvent(new PointerEventArgs(Mouse.Pointer, held, at)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(x, y);
+        canvas.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, at)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(held)
@@ -72,7 +72,7 @@ public class CanvasMouseBandTests
 
     private static void Release(InfiniteCanvas canvas, uint at)
     {
-        canvas.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Middle, InputModifiers.None, at)
+        canvas.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, InputModifiers.None, at)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -268,7 +268,7 @@ public class CanvasMouseBandTests
         var shown = canvas.Offset;
         Assume.That(shown.X, Is.GreaterThan(0), "still past the edge");
 
-        canvas.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.LeftMouseButton, at + 600)
+        canvas.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.LeftMouseButton, at + 600)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
@@ -286,7 +286,7 @@ public class CanvasMouseBandTests
         PullRight(canvas, 200);
         Assume.That(canvas.Offset.X, Is.GreaterThan(0), "stretched");
 
-        Mouse.Pointer.Capture(null);   // what the window does when the system takes the mouse away
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);   // what the window does when the system takes the mouse away
         Frames(120);
         Assert.That(canvas.Offset.X, Is.EqualTo(0).Within(1e-9));
 

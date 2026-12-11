@@ -686,7 +686,7 @@ public class TabControl : Selector
             return;
 
         // Focus moved on: the step in was for whoever pressed Enter.
-        if (!ReferenceEquals(FocusManager.Focused, _enterFrom) || --_enterTries < 0)
+        if (!ReferenceEquals(UIContext?.Focus.Focused, _enterFrom) || --_enterTries < 0)
         {
             _enterFrom = null;
             return;
@@ -888,7 +888,7 @@ public class TabControl : Selector
         if (IsTearingOff || outside <= threshold) return;
 
         IsTearingOff = true;
-        var args = new TabTearOffEventArgs(tab.DataContext, tab, Mouse.ScreenCoordinates)
+        var args = new TabTearOffEventArgs(tab.DataContext, tab, Mouse.PointerOf(this).GetScreenPosition())
         {
             ContentSize = _contentHost?.RenderSize ?? default
         };
@@ -1047,7 +1047,7 @@ public class TabControl : Selector
             return ReferenceEquals(RootVisual, WindowDragPointer.Window);
         }
 
-        point = (Mouse.ScreenCoordinates - element.PointToScreen(Vector2<double>.Zero)).ToLogical(scale);
+        point = (Mouse.PointerOf(this).GetScreenPosition() - element.PointToScreen(Vector2<double>.Zero)).ToLogical(scale);
         return true;
     }
 

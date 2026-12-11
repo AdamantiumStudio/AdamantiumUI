@@ -1,4 +1,4 @@
-using Adamantium.UI.Core.RoutedEvents;
+﻿using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Input;
 
@@ -13,18 +13,20 @@ public static class Mouse
     private static Cursor _cursor = Cursor.Default;
     private static Cursor _overrideCursor;
 
-    /// <summary>The mouse's pointer.</summary>
-    public static Pointer Pointer => PointerDevice.Current.MousePointer;
+    /// <summary>The mouse's pointer as the UI context of <paramref name="element"/> has it: what it is over there, what
+    /// holds it; none for an element in no context.</summary>
+    public static Pointer PointerOf(IUIComponent element) => element?.UIContext?.Pointers.MousePointer;
 
-    /// <summary>The platform that answers live pointer queries, registered at startup. Null falls back to the last
-    /// position an input event carried.</summary>
+    /// <summary>The platform that answers live pointer queries, registered at startup. Without one, a context's mouse
+    /// is where the last input event put it (<see cref="Pointer.GetScreenPosition"/>).</summary>
     public static INativeMouse Platform { get; set; }
 
-    /// <summary>Where the pointer is on the DESKTOP - see <see cref="PixelPoint"/>. It is not a logical point and cannot
-    /// be compared with one: the desktop spans monitors that may not share a scale.</summary>
+    /// <summary>Where the platform has the pointer on the DESKTOP - see <see cref="PixelPoint"/>; the origin without one.
+    /// It is not a logical point and cannot be compared with one: the desktop spans monitors that may not share a scale.
+    /// Where an element's context last saw it is <see cref="PointerOf"/>'s screen position.</summary>
     public static PixelPoint ScreenCoordinates
     {
-        get => Pointer.GetScreenPosition();
+        get => Platform?.Position ?? default;
         set
         {
             if (Platform != null)

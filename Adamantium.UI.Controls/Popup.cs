@@ -260,6 +260,9 @@ public class Popup : MeasurableUIComponent, IContainer
     /// <summary>Explicit target, else the element this popup is declared under.</summary>
     internal UIComponent EffectiveTarget => PlacementTarget ?? VisualParent as UIComponent;
 
+    // The focus of the context the popup stands in: one built in code is in none itself, only what it is placed on.
+    private KeyboardFocus AnchorFocus => ((IUIComponent)EffectiveTarget ?? this).UIContext?.Focus;
+
     // A popup occupies NO space in its own parent - its child lives in the window's popup layer.
     protected override Size<double> MeasureOverride(Size<double> availableSize) => Size<double>.Zero;
     protected override Size<double> ArrangeOverride(Size<double> finalSize) => Size<double>.Zero;
@@ -399,7 +402,7 @@ public class Popup : MeasurableUIComponent, IContainer
         IUIComponent anchor = EffectiveTarget ?? this;
         _host = FindPopupHost(anchor) ?? FindPopupHost(this);
         if (_host == null) return;   // not in a window yet; OnAttachedToVisualTree retries
-        _focusReturn.Capture();   // where the keyboard was, so closing can put it back
+        _focusReturn.Capture(AnchorFocus);   // where the keyboard was, so closing can put it back
         _host.PopupLayer.Add(this);
         _isShowing = true;
         if (!KeepOpen) HookLightDismiss();   // click-outside-to-close, hosted centrally here (see OnGlobalPreviewDown)
@@ -412,7 +415,7 @@ public class Popup : MeasurableUIComponent, IContainer
     private void FocusInitially()
     {
         LayerPass -= OnFocusPass;
-        _focusedAtOpen = FocusManager.Focused;
+        _focusedAtOpen = AnchorFocus?.Focused;
         if (!TryFocusInitially())
         {
             LayerPass += OnFocusPass;
@@ -422,7 +425,7 @@ public class Popup : MeasurableUIComponent, IContainer
     private void OnFocusPass(object sender, EventArgs e)
     {
         LayerPass -= OnFocusPass;
-        if (ReferenceEquals(FocusManager.Focused, _focusedAtOpen))
+        if (ReferenceEquals(AnchorFocus?.Focused, _focusedAtOpen))
         {
             TryFocusInitially();
         }
@@ -442,7 +445,7 @@ public class Popup : MeasurableUIComponent, IContainer
             return false;
         }
 
-        return FocusManager.Focus(target, FocusManager.IsFocusVisible ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+        return FocusManager.Focus(target, AnchorFocus?.IsFocusVisible == true ? NavigationMethod.Tab : NavigationMethod.Unspecified);
     }
 
     private bool IsShownInside(IUIComponent element)

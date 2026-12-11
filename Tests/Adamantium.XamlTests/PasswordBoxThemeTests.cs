@@ -27,7 +27,7 @@ public class PasswordBoxThemeTests
     }
 
     [TearDown]
-    public void LetGo() => Mouse.Pointer.Capture(null);
+    public void LetGo() => TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
     private void Use(string name)
     {
@@ -82,11 +82,11 @@ public class PasswordBoxThemeTests
 
     private static void Hold(ButtonBase button, bool down)
     {
-        PointerDevice.Current.SetExternalMousePosition(button, new PixelPoint(2, 2));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(button, new PixelPoint(2, 2));
         var held = down ? InputModifiers.LeftMouseButton : InputModifiers.None;
         if (down)
         {
-            ((IObservableComponent)button).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+            ((IObservableComponent)button).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
             {
                 RoutedEvent = PointerEvents.PointerPressedEvent,
                 Properties = PointerPointProperties.FromMouse(held)
@@ -94,7 +94,7 @@ public class PasswordBoxThemeTests
         }
         else
         {
-            ((IObservableComponent)button).RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+            ((IObservableComponent)button).RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
             {
                 RoutedEvent = PointerEvents.PointerReleasedEvent,
                 Properties = PointerPointProperties.FromMouse(held)

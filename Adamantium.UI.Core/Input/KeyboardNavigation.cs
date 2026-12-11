@@ -160,25 +160,24 @@ public static class KeyboardNavigation
     /// <summary>Moves the focus one step. Public because navigation is also something an app asks for directly (a
     /// wizard's Next button moving into the first field of the page it just showed). <paramref name="modifiers"/> are the
     /// key's, handed on to what takes the focus.</summary>
-    public static bool Move(FocusNavigationDirection direction, InputModifiers modifiers = InputModifiers.None)
+    public static bool Move(KeyboardFocus focus, FocusNavigationDirection direction, InputModifiers modifiers = InputModifiers.None)
     {
-        if (FocusManager.Focused is not { } current)
+        if (focus.Focused is not { } current)
             return false;
 
         var target = Find(current, direction);
         if (target == null || ReferenceEquals(target, current))
             return false;
 
-        return FocusManager.Focus(target, IsTabbing(direction) ? NavigationMethod.Tab : NavigationMethod.Directional,
-            modifiers);
+        return focus.Focus(target, IsTabbing(direction) ? NavigationMethod.Tab : NavigationMethod.Directional, modifiers);
     }
 
     /// <summary>Steps the focus to the next declared focus AREA (Ctrl+Tab), or the previous one (Ctrl+Shift+Tab). It
     /// lands on the place the keyboard left in that area, or its first stop if it has never been in it. False when there
     /// is nowhere to go: fewer than two areas can take the focus, or the keyboard is held inside a modal.</summary>
-    public static bool MoveToArea(bool backwards)
+    public static bool MoveToArea(KeyboardFocus focus, bool backwards)
     {
-        if (FocusManager.Focused is not { } current)
+        if (focus.Focused is not { } current)
             return false;
 
         // A modal keeps the keyboard, and it says so the same way it says it to Tab. Everything outside it is dimmed and
@@ -240,14 +239,15 @@ public static class KeyboardNavigation
         IInputComponent focusThen = null;
         void Take(object sender, EventArgs e)
         {
+            var focus = element.UIContext?.Focus;
             if (passes == 0)
             {
-                focusThen = FocusManager.Focused;
+                focusThen = focus?.Focused;
             }
 
-            var done = !ReferenceEquals(FocusManager.Focused, focusThen) || !IsShown(element) || IsFocusWithin(element)
+            var done = focus == null || !ReferenceEquals(focus.Focused, focusThen) || !IsShown(element) || IsFocusWithin(element)
                        || WindowOf(element) is IWindow { IsActive: false }
-                       || MoveInto(element, FocusManager.IsFocusVisible ? NavigationMethod.Tab : NavigationMethod.Unspecified)
+                       || MoveInto(element, focus.IsFocusVisible ? NavigationMethod.Tab : NavigationMethod.Unspecified)
                        || ++passes >= TakeFocusPasses;
             if (done)
             {
@@ -273,7 +273,7 @@ public static class KeyboardNavigation
 
     private static bool IsFocusWithin(IUIComponent element)
     {
-        for (var node = FocusManager.Focused as IUIComponent; node != null; node = node.VisualParent)
+        for (var node = element.UIContext?.Focus.Focused as IUIComponent; node != null; node = node.VisualParent)
         {
             if (ReferenceEquals(node, element)) return true;
         }
@@ -334,7 +334,7 @@ public static class KeyboardNavigation
         // handlers, so deciding early would take the arrow key away from the caret or the slider value that was about to
         // use it. By the time the event reaches the root, everything in the path has had its say - and navigation is
         // what is left over.
-        if (e.Handled || sender is not IObservableComponent { ObservableParent: null })
+        if (e.Handled || sender is not IObservableComponent { ObservableParent: null, UIContext.Focus: { } focus })
             return;
 
         // Ctrl+Tab steps between AREAS, not between controls - so it is answered before the ordinary tab order, and it is
@@ -342,7 +342,7 @@ public static class KeyboardNavigation
         // check below would refuse it).
         if (e.Key == Key.Tab && IsControlDown(e.Modifiers))
         {
-            if (MoveToArea(IsShiftDown(e.Modifiers))) e.Handled = true;
+            if (MoveToArea(focus, IsShiftDown(e.Modifiers))) e.Handled = true;
             return;
         }
 
@@ -353,7 +353,7 @@ public static class KeyboardNavigation
         // Nothing focused yet: the first Tab ENTERS the window, at its first stop (its last, going backwards). Without
         // this the keyboard does nothing at all until something has been clicked - which is not a keyboard-operable
         // application, and it is the state every window starts in.
-        if (FocusManager.Focused == null)
+        if (focus.Focused == null)
         {
             if (!IsTabbing(direction.Value) || sender is not IUIComponent root)
                 return;
@@ -361,7 +361,7 @@ public static class KeyboardNavigation
             if (FirstStop(root, direction.Value) is not { } first)
                 return;
 
-            FocusManager.Focus(first, NavigationMethod.Tab, e.Modifiers);
+            focus.Focus(first, NavigationMethod.Tab, e.Modifiers);
             e.Handled = true;
             return;
         }
@@ -369,27 +369,27 @@ public static class KeyboardNavigation
         // The focus has to be in the tree this key arrived in. It is one global focus and one handler per route root, so
         // without this a key delivered to one window would move the focus inside another - and a control that owns its
         // arrows loses them to a navigation step it never saw coming.
-        if (!ReferenceEquals(RootOf(FocusManager.Focused), sender))
+        if (!ReferenceEquals(RootOf(focus.Focused), sender))
             return;
 
         // A focus the mouse put somewhere wears no ring: the first arrow shows it there - a menu a click opened has the
         // keyboard on a row nobody could see was current. Tab moves at once: where it goes wears the ring, and showing it
         // first cost an extra press every time.
-        if (!IsTabbing(direction.Value) && IsStop(FocusManager.Focused, direction.Value) && FocusManager.Reveal())
+        if (!IsTabbing(direction.Value) && IsStop(focus.Focused, direction.Value) && focus.Reveal())
         {
             e.Handled = true;
             return;
         }
 
-        if (Move(direction.Value, e.Modifiers))
+        if (Move(focus, direction.Value, e.Modifiers))
             e.Handled = true;
     }
 
     private static void OnAltDown(object sender, KeyEventArgs e)
     {
-        if (e.Key.IsAlt() && sender is IObservableComponent { ObservableParent: null })
+        if (e.Key.IsAlt() && sender is IObservableComponent { ObservableParent: null, UIContext.Focus: { } focus })
         {
-            FocusManager.Reveal();
+            focus.Reveal();
         }
     }
 

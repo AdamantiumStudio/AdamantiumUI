@@ -43,7 +43,7 @@ public class DateTimeFieldTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     private DateTimeField Shown(DateTimeField field, bool focused = true)
     {
@@ -74,7 +74,7 @@ public class DateTimeFieldTests
 
     private static bool Press(DateTimeField field, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         field.RaiseEvent(args);
         return args.Handled;
     }
@@ -742,8 +742,9 @@ public class DateTimeFieldTests
     {
         var field = new DateTimeField { Language = "ru-RU" };
         _window = new Window { Width = 800, Height = 600, Content = field };
-        FocusManager.Focus(field, NavigationMethod.Tab);
+        // In the window's context, as a field in a window is, its template not built until the window is laid out.
         TreeLoop.Of(_window);
+        FocusManager.Focus(field, NavigationMethod.Tab);
         _window.ApplyCurrentTheme();
         Settle();
 

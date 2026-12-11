@@ -64,6 +64,16 @@ public interface IUIContext
     /// <summary>The views the context keeps between visits (<c>x:KeepAlive</c>).</summary>
     ParkedVisuals Parked { get; }
 
+    /// <summary>The context's pointers: what each is over among its elements, what holds it, what it clicked.</summary>
+    PointerDevice Pointers { get; }
+
+    /// <summary>The keyboard as the context has it: the element its keys go to, and the keys its events pressed.</summary>
+    KeyboardDevice Keyboard { get; }
+
+    /// <summary>Where the context's keys go: its focused element and focus scopes - another context's focus moving
+    /// leaves it as it is.</summary>
+    KeyboardFocus Focus { get; }
+
     /// <summary>Raised after a layout pass of one of the context's trees found nothing to do: that tree has settled.
     /// </summary>
     event Action<LayoutManager> LayoutSettled;

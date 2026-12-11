@@ -54,7 +54,7 @@ public class CanvasWheelTests
 
     private static bool Wheel(IUIComponent over, int delta)
     {
-        var args = new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, delta, 0)
+        var args = new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, delta, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         };

@@ -17,7 +17,7 @@ namespace Adamantium.UITests;
 public class OverlayWindowShowActivatedTests
 {
     [TearDown]
-    public void TearDown() => FocusManager.Focus(null);
+    public void TearDown() => TreeLoop.Context.Focus.Focus(null);
 
     [Test]
     public void ShownActivatedTheWindowTakesTheKeyboard()
@@ -31,7 +31,7 @@ public class OverlayWindowShowActivatedTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(inside));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside));
             Assert.That(overlay.IsActive, Is.True);
         });
         overlay.Close();
@@ -49,7 +49,7 @@ public class OverlayWindowShowActivatedTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(outside));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(outside));
             Assert.That(overlay.IsActive, Is.False);
         });
         overlay.Close();
@@ -70,7 +70,7 @@ public class OverlayWindowShowActivatedTests
         card.Close();
         Settle(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(outside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(outside));
         behind.Close();
     }
 
@@ -91,7 +91,7 @@ public class OverlayWindowShowActivatedTests
         Assert.Multiple(() =>
         {
             Assert.That(card.IsActive, Is.False);
-            Assert.That(FocusManager.Focused, Is.Not.SameAs(inCard));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(inCard));
         });
         card.Close();
     }
@@ -382,7 +382,7 @@ public class OverlayWindowShowActivatedTests
         var outside = new Button { Content = "Outside" };
         var panel = new StackPanel();
         panel.Children.Add(outside);
-        var window = new Window { Width = 800, Height = 600, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 800, Height = 600, Content = panel };
         Settle(window);
         return (window, outside);
     }

@@ -73,8 +73,9 @@ public static class CommandManager
     /// instance's loop.</summary>
     public static event EventHandler RequerySuggested;
 
-    /// <summary>Where a command goes when neither a target nor a source is named: the keyboard focus.</summary>
-    public static IInputComponent DefaultTarget => FocusManager.Focused;
+    /// <summary>Where a command goes when neither a target nor a source is named: the keyboard focus of the context
+    /// whose UI thread asks.</summary>
+    public static IInputComponent DefaultTarget => IUIContext.OfThisThread?.Focus.Focused;
 
     /// <summary>Has command sources ask again on the next frame of <paramref name="element"/>'s instance - what a control
     /// calls when what it would answer has changed, as a selection that becomes empty. Costs nothing while no source
@@ -255,7 +256,7 @@ public static class CommandManager
     {
         var from = source as IUIComponent;
         var field = from != null ? FocusManager.FocusToReturnTo(from) : null;
-        var before = FocusManager.Focused;
+        var before = source?.UIContext?.Focus.Focused;
         bool ran;
         if (command is RoutedCommand routed)
         {
@@ -485,7 +486,7 @@ public static class CommandManager
     private static WindowKey? FindInWindow(IUIComponent from, KeyEventArgs e, bool aroundToo = false)
     {
         var root = from as IRootVisualComponent ?? from?.RootVisual;
-        if (root == null || e.IsRepeated || TypesInto(FocusManager.Focused, e))
+        if (root == null || e.IsRepeated || TypesInto(root.UIContext?.Focus.Focused, e))
         {
             return null;
         }

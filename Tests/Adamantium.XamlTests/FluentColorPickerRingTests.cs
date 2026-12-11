@@ -74,13 +74,13 @@ public class FluentColorPickerRingTests
         Assert.That(onRing.X + 2, Is.LessThan(Origin(area, null).X), "the press point is not outside the square");
 
         var held = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton);
-        PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(onRing.X + 2, onRing.Y + ring.ActualHeight / 2));
-        ((IObservableComponent)picker).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(onRing.X + 2, onRing.Y + ring.ActualHeight / 2));
+        ((IObservableComponent)picker).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.LeftMouseButton, 0) { RoutedEvent = PointerEvents.PointerPressedEvent, Properties = held });
 
         var corner = Origin(area, null);
-        PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(corner.X + area.ActualWidth, corner.Y));
-        ((IObservableComponent)picker).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.LeftMouseButton, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(corner.X + area.ActualWidth, corner.Y));
+        ((IObservableComponent)picker).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = held

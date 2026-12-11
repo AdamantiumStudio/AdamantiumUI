@@ -73,7 +73,7 @@ public class ExpanderTests
     public void SpaceAndEnterFoldIt(Key key)
     {
         var expander = new Expander();
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };
@@ -91,7 +91,7 @@ public class ExpanderTests
     public void ADisabledExpanderIgnoresTheKeyboard()
     {
         var expander = new Expander { IsEnabled = false };
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Space, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Space, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };
@@ -116,7 +116,7 @@ public class ExpanderTests
     {
         var box = new TextBox();
         var expander = new Expander { Content = box };
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
             OriginalSource = box

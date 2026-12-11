@@ -80,13 +80,13 @@ public class DragDropPressTests
     public void AStrokeSomethingElseTookTheMouseFor_CarriesNothing()
     {
         Send(RawPointerEventType.Down, new Vector2<double>(50, 50), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Mouse.Pointer.Capture(_pads[1]);
+        TreeLoop.Context.Pointers.MousePointer.Capture(_pads[1]);
         Send(RawPointerEventType.Move, new Vector2<double>(50, 150), InputModifiers.LeftMouseButton);
 
         Assert.That(_started, Is.Zero, "what took the mouse - a scroll area panning - has the stroke");
 
         Send(RawPointerEventType.Up, new Vector2<double>(50, 150), InputModifiers.None, MouseButtons.Left);
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Send(RawPointerEventType.Move, new Vector2<double>(50, 50), InputModifiers.None);
     }
 
@@ -112,7 +112,7 @@ public class DragDropPressTests
         }
 
         Send(RawPointerEventType.Down, new Vector2<double>(50, 50), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        Assert.That(Mouse.Pointer.Captured, Is.SameAs(button), "the button is pressed");
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(button), "the button is pressed");
         Send(RawPointerEventType.Move, new Vector2<double>(70, 50), InputModifiers.LeftMouseButton);
         Send(RawPointerEventType.Move, new Vector2<double>(150, 50), InputModifiers.LeftMouseButton);
         Send(RawPointerEventType.Up, new Vector2<double>(150, 50), InputModifiers.None, MouseButtons.Left);
@@ -162,7 +162,7 @@ public class DragDropPressTests
         new() { Width = 100, Height = 100, Background = Adamantium.UI.Core.Media.Brushes.Gray };
 
     private void Send(RawPointerEventType type, Vector2<double> at, InputModifiers modifiers, MouseButtons changed = MouseButtons.None) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, modifiers, 0) { ChangedButton = changed });
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, modifiers, 0) { ChangedButton = changed });
 
     private sealed class TestCommand(Action<object> run) : ICommand
     {

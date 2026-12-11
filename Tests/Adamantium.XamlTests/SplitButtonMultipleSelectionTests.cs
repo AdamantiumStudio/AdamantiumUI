@@ -41,7 +41,7 @@ public class SplitButtonMultipleSelectionTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     private void Use(System.Func<Theme> made)
     {
@@ -97,7 +97,7 @@ public class SplitButtonMultipleSelectionTests
 
     private static bool Press(IInputComponent target, Key key)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent,
         };
