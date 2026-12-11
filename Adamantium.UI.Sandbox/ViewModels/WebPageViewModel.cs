@@ -19,9 +19,9 @@ public partial class WebPageViewModel : TabPageViewModel
         PrintPlatform = printing.Platform;
         Engine = engine;
         Source = AddressToUri(_address);
-        Bridge.FileDialogRequested += (_, e) => e.AnswerFromFileDialog();
+        Bridge.FileDialogRequested += async (_, e) => await e.AnswerFromFileDialogAsync();
         Bridge.PermissionRequested += OnPermissionRequested;
-        Bridge.DownloadRequested += (_, e) => e.SaveFromFileDialog();
+        Bridge.DownloadRequested += async (_, e) => await e.SaveFromFileDialogAsync();
     }
 
     /// <summary>The system's printers, as the print service offers them, for the page's print page.</summary>

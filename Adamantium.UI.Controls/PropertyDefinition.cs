@@ -1191,7 +1191,7 @@ public class ImageSourceProperty : PropertyDefinition
         // The row's own button, at DEFAULT priority so an application that wants to ask for a file its own way can
         // still bind one over it. A path is something a person points at rather than types.
         SetValue(ShowActionButtonProperty, true, ValuePriority.Default);
-        SetValue(ActionCommandProperty, new AdamantiumCommand(AskForPicture, () => FileDialog.IsAvailable),
+        SetValue(ActionCommandProperty, new AdamantiumAsyncCommand(_ => AskForPictureAsync(), () => FileDialog.IsAvailable),
             ValuePriority.Default);
 
         // THE PATH IS ITS OWN TIP: a file two folders deep does not fit the cell, and which file this is is the one
@@ -1274,9 +1274,9 @@ public class ImageSourceProperty : PropertyDefinition
 
     // The "..." this row is born with: ask, and write the answer the same way a typed path is written - through the
     // row, so the grid's own before/after report (which is what undo is made of) happens once and in one place.
-    private void AskForPicture()
+    private async Task AskForPictureAsync()
     {
-        var path = FileDialog.Open(new OpenFileRequest
+        var path = await FileDialog.OpenAsync(new OpenFileRequest
         {
             Title = DialogTitle,
             FileTypes =

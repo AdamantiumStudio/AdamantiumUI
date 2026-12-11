@@ -34,13 +34,14 @@ public sealed class WebDownloadRequestedEventArgs : EventArgs
 
     /// <summary>Asks the user where to save it through the platform's own dialog (<see cref="FileDialog"/>), its
     /// suggested name offered, and saves it there; refused when the platform has no dialog or the user cancels. Over
-    /// <paramref name="owner"/>, the window the page is in; unset, the foreground one. True when it is saved.</summary>
-    public bool SaveFromFileDialog(IntPtr owner = default)
+    /// <paramref name="owner"/>, the window the page is in; unset, the foreground one. It is handled at once and answered
+    /// when the user is; the task ends true when it is saved.</summary>
+    public async Task<bool> SaveFromFileDialogAsync(IntPtr owner = default)
     {
         Handled = true;
         var name = Download.SuggestedName;
         var extension = Path.GetExtension(name).TrimStart('.');
-        var chosen = FileDialog.Save(new SaveFileRequest
+        var chosen = await FileDialog.SaveAsync(new SaveFileRequest
         {
             FileName = string.IsNullOrEmpty(name) ? null : name,
             FileTypes = extension.Length > 0 ? [new FileType(extension.ToUpperInvariant(), [extension])] : [],

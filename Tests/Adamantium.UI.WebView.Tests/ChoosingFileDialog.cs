@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.WebView.Tests;
@@ -16,17 +17,17 @@ internal sealed class ChoosingFileDialog : IFileDialogPlatform
     /// <summary>The kinds of file the last request offered.</summary>
     public IReadOnlyList<FileType> Offered { get; private set; }
 
-    public string Save(SaveFileRequest request)
+    public Task<string> SaveAsync(SaveFileRequest request)
     {
         Offered = request.FileTypes;
-        return chosen;
+        return Task.FromResult(chosen);
     }
 
-    public string Open(OpenFileRequest request)
+    public Task<string> OpenAsync(OpenFileRequest request)
     {
         Offered = request.FileTypes;
-        return chosen;
+        return Task.FromResult(chosen);
     }
 
-    public string OpenFolder(OpenFolderRequest request) => chosen;
+    public Task<string> OpenFolderAsync(OpenFolderRequest request) => Task.FromResult(chosen);
 }

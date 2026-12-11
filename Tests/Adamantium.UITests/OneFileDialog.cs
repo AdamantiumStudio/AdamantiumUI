@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UITests;
@@ -6,9 +7,9 @@ namespace Adamantium.UITests;
 /// </summary>
 internal sealed class OneFileDialog(string chosen) : IFileDialogPlatform
 {
-    public string Save(SaveFileRequest request) => chosen;
+    public Task<string> SaveAsync(SaveFileRequest request) => Task.FromResult(chosen);
 
-    public string Open(OpenFileRequest request) => chosen;
+    public Task<string> OpenAsync(OpenFileRequest request) => Task.FromResult(chosen);
 
-    public string OpenFolder(OpenFolderRequest request) => chosen;
+    public Task<string> OpenFolderAsync(OpenFolderRequest request) => Task.FromResult(chosen);
 }

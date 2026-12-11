@@ -72,7 +72,7 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
         // A file is one copy, whichever printer was asked for.
         var sheets = new PrintSheets(document, settings with { Copies = 1 }, PrinterCapabilities.Pdf, currentPage);
 
-        var path = FileDialog.Save(new SaveFileRequest
+        var path = await FileDialog.SaveAsync(new SaveFileRequest
         {
             Title = PrintStrings.SaveAsPdf,
             FileName = PdfFileNameOf(document.Title),

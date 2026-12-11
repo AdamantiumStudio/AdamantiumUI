@@ -180,8 +180,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         satellites.Add<IAdamantiumApplication>(this);
         EntityWorld = new EntityWorld(Container, satellites);
         RegisterBasicServices(Container);
-        
-        applicationLoopThread = new Thread(ApplicationLoopThread);
 
         ConfigureLogging();
     }
@@ -958,10 +956,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
         // Before any view is made: a table may ask for its rows to be dragged as it is built.
         Input.DragDrop.Start();
-        // What follows an await on this thread, the window system's, comes back to it.
-        SynchronizationContext.SetSynchronizationContext(
-            new Threading.WindowSystemSynchronizationContext(ApplicationPlatform));
-        TakeDispatcher(new UIDispatcher());
+        // This thread pumps the window system and runs the frames: work handed to its dispatcher wakes the pump, and
+        // what follows an await on it comes back to it.
+        TakeDispatcher(new UIDispatcher(ApplicationPlatform.Wake));
+        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
         // From the attribute, before the device and the splash window are made: the blueprint is made after them.
         TakeFromBlueprint(EnableGraphicsDebugProperty, BlueprintAttribute is { EnableGraphicsDebug: true } ? true : null);
         TakeFromBlueprint(PresentPolicyProperty, BlueprintAttribute is { PresentPolicy: not Graphics.Core.Presentation.PresentPolicy.Inherit } early
@@ -1084,51 +1082,22 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             TrayIcons.Add(icon);
         }
 
-        OnLoop(() =>
+        if (blueprint.Resources != null)
         {
-            if (blueprint.Resources != null)
+            ResourceManager.AddSource(this, blueprint.Resources, ResourceScope.Global);
+            foreach (var window in Windows)
             {
-                ResourceManager.AddSource(this, blueprint.Resources, ResourceScope.Global);
-                foreach (var window in Windows)
-                {
-                    window.InvalidateStyles();
-                }
+                window.InvalidateStyles();
             }
-
-            foreach (var include in blueprint.StyleIncludes ?? [])
-            {
-                if (include.Source != null)
-                {
-                    ThemeManager.AddStyleSet(include.Source);
-                }
-            }
-        });
-    }
-
-    private void OnLoop(Action work)
-    {
-        if (!_loopStarted)
-        {
-            work();
-            return;
         }
 
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Dispatcher.Post(() =>
+        foreach (var include in blueprint.StyleIncludes ?? [])
         {
-            try
+            if (include.Source != null)
             {
-                work();
-                done.SetResult();
+                ThemeManager.AddStyleSet(include.Source);
             }
-            catch (Exception e)
-            {
-                done.SetException(e);
-            }
-        });
-        ApplicationPlatform.Wait(done.Task, cancellationTokenSource.Token);
-        done.Task.GetAwaiter().GetResult();
-        StartupCancellation.ThrowIfCancellationRequested();
+        }
     }
 
     // The build names the blueprint, and what the start reads of it early, on an attribute of the application's assembly.
@@ -1146,7 +1115,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void LoadLanguage()
     {
         var language = string.IsNullOrEmpty(StartupLanguage) ? Languages.Available.FirstOrDefault() : StartupLanguage;
-        OnLoop(() => Languages.Current = language);
+        Languages.Current = language;
     }
 
     // The names the built-in themes give themselves, known before they are made.
@@ -1184,16 +1153,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
 
         var variant = StartupThemeVariant;
-        OnLoop(() =>
+        ThemeManager.SetTheme(startOn);
+        if (!variant.IsUnspecified && !ThemeManager.SetVariant(variant))
         {
-            ThemeManager.SetTheme(startOn);
-            if (!variant.IsUnspecified && !ThemeManager.SetVariant(variant))
-            {
-                throw new InvalidOperationException(
-                    $"The theme '{startOn.Name}' has no variant '{variant}'. Its variants are: {string.Join(", ", startOn.VariantsByKey.Keys)}" +
-                    (variant.FollowsSystem ? "; System needs a light and a dark one." : "."));
-            }
-        });
+            throw new InvalidOperationException(
+                $"The theme '{startOn.Name}' has no variant '{variant}'. Its variants are: {string.Join(", ", startOn.VariantsByKey.Keys)}" +
+                (variant.FollowsSystem ? "; System needs a light and a dark one." : "."));
+        }
         _themesLoaded = true;
     }
 
@@ -1354,7 +1320,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
 
         StartLoop();
-        ApplicationPlatform.Run(cancellationTokenSource.Token);
+        RunLoop();
         // The loop's last work may need this thread, as Chromium does on Apple's platforms.
         WaitForLoop(UIThreadExitingWaitMs);
 
@@ -1439,6 +1405,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
         if (_loopStarted) return;
         _loopStarted = true;
+        // The frames run on this thread, the window system's, between its pumps.
+        applicationLoopThread = Thread.CurrentThread;
+        Dispatcher.Claim();
 
         if (RenderThreadOptions.RenderThreadEnabled)
         {
@@ -1447,7 +1416,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             RenderThreadOptions.RenderThread = renderThread;
             renderThread.Start();
         }
-        applicationLoopThread.Start();
     }
 
     private bool StartWithSplash()
@@ -1466,12 +1434,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private Platforms.IApplicationPlatform ApplicationPlatform => Container.Resolve<Platforms.IApplicationPlatform>();
 
-    // Between the steps of the start, where the splash window has no thread of its own to answer on.
+    // Between the steps of the start, which hold the thread the frames run on: the splash window is answered and drawn.
     private void AnswerSplash()
     {
-        if (_splash is { IsRunning: true, IsOnApplicationThread: true })
+        if (_splash is { IsRunning: true } && _loopStarted)
         {
-            ApplicationPlatform.Wait(Task.CompletedTask, CancellationToken.None);
+            ApplicationPlatform.PumpPending();
+            RunFrame();
             StartupCancellation.ThrowIfCancellationRequested();
         }
     }
@@ -1693,73 +1662,101 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         window.Show();
     }
 
-    private void ApplicationLoopThread()
+    // The application's loop on this thread: the window system pumped while it waits for the next frame, then the frame.
+    private void RunLoop()
     {
-        Dispatcher.Claim();
-        // What follows an await on the trees' thread goes on there, where the tree is - not on the thread pool.
-        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
-
-        while (!cancellationTokenSource.IsCancellationRequested)
+        var platform = ApplicationPlatform;
+        platform.BeginRunning();
+        platform.ModalLoopTick += OnModalLoopTick;
+        using var wake = cancellationTokenSource.Token.Register(platform.Wake);
+        try
         {
-            try
+            while (!cancellationTokenSource.IsCancellationRequested)
             {
                 WaitForWork();
+                RunFrame();
+            }
+        }
+        finally
+        {
+            platform.ModalLoopTick -= OnModalLoopTick;
+            platform.EndRunning();
+            try
+            {
+                RaiseUIThreadExiting();
+            }
+            finally
+            {
+                _loopEnded.TrySetResult();
+            }
+        }
+    }
 
-                // Windows join here, on the loop thread, before anything walks them.
-                ProcessPendingWindows();
+    // A loop of the window system's own holds the thread - a window moved or sized, a drag, a dialog asked for within a
+    // frame: the frames go on from its ticks, the frame that opened it held where it asked.
+    private void OnModalLoopTick()
+    {
+        // The application going: its resources go with it, frames are no longer drawn.
+        if (cancellationTokenSource.IsCancellationRequested)
+        {
+            return;
+        }
 
-                var frameTime = preciseTimer.GetElapsedTime();
-                if (IsFixedTimeStep)
-                {
-                    accumulatedFrameTime += frameTime;
-                    _accumulatedWaitSeconds += _lastWaitSeconds;
+        Dispatcher.RunBetweenFrames();
+        RunFrame();
+        _loopFrameDue = Stopwatch.GetTimestamp();
+    }
 
-                    if (accumulatedFrameTime >= TimeStep)
-                    {
-                        Update(appTime);
-                        _requestsAtRecord = Dispatcher.Requests;
-                        _loadsAtRecord = BitmapImage.LoadsFinished;
-                        RecordIfOwed(appTime);
-                        UpdateAppTime(accumulatedFrameTime);
-                        _waitedSeconds = _accumulatedWaitSeconds;
-                        accumulatedFrameTime = 0;
-                        _accumulatedWaitSeconds = 0;
-                    }
-                }
-                else
+    // One frame: the windows that joined, posted work, layout and recording when owed.
+    private void RunFrame()
+    {
+        try
+        {
+            // Windows join here, on the loop thread, before anything walks them.
+            ProcessPendingWindows();
+
+            var frameTime = preciseTimer.GetElapsedTime();
+            if (IsFixedTimeStep)
+            {
+                accumulatedFrameTime += frameTime;
+                _accumulatedWaitSeconds += _lastWaitSeconds;
+
+                if (accumulatedFrameTime >= TimeStep)
                 {
                     Update(appTime);
                     _requestsAtRecord = Dispatcher.Requests;
                     _loadsAtRecord = BitmapImage.LoadsFinished;
                     RecordIfOwed(appTime);
-                    UpdateAppTime(frameTime);
-                    _waitedSeconds = _lastWaitSeconds;
+                    UpdateAppTime(accumulatedFrameTime);
+                    _waitedSeconds = _accumulatedWaitSeconds;
+                    accumulatedFrameTime = 0;
+                    _accumulatedWaitSeconds = 0;
                 }
-
-                OnCycleFinishedInternal();
-                _loopFailing = false;
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine(ex);
-                // Logged once until a frame goes through again: a fault that comes back every frame would fill the log.
-                if (!_loopFailing)
-                {
-                    _loopFailing = true;
-                    Serilog.Log.Logger.Error(ex, "The application loop's frame threw");
-                }
-
-                UnhandledException?.Invoke(this, new UnhandledExceptionEventArgs(ex));
+                Update(appTime);
+                _requestsAtRecord = Dispatcher.Requests;
+                _loadsAtRecord = BitmapImage.LoadsFinished;
+                RecordIfOwed(appTime);
+                UpdateAppTime(frameTime);
+                _waitedSeconds = _lastWaitSeconds;
             }
-        }
 
-        try
-        {
-            RaiseUIThreadExiting();
+            OnCycleFinishedInternal();
+            _loopFailing = false;
         }
-        finally
+        catch (Exception ex)
         {
-            _loopEnded.TrySetResult();
+            Console.WriteLine(ex);
+            // Logged once until a frame goes through again: a fault that comes back every frame would fill the log.
+            if (!_loopFailing)
+            {
+                _loopFailing = true;
+                Serilog.Log.Logger.Error(ex, "The application loop's frame threw");
+            }
+
+            UnhandledException?.Invoke(this, new UnhandledExceptionEventArgs(ex));
         }
     }
 
@@ -1846,27 +1843,47 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void WaitForWork()
     {
         _loopRate = ResolveLoopRate();
+        ApplicationPlatform.ModalLoopTickPeriod = TimeSpan.FromSeconds(1 / _loopRate);
         var waitStart = Stopwatch.GetTimestamp();
 
         var period = (long)Math.Round(Stopwatch.Frequency / _loopRate);
         var due = _loopFrameDue + period;
-        if (!SwapchainTrailing)
-        {
-            var remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), due).TotalMilliseconds;
-            if (remaining >= 1.0)
-            {
-                Dispatcher.Pause(remaining, cancellationTokenSource.Token);
-            }
-        }
+        // A swapchain behind its window waits for no frame time; the messages are pumped all the same.
+        PumpUntil(SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
 
         if (!Marks.AnyHasWork && !Animations.HasActiveAnimations)
         {
-            Dispatcher.Wait(IdleWakeMs, cancellationTokenSource.Token);
+            PumpUntil(Stopwatch.GetTimestamp() + IdleWakeMs * Stopwatch.Frequency / 1000, untilAsked: true);
         }
 
         var start = Stopwatch.GetTimestamp();
         _loopFrameDue = Math.Abs(start - due) < period ? due : start;
         _lastWaitSeconds = Stopwatch.GetElapsedTime(waitStart, start).TotalSeconds;
+    }
+
+    // Pumps the window system until the timestamp due, running the work posted between frames as it comes;
+    // untilAsked, only until work is posted or a frame is asked for.
+    private void PumpUntil(long due, bool untilAsked)
+    {
+        var platform = ApplicationPlatform;
+        var frames = Dispatcher.FrameRequests;
+        while (!cancellationTokenSource.IsCancellationRequested)
+        {
+            platform.PumpPending();
+            Dispatcher.RunBetweenFrames();
+            if (untilAsked && (Dispatcher.FrameRequests != frames || Dispatcher.HasPostedWork))
+            {
+                return;
+            }
+
+            var left = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), due);
+            if (left.TotalMilliseconds < 1.0)
+            {
+                return;
+            }
+
+            platform.WaitForMessages(left);
+        }
     }
 
     private double ResolveLoopRate()

@@ -2,19 +2,31 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Threading.Tasks;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 using Adamantium.Win32;
 using Adamantium.Win32.Shell;
 
 namespace Adamantium.UI.Platforms.Windows;
 
-/// <summary>The shell's Save-As dialog, registered on <see cref="FileDialog.Platform"/> by the Windows platform. Runs
-/// on the UI (message-pump) thread and blocks it, which is what modal means: the dialog pumps its own messages, so the
-/// application stays alive and repaints behind it.</summary>
-internal sealed class WindowsFileDialog : IFileDialogPlatform
+/// <summary>The shell's open and save dialogs, registered on <see cref="FileDialog.Platform"/> by the Windows platform.
+/// Run modal on the window system's thread - at once when asked there; the frames go on from the modal loop's ticks
+/// while the dialog pumps its own messages.</summary>
+internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialogPlatform
 {
+    public Task<string> SaveAsync(SaveFileRequest request) => windowSystem.AskAsync(() => Save(request));
+
+    public Task<string> OpenAsync(OpenFileRequest request) => windowSystem.AskAsync(() => Open(request));
+
+    public Task<IReadOnlyList<string>> OpenManyAsync(OpenFileRequest request) =>
+        windowSystem.AskAsync(() => OpenMany(request));
+
+    public Task<string> OpenFolderAsync(OpenFolderRequest request) =>
+        windowSystem.AskAsync(() => OpenFolder(request));
+
     [SupportedOSPlatform("windows")]
-    public string Save(SaveFileRequest request)
+    private static string Save(SaveFileRequest request)
     {
         var clsid = ShellDialog.ClsidFileSaveDialog;
         var iid = ShellDialog.IidFileSaveDialog;
@@ -41,7 +53,7 @@ internal sealed class WindowsFileDialog : IFileDialogPlatform
     }
 
     [SupportedOSPlatform("windows")]
-    public string Open(OpenFileRequest request)
+    private static string Open(OpenFileRequest request)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;
@@ -66,7 +78,7 @@ internal sealed class WindowsFileDialog : IFileDialogPlatform
     }
 
     [SupportedOSPlatform("windows")]
-    public IReadOnlyList<string> OpenMany(OpenFileRequest request)
+    private static IReadOnlyList<string> OpenMany(OpenFileRequest request)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;
@@ -108,7 +120,7 @@ internal sealed class WindowsFileDialog : IFileDialogPlatform
     }
 
     [SupportedOSPlatform("windows")]
-    public string OpenFolder(OpenFolderRequest request)
+    private static string OpenFolder(OpenFolderRequest request)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;

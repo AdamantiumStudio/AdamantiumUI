@@ -30,6 +30,30 @@ public sealed class UIDispatcher : IDispatcher
     private long _frameRequests;
 
     private Thread _loopThread;
+
+    // Ends the wait of a UI thread that waits on its window system, not on this queue; at most once a frame.
+    private readonly Action _wakeThread;
+    private int _threadWakePending;
+
+    /// <summary>A dispatcher whose UI thread waits on it (<see cref="Wait"/>).</summary>
+    public UIDispatcher()
+    {
+    }
+
+    /// <summary>A dispatcher whose UI thread waits on its window system: <paramref name="wakeThread"/> ends that wait as
+    /// work or a frame request arrives.</summary>
+    public UIDispatcher(Action wakeThread)
+    {
+        _wakeThread = wakeThread;
+    }
+
+    private void WakeThread()
+    {
+        if (_wakeThread != null && Interlocked.Exchange(ref _threadWakePending, 1) == 0)
+        {
+            _wakeThread();
+        }
+    }
     private int _claimed;
 
     // The wait a sleep timed out on, kept for the next one: a new wait on the single-reader pipe cancels the one before,
@@ -125,7 +149,10 @@ public sealed class UIDispatcher : IDispatcher
         if (!_pipe.Writer.TryWrite(action))
         {
             Interlocked.Decrement(ref _posted);
+            return;
         }
+
+        WakeThread();
     }
 
     /// <summary>Queues work another thread is waiting on - a question from an accessibility client: it runs the moment the
@@ -193,6 +220,8 @@ public sealed class UIDispatcher : IDispatcher
         {
             _pipe.Writer.TryWrite(WakeToken);
         }
+
+        WakeThread();
     }
 
     /// <summary>Runs every posted action in order, on the loop thread, at the start of a frame, then the work posted between
@@ -203,6 +232,7 @@ public sealed class UIDispatcher : IDispatcher
     {
         Volatile.Write(ref _loopThread, Thread.CurrentThread);
         Interlocked.Exchange(ref _wakePending, 0);
+        Interlocked.Exchange(ref _threadWakePending, 0);
         while (_pipe.Reader.TryRead(out var action))
         {
             if (ReferenceEquals(action, WakeToken))
@@ -292,6 +322,13 @@ public sealed class UIDispatcher : IDispatcher
         }
         catch (OperationCanceledException) { _sleep = null; /* shutting down */ }
         catch (AggregateException) { _sleep = null; /* the wait was canceled */ }
+    }
+
+    public bool RunBetweenFrames()
+    {
+        // The thread takes what woke it: work coming after this wakes it again.
+        Interlocked.Exchange(ref _threadWakePending, 0);
+        return RunWaitingBetweenFrames();
     }
 
     private bool RunWaitingBetweenFrames()

@@ -38,7 +38,7 @@ internal sealed class FrameConsumer : IDisposable
     }
 
     /// <summary>The middle pixel of the last frame taken, as BGRA; null before the first.</summary>
-    public byte[] Center() => PixelAt((int)descriptor.Width / 2, (int)descriptor.Height / 2);
+    public byte[] Center() => descriptor == null ? null : PixelAt((int)descriptor.Width / 2, (int)descriptor.Height / 2);
 
     /// <summary>The pixel at <paramref name="x"/>, <paramref name="y"/> of the last frame taken, as BGRA; null before the
     /// first.</summary>

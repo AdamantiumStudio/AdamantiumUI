@@ -14,8 +14,8 @@ namespace Adamantium.UI.Controls.Canvases;
 public class DrawingBoard : InfiniteCanvas
 {
     private readonly CanvasDrawingHost _drawing = new();
-    private AdamantiumCommand _toSvg;
-    private AdamantiumCommand _fromSvg;
+    private AdamantiumAsyncCommand _toSvg;
+    private AdamantiumAsyncCommand _fromSvg;
 
     private static readonly IReadOnlyList<CanvasArrowHead> Heads =
         [CanvasArrowHead.None, CanvasArrowHead.Barbs, CanvasArrowHead.Triangle];
@@ -157,13 +157,13 @@ public class DrawingBoard : InfiniteCanvas
     /// which is the same rule the fit button follows.
     /// <para>SVG because a drawing is the kind of work other people's tools have a claim on. A graph means something
     /// only here and is kept as JSON; see <see cref="CanvasSvg"/>.</para></summary>
-    public AdamantiumCommand ExportSvgCommand => _toSvg ??= new AdamantiumCommand(() => ExportSvg(), Drawn);
+    public AdamantiumAsyncCommand ExportSvgCommand => _toSvg ??= new AdamantiumAsyncCommand(_ => ExportSvgAsync(), Drawn);
 
     /// <summary>...and reads one in, adding what it holds to the plane rather than replacing it: a drawing opened on
     /// top of nothing is the same thing as opening it, and one opened onto work already there is a person bringing a
     /// piece in from elsewhere.</summary>
-    public AdamantiumCommand ImportSvgCommand =>
-        _fromSvg ??= new AdamantiumCommand(() => ImportSvg(), () => !IsReadOnly && Scene != null);
+    public AdamantiumAsyncCommand ImportSvgCommand =>
+        _fromSvg ??= new AdamantiumAsyncCommand(_ => ImportSvgAsync(), () => !IsReadOnly && Scene != null);
 
     /// <summary>Raised when a drawing was read but something in it could not be - an arc, a gradient, a foreign
     /// element. The board says nothing on its own: what to tell the user, and how, is the application's.</summary>
@@ -222,11 +222,11 @@ public class DrawingBoard : InfiniteCanvas
         return false;
     }
 
-    private void ExportSvg()
+    private async Task ExportSvgAsync()
     {
         if (!FileDialog.IsAvailable) return;
 
-        var chosen = FileDialog.Save(new SaveFileRequest
+        var chosen = await FileDialog.SaveAsync(new SaveFileRequest
         {
             Title = ExportTitle,
             DefaultExtension = "svg",
@@ -262,11 +262,11 @@ public class DrawingBoard : InfiniteCanvas
         }
     }
 
-    private void ImportSvg()
+    private async Task ImportSvgAsync()
     {
         if (Scene == null || !FileDialog.IsAvailable) return;
 
-        var chosen = FileDialog.Open(new OpenFileRequest
+        var chosen = await FileDialog.OpenAsync(new OpenFileRequest
         {
             Title = OpenTitle,
             FileTypes = SvgFiles(),

@@ -340,5 +340,5 @@ public static partial class DragDrop
 
     /// <summary>Runs work on the trees' thread (inline when already there). The platform's drag callbacks use it to get
     /// off their own thread before touching the trees.</summary>
-    private static void Post(Action action) => UIApplication.Current?.Dispatcher?.Invoke(action);
+    private static void Post(Action action) => UIApplication.Current?.Dispatcher?.Post(action);
 }

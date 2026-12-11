@@ -45,17 +45,17 @@ public sealed class WebFileDialogRequestedEventArgs : EventArgs
     /// <summary>Asks the user through the platform's own dialog (<see cref="FileDialog"/>) - the kinds the field takes
     /// on offer - and gives the page what was chosen; nothing when the platform has no dialog or the user cancels. One
     /// file even when the field takes several: the platform's dialog chooses one. Over <paramref name="owner"/>, the
-    /// window the page is in; unset, the foreground one.</summary>
-    public void AnswerFromFileDialog(IntPtr owner = default)
+    /// window the page is in; unset, the foreground one. It is handled at once and answered when the user is.</summary>
+    public async Task AnswerFromFileDialogAsync(IntPtr owner = default)
     {
         Handled = true;
         var types = Filters.Where(filter => filter.Extensions.Count > 0)
             .Select(filter => new FileType(filter.Name, filter.Extensions.ToArray()))
             .ToArray();
         var title = string.IsNullOrEmpty(Title) ? null : Title;
-        var chosen = Mode switch
+        var chosen = await (Mode switch
         {
-            WebFileDialogMode.Save => FileDialog.Save(new SaveFileRequest
+            WebFileDialogMode.Save => FileDialog.SaveAsync(new SaveFileRequest
             {
                 Title = title,
                 FileName = string.IsNullOrEmpty(DefaultPath) ? null : Path.GetFileName(DefaultPath),
@@ -63,14 +63,14 @@ public sealed class WebFileDialogRequestedEventArgs : EventArgs
                 Key = "webview.save",
                 Owner = owner
             }),
-            WebFileDialogMode.OpenFolder => FileDialog.OpenFolder(new OpenFolderRequest
+            WebFileDialogMode.OpenFolder => FileDialog.OpenFolderAsync(new OpenFolderRequest
             {
                 Title = title,
                 Key = "webview.folder",
                 Owner = owner
             }),
-            _ => FileDialog.Open(new OpenFileRequest { Title = title, FileTypes = types, Key = "webview.open", Owner = owner })
-        };
+            _ => FileDialog.OpenAsync(new OpenFileRequest { Title = title, FileTypes = types, Key = "webview.open", Owner = owner })
+        });
         if (chosen == null)
         {
             Cancel();

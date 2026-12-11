@@ -266,47 +266,70 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
 
     public bool HasPendingWork => work.HasPending;
 
-    /// <summary>Waits on the compositor's socket and on <see cref="Signal"/> at once, spinning nowhere.</summary>
+    /// <summary>Waits on the compositor's socket and on <see cref="Signal"/> at once, spinning nowhere: the splash
+    /// window's loop, which has no frame loop of its own here.</summary>
     public void Run(CancellationToken token)
     {
         using var wake = token.Register(Signal);
-        var fds = stackalloc PosixPollFd[2];
-
         while (!token.IsCancellationRequested)
         {
-            while (!Display.PrepareRead())
-            {
-                Display.DispatchPending();
-            }
-
-            Display.Flush();
-
-            fds[0] = new PosixPollFd { Fd = Display.FileDescriptor, Events = PosixInterop.PollIn };
-            fds[1] = new PosixPollFd { Fd = signalFd, Events = PosixInterop.PollIn };
-            var ready = PosixInterop.Poll(fds, 2, Sooner(Seat.RepeatTimeout(), DragDrop?.AskTimeout() ?? -1));
-
-            if (ready > 0 && (fds[0].Revents & PosixInterop.PollIn) != 0)
-            {
-                Display.ReadEvents();
-            }
-            else
-            {
-                Display.CancelRead();
-            }
-
-            Display.DispatchPending();
-            Seat.Flush();
-
-            if (ready > 0 && (fds[1].Revents & PosixInterop.PollIn) != 0)
-            {
-                ulong count;
-                PosixInterop.Read(signalFd, &count, sizeof(ulong));
-                work.Execute();
-            }
-
-            Seat.Repeat();
-            DragDrop?.AskAgain();
+            PumpOnce(-1);
         }
+    }
+
+    public void PumpPending() => PumpOnce(0);
+
+    public void WaitForMessages(TimeSpan timeout) =>
+        PumpOnce(timeout == Timeout.InfiniteTimeSpan ? -1 : (int)Math.Clamp(Math.Ceiling(timeout.TotalMilliseconds), 0, int.MaxValue));
+
+    public void Wake() => Signal();
+
+    // The compositor runs no loop of its own on this thread - moves and drags are its, answered here: nothing to tick.
+    public event Action ModalLoopTick
+    {
+        add { }
+        remove { }
+    }
+
+    public TimeSpan ModalLoopTickPeriod { get; set; }
+
+    // One turn: the compositor's events and the queued work, waiting up to timeoutMs for them (-1 without end) - less
+    // while a key repeats or a drag asks again.
+    private void PumpOnce(int timeoutMs)
+    {
+        var fds = stackalloc PosixPollFd[2];
+        while (!Display.PrepareRead())
+        {
+            Display.DispatchPending();
+        }
+
+        Display.Flush();
+
+        fds[0] = new PosixPollFd { Fd = Display.FileDescriptor, Events = PosixInterop.PollIn };
+        fds[1] = new PosixPollFd { Fd = signalFd, Events = PosixInterop.PollIn };
+        var ready = PosixInterop.Poll(fds, 2, Sooner(timeoutMs, Sooner(Seat.RepeatTimeout(), DragDrop?.AskTimeout() ?? -1)));
+
+        if (ready > 0 && (fds[0].Revents & PosixInterop.PollIn) != 0)
+        {
+            Display.ReadEvents();
+        }
+        else
+        {
+            Display.CancelRead();
+        }
+
+        Display.DispatchPending();
+        Seat.Flush();
+
+        if (ready > 0 && (fds[1].Revents & PosixInterop.PollIn) != 0)
+        {
+            ulong count;
+            PosixInterop.Read(signalFd, &count, sizeof(ulong));
+            work.Execute();
+        }
+
+        Seat.Repeat();
+        DragDrop?.AskAgain();
     }
 
     private static int Sooner(int a, int b) => a < 0 ? b : b < 0 ? a : Math.Min(a, b);
@@ -410,7 +433,7 @@ public sealed unsafe class WaylandPlatform : IApplicationPlatform, Linux.IPortal
     {
         if (UIApplication.Current?.Dispatcher is { } dispatcher)
         {
-            dispatcher.Invoke(raise);
+            dispatcher.Post(raise);
         }
         else
         {

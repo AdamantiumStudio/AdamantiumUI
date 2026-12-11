@@ -290,11 +290,11 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
     // a view-model that has to be given one before it can answer anything - and the button that saves is standing next
     // to it anyway.
     [Command]
-    private void SaveGraph(object which)
+    private async Task SaveGraph(object which)
     {
         if (which is not NodeGraph graph) return;
 
-        var path = Asked(FileDialog.Save(new SaveFileRequest
+        var path = Asked(await FileDialog.SaveAsync(new SaveFileRequest
         {
             Title = CanvasPageStrings.SaveGraph,
             FileName = System.IO.Path.GetFileName(GraphPath),
@@ -319,11 +319,11 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
     }
 
     [Command]
-    private void LoadGraph(object which)
+    private async Task LoadGraph(object which)
     {
         if (which is not NodeGraph graph) return;
 
-        var path = Asked(FileDialog.Open(new OpenFileRequest
+        var path = Asked(await FileDialog.OpenAsync(new OpenFileRequest
         {
             Title = CanvasPageStrings.OpenGraph,
             FileTypes = GraphFiles,

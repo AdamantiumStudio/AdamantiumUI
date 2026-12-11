@@ -1,20 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Adamantium.MacOS.AppKit;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Dispatcher;
 
 namespace Adamantium.UI.Platforms.MacOS;
 
-/// <summary>The system's open and save dialogs. The calling thread waits for the answer, as it waits for a modal dialog
-/// on Windows.</summary>
-internal sealed class MacOSFileDialog(MacOSPlatform platform) : IFileDialogPlatform
+/// <summary>The system's open and save dialogs, run modal on the window system's thread - at once when asked there; the
+/// frames go on from the modal loop's ticks while the panel is up.</summary>
+internal sealed class MacOSFileDialog(IWindowSystem windowSystem) : IFileDialogPlatform
 {
     private const string IdentifierPrefix = "Adamantium.FileDialog.";
 
-    public string Save(SaveFileRequest request)
+    public async Task<string> SaveAsync(SaveFileRequest request)
     {
-        var path = Ask(() =>
+        var path = await AskAsync(() =>
         {
             var panel = NSSavePanel.CreateSave();
             if (request?.FileName is { Length: > 0 } name)
@@ -28,17 +30,17 @@ internal sealed class MacOSFileDialog(MacOSPlatform platform) : IFileDialogPlatf
             : path;
     }
 
-    public string Open(OpenFileRequest request) => Ask(() =>
+    public Task<string> OpenAsync(OpenFileRequest request) => AskAsync(() =>
         Run(NSSavePanel.CreateOpen(folders: false), request?.Title, request?.Key, request?.FileTypes));
 
-    public IReadOnlyList<string> OpenMany(OpenFileRequest request) => Ask(() =>
+    public async Task<IReadOnlyList<string>> OpenManyAsync(OpenFileRequest request) => await AskAsync(() =>
     {
         var panel = NSSavePanel.CreateOpen(folders: false);
         NSSavePanel.SetAllowsMany(panel, true);
         return Run(panel, request?.Title, request?.Key, request?.FileTypes, NSSavePanel.RunForMany);
     }) ?? [];
 
-    public string OpenFolder(OpenFolderRequest request) => Ask(() =>
+    public Task<string> OpenFolderAsync(OpenFolderRequest request) => AskAsync(() =>
         Run(NSSavePanel.CreateOpen(folders: true), request?.Title, request?.Key, null));
 
     private static string Run(IntPtr panel, string title, string key, IReadOnlyList<FileType> fileTypes) =>
@@ -55,10 +57,5 @@ internal sealed class MacOSFileDialog(MacOSPlatform platform) : IFileDialogPlatf
         return run(panel);
     }
 
-    private T Ask<T>(Func<T> ask)
-    {
-        T chosen = default;
-        platform.RunOnMainThreadAndWait(() => chosen = ask());
-        return chosen;
-    }
+    private Task<T> AskAsync<T>(Func<T> ask) => windowSystem.AskAsync(ask);
 }

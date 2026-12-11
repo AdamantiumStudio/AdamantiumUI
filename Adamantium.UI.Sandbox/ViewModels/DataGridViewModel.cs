@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
@@ -344,11 +345,11 @@ public partial class DataGridViewModel : TabPageViewModel
     [Bindable] private string _exportPath;
 
     [Command]
-    private void ExportCsv(object target)
+    private async Task ExportCsv(object target)
     {
         if (target is not TreeDataGrid grid) return;
 
-        var path = Where("table.csv", "csv", new FileType(GridPageStrings.CsvFiles, "csv"));
+        var path = await WhereAsync("table.csv", "csv", new FileType(GridPageStrings.CsvFiles, "csv"));
         if (path == null) return;
 
         // A BOM, and only because this is a file Excel opens: without one it reads a UTF-8 file as the machine's ANSI
@@ -361,11 +362,11 @@ public partial class DataGridViewModel : TabPageViewModel
     }
 
     [Command]
-    private void ExportXlsx(object target)
+    private async Task ExportXlsx(object target)
     {
         if (target is not TreeDataGrid grid) return;
 
-        var path = Where("table.xlsx", "xlsx", new FileType(GridPageStrings.XlsxFiles, "xlsx"));
+        var path = await WhereAsync("table.xlsx", "xlsx", new FileType(GridPageStrings.XlsxFiles, "xlsx"));
         if (path == null) return;
 
         using (var stream = System.IO.File.Create(path))
@@ -380,7 +381,7 @@ public partial class DataGridViewModel : TabPageViewModel
         ExportState = ExportState.Written;
     }
 
-    private string Where(string name, string extension, FileType type)
+    private async Task<string> WhereAsync(string name, string extension, FileType type)
     {
         if (!FileDialog.IsAvailable)
         {
@@ -388,7 +389,7 @@ public partial class DataGridViewModel : TabPageViewModel
             return null;
         }
 
-        var path = FileDialog.Save(new SaveFileRequest
+        var path = await FileDialog.SaveAsync(new SaveFileRequest
         {
             Title = GridPageStrings.ExportTitle,
             FileName = name,
