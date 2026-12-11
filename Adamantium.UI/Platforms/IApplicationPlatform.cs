@@ -11,8 +11,37 @@ namespace Adamantium.UI.Platforms;
 public interface IApplicationPlatform : IWindowSystem
 {
     /// <summary>Pumps the window system's messages and the work queued to it on the calling thread, until
-    /// <paramref name="token"/> is canceled.</summary>
+    /// <paramref name="token"/> is canceled: a connection with no frame loop of its own on its thread - the splash's.
+    /// </summary>
     void Run(CancellationToken token);
+
+    /// <summary>What the connection does once as the application's loop starts on its thread: its menu, its activation,
+    /// its timers' resolution.</summary>
+    void BeginRunning()
+    {
+    }
+
+    /// <summary>What the connection undoes as the application's loop ends.</summary>
+    void EndRunning()
+    {
+    }
+
+    /// <summary>Handles every message and every piece of queued work waiting now, without waiting for more.</summary>
+    void PumpPending();
+
+    /// <summary>Waits up to <paramref name="timeout"/> for a message, queued work or <see cref="Wake"/>, and handles what
+    /// came; <see cref="Timeout.InfiniteTimeSpan"/> waits without end.</summary>
+    void WaitForMessages(TimeSpan timeout);
+
+    /// <summary>Ends a wait of <see cref="WaitForMessages"/> from any thread.</summary>
+    void Wake();
+
+    /// <summary>Raised every <see cref="ModalLoopTickPeriod"/> while a loop of the window system's own holds its thread -
+    /// a window moved or sized, a drag, a menu: the application's frames go on from here meanwhile.</summary>
+    event Action ModalLoopTick;
+
+    /// <summary>How often <see cref="ModalLoopTick"/> is raised: the period of the application's loop.</summary>
+    TimeSpan ModalLoopTickPeriod { get; set; }
 
     /// <summary>Whether work queued to the window system's thread is still waiting or running.</summary>
     bool HasPendingWork { get; }

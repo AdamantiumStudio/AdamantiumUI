@@ -1,7 +1,7 @@
 namespace Adamantium.UI.Core;
 
 /// <summary>Asks the user for a file through the platform's native dialog; <see cref="SaveFileRequest"/> carries the
-/// title, suggested name and file types.</summary>
+/// title, suggested name and file types. The answer comes as a task: the windows go on while the dialog is up.</summary>
 public static class FileDialog
 {
     /// <summary>The platform that answers, registered once at startup. Null where none is written yet - ask
@@ -13,17 +13,21 @@ public static class FileDialog
     /// there having silently done nothing.</summary>
     public static bool IsAvailable => Platform != null;
 
-    /// <summary>Asks where to save, and returns the full path the user chose - or null if they chose nothing. Null is
+    /// <summary>Asks where to save, and ends with the full path the user chose - or null if they chose nothing. Null is
     /// the only refusal: nothing is written, and there is no error to report, because canceling is not one.</summary>
-    public static string Save(SaveFileRequest request) => Platform?.Save(request);
+    public static Task<string> SaveAsync(SaveFileRequest request) =>
+        Platform?.SaveAsync(request) ?? Task.FromResult<string>(null);
 
-    /// <summary>Asks which file to open, and returns its full path - or null if the user chose nothing.</summary>
-    public static string Open(OpenFileRequest request) => Platform?.Open(request);
+    /// <summary>Asks which file to open, and ends with its full path - or null if the user chose nothing.</summary>
+    public static Task<string> OpenAsync(OpenFileRequest request) =>
+        Platform?.OpenAsync(request) ?? Task.FromResult<string>(null);
 
-    /// <summary>Asks which files to open, several at once if the user wants - a playlist, a batch to import - and
-    /// returns their full paths, in the order the platform gives them; none if the user chose nothing.</summary>
-    public static IReadOnlyList<string> OpenMany(OpenFileRequest request) => Platform?.OpenMany(request) ?? [];
+    /// <summary>Asks which files to open, several at once if the user wants - a playlist, a batch to import - and ends
+    /// with their full paths, in the order the platform gives them; none if the user chose nothing.</summary>
+    public static Task<IReadOnlyList<string>> OpenManyAsync(OpenFileRequest request) =>
+        Platform?.OpenManyAsync(request) ?? Task.FromResult<IReadOnlyList<string>>([]);
 
-    /// <summary>Asks for a folder, and returns its full path - or null if the user chose nothing.</summary>
-    public static string OpenFolder(OpenFolderRequest request) => Platform?.OpenFolder(request);
+    /// <summary>Asks for a folder, and ends with its full path - or null if the user chose nothing.</summary>
+    public static Task<string> OpenFolderAsync(OpenFolderRequest request) =>
+        Platform?.OpenFolderAsync(request) ?? Task.FromResult<string>(null);
 }

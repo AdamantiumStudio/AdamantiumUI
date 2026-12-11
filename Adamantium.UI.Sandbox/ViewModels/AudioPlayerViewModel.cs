@@ -160,9 +160,9 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     }
 
     [Command]
-    private void AddFile()
+    private async Task AddFile()
     {
-        var paths = FileDialog.OpenMany(new OpenFileRequest
+        var paths = await FileDialog.OpenManyAsync(new OpenFileRequest
         {
             Title = AudioPlayerPageStrings.AddFile,
             FileTypes = [new FileType(AudioPlayerPageStrings.SoundFiles, SoundExtensions)],
@@ -175,9 +175,9 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     }
 
     [Command]
-    private void AddFolder()
+    private async Task AddFolder()
     {
-        var folder = FileDialog.OpenFolder(new OpenFolderRequest
+        var folder = await FileDialog.OpenFolderAsync(new OpenFolderRequest
         {
             Title = AudioPlayerPageStrings.AddFolder,
             Key = "sandbox.audio.folder",

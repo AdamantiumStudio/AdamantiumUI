@@ -15,8 +15,12 @@ public class WindowsPlatform : IApplicationPlatform
 {
     private readonly Thread windowSystemThread;
     private readonly Threading.WindowSystemQueue work;
+    private const nuint ModalLoopTimer = 1;
+
     private DispatcherWin32NativeSourceWrapper window;
     private uint dispatchMessage;
+    private bool running;
+    private TimeSpan modalLoopTickPeriod = TimeSpan.FromSeconds(1.0 / 60);
 
     public WindowsPlatform() : this(true)
     {
@@ -48,7 +52,7 @@ public class WindowsPlatform : IApplicationPlatform
         PlatformSettings.Platform = input;
         Displays.Platform = new WindowsDisplays();
         DesktopWallpaper.Platform = new WindowsDesktopWallpaper();   // what Mica shows: the picture behind the WINDOW
-        FileDialog.Platform = new WindowsFileDialog();               // where a file goes is the user's to say
+        FileDialog.Platform = new WindowsFileDialog(this);               // where a file goes is the user's to say
         FileManager.Platform = new ExplorerFileManager();
         Trash.Platform = new RecycleBinTrash();
         NotificationArea.Platform = new WindowsNotificationArea(this);
@@ -59,35 +63,9 @@ public class WindowsPlatform : IApplicationPlatform
     /// <summary>Whether this is the application's loop, not the splash window's own.</summary>
     internal bool IsApplication { get; }
 
-    /// <summary>Runs the message loop until <paramref name="token"/> is cancelled. The application's asks for 1 ms timers
-    /// while it runs, so a wait for a frame is not rounded up to the 15.6 ms system tick.</summary>
+    /// <summary>Runs the message loop until <paramref name="token"/> is cancelled: the splash window's, which has no frame
+    /// loop of its own here.</summary>
     public void Run(CancellationToken token)
-    {
-        if (!IsApplication)
-        {
-            WaitForMessages(token);
-            return;
-        }
-
-        Win32Interop.TimeBeginPeriod(1);
-        try
-        {
-            while (!token.IsCancellationRequested)
-            {
-                while (Messages.PeekMessage(out var msg, IntPtr.Zero, 0, 0, PeekMessageFlag.Remove))
-                {
-                    Messages.TranslateMessage(ref msg);
-                    Messages.DispatchMessage(ref msg);
-                }
-            }
-        }
-        finally
-        {
-            Win32Interop.TimeEndPeriod(1);
-        }
-    }
-
-    private void WaitForMessages(CancellationToken token)
     {
         using var wake = token.Register(Signal);
         while (!token.IsCancellationRequested && Messages.GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -96,6 +74,76 @@ public class WindowsPlatform : IApplicationPlatform
             Messages.DispatchMessage(ref msg);
         }
     }
+
+    /// <summary>The application asks for 1 ms timers while its loop runs, so a wait for a frame is not rounded up to the
+    /// 15.6 ms system tick; and its modal loop timer runs from now on.</summary>
+    public void BeginRunning()
+    {
+        Win32Interop.TimeBeginPeriod(1);
+        running = true;
+        StartModalLoopTimer();
+    }
+
+    public void EndRunning()
+    {
+        running = false;
+        Messages.KillTimer(window.Handle, ModalLoopTimer);
+        Win32Interop.TimeEndPeriod(1);
+    }
+
+    public event Action ModalLoopTick;
+
+    public TimeSpan ModalLoopTickPeriod
+    {
+        get => modalLoopTickPeriod;
+        set
+        {
+            if (value == modalLoopTickPeriod)
+            {
+                return;
+            }
+
+            modalLoopTickPeriod = value;
+            if (running)
+            {
+                StartModalLoopTimer();
+            }
+        }
+    }
+
+    // The timer runs while the loop does; only a loop of the system's own - a window moved, a drag, a dialog - hands its
+    // messages on: this pump drops them, and its wait does not wake for them.
+    public void PumpPending()
+    {
+        while (Messages.PeekMessage(out var msg, IntPtr.Zero, 0, 0, PeekMessageFlag.Remove))
+        {
+            if (msg.Msg == WindowMessages.Timer && msg.Handle == window.Handle && (nuint)msg.WParam == ModalLoopTimer)
+            {
+                continue;
+            }
+
+            Messages.TranslateMessage(ref msg);
+            Messages.DispatchMessage(ref msg);
+        }
+    }
+
+    public void WaitForMessages(TimeSpan timeout)
+    {
+        var milliseconds = timeout == Timeout.InfiniteTimeSpan
+            ? uint.MaxValue
+            : (uint)Math.Clamp(Math.Ceiling(timeout.TotalMilliseconds), 0, uint.MaxValue - 1);
+        Messages.MsgWaitForMultipleObjectsEx(0, IntPtr.Zero, milliseconds, Messages.AllInput & ~Messages.TimerInput,
+            Messages.InputAvailable);
+        PumpPending();
+    }
+
+    private void StartModalLoopTimer()
+    {
+        var milliseconds = (uint)Math.Max(1, Math.Round(modalLoopTickPeriod.TotalMilliseconds));
+        Messages.SetTimer(window.Handle, ModalLoopTimer, milliseconds, IntPtr.Zero);
+    }
+
+    public void Wake() => Signal();
 
     /// <summary>Destroys the splash window's message window once its loop has ended, on the thread that made it; the
     /// application's lasts as long as the process.</summary>
@@ -119,6 +167,10 @@ public class WindowsPlatform : IApplicationPlatform
         else if (msg == dispatchMessage)
         {
             work.Execute();
+        }
+        else if (message == WindowMessages.Timer && (nuint)wParam == ModalLoopTimer)
+        {
+            ModalLoopTick?.Invoke();
         }
             
         return IntPtr.Zero;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Adamantium.DBus;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Linux;
@@ -91,15 +92,15 @@ public class PortalFileDialogTests
 
     // A platform of an application's own that knows one file only still answers: with the one.
     [Test]
-    public void APlatformOfOne_AnswersForSeveralWithIt()
+    public async Task APlatformOfOne_AnswersForSeveralWithIt()
     {
         var previous = FileDialog.Platform;
         try
         {
             FileDialog.Platform = new OneFileDialog("/music/a.flac");
-            Assert.That(FileDialog.OpenMany(new OpenFileRequest()), Is.EqualTo(new[] { "/music/a.flac" }));
+            Assert.That(await FileDialog.OpenManyAsync(new OpenFileRequest()), Is.EqualTo(new[] { "/music/a.flac" }));
             FileDialog.Platform = new OneFileDialog(null);
-            Assert.That(FileDialog.OpenMany(new OpenFileRequest()), Is.Empty);
+            Assert.That(await FileDialog.OpenManyAsync(new OpenFileRequest()), Is.Empty);
         }
         finally
         {

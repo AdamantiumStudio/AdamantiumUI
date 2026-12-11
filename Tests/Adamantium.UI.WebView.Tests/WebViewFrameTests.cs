@@ -1863,9 +1863,9 @@ public partial class WebViewFrameTests
                     return;
                 }
 
-                new WebFileDialogRequestedEventArgs(view.FileDialogs[0]).AnswerFromFileDialog();
+                var answered = new WebFileDialogRequestedEventArgs(view.FileDialogs[0]).AnswerFromFileDialogAsync();
                 Pump(() => view.Title?.StartsWith("got:") == true, TimeSpan.FromSeconds(5));
-                title = view.Title;
+                title = answered.IsCompletedSuccessfully ? view.Title : "the answer did not end";
             }));
         }
         finally

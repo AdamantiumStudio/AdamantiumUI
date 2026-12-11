@@ -4,13 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading;
+using System.Threading.Tasks;
 using Adamantium.DBus;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Platforms.Linux;
 
-/// <summary>The desktop's own open and save dialogs, through the FileChooser portal. The calling thread waits for the
-/// answer, as it waits for a modal dialog on Windows.</summary>
+/// <summary>The desktop's own open and save dialogs, through the FileChooser portal: the answer comes as the portal's
+/// signal, and the windows go on meanwhile.</summary>
 internal sealed class PortalFileDialog : IFileDialogPlatform
 {
     private const string Portal = "org.freedesktop.portal.Desktop";
@@ -29,10 +30,10 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
         this.parentOf = parentOf;
     }
 
-    public string Save(SaveFileRequest request)
+    public async Task<string> SaveAsync(SaveFileRequest request)
     {
-        var path = Ask("SaveFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Save", SaveOptions(request))
-            .FirstOrDefault();
+        var path = (await AskAsync("SaveFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Save",
+            SaveOptions(request))).FirstOrDefault();
         if (path != null && request?.DefaultExtension is { Length: > 0 } extension && Path.GetExtension(path).Length == 0)
         {
             path += "." + extension;
@@ -41,16 +42,16 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
         return path;
     }
 
-    public string Open(OpenFileRequest request) =>
-        Ask("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Open", Options(request?.FileTypes))
+    public async Task<string> OpenAsync(OpenFileRequest request) =>
+        (await AskAsync("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Open", Options(request?.FileTypes)))
             .FirstOrDefault();
 
-    public IReadOnlyList<string> OpenMany(OpenFileRequest request) =>
-        Ask("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Open", ManyOptions(request?.FileTypes));
+    public Task<IReadOnlyList<string>> OpenManyAsync(OpenFileRequest request) =>
+        AskAsync("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Open", ManyOptions(request?.FileTypes));
 
     // A portal older than FileChooser 3 does not know "directory" and lets a file be chosen: that is no answer here.
-    public string OpenFolder(OpenFolderRequest request) =>
-        Ask("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Choose a folder", FolderOptions())
+    public async Task<string> OpenFolderAsync(OpenFolderRequest request) =>
+        (await AskAsync("OpenFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Choose a folder", FolderOptions()))
             .FirstOrDefault() is { } path
         && Directory.Exists(path)
             ? path
@@ -107,7 +108,8 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
     }
 
     // The local files chosen; none when nothing was, or the portal could not be asked.
-    private IReadOnlyList<string> Ask(string method, IntPtr owner, string title, Dictionary<string, DBusVariant> options)
+    private async Task<IReadOnlyList<string>> AskAsync(string method, IntPtr owner, string title,
+        Dictionary<string, DBusVariant> options)
     {
         try
         {
@@ -115,17 +117,16 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
             var token = $"adamantium{Interlocked.Increment(ref requests)}";
             options["handle_token"] = DBusVariant.String(token);
             var requestPath = $"{PortalPath}/request/{bus.UniqueName.TrimStart(':').Replace('.', '_')}/{token}";
-            IReadOnlyList<string> chosen = [];
-            using var answered = new ManualResetEventSlim();
+            var answered = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
             using (bus.Subscribe(Portal, requestPath, Request, "Response", response =>
                    {
                        try
                        {
-                           chosen = AllChosen(response);
+                           answered.TrySetResult(AllChosen(response));
                        }
                        finally
                        {
-                           answered.Set();
+                           answered.TrySetResult([]);
                        }
                    }))
             using (bus.Subscribe(BusName, BusPath, BusName, "NameOwnerChanged", change =>
@@ -136,7 +137,7 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
                        var newOwner = reader.ReadString();
                        if (name == Portal && newOwner.Length == 0)
                        {
-                           answered.Set();
+                           answered.TrySetResult([]);
                        }
                    }))
             {
@@ -146,10 +147,8 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
                     writer.WriteString(title);
                     writer.WriteDictionary(options);
                 }));
-                answered.Wait();
+                return await answered.Task;
             }
-
-            return chosen;
         }
         catch (Exception e) when (e is DBusException or SocketException or IOException)
         {

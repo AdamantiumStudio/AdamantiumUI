@@ -58,7 +58,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         this.options = options ?? new WebViewOptions();
         // Chromium lives on AppKit's main thread on Apple's platforms, as it must there; on a thread of its own elsewhere.
         cef = OperatingSystem.IsMacOS() && application != null
-            ? ChromiumThread.On(work => application.WindowSystem.Invoke(work))
+            ? ChromiumThread.On(application.WindowSystem)
             : ChromiumThread.OwnThread();
         ProfileFolder = this.options.ProfileFolder ?? DefaultProfileFolder();
         sitePermissions = new WebViewSitePermissions(ProfileFolder);
@@ -447,13 +447,14 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         });
     }
 
-    // Runs work on CEF's thread and waits for it - at once on that thread itself: for what has to be done before the
-    // loop goes on. CEF's thread may be waiting for the loop's answer to one of its questions meanwhile: those give up in
-    // less time than this waits.
+    // Runs work on CEF's thread and waits for it - at once on that thread itself, after what was written for it before:
+    // for what has to be done before the loop goes on. CEF's thread may be waiting for the loop's answer to one of its
+    // questions meanwhile: those give up in less time than this waits.
     private void RunOnCefNow(Action work)
     {
         if (cef.IsCurrent)
         {
+            cef.RunWritten();
             work();
             return;
         }

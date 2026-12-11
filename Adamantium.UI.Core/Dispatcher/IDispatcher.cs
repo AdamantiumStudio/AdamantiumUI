@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -71,6 +71,10 @@ public interface IDispatcher
 
     /// <summary>Runs every posted action in order, at the start of a frame, then the work posted between frames.</summary>
     void Drain();
+
+    /// <summary>Runs the work posted between frames that waits now (<see cref="PostAwaited"/>,
+    /// <see cref="PostBetweenFrames"/>); whether any ran.</summary>
+    bool RunBetweenFrames();
 
     /// <summary>Blocks the trees' thread until work is posted or a frame is asked for, or
     /// <paramref name="timeoutMs"/> elapses; work posted between frames runs meanwhile.</summary>

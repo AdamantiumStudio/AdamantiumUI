@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using Adamantium.Core.Commands;
 using Adamantium.MVVM;
 using Adamantium.Navigation;
@@ -710,7 +711,7 @@ public partial class RibbonShellViewModel : IWindowAware
 
     [Command] private void CloseModuleCatalog() => IsModuleCatalogOpen = false;
 
-    [Command] private void InstallModuleFromFile()
+    [Command] private async Task InstallModuleFromFile()
     {
         if (!FileDialog.IsAvailable)
         {
@@ -718,7 +719,7 @@ public partial class RibbonShellViewModel : IWindowAware
             return;
         }
 
-        var path = FileDialog.Open(new OpenFileRequest
+        var path = await FileDialog.OpenAsync(new OpenFileRequest
         {
             Title = RibbonShellStrings.InstallFromFile,
             FileTypes = [new FileType(RibbonShellStrings.ModuleFiles, "dll")],

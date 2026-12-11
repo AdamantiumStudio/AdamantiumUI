@@ -130,6 +130,13 @@ public class MacOSPlatform : IApplicationPlatform
     public void Run(CancellationToken token)
     {
         using var wake = token.Register(Signal);
+        BeginRunning();
+        while (!token.IsCancellationRequested)
+            AnswerNext(NSDate.DistantFuture, true);
+    }
+
+    public void BeginRunning()
+    {
         if (!IsHidden)
         {
             MacOSMenu.Show(this);
@@ -137,9 +144,56 @@ public class MacOSPlatform : IApplicationPlatform
         }
 
         Signal();   // what was asked for while a wait took the wake
-        while (!token.IsCancellationRequested)
-            AnswerNext(NSDate.DistantFuture, true);
+        StartModalLoopTimer();
     }
+
+    public void EndRunning()
+    {
+        _modalLoopTimer?.Dispose();
+        _modalLoopTimer = null;
+    }
+
+    public event Action ModalLoopTick;
+
+    public TimeSpan ModalLoopTickPeriod
+    {
+        get => _modalLoopTickPeriod;
+        set
+        {
+            if (value == _modalLoopTickPeriod)
+                return;
+
+            _modalLoopTickPeriod = value;
+            if (_modalLoopTimer != null)
+                StartModalLoopTimer();
+        }
+    }
+
+    private TimeSpan _modalLoopTickPeriod = TimeSpan.FromSeconds(1.0 / 60);
+
+    // Fires only while AppKit runs a loop of its own: a window moved or resized, a menu, a drag, a modal panel.
+    private CFRunLoopTimer _modalLoopTimer;
+
+    private void StartModalLoopTimer()
+    {
+        _modalLoopTimer?.Dispose();
+        _modalLoopTimer = new CFRunLoopTimer(_modalLoopTickPeriod.TotalSeconds, () => ModalLoopTick?.Invoke());
+    }
+
+    public void PumpPending()
+    {
+        while (AnswerNext(NSDate.DistantPast, true))
+        {
+        }
+    }
+
+    public void WaitForMessages(TimeSpan timeout)
+    {
+        AnswerNext(timeout == Timeout.InfiniteTimeSpan ? NSDate.DistantFuture : NSDate.SinceNow(timeout.TotalSeconds), true);
+        PumpPending();
+    }
+
+    public void Wake() => Signal();
 
     public void Wait(Task task, CancellationToken token)
     {
@@ -345,7 +399,7 @@ public class MacOSPlatform : IApplicationPlatform
     internal static void DispatchInput(Action raise)
     {
         if (UIApplication.Current?.Dispatcher is { } dispatcher)
-            dispatcher.Invoke(raise);
+            dispatcher.Post(raise);
         else
             raise();
     }

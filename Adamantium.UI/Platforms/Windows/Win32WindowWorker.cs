@@ -823,7 +823,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // is marshaled onto the loop thread (drained at the start of Update). Order is preserved (a single FIFO queue).
     internal static void DispatchInput(Action raise)
     {
-        if (UIApplication.Current?.Dispatcher is { } dispatcher) dispatcher.Invoke(raise);
+        if (UIApplication.Current?.Dispatcher is { } dispatcher) dispatcher.Post(raise);
         else raise();
     }
 
