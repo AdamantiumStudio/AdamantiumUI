@@ -6,4 +6,5 @@
 ### Changed
 
 - A `NumericUpDown` with `IsDragScrubEnabled` is dragged with the middle mouse button; the left one places the caret and
-  selects text, as in any text box. The drag takes the pointer from the press on, so nothing around the box pans.
+  selects text, as in any text box. The drag takes the pointer from the press on, so nothing around the box pans. A
+  finger and a pen drag it as before.

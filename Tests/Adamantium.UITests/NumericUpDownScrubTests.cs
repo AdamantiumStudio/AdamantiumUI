@@ -1,3 +1,4 @@
+using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
@@ -174,6 +175,45 @@ public class NumericUpDownScrubTests
             Assert.That(stepped, Is.EqualTo(6), "the button stepped");
             Assert.That(drifted, Is.EqualTo(6), "and the drift dragged nothing");
         });
+    }
+
+    // A finger and a pen have no middle button: their touch drags the number.
+    [TestCase(PointerType.Touch)]
+    [TestCase(PointerType.Pen)]
+    public void AFingerOrAPen_ScrubsWithItsTouch(PointerType type)
+    {
+        const uint id = 140;
+        Contact(RawPointerEventType.Down, 100);
+        for (var x = 110; x <= 180; x += 10)
+        {
+            Contact(RawPointerEventType.Move, x);
+        }
+
+        var held = PointerDevice.Current.Pointers.First(p => p.Id == id).Captured;
+        Contact(RawPointerEventType.Up, 180);
+        var left = PointerDevice.Current.Pointers.FirstOrDefault(p => p.Id == id)?.Captured;
+        Contact(RawPointerEventType.Cancel, 180);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_boxes[0].Value, Is.GreaterThan(10));
+            Assert.That(held, Is.SameAs(_boxes[0]));
+            Assert.That(left, Is.Null, "let go, it holds the pointer no more");
+            Assert.That(_boxes[0].IsInteracting, Is.False);
+        });
+
+        void Contact(RawPointerEventType kind, double x) =>
+            PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(kind, _window, new Vector2<double>(x, 15), InputModifiers.None, 0)
+            {
+                PointerId = id,
+                PointerType = type,
+                IsPrimary = true,
+                Properties = new PointerPointProperties
+                {
+                    Pressure = 0.5f,
+                    IsLeftButtonPressed = kind is RawPointerEventType.Down or RawPointerEventType.Move
+                }
+            });
     }
 
     private void Scrub(double y)
