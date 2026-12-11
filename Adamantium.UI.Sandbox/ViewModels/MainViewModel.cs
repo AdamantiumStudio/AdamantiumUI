@@ -38,6 +38,7 @@ public partial class MainViewModel
         _diagnostics = diagnostics;
         _overlays = overlays;
         _updateRate = application.UpdateRate;
+        _unlimitedUpdateRate = application.UnlimitedUpdateRate;
     }
 
     // The dialog host follows the Navigation-tab toggle: an in-window overlay, or a separate window.
@@ -148,6 +149,7 @@ public partial class MainViewModel
         Adamantium.Graphics.Core.Presentation.PresentPolicy.Inherit;
 
     [Bindable] private uint? _updateRate;
+    [Bindable] private bool _unlimitedUpdateRate;
     [Bindable] private bool _unlimitedRefreshRate;
     [Bindable] private uint? _refreshRate;
     [Bindable] private uint? _minimumRefreshRate;
@@ -155,6 +157,8 @@ public partial class MainViewModel
 
     partial void OnUpdateRateChanged(uint? value) =>
         _application.UpdateRate = value ?? IUIApplication.DefaultUpdateRate;
+
+    partial void OnUnlimitedUpdateRateChanged(bool value) => _application.UnlimitedUpdateRate = value;
 
     private IReadOnlyList<DescriptorModelOption> _descriptorModels;
     private DescriptorModelOption _descriptorModel;

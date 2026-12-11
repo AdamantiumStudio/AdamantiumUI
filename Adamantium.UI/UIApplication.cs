@@ -285,15 +285,26 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     public static readonly AdamantiumProperty UpdateRateProperty = AdamantiumProperty.Register(nameof(UpdateRate),
         typeof(uint), typeof(UIApplication), new PropertyMetadata(IUIApplication.DefaultUpdateRate, RefreshRatesChanged));
 
-    /// <summary>How often the loop updates at most, in hertz; 120 by default. Below it the loop keeps the pace of the
-    /// fastest window, and no slower than 60 so input is not held up.</summary>
+    /// <summary>How often the loop updates, in hertz: exactly that often, idle or not. 0, the default: at the pace of the
+    /// fastest window's screen, no slower than 60 so input is not held up, and only while something changes.</summary>
     public uint UpdateRate
     {
         get => GetValue<uint>(UpdateRateProperty);
         set => SetValue(UpdateRateProperty, value);
     }
 
-    private double _loopRate = IUIApplication.DefaultUpdateRate;
+    public static readonly AdamantiumProperty UnlimitedUpdateRateProperty = AdamantiumProperty.Register(
+        nameof(UnlimitedUpdateRate), typeof(bool), typeof(UIApplication), new PropertyMetadata(false, RefreshRatesChanged));
+
+    /// <summary>Whether the loop updates without waiting at all, one update after another - to measure what an update
+    /// costs; the windows' drawing has its own <see cref="UnlimitedRefreshRate"/>.</summary>
+    public bool UnlimitedUpdateRate
+    {
+        get => GetValue<bool>(UnlimitedUpdateRateProperty);
+        set => SetValue(UnlimitedUpdateRateProperty, value);
+    }
+
+    private double _loopRate = LowestLoopRate;
 
     double Diagnostics.IApplicationDiagnostics.LoopRate => _loopRate;
 
@@ -1840,18 +1851,21 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     /// render thread's every pass over the windows.</summary>
     internal static bool SwapchainTrailing { get; set; }
 
+    // Up to the next update's time - none when unlimited, or while a swapchain trails its window - and, at a rate that
+    // follows the screens, on while nothing changes; the messages are pumped all the same.
     private void WaitForWork()
     {
-        _loopRate = ResolveLoopRate();
-        ApplicationPlatform.ModalLoopTickPeriod = TimeSpan.FromSeconds(1 / _loopRate);
+        var rate = ResolveLoopRate();
+        // Unlimited, no pace: diagnostics are told none, and a modal loop ticks as often as the system's timer goes.
+        _loopRate = UnlimitedUpdateRate ? 0 : rate;
+        ApplicationPlatform.ModalLoopTickPeriod = UnlimitedUpdateRate ? TimeSpan.FromMilliseconds(1) : TimeSpan.FromSeconds(1 / rate);
         var waitStart = Stopwatch.GetTimestamp();
 
-        var period = (long)Math.Round(Stopwatch.Frequency / _loopRate);
+        var period = (long)Math.Round(Stopwatch.Frequency / rate);
         var due = _loopFrameDue + period;
-        // A swapchain behind its window waits for no frame time; the messages are pumped all the same.
-        PumpUntil(SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
+        PumpUntil(UnlimitedUpdateRate || SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
 
-        if (!Marks.AnyHasWork && !Animations.HasActiveAnimations)
+        if (!UnlimitedUpdateRate && UpdateRate == 0 && !Marks.AnyHasWork && !Animations.HasActiveAnimations)
         {
             PumpUntil(Stopwatch.GetTimestamp() + IdleWakeMs * Stopwatch.Frequency / 1000, untilAsked: true);
         }
@@ -1886,11 +1900,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    // Exactly the UpdateRate asked for; at 0, the fastest shown window's pace, no slower than 60, so input is not held up.
     private double ResolveLoopRate()
     {
-        var ceiling = (double)Math.Max(1u, UpdateRate);
         var fastest = 0.0;
-        var unlimited = false;
         foreach (var service in Volatile.Read(ref _windowServices))
         {
             var rate = service.ResolveRefreshRates(this);
@@ -1899,16 +1912,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 continue;
             }
 
-            unlimited |= rate <= 0;
             fastest = Math.Max(fastest, rate);
         }
 
-        if (unlimited || fastest <= 0)
-        {
-            return ceiling;
-        }
-
-        return Math.Min(ceiling, Math.Max(fastest, Math.Min(LowestLoopRate, ceiling)));
+        return UpdateRate > 0 ? UpdateRate : Math.Max(fastest, LowestLoopRate);
     }
 
     // The render marks of the application's instance: its windows' and stages' scopes.

@@ -182,16 +182,17 @@ public class WindowRenderService : UiRenderService
     /// <summary>When this window's frames are due.</summary>
     internal FramePacer Pacer { get; } = new();
 
-    /// <summary>Loop thread: hands the pacer the window's rates; gives the fastest it takes frames at, 0 unlimited.</summary>
+    /// <summary>Loop thread: hands the pacer the window's rates; gives the fastest it takes frames at - its screen's when
+    /// it draws unlimited, the pace the loop keeps for it.</summary>
     internal double ResolveRefreshRates(UIApplication application)
     {
+        var display = Window.DisplayRefreshRate > 0 ? Window.DisplayRefreshRate : UnknownDisplayRate;
         _unlimited = UIApplication.RunsUnlimited(Window);
         if (_unlimited)
         {
-            return 0;
+            return display;
         }
 
-        var display = Window.DisplayRefreshRate > 0 ? Window.DisplayRefreshRate : UnknownDisplayRate;
         double steady = Window.RefreshRate ?? application?.RefreshRate ?? 0;
         double minimum = Window.MinimumRefreshRate ?? application?.MinimumRefreshRate ?? 0;
         var maximum = (double?)(Window.MaximumRefreshRate ?? application?.MaximumRefreshRate) ?? display;
