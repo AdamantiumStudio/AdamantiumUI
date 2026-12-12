@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
@@ -556,10 +557,17 @@ internal static class InputSimulator
             return whole;
         }
 
-        var toLocal = Matrix4x4F.Invert(element.WorldTransform);
-        var topLeft = Vector3F.TransformCoordinate(new Vector3F((float)shown.X, (float)shown.Y, 0), toLocal);
-        var bottomRight = Vector3F.TransformCoordinate(new Vector3F((float)shown.Right, (float)shown.Bottom, 0), toLocal);
-        return new Rect(new Vector2<double>(topLeft.X, topLeft.Y), new Vector2<double>(bottomRight.X, bottomRight.Y));
+        // Turned in depth, the window's rectangle is another shape on the element: all four corners bound it.
+        var toWindow = element.WorldTransform;
+        var a = ElementPlane.PointUnder(toWindow, new Vector2<double>(shown.X, shown.Y));
+        var b = ElementPlane.PointUnder(toWindow, new Vector2<double>(shown.Right, shown.Y));
+        var c = ElementPlane.PointUnder(toWindow, new Vector2<double>(shown.X, shown.Bottom));
+        var d = ElementPlane.PointUnder(toWindow, new Vector2<double>(shown.Right, shown.Bottom));
+        var left = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
+        var top = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+        var right = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+        var bottom = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+        return new Rect(left, top, right - left, bottom - top);
     }
 
     private static Rect InWindow(UIComponent element)

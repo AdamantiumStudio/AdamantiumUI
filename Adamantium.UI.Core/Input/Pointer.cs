@@ -1,4 +1,5 @@
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Core.Input;
 
@@ -119,10 +120,7 @@ public sealed class Pointer
     {
         if (Transformed(element))
         {
-            var local = Vector3F.TransformCoordinate(new Vector3F((float)client.X, (float)client.Y, 0),
-                Matrix4x4F.Invert(element.WorldTransform));
-
-            return new Vector2<double>(local.X, local.Y);
+            return ElementPlane.PointUnder(element.WorldTransform, client);
         }
 
         for (var v = element; v != null; v = v.VisualParent)
