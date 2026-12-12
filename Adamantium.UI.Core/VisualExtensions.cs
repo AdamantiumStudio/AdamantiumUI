@@ -1,5 +1,6 @@
 using System;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Core;
 
@@ -11,13 +12,12 @@ namespace Adamantium.UI.Core;
 /// </summary>
 public static class VisualExtensions
 {
-    /// <summary>Translate a point in <paramref name="from"/>'s coordinate space into <paramref name="to"/>'s space:
-    /// local -> world (via from's WorldTransform) -> local (via the inverse of to's).</summary>
+    /// <summary>Translate a point in <paramref name="from"/>'s coordinate space into <paramref name="to"/>'s space: the
+    /// point of <paramref name="to"/>'s plane shown where <paramref name="from"/>'s point is shown.</summary>
     public static Vector2<double> TranslatePoint(this IUIComponent from, Vector2<double> point, IUIComponent to)
     {
         var world = Vector3F.TransformCoordinate(new Vector3F((float)point.X, (float)point.Y, 0), from.WorldTransform);
-        var local = Vector3F.TransformCoordinate(world, Matrix4x4F.Invert(to.WorldTransform));
-        return new Vector2<double>(local.X, local.Y);
+        return ElementPlane.PointUnder(to.WorldTransform, new Vector2<double>(world.X, world.Y));
     }
 
     /// <summary><paramref name="from"/>'s own bounds (0..RenderSize) expressed in <paramref name="to"/>'s coordinate space.
