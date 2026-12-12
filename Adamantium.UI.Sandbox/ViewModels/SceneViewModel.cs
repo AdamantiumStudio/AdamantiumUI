@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS.Components;
@@ -10,6 +12,7 @@ using Adamantium.Multiverse;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Sandbox.Content;
 using Adamantium.UI.Universes;
 using Adamantium.UI3D;
@@ -62,12 +65,82 @@ public partial class SceneViewModel : TabPageViewModel
         }
     }
 
+    /// <summary>The themes the scene's controls can wear. Theirs, apart from the window's: the scene is the game's, and
+    /// changes its look only by its own command - this one.</summary>
+    [Bindable] private IReadOnlyList<string> _sceneThemes = [];
+
+    /// <summary>The theme the scene's controls wear; chosen, it is put on them.</summary>
+    [Bindable] private string _sceneTheme;
+
+    /// <summary>The variants of <see cref="SceneTheme"/>: light, dark, or its own.</summary>
+    [Bindable] private IReadOnlyList<string> _sceneVariants = [];
+
+    /// <summary>The variant the scene's controls wear; chosen, it is put on them.</summary>
+    [Bindable] private string _sceneVariant;
+
+    // The scene's own instance of the UI, made with the universe.
+    private UniverseUI _sceneUI;
+
+    partial void OnSceneThemeChanged(string value)
+    {
+        if (_sceneUI?.ThemeManager[value] is not { } theme)
+        {
+            return;
+        }
+
+        _sceneUI.ThemeManager.SetTheme(theme);
+        SceneVariants = VariantsOf(theme);
+        // The variant worn goes on with the new theme when it has one of that name; else the theme's first.
+        var variant = SceneVariants.Contains(SceneVariant) ? SceneVariant : SceneVariants.FirstOrDefault();
+        if (variant != null)
+        {
+            _sceneUI.ThemeManager.SetVariant(ThemeVariant.Named(variant));
+        }
+
+        SceneVariant = variant;
+    }
+
+    partial void OnSceneVariantChanged(string value)
+    {
+        if (_sceneUI != null && !string.IsNullOrEmpty(value))
+        {
+            _sceneUI.ThemeManager.SetVariant(ThemeVariant.Named(value));
+        }
+    }
+
+    private static string[] VariantsOf(ITheme theme) => [.. theme.VariantsByKey.Keys.Select(variant => variant.Key)];
+
+    // The scene starts on the window's theme and variant, said outright, so the choosers show what it wears from the
+    // first frame; chosen there, they are the scene's own from then on.
+    private UniverseUI MakeSceneUI()
+    {
+        var shown = UIAppContext.Current?.ThemeManager?.CurrentTheme;
+        var ui = new UniverseUI();
+        if (shown != null && ui.ThemeManager[shown.Name] is { } same)
+        {
+            ui.StartupThemeName = same.Name;
+            ui.StartupThemeVariant = shown.CurrentVariant;
+            _sceneTheme = same.Name;
+            _sceneVariants = VariantsOf(same);
+            _sceneVariant = shown.CurrentVariant.Key;
+        }
+
+        _sceneThemes = [.. ui.ThemeManager.Themes.Select(theme => theme.Name)];
+        return ui;
+    }
+
     private async Task Start(IUniverseService universes, IGraphicsDeviceService graphics, IDependencyContainer container)
     {
         try
         {
+            _sceneUI = MakeSceneUI();
+            RaisePropertyChanged(nameof(SceneThemes));
+            RaisePropertyChanged(nameof(SceneTheme));
+            RaisePropertyChanged(nameof(SceneVariants));
+            RaisePropertyChanged(nameof(SceneVariant));
+            var sceneUI = _sceneUI;
             var universe = await universes.CreateUniverseAsync(nameof(DemoUniverse),
-                () => new DemoUniverse(graphics, graphics.IsInDebugMode, container).WithUI());
+                () => new DemoUniverse(graphics, graphics.IsInDebugMode, container).WithUI(sceneUI));
             universe.UseTool(Tool);
             universe.IsSimulationPaused = IsMenuVisible;
             universe.FrameMode = FramesOnDemand ? FrameMode.OnDemand : FrameMode.Continuous;
