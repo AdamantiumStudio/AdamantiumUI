@@ -73,6 +73,20 @@
                          MinWidth="120"
                          MarginTop="4"
                          IsChecked="{Binding IsMovingPivot, Mode=TwoWay}"/>
+            <!-- The scene's own theme: its controls keep it whatever the window wears, until it is chosen here. -->
+            <TextBlock x:Name="SceneThemeLabel" Text="{Localize SceneStrings.SceneTheme}" MarginTop="10" MarginBottom="4"
+                       Foreground="{ResourceReference TextFillColorSecondary}"/>
+            <DropDown AutomationProperties.AutomationId="SceneTheme"
+                      AutomationProperties.LabeledBy="{Binding ElementName=SceneThemeLabel}"
+                      ItemsSource="{Binding SceneThemes}"
+                      SelectedItem="{Binding SceneTheme, Mode=TwoWay}"
+                      Width="120"/>
+            <DropDown AutomationProperties.AutomationId="SceneVariant"
+                      AutomationProperties.LabeledBy="{Binding ElementName=SceneThemeLabel}"
+                      ItemsSource="{Binding SceneVariants}"
+                      SelectedItem="{Binding SceneVariant, Mode=TwoWay}"
+                      Width="120"
+                      MarginTop="4"/>
         </StackPanel>
 
         <!-- Lights, on the right under the orientation cube (its lowest arrow reaches about 226 points down): a new one is

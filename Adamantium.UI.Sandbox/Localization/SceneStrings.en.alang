@@ -10,6 +10,7 @@
     <Phrase Key="Rotate" Text="Rotate"/>
     <Phrase Key="Scale" Text="Scale"/>
     <Phrase Key="Pivot" Text="Pivot"/>
+    <Phrase Key="SceneTheme" Text="Scene theme"/>
 
     <Phrase Key="Lights" Text="Lights"/>
     <Phrase Key="AddPoint" Text="Add point light"/>
