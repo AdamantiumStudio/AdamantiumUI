@@ -22,4 +22,9 @@ public interface ISetter
    void Apply(IFundamentalUIComponent component, Style style, ITheme theme);
    
    void Remove(IFundamentalUIComponent component, Style style, ITheme theme);
+
+   /// <summary>Follows a theme swap, as <paramref name="style"/>'s contribution: a {ResourceReference} takes its
+   /// resource from the new theme, or is taken back if that theme has none; a value that is no resource is left as
+   /// it is.</summary>
+   void FollowThemeSwap(IFundamentalUIComponent component, Style style);
 }

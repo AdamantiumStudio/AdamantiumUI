@@ -154,6 +154,27 @@ public class Setter : ISetter, IEquatable<Setter>
         }
     }
 
+    /// <summary>Follows a theme swap, as <paramref name="style"/>'s contribution: this setter's {ResourceReference}
+    /// takes its resource from the new theme; one that theme has not is taken back, not left naming the old
+    /// palette.</summary>
+    public void FollowThemeSwap(IFundamentalUIComponent component, Style style)
+    {
+        if (Value is not ResourceReference reference ||
+            AdamantiumPropertyMap.ResolveProperty(component.GetType(), Property) == null)
+        {
+            return;
+        }
+
+        var theme = style.Theme ?? ThemeContext.InstanceThemeOf(component);
+        if (theme != null && theme.TryGetResource(component, reference.Name, out var resource))
+        {
+            component.SetStyleValue(Property, resource, style);
+            return;
+        }
+
+        component.RemoveStyleValue(Property, style);
+    }
+
     /// <summary>Takes back what <see cref="Apply"/> gave. A component without the property was given nothing.</summary>
     public void Remove(IFundamentalUIComponent component, Style style, ITheme theme)
     {

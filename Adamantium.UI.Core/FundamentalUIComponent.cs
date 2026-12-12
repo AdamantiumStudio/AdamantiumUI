@@ -25,6 +25,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     private bool _underScope;
     // The version of the theme manager that styled it last; 0 until one has.
     private int _styledInThemeVersion;
+    // The theme its scoped styles last read their resources from: a swap since, and those it keeps read them again.
+    private int _scopedStylesThemeVersion;
 
     // True while it takes a logical parent (SetParent), which styles it.
     private bool _takingParent;
@@ -1361,6 +1363,17 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         themes.ApplyCurrentTheme(this);
         themes.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
         AttachScopedStyles();
+        // A scoped style is the same object whatever the theme: kept across a swap, its {ResourceReference}s would go on
+        // naming the old palette's brushes, which the next variant no longer recolors. They read the new one's.
+        if (_scopedStylesThemeVersion != 0 && _scopedStylesThemeVersion != themes.Version && _scopedBands != null)
+        {
+            foreach (var style in _scopedBands.Keys)
+            {
+                style.FollowThemeSwap(this);
+            }
+        }
+
+        _scopedStylesThemeVersion = themes.Version;
 
         IsStyleApplied = true;
 
