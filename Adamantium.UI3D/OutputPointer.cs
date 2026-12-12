@@ -10,8 +10,12 @@ using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
 namespace Adamantium.UI3D;
 
 /// <summary>The mouse over one output, handed to the controls of its overlay (<see cref="SceneControlsInput"/>).</summary>
-internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
+internal sealed class OutputPointer
 {
+    private readonly SceneOverlay _overlay;
+    private readonly UniverseOutput _output;
+    // Sees the wheel's event reach the overlay, handled or not: whether a control used it.
+    private readonly PointerWheelEventHandler _wheelSeen;
     private PressHolder _holder;
     // The buttons held, as the pointer's events carry them.
     private InputModifiers _buttons;
@@ -21,12 +25,25 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
     private bool _isIn;
     // When the last event happened, for what the controls are told between events.
     private uint _time;
+    // Whether a control used the wheel turned last: a list scrolled, a value stepped.
+    private bool _wheelUsed;
+    // Whether this frame's wheel is the controls'.
+    private bool _wheelTaken;
 
-    public SceneOverlay Overlay => overlay;
+    /// <summary>Listens to the overlay for the wheel's events, handled or not.</summary>
+    public OutputPointer(SceneOverlay overlay, UniverseOutput output)
+    {
+        _overlay = overlay;
+        _output = output;
+        _wheelSeen = (_, args) => _wheelUsed |= args.Handled;
+        overlay.AddHandler(PointerEvents.PointerWheelChangedEvent, _wheelSeen, handledEventsToo: true);
+    }
+
+    public SceneOverlay Overlay => _overlay;
 
     public void Read(PointerDevice pointers)
     {
-        var input = output.Input;
+        var input = _output.Input;
         if (input == null)
         {
             return;
@@ -41,6 +58,7 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
         }
 
         var taken = false;
+        _wheelTaken = false;
         // A frame the game held a press in is the game's: its release too, wherever it was let go.
         var gameHeld = _holder == PressHolder.Game;
         foreach (var e in input.PointerEvents)
@@ -55,11 +73,18 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
         {
             input.TakePointer();
         }
+
+        // The wheel only where a control used it: over a button or a name, the camera zooms on.
+        if (_wheelTaken)
+        {
+            input.TakeWheel();
+        }
     }
 
     // The overlay forgotten: the controls see the pointer gone, and one holding it lets go.
     public void LetGo(PointerDevice pointers)
     {
+        _overlay.RemoveHandler(PointerEvents.PointerWheelChangedEvent, _wheelSeen);
         Leave(pointers, InputModifiers.None, _time);
         if (IsControl(pointers.MousePointer.Captured))
         {
@@ -98,7 +123,7 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
 
         if (_holder == PressHolder.Controls)
         {
-            pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Cancel, overlay, _at, InputModifiers.None, _time));
+            pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Cancel, _overlay, _at, InputModifiers.None, _time));
         }
 
         _buttons = InputModifiers.None;
@@ -115,7 +140,7 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
     {
         if (e.Position is { } pixel)
         {
-            var scale = output.PixelsPerPoint;
+            var scale = _output.PixelsPerPoint;
             _at = new Vector2<double>(pixel.X / scale, pixel.Y / scale);
         }
 
@@ -129,7 +154,7 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
                     return false;
                 }
 
-                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, overlay, _at, keys | _buttons, e.Timestamp));
+                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, _overlay, _at, keys | _buttons, e.Timestamp));
                 _isIn = true;
                 return _holder == PressHolder.Controls;
 
@@ -150,7 +175,7 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
                     return false;
                 }
 
-                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Down, overlay, _at, keys | _buttons, e.Timestamp)
+                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Down, _overlay, _at, keys | _buttons, e.Timestamp)
                 {
                     ChangedButton = button
                 });
@@ -170,14 +195,14 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
                     // The game's drag let go: the controls see the pointer back where it is.
                     if (_holder == PressHolder.None)
                     {
-                        pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, overlay, _at, keys, e.Timestamp));
+                        pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, _overlay, _at, keys, e.Timestamp));
                         _isIn = true;
                     }
 
                     return false;
                 }
 
-                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Up, overlay, _at, keys | _buttons, e.Timestamp)
+                pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Up, _overlay, _at, keys | _buttons, e.Timestamp)
                 {
                     ChangedButton = button
                 });
@@ -189,8 +214,10 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
                     return false;
                 }
 
-                pointers.ProcessEvent(new RawPointerWheelEventArgs(e.WheelDelta, overlay, _at, keys | _buttons, e.Timestamp));
-                return _holder == PressHolder.Controls || IsControl(PointerDevice.HitTestTopmost(overlay, _at));
+                _wheelUsed = false;
+                pointers.ProcessEvent(new RawPointerWheelEventArgs(e.WheelDelta, _overlay, _at, keys | _buttons, e.Timestamp));
+                _wheelTaken |= _wheelUsed || _holder == PressHolder.Controls;
+                return false;
 
             default:
                 return false;
@@ -206,24 +233,24 @@ internal sealed class OutputPointer(SceneOverlay overlay, UniverseOutput output)
 
         _isIn = false;
         // Already over another output's controls - read before this one this frame: its hover stays.
-        if (pointers.MousePointer.HoverRoot is { } over && !ReferenceEquals(over, overlay))
+        if (pointers.MousePointer.HoverRoot is { } over && !ReferenceEquals(over, _overlay))
         {
             return;
         }
 
-        pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.LeaveWindow, overlay, _at, keys | _buttons, timestamp));
+        pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.LeaveWindow, _overlay, _at, keys | _buttons, timestamp));
     }
 
     // Whether a press at the point reaches a control: one holds the pointer, or one is under it.
     private bool IsControlAt(Pointer pointer, Vector2<double> at) =>
-        IsControl(pointer.Captured) || IsControl(PointerDevice.HitTestTopmost(overlay, at));
+        IsControl(pointer.Captured) || IsControl(PointerDevice.HitTestTopmost(_overlay, at));
 
     // Whether the element is a control of this overlay: under it, not the overlay itself.
     private bool IsControl(IInputComponent element)
     {
         for (var parent = (element as IUIComponent)?.VisualParent; parent != null; parent = parent.VisualParent)
         {
-            if (ReferenceEquals(parent, overlay))
+            if (ReferenceEquals(parent, _overlay))
             {
                 return true;
             }
