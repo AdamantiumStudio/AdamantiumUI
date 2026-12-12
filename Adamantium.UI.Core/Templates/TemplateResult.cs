@@ -92,11 +92,17 @@ public class TemplateResult
 
     public void Destroy()
     {
-        RootComponent.TraverseVisualTree(component =>
+        RootComponent?.TraverseVisualTree(component =>
         {
             var fundamental = (FundamentalUIComponent)component;
-            fundamental.TemplatedParent = null;
-            fundamental.TemplateCanOverride = false;
+
+            // Its own parts let go of its host - and what else names the host, an items panel: the walk reaches what they
+            // present too, a window's content and the parts of the controls in it, and those stay their controls'.
+            if (fundamental.OwningTemplateId == Id || ReferenceEquals(fundamental.TemplatedParent, HostComponent))
+            {
+                fundamental.TemplatedParent = null;
+                fundamental.TemplateCanOverride = false;
+            }
 
             // ...and let go of the values that DRAW it. Leaving the tree gives those up (UIComponent's detach), but a
             // template part that was never IN the tree never gets that call - popup content is built eagerly and lives
