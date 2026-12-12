@@ -133,18 +133,42 @@ public class SceneControlsInputTests
         });
     }
 
+    // Over a button the camera zooms on: a control that does nothing with the wheel leaves it to the game.
     [Test]
-    public void TheWheelOverThePlate_IsTheControls_AndBesideIt_TheGames()
+    public void TheWheelOverAButton_StaysTheGames()
     {
-        var over = Frame(Move(150, 120, 1), Wheel(150, 120, 2));
-        var beside = Frame(Move(20, 20, 3), Wheel(20, 20, 4));
+        Frame(Move(150, 120, 1), Wheel(150, 120, 2));
 
         Assert.Multiple(() =>
         {
-            Assert.That(over, Is.True);
-            Assert.That(beside, Is.False);
-            Assert.That(_output.Input.MouseWheelDelta, Is.EqualTo(120), "the game turns its wheel beside the plate");
+            Assert.That(_output.Input.IsPointerTaken, Is.True, "the pointer over the plate is still the controls'");
+            Assert.That(_output.Input.IsWheelTaken, Is.False);
+            Assert.That(_output.Input.MouseWheelDelta, Is.EqualTo(120), "the camera zooms on");
         });
+    }
+
+    // A control that uses the wheel - a list it scrolls - takes it: the camera does not zoom with it.
+    [Test]
+    public void TheWheelAControlUses_IsTheControls()
+    {
+        _button.AddHandler(PointerEvents.PointerWheelChangedEvent,
+            new PointerWheelEventHandler((_, args) => args.Handled = true));
+
+        Frame(Move(150, 120, 1), Wheel(150, 120, 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_output.Input.IsWheelTaken, Is.True);
+            Assert.That(_output.Input.MouseWheelDelta, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void TheWheelBesideThePlate_IsTheGames()
+    {
+        Frame(Move(20, 20, 1), Wheel(20, 20, 2));
+
+        Assert.That(_output.Input.MouseWheelDelta, Is.EqualTo(120));
     }
 
     // The output's pixels are the overlay's points times its scale: a point of a plate is two pixels at 2.
