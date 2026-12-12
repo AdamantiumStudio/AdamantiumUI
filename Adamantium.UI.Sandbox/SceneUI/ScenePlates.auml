@@ -2,12 +2,15 @@
 <!-- How the sandbox's scene roots look: linked once by its map (SceneRoots), global to the scene's UI. -->
 <ResourceDictionary xmlns="http://adamantium/ui"
                     xmlns:x="http://adamantium/ui/xaml/extensions">
+    <!-- In the scene's theme and variant, as its controls are: a window's surface and its text, a hairline round it. -->
     <Style Selector="Border.ScenePlate">
-        <Setter Property="Background" Value="#C8141820"/>
+        <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>
+        <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="5"/>
         <Setter Property="Padding" Value="7,4,7,7"/>
     </Style>
     <Style Selector="TextBlock.ScenePlateName">
-        <Setter Property="Foreground" Value="#F0F0F5"/>
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
     </Style>
 </ResourceDictionary>

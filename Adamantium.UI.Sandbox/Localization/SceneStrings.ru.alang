@@ -10,6 +10,7 @@
     <Phrase Key="Rotate" Text="Поворот"/>
     <Phrase Key="Scale" Text="Масштаб"/>
     <Phrase Key="Pivot" Text="Опорная точка"/>
+    <Phrase Key="SceneTheme" Text="Тема сцены"/>
 
     <Phrase Key="Lights" Text="Свет"/>
     <Phrase Key="AddPoint" Text="Точечный свет"/>
