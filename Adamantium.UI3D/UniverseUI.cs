@@ -26,8 +26,8 @@ public class UniverseUI : IUniverseUI
     private const int DiscardReleasesPerFrame = 128;
 
     private readonly UIDispatcher _dispatcher;
-    // What asks the universe for frames, once it takes the instance (DrawsThrough): a universe drawing on demand sleeps
-    // until asked, and work posted to the instance or a change of its controls is such an ask.
+    // The universe's watcher, once it takes the instance (UseUniverseWatcher), asked for frames: a universe drawing on
+    // demand sleeps until asked, and work posted to the instance from elsewhere is such an ask.
     private volatile IUniverseWatcher _frames;
     private readonly ThemeManager _themes;
     // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
@@ -62,10 +62,10 @@ public class UniverseUI : IUniverseUI
     public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
 
     /// <inheritdoc />
-    public void DrawsThrough(IUniverseWatcher frames)
+    public void UseUniverseWatcher(IUniverseWatcher watcher)
     {
-        ArgumentNullException.ThrowIfNull(frames);
-        _frames = frames;
+        ArgumentNullException.ThrowIfNull(watcher);
+        _frames = watcher;
     }
 
     // Woken from elsewhere - work posted from the window's thread: the universe draws its next frame. On its own thread,

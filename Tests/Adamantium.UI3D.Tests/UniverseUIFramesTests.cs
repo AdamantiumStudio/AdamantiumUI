@@ -14,7 +14,7 @@ public class UniverseUIFramesTests
     {
         var frames = new CountingWatcher();
         var ui = new UniverseUI { StartupThemeName = "Fluent", StartupThemeVariant = ThemeVariant.Dark };
-        ui.DrawsThrough(frames);
+        ui.UseUniverseWatcher(frames);
         ui.BeginFrame();
         ui.EndFrame();
         var before = frames.Asked;

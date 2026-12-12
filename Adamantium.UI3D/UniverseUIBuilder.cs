@@ -14,7 +14,7 @@ public static class UniverseUIBuilder
         ArgumentNullException.ThrowIfNull(universe);
         ArgumentNullException.ThrowIfNull(ui);
         ui.UseServicesOf(universe.Container);
-        ui.DrawsThrough(universe.Satellites.Get<IUniverseWatcher>());
+        ui.UseUniverseWatcher(universe.Satellites.Get<IUniverseWatcher>());
         universe.Satellites.Add(ui);
         var input = new SceneControlsInput(ui);
         universe.Satellites.Add<IInputOverlay>(input);

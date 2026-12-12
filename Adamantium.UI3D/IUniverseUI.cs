@@ -20,10 +20,10 @@ public interface IUniverseUI
     /// <paramref name="universe"/>'s: the universe hands them over as it takes the instance.</summary>
     void UseServicesOf(Adamantium.Core.DependencyInjection.IDependencyResolver universe);
 
-    /// <summary>The instance asks the universe for frames through <paramref name="frames"/>: work posted to it from
-    /// another thread - a theme's variant chosen in the window - draws the next frame of a universe that draws on demand.
-    /// The universe hands it over as it takes the instance.</summary>
-    void DrawsThrough(Adamantium.Multiverse.IUniverseWatcher frames);
+    /// <summary>The instance asks the universe for frames through the universe's <paramref name="watcher"/>: work posted
+    /// to it from another thread - a theme's variant chosen in the window - draws the next frame of a universe that draws
+    /// on demand. The universe hands it over as it takes the instance.</summary>
+    void UseUniverseWatcher(Adamantium.Multiverse.IUniverseWatcher watcher);
 
     /// <summary>The resources the scene's controls find theirs in.</summary>
     IResourceManager ResourceManager { get; }
