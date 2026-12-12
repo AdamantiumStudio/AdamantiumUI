@@ -124,6 +124,28 @@ public class RemoteUniverseTests
         Assert.That(told, Is.EqualTo(1));
     }
 
+    // A UI shown in the game reads the pointer's events in order: a move goes as one too - told once, not twice.
+    [Test]
+    public void APointerMove_ReachesTheHostAsAnEvent_ToldOnce()
+    {
+        var told = 0;
+        _universe.PointerSent += (_, _) => told++;
+        _panel.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.LeftShift, 7)
+        {
+            RoutedEvent = PointerEvents.PointerMovedEvent
+        });
+
+        var move = Take(_host.Mouse, "the move");
+        Assert.Multiple(() =>
+        {
+            Assert.That(move.InputType, Is.EqualTo(InputType.Move));
+            Assert.That(move.Position, Is.Not.Null);
+            Assert.That(move.Modifiers, Is.EqualTo(Adamantium.Multiverse.Input.ModifierKeys.Shift));
+            Assert.That(move.Timestamp, Is.EqualTo(7));
+            Assert.That(told, Is.EqualTo(1));
+        });
+    }
+
     // A button held as the panel goes is let go on the host: that is told too.
     [Test]
     public void AButtonLetGoAsThePanelIsLeft_IsTold()
@@ -142,6 +164,15 @@ public class RemoteUniverseTests
 
         Take(_host.Mouse, "let go");
         Assert.That(told, Is.EqualTo(1));
+    }
+
+    // The panel gone, the game's pointer has left its UI.
+    [Test]
+    public void ThePanelLeft_ThePointerLeavesTheGame()
+    {
+        _universe.ShowIn(null);
+
+        Assert.That(Take(_host.Mouse, "the leaving").InputType, Is.EqualTo(InputType.Leave));
     }
 
     // With no host to send to, nothing is told.

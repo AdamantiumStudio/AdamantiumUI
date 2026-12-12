@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
+using UniverseModifierKeys = Adamantium.Multiverse.Input.ModifierKeys;
 
 namespace Adamantium.UI.Universes;
 
@@ -197,6 +198,9 @@ internal sealed class UniverseInputListener : IDisposable
         component.PointerPressed += OnPointerPressed;
         component.PointerReleased += OnPointerReleased;
         component.PointerWheelChanged += OnPointerWheelChanged;
+        component.PointerMoved += OnPointerMoved;
+        component.PointerExited += OnPointerExited;
+        component.PointerCaptureLost += OnPointerCaptureLost;
         component.RawMouseMove += OnRawMouseMove;
         component.SetValue(Gestures.IsManipulationEnabledProperty, true, ValuePriority.Default);
         component.SetValue(Gestures.IsTrackpadPanEnabledProperty, true, ValuePriority.Default);
@@ -213,6 +217,9 @@ internal sealed class UniverseInputListener : IDisposable
         _component.PointerPressed -= OnPointerPressed;
         _component.PointerReleased -= OnPointerReleased;
         _component.PointerWheelChanged -= OnPointerWheelChanged;
+        _component.PointerMoved -= OnPointerMoved;
+        _component.PointerExited -= OnPointerExited;
+        _component.PointerCaptureLost -= OnPointerCaptureLost;
         _component.RawMouseMove -= OnRawMouseMove;
         _component.ClearValue(Gestures.IsManipulationEnabledProperty, ValuePriority.Default);
         _component.ClearValue(Gestures.IsTrackpadPanEnabledProperty, ValuePriority.Default);
@@ -235,12 +242,12 @@ internal sealed class UniverseInputListener : IDisposable
     {
         if (e.Properties.IsLeftButtonPressed)
         {
-            _target.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = UniverseMouseButton.Left });
+            _target.TakeMouseInput(Event(e, InputType.Up, UniverseMouseButton.Left));
         }
 
         if (e.Properties.IsRightButtonPressed)
         {
-            _target.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = UniverseMouseButton.Right });
+            _target.TakeMouseInput(Event(e, InputType.Up, UniverseMouseButton.Right));
         }
     }
 
@@ -290,16 +297,50 @@ internal sealed class UniverseInputListener : IDisposable
             return;
         }
 
-        // Where it was turned, in the surface's pixels: the universe reads the pointer a frame later, by when it may be
-        // elsewhere - or, under automation, never moved there at all.
-        var at = e.GetPosition(_component);
+        _target.TakeMouseInput(Event(e, InputType.Wheel, UniverseMouseButton.None) with { WheelDelta = e.Delta });
+    }
+
+    // The mouse's moves and leaving: a finger's and a pen's are not the mouse's.
+    private void OnPointerMoved(object sender, PointerEventArgs e)
+    {
+        if (e.Pointer?.Type != PointerType.Mouse || !_target.IsUniverseInput(e))
+        {
+            return;
+        }
+
+        _target.TakeMouseInput(Event(e, InputType.Move, UniverseMouseButton.None));
+    }
+
+    // Held by the element, the pointer still reaches the universe wherever it goes.
+    private void OnPointerExited(object sender, PointerEventArgs e)
+    {
+        if (e.Pointer?.Type != PointerType.Mouse || ReferenceEquals(e.Pointer.Captured, _component))
+        {
+            return;
+        }
+
+        Leave(e);
+    }
+
+    // Let go where the element is no longer under it - out of the window, say: it left while held, so leaves now.
+    private void OnPointerCaptureLost(object sender, PointerEventArgs e)
+    {
+        if (e.Pointer?.Type != PointerType.Mouse || _component.IsPointerDirectlyOver)
+        {
+            return;
+        }
+
+        Leave(e);
+    }
+
+    private void Leave(PointerEventArgs e) =>
         _target.TakeMouseInput(new MouseInput
         {
-            InputType = InputType.Wheel,
-            WheelDelta = e.Delta,
-            Position = new Vector2F((float)at.X, (float)at.Y) * _target.PixelsPerPoint
+            InputType = InputType.Leave,
+            Button = UniverseMouseButton.None,
+            Modifiers = ModifierKeysOf(e.Modifiers),
+            Timestamp = e.Timestamp
         });
-    }
 
     private void OnPointerReleased(object sender, PointerReleasedEventArgs e)
     {
@@ -308,7 +349,54 @@ internal sealed class UniverseInputListener : IDisposable
             return;
         }
 
-        _target.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
+        _target.TakeMouseInput(Event(e, InputType.Up, button));
+    }
+
+    // Where it happened, in the surface's pixels: the universe reads the pointer a frame later, by when it may be
+    // elsewhere - or, under automation, never moved there at all. Off the tree the element has no place to say.
+    private MouseInput Event(PointerEventArgs e, InputType type, UniverseMouseButton button)
+    {
+        Vector2F? position = null;
+        if (_component.IsAttachedToVisualTree)
+        {
+            var at = e.GetPosition(_component);
+            position = new Vector2F((float)at.X, (float)at.Y) * _target.PixelsPerPoint;
+        }
+
+        return new MouseInput
+        {
+            InputType = type,
+            Button = button,
+            Position = position,
+            Modifiers = ModifierKeysOf(e.Modifiers),
+            Timestamp = e.Timestamp
+        };
+    }
+
+    private static UniverseModifierKeys ModifierKeysOf(InputModifiers modifiers)
+    {
+        var keys = UniverseModifierKeys.None;
+        if ((modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0)
+        {
+            keys |= UniverseModifierKeys.Alt;
+        }
+
+        if ((modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0)
+        {
+            keys |= UniverseModifierKeys.Control;
+        }
+
+        if ((modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0)
+        {
+            keys |= UniverseModifierKeys.Shift;
+        }
+
+        if ((modifiers & (InputModifiers.LeftWindows | InputModifiers.RightWindows)) != 0)
+        {
+            keys |= UniverseModifierKeys.Meta;
+        }
+
+        return keys;
     }
 
     private void OnPointerPressed(object sender, PointerPressedEventArgs e)
@@ -319,7 +407,7 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         HoldModifiers(e.Modifiers);
-        _target.TakeMouseInput(new MouseInput { InputType = InputType.Down, Button = button, ClickCount = e.ClickCount });
+        _target.TakeMouseInput(Event(e, InputType.Down, button) with { ClickCount = e.ClickCount });
     }
 
     // The modifiers held as the button goes down reach the universe whoever had the keyboard when they went down - Alt
