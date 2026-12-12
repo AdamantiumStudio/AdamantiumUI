@@ -57,6 +57,21 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
 
     public void AttachContextAndInitialize(IUIContext context) => UIContext = context;
 
+    /// <summary>Whether <paramref name="element"/> is one of the controls laid out here: under it, not the overlay itself.
+    /// </summary>
+    internal bool Holds(IInputComponent element)
+    {
+        for (var parent = (element as IUIComponent)?.VisualParent; parent != null; parent = parent.VisualParent)
+        {
+            if (ReferenceEquals(parent, this))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // No window of the system: its points are the camera's view.
     public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);
 

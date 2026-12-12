@@ -379,6 +379,8 @@ namespace Adamantium.UI.Universes
 
         bool IUniverseInputTarget.TakesKeyboard => Input is { TakesKeyboard: true };
 
+        bool IUniverseInputTarget.IsKeyboardTakenInside => Input is { IsKeyboardTaken: true };
+
         bool IUniverseInputTarget.IsKeyDown(Keys key) => Input?.IsKeyDown(key) == true;
 
         bool IUniverseInputTarget.IsUniverseInput(RoutedEventArgs e) => IsUniverseInput(e);

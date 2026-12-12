@@ -35,6 +35,10 @@ public class TestOutput : UniverseOutput
 
     public void Point(MouseInput input) => OnMouseInput(input);
 
+    public void Press(KeyboardInput input) => OnKeyInput(input);
+
+    public void Type(string text) => OnTextInput(text);
+
     /// <summary>The frame's input comes in.</summary>
     public void Frame() => Input.Update(default);
 

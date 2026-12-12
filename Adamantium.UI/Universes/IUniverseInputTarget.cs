@@ -14,6 +14,10 @@ internal interface IUniverseInputTarget
     /// <summary>Whether keys typed now go to the game.</summary>
     bool TakesKeyboard { get; }
 
+    /// <summary>Whether a field of the scene's controls had the keyboard last frame: a key typed into it is spent here,
+    /// the window's shortcuts too - Delete deletes a letter, not what is selected.</summary>
+    bool IsKeyboardTakenInside { get; }
+
     bool IsKeyDown(Keys key);
 
     /// <summary>Whether a press that reached the element is meant for the universe; a release always is.</summary>

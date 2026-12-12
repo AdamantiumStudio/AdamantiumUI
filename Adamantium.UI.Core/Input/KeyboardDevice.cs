@@ -171,32 +171,20 @@ public sealed class KeyboardDevice
                case RawKeyboardEventType.KeyUp:
                   var parameters = e.Press;
                   parameters.PressTime = e.Timestamp;
+                  parameters.CurrentState = e.EventType == RawKeyboardEventType.KeyDown ? KeyState.Down : KeyState.Up;
+                  // The key's state first, so the event says this press - down, and repeating - not the one before.
+                  UpdateKeyData(e.ChangedKey, parameters);
                   KeyEventArgs args = new KeyEventArgs(this, e.ChangedKey, e.InputModifiers,
                      e.Timestamp, parameters.PhysicalKey);
-                  if (e.EventType == RawKeyboardEventType.KeyDown)
-                  {
-                     parameters.CurrentState = KeyState.Down;
-                     args.RoutedEvent = Keyboard.PreviewKeyDownEvent;
-                  }
-                  else if (e.EventType == RawKeyboardEventType.KeyUp)
-                  {
-                     parameters.CurrentState = KeyState.Up;
-                     args.RoutedEvent = Keyboard.PreviewKeyUpEvent;
-                  }
-                  UpdateKeyData(e.ChangedKey, parameters);
+                  args.RoutedEvent = e.EventType == RawKeyboardEventType.KeyDown
+                     ? Keyboard.PreviewKeyDownEvent
+                     : Keyboard.PreviewKeyUpEvent;
 
                   target.RaiseEvent(args);
 
-                  if (e.EventType == RawKeyboardEventType.KeyDown)
-                  {
-                     parameters.CurrentState = KeyState.Down;
-                     args.RoutedEvent = Keyboard.KeyDownEvent;
-                  }
-                  else if (e.EventType == RawKeyboardEventType.KeyUp)
-                  {
-                     parameters.CurrentState = KeyState.Up;
-                     args.RoutedEvent = Keyboard.KeyUpEvent;
-                  }
+                  args.RoutedEvent = e.EventType == RawKeyboardEventType.KeyDown
+                     ? Keyboard.KeyDownEvent
+                     : Keyboard.KeyUpEvent;
                   target.RaiseEvent(args);
                   e.IsHandled = args.Handled;
                   break;

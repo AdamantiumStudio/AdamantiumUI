@@ -19,7 +19,7 @@ public class UniverseKeyTranslationTests
                 continue;
             }
 
-            Assert.That(UniverseInputListener.TranslationKeys.TryGetValue(key, out var translated), Is.True, key.ToString());
+            Assert.That(UniverseKeys.Translations.TryGetValue(key, out var translated), Is.True, key.ToString());
             Assert.That(translated, Is.EqualTo(same), key.ToString());
         }
     }
