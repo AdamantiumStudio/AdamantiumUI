@@ -1,7 +1,9 @@
 ### Fixed
 
 - **A style from a resource dictionary follows a theme swap.** A style an element takes from a dictionary, global or
-  scoped, is the same object whatever the theme, so a swap kept it attached without applying its setters again. Its
-  `{ResourceReference}` went on naming the old palette's brush, which the next variant no longer recolored: part of a
-  look stayed in the old theme or variant. Such a style now applies again after a swap and reads the new theme's
-  resources. Seen on the sandbox's scene plates, whose looks are global to the scene's UI.
+  scoped, is the same object whatever the theme. A swap therefore kept it attached without reading its resources
+  again: its `{ResourceReference}` went on naming the old palette's brush, which the next variant no longer recolored,
+  and part of a look stayed in the old theme or variant. After a swap, such a style now reads its `{ResourceReference}`
+  setters again, its bases' too (`ISetter.ReadResourceAgain`). A resource the new theme does not have is taken back
+  rather than left naming the old palette. Nothing else is applied again: triggers and values made per element stay as
+  they are. Seen on the sandbox's scene plates, whose looks are global to the scene's UI.

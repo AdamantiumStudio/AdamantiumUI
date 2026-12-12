@@ -490,20 +490,16 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _scopedBands != null && _scopedBands.TryGetValue(style, out var was)
         && scoped != null && scoped.TryGetValue(style, out var now) && was == now && style.HasBasesFor(this);
 
-    // The scoped styles not attached yet; with keptToo, those attached already too - attaching again applies their
-    // setters again (Style.TryAttach undoes its last attach first).
-    private void AttachScopedStyles(bool keptToo = false)
+    private void AttachScopedStyles()
     {
         if (_scopedBands == null)
         {
             return;
         }
 
-        // Over a copy when attaching all again: a style giving classes restyles as it attaches, and may retake the bands.
-        IEnumerable<Style> styles = keptToo ? [.. _scopedBands.Keys] : _scopedBands.Keys;
-        foreach (var style in styles)
+        foreach (var style in _scopedBands.Keys)
         {
-            if (keptToo || _attachedStyles == null || !_attachedStyles.Contains(style))
+            if (_attachedStyles == null || !_attachedStyles.Contains(style))
             {
                 AttachStyles(style);
             }
@@ -1366,9 +1362,17 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
         themes.ApplyCurrentTheme(this);
         themes.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
+        AttachScopedStyles();
         // A scoped style is the same object whatever the theme: kept across a swap, its {ResourceReference}s would go on
-        // naming the old palette's brushes, which the next variant no longer recolors. Applied again, they read the new.
-        AttachScopedStyles(keptToo: _scopedStylesThemeVersion != themes.Version);
+        // naming the old palette's brushes, which the next variant no longer recolors. They read the new one's.
+        if (_scopedStylesThemeVersion != 0 && _scopedStylesThemeVersion != themes.Version && _scopedBands != null)
+        {
+            foreach (var style in _scopedBands.Keys)
+            {
+                style.ReadResourcesAgain(this);
+            }
+        }
+
         _scopedStylesThemeVersion = themes.Version;
 
         IsStyleApplied = true;

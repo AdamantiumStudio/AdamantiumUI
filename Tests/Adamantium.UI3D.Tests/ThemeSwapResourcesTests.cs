@@ -24,6 +24,8 @@ public class ThemeSwapResourcesTests
 
         ui.ThemeManager.SetVariant(ThemeVariant.Light);
         Frames(ui, overlay);
+        var before = Shown(plate);
+        Assume.That(before, Is.Not.Null.And.EqualTo(Expected(ui)), "the plate must wear the look before the swap");
         ui.ThemeManager.SetTheme(ui.ThemeManager["Fluent"]);
         ui.ThemeManager.SetVariant(ThemeVariant.Light);
         Frames(ui, overlay);
@@ -34,9 +36,32 @@ public class ThemeSwapResourcesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(swapped, Is.EqualTo(fluentLight), "the new theme's brush after the swap");
-            Assert.That(Shown(plate), Is.EqualTo(Expected(ui)), "and the variant after it recolors it");
+            Assert.That(swapped, Is.EqualTo(fluentLight).And.Not.EqualTo(before), "the new theme's brush after the swap");
+            Assert.That(Shown(plate), Is.Not.Null.And.EqualTo(Expected(ui)).And.Not.EqualTo(swapped),
+                "and the variant after it recolors it");
         });
+    }
+
+    // A key the new theme has not: the old theme's brush is taken back, not left behind.
+    [Test]
+    public void AResourceTheNewThemeLacks_IsTakenBack()
+    {
+        var ui = new UniverseUI { StartupThemeName = "macOS", StartupThemeVariant = ThemeVariant.Dark };
+        ui.BeginFrame();
+        var plate = new Border();
+        plate.Classes.Add("SwapMacOnly");
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
+        ui.ResourceManager.AddSource(overlay, typeof(SwapLooks), ResourceScope.Global);
+        overlay.Children.Add(new UIRoot3D { Content = plate });
+        ui.Show(overlay);
+        Frames(ui, overlay);
+        var macOnly = Shown(plate);
+        Assume.That(macOnly, Is.Not.Null, "the macOS theme gives it");
+
+        ui.ThemeManager.SetTheme(ui.ThemeManager["Fluent"]);
+        Frames(ui, overlay);
+
+        Assert.That(Shown(plate), Is.Not.EqualTo(macOnly), "what is under the style's value shows instead");
     }
 
     private static void Frames(UniverseUI ui, SceneOverlay overlay)

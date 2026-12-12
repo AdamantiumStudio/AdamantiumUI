@@ -5,4 +5,8 @@
     <Style Selector="Border.SwapPlate">
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>
     </Style>
+    <!-- A key only the macOS theme's palette has. -->
+    <Style Selector="Border.SwapMacOnly">
+        <Setter Property="Background" Value="{ResourceReference SelectionControlFillColorOffPointerOver}"/>
+    </Style>
 </ResourceDictionary>
