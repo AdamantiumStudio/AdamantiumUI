@@ -16,9 +16,12 @@ public interface IUniverseUI
     /// <summary>The themes the scene's controls wear.</summary>
     IThemeManager ThemeManager { get; }
 
-    /// <summary>The scene's controls resolve their services - a view model of <c>x:ViewModel</c> - from
-    /// <paramref name="universe"/>'s: the universe hands them over as it takes the instance.</summary>
-    void UseServicesOf(Adamantium.Core.DependencyInjection.IDependencyResolver universe);
+    /// <summary>The instance runs in <paramref name="universe"/>: the scene's controls resolve their services - a view
+    /// model of <c>x:ViewModel</c> - from the application's container the universe has (<c>Container</c>), and work posted
+    /// to the instance from another thread - a theme's variant chosen in the window - asks the universe for a frame
+    /// through the watcher among its own (<c>Satellites</c>), as a universe drawing on demand sleeps until asked. The
+    /// universe calls it as it takes the instance (<see cref="UniverseUIBuilder"/>).</summary>
+    void RunIn(Adamantium.Multiverse.IUniverse universe);
 
     /// <summary>The resources the scene's controls find theirs in.</summary>
     IResourceManager ResourceManager { get; }

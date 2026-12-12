@@ -13,7 +13,7 @@ public static class UniverseUIBuilder
     {
         ArgumentNullException.ThrowIfNull(universe);
         ArgumentNullException.ThrowIfNull(ui);
-        ui.UseServicesOf(universe.Container);
+        ui.RunIn(universe);
         universe.Satellites.Add(ui);
         var input = new SceneControlsInput(ui);
         universe.Satellites.Add<IInputOverlay>(input);

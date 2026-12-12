@@ -1,6 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using System.Diagnostics;
 using Adamantium.ECS;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
@@ -24,10 +25,13 @@ public class UniverseUI : IUniverseUI
     private const double StallAnimationStep = 0.004;
     private const int DiscardReleasesPerFrame = 128;
 
-    private readonly UIDispatcher _dispatcher = new();
+    private readonly UIDispatcher _dispatcher;
+    // The watcher of the universe it runs in (RunIn), asked for frames: a universe drawing on demand sleeps until asked,
+    // and work posted to the instance from elsewhere is such an ask.
+    private volatile IUniverseWatcher _frames;
     private readonly ThemeManager _themes;
-    // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
-    private readonly UniverseServices _services = new();
+    // The application's services, as the universe it runs in has them (RunIn): what the scene's controls resolve.
+    private readonly ApplicationServices _services = new();
     // What the scene's controls are drawn in - one overlay for each of the universe's outputs - which a swap restyles.
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
@@ -38,6 +42,7 @@ public class UniverseUI : IUniverseUI
 
     public UniverseUI()
     {
+        _dispatcher = new UIDispatcher(AskForAFrame);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
         UIContext = IUIContext.Create(_dispatcher, _themes, resources, _services);
@@ -54,7 +59,23 @@ public class UniverseUI : IUniverseUI
     public IThemeManager ThemeManager => _themes;
 
     /// <inheritdoc />
-    public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
+    public void RunIn(IUniverse universe)
+    {
+        ArgumentNullException.ThrowIfNull(universe);
+        _services.ResolveFrom(universe.Container);
+        universe.Satellites.TryGet(out IUniverseWatcher watcher);
+        _frames = watcher;
+    }
+
+    // Woken from elsewhere - work posted from the window's thread: the universe draws its next frame. On its own thread,
+    // inside a frame, what changes is drawn by that very frame; asking again would draw the whole scene once more.
+    private void AskForAFrame()
+    {
+        if (!_dispatcher.IsLoopThread)
+        {
+            _frames?.Watch();
+        }
+    }
 
     /// <summary>The theme the instance starts on: Fluent, Graphite, MacOs or one of the game's own, which is added to the
     /// themes. Set before the instance starts - its first frame, where it is worn -, as an application's is before it
@@ -229,15 +250,5 @@ public class UniverseUI : IUniverseUI
         }
 
         return OperatingSystem.IsMacOS() ? _themes.Themes.First(theme => theme is MacOs) : _themes.Themes.First(theme => theme is Fluent);
-    }
-
-    // The universe's services, handed over once the universe takes the instance; none before.
-    private sealed class UniverseServices : IDependencyResolver
-    {
-        public volatile IDependencyResolver Universe;
-
-        public T Resolve<T>(string name = "") => Universe == null ? default : Universe.Resolve<T>(name);
-
-        public object Resolve(Type type, string name = "") => Universe?.Resolve(type, name);
     }
 }
