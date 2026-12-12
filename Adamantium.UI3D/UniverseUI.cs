@@ -1,6 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using System.Diagnostics;
 using Adamantium.ECS;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
@@ -24,7 +25,10 @@ public class UniverseUI : IUniverseUI
     private const double StallAnimationStep = 0.004;
     private const int DiscardReleasesPerFrame = 128;
 
-    private readonly UIDispatcher _dispatcher = new();
+    private readonly UIDispatcher _dispatcher;
+    // What asks the universe for frames, once it takes the instance (DrawsThrough): a universe drawing on demand sleeps
+    // until asked, and work posted to the instance or a change of its controls is such an ask.
+    private volatile IUniverseWatcher _frames;
     private readonly ThemeManager _themes;
     // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
     private readonly UniverseServices _services = new();
@@ -38,6 +42,7 @@ public class UniverseUI : IUniverseUI
 
     public UniverseUI()
     {
+        _dispatcher = new UIDispatcher(AskForAFrame);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
         UIContext = IUIContext.Create(_dispatcher, _themes, resources, _services);
@@ -55,6 +60,12 @@ public class UniverseUI : IUniverseUI
 
     /// <inheritdoc />
     public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
+
+    /// <inheritdoc />
+    public void DrawsThrough(IUniverseWatcher frames) => _frames = frames;
+
+    // Woken - work posted, a frame asked by a change of the scene's controls: the universe draws its next frame.
+    private void AskForAFrame() => _frames?.Watch();
 
     /// <summary>The theme the instance starts on: Fluent, Graphite, MacOs or one of the game's own, which is added to the
     /// themes. Set before the instance starts - its first frame, where it is worn -, as an application's is before it
