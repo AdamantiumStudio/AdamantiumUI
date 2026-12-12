@@ -1,4 +1,5 @@
 using Adamantium.Multiverse;
+using Adamantium.Multiverse.Input;
 
 namespace Adamantium.UI3D;
 
@@ -6,14 +7,17 @@ namespace Adamantium.UI3D;
 /// <c>new GameWorld(...).WithUI()</c>, <c>.WithUI&lt;MyUniverseUI&gt;()</c> or <c>.WithUI(myUniverseUI)</c>.</summary>
 public static class UniverseUIBuilder
 {
-    /// <summary>Gives <paramref name="universe"/> <paramref name="ui"/>: the scene's controls live in it, and it runs by the
-    /// universe's frames.</summary>
+    /// <summary>Gives <paramref name="universe"/> <paramref name="ui"/>: the scene's controls live in it, it runs by the
+    /// universe's frames, and the mouse over the universe's outputs reaches the controls first.</summary>
     public static TUniverse WithUI<TUniverse>(this TUniverse universe, IUniverseUI ui) where TUniverse : Universe
     {
         ArgumentNullException.ThrowIfNull(universe);
         ArgumentNullException.ThrowIfNull(ui);
         ui.UseServicesOf(universe.Container);
         universe.Satellites.Add(ui);
+        var input = new SceneControlsInput(ui);
+        universe.Satellites.Add<IInputOverlay>(input);
+        universe.Satellites.Add(input);
         universe.EntityWorld.AddServices(new UniverseUIService(universe.EntityWorld, ui));
         return universe;
     }
