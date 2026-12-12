@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS segmented control: one rounded frame, hairlines between the segments, no hover - a control here lights
-         when it is chosen, not when the pointer passes - and the chosen segment in the accent, as the toggle button. -->
+    <!-- The macOS segmented control: one rounded frame, hairlines between the segments, a subtle plate
+         under the pointer, and the chosen segment in the accent, as the toggle button. -->
 
     <Style Selector="SegmentedControl">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
@@ -51,6 +51,7 @@
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="BorderThickness" Value="1 0 0 0"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
         <Setter Property="BackgroundSelected" Value="{ThemeResource AccentFillColorDefault}"/>
         <Setter Property="ForegroundSelected" Value="{ThemeResource AccentForegroundColor}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeBody}"/>
@@ -86,6 +87,14 @@
         <PropertyTrigger Property="IsFirst" Value="true">
             <Setter TargetName="Chrome" Property="BorderThickness" Value="0"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
+        <!-- After the hover, so the chosen one keeps its accent under the pointer. -->
         <PropertyTrigger Property="IsSelected" Value="true">
             <Setter TargetName="Chrome" Property="Background" Value="{TemplateBinding BackgroundSelected}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundSelected}"/>

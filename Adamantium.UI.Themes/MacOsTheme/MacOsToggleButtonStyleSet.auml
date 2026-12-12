@@ -2,7 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS toggle button (push-on/push-off): no hover in either state, accent when checked, and pressing darkens.
+    <!-- The macOS toggle button (push-on/push-off): a shade off its rest under the pointer in either state, accent when
+         checked, and pressing darkens.
          A checked+pressed MultiTrigger, declared last, darkens the accent instead of painting the neutral pressed fill. -->
 
     <Style Selector="ToggleButton">
@@ -10,8 +11,7 @@
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
 
-        <!-- Hover leaves it as it was - stated, not omitted. See MacOsButtonStyleSet. -->
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ResourceReference ControlFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -20,6 +20,7 @@
         <Setter Property="BackgroundChecked" Value="{ThemeResource AccentFillColorDefault}"/>
         <Setter Property="BorderBrushChecked" Value="{ThemeResource AccentFillColorDefault}"/>
         <Setter Property="ForegroundChecked" Value="{ThemeResource AccentForegroundColor}"/>
+        <Setter Property="BackgroundCheckedPointerOver" Value="{ThemeResource AccentFillColorSecondary}"/>
         <Setter Property="BackgroundCheckedPressed" Value="{ThemeResource AccentFillColorTertiary}"/>
 
         <Setter Property="BorderThickness" Value="{ResourceReference StrokeControl}"/>
@@ -58,12 +59,28 @@
     </Style>
 
     <Style Selector="ToggleButton">
-        <!-- No IsPointerOver trigger, in either state - see the head of this file. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsChecked" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundChecked}"/>
             <Setter TargetName="InnerBorder" Property="BorderBrush" Value="{TemplateBinding BorderBrushChecked}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundChecked}"/>
         </PropertyTrigger>
+        <!-- Checked and hovered: the accent a step darker. After IsChecked, so it sits on top while both hold. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundCheckedPointerOver}"/>
+            <Setter TargetName="InnerBorder" Property="BorderBrush" Value="{TemplateBinding BackgroundCheckedPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundPressed}"/>

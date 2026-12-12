@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS radio button, the checkbox's twin: 16px (AppKit's 14 smudges at 1x), hairline, no hover, darkening
-         press; selected is a white dot on an accent fill. -->
+    <!-- The macOS radio button, the checkbox's twin: 16px (AppKit's 14 smudges at 1x), hairline, a shade off its rest
+         under the pointer, darkening press; selected is a white dot on an accent fill. -->
 
     <Style Selector="RadioButton">
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -47,7 +47,14 @@
     </Style>
 
     <Style Selector="RadioButton">
-        <!-- No IsPointerOver trigger, deliberately - see MacOsButtonStyleSet. -->
+        <!-- Hover first, so the selected accent wins over it; the selected hover comes after. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="OuterRing" Property="Fill" Value="{ResourceReference ControlFillColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsChecked" Value="true">
             <Setter TargetName="OuterRing" Property="Fill" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="OuterRing" Property="Stroke" Value="{ThemeResource AccentFillColorDefault}"/>
@@ -55,6 +62,15 @@
             <!-- Un-inherit the ToggleButton accent-label - see the note in MacOsCheckBoxStyleSet. -->
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="OuterRing" Property="Fill" Value="{ThemeResource AccentFillColorSecondary}"/>
+            <Setter TargetName="OuterRing" Property="Stroke" Value="{ThemeResource AccentFillColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="OuterRing" Property="Fill" Value="{ResourceReference ControlFillColorTertiary}"/>
         </PropertyTrigger>

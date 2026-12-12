@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS stepper field: Fluent's five-seat grid (it carries ButtonsPlacement), a well surface like TextBox, no
-         hover, glyph-only buttons that tint when pressed. Placement and states are restated, not borrowed. -->
+    <!-- The macOS stepper field: Fluent's five-seat grid (it carries ButtonsPlacement), a well surface like TextBox whose
+         border darkens under the pointer, glyph-only buttons that tint when pressed. Placement and states are restated, not borrowed. -->
 
     <Style Selector="NumericUpDown">
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorSecondary}"/>
@@ -37,7 +37,7 @@
                                     Interval="{TemplateBinding RepeatInterval}"
                                     Focusable="{TemplateBinding AreButtonsFocusable}"
                                     FontSize="{TemplateBinding FontSize}"
-                                    Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="0"
+                                    Background="Transparent" BackgroundPointerOver="{ResourceReference SubtleFillColorSecondary}" BorderThickness="0" CornerRadius="0" Padding="0"
                                     MinWidth="0" MinHeight="0"
                                     VerticalAlignment="Stretch"/>
                             <!-- The number, and what it counts beside it - under it, down the side. -->
@@ -77,7 +77,7 @@
                                     Interval="{TemplateBinding RepeatInterval}"
                                     Focusable="{TemplateBinding AreButtonsFocusable}"
                                     FontSize="{TemplateBinding FontSize}"
-                                    Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="0"
+                                    Background="Transparent" BackgroundPointerOver="{ResourceReference SubtleFillColorSecondary}" BorderThickness="0" CornerRadius="0" Padding="0"
                                     MinWidth="0" MinHeight="0"
                                     VerticalAlignment="Stretch"/>
                         </Grid>
@@ -227,9 +227,16 @@
         </PropertyTrigger>
     </Style>
 
-    <!-- States. No IsPointerOver among them, deliberately - see the head of this file. Read-only and "no typing allowed"
-         both mean the editor must refuse a keystroke, so both project onto its IsReadOnly. -->
+    <!-- States. Read-only and "no typing allowed" both mean the editor must refuse a keystroke, so both project onto its
+         IsReadOnly. -->
     <Style Selector="NumericUpDown">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="AreButtonsVisible" Value="false">
             <Setter TargetName="PART_Decrease" Property="Visibility" Value="Collapsed"/>
             <Setter TargetName="PART_Increase" Property="Visibility" Value="Collapsed"/>

@@ -1,8 +1,11 @@
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Primitives;
+using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.MacOsTheme;
@@ -10,7 +13,8 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-// macOS hover is opt-in per class: every flat glyph chip that sets BackgroundPointerOver must also have a hover trigger.
+// macOS controls answer the pointer as the other themes' do: what sets BackgroundPointerOver has a hover trigger reaching
+// its plate - the plain push buttons too, so it is plain the pointer reaches them before anything is pressed.
 [TestFixture]
 public class MacOsHoverStatesTests
 {
@@ -38,7 +42,15 @@ public class MacOsHoverStatesTests
 
     private static void Lights(ButtonBase chip, string className)
     {
-        chip.ClassNames.Add(className);
+        if (className.Length > 0)
+        {
+            chip.ClassNames.Add(className);
+        }
+        else
+        {
+            className = chip.GetType().Name;
+        }
+
         TreeLoop.Of(chip);
         chip.ApplyCurrentTheme();
         TreeLoop.Of(chip);
@@ -59,6 +71,8 @@ public class MacOsHoverStatesTests
         Assert.That(chip.BackgroundPointerOver, Is.Not.Null, $"{className}: the theme names a hover fill");
         Assert.That(plate.Background, Is.SameAs(chip.BackgroundPointerOver),
             $"{className}: the pointer has to reach the plate, not just the brush the style declared");
+        Assert.That(plate.Background?.ToString(), Is.Not.EqualTo(atRest?.ToString()),
+            $"{className}: under the pointer it looks other than at rest");
     }
 
     [Test]
@@ -90,6 +104,82 @@ public class MacOsHoverStatesTests
     public void TheGalleryChevronLightsUpUnderThePointer()
     {
         Lights(new Button(), "GalleryArrow");
+    }
+
+    [Test]
+    public void APlainButtonLightsUpUnderThePointer()
+    {
+        Lights(new Button(), "");
+    }
+
+    [Test]
+    public void TheDefaultButtonLightsUpUnderThePointer()
+    {
+        Lights(new Button(), "Accent");
+    }
+
+    [Test]
+    public void AToggleButtonLightsUpUnderThePointer()
+    {
+        Lights(new ToggleButton(), "");
+    }
+
+    [Test]
+    public void ARepeatButtonLightsUpUnderThePointer()
+    {
+        Lights(new RepeatButton(), "");
+    }
+
+    // A text field's border darkens under the pointer; a disabled one stays as it is - nothing there to aim at.
+    [Test]
+    public void AFieldsBorderDarkensUnderThePointer_UnlessItIsDisabled()
+    {
+        var live = BorderUnderThePointer(new TextBox(), out var liveRest);
+        var off = BorderUnderThePointer(new TextBox { IsEnabled = false }, out var offRest);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(live, Is.Not.EqualTo(liveRest), "the live field answers");
+            Assert.That(off, Is.EqualTo(offRest), "the disabled field does not");
+        });
+    }
+
+    // Checked, the box keeps the accent under the pointer - a step darker, not the plain hover fill.
+    [Test]
+    public void ACheckedBoxTakesTheHoverAccent()
+    {
+        var box = new CheckBox { IsChecked = true };
+        var plate = Prepare(box, "Box");
+        var checkedFill = plate.Background?.ToString();
+
+        Adamantium.UITests.PointerInput.Enter(box);
+        TreeLoop.Flush(box);
+
+        Assert.That(plate.Background?.ToString(), Is.Not.EqualTo(checkedFill).And.Not.EqualTo(
+            UIAppContext.Current.ResourceManager.FindResource("ControlFillColorSecondary")?.ToString()));
+    }
+
+    private static string BorderUnderThePointer(TextBox field, out string atRest)
+    {
+        var border = Prepare(field, "PART_Border");
+        atRest = border.BorderBrush?.ToString();
+        Adamantium.UITests.PointerInput.Enter(field);
+        TreeLoop.Flush(field);
+        return border.BorderBrush?.ToString();
+    }
+
+    private static Border Prepare(Control control, string part)
+    {
+        TreeLoop.Of(control);
+        control.ApplyCurrentTheme();
+        TreeLoop.Of(control);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
+        TreeLoop.Flush(control);
+        control.Measure(new Size<double>(120, 30));
+        control.Arrange(new Rect(0, 0, 120, 30));
+        var border = control.GetTemplateChild(part) as Border;
+        Assert.That(border, Is.Not.Null, $"{control.GetType().Name}: its {part}");
+        return border;
     }
 
     [Test]

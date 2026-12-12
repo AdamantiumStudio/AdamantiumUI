@@ -3,12 +3,11 @@
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
     <!-- The macOS pop-up button: an accent badge with up and down chevrons, inset 2 on three sides, so padding sits on
-         the content presenter. No hover; pressing darkens. -->
+         the content presenter. A shade off its rest under the pointer; open, it darkens. -->
 
     <Style Selector="DropDown" BasedOn="ItemsControl">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
-        <!-- Stated, not omitted: hover leaves it as it was. See MacOsButtonStyleSet. -->
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         <Setter Property="BorderThickness" Value="{ResourceReference StrokeControl}"/>
@@ -120,7 +119,14 @@
     </Style>
 
     <Style Selector="DropDown">
-        <!-- No IsPointerOver trigger - see the header. -->
+        <!-- Hover first: open wins over it. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_Header" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="PART_Header" Property="Background" Value="{ResourceReference ControlFillColorTertiary}"/>
         </PropertyTrigger>

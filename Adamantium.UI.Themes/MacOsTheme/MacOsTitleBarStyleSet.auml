@@ -249,8 +249,8 @@
         <Setter Property="Focusable" Value="False"/>
     </Style>
 
-    <!-- Hover is opt-in per class here (the plain button has none, on purpose). Its own style rather than the Icon
-         class: the two disagree on BackgroundPressed, and equal specificity settles that by order. -->
+    <!-- The caption command's hover, in a style of its own rather than the Icon class: the two disagree on
+         BackgroundPressed, and equal specificity settles that by order. -->
     <Style Selector="Button.CaptionCommand">
         <PropertyTrigger Property="IsPointerOver" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
