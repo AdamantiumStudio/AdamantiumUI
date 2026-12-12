@@ -568,6 +568,14 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         _presenter.InvalidateRender(false);
     }
 
+    // A brush it paints with recolored in place - a theme's variant: the presenter draws our text, placeholder and caret in
+    // our brushes, and only the inherited Foreground tells it so itself.
+    protected override void OnPaintInvalidated()
+    {
+        base.OnPaintInvalidated();
+        InvalidateSurface();
+    }
+
     // --- Text layout (mirrors TextBlock's cached shaping) --------------------------------------------------------
 
     private TextLayout _textLayout;
