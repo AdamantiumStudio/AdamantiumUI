@@ -10,24 +10,21 @@ internal static class ElementPlane
     /// <summary>The point of the element's plane that <paramref name="transform"/> (the element's space to the screen's)
     /// puts at <paramref name="point"/>; false when the plane covers no point there: seen edge-on, or - in perspective -
     /// the point found is behind the eye, where the plane is never drawn.</summary>
-    /// <remarks>Depth leaves the screen's x and y alone, so rows and columns 1, 2 and 4 map the plane to the screen as a
-    /// 3x3 matrix; its inverse is exact for turns and perspective, and the same as the whole inverse for flat transforms.
-    /// </remarks>
     public static bool TryFindPointUnder(Matrix4x4F transform, Vector2<double> point, out Vector2<double> local)
     {
-        double a = transform.M11, b = transform.M12, c = transform.M14;
-        double d = transform.M21, e = transform.M22, f = transform.M24;
-        double g = transform.M41, h = transform.M42, k = transform.M44;
+        // The line of sight through the point - two of its points, at two depths - taken back into the element's space,
+        // where the element lies flat; there the line meets it at z = 0.
+        var toScreen = transform.As<double>();
+        var back = Matrix4x4<double>.Invert(toScreen);
+        var near = Vector3.TransformCoordinate(new Vector3<double>(point.X, point.Y, 0), back);
+        var far = Vector3.TransformCoordinate(new Vector3<double>(point.X, point.Y, 1), back);
+        var t = near.Z / (near.Z - far.Z);
+        local = new Vector2<double>(near.X + (far.X - near.X) * t, near.Y + (far.Y - near.Y) * t);
 
-        // (x, y, 1) times the adjugate: the point back on the plane, in homogeneous form.
-        var x = point.X;
-        var y = point.Y;
-        var u = x * (e * k - f * h) + y * (f * g - d * k) + (d * h - e * g);
-        var v = x * (c * h - b * k) + y * (a * k - c * g) + (b * g - a * h);
-        var w = x * (b * f - c * e) + y * (c * d - a * f) + (a * e - b * d);
-        local = new Vector2<double>(u / w, v / w);
-        // The found point taken forward again: its depth divisor is positive only in front of the eye.
-        return double.IsFinite(local.X) && double.IsFinite(local.Y) && c * local.X + f * local.Y + k > 0;
+        // Edge-on, the line runs along the plane and meets it nowhere. In perspective, the point found taken forward
+        // again has a positive depth divisor only in front of the eye.
+        return double.IsFinite(local.X) && double.IsFinite(local.Y) &&
+               local.X * toScreen.M14 + local.Y * toScreen.M24 + toScreen.M44 > 0;
     }
 
     /// <summary>The point of the element's plane under <paramref name="point"/> (<see cref="TryFindPointUnder"/>); seen
