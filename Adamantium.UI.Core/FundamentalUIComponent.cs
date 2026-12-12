@@ -1369,7 +1369,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         {
             foreach (var style in _scopedBands.Keys)
             {
-                style.ReadResourcesAgain(this);
+                style.FollowThemeSwap(this);
             }
         }
 

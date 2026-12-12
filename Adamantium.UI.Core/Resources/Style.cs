@@ -123,10 +123,11 @@ public class Style : AdamantiumComponent
         return true;
     }
 
-    /// <summary>Reads its {ResourceReference} setters - its bases' it applied too - from the theme in force again, as
-    /// attached to <paramref name="component"/>: after a swap, kept attached, they would name the old palette's brushes.
-    /// Nothing else is applied again - triggers and values made per element stay as they are.</summary>
-    internal void ReadResourcesAgain(IFundamentalUIComponent component)
+    /// <summary>Follows a theme swap while it stays attached to <paramref name="component"/>: its {ResourceReference}
+    /// setters - its bases' it applied too - take their resources from the new theme, as they would otherwise go on
+    /// naming the old palette's brushes. Nothing else is applied again - triggers and values made per element stay as
+    /// they are.</summary>
+    internal void FollowThemeSwap(IFundamentalUIComponent component)
     {
         if (!Selector.Match(component))
         {
@@ -137,14 +138,14 @@ public class Style : AdamantiumComponent
         var setLater = SetLater(bases);
         for (var i = 0; i < bases.Count; i++)
         {
-            bases[i].ReadContributedResourcesAgain(component, this, setLater[i]);
+            bases[i].FollowThemeSwap(component, this, setLater[i]);
         }
 
-        ReadContributedResourcesAgain(component, this, null);
+        FollowThemeSwap(component, this, null);
     }
 
     // A style with conditions applies its setters through an activator, which reads its resources as it applies them.
-    private void ReadContributedResourcesAgain(IFundamentalUIComponent component, Style owner, HashSet<string> skipped)
+    private void FollowThemeSwap(IFundamentalUIComponent component, Style owner, HashSet<string> skipped)
     {
         if (Selector.HasConditions)
         {
@@ -155,7 +156,7 @@ public class Style : AdamantiumComponent
         {
             if (skipped == null || !skipped.Contains(setter.Property))
             {
-                setter.ReadResourceAgain(component, owner);
+                setter.FollowThemeSwap(component, owner);
             }
         }
     }

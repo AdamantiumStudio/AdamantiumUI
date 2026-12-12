@@ -154,9 +154,10 @@ public class Setter : ISetter, IEquatable<Setter>
         }
     }
 
-    /// <summary>Reads this setter's {ResourceReference} again from the theme in force, as <paramref name="style"/>'s
-    /// contribution: after a swap. A resource that theme has not is taken back, not left naming the old palette.</summary>
-    public void ReadResourceAgain(IFundamentalUIComponent component, Style style)
+    /// <summary>Follows a theme swap, as <paramref name="style"/>'s contribution: this setter's {ResourceReference}
+    /// takes its resource from the new theme; one that theme has not is taken back, not left naming the old
+    /// palette.</summary>
+    public void FollowThemeSwap(IFundamentalUIComponent component, Style style)
     {
         if (Value is not ResourceReference reference ||
             AdamantiumPropertyMap.ResolveProperty(component.GetType(), Property) == null)
