@@ -23,6 +23,9 @@ internal sealed class UniverseInputListener : IDisposable
     private readonly IInputComponent _component;
     private readonly IUniverseInputTarget _target;
 
+    // Whether the mouse is in the universe now: over the element itself or held by it - not over an element laid on it.
+    private bool _isMouseIn;
+
     static UniverseInputListener()
     {
         TranslationKeys = new Dictionary<Key, Keys>();
@@ -297,17 +300,26 @@ internal sealed class UniverseInputListener : IDisposable
             return;
         }
 
+        _isMouseIn |= e.Pointer?.Type == PointerType.Mouse;
         _target.TakeMouseInput(Event(e, InputType.Wheel, UniverseMouseButton.None) with { WheelDelta = e.Delta });
     }
 
-    // The mouse's moves and leaving: a finger's and a pen's are not the mouse's.
+    // The mouse's moves and leaving: a finger's and a pen's are not the mouse's. Over an element laid on this one the
+    // mouse is not in the universe: it leaves, and comes back as it moves off.
     private void OnPointerMoved(object sender, PointerEventArgs e)
     {
-        if (e.Pointer?.Type != PointerType.Mouse || !_target.IsUniverseInput(e))
+        if (e.Pointer?.Type != PointerType.Mouse)
         {
             return;
         }
 
+        if (!_target.IsUniverseInput(e))
+        {
+            Leave(e);
+            return;
+        }
+
+        _isMouseIn = true;
         _target.TakeMouseInput(Event(e, InputType.Move, UniverseMouseButton.None));
     }
 
@@ -333,7 +345,14 @@ internal sealed class UniverseInputListener : IDisposable
         Leave(e);
     }
 
-    private void Leave(PointerEventArgs e) =>
+    private void Leave(PointerEventArgs e)
+    {
+        if (!_isMouseIn)
+        {
+            return;
+        }
+
+        _isMouseIn = false;
         _target.TakeMouseInput(new MouseInput
         {
             InputType = InputType.Leave,
@@ -341,6 +360,7 @@ internal sealed class UniverseInputListener : IDisposable
             Modifiers = ModifierKeysOf(e.Modifiers),
             Timestamp = e.Timestamp
         });
+    }
 
     private void OnPointerReleased(object sender, PointerReleasedEventArgs e)
     {
@@ -407,6 +427,7 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         HoldModifiers(e.Modifiers);
+        _isMouseIn |= e.Pointer?.Type == PointerType.Mouse;
         _target.TakeMouseInput(Event(e, InputType.Down, button) with { ClickCount = e.ClickCount });
     }
 

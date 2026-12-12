@@ -6,6 +6,7 @@ using Adamantium.Multiverse.Input;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Core.Media;
@@ -144,6 +145,32 @@ public class UniversePointerEventTests
 
         Assert.That(_output.Input.PointerEvents.Select(e => e.InputType),
             Is.EqualTo(new[] { InputType.Move, InputType.Down, InputType.Leave, InputType.Up }));
+    }
+
+    // Onto an element laid inside the view the pointer leaves the universe, and comes back as it moves off it.
+    [Test]
+    public void ThePointerOverAChildOfTheView_LeavesTheUniverse_UntilItComesBack()
+    {
+        var view = (RenderTargetPanel)((Grid)_window.Content).Children[0];
+        view.Children.Add(new Border
+        {
+            Width = 100, Height = 100, HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top, Background = Brushes.White
+        });
+        for (var i = 0; i < 5; i++)
+        {
+            WindowExtension.UpdateTree(_window);
+        }
+
+        Send(RawPointerEventType.Move, new Vector2<double>(300, 300), InputModifiers.None, 1);
+        Send(RawPointerEventType.Move, new Vector2<double>(50, 50), InputModifiers.None, 2);
+        Send(RawPointerEventType.Move, new Vector2<double>(60, 50), InputModifiers.None, 3);
+        Send(RawPointerEventType.Move, new Vector2<double>(300, 300), InputModifiers.None, 4);
+        _output.Input.Update(default);
+
+        Assert.That(_output.Input.PointerEvents.Select(e => (e.InputType, e.Timestamp)),
+            Is.EqualTo(new[] { (InputType.Move, 1u), (InputType.Leave, 2u), (InputType.Move, 4u) }),
+            "once off, nothing more until it is back");
     }
 
     // A finger is not the mouse: the mouse's events are the mouse's alone.
