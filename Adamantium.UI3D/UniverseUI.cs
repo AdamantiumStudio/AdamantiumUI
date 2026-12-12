@@ -30,8 +30,8 @@ public class UniverseUI : IUniverseUI
     // and work posted to the instance from elsewhere is such an ask.
     private volatile IUniverseWatcher _frames;
     private readonly ThemeManager _themes;
-    // The services of the universe it runs in (RunIn): what the scene's controls resolve.
-    private readonly UniverseServices _services = new();
+    // The application's services, as the universe it runs in has them (RunIn): what the scene's controls resolve.
+    private readonly ApplicationServices _services = new();
     // What the scene's controls are drawn in - one overlay for each of the universe's outputs - which a swap restyles.
     private readonly List<IRootVisualComponent> _roots = [];
     private readonly Lock _rootsGate = new();
@@ -62,7 +62,7 @@ public class UniverseUI : IUniverseUI
     public void RunIn(IUniverse universe)
     {
         ArgumentNullException.ThrowIfNull(universe);
-        _services.Universe = universe.Container;
+        _services.ResolveFrom(universe.Container);
         universe.Satellites.TryGet(out IUniverseWatcher watcher);
         _frames = watcher;
     }
@@ -250,15 +250,5 @@ public class UniverseUI : IUniverseUI
         }
 
         return OperatingSystem.IsMacOS() ? _themes.Themes.First(theme => theme is MacOs) : _themes.Themes.First(theme => theme is Fluent);
-    }
-
-    // The universe's services, handed over once the universe takes the instance; none before.
-    private sealed class UniverseServices : IDependencyResolver
-    {
-        public volatile IDependencyResolver Universe;
-
-        public T Resolve<T>(string name = "") => Universe == null ? default : Universe.Resolve<T>(name);
-
-        public object Resolve(Type type, string name = "") => Universe?.Resolve(type, name);
     }
 }

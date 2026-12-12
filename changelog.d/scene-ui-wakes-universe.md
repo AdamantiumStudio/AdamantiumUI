@@ -1,8 +1,8 @@
 ### Changed
 
 - **`IUniverseUI.RunIn(IUniverse)` replaces `UseServicesOf`.** A universe tells its instance of the UI the universe it
-  runs in, and the instance takes what it needs from it: the services the scene's controls resolve, and the watcher it
-  asks for frames through. An implementation of `IUniverseUI` of its own implements `RunIn` in place of `UseServicesOf`.
+  runs in, and the instance takes what it needs from it: the application's container (`Container`) for the services
+  the scene's controls resolve, and from the universe's own (`Satellites`) the watcher it asks for frames through. An implementation of `IUniverseUI` of its own implements `RunIn` in place of `UseServicesOf`.
 
 ### Fixed
 
