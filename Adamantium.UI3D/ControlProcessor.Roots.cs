@@ -32,6 +32,8 @@ public sealed partial class ControlProcessor
     private SceneOverlay _overlay;
     // The instance of the UI the universe was given as it was made: none, and no root is drawn.
     private IUniverseUI _ui;
+    // Hands the output's mouse to the roots, given with the instance.
+    private SceneControlsInput _input;
     // What the roots' trees are built with and kept in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
@@ -48,6 +50,7 @@ public sealed partial class ControlProcessor
         if (EntityWorld.Satellites.TryGet(out IUniverseUI ui))
         {
             _ui = ui;
+            EntityWorld.Satellites.TryGet(out _input);
             return;
         }
 
@@ -92,8 +95,15 @@ public sealed partial class ControlProcessor
             ui.Forget(overlay);
         }
 
+        var input = _input;
         ui.Dispatcher.Invoke(() =>
         {
+            // The output's mouse reaches it no more, and what the pointer was over or held in it lets go.
+            if (overlay != null)
+            {
+                input?.Forget(overlay);
+            }
+
             overlay?.Children.Clear();
             if (ReferenceEquals(_overlay, overlay))
             {
@@ -198,6 +208,8 @@ public sealed partial class ControlProcessor
         }
 
         Stand(scale, camera.ViewMatrix);
+        // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.
+        ui.UIContext.Pointers.RefreshPointerOver(_overlay);
         drawing.RecordFrame(_overlay);
         _drawsRoots = _shownRoots.Count > 0;
     }
@@ -228,6 +240,7 @@ public sealed partial class ControlProcessor
             _overlay = new SceneOverlay { UIContext = ui.UIContext };
             _overlay.ClaimRenderScope(_rootMarks);
             ui.Show(_overlay);
+            _input?.Show(_overlay, Window);
         }
 
         for (var index = _roots.Count - 1; index >= 0; index--)
