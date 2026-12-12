@@ -105,7 +105,7 @@ public class NumericUpDownScrubTests
         Assert.Multiple(() =>
         {
             Assert.That(_boxes[0].Value, Is.GreaterThan(5), "scrubbed");
-            Assert.That(Mouse.Pointer.Captured, Is.Null, "and let go");
+            Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null, "and let go");
         });
     }
 
