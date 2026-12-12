@@ -8,7 +8,8 @@
     <Phrase Key="Descriptors" Text="Дескрипторы, со следующего запуска"/>
     <Phrase Key="DescriptorsInUse" Text="Сейчас: {model}"/>
     <Phrase Key="NotSupportedOnThisGpu" Text="Не поддерживается на этом GPU"/>
-    <Phrase Key="UpdateRate" Text="Частота обновления, не выше, Гц"/>
+    <Phrase Key="UpdateRate" Text="Частота обновления, Гц (0 — как у экрана)"/>
+    <Phrase Key="UnlimitedUpdateRate" Text="Обновления без ограничения (замеры)"/>
     <Phrase Key="UnlimitedRefreshRate" Text="Кадры без ограничения (замеры)"/>
     <Phrase Key="RefreshRate" Text="Ровная частота, Гц (0 — переменная)"/>
     <Phrase Key="MinimumRefreshRate" Text="Наименьшая частота, Гц (0 — в простое нет кадров)"/>

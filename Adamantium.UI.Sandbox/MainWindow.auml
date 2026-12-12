@@ -133,9 +133,13 @@
                                Margin="0,0,0,4"/>
                     <NumericUpDown Value="{Binding UpdateRate, Mode=TwoWay, Converter={conv:RateToNumberConverter}}"
                                    AutomationProperties.AutomationId="UpdateRate"
-                                   Minimum="1"
+                                   Minimum="0"
                                    Maximum="1000"
                                    Margin="0,0,0,8"/>
+                    <ToggleSwitch Content="{Localize MainStrings.UnlimitedUpdateRate}"
+                                  AutomationProperties.AutomationId="UnlimitedUpdateRate"
+                                  IsChecked="{Binding UnlimitedUpdateRate, Mode=TwoWay}"
+                                  Margin="0,0,0,8"/>
                     <ToggleSwitch Content="{Localize MainStrings.UnlimitedRefreshRate}"
                                   AutomationProperties.AutomationId="UnlimitedRefreshRate"
                                   IsChecked="{Binding UnlimitedRefreshRate, Mode=TwoWay}"

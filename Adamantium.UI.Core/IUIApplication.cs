@@ -156,15 +156,24 @@ public interface IUIApplication
     /// </summary>
     ISplashScreen ShowSplash(string message) => null;
 
-    /// <summary>How often the loop updates at most, in hertz; an application with no loop of its own keeps 120.</summary>
+    /// <summary>How often the loop updates, in hertz: exactly that often, idle or not; 0, as often as the screens of its
+    /// windows refresh, and only while something changes.</summary>
     uint UpdateRate
     {
         get => DefaultUpdateRate;
         set { }
     }
 
-    /// <summary>The <see cref="UpdateRate"/> of an application that sets none.</summary>
-    const uint DefaultUpdateRate = 120;
+    /// <summary>The <see cref="UpdateRate"/> of an application that sets none: as the screens refresh.</summary>
+    const uint DefaultUpdateRate = 0;
+
+    /// <summary>Whether the loop updates without waiting at all, one update after another - to measure what an update
+    /// costs; the windows' drawing has its own <c>UnlimitedRefreshRate</c>.</summary>
+    bool UnlimitedUpdateRate
+    {
+        get => false;
+        set { }
+    }
 
     /// <summary>
     /// Enables or disables fixed framerate
