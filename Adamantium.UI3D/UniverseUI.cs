@@ -26,11 +26,11 @@ public class UniverseUI : IUniverseUI
     private const int DiscardReleasesPerFrame = 128;
 
     private readonly UIDispatcher _dispatcher;
-    // The universe's watcher, once it takes the instance (UseUniverseWatcher), asked for frames: a universe drawing on
-    // demand sleeps until asked, and work posted to the instance from elsewhere is such an ask.
+    // The watcher of the universe it runs in (RunIn), asked for frames: a universe drawing on demand sleeps until asked,
+    // and work posted to the instance from elsewhere is such an ask.
     private volatile IUniverseWatcher _frames;
     private readonly ThemeManager _themes;
-    // The universe's services, once it is given this instance (UseServicesOf): what the scene's controls resolve.
+    // The services of the universe it runs in (RunIn): what the scene's controls resolve.
     private readonly UniverseServices _services = new();
     // What the scene's controls are drawn in - one overlay for each of the universe's outputs - which a swap restyles.
     private readonly List<IRootVisualComponent> _roots = [];
@@ -59,12 +59,11 @@ public class UniverseUI : IUniverseUI
     public IThemeManager ThemeManager => _themes;
 
     /// <inheritdoc />
-    public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
-
-    /// <inheritdoc />
-    public void UseUniverseWatcher(IUniverseWatcher watcher)
+    public void RunIn(IUniverse universe)
     {
-        ArgumentNullException.ThrowIfNull(watcher);
+        ArgumentNullException.ThrowIfNull(universe);
+        _services.Universe = universe.Container;
+        universe.Satellites.TryGet(out IUniverseWatcher watcher);
         _frames = watcher;
     }
 

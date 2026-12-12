@@ -12,9 +12,10 @@ public class UniverseUIFramesTests
     [Test]
     public async Task AVariantChosenElsewhere_AsksTheUniverseForAFrame()
     {
-        var frames = new CountingWatcher();
+        var universe = new QuietUniverse();
+        var frames = universe.Frames;
         var ui = new UniverseUI { StartupThemeName = "Fluent", StartupThemeVariant = ThemeVariant.Dark };
-        ui.UseUniverseWatcher(frames);
+        ui.RunIn(universe);
         ui.BeginFrame();
         ui.EndFrame();
         var before = frames.Asked;
