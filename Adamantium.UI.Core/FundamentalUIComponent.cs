@@ -25,6 +25,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     private bool _underScope;
     // The version of the theme manager that styled it last; 0 until one has.
     private int _styledInThemeVersion;
+    // The theme its scoped styles last read their resources from: a swap since, and those it keeps read them again.
+    private int _scopedStylesThemeVersion;
 
     // True while it takes a logical parent (SetParent), which styles it.
     private bool _takingParent;
@@ -488,16 +490,20 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _scopedBands != null && _scopedBands.TryGetValue(style, out var was)
         && scoped != null && scoped.TryGetValue(style, out var now) && was == now && style.HasBasesFor(this);
 
-    private void AttachScopedStyles()
+    // The scoped styles not attached yet; with keptToo, those attached already too - attaching again applies their
+    // setters again (Style.TryAttach undoes its last attach first).
+    private void AttachScopedStyles(bool keptToo = false)
     {
         if (_scopedBands == null)
         {
             return;
         }
 
-        foreach (var style in _scopedBands.Keys)
+        // Over a copy when attaching all again: a style giving classes restyles as it attaches, and may retake the bands.
+        IEnumerable<Style> styles = keptToo ? [.. _scopedBands.Keys] : _scopedBands.Keys;
+        foreach (var style in styles)
         {
-            if (_attachedStyles == null || !_attachedStyles.Contains(style))
+            if (keptToo || _attachedStyles == null || !_attachedStyles.Contains(style))
             {
                 AttachStyles(style);
             }
@@ -1360,7 +1366,10 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
         themes.ApplyCurrentTheme(this);
         themes.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
-        AttachScopedStyles();
+        // A scoped style is the same object whatever the theme: kept across a swap, its {ResourceReference}s would go on
+        // naming the old palette's brushes, which the next variant no longer recolors. Applied again, they read the new.
+        AttachScopedStyles(keptToo: _scopedStylesThemeVersion != themes.Version);
+        _scopedStylesThemeVersion = themes.Version;
 
         IsStyleApplied = true;
 

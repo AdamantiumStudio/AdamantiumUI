@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Looks global to the scene's UI that name the palette, as a game's plates do (ThemeSwapResourcesTests). -->
+<ResourceDictionary xmlns="http://adamantium/ui"
+                    xmlns:x="http://adamantium/ui/xaml/extensions">
+    <Style Selector="Border.SwapPlate">
+        <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>
+    </Style>
+</ResourceDictionary>
