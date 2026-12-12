@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS text field: the engine's template on the well surface (SolidBackgroundFillColorSecondary). No hover;
-         focus changes only the border, the halo is the adorner's focus ring. -->
+    <!-- The macOS text field: the engine's template on the well surface (SolidBackgroundFillColorSecondary). The
+         border darkens under the pointer and takes the accent with focus; the halo is the adorner's focus ring. -->
 
     <Style Selector="TextBox, PasswordBox">
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorSecondary}"/>
@@ -175,7 +175,13 @@
     </Style>
 
     <Style Selector="TextBox, PasswordBox">
-        <!-- No IsPointerOver trigger, deliberately - see the header. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsFocused" Value="true">
             <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         </PropertyTrigger>
@@ -217,6 +223,13 @@
     </Style>
 
     <Style Selector="DateTimeField, DurationField">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsFocused" Value="true">
             <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         </PropertyTrigger>
@@ -270,6 +283,13 @@
     </Style>
 
     <Style Selector="DatePicker, TimePicker, DateTimePicker">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsFocused" Value="true">
             <Setter TargetName="PART_Border" Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         </PropertyTrigger>

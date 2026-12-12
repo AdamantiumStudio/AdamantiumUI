@@ -2,12 +2,12 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- DropDownButton, SplitButton, ToggleSplitButton and the rows of their lists: the macOS push button - no hover,
-         pressing darkens - over the pop-up menu sheet, whose accent plate follows the pointer and the arrows. -->
+    <!-- DropDownButton, SplitButton, ToggleSplitButton and the rows of their lists: the macOS push button - a shade off its rest
+         under the pointer, pressing darkens - over the pop-up menu sheet, whose accent plate follows the pointer and the arrows. -->
 
     <Style Selector="DropDownButton" BasedOn="ItemsControl">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -79,6 +79,13 @@
     </Style>
 
     <Style Selector="DropDownButton">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
         </PropertyTrigger>
@@ -156,7 +163,7 @@
                                             <!-- Takes no focus: the focus leaving the button closes the list. -->
                                             <Button x:Name="PART_Reset" Grid.Row="2" Visibility="Collapsed" Focusable="False"
                                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                                    Background="Transparent" BackgroundDisabled="Transparent" BorderThickness="0"
+                                                    Background="Transparent" BackgroundPointerOver="{ResourceReference SubtleFillColorSecondary}" BackgroundDisabled="Transparent" BorderThickness="0"
                                                     Foreground="{ThemeResource AccentFillColorDefault}"
                                                     Content="{Localize SplitButtonStrings.Reset}"
                                                     Command="{Binding ClearSelectionCommand}"/>
@@ -178,6 +185,23 @@
     </Style>
 
     <Style Selector="SplitButton">
+        <!-- The body turns a shade under the pointer, or the arrow's part, whichever the pointer is over. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsPointerOverDropDown" Value="false"/>
+                <Condition Property="IsBodyEnabled" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Body" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOverDropDown" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_DropDownArea" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="Body" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
         </PropertyTrigger>
@@ -217,6 +241,16 @@
             <Setter TargetName="Body" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsPointerOverDropDown" Value="false"/>
+                <Condition Property="IsBodyEnabled" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Body" Property="Background" Value="{ThemeResource AccentFillColorSecondary}"/>
+        </MultiTrigger>
         <MultiTrigger>
             <MultiTrigger.Conditions>
                 <Condition Property="IsChecked" Value="true"/>

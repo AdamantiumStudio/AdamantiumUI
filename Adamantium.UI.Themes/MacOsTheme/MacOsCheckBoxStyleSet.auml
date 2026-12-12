@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS checkbox: a 16px box sized to the text (AppKit's 14 blurs the tick at 1x), a dash for mixed, no hover,
-         and pressing darkens it in both states. -->
+    <!-- The macOS checkbox: a 16px box sized to the text (AppKit's 14 blurs the tick at 1x), a dash for mixed, a shade off its rest
+         under the pointer, and pressing darkens it in both states. -->
 
     <Style Selector="CheckBox">
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -65,7 +65,14 @@
     </Style>
 
     <Style Selector="CheckBox">
-        <!-- No IsPointerOver trigger, deliberately - see the header. -->
+        <!-- Hover first, so the checked accent wins over it; the checked hover comes after the checked triggers. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Box" Property="Background" Value="{ResourceReference ControlFillColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsChecked" Value="true">
             <Setter TargetName="Box" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="Box" Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
@@ -82,6 +89,24 @@
             <Setter TargetName="MixedGlyph" Property="Opacity" Value="1"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Box" Property="Background" Value="{ThemeResource AccentFillColorSecondary}"/>
+            <Setter TargetName="Box" Property="BorderBrush" Value="{ThemeResource AccentFillColorSecondary}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="null"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Box" Property="Background" Value="{ThemeResource AccentFillColorSecondary}"/>
+            <Setter TargetName="Box" Property="BorderBrush" Value="{ThemeResource AccentFillColorSecondary}"/>
+        </MultiTrigger>
         <!-- Pressed goes DOWN in lightness, and it is declared after the checked triggers so it lands on top of the
              value stack while held and pops off cleanly on release. -->
         <PropertyTrigger Property="IsPressed" Value="true">
@@ -90,6 +115,14 @@
         <MultiTrigger>
             <MultiTrigger.Conditions>
                 <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPressed" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Box" Property="Background" Value="{ThemeResource AccentFillColorTertiary}"/>
+            <Setter TargetName="Box" Property="BorderBrush" Value="{ThemeResource AccentFillColorTertiary}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="null"/>
                 <Condition Property="IsPressed" Value="true"/>
             </MultiTrigger.Conditions>
             <Setter TargetName="Box" Property="Background" Value="{ThemeResource AccentFillColorTertiary}"/>

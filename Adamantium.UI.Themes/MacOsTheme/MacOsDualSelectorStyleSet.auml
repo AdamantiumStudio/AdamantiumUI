@@ -2,13 +2,13 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- DualSelector and the row choosing nothing in its lists: the macOS push button - no hover, pressing darkens - over
+    <!-- DualSelector and the row choosing nothing in its lists: the macOS push button - a shade off under the pointer, pressing darkens - over
          the pop-up sheet, which holds each list under its header, the row choosing nothing above it, a rule between the
          two. Properties, then template, then triggers. -->
 
     <Style Selector="DualSelector">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -141,6 +141,13 @@
     </Style>
 
     <Style Selector="DualSelector">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="Plate" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
         </PropertyTrigger>

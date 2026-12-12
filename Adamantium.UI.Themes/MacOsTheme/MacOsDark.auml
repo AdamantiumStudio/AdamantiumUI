@@ -57,6 +57,8 @@
     <!-- The unset surface of switch, checkbox and radio: a generous step off the window, so the switch groove stays
          visible beside the white knob. -->
     <PaletteColor Key="SelectionControlFillColorOff" Color="#5E5E61"/>
+    <!-- ...and under the pointer: a step further from the window - see MacOsLight. -->
+    <PaletteColor Key="SelectionControlFillColorOffPointerOver" Color="#6B6B6E"/>
 
     <!-- The GROOVE a segmented control's tabs sit in - see MacOsLight. Recessed means BELOW the window here, so it
          goes darker than #323232 while the selected capsule rises to ControlFillColorDefault (#545456) above it. -->

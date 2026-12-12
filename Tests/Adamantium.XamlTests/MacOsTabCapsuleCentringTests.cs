@@ -105,9 +105,7 @@ public class MacOsTabCapsuleCenteringTests
         });
     }
 
-    // The chevron lost its hover on the way over from Fluent, and for a reason worth a test rather than a fix: this
-    // theme's ToggleButton has NO hover trigger at all, deliberately - a bordered control here does not light up. The
-    // chevron is not one of those; it is chrome you aim at, and chrome hovers.
+    // The chevron is chrome you aim at, and chrome hovers: it answers the pointer as every control of this theme does.
     [Test]
     public void TheOverflowChevronAnswersThePointer()
     {

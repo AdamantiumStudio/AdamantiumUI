@@ -2,7 +2,7 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The pane divider: a constant hairline with no hover highlight; the resize cursor signals it. -->
+    <!-- The pane divider: a hairline that takes the accent under the pointer, beside the resize cursor. -->
 
     <Style Selector="GridSplitter">
         <Setter Property="Background" Value="{ResourceReference ControlStrokeColorDefault}"/>
@@ -15,7 +15,14 @@
         </Setter>
     </Style>
 
-    <!-- No IsPointerOver trigger, deliberately - see above. Stated as an absence with a reason, so the next person can
-         see it was decided rather than forgotten. -->
+    <Style Selector="GridSplitter">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
+        </MultiTrigger>
+    </Style>
 
 </StyleSet>

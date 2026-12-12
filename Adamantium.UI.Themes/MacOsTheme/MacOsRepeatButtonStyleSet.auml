@@ -2,7 +2,7 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The standalone repeat button: like Button, no hover and a darkening press. It also resets ScrollBarPageButton,
+    <!-- The standalone repeat button: like Button, a fill a shade off its rest under the pointer and darkening as it is pressed. It also resets ScrollBarPageButton,
          which would otherwise inherit this chrome. -->
 
     <Style Selector="RepeatButton">
@@ -10,8 +10,7 @@
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
 
-        <!-- Hover leaves it exactly as it was. Stated rather than omitted, so the next reader can see it was decided. -->
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ResourceReference ControlFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -65,8 +64,15 @@
         <Setter Property="BackgroundDisabled" Value="Transparent"/>
     </Style>
 
-    <!-- No IsPointerOver trigger, deliberately - see the header. -->
+    <!-- Hover first: a press over it wins. -->
     <Style Selector="RepeatButton">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundPressed}"/>

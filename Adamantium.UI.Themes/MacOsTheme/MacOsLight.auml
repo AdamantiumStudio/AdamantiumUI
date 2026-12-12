@@ -53,6 +53,8 @@
     <!-- The UNSET surface of a selection control - see MacOsDark for why it is one key and its own. The light side had
          the same problem in the other direction: #E8E8E8 on an #ECECEC window is four levels apart. -->
     <PaletteColor Key="SelectionControlFillColorOff" Color="#D2D2D6"/>
+    <!-- ...and under the pointer: a step further from the window, so the groove answers before it is pressed. -->
+    <PaletteColor Key="SelectionControlFillColorOffPointerOver" Color="#C6C6CB"/>
 
     <!-- The GROOVE a segmented control's tabs sit in. Its own key rather than a reused control fill: the track is the
          one surface that must read as RECESSED, and every existing fill in this palette is a raised one. The selected

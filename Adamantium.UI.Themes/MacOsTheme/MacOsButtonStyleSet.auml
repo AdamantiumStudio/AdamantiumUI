@@ -2,17 +2,15 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The macOS push button: no hover reaction (AppKit answers the press), a hairline border, and pressing darkens the
-         fill. -->
+    <!-- The macOS push button: a hairline border, a fill a shade off its rest under the pointer - so it is plain the pointer
+         reaches it before anything is pressed - and darkens as it is pressed. -->
 
     <Style Selector="Button">
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
         <Setter Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
 
-        <!-- Hover leaves it exactly as it was - see above. Stated rather than left out, so that the next person can see
-             it was a decision and not a forgotten setter. -->
-        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference ControlFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ResourceReference ControlFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ObservableResource TextFillColorPrimary}"/>
@@ -55,8 +53,14 @@
     </Style>
 
     <Style Selector="Button">
-        <!-- No IsPointerOver trigger at all. The brush above already says hover changes nothing; a trigger that assigns
-             the same value would only invite someone to "fix" it later by giving it a different one. -->
+        <!-- Hover first: a press over it wins. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsPressed" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundPressed}"/>
@@ -77,13 +81,13 @@
         <Setter Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefault}"/>
         <Setter Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
-        <Setter Property="BackgroundPointerOver" Value="{ThemeResource AccentFillColorDefault}"/>
+        <Setter Property="BackgroundPointerOver" Value="{ThemeResource AccentFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ThemeResource AccentFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ThemeResource AccentFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ThemeResource AccentForegroundColor}"/>
     </Style>
 
-    <!-- The borderless icon button does light on hover (as AppKit does), with a subtle plate that pressing darkens. -->
+    <!-- The borderless icon button: a subtle plate under the pointer that pressing darkens. -->
     <Style Selector="Button.Icon">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
@@ -93,15 +97,6 @@
         <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
-    </Style>
-
-    <!-- ...and the hover TRIGGER it needs, which the plain button deliberately does without. Its own style, because the
-         plain button's trigger block states its absence as a decision - adding one there would contradict the sentence
-         written beside it. -->
-    <Style Selector="Button.Icon">
-        <PropertyTrigger Property="IsPointerOver" Value="true">
-            <Setter TargetName="InnerBorder" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
-        </PropertyTrigger>
     </Style>
 
     <!-- A pager arrow, worn alongside Icon (BasedOn resolves only pure-type styles): fixed height, minimum width, and

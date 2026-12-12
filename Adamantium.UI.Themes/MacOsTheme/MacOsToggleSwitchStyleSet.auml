@@ -49,7 +49,14 @@
     </Style>
 
     <Style Selector="ToggleSwitch">
-        <!-- No hover on the track, for the reason the button gives: a Mac control answers the press, not the pointer. -->
+        <!-- The track a step off under the pointer; after it the checked accent, then the checked hover over that. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="SwitchTrack" Property="Background" Value="{ResourceReference SelectionControlFillColorOffPointerOver}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsChecked" Value="true">
             <Setter TargetName="SwitchTrack" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right"/>
@@ -57,6 +64,14 @@
             <!-- Un-inherit the ToggleButton accent-label: a switch's label sits on the window, not on the switch. -->
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsEnabled" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="SwitchTrack" Property="Background" Value="{ThemeResource AccentFillColorSecondary}"/>
+        </MultiTrigger>
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="SwitchTrack" Property="Background" Value="{ResourceReference ControlFillColorDisabled}"/>
             <Setter TargetName="SwitchThumb" Property="Fill" Value="{ResourceReference ControlFillColorDefault}"/>
