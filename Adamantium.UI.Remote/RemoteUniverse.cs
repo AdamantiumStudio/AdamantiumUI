@@ -255,6 +255,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
                 host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
             }
 
+            host.TakeMouseInput(new MouseInput { InputType = InputType.Leave, Button = MouseButton.None });
             PointerSent?.Invoke(this, EventArgs.Empty);
         }
 
@@ -653,7 +654,11 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         host.TakeMouseInput(input);
-        PointerSent?.Invoke(this, EventArgs.Empty);
+        // A move and a leaving were told as the pointer was moved on the host.
+        if (input.InputType is not (InputType.Move or InputType.Leave))
+        {
+            PointerSent?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     void IUniverseInputTarget.TakeGestureInput(GestureInput input) => LiveHost?.TakeGestureInput(input);
