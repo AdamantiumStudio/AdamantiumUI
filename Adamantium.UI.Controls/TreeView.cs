@@ -885,7 +885,7 @@ public class TreeView : ItemsControl
             return KeyboardIndex;
         }
 
-        if (FocusManager.Focused is TreeViewItem { Row: { } focused } && Items.IndexOf(focused) is var index && index >= 0)
+        if (UIContext?.Focus.Focused is TreeViewItem { Row: { } focused } && Items.IndexOf(focused) is var index && index >= 0)
         {
             return index;
         }

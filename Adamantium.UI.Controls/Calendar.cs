@@ -362,7 +362,7 @@ public class Calendar : Control
             return;
         }
 
-        e.Handled = (ActsOnCursor(e.Key, e.Modifiers) && FocusManager.Reveal()) ||
+        e.Handled = (ActsOnCursor(e.Key, e.Modifiers) && UIContext?.Focus.Reveal() == true) ||
                     (DisplayMode == CalendarMode.Month ? DayKey(e.Key, e.Modifiers) : CellKey(e.Key, e.Modifiers));
     }
 

@@ -94,12 +94,13 @@ public sealed class OverlayWindowManager
 
         // Where the keyboard was before this window took over, so closing puts it back (see FocusReturn). The card is
         // added to the popup layer directly rather than through Popup.IsOpen, so that path's own return never runs.
+        var focus = window.HostPopup.PlacementTarget.UIContext?.Focus;
         var focusReturn = new FocusReturn();
-        focusReturn.Capture();
+        focusReturn.Capture(focus);
 
         _windows.Add(window);
         (_host as IFundamentalUIComponent)?.AddLogicalChild(window.HostPopup);
-        if (CommandManager.GetCommandTarget(FocusManager.Focused) is { } target)
+        if (CommandManager.GetCommandTarget(focus?.Focused) is { } target)
         {
             CommandManager.SetCommandTarget(window.HostPopup, target);
         }

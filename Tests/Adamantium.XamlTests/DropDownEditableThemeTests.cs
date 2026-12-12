@@ -153,7 +153,7 @@ public class DropDownEditableThemeTests
 
         Box(sizes).Text = "1";
         Box(sizes).Text = "13";
-        Box(sizes).RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Enter, InputModifiers.None, 0)
+        Box(sizes).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = Box(sizes)
         });
@@ -183,7 +183,7 @@ public class DropDownEditableThemeTests
 
         Box(fonts).Text = "Cam";
         fonts.IsDropDownOpen = true;
-        Box(fonts).RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Enter, InputModifiers.None, 0)
+        Box(fonts).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = Box(fonts)
         });
@@ -201,7 +201,7 @@ public class DropDownEditableThemeTests
         var fonts = new DropDown { IsEditable = true, Items = { new DropDownItem { Content = "Times New Roman" } } };
         Lay(fonts);
 
-        var space = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Space, InputModifiers.None, 0)
+        var space = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Space, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = Box(fonts)
         };

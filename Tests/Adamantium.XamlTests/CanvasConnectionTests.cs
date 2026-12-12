@@ -460,7 +460,7 @@ public class CanvasConnectionTests
         var held = Adamantium.UI.Core.Input.PointerPointProperties.FromMouse(
             Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton);
         ((IObservableComponent)grips[2]).RaiseEvent(new Adamantium.UI.Core.Input.PointerPressedEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerPressedEvent,
@@ -469,14 +469,14 @@ public class CanvasConnectionTests
 
         Point(window, -1000);
         ((IObservableComponent)node).RaiseEvent(new Adamantium.UI.Core.Input.PointerEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerMovedEvent,
             Properties = held
         });
 
         ((IObservableComponent)node).RaiseEvent(new Adamantium.UI.Core.Input.PointerReleasedEventArgs(
-            Adamantium.UI.Core.Input.Mouse.Pointer, Adamantium.UI.Core.Input.MouseButtons.Left,
+            TreeLoop.Context.Pointers.MousePointer, Adamantium.UI.Core.Input.MouseButtons.Left,
             Adamantium.UI.Core.Input.InputModifiers.None, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.PointerEvents.PointerReleasedEvent,
@@ -517,7 +517,7 @@ public class CanvasConnectionTests
     }
 
     private static void Point(Window window, double y) =>
-        Adamantium.UI.Core.Input.PointerDevice.Current.SetExternalMousePosition(window, new PixelPoint(20, y));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(20, y));
 
     private static List<IUIComponent> Grips(IUIComponent within)
     {

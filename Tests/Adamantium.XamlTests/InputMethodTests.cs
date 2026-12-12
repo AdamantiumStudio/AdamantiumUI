@@ -58,7 +58,7 @@ public class InputMethodTests
         box.AddHandler(Keyboard.TextCompositionChangedEvent,
             new TextCompositionEventHandler((_, e) => seen.Add($"changed {e.Text} {e.CursorPosition}")));
         box.AddHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler((_, _) => seen.Add("ended")));
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
 
         device.ProcessEvent(new RawTextCompositionEventArgs(RawTextCompositionEventType.Started, string.Empty, 0, InputModifiers.None, 0));
         device.ProcessEvent(new RawTextCompositionEventArgs(RawTextCompositionEventType.Changed, "にほ", 2, InputModifiers.None, 0));

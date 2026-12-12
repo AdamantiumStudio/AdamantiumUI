@@ -214,7 +214,7 @@ public class NumericUpDownTests
 
     private static bool Pressed(NumericUpDown box, Adamantium.UI.Core.Input.Key key, RoutedEvent routed)
     {
-        var args = new Adamantium.UI.Core.Input.KeyEventArgs(Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice, key,
+        var args = new Adamantium.UI.Core.Input.KeyEventArgs(TreeLoop.Context.Keyboard, key,
             Adamantium.UI.Core.Input.InputModifiers.None, 0) { RoutedEvent = routed };
         box.RaiseEvent(args);
         return args.Handled;
@@ -399,7 +399,7 @@ public class NumericUpDownTests
     public void FocusingTheText_PutsTheCaretInIt_WithTheWholeNumberSelected()
     {
         var box = new NumericUpDown { Maximum = 1000, Value = 250, Template = Template() };
-        var window = new Window { Width = 200, Height = 60, Content = box };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 60, Content = box };
         try
         {
             for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);

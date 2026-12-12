@@ -21,7 +21,7 @@ public class OverlayAttachTests
         var popup = new Popup { Child = card };
         var host = new StackPanel();
         host.Children.Add(popup);
-        var window = new Window { Width = 400, Height = 300, Content = host };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = host };
         WindowExtension.UpdateTree(window);
         popup.IsOpen = true;
         window.PopupLayer.UpdateLayout(new Size<double>(400, 300));
@@ -42,7 +42,7 @@ public class OverlayAttachTests
     [Test]
     public void AnOverlayWindowBroughtToTheFront_KeepsItsTreeAndTheFocusInIt()
     {
-        var window = new Window { Width = 400, Height = 300, Content = new StackPanel() };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = new StackPanel() };
         WindowExtension.UpdateTree(window);
         var field = new Adamantium.UI.Controls.Text.TextBox();
         var back = new OverlayWindow { Content = new StackPanel { Children = { field } } };
@@ -60,7 +60,7 @@ public class OverlayAttachTests
         {
             Assert.That(window.PopupLayer.Roots[^1], Is.SameAs(back), "drawn over the other");
             Assert.That(detached, Is.Zero, "its tree stays as it was");
-            Assert.That(Adamantium.UI.Core.Input.FocusManager.Focused, Is.SameAs(field));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
         });
     }
 }

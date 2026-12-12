@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 public class FocusScopeReleaseTests
 {
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     [Test]
     public void AScopeThatOnceHeldTheFocus_IsNotKeptByTheFocusManager()
@@ -33,9 +33,9 @@ public class FocusScopeReleaseTests
     {
         var first = new Button();
         FocusManager.Focus(first);
-        Assume.That(FocusManager.Focused, Is.SameAs(first), "the first takes the focus");
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.SameAs(first), "the first takes the focus");
         FocusManager.Focus(next);
-        Assume.That(FocusManager.Focused, Is.SameAs(next), "...and gives it on");
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.SameAs(next), "...and gives it on");
 
         return new System.WeakReference(first);
     }

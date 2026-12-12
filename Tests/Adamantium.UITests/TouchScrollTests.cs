@@ -138,7 +138,7 @@ public class TouchScrollTests
         try
         {
             Send(RawPointerEventType.Down, new Vector2<double>(50, 80));
-            PointerDevice.Current.Holding.Elapsed(FingerId, 600);
+            TreeLoop.Context.Pointers.Holding.Elapsed(FingerId, 600);
             Send(RawPointerEventType.Move, new Vector2<double>(50, 20));
 
             Assert.Multiple(() =>
@@ -164,7 +164,7 @@ public class TouchScrollTests
     }
 
     private void Send(RawPointerEventType type, Vector2<double> at) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
         {
             PointerId = FingerId,
             PointerType = PointerType.Touch,

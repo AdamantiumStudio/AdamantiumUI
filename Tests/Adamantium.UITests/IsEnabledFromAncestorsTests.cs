@@ -81,7 +81,7 @@ public class IsEnabledFromAncestorsTests
     }
 
     [TearDown]
-    public void ForgetTheFocus() => FocusManager.ResetFocus();
+    public void ForgetTheFocus() => TreeLoop.Context.Focus.Reset();
 
     private void Settle()
     {
@@ -312,7 +312,7 @@ public class IsEnabledFromAncestorsTests
 
         panel.IsEnabled = false;
 
-        Assert.That(FocusManager.Focused is not UIComponent focused || !focused.InheritsThrough(panel), Is.True,
+        Assert.That(TreeLoop.Context.Focus.Focused is not UIComponent focused || !focused.InheritsThrough(panel), Is.True,
             "nothing in the disabled panel keeps it");
     }
 
@@ -328,7 +328,7 @@ public class IsEnabledFromAncestorsTests
 
         panel.IsEnabled = false;
 
-        Assert.That(FocusManager.Focused, Is.Not.SameAs(inside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(inside));
     }
 
     [Test]
@@ -340,7 +340,7 @@ public class IsEnabledFromAncestorsTests
 
         FocusManager.Focus(field, NavigationMethod.Tab);
 
-        Assert.That(FocusManager.Focused, Is.Not.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(field));
     }
 
     [Test]

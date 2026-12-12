@@ -1096,7 +1096,7 @@ public class NumericUpDown : RangeLimitsBase
     /// a step, Ctrl for a whole page of them.</summary>
     private double ScrubStep()
     {
-        var modifiers = Keyboard.Modifiers;
+        var modifiers = UIContext?.Keyboard.Modifiers ?? InputModifiers.None;
         if ((modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0) return SmallChange / 10;
         if ((modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0) return LargeChange;
         return SmallChange;

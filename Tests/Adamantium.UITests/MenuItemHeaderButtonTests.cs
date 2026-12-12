@@ -43,7 +43,7 @@ public class MenuItemHeaderButtonTests
     }
 
     private static void ReleaseOver(MenuItem row, IUIComponent over) =>
-        row.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.None, 0)
+        row.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             OriginalSource = over

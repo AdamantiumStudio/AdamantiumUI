@@ -20,8 +20,8 @@ public class CanvasInertiaTests
     [TearDown]
     public void LetThePointerGo()
     {
-        Mouse.Pointer.Capture(null);
-        Mouse.Pointer.ScreenPosition = default;
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = default;
         TreeLoop.Animations.Reset();
     }
 
@@ -222,8 +222,8 @@ public class CanvasInertiaTests
         var held = InputModifiers.MiddleMouseButton;
         uint at = 1000;
 
-        Mouse.Pointer.ScreenPosition = new PixelPoint(100, 100);
-        canvas.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Middle, held, at)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(100, 100);
+        canvas.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, held, at)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(held)
@@ -233,15 +233,15 @@ public class CanvasInertiaTests
         {
             at += step;
             Frames(framesBetween);
-            Mouse.Pointer.ScreenPosition = new PixelPoint(100 + i * across, 100);
-            canvas.RaiseEvent(new PointerEventArgs(Mouse.Pointer, held, at)
+            TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(100 + i * across, 100);
+            canvas.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, at)
             {
                 RoutedEvent = PointerEvents.PointerMovedEvent,
                 Properties = PointerPointProperties.FromMouse(held)
             });
         }
 
-        canvas.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Middle, InputModifiers.None, at)
+        canvas.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, InputModifiers.None, at)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)

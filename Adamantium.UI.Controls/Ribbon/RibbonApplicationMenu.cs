@@ -355,7 +355,7 @@ public class RibbonApplicationMenu : Selector
     {
         if (_popup == null) return;
 
-        _ringOnOpen = Core.Input.FocusManager.IsFocusVisible;
+        _ringOnOpen = UIContext?.Focus.IsFocusVisible == true;
         _popup.LayerPass -= OnLayerPass;
         _popup.LayerPass += OnLayerPass;
     }

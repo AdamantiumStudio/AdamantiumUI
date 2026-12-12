@@ -3614,7 +3614,7 @@ public class PropertyGridTests
         var grid = Searchable();
         grid.SearchText = "offset";
 
-        var pressed = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Escape, InputModifiers.None, 0)
+        var pressed = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };
@@ -3633,7 +3633,7 @@ public class PropertyGridTests
     {
         var grid = Searchable();
 
-        var pressed = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Escape, InputModifiers.None, 0)
+        var pressed = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };

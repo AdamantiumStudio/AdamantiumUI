@@ -530,7 +530,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         {
             _hiddenWithOwner = true;
             // Nowhere seen to type into: not the owner, which is not shown either.
-            if (HasKeyboard()) FocusManager.Focus(null);
+            if (HasKeyboard()) UIContext?.Focus.Focus(null);
             _manager?.LetGoOf(this);
             SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
             // A modal one's dim goes with it: nothing behind is held by a dialog not seen.
@@ -566,7 +566,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
 
     private bool HasKeyboard()
     {
-        for (var node = FocusManager.Focused as IUIComponent; node != null; node = node.VisualParent)
+        for (var node = UIContext?.Focus.Focused as IUIComponent; node != null; node = node.VisualParent)
         {
             if (ReferenceEquals(node, this)) return true;
         }
@@ -781,7 +781,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         _focusTries--;
 
         // Already in here (the content focused itself, or the person clicked something): leave it alone.
-        for (IUIComponent node = FocusManager.Focused as IUIComponent; node != null; node = node.VisualParent)
+        for (IUIComponent node = UIContext?.Focus.Focused as IUIComponent; node != null; node = node.VisualParent)
         {
             if (!ReferenceEquals(node, this)) continue;
             _focusTries = 0;

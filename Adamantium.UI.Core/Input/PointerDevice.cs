@@ -1,11 +1,12 @@
-using Adamantium.Mathematics;
+﻿using Adamantium.Mathematics;
 using Adamantium.UI.Core.Input.Raw;
 
 namespace Adamantium.UI.Core.Input;
 
 /// <summary>Turns what the platforms report about pointers into routed pointer events: hit-tests each pointer, keeps what
 /// is under it and what holds it, counts its clicks. Every pointer has its own state, so two fingers press, drag and
-/// hover two things at once.</summary>
+/// hover two things at once. Each UI context has its own (<see cref="IUIContext.Pointers"/>): what its pointers are over,
+/// what holds them and what they clicked are its own.</summary>
 public sealed class PointerDevice
 {
     /// <summary>The mouse's pointer id.</summary>
@@ -17,13 +18,17 @@ public sealed class PointerDevice
     // The finger lifted last, whose taps the next finger's are counted on from.
     private Pointer _lastTap;
 
-    private PointerDevice()
+    // The focus of the same context: the mouse's raw movement goes to its element.
+    private readonly KeyboardFocus _focus;
+
+    internal PointerDevice(DiscardQueue discards, KeyboardFocus focus)
     {
+        _focus = focus;
         MousePointer = new Pointer(MouseId, PointerType.Mouse, true);
         _pointers[MouseId] = MousePointer;
         Manipulations = new ManipulationRecognizer(Holding,
             (pointer, modifiers, timestamp) => ChangePointerOver(pointer, null, modifiers, timestamp));
-        DiscardedVisuals.Discarded += ForgetReleased;
+        discards.Released += ForgetReleased;
     }
 
     private void ForgetReleased(ReadOnlySpan<IFundamentalUIComponent> gone)
@@ -36,8 +41,6 @@ public sealed class PointerDevice
         _lastTap?.ForgetReleased();
         _trackpad.ForgetReleased();
     }
-
-    public static PointerDevice Current { get; } = new();
 
     /// <summary>The mouse. It is always there, whether or not anything moved it.</summary>
     public Pointer MousePointer { get; }
@@ -101,7 +104,7 @@ public sealed class PointerDevice
     /// <summary>Hands how far the mouse itself moved to the focused element.</summary>
     public void ProcessDelta(RawMouseDeltaEventArgs e)
     {
-        FocusManager.Focused?.RaiseEvent(new UnboundMouseEventArgs(MousePointer, e.Delta, e.InputModifiers, e.Timestamp)
+        _focus.Focused?.RaiseEvent(new UnboundMouseEventArgs(MousePointer, e.Delta, e.InputModifiers, e.Timestamp)
         {
             RoutedEvent = Mouse.RawMouseMoveEvent
         });

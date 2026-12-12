@@ -1402,7 +1402,7 @@ public class CanvasNodesSourceTests
     private static void Pick(TreeView list)
     {
         list.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(
-            Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice, Adamantium.UI.Core.Input.Key.Home,
+            TreeLoop.Context.Keyboard, Adamantium.UI.Core.Input.Key.Home,
             Adamantium.UI.Core.Input.InputModifiers.None, 0)
         {
             RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent

@@ -36,7 +36,7 @@ public class WindowDefaultButtonTests
     }
 
     private static KeyEventArgs Press(Key key, object on, InputModifiers modifiers = InputModifiers.None) =>
-        new(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        new(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
             OriginalSource = on

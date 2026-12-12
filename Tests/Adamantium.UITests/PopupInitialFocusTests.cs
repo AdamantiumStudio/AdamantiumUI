@@ -35,7 +35,7 @@ public class PopupInitialFocusTests
         var host = new StackPanel();
         host.Children.Add(opener);
         host.Children.Add(popup);
-        var window = new Window { Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Content = host };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Content = host };
         Settle(window);
         FocusManager.Focus(opener);
         return (popup, field, opener, window);
@@ -47,11 +47,11 @@ public class PopupInitialFocusTests
         var (popup, field, opener, window) = Card(true);
 
         popup.IsOpen = true;
-        var first = FocusManager.Focused;
+        var first = TreeLoop.Context.Focus.Focused;
         Settle(window);
         popup.IsOpen = false;
         Settle(window);
-        var back = FocusManager.Focused;
+        var back = TreeLoop.Context.Focus.Focused;
         popup.IsOpen = true;
         Settle(window);
 
@@ -59,7 +59,7 @@ public class PopupInitialFocusTests
         {
             Assert.That(first, Is.SameAs(field), "at once, before a frame has passed");
             Assert.That(back, Is.SameAs(opener));
-            Assert.That(FocusManager.Focused, Is.SameAs(field), "and again on the next opening");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field), "and again on the next opening");
         });
     }
 
@@ -71,7 +71,7 @@ public class PopupInitialFocusTests
         popup.IsOpen = true;
         Settle(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(opener));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener));
     }
 
     [Test]
@@ -85,7 +85,7 @@ public class PopupInitialFocusTests
         field.IsEnabled = true;
         Settle(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(opener));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener));
     }
 
     [Test]
@@ -103,7 +103,7 @@ public class PopupInitialFocusTests
 
         popup.IsOpen = true;
         Settle(window);
-        var inHidden = FocusManager.Focused;
+        var inHidden = TreeLoop.Context.Focus.Focused;
         popup.IsOpen = false;
         popup.InitialFocus = outside;
         popup.IsOpen = true;
@@ -112,7 +112,7 @@ public class PopupInitialFocusTests
         Assert.Multiple(() =>
         {
             Assert.That(inHidden, Is.SameAs(opener));
-            Assert.That(FocusManager.Focused, Is.SameAs(opener));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener));
         });
     }
 
@@ -125,6 +125,6 @@ public class PopupInitialFocusTests
 
         popup.InitialFocus = field;
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 }

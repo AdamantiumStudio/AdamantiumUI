@@ -570,7 +570,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         if (sender is not InputUIComponent ui) return;
         ui.IsKeyboardFocusWithin = true;
-        ui.IsFocusVisible = FocusManager.IsFocusVisible;
+        ui.IsFocusVisible = ui.UIContext?.Focus.IsFocusVisible == true;
     }
 
     private static void LostKeyboardFocusWithinHandler(object sender, RoutedEventArgs e)
@@ -779,7 +779,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     protected virtual void OnGotFocus(RoutedEventArgs e)
     {
         IsFocused = e.OriginalSource == this;
-        if (IsFocused && FocusManager.IsFocusVisible)
+        if (IsFocused && UIContext?.Focus.IsFocusVisible == true)
         {
             ShowFocusRing();
         }
@@ -798,7 +798,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
 
         FocusRingHost()?.ShowFocusRing(FocusVisualOwner());
         // Keyboard only: scrolling under a click would move the target from under the cursor.
-        if (!FocusManager.IsReturning)
+        if (UIContext?.Focus.IsReturning != true)
         {
             (FocusVisualOwner() as UIComponent)?.BringIntoView();
         }
@@ -886,7 +886,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         get
         {
-            foreach (var pointer in PointerDevice.Current.Pointers)
+            foreach (var pointer in UIContext?.Pointers.Pointers ?? [])
             {
                 if (ReferenceEquals(pointer.Captured, this))
                 {
@@ -901,7 +901,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     /// <summary>Lets go of every pointer this element holds.</summary>
     public void ReleasePointerCaptures()
     {
-        foreach (var pointer in PointerDevice.Current.Pointers.ToArray())
+        foreach (var pointer in UIContext?.Pointers.Pointers.ToArray() ?? [])
         {
             if (ReferenceEquals(pointer.Captured, this))
             {

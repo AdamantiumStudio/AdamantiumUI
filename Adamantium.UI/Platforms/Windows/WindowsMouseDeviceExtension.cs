@@ -7,10 +7,12 @@ namespace Adamantium.UI.Platforms.Windows;
 
 public static class WindowsMouseDeviceExtension
 {
-    public static InputModifiers GetKeyModifiers(this WindowMessages msg, IntPtr wParam)
+    /// <summary>The modifiers of a mouse message: the mouse's buttons it names, and the keys <paramref name="keyboard"/>
+    /// holds.</summary>
+    public static InputModifiers GetKeyModifiers(this WindowMessages msg, IntPtr wParam, KeyboardDevice keyboard)
     {
         var mouseButtons = Messages.GetMouseModifyKeys(msg, wParam);
-        var modifiers = KeyboardDevice.CurrentDevice.Modifiers;
+        var modifiers = keyboard.Modifiers;
         if (mouseButtons.HasFlag(MouseModifiers.LeftButton))
         {
             modifiers |= InputModifiers.LeftMouseButton;

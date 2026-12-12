@@ -39,7 +39,7 @@ public class CanvasReadOnlyTests
     };
 
     private static void Press(InfiniteCanvas canvas, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        canvas.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        canvas.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

@@ -27,8 +27,18 @@ public class RoutedCommandTests
             new CommandBinding(Whisper, (s, _) => ((ClassHandled)s).Runs++, (_, e) => e.CanExecute = true));
     }
 
+    // A command run with no target goes to the focus of the context whose UI thread runs it: the test's thread is.
+    private System.IDisposable _onTheLoop;
+
+    [SetUp]
+    public void RunOnTheLoop() => _onTheLoop = TreeLoop.AsLoopThread();
+
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus()
+    {
+        TreeLoop.Context.Focus.Reset();
+        _onTheLoop.Dispose();
+    }
 
     [Test]
     public void ACommand_RunsOnTheFirstElementUpFromTheFocusThatHandlesIt()
@@ -67,7 +77,7 @@ public class RoutedCommandTests
     [Test]
     public void AnElementsOwnBinding_GoesBeforeItsClassBinding_AndAClassBindingServesDerivedTypes()
     {
-        var derived = new DerivedHandled();
+        var derived = new DerivedHandled { UIContext = TreeLoop.Context };
         var own = 0;
         FocusManager.Focus(derived);
 
@@ -438,13 +448,13 @@ public class RoutedCommandTests
     {
         var field = new Button();
         var inner = new StackPanel { Children = { field } };
-        var outer = new StackPanel { Children = { inner } };
+        var outer = new StackPanel { Children = { inner }, UIContext = TreeLoop.Context };
         return (outer, inner, field);
     }
 
     private static KeyEventArgs Press(IInputComponent at, Key key, InputModifiers modifiers)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         at.RaiseEvent(args);
         return args;
     }

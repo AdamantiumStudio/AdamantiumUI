@@ -84,7 +84,7 @@ public class RibbonGroupPanel : Panel
     // the row's first or last.
     private IUIComponent NearestAcross(IUIComponent row, IUIComponent from)
     {
-        var origin = FocusManager.Focused is IUIComponent focused && ChildHolding(focused) is { } holder &&
+        var origin = UIContext?.Focus.Focused is IUIComponent focused && ChildHolding(focused) is { } holder &&
                      ReferenceEquals(holder, ChildHolding(from))
             ? focused
             : from;

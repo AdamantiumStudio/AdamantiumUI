@@ -195,7 +195,7 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
 
         // Crossing the threshold IS the tear-off, as for a tab: the platform's move loop carries it from here.
         _captionPressed = false;
-        Area?.TearOffGroup(this, Mouse.ScreenCoordinates);
+        Area?.TearOffGroup(this, Mouse.PointerOf(this).GetScreenPosition());
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)

@@ -140,7 +140,7 @@ public class MultiTouchTests
         }
 
         Send(RawPointerEventType.Down, 0, MiddleOf(0, 50));
-        PointerDevice.Current.Holding.Elapsed(FirstId, 600);
+        TreeLoop.Context.Pointers.Holding.Elapsed(FirstId, 600);
         for (var i = 1; i < fingers; i++)
         {
             Send(RawPointerEventType.Down, i, MiddleOf(i, 50));
@@ -248,7 +248,7 @@ public class MultiTouchTests
             row.Children.Add(element);
         }
 
-        _window = new Window { Width = Column * count, Height = 300, Content = row };
+        _window = new Window { UIContext = TreeLoop.Context, Width = Column * count, Height = 300, Content = row };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
@@ -260,7 +260,7 @@ public class MultiTouchTests
     private static Vector2<double> MiddleOf(int column, double y) => new(Column * column + Column / 2, y);
 
     private void Send(RawPointerEventType type, int finger, Vector2<double> at, uint timestamp = 0, PointerType kind = PointerType.Touch) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, timestamp)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, timestamp)
         {
             PointerId = FirstId + (uint)finger,
             PointerType = kind,

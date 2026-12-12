@@ -23,15 +23,14 @@ public sealed class HeadlessHost : IAutomationHost
     // The host's own context for windows of no application: what they post and bind runs as the host settles them.
     private IUIContext _ownContext;
 
-    /// <summary>Hosts <paramref name="windows"/> with a pointer of its own: a capture an earlier test left on the shared
-    /// mouse device is let go. Under a platform - a <see cref="HeadlessApplication"/> - a window not yet initialized is
+    /// <summary>Hosts <paramref name="windows"/> with a pointer of its own: a capture an earlier test left on the mouse of
+    /// their context is let go. Under a platform - a <see cref="HeadlessApplication"/> - a window not yet initialized is
     /// initialized as the application would: its markup built, its view-model made, its theme applied. Every window is
     /// listed among the current application's windows, as a platform window lists itself, so a theme swap and a new
     /// language reach it - until <see cref="Release"/>.</summary>
     public HeadlessHost(IEnumerable<IWindow> windows)
     {
         _windows = [.. windows];
-        Mouse.Pointer.Capture(null);
         if (UIAppContext.PlatformService != null && UIAppContext.Current?.UIContext is { } context)
         {
             foreach (var window in _windows)
@@ -52,6 +51,8 @@ public sealed class HeadlessHost : IAutomationHost
             {
                 element.UIContext = _application?.UIContext ?? (_ownContext ??= IUIContext.Create(new UIDispatcher(), null, null));
             }
+
+            window.UIContext?.Pointers.MousePointer.Capture(null);
         }
     }
 

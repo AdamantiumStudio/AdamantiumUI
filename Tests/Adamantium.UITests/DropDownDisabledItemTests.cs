@@ -13,7 +13,7 @@ namespace Adamantium.UITests;
 public class DropDownDisabledItemTests
 {
     private static KeyEventArgs Press(Key key, object on) =>
-        new(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        new(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
             OriginalSource = on
@@ -88,7 +88,7 @@ public class DropDownDisabledItemTests
         drop.StepsWithMouseWheel = true;
         drop.SelectedIndex = 0;
 
-        drop.RaiseEvent(new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, -120, 0)
+        drop.RaiseEvent(new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, -120, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         });
@@ -113,7 +113,7 @@ public class DropDownDisabledItemTests
         };
         drop.SelectedIndex = 0;
 
-        drop.RaiseEvent(new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, -120, 0)
+        drop.RaiseEvent(new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, -120, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         });
@@ -129,7 +129,7 @@ public class DropDownDisabledItemTests
     }
 
     private static void WheelDown(DropDown drop) =>
-        drop.RaiseEvent(new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, -120, 0)
+        drop.RaiseEvent(new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, -120, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         });
@@ -177,7 +177,7 @@ public class DropDownDisabledItemTests
         drop.Items.Add(new DropDownItem { Content = "One" });
         drop.Items.Add(new DropDownItem { Content = "Two", IsEnabled = false });
         drop.SelectedIndex = 0;
-        var wheel = new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, -120, 0)
+        var wheel = new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, -120, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         };

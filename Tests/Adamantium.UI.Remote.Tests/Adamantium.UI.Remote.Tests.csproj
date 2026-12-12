@@ -19,6 +19,10 @@
         <ProjectReference Include="..\..\Adamantium.UI.Remote\Adamantium.UI.Remote.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="..\TreeLoop.cs" Link="TreeLoop.cs" />
+    </ItemGroup>
+
     <!-- The engine's universe host, built beside the tests and started from there by the [Category("Gpu")] ones. -->
     <ItemGroup>
         <AdamantiumEngineReference Include="Adamantium.Graphics" />

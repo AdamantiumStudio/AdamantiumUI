@@ -366,12 +366,12 @@ public class TextBlockOverflowTests
 
     private static void Press(IInputComponent target, PixelPoint at)
     {
-        Mouse.Pointer.Capture(null);
-        PointerDevice.Current.SetExternalMousePosition(target, at);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
+        TreeLoop.Context.Pointers.SetExternalMousePosition(target, at);
         var held = InputModifiers.LeftMouseButton;
         foreach (var routed in new[] { PointerEvents.PreviewPointerPressedEvent, PointerEvents.PointerPressedEvent })
         {
-            ((IObservableComponent)target).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+            ((IObservableComponent)target).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
             {
                 RoutedEvent = routed,
                 Properties = PointerPointProperties.FromMouse(held),
@@ -382,10 +382,10 @@ public class TextBlockOverflowTests
 
     private static void Move(IInputComponent target, PixelPoint at)
     {
-        PointerDevice.Current.SetExternalMousePosition(target, at);
+        TreeLoop.Context.Pointers.SetExternalMousePosition(target, at);
         var buttons = InputModifiers.LeftMouseButton;
-        var route = Mouse.Pointer.Captured as IObservableComponent ?? (IObservableComponent)target;
-        route.RaiseEvent(new PointerEventArgs(Mouse.Pointer, buttons, 0)
+        var route = TreeLoop.Context.Pointers.MousePointer.Captured as IObservableComponent ?? (IObservableComponent)target;
+        route.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, buttons, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(buttons)
@@ -394,13 +394,13 @@ public class TextBlockOverflowTests
 
     private static void Release(IInputComponent target, PixelPoint at)
     {
-        PointerDevice.Current.SetExternalMousePosition(target, at);
-        var route = Mouse.Pointer.Captured as IObservableComponent ?? (IObservableComponent)target;
-        route.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(target, at);
+        var route = TreeLoop.Context.Pointers.MousePointer.Captured as IObservableComponent ?? (IObservableComponent)target;
+        route.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
         });
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
     }
 }

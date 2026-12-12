@@ -68,7 +68,7 @@ public class DateTimeGridEditorTests
     public void LetGo()
     {
         (_window as HostWindow)?.Close();
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
     }
 
     private T Shown<T>(T content) where T : UIComponent
@@ -288,7 +288,7 @@ public class DateTimeGridEditorTests
 
     private static void Press(IInputComponent target, Key key)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         target.RaiseEvent(args);
     }
 

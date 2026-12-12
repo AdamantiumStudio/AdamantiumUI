@@ -1110,7 +1110,7 @@ public class Ribbon : Selector
         if (_enterFrom == null) return;
 
         // The focus moved on (a click, another key): the step in was for whoever pressed Enter, not for where they went.
-        if (!ReferenceEquals(FocusManager.Focused, _enterFrom) || --_enterTries < 0)
+        if (!ReferenceEquals(UIContext?.Focus.Focused, _enterFrom) || --_enterTries < 0)
         {
             _enterFrom = null;
             return;

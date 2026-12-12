@@ -246,7 +246,7 @@ public class TrackpadGestureTests
 
     private bool Send(RawTrackpadEventType type, ManipulationKinds kind, Vector2<double> translation = default,
         double scale = 1, double rotation = 0, InputModifiers modifiers = InputModifiers.None) =>
-        PointerDevice.Current.ProcessTrackpad(new RawTrackpadEventArgs(type, kind, _window, Middle, modifiers, 0)
+        TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(type, kind, _window, Middle, modifiers, 0)
         {
             Translation = translation, Scale = scale, Rotation = rotation
         });

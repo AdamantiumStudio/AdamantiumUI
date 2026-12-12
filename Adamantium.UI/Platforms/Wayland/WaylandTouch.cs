@@ -171,7 +171,7 @@ internal sealed class WaylandTouch
             return;
         }
 
-        var args = new RawPointerEventArgs(touchEvent.Type, window, touchEvent.Position, KeyboardDevice.CurrentDevice.Modifiers,
+        var args = new RawPointerEventArgs(touchEvent.Type, window, touchEvent.Position, window.UIContext.Keyboard.Modifiers,
             touchEvent.Time)
         {
             PointerId = touchEvent.PointerId,
@@ -184,7 +184,7 @@ internal sealed class WaylandTouch
                 ContactRect = touchEvent.Area,
             },
         };
-        WaylandPlatform.DispatchInput(() => PointerDevice.Current.ProcessEvent(args));
+        WaylandPlatform.DispatchInput(() => args.RootComponent.UIContext.Pointers.ProcessEvent(args));
     }
 
     private sealed class Contact(uint pointerId, WaylandWindowWorker worker, bool isPrimary)

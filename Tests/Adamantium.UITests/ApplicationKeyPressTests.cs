@@ -20,7 +20,7 @@ public class ApplicationKeyPressTests
     public void SetUp()
     {
         _platformBefore = Keyboard.Platform;
-        _focusBefore = KeyboardDevice.CurrentDevice.FocusedComponent;
+        _focusBefore = TreeLoop.Context.Keyboard.FocusedComponent;
         Keyboard.Platform = new AllKeysUpKeyboard();
     }
 
@@ -28,18 +28,18 @@ public class ApplicationKeyPressTests
     public void TearDown()
     {
         Keyboard.Platform = _platformBefore;
-        KeyboardDevice.CurrentDevice.SetFocusedElement(_focusBefore);
+        TreeLoop.Context.Keyboard.SetFocusedElement(_focusBefore);
     }
 
     [Test]
     public void ACtrlTheApplicationHolds_IsInTheModifiers_UntilItIsReleased()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var target = new Border();
 
         Press(device, target, Key.LeftCtrl, RawKeyboardEventType.KeyDown, KeyPressOrigin.Application);
         var whileHeld = device.Modifiers;
-        var staticWhileHeld = Keyboard.Modifiers;
+        var staticWhileHeld = TreeLoop.Context.Keyboard.Modifiers;
         Press(device, target, Key.LeftCtrl, RawKeyboardEventType.KeyUp, KeyPressOrigin.Application);
 
         Assert.Multiple(() =>
@@ -53,7 +53,7 @@ public class ApplicationKeyPressTests
     [Test]
     public void AKeyTheApplicationPresses_ArrivesDown_AndComesUpUp()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var target = new Border();
         var downs = new List<bool>();
         var ups = new List<bool>();
@@ -73,7 +73,7 @@ public class ApplicationKeyPressTests
     [Test]
     public void AKeyTheApplicationReleases_WithNothingFocused_IsUp()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
 
         Press(device, new Border(), Key.LeftCtrl, RawKeyboardEventType.KeyDown, KeyPressOrigin.Application);
         device.SetFocusedElement(null);
@@ -86,7 +86,7 @@ public class ApplicationKeyPressTests
     [Test]
     public void AKeyFromTheSystem_LeavesItsStateToThePlatform()
     {
-        var device = KeyboardDevice.CurrentDevice;
+        var device = TreeLoop.Context.Keyboard;
         var target = new Border();
 
         Press(device, target, Key.LeftShift, RawKeyboardEventType.KeyDown, KeyPressOrigin.System);

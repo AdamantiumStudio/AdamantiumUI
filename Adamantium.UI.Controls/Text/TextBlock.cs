@@ -2740,7 +2740,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         if (_selecting)
         {
             _selecting = false;
-            foreach (var pointer in PointerDevice.Current.Pointers)
+            foreach (var pointer in (UIContext?.Pointers.Pointers ?? []))
             {
                 if (ReferenceEquals(pointer.Captured, this))
                 {
@@ -3392,7 +3392,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         _focusedLink = -1;
         InvalidateRender(false);
-        if (FocusManager.IsLeavingWindow)
+        if (UIContext?.Focus.IsLeavingWindow == true)
         {
             return;
         }
@@ -3417,7 +3417,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             _links.Count > 0 && _selectionHoldsFocus && (e.Modifiers & others) == 0)
         {
             _focusedLink = (e.Modifiers & shift) != 0 ? _links.Count - 1 : 0;
-            if (!FocusManager.Reveal())
+            if (UIContext?.Focus.Reveal() != true)
             {
                 RaiseEvent(new RoutedEventArgs(FocusManager.FocusRevealedEvent));
             }

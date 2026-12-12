@@ -152,7 +152,7 @@ public class ToolBarPanel : StackPanel
         }
 
         // From where the focus stands, as in Word, not from the middle of the whole section holding it.
-        var origin = FocusManager.Focused is IUIComponent focused && ReferenceEquals(ChildHolding(focused), holder)
+        var origin = UIContext?.Focus.Focused is IUIComponent focused && ReferenceEquals(ChildHolding(focused), holder)
             ? focused
             : from;
         var horizontal = Orientation == Orientation.Horizontal;

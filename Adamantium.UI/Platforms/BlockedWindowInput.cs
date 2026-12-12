@@ -9,9 +9,10 @@ internal static class BlockedWindowInput
     /// <summary>Lets go of the pointer, when something in the window captured it, and of the keyboard focus.</summary>
     internal static void LetGo(IWindow window)
     {
-        if (Mouse.Pointer.Captured is IUIComponent captured && RootOf(captured) == window)
+        var mouse = window.UIContext.Pointers.MousePointer;
+        if (mouse.Captured is IUIComponent captured && RootOf(captured) == window)
         {
-            Mouse.Pointer.Capture(null);
+            mouse.Capture(null);
         }
 
         FocusManager.LeaveWindow(window);

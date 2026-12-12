@@ -103,7 +103,7 @@ public class TouchTrail : InputUIComponent
 
     private void Put(PointerEventArgs e)
     {
-        var live = PointerDevice.Current.Pointers.Select(pointer => pointer.Id).ToHashSet();
+        var live = (UIContext?.Pointers.Pointers ?? []).Select(pointer => pointer.Id).ToHashSet();
         foreach (var gone in _down.Keys.Where(id => !live.Contains(id)).ToList())
         {
             _down.Remove(gone);

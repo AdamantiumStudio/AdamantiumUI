@@ -15,30 +15,30 @@ internal static class PointerInput
         RaisePress(target, PointerEvents.PreviewPointerPressedEvent, button, InputModifiers.None, 1);
 
     public static void Release(IInputComponent target, MouseButtons button = MouseButtons.Left) =>
-        target.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, button, InputModifiers.None, 0)
+        target.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, button, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
         });
 
     public static void Move(IInputComponent target, InputModifiers held = InputModifiers.None) =>
-        target.RaiseEvent(new PointerEventArgs(Mouse.Pointer, held, 0)
+        target.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(held)
         });
 
     public static void Enter(IInputComponent target) =>
-        target.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerEnteredEvent });
+        target.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerEnteredEvent });
 
     public static void Exit(IInputComponent target) =>
-        target.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerExitedEvent });
+        target.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = PointerEvents.PointerExitedEvent });
 
     private static void RaisePress(IInputComponent target, Adamantium.UI.Core.RoutedEvents.RoutedEvent routedEvent,
         MouseButtons button, InputModifiers modifiers, int clickCount)
     {
         var held = modifiers | Held(button);
-        target.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, button, held, 0)
+        target.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, button, held, 0)
         {
             RoutedEvent = routedEvent,
             Properties = PointerPointProperties.FromMouse(held),

@@ -110,7 +110,7 @@ public class TextBoxThemeMenuTests
         Shown(new StackPanel { Children = { box } });
         box.CaretIndex = 1;
 
-        box.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Apps, InputModifiers.None, 0)
+        box.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Apps, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });

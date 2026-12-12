@@ -22,7 +22,7 @@ namespace Adamantium.UITests;
 public class KeyboardNavigationTests
 {
     [TearDown]
-    public void TearDown() => FocusManager.ResetFocus();
+    public void TearDown() => TreeLoop.Context.Focus.Reset();
 
     private static Button NewButton(string name) => new() { Name = name, Width = 40, Height = 20 };
 
@@ -35,7 +35,7 @@ public class KeyboardNavigationTests
             base.OnGotFocus(e);
             if (IsFocused)
             {
-                ReturningWhenFocused = FocusManager.IsReturning;
+                ReturningWhenFocused = TreeLoop.Context.Focus.IsReturning;
             }
         }
     }
@@ -45,21 +45,27 @@ public class KeyboardNavigationTests
     [Test]
     public void AReturnedFocus_KeepsItsRing_ButIsNotAMove()
     {
-        var button = new WatchingButton();
+        var button = new WatchingButton { UIContext = TreeLoop.Context };
 
         FocusManager.Return(button, ringVisible: true);
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(button));
-            Assert.That(FocusManager.IsFocusVisible, Is.True, "the ring it had is kept");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "the ring it had is kept");
             Assert.That(button.ReturningWhenFocused, Is.True, "the element was told it is a return, so it does not scroll");
-            Assert.That(FocusManager.IsReturning, Is.False, "and only for that call");
+            Assert.That(TreeLoop.Context.Focus.IsReturning, Is.False, "and only for that call");
         });
     }
 
     // A root that is NOT a panel, so the walk has to leave the panel it starts in - as it does in a real window.
-    private static Border Root(Panel content) => new() { Width = 200, Height = 100, Child = content };
+    // In the tests' context, down to the children only the visual tree holds.
+    private static Border Root(Panel content)
+    {
+        var root = new Border { UIContext = TreeLoop.Context, Width = 200, Height = 100, Child = content };
+        TreeLoop.GiveContext(root, TreeLoop.Context);
+        return root;
+    }
 
     [Test]
     public void TabWalksTheChildrenInOrder()
@@ -77,10 +83,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b));
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
         });
     }
 
@@ -95,9 +101,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(b);
-        KeyboardNavigation.Move(FocusNavigationDirection.Previous);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Previous);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(a));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
     }
 
     /// <summary>Off the end, Tab comes round again - otherwise the focus reaches the last control and the keyboard is
@@ -113,9 +119,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(b);
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(a));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
     }
 
     [Test]
@@ -129,9 +135,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Previous);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Previous);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(b), "and enters the container from its END");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "and enters the container from its END");
     }
 
     /// <summary>The whole point of the panel answering: running out of one panel carries on into the next, with neither
@@ -155,9 +161,9 @@ public class KeyboardNavigationTests
         Root(outer);
 
         FocusManager.Focus(b);
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(c));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
     }
 
     /// <summary>An explicit tab order beats the order the controls stand in - which is the point of having one: the
@@ -182,10 +188,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "1 -> 2");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a), "2 -> 3");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "1 -> 2");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a), "2 -> 3");
         });
     }
 
@@ -209,10 +215,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a), "then the ones nobody numbered, in their own order");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a), "then the ones nobody numbered, in their own order");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
         });
     }
 
@@ -232,9 +238,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Down);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(b), "down is still the one below");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "down is still the one below");
     }
 
     [Test]
@@ -252,9 +258,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(c));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
     }
 
     [Test]
@@ -272,9 +278,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(c));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
     }
 
     /// <summary>A container with nothing focusable inside is a gap on screen, not a dead end for the keyboard.</summary>
@@ -293,9 +299,9 @@ public class KeyboardNavigationTests
         Root(stack);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(c));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
     }
 
     // --- Arrows: each panel answers from its own layout ---------------------------------------------------------
@@ -314,10 +320,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b));
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Up), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Up), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
         });
     }
 
@@ -337,8 +343,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.False);
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.False);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
         });
     }
 
@@ -360,9 +366,9 @@ public class KeyboardNavigationTests
         Root(row);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Right);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(b));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
     }
 
     [Test]
@@ -385,10 +391,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(topRight), "same row, next column");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.False, "nothing below the top-right cell");
-            Assert.That(FocusManager.Focused, Is.SameAs(topRight));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(topRight), "same row, next column");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.False, "nothing below the top-right cell");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(topRight));
         });
     }
 
@@ -407,9 +413,9 @@ public class KeyboardNavigationTests
         Root(grid);
 
         FocusManager.Focus(first);
-        KeyboardNavigation.Move(FocusNavigationDirection.Left);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Left);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(second));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(second));
     }
 
     [Test]
@@ -430,10 +436,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "one row down is one whole line of cells");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(d));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "one row down is one whole line of cells");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(d));
         });
     }
 
@@ -462,10 +468,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b));
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Previous), Is.True, "and Tab was just as blind");
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Previous), Is.True, "and Tab was just as blind");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
         });
     }
 
@@ -485,7 +491,7 @@ public class KeyboardNavigationTests
         wrap.Children.Add(c);
         wrap.Children.Add(d);
 
-        var root = new Border { Width = 100, Height = 100, Child = wrap };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 100, Height = 100, Child = wrap };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
         Assert.That(b.Bounds.Y, Is.EqualTo(a.Bounds.Y), "sanity: a and b share a line");
         Assert.That(c.Bounds.Y, Is.GreaterThan(a.Bounds.Y), "sanity: c wrapped onto the next one");
@@ -494,12 +500,12 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b), "along the line");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(d), "onto the next line, keeping the column");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Left), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "along the line");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(d), "onto the next line, keeping the column");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Left), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c));
         });
     }
 
@@ -516,17 +522,17 @@ public class KeyboardNavigationTests
         wrap.Children.Add(b);   // [c]
         wrap.Children.Add(c);
 
-        var root = new Border { Width = 100, Height = 100, Child = wrap };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 100, Height = 100, Child = wrap };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
 
         FocusManager.Focus(b);
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True, "b ends its line");
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "...so the next one starts the line below");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Left), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b), "and back the same way");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True, "b ends its line");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "...so the next one starts the line below");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Left), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "and back the same way");
         });
     }
 
@@ -544,16 +550,16 @@ public class KeyboardNavigationTests
         wrap.Children.Add(parked);
         wrap.Children.Add(c);
 
-        var root = new Border { Width = 300, Height = 100, Child = wrap };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 300, Height = 100, Child = wrap };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
 
         // Hidden AFTER it was laid out - so it keeps real, stale bounds, exactly like a parked container.
         parked.Visibility = Visibility.Collapsed;
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Right);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(c), "stepped over what is not on screen");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "stepped over what is not on screen");
     }
 
     /// <summary>An arrow does not LEAVE a field of tiles: at its edge the key does nothing, and the focus stays where
@@ -571,17 +577,17 @@ public class KeyboardNavigationTests
         var outer = new StackPanel { Orientation = Orientation.Vertical };
         outer.Children.Add(wrap);
         outer.Children.Add(outside);
-        var root = new Border { Width = 100, Height = 200, Child = outer };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 100, Height = 200, Child = outer };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
 
         FocusManager.Focus(a);
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.False,
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.False,
                 "nothing below inside the panel - and the button under the panel is not the arrow's business");
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True, "Tab still leaves");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True, "Tab still leaves");
         });
     }
 
@@ -607,7 +613,7 @@ public class KeyboardNavigationTests
             })
         };
 
-        var root = new Border { Width = 200, Height = 300, Child = list };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 200, Height = 300, Child = list };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
         return list;
     }
@@ -615,7 +621,7 @@ public class KeyboardNavigationTests
     private static ListBox NewList(params string[] items) => NewList(Orientation.Vertical, items);
 
     private static void Press(ListBox list, Key key) =>
-        list.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        list.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -655,7 +661,7 @@ public class KeyboardNavigationTests
     {
         var list = NewList("one", "two");
         list.SelectedIndex = 0;
-        var e = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Enter, InputModifiers.None, 0)
+        var e = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         };
@@ -716,7 +722,7 @@ public class KeyboardNavigationTests
             })
         };
 
-        var root = new Border { Width = 95, Height = 200, Child = list };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 95, Height = 200, Child = list };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(root);
         list.SelectedIndex = 0;
 
@@ -757,10 +763,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(firstInside), "Tab steps INTO it");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(after), "and the next Tab steps over the rest of it");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(firstInside), "Tab steps INTO it");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(after), "and the next Tab steps over the rest of it");
         });
     }
 
@@ -778,9 +784,9 @@ public class KeyboardNavigationTests
         Root(inner);
 
         FocusManager.Focus(a);
-        KeyboardNavigation.Move(FocusNavigationDirection.Down);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(b));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
     }
 
     /// <summary>The ListBox opts into exactly that: not a stop itself, entered once. Stopping ON the list is what kept
@@ -811,14 +817,14 @@ public class KeyboardNavigationTests
         var stack = new StackPanel();
         stack.Children.Add(a);
         stack.Children.Add(b);
-        var window = new Window { Width = 200, Height = 100, Content = stack };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = stack };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         Assert.That(a.GetVisualAncestors(), Does.Contain(window), "sanity: the buttons are inside the window");
 
         FocusManager.Focus(a, NavigationMethod.Mouse);
         Assert.That(window.AdornerLayer.Adorners.OfType<FocusAdorner>(), Is.Empty, "a click needs no ring");
 
-        KeyboardNavigation.Move(FocusNavigationDirection.Next);
+        KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next);
 
         var ring = window.AdornerLayer.Adorners.OfType<FocusAdorner>().SingleOrDefault();
         Assert.Multiple(() =>
@@ -829,7 +835,7 @@ public class KeyboardNavigationTests
     }
 
     private static void PressOn(Button element, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        element.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        element.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -851,7 +857,7 @@ public class KeyboardNavigationTests
 
         PressOn(b, Key.Tab, InputModifiers.LeftShift);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(a));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
     }
 
     // A form shown in place of the tile that asked for it: the focus goes to its first field, not to whatever holds the
@@ -869,8 +875,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(field));
-            Assert.That(FocusManager.IsFocusVisible, Is.EqualTo(ring), "the ring as the keyboard was in use");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.EqualTo(ring), "the ring as the keyboard was in use");
         });
     }
 
@@ -885,7 +891,7 @@ public class KeyboardNavigationTests
         form.Visibility = Visibility.Visible;
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(tile));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(tile));
     }
 
     // Nowhere to stop when it was laid out, and the user went elsewhere meanwhile: it is let be, not taken from there.
@@ -906,7 +912,7 @@ public class KeyboardNavigationTests
         form.Width = 150;
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(elsewhere));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(elsewhere));
     }
 
     // Content that comes a pass later - a view a template builds - is waited for while the focus stays put.
@@ -923,7 +929,7 @@ public class KeyboardNavigationTests
         form.Width = 150;
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 
     // In an overlay - the backstage of a ribbon - it is the overlay's layout that lays it out, and the focus goes there.
@@ -935,7 +941,7 @@ public class KeyboardNavigationTests
         KeyboardNavigation.SetTakesFocusWhenShown(form, true);
         var popup = new Popup { Child = new StackPanel { Width = 200, Children = { form } } };
         var tile = NewButton("tile");
-        var window = new Window { Width = 400, Height = 300, Content = new StackPanel { Children = { tile, popup } } };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = new StackPanel { Children = { tile, popup } } };
         window.SetIsActive(true);
         WindowExtension.UpdateTree(window);
         popup.IsOpen = true;
@@ -945,7 +951,7 @@ public class KeyboardNavigationTests
         form.Visibility = Visibility.Visible;
         Settle(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(field));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
     }
 
     // Closed before it was laid out: nothing in it takes the keys.
@@ -957,7 +963,7 @@ public class KeyboardNavigationTests
         KeyboardNavigation.SetTakesFocusWhenShown(form, true);
         var popup = new Popup { Child = new StackPanel { Width = 200, Children = { form } } };
         var tile = NewButton("tile");
-        var window = new Window { Width = 400, Height = 300, Content = new StackPanel { Children = { tile, popup } } };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = new StackPanel { Children = { tile, popup } } };
         window.SetIsActive(true);
         WindowExtension.UpdateTree(window);
         popup.IsOpen = true;
@@ -968,7 +974,7 @@ public class KeyboardNavigationTests
         popup.IsOpen = false;
         Settle(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(tile));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(tile));
     }
 
     private static void Settle(Window window)
@@ -990,7 +996,7 @@ public class KeyboardNavigationTests
         var stack = new StackPanel();
         stack.Children.Add(tile);
         stack.Children.Add(form);
-        var window = new Window { Width = 200, Height = 100, Content = stack };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = stack };
         window.SetIsActive(true);
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         return (window, tile, form, field);
@@ -1003,7 +1009,7 @@ public class KeyboardNavigationTests
         var stack = new StackPanel();
         stack.Children.Add(a);
         stack.Children.Add(b);
-        var window = new Window { Width = 200, Height = 100, Content = stack };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = stack };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         return (a, b);
     }
@@ -1020,12 +1026,12 @@ public class KeyboardNavigationTests
         PressOn(a, Key.DownArrow);
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(a), "the first arrow stayed");
-            Assert.That(FocusManager.IsFocusVisible, Is.True, "and showed the ring");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a), "the first arrow stayed");
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "and showed the ring");
         });
 
         PressOn(a, Key.DownArrow);
-        Assert.That(FocusManager.Focused, Is.SameAs(b));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
     }
 
     /// <summary>Alt shows where the keyboard is, as it does across Windows - and what takes the focus next shows it
@@ -1040,8 +1046,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
-            Assert.That(FocusManager.IsFocusVisible, Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True);
         });
     }
 
@@ -1056,8 +1062,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
-            Assert.That(FocusManager.IsFocusVisible, Is.EqualTo(ringVisible));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.EqualTo(ringVisible));
         });
     }
 
@@ -1066,12 +1072,12 @@ public class KeyboardNavigationTests
     {
         var (a, _) = TwoButtonsInAWindow();
         FocusManager.Focus(a, NavigationMethod.Mouse);
-        FocusManager.ResetFocus();
-        Assume.That(FocusManager.IsFocusVisible, Is.False);
+        TreeLoop.Context.Focus.Reset();
+        Assume.That(TreeLoop.Context.Focus.IsFocusVisible, Is.False);
 
         PressOn(a, Key.LeftAlt);
 
-        Assert.That(FocusManager.IsFocusVisible, Is.True);
+        Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True);
     }
 
     /// <summary>Closing an overlay puts the keyboard back where it was. Otherwise it is stranded on something that has
@@ -1087,7 +1093,7 @@ public class KeyboardNavigationTests
         var page = new StackPanel();
         page.Children.Add(opener);
         page.Children.Add(popup);
-        var window = new Window { Width = 300, Height = 200, Content = page };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 300, Height = 200, Content = page };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         FocusManager.Focus(opener, NavigationMethod.Tab);
@@ -1099,8 +1105,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(opener), "back to what opened it");
-            Assert.That(FocusManager.IsFocusVisible, Is.True, "and it looks the way it did - the ring came back with it");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(opener), "back to what opened it");
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "and it looks the way it did - the ring came back with it");
         });
     }
 
@@ -1117,7 +1123,7 @@ public class KeyboardNavigationTests
         page.Children.Add(opener);
         page.Children.Add(elsewhere);
         page.Children.Add(popup);
-        var window = new Window { Width = 300, Height = 200, Content = page };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 300, Height = 200, Content = page };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 
         FocusManager.Focus(opener, NavigationMethod.Tab);
@@ -1127,7 +1133,7 @@ public class KeyboardNavigationTests
 
         popup.IsOpen = false;
 
-        Assert.That(FocusManager.Focused, Is.SameAs(elsewhere));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(elsewhere));
     }
 
     /// <summary>A panel with no shape of its own answers the arrows with the order its children were added - the only
@@ -1149,13 +1155,13 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "down runs with the order");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Left), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b), "...and left runs against it");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Up), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a));
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Up), Is.False, "and it stops at the end");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "down runs with the order");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Left), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "...and left runs against it");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Up), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Up), Is.False, "and it stops at the end");
         });
     }
 
@@ -1182,10 +1188,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "2 comes after 1");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a), "...and 3 after 2, whatever order they were added in");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "2 comes after 1");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a), "...and 3 after 2, whatever order they were added in");
         });
     }
 
@@ -1203,7 +1209,7 @@ public class KeyboardNavigationTests
             Template = new ControlTemplate(() => new TemplateResult { RootComponent = editor })
         };
 
-        var window = new Window { Width = 200, Height = 100, Content = control };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = control };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         Assert.That(editor.TemplatedParent, Is.SameAs(control), "sanity: the editor is a part of the control's template");
 
@@ -1218,7 +1224,7 @@ public class KeyboardNavigationTests
     }
 
     private static void PressTab(IInputComponent on) =>
-        on.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Tab, InputModifiers.None, 0)
+        on.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Tab, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -1234,7 +1240,7 @@ public class KeyboardNavigationTests
         var stack = new StackPanel();
         stack.Children.Add(a);
         stack.Children.Add(b);
-        var window = new Window { Width = 200, Height = 100, Content = stack };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = stack };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         FocusManager.Focus(a, NavigationMethod.Mouse);
 
@@ -1242,14 +1248,14 @@ public class KeyboardNavigationTests
         var ring = window.AdornerLayer.Adorners.OfType<FocusAdorner>().SingleOrDefault();
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(b), "the first Tab moved on");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "the first Tab moved on");
             Assert.That(ring?.AdornedElement, Is.SameAs(b), "and the ring is on where it went");
             Assert.That(b.IsFocusVisible, Is.True);
         });
 
         FocusManager.Focus(b, NavigationMethod.Mouse);
         PressOn(b, Key.Tab, InputModifiers.LeftShift);
-        Assert.That(FocusManager.Focused, Is.SameAs(a), "Shift+Tab after a click moves back at once");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a), "Shift+Tab after a click moves back at once");
     }
 
     /// <summary>A control a DATA template built wears the ring itself. Its templated parent is the presenter showing the
@@ -1265,7 +1271,7 @@ public class KeyboardNavigationTests
                 RootComponent = new Button { Width = 40, Height = 20, MarginRight = 4 }
             })
         };
-        var window = new Window { Width = 200, Height = 100, Content = presenter };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = presenter };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         var button = presenter.GetVisualDescendants().OfType<Button>().Single();
         Assume.That(button.TemplatedParent, Is.SameAs(presenter));
@@ -1296,7 +1302,7 @@ public class KeyboardNavigationTests
             })
         };
 
-        var window = new Window { Width = 200, Height = 100, Content = control };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = control };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
         Assert.That(yes.TemplatedParent, Is.SameAs(control), "sanity: the answers are parts of the control's template");
 
@@ -1330,7 +1336,7 @@ public class KeyboardNavigationTests
         Assert.Multiple(() =>
         {
             Assert.That(KeyboardNavigation.MoveInto(page), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(inside));
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside));
             Assert.That(KeyboardNavigation.MoveInto(new StackPanel()), Is.False, "nothing to step into - say so");
         });
     }
@@ -1363,10 +1369,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b), "Tab enters at the LOWEST number, not the first child");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(c), "and carries on by number");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b), "Tab enters at the LOWEST number, not the first child");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(c), "and carries on by number");
         });
     }
 
@@ -1395,10 +1401,10 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(after), "Tab leaves the whole container");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Previous), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(middle), "...and Shift+Tab comes back to the same place");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(after), "Tab leaves the whole container");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Previous), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(middle), "...and Shift+Tab comes back to the same place");
         });
     }
 
@@ -1417,7 +1423,7 @@ public class KeyboardNavigationTests
         Root(page);
 
         Assert.That(KeyboardNavigation.MoveInto(page), Is.True);
-        Assert.That(FocusManager.Focused, Is.SameAs(second));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(second));
     }
 
     /// <summary>...and the arrows walk the strip the way it runs, ignoring the tab order entirely.</summary>
@@ -1435,9 +1441,9 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(second), "along the strip");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Down), Is.False,
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(second), "along the strip");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down), Is.False,
                 "and nothing across it - a horizontal strip has no tab above or below another");
         });
     }
@@ -1460,8 +1466,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.False, "b is at the end of its line");
-            Assert.That(FocusManager.Focused, Is.SameAs(b));
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.False, "b is at the end of its line");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
         });
     }
 
@@ -1490,14 +1496,14 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(last), "steps within the modal");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(last), "steps within the modal");
             // Past the last stop it comes round to the first INSIDE, never out to `outside`.
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(first), "wraps inside the modal");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(first), "wraps inside the modal");
             // ...and backwards off the front wraps to the end of the modal, not to what precedes it in the page.
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Previous), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(last), "shift-tab wraps inside too");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Previous), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(last), "shift-tab wraps inside too");
         });
     }
 
@@ -1522,8 +1528,8 @@ public class KeyboardNavigationTests
 
         FocusManager.Focus(last);
 
-        Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Next), Is.True);
-        Assert.That(FocusManager.Focused, Is.SameAs(outside), "an ordinary container is left behind");
+        Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Next), Is.True);
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(outside), "an ordinary container is left behind");
     }
 
     // --- Ctrl+Tab: between AREAS, not between controls ---
@@ -1555,11 +1561,11 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.MoveToArea(backwards: false), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(b1), "the next area is entered at its first stop");
+            Assert.That(KeyboardNavigation.MoveToArea(TreeLoop.Context.Focus, backwards: false), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b1), "the next area is entered at its first stop");
 
-            Assert.That(KeyboardNavigation.MoveToArea(backwards: false), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(a2), "and coming back lands where the keyboard left, not on a1");
+            Assert.That(KeyboardNavigation.MoveToArea(TreeLoop.Context.Focus, backwards: false), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(a2), "and coming back lands where the keyboard left, not on a1");
         });
     }
 
@@ -1583,8 +1589,8 @@ public class KeyboardNavigationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.MoveToArea(backwards: false), Is.False);
-            Assert.That(FocusManager.Focused, Is.SameAs(inside), "the keyboard stays in the modal");
+            Assert.That(KeyboardNavigation.MoveToArea(TreeLoop.Context.Focus, backwards: false), Is.False);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside), "the keyboard stays in the modal");
         });
     }
 }

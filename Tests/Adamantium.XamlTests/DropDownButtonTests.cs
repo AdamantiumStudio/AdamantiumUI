@@ -44,7 +44,7 @@ public class DropDownButtonTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     private T Shown<T>(T button) where T : DropDownButton
     {
@@ -72,7 +72,7 @@ public class DropDownButtonTests
 
     private static bool Press(IInputComponent target, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         target.RaiseEvent(args);
         if (args.Handled) return true;
 
@@ -339,7 +339,7 @@ public class DropDownButtonTests
 
         Press(button, Key.DownArrow);
         Settle();
-        var stepped = FocusManager.Focused;
+        var stepped = TreeLoop.Context.Focus.Focused;
         FocusManager.Focus(button, NavigationMethod.Tab);
         Press(button, Key.F4);
         Settle();
@@ -369,7 +369,7 @@ public class DropDownButtonTests
         Assert.Multiple(() =>
         {
             Assert.That(menu.IsOpen, Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(button), "a click leaves the keyboard on the button");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button), "a click leaves the keyboard on the button");
         });
     }
 

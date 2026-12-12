@@ -686,7 +686,7 @@ public class DataPager : Control
 
     private void ShowPageItems(List<PagerPageItem> items)
     {
-        var focused = FocusManager.Focused is UIComponent { DataContext: PagerPageItem entry } && _pageItems.Contains(entry)
+        var focused = UIContext?.Focus.Focused is UIComponent { DataContext: PagerPageItem entry } && _pageItems.Contains(entry)
             ? entry
             : null;
         var focusedText = focused?.Text;
@@ -731,7 +731,7 @@ public class DataPager : Control
         var button = container.GetVisualDescendants().OfType<IInputComponent>().FirstOrDefault(FocusManager.CanFocus);
         if (button != null)
         {
-            FocusManager.Return(button, FocusManager.IsFocusVisible);
+            FocusManager.Return(button, UIContext?.Focus.IsFocusVisible == true);
         }
     }
 

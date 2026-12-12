@@ -8,7 +8,7 @@ public class KeyEventArgs:InputEventArgs
       Device = device;
       Key = key;
       PhysicalKey = physicalKey;
-      IsDown = Keyboard.IsKeyDown(key);
+      IsDown = device.IsKeyDown(key);
       IsUp = !IsDown;
       IsToggled = Keyboard.IsKeyToggled(key);
       IsRepeated = device.IsRepeated(key);

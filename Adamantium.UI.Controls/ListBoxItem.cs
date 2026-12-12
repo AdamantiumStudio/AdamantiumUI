@@ -122,7 +122,7 @@ public class ListBoxItem : ContentControl, ISelectable
         // Reach the owner by walking up - works for both generated containers and a ListBoxItem authored directly in markup
         // (an "item is its own container"), without a back-reference to maintain. Use the modifiers carried BY THE EVENT
         // (captured on the OS message thread when it was raised) - input handlers run later on the loop thread, so re-reading
-        // Keyboard.Modifiers there misses the Ctrl/Shift that was held.
+        // the keyboard's modifiers there misses the Ctrl/Shift that was held.
         var owner = OwnerListBox;
         // Defer the selection change on a press over an ALREADY-selected item (multi-select) - a plain OR Ctrl press - so a
         // drag keeps the whole selection (Ctrl-drag = COPY the selection); a release without a drag applies it on mouse-up

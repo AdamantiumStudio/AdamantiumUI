@@ -37,7 +37,7 @@ public class DualSelectorTests
     public void UseFluent() => Use("Fluent");
 
     [TearDown]
-    public void LetGo() => FocusManager.ResetFocus();
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     // The resource manager first: a theme resolves its references against the manager in force while it is built.
     private void Use(string name)
@@ -94,7 +94,7 @@ public class DualSelectorTests
 
     private static bool Press(IInputComponent target, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
         target.RaiseEvent(args);
         if (args.Handled)
             return true;
@@ -126,7 +126,7 @@ public class DualSelectorTests
             Assert.That(secondary.SelectedItem, Is.Null);
             Assert.That(Part<ContentPresenter>(selector, "PrimaryHeader").Content, Is.EqualTo("Sort by"));
             Assert.That(Part<ContentPresenter>(selector, "SecondaryHeader").Content, Is.EqualTo("Group by"));
-            Assert.That(FocusManager.Focused, Is.SameAs(primary), "the keyboard goes to the first list");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(primary), "the keyboard goes to the first list");
         });
     }
 
@@ -197,19 +197,19 @@ public class DualSelectorTests
         Press(selector, Key.DownArrow, InputModifiers.LeftAlt);
         Settle();
         var opened = selector.IsDropDownOpen;
-        Press(FocusManager.Focused, Key.Escape);
+        Press(TreeLoop.Context.Focus.Focused, Key.Escape);
         Settle();
         var escaped = selector.IsDropDownOpen;
         Press(selector, Key.F4);
         Settle();
         var reopened = selector.IsDropDownOpen;
-        Press(FocusManager.Focused, Key.F4);
+        Press(TreeLoop.Context.Focus.Focused, Key.F4);
         Settle();
         var closedByF4 = selector.IsDropDownOpen;
         selector.PrimarySelectedItem = "Size";
         Press(selector, Key.Space);
         Settle();
-        Press(FocusManager.Focused, Key.UpArrow, InputModifiers.LeftAlt);
+        Press(TreeLoop.Context.Focus.Focused, Key.UpArrow, InputModifiers.LeftAlt);
         Settle();
         var closedByAltUp = selector.IsDropDownOpen;
         var keptByAltUp = selector.PrimarySelectedItem;

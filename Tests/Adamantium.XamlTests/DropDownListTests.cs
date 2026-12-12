@@ -113,7 +113,7 @@ public class DropDownListTests
     {
         for (var i = 0; i < times; i++)
         {
-            box.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice,
+            box.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(TreeLoop.Context.Keyboard,
                 Adamantium.UI.Core.Input.Key.DownArrow, Adamantium.UI.Core.Input.InputModifiers.None, 0)
             {
                 RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent

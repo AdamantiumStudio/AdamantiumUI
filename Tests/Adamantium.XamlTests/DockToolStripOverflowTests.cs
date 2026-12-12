@@ -97,7 +97,7 @@ public class DockToolStripOverflowTests
         return (stops[0].Color.A / 255f, stops[stops.Count - 1].Color.A / 255f);
     }
 
-    private static PointerWheelEventArgs Notch(int delta) => new(Mouse.Pointer, InputModifiers.None, delta, 0)
+    private static PointerWheelEventArgs Notch(int delta) => new(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, delta, 0)
     {
         RoutedEvent = PointerEvents.PointerWheelChangedEvent
     };
@@ -317,7 +317,7 @@ public class DockToolStripOverflowTests
     }
 
     private static void PressOn(IInputComponent target) =>
-        target.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.None, 0)
+        target.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PreviewPointerPressedEvent
         });

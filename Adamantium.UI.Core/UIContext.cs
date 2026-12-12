@@ -43,6 +43,9 @@ internal sealed class UIContext : IUIContext
         _requery = new CommandRequery(this);
         Discards = new DiscardQueue(this);
         Parked = new ParkedVisuals();
+        Keyboard = new KeyboardDevice();
+        Focus = new KeyboardFocus(Keyboard);
+        Pointers = new PointerDevice(Discards, Focus);
         if (resources != null)
         {
             resources.Dispatcher = dispatcher;
@@ -81,6 +84,12 @@ internal sealed class UIContext : IUIContext
     public DiscardQueue Discards { get; }
 
     public ParkedVisuals Parked { get; }
+
+    public PointerDevice Pointers { get; }
+
+    public KeyboardDevice Keyboard { get; }
+
+    public KeyboardFocus Focus { get; }
 
     public event Action<LayoutManager> LayoutSettled;
 

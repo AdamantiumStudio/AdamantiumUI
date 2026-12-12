@@ -166,7 +166,8 @@ public static partial class DragDrop
     private static Vector2<double>? _grabPoint;
 
     // What carries the drag: the pointer that pressed the source, or the mouse for a drag started from code.
-    private static Pointer DragPointer => _pointer ?? Mouse.Pointer;
+    // From another application's drag, the mouse of the window it is over.
+    private static Pointer DragPointer => _pointer ?? Mouse.PointerOf(_source ?? _externalWindow as IUIComponent);
     private static bool _dragging;
     private static IDataPackage _data;
     private static byte[] _ghostBgra;
@@ -498,7 +499,8 @@ public static partial class DragDrop
     private static DragDropEffects DefaultEffects()
     {
         if (_externalActive) return ExternalDefaultEffects();
-        var control = Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl);
+        var keyboard = _source?.UIContext?.Keyboard;
+        var control = keyboard != null && (keyboard.IsKeyDown(Key.LeftCtrl) || keyboard.IsKeyDown(Key.RightCtrl));
         return Narrow(control ? DragDropEffects.Copy : DragDropEffects.Move);
     }
 
@@ -1176,11 +1178,12 @@ public static partial class DragDrop
     /// <param name="source">Holds the capture, is pictured by the ghost and receives the drag commands.</param>
     /// <param name="data">The payload; null falls back to the source's <c>DragData</c>.</param>
     /// <param name="allowedEffects">Allowed outcomes; Ctrl picks Copy, and targets may only narrow them.</param>
-    /// <returns>False when a drag is already in flight or the source is null.</returns>
+    /// <returns>False when a drag is already in flight, or the source is null or in no UI context - with no mouse to carry
+    /// it.</returns>
     public static bool DoDragDrop(IInputComponent source, object data = null,
         DragDropEffects allowedEffects = DragDropEffects.Copy | DragDropEffects.Move)
     {
-        if (IsDragActive || source == null || allowedEffects == DragDropEffects.None) return false;
+        if (IsDragActive || source?.UIContext == null || allowedEffects == DragDropEffects.None) return false;
         _source = source;
         _startScreen = DragPointer.GetScreenPosition();
         _allowedEffects = allowedEffects;

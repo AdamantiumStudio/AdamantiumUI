@@ -81,7 +81,7 @@ public class BindingDelayTests
     public void LetGo()
     {
         BindingEngine.ClearBindings(_box);
-        FocusManager.Focus(null);
+        TreeLoop.Context.Focus.Reset();
         _loop.Dispatcher.Unclaim();
         _loop.Dispose();
     }

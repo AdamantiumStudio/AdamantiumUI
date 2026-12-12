@@ -28,7 +28,7 @@ public class RibbonAltKeyTipTests
         var (window, ribbon) = RibbonInAWindow();
 
         Alt(window, Keyboard.PreviewKeyDownEvent);
-        window.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right,
+        window.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right,
             InputModifiers.LeftAlt | InputModifiers.RightMouseButton, default)
         {
             RoutedEvent = PointerEvents.PreviewPointerPressedEvent
@@ -98,7 +98,7 @@ public class RibbonAltKeyTipTests
 
         ribbon.Visibility = Visibility.Collapsed;
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        var letter = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.H, InputModifiers.None, 0)
+        var letter = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.H, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent
         };
@@ -114,7 +114,7 @@ public class RibbonAltKeyTipTests
 
     private static KeyEventArgs Alt(Window window, RoutedEvent routedEvent)
     {
-        var e = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.LeftAlt, InputModifiers.LeftAlt, 0)
+        var e = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftAlt, InputModifiers.LeftAlt, 0)
         {
             RoutedEvent = routedEvent
         };

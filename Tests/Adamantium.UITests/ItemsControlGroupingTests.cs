@@ -562,7 +562,7 @@ public class ItemsControlGroupingTests
         var list = List(Grouped(Parts(new Group("Physics", 7), new Group("Joints", 5)), nameof(Part.Kind)),
             new WrapPanel { ItemWidth = Tile, ItemHeight = Tile }, canCollapse: true);
         list.ItemTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Button { Width = 52, Height = 52 } });
-        var root = new Border { Width = 300, Height = 1000, Child = list };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 300, Height = 1000, Child = list };
         for (var pass = 0; pass < 5; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(root);
@@ -573,10 +573,10 @@ public class ItemsControlGroupingTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Right), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(TileAt(7)), "past the joints' header");
-            Assert.That(KeyboardNavigation.Move(FocusNavigationDirection.Up), Is.True);
-            Assert.That(FocusManager.Focused, Is.SameAs(TileAt(5)), "up the column, into the physics");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Right), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(TileAt(7)), "past the joints' header");
+            Assert.That(KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Up), Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(TileAt(5)), "up the column, into the physics");
         });
     }
 
@@ -595,7 +595,7 @@ public class ItemsControlGroupingTests
             });
             return new TemplateResult { RootComponent = header };
         });
-        var root = new Border { Width = 200, Height = 1000, Child = list };
+        var root = new Border { UIContext = TreeLoop.Context, Width = 200, Height = 1000, Child = list };
         for (var pass = 0; pass < 6; pass++)
         {
             Adamantium.UI.Extensions.WindowExtension.UpdateTree(root);

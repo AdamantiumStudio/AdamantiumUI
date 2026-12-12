@@ -384,7 +384,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         // No key reaches a disabled element: the top of the subtree just disabled - all of it by now - sends the focus up
         // to what can still take it, asked through the same tree, so a popup's content counts as its control's.
         if (!component.IsEnabled && component.AncestorsAllow(IsEnabledProperty) &&
-            FocusManager.Focused is UIComponent focused && focused.InheritsThrough(component))
+            component.UIContext?.Focus.Focused is UIComponent focused && focused.InheritsThrough(component))
         {
             FocusManager.LeaveUnusable(focused);
         }

@@ -743,10 +743,10 @@ public class ToolBarTrayTests
 
         // From the last command of the first line's first section: under it stands the third section's last command.
         FocusManager.Focus((IInputComponent)first.Items[2]);
-        var down = KeyboardNavigation.Move(FocusNavigationDirection.Down);
-        var below = FocusManager.Focused;
-        var up = KeyboardNavigation.Move(FocusNavigationDirection.Up);
-        var above = FocusManager.Focused;
+        var down = KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Down);
+        var below = TreeLoop.Context.Focus.Focused;
+        var up = KeyboardNavigation.Move(TreeLoop.Context.Focus, FocusNavigationDirection.Up);
+        var above = TreeLoop.Context.Focus.Focused;
 
         bar.CommandWrapping = CommandWrapping.NoWrap;
         Show(root);

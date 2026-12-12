@@ -30,7 +30,7 @@ public class ProgrammaticDragTests
     [SetUp]
     public void SetUp()
     {
-        _source = new Border { Width = 100, Height = 40 };
+        _source = new Border { Width = 100, Height = 40, UIContext = TreeLoop.Context };
         var root = new Grid();
         root.Children.Add(_source);
         root.Measure(new Size<double>(100, 40));

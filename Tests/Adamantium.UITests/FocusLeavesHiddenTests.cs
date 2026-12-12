@@ -15,7 +15,7 @@ namespace Adamantium.UITests;
 public class FocusLeavesHiddenTests
 {
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     [TestCase(Visibility.Collapsed)]
     [TestCase(Visibility.Hidden)]
@@ -23,11 +23,11 @@ public class FocusLeavesHiddenTests
     {
         var (surface, menu, button) = SurfaceWithMenu();
         FocusManager.Focus(button);
-        Assume.That(FocusManager.Focused, Is.SameAs(button));
+        Assume.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
 
         menu.Visibility = hidden;
 
-        Assert.That(FocusManager.Focused, Is.SameAs(surface));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(surface));
     }
 
     [Test]
@@ -40,8 +40,8 @@ public class FocusLeavesHiddenTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.SameAs(surface));
-            Assert.That(FocusManager.IsFocusVisible, Is.True);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(surface));
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True);
         });
     }
 
@@ -54,7 +54,7 @@ public class FocusLeavesHiddenTests
 
         other.Visibility = Visibility.Collapsed;
 
-        Assert.That(FocusManager.Focused, Is.SameAs(button));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class FocusLeavesHiddenTests
     {
         var button = new Button();
         var menu = new Border { Child = button };
-        var window = new Window { Width = 200, Height = 100, Content = menu };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = menu };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         FocusManager.Focus(button);
 
@@ -70,8 +70,8 @@ public class FocusLeavesHiddenTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FocusManager.Focused, Is.Null);
-            Assert.That(KeyboardDevice.CurrentDevice.FocusedComponent, Is.Null, "no key goes into the hidden button");
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.Null);
+            Assert.That(TreeLoop.Context.Keyboard.FocusedComponent, Is.Null, "no key goes into the hidden button");
         });
     }
 
@@ -80,7 +80,7 @@ public class FocusLeavesHiddenTests
     {
         var button = new Button();
         var menu = new Border { Child = button };
-        var window = new Window { Width = 200, Height = 100, Content = menu };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = menu };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         FocusManager.Focus(button);
         menu.Visibility = Visibility.Collapsed;
@@ -88,7 +88,7 @@ public class FocusLeavesHiddenTests
         Assert.Multiple(() =>
         {
             Assert.That(FocusManager.TryRestoreFocus(window), Is.False);
-            Assert.That(FocusManager.Focused, Is.Null);
+            Assert.That(TreeLoop.Context.Focus.Focused, Is.Null);
         });
     }
 
@@ -104,7 +104,7 @@ public class FocusLeavesHiddenTests
         var menu = new Border { Child = items };
         var surface = new RenderTargetPanel();
         surface.Children.Add(menu);
-        var window = new Window { Width = 200, Height = 100, Content = surface };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = surface };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         return (surface, menu, button);
     }

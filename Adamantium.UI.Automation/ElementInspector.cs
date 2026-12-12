@@ -89,8 +89,10 @@ internal static class ElementInspector
     public static string State(IReadOnlyList<IWindow> windows)
     {
         var text = new StringBuilder();
-        text.Append("focus: ").AppendLine(Named(KeyboardDevice.CurrentDevice.FocusedComponent) ?? "nothing");
-        text.Append("mouse over: ").AppendLine(Describe(Mouse.Pointer.DirectlyOver) ?? "nothing");
+        // The application's windows share one context: its keyboard and its mouse are theirs.
+        var context = windows.Count > 0 ? windows[0].UIContext : null;
+        text.Append("focus: ").AppendLine(Named(context?.Keyboard.FocusedComponent) ?? "nothing");
+        text.Append("mouse over: ").AppendLine(Describe(context?.Pointers.MousePointer.DirectlyOver) ?? "nothing");
         foreach (var window in windows)
         {
             text.Append("window: ").Append(Describe(window)).Append(" \"").Append(window.Title).Append('"');

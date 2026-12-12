@@ -7,16 +7,18 @@ namespace Adamantium.UI.Controls;
 /// the overlay (or nowhere); focus the user moved elsewhere stays put.</summary>
 public sealed class FocusReturn
 {
+    private KeyboardFocus _focus;
     private IInputComponent _element;
     private bool _wasVisible;
 
     /// <summary>Called as the overlay opens: remembers the element AND whether it was wearing the focus ring, so the
     /// way back looks the way it did - a menu opened from the keyboard returns a visible focus, one opened by a click
-    /// returns a quiet one.</summary>
-    public void Capture()
+    /// returns a quiet one. No focus - an overlay of an element in no context - has nothing to give back.</summary>
+    public void Capture(KeyboardFocus focus)
     {
-        _element = FocusManager.Focused;
-        _wasVisible = FocusManager.IsFocusVisible;
+        _focus = focus;
+        _element = focus?.Focused;
+        _wasVisible = focus?.IsFocusVisible == true;
     }
 
     /// <summary>Called as the overlay closes. <paramref name="content"/> is the overlay's own content - what "inside"
@@ -28,18 +30,21 @@ public sealed class FocusReturn
     {
         var element = _element;
         _element = null;
+        if (_focus is not { } focus)
+            return;
+
         if (!CanTakeBack(element))
         {
-            element = around != null ? FocusManager.GetFocusedElement(FocusManager.GetFocusScope(around)) : null;
+            element = around != null ? focus.GetFocusedElement(FocusManager.GetFocusScope(around)) : null;
             if (!CanTakeBack(element) || element is IUIComponent inside && IsInside(inside, content))
                 return;
         }
 
-        var focused = FocusManager.Focused;
+        var focused = focus.Focused;
         if (focused != null && !IsInside(focused, content))
             return;
 
-        FocusManager.Focus(element, _wasVisible ? NavigationMethod.Tab : NavigationMethod.Mouse);
+        focus.Focus(element, _wasVisible ? NavigationMethod.Tab : NavigationMethod.Mouse);
     }
 
     private static bool CanTakeBack(IInputComponent element) =>

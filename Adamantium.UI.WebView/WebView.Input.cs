@@ -366,7 +366,7 @@ public partial class WebView
         {
             foreach (var character in e.Text)
             {
-                browser.SendCharacter(character, KeyboardDevice.CurrentDevice.Modifiers);
+                browser.SendCharacter(character, UIContext?.Keyboard.Modifiers ?? InputModifiers.None);
             }
         }
 
@@ -435,7 +435,7 @@ public partial class WebView
         }
 
         var at = e.Position;
-        browser.DragEnter(e.Data, at.X, at.Y, KeyboardDevice.CurrentDevice.Modifiers, e.Effects);
+        browser.DragEnter(e.Data, at.X, at.Y, UIContext?.Keyboard.Modifiers ?? InputModifiers.None, e.Effects);
         e.Effects = PageDragEffects(e.Effects);
         e.Handled = true;
     }
@@ -448,7 +448,7 @@ public partial class WebView
         }
 
         var at = e.Position;
-        browser.DragOver(at.X, at.Y, KeyboardDevice.CurrentDevice.Modifiers, e.Effects);
+        browser.DragOver(at.X, at.Y, UIContext?.Keyboard.Modifiers ?? InputModifiers.None, e.Effects);
         e.Effects = PageDragEffects(e.Effects);
         e.Handled = true;
     }
@@ -466,7 +466,7 @@ public partial class WebView
         }
 
         var at = e.Position;
-        browser.Drop(at.X, at.Y, KeyboardDevice.CurrentDevice.Modifiers);
+        browser.Drop(at.X, at.Y, UIContext?.Keyboard.Modifiers ?? InputModifiers.None);
         e.Effects = PageDragEffects(e.Effects);
         e.Handled = true;
     }
@@ -482,7 +482,7 @@ public partial class WebView
         }
 
         draggingFromPage = false;
-        var at = Mouse.Pointer.GetPosition(this);
+        var at = Mouse.PointerOf(this).GetPosition(this);
         var ended = browser;
         var effects = e.Effects;
         e.Handled = true;
@@ -498,7 +498,7 @@ public partial class WebView
     bool IWebViewBrowserView.StartDragging(WebViewBrowser from, DataPackage data, DragDropEffects allowed)
     {
         if (!ReferenceEquals(browser, from) || allowed == DragDropEffects.None ||
-            Mouse.Pointer.Properties.Buttons == MouseButtons.None)
+            Mouse.PointerOf(this).Properties.Buttons == MouseButtons.None)
         {
             return false;
         }

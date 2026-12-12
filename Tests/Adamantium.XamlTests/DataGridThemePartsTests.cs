@@ -423,7 +423,7 @@ public class DataGridThemePartsTests
         var scroll = (ScrollViewer)grid.GetTemplateChild("PART_ScrollHost");
         var presenter = (ScrollContentPresenter)scroll.GetTemplateChild("PART_ScrollContentPresenter");
         var held = Adamantium.UI.Core.Input.InputModifiers.MiddleMouseButton;
-        var mouse = Adamantium.UI.Core.Input.Mouse.Pointer;
+        var mouse = TreeLoop.Context.Pointers.MousePointer;
         try
         {
             mouse.ScreenPosition = new PixelPoint(100, 100);

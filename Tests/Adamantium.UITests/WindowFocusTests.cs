@@ -17,7 +17,7 @@ namespace Adamantium.UITests;
 public class WindowFocusTests
 {
     [TearDown]
-    public void TearDown() => FocusManager.Focus(null);
+    public void TearDown() => TreeLoop.Context.Focus.Focus(null);
 
     [Test]
     public void ActivationLeavesTheFocusInAPopupOfTheWindow()
@@ -27,7 +27,7 @@ public class WindowFocusTests
 
         FocusManager.EnterWindow(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(inside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside));
         Assert.That(outside.IsFocused, Is.False);
     }
 
@@ -38,7 +38,7 @@ public class WindowFocusTests
 
         FocusManager.EnterWindow(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(outside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(outside));
     }
 
     [Test]
@@ -50,13 +50,13 @@ public class WindowFocusTests
         FocusManager.EnterWindow(window);
 
         FocusManager.LeaveWindow(window);
-        Assert.That(FocusManager.Focused, Is.Null, "a window left lets go of the focus in its popup too");
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.Null, "a window left lets go of the focus in its popup too");
         FocusManager.EnterWindow(other);
-        Assert.That(FocusManager.Focused, Is.SameAs(otherButton));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(otherButton));
         FocusManager.LeaveWindow(other);
         FocusManager.EnterWindow(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(inside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside));
     }
 
     [Test]
@@ -65,7 +65,7 @@ public class WindowFocusTests
         var outside = new Button { Content = "Outside" };
         var panel = new StackPanel();
         panel.Children.Add(outside);
-        var window = new Window { Width = 400, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = panel };
         WindowExtension.UpdateTree(window);
         var inDialog = new Button { Content = "In the dialog" };
         var dialog = new OverlayWindow
@@ -83,7 +83,7 @@ public class WindowFocusTests
         FocusManager.LeaveWindow(other);
         FocusManager.EnterWindow(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(inDialog));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inDialog));
         dialog.Close();
     }
 
@@ -92,13 +92,13 @@ public class WindowFocusTests
     {
         var (window, _, inside, _) = WindowWithPopup();
         FocusManager.Focus(inside);
-        var empty = new Window { Width = 400, Height = 300, Content = new Border() };
+        var empty = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = new Border() };
         WindowExtension.UpdateTree(empty);
 
         FocusManager.LeaveWindow(window);
         FocusManager.EnterWindow(empty);
 
-        Assert.That(FocusManager.Focused, Is.Not.SameAs(inside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.Not.SameAs(inside));
     }
 
     [Test]
@@ -111,7 +111,7 @@ public class WindowFocusTests
 
         FocusManager.EnterWindow(window);
 
-        Assert.That(FocusManager.Focused, Is.SameAs(outside));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(outside));
     }
 
     [Test]
@@ -126,7 +126,7 @@ public class WindowFocusTests
         Assert.That(Popup.HostOf(swapped), Is.SameAs(window));
         Assert.That(Popup.HostOf(inside), Is.Null, "the content swapped out is no longer the window's");
         FocusManager.EnterWindow(window);
-        Assert.That(FocusManager.Focused, Is.SameAs(swapped));
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(swapped));
     }
 
     private static (Window Window, Button Button) PlainWindow()
@@ -134,7 +134,7 @@ public class WindowFocusTests
         var button = new Button { Content = "Other" };
         var panel = new StackPanel();
         panel.Children.Add(button);
-        var window = new Window { Width = 400, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = panel };
         WindowExtension.UpdateTree(window);
         return (window, button);
     }
@@ -147,7 +147,7 @@ public class WindowFocusTests
         var panel = new StackPanel();
         panel.Children.Add(outside);
         panel.Children.Add(popup);
-        var window = new Window { Width = 400, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = panel };
         WindowExtension.UpdateTree(window);
         popup.IsOpen = true;
         WindowExtension.UpdateTree(window);

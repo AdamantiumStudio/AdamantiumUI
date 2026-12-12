@@ -143,7 +143,7 @@ public class TextTransformLanguageTests
     }
 
     private static void Press(TextBox box, Adamantium.UI.Core.Input.Key key, Adamantium.UI.Core.Input.InputModifiers modifiers) =>
-        box.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice, key,
+        box.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(TreeLoop.Context.Keyboard, key,
             modifiers, 0) { RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent });
 
     private static T Find<T>(IUIComponent root) where T : class =>

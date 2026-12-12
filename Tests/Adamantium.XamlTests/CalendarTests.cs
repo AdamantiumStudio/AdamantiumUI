@@ -56,7 +56,7 @@ public class CalendarTests
     public void LetGo()
     {
         (_window as HostWindow)?.Close();
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
         TreeLoop.Animations.Reset();
     }
 
@@ -94,7 +94,7 @@ public class CalendarTests
     }
 
     private static void Press(Calendar calendar, Key key, InputModifiers modifiers = InputModifiers.None) =>
-        calendar.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        calendar.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });
@@ -110,7 +110,7 @@ public class CalendarTests
         var days = path.Select(date => calendar.DayButtons.First(day => day.Date == date && day.Content != null)).ToList();
         var held = modifiers | InputModifiers.LeftMouseButton;
         PointTo(days[0]);
-        var press = new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+        var press = new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
         {
             RoutedEvent = PointerEvents.PreviewPointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(held),
@@ -122,26 +122,26 @@ public class CalendarTests
         foreach (var day in days.Skip(1))
         {
             PointTo(day);
-            ((IObservableComponent)day).RaiseEvent(new PointerEventArgs(Mouse.Pointer, held, 0)
+            ((IObservableComponent)day).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, 0)
             {
                 RoutedEvent = PointerEvents.PointerMovedEvent,
                 Properties = PointerPointProperties.FromMouse(held),
             });
         }
 
-        var release = new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, modifiers, 0)
+        var release = new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, modifiers, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(modifiers),
         };
         ((IObservableComponent)days[^1]).RaiseEvent(release);
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
     }
 
     private void PointTo(CalendarDayButton day)
     {
         var point = day.TranslatePoint(new Vector2<double>(day.RenderSize.Width / 2, day.RenderSize.Height / 2), _window);
-        PointerDevice.Current.SetExternalMousePosition(_window, new PixelPoint(point.X, point.Y));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(_window, new PixelPoint(point.X, point.Y));
     }
 
     [TestCase("ru-RU", 28, "пн")]
@@ -321,7 +321,7 @@ public class CalendarTests
     {
         var calendar = Shown(new Calendar { DisplayDate = October, SelectionMode = CalendarSelectionMode.None });
         FocusManager.Focus(calendar, NavigationMethod.Tab);
-        var enter = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Enter, InputModifiers.None, 0)
+        var enter = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         };
@@ -1265,7 +1265,7 @@ public class CalendarTests
         calendar.SelectedDate = new DateTime(2026, 10, 18);
         var header = (Button)calendar.GetTemplateChild("PART_Header");
 
-        header.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.LeftArrow, InputModifiers.None, 0)
+        header.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftArrow, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });

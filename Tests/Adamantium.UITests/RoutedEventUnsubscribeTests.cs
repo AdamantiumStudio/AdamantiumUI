@@ -49,8 +49,8 @@ public class RoutedEventUnsubscribeTests
     private static void Raise(IObservableComponent element, Adamantium.UI.Core.RoutedEvents.RoutedEvent routedEvent)
     {
         PointerEventArgs args = routedEvent == PointerEvents.PointerWheelChangedEvent
-            ? new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, 120, 0)
-            : new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0);
+            ? new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 120, 0)
+            : new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0);
         args.RoutedEvent = routedEvent;
         element.RaiseEvent(args);
     }

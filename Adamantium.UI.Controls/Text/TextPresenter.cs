@@ -81,7 +81,7 @@ public sealed class TextPresenter : InputUIComponent
             return;
         }
 
-        var shift = (Keyboard.Modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
+        var shift = ((UIContext?.Keyboard.Modifiers ?? InputModifiers.None) & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
         Owner.SurfacePointerDown(p.X, p.Y, shift);
         _selecting = true;
         e.Pointer.Capture(this);

@@ -21,7 +21,7 @@ public class UpdateSourceTriggerTests
         var form = new Form();
         var box = new TextBox { DataContext = form };
         var other = new TextBox();
-        var panel = new StackPanel();
+        var panel = new StackPanel { UIContext = TreeLoop.Context };
         panel.Children.Add(box);
         panel.Children.Add(other);
         box.SetBinding("Text", new Binding("Name") { Mode = BindingMode.TwoWay, UpdateSourceTrigger = trigger });
@@ -29,7 +29,7 @@ public class UpdateSourceTriggerTests
     }
 
     [TearDown]
-    public void LetGo() => FocusManager.Focus(null);
+    public void LetGo() => TreeLoop.Context.Focus.Reset();
 
     [Test]
     public void TheDefault_WritesAsTheTargetChanges()

@@ -36,7 +36,7 @@ public class RibbonGalleryWheelTests
 
     private static bool Wheel(RibbonGallery gallery, int delta)
     {
-        var args = new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, delta, 0)
+        var args = new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, delta, 0)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         };
@@ -95,7 +95,7 @@ public class RibbonGalleryWheelTests
     public void ATiltWheelIsNotThisControlsAxis()
     {
         var gallery = WithRows(30, 5, 2);
-        var args = new PointerWheelEventArgs(Mouse.Pointer, InputModifiers.None, -120, 0, true)
+        var args = new PointerWheelEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, -120, 0, true)
         {
             RoutedEvent = PointerEvents.PointerWheelChangedEvent
         };

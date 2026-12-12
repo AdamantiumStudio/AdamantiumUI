@@ -41,7 +41,7 @@ internal static class WindowsPointerInput
 
         var at = window.ScreenToClient(new PixelPoint(info.ptPixelLocation.X, info.ptPixelLocation.Y));
         return new RawPointerEventArgs(EventType(message, info.pointerFlags), (IInputComponent)window, at,
-            KeyboardDevice.CurrentDevice.Modifiers, timestamp)
+            window.UIContext.Keyboard.Modifiers, timestamp)
         {
             PointerId = id,
             PointerType = type == PointerInputType.Touch ? PointerType.Touch : PointerType.Pen,

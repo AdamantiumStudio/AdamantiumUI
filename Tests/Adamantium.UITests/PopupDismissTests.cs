@@ -157,7 +157,7 @@ public class PopupDismissTests
         Settle(window);
 
         void Escape() => ((IInputComponent)window).RaiseEvent(
-            new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.Escape, InputModifiers.None, 0)
+            new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
             {
                 RoutedEvent = Keyboard.PreviewKeyDownEvent
             });

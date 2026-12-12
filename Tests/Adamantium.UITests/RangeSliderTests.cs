@@ -74,7 +74,7 @@ public class RangeSliderTests
         var track = (RangeTrack)slider.GetTemplateChild("PART_Track");
 
         void Press(Thumb thumb, Adamantium.UI.Core.Input.Key key) =>
-            thumb.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice,
+            thumb.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(TreeLoop.Context.Keyboard,
                 key, Adamantium.UI.Core.Input.InputModifiers.None, 0)
             {
                 RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent
@@ -119,7 +119,7 @@ public class RangeSliderTests
         var track = (RangeTrack)slider.GetTemplateChild("PART_Track");
 
         void Press(Thumb thumb, Adamantium.UI.Core.Input.Key key) =>
-            thumb.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(Adamantium.UI.Core.Input.KeyboardDevice.CurrentDevice,
+            thumb.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(TreeLoop.Context.Keyboard,
                 key, Adamantium.UI.Core.Input.InputModifiers.None, 0)
             {
                 RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent

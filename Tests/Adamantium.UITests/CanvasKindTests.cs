@@ -103,7 +103,7 @@ public class CanvasKindTests
         canvas.Tool = select;
 
         var typing = new TextBox();
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.P, InputModifiers.None, 0)
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Key.P, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
             OriginalSource = typing
@@ -133,7 +133,7 @@ public class CanvasKindTests
 
         Assert.That(text.IsBusy, Is.True, "there is no caret, so this proves nothing");
 
-        canvas.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.P, InputModifiers.None, 0)
+        canvas.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.P, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

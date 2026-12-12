@@ -39,7 +39,7 @@ public class NumericUpDownScrubTests
     [TearDown]
     public void TearDown()
     {
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Mouse.OverrideCursor = null;
     }
 
@@ -51,7 +51,7 @@ public class NumericUpDownScrubTests
         var text = (TextBox)_boxes[0].GetTemplateChild("PART_TextBox");
         text.Text = "123456";
         Send(RawPointerEventType.Down, new Vector2<double>(2, 15), InputModifiers.LeftMouseButton, MouseButtons.Left);
-        var selecting = Mouse.Pointer.Captured;
+        var selecting = TreeLoop.Context.Pointers.MousePointer.Captured;
         Scrub(15);
         Send(RawPointerEventType.Up, new Vector2<double>(180, 15), InputModifiers.None, MouseButtons.Left);
         Send(RawPointerEventType.Move, new Vector2<double>(2, 15), InputModifiers.None);
@@ -60,7 +60,7 @@ public class NumericUpDownScrubTests
         {
             Assert.That(selecting, Is.InstanceOf<TextPresenter>(), "the text was being selected");
             Assert.That(_boxes[0].Value, Is.GreaterThan(10), "scrubbed the whole way, not one move");
-            Assert.That(Mouse.Pointer.Captured, Is.Null, "and let go");
+            Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null, "and let go");
             Assert.That(text.SelectionLength, Is.Zero, "a hover after it selects nothing");
         });
     }
@@ -141,7 +141,7 @@ public class NumericUpDownScrubTests
         Assert.Multiple(() =>
         {
             Assert.That(heard, Is.Zero);
-            Assert.That(Mouse.Pointer.Captured, Is.SameAs(_boxes[0]), "held from the press on");
+            Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(_boxes[0]), "held from the press on");
         });
     }
 
@@ -149,7 +149,7 @@ public class NumericUpDownScrubTests
     public void ANumberScrubbedAndLetGo_LetsGoOfThePointer_AndTheNextOneScrubs()
     {
         Scrub(15);
-        var held = Mouse.Pointer.Captured;
+        var held = TreeLoop.Context.Pointers.MousePointer.Captured;
         Scrub(45);
 
         Assert.Multiple(() =>
@@ -168,7 +168,7 @@ public class NumericUpDownScrubTests
         Send(RawPointerEventType.Move, new Vector2<double>(120, 15), InputModifiers.MiddleMouseButton);
         var scrubbed = _boxes[0].Value;
 
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Send(RawPointerEventType.Move, new Vector2<double>(180, 15), InputModifiers.MiddleMouseButton);
 
         Assert.Multiple(() =>
@@ -231,9 +231,9 @@ public class NumericUpDownScrubTests
             Contact(RawPointerEventType.Move, x);
         }
 
-        var held = PointerDevice.Current.Pointers.First(p => p.Id == id).Captured;
+        var held = TreeLoop.Context.Pointers.Pointers.First(p => p.Id == id).Captured;
         Contact(RawPointerEventType.Up, 180);
-        var left = PointerDevice.Current.Pointers.FirstOrDefault(p => p.Id == id)?.Captured;
+        var left = TreeLoop.Context.Pointers.Pointers.FirstOrDefault(p => p.Id == id)?.Captured;
         Contact(RawPointerEventType.Cancel, 180);
 
         Assert.Multiple(() =>
@@ -245,7 +245,7 @@ public class NumericUpDownScrubTests
         });
 
         void Contact(RawPointerEventType kind, double x) =>
-            PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(kind, _window, new Vector2<double>(x, 15), InputModifiers.None, 0)
+            TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(kind, _window, new Vector2<double>(x, 15), InputModifiers.None, 0)
             {
                 PointerId = id,
                 PointerType = type,
@@ -271,7 +271,7 @@ public class NumericUpDownScrubTests
 
     private void Send(RawPointerEventType type, Vector2<double> at, InputModifiers modifiers,
         MouseButtons changed = MouseButtons.None) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, modifiers, 0) { ChangedButton = changed });
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, modifiers, 0) { ChangedButton = changed });
 
     private static NumericUpDown Box() => new()
     {

@@ -43,7 +43,7 @@ public class ScrollRubberBandTests
     {
         // The pointer device outlives the test: a finger left down would make the next test's finger a second one.
         Finger(RawPointerEventType.Up, 0, 100000);
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         TreeLoop.Animations.Reset();
     }
 
@@ -65,7 +65,7 @@ public class ScrollRubberBandTests
     }
 
     private void Finger(RawPointerEventType type, double y, uint at) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, new Vector2<double>(50, y),
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, new Vector2<double>(50, y),
             InputModifiers.None, at)
         {
             PointerId = FingerId,
@@ -172,16 +172,16 @@ public class ScrollRubberBandTests
     {
         _scroller.PanningMode = PanningMode.VerticalOnly;
         var held = InputModifiers.LeftMouseButton;
-        Mouse.Pointer.ScreenPosition = new PixelPoint(50, 50);
-        _scroller.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 1000)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, 50);
+        _scroller.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 1000)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(held)
         });
         for (var i = 1; i <= 5; i++)
         {
-            Mouse.Pointer.ScreenPosition = new PixelPoint(50, 50 + i * 30);
-            _scroller.RaiseEvent(new PointerEventArgs(Mouse.Pointer, held, 1000 + (uint)i * Step)
+            TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, 50 + i * 30);
+            _scroller.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, 1000 + (uint)i * Step)
             {
                 RoutedEvent = PointerEvents.PointerMovedEvent,
                 Properties = PointerPointProperties.FromMouse(held)
@@ -190,7 +190,7 @@ public class ScrollRubberBandTests
 
         Layout();
         var stretched = ShownTop;
-        _scroller.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.None, 1600)
+        _scroller.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.None, 1600)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -207,8 +207,8 @@ public class ScrollRubberBandTests
     private void MousePress(double y, uint at)
     {
         var held = InputModifiers.LeftMouseButton;
-        Mouse.Pointer.ScreenPosition = new PixelPoint(50, (int)y);
-        _scroller.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, at)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, (int)y);
+        _scroller.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, at)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(held)
@@ -227,7 +227,7 @@ public class ScrollRubberBandTests
         Assume.That(ShownTop, Is.GreaterThan(0));
 
         MousePress(100, at + 600);
-        Mouse.Pointer.Capture(null);   // the system takes it
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);   // the system takes it
         Frames(120);
 
         Assert.That(ShownTop, Is.EqualTo(0).Within(1e-9));
@@ -242,7 +242,7 @@ public class ScrollRubberBandTests
         Frames(3);
         var before = ShownTop;
 
-        _scroller.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, InputModifiers.None, at + 600)
+        _scroller.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, InputModifiers.None, at + 600)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -272,7 +272,7 @@ public class ScrollRubberBandTests
     }
 
     private static PointerPressedEventArgs MiddleDown(uint at) =>
-        new(Mouse.Pointer, MouseButtons.Middle, InputModifiers.MiddleMouseButton, at)
+        new(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, InputModifiers.MiddleMouseButton, at)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.MiddleMouseButton)
@@ -281,13 +281,13 @@ public class ScrollRubberBandTests
     private void MiddleDrag(int from, int by, bool release = true)
     {
         uint at = 1000;
-        Mouse.Pointer.ScreenPosition = new PixelPoint(50, from);
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, from);
         var down = MiddleDown(at);
         _scroller.RaiseEvent(down);
         for (var i = 1; i <= 5; i++)
         {
-            Mouse.Pointer.ScreenPosition = new PixelPoint(50, from + i * by / 5);
-            _scroller.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.MiddleMouseButton, at += Step)
+            TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, from + i * by / 5);
+            _scroller.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.MiddleMouseButton, at += Step)
             {
                 RoutedEvent = PointerEvents.PointerMovedEvent,
                 Properties = PointerPointProperties.FromMouse(InputModifiers.MiddleMouseButton)
@@ -297,7 +297,7 @@ public class ScrollRubberBandTests
         Layout();
         if (!release) return;
 
-        _scroller.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Middle, InputModifiers.None, at + 500)
+        _scroller.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, InputModifiers.None, at + 500)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -317,7 +317,7 @@ public class ScrollRubberBandTests
         MiddleDrag(50, 150, release: false);
         var stretched = ShownTop;
 
-        _scroller.RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Middle, InputModifiers.None, 2000)
+        _scroller.RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Middle, InputModifiers.None, 2000)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -349,23 +349,23 @@ public class ScrollRubberBandTests
         _scroller.Content = rows;
         Layout();
 
-        Mouse.Pointer.ScreenPosition = new PixelPoint(50, 50);
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, 50);
         inner.RaiseEvent(MiddleDown(1000));
-        Mouse.Pointer.ScreenPosition = new PixelPoint(50, 20);
-        inner.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.MiddleMouseButton, 1010)
+        TreeLoop.Context.Pointers.MousePointer.ScreenPosition = new PixelPoint(50, 20);
+        inner.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.MiddleMouseButton, 1010)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.MiddleMouseButton)
         });
 
-        Assert.That(ReferenceEquals(Mouse.Pointer.Captured, _scroller), Is.True, "the outer area took it");
+        Assert.That(ReferenceEquals(TreeLoop.Context.Pointers.MousePointer.Captured, _scroller), Is.True, "the outer area took it");
     }
 
     // THE REAL PATH: the mouse through the pointer device - hit test, capture, routing - as the window feeds it.
     private void Mouse3(RawPointerEventType type, double x, double y, uint at, MouseButtons button = MouseButtons.Middle)
     {
         var held = type == RawPointerEventType.Up ? InputModifiers.None : InputModifiers.MiddleMouseButton;
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, new Vector2<double>(x, y), held, at)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, new Vector2<double>(x, y), held, at)
         {
             ChangedButton = type is RawPointerEventType.Down or RawPointerEventType.Up ? button : MouseButtons.None,
             Properties = PointerPointProperties.FromMouse(held)

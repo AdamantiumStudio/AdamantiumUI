@@ -54,7 +54,7 @@ public class HyperlinkTests
         text.Inlines.Add(first);
         text.Inlines.Add(new Run { Text = " or " });
         text.Inlines.Add(second);
-        var window = new Window { Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = new Border { Child = text } };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -64,7 +64,7 @@ public class HyperlinkTests
     }
 
     private static void Press(TextBlock text, Key key) =>
-        ((IObservableComponent)text).RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, InputModifiers.None, 0)
+        ((IObservableComponent)text).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });
@@ -135,7 +135,7 @@ public class HyperlinkTests
         var link = new Hyperlink();
         link.Inlines.Add(new Run { Text = "link" });
         text.Inlines.Add(link);
-        var window = new Window { Width = 600, Height = 300, Content = text };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = text };
         WindowExtension.UpdateTree(window);
 
         Assert.That(text.Focusable, Is.False);
@@ -148,7 +148,7 @@ public class HyperlinkTests
         var button = new Adamantium.UI.Controls.Buttons.Button();
         ((Border)text.VisualParent).Child = null;
         button.Content = text;
-        var window = new Window { Width = 600, Height = 300, Content = button };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = button };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);

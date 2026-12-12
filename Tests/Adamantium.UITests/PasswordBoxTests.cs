@@ -46,7 +46,7 @@ public class PasswordBoxTests
 
     private static bool Press(PasswordBox box, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         box.RaiseEvent(args);
         return args.Handled;
     }
@@ -236,7 +236,7 @@ public class PasswordBoxTests
     {
         var box = new PasswordBox();
         var around = new Adamantium.UI.Controls.Decorators.Border { Child = box };
-        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around };
+        var window = new Adamantium.UI.Controls.Window { Width = 400, Height = 200, Content = around, UIContext = TreeLoop.Context };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         return (box, around, window);
     }

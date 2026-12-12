@@ -25,13 +25,13 @@ namespace Adamantium.UITests;
 public class TextBoxEditingTests
 {
     [TearDown]
-    public void LetGoOfTheFocus() => FocusManager.ResetFocus();
+    public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     private static void Type(TextBoxBase box, string text)
         => box.RaiseEvent(new TextInputEventArgs(text) { RoutedEvent = Keyboard.TextInputEvent });
 
     private static void Press(TextBoxBase box, Key key, InputModifiers modifiers = InputModifiers.None)
-        => box.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        => box.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });
@@ -255,7 +255,7 @@ public class TextBoxEditingTests
         var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = "Copy" });
         box.ContextMenu = menu;
-        var window = new Window { Width = 400, Height = 200, Content = box };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 200, Content = box };
         WindowExtension.UpdateTree(window);
         SpellCheck.SetIsEnabled(box, true);
         var words = new Words("teh");
@@ -281,7 +281,7 @@ public class TextBoxEditingTests
         var box = new TextBox { Text = "teh wrod" };
         var menu = new ContextMenu();
         box.ContextMenu = menu;
-        var window = new Window { Width = 400, Height = 200, Content = box };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 200, Content = box };
         WindowExtension.UpdateTree(window);
         SpellCheck.SetIsEnabled(box, true);
         var words = new Words("teh", "wrod");
@@ -311,7 +311,7 @@ public class TextBoxEditingTests
         var menu = new ContextMenu();
         menu.Items.Add(new MenuItem { Header = "Copy" });
         box.ContextMenu = menu;
-        WindowExtension.UpdateTree(new Window { Width = 400, Height = 200, Content = box });
+        WindowExtension.UpdateTree(new Window { UIContext = TreeLoop.Context, Width = 400, Height = 200, Content = box });
         SpellCheck.SetIsEnabled(box, true);
         Checked(box, new Words(wrong));
         return (box, menu);
@@ -378,7 +378,7 @@ public class TextBoxEditingTests
         var copy = new Button();
         var ribbon = new StackPanel { Children = { copy } };
         FocusManager.SetIsFocusScope(ribbon, true);
-        var view = new StackPanel { Children = { notes, ribbon } };
+        var view = new StackPanel { Children = { notes, ribbon }, UIContext = TreeLoop.Context };
         CommandManager.GetCommandBindings(view).Add(new CommandBinding(ApplicationCommands.Copy,
             (_, _) => Clipboard.SetText("scene")));
         notes.SelectAll();
@@ -443,7 +443,7 @@ public class TextBoxEditingTests
 
     private static void Press(IInputComponent target, Key key, InputModifiers modifiers)
     {
-        target.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0)
+        target.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });

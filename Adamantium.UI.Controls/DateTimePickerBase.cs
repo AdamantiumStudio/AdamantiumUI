@@ -292,7 +292,7 @@ public abstract class DateTimePickerBase : DateTimeField
             return;
         }
 
-        var method = _openedByKeyboard || FocusManager.IsFocusVisible ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+        var method = _openedByKeyboard || UIContext?.Focus.IsFocusVisible == true ? NavigationMethod.Tab : NavigationMethod.Unspecified;
         if (FocusManager.Focus(target, method))
         {
             _openedByKeyboard = false;

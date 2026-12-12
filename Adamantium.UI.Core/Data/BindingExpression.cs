@@ -1064,7 +1064,7 @@ public class BindingExpression : BindingExpressionBase
 
    private static bool HoldsFocus(IInputComponent target)
    {
-      for (var node = Input.FocusManager.Focused as IUIComponent; node != null; node = node.VisualParent)
+      for (var node = target.UIContext?.Focus.Focused as IUIComponent; node != null; node = node.VisualParent)
       {
          if (ReferenceEquals(node, target)) return true;
       }

@@ -13,8 +13,9 @@ public class PointerReleasesDiscardedTests
     [Test]
     public void APointer_LetsGoOfAReleasedElement()
     {
-        var pointer = PointerDevice.Current.MousePointer;
-        var button = new Button();
+        var pointer = TreeLoop.Context.Pointers.MousePointer;
+        // An element of the pointer's context: what a pointer was over is in its trees.
+        var button = new Button { UIContext = TreeLoop.Context };
         pointer.DirectlyOver = button;
         pointer.HoverRoot = button;
         pointer.PositionRoot = button;

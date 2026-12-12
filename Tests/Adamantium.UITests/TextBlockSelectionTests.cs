@@ -24,7 +24,7 @@ public class TextBlockSelectionTests
     {
         around ??= new Border();
         around.Child = block;
-        var window = new Window { Width = 600, Height = 300, Content = around };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = around };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -37,11 +37,11 @@ public class TextBlockSelectionTests
 
     private static void PressAt(TextBlock block, double x, int clicks = 1, InputModifiers modifiers = InputModifiers.None)
     {
-        PointerDevice.Current.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
         var held = modifiers | InputModifiers.LeftMouseButton;
         foreach (var routed in new[] { PointerEvents.PreviewPointerPressedEvent, PointerEvents.PointerPressedEvent })
         {
-            ((IObservableComponent)block).RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+            ((IObservableComponent)block).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
             {
                 RoutedEvent = routed,
                 Properties = PointerPointProperties.FromMouse(held),
@@ -52,9 +52,9 @@ public class TextBlockSelectionTests
 
     private static void MoveTo(TextBlock block, double x, bool held = true)
     {
-        PointerDevice.Current.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
         var buttons = held ? InputModifiers.LeftMouseButton : InputModifiers.None;
-        ((IObservableComponent)block).RaiseEvent(new PointerEventArgs(Mouse.Pointer, buttons, 0)
+        ((IObservableComponent)block).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, buttons, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(buttons)
@@ -63,25 +63,25 @@ public class TextBlockSelectionTests
 
     private static void ReleaseAt(TextBlock block, double x)
     {
-        PointerDevice.Current.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
-        ((IObservableComponent)block).RaiseEvent(new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left,
+        TreeLoop.Context.Pointers.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
+        ((IObservableComponent)block).RaiseEvent(new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
             InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerReleasedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
         });
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
     }
 
     private static bool Key(TextBlock block, Key key, InputModifiers modifiers = InputModifiers.None)
     {
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         ((IObservableComponent)block).RaiseEvent(args);
         return args.Handled;
     }
 
     [TearDown]
-    public void LetGo() => Mouse.Pointer.Capture(null);
+    public void LetGo() => TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
     [Test]
     public void ItIsOnByDefault_AndSelectingAllGivesTheWholeText()
@@ -344,7 +344,7 @@ public class TextBlockSelectionTests
         Assume.That(block.IsKeyboardFocused, Is.True);
         var window = (Window)block.RootVisual;
 
-        FocusManager.Reveal();
+        TreeLoop.Context.Focus.Reveal();
 
         Assert.That(window.AdornerLayer.Adorners.OfType<Adamantium.UI.Controls.Adorners.FocusAdorner>(), Is.Empty);
     }
@@ -397,7 +397,7 @@ public class TextBlockSelectionTests
         MoveTo(block, block.RenderSize.Width);
         var other = new Border();
 
-        Mouse.Pointer.Capture(other);
+        TreeLoop.Context.Pointers.MousePointer.Capture(other);
         MoveTo(block, block.RenderSize.Width / 2);
 
         Assert.That(block.SelectedText, Is.EqualTo("Hello world"));
@@ -405,8 +405,8 @@ public class TextBlockSelectionTests
 
     private static void ExitAt(TextBlock block, double x)
     {
-        PointerDevice.Current.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
-        ((IObservableComponent)block).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.LeftMouseButton, 0)
+        TreeLoop.Context.Pointers.SetExternalMousePosition(block, new PixelPoint(x, block.RenderSize.Height / 2));
+        ((IObservableComponent)block).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.LeftMouseButton, 0)
         {
             RoutedEvent = PointerEvents.PointerExitedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
@@ -441,7 +441,7 @@ public class TextBlockSelectionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Mouse.Pointer.Captured, Is.Null);
+            Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null);
             Assert.That(block.SelectedText, Is.Empty);
         });
     }
@@ -455,7 +455,7 @@ public class TextBlockSelectionTests
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(block);
         panel.Children.Add(elsewhere);
-        var window = new Window { Width = 600, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -476,11 +476,11 @@ public class TextBlockSelectionTests
         var block = Laid("Hello world", around);
         PressAt(block, 0);
         MoveTo(block, block.RenderSize.Width);
-        Assume.That(Mouse.Pointer.Captured, Is.SameAs(block));
+        Assume.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(block));
 
         around.Child = null;
 
-        Assert.That(Mouse.Pointer.Captured, Is.Null);
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null);
     }
 
     private static TextBlock DragSelected(string text, double to, Border around = null)
@@ -563,7 +563,7 @@ public class TextBlockSelectionTests
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(block);
         panel.Children.Add(other);
-        var window = new Window { Width = 600, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -587,7 +587,7 @@ public class TextBlockSelectionTests
         Clipboard.SetText(string.Empty);
 
         FocusManager.Focus(button);
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Adamantium.UI.Core.Input.Key.C,
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Adamantium.UI.Core.Input.Key.C,
             InputModifiers.LeftControl, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         ((IObservableComponent)button).RaiseEvent(args);
 
@@ -602,6 +602,8 @@ public class TextBlockSelectionTests
     [Test]
     public void CopyFromAMenu_CopiesTheSelectionOfTheTextWithTheFocus()
     {
+        // A menu's command names no target: it goes to the focus of the context whose thread runs it.
+        using var onTheLoop = TreeLoop.AsLoopThread();
         var block = Laid("Hello world");
         block.Focusable = true;
         FocusManager.Focus(block);
@@ -611,7 +613,7 @@ public class TextBlockSelectionTests
         block.Select(0, 5);
         var after = CommandManager.QueryFrom(ApplicationCommands.Copy, null, null, null).CanExecute;
         CommandManager.ExecuteFrom(ApplicationCommands.Copy, null, null, null);
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
 
         Assert.Multiple(() =>
         {
@@ -633,7 +635,7 @@ public class TextBlockSelectionTests
         FocusManager.Focus(block);
 
         Key(block, Adamantium.UI.Core.Input.Key.A, InputModifiers.LeftControl);
-        FocusManager.ResetFocus();
+        TreeLoop.Context.Focus.Reset();
 
         Assert.That(reached, Is.True);
     }
@@ -648,7 +650,7 @@ public class TextBlockSelectionTests
         block.SelectAll();
         FocusManager.Focus(other);
 
-        var args = new KeyEventArgs(KeyboardDevice.CurrentDevice, Adamantium.UI.Core.Input.Key.Insert,
+        var args = new KeyEventArgs(TreeLoop.Context.Keyboard, Adamantium.UI.Core.Input.Key.Insert,
             InputModifiers.LeftControl, 0) { RoutedEvent = Keyboard.KeyDownEvent };
         ((IObservableComponent)other).RaiseEvent(args);
 
@@ -704,7 +706,7 @@ public class TextBlockSelectionTests
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(first);
         panel.Children.Add(second);
-        var window = new Window { Width = 600, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -735,7 +737,7 @@ public class TextBlockSelectionTests
         var host = new Adamantium.UI.Controls.Panels.StackPanel();
         host.Children.Add(inWindow);
         host.Children.Add(popup);
-        var window = new Window { Width = 600, Height = 300, Content = host };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = host };
         WindowExtension.UpdateTree(window);
         popup.IsOpen = true;
         for (var i = 0; i < 5; i++)
@@ -822,7 +824,7 @@ public class TextBlockSelectionTests
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(block);
         panel.Children.Add(button);
-        var window = new Window { Width = 600, Height = 300, Content = panel };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = panel };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -879,7 +881,7 @@ public class TextBlockSelectionTests
         Laid(block);
         Mouse.Cursor = Cursors.Hand;
 
-        ((IObservableComponent)child).RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        ((IObservableComponent)child).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent,
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
@@ -929,7 +931,7 @@ public class TextBlockSelectionTests
     public void APresenterShowingAnotherStringDropsTheSelection()
     {
         var presenter = new ContentPresenter { Content = "The terms page" };
-        var window = new Window { Width = 600, Height = 300, Content = presenter };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = presenter };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -1057,16 +1059,16 @@ public class TextBlockSelectionTests
 
     private static void Pointer(TextBlock block, RoutedEvent routed, Vector2<double> at, InputModifiers held)
     {
-        PointerDevice.Current.SetExternalMousePosition(block, new PixelPoint(at.X, at.Y));
+        TreeLoop.Context.Pointers.SetExternalMousePosition(block, new PixelPoint(at.X, at.Y));
         var properties = PointerPointProperties.FromMouse(held);
         PointerEventArgs args = routed == PointerEvents.PointerMovedEvent
-            ? new PointerEventArgs(Mouse.Pointer, held, 0) { RoutedEvent = routed, Properties = properties }
+            ? new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, held, 0) { RoutedEvent = routed, Properties = properties }
             : routed == PointerEvents.PointerReleasedEvent
-                ? new PointerReleasedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+                ? new PointerReleasedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
                 {
                     RoutedEvent = routed, Properties = properties,
                 }
-                : new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Left, held, 0)
+                : new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left, held, 0)
                 {
                     RoutedEvent = routed, Properties = properties, ClickCount = 1,
                 };

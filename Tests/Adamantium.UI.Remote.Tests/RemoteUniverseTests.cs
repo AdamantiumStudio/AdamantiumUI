@@ -34,7 +34,7 @@ public class RemoteUniverseTests
     public void Connect()
     {
         _panel = new RenderTargetPanel { Background = Brushes.Gray };
-        _window = new Window { Width = 400, Height = 300, Content = _panel };
+        _window = new Window { Width = 400, Height = 300, Content = _panel, UIContext = TreeLoop.Context };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
@@ -76,7 +76,7 @@ public class RemoteUniverseTests
     [Test]
     public void AKeyPressedOnThePanel_ReachesTheHost()
     {
-        _panel.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.W, InputModifiers.None, 0)
+        _panel.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.W, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -95,14 +95,14 @@ public class RemoteUniverseTests
     {
         var told = 0;
         _universe.PointerSent += (_, _) => told++;
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right, InputModifiers.RightMouseButton,
             default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
         });
 
         var button = Take(_host.Mouse, "the button");
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Assert.Multiple(() =>
         {
             Assert.That(button.InputType, Is.EqualTo(InputType.Down));
@@ -115,7 +115,7 @@ public class RemoteUniverseTests
     {
         var told = 0;
         _universe.PointerSent += (_, _) => told++;
-        _panel.RaiseEvent(new PointerEventArgs(Mouse.Pointer, InputModifiers.None, 0)
+        _panel.RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
             RoutedEvent = PointerEvents.PointerMovedEvent
         });
@@ -128,7 +128,7 @@ public class RemoteUniverseTests
     [Test]
     public void AButtonLetGoAsThePanelIsLeft_IsTold()
     {
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right, InputModifiers.RightMouseButton,
             default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
@@ -138,7 +138,7 @@ public class RemoteUniverseTests
         _universe.PointerSent += (_, _) => told++;
 
         _universe.ShowIn(null);
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
         Take(_host.Mouse, "let go");
         Assert.That(told, Is.EqualTo(1));
@@ -153,12 +153,12 @@ public class RemoteUniverseTests
         var told = 0;
         _universe.PointerSent += (_, _) => told++;
 
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right, InputModifiers.RightMouseButton,
             default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
         });
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
         Assert.That(told, Is.EqualTo(0));
     }
@@ -166,7 +166,7 @@ public class RemoteUniverseTests
     [Test]
     public void APressWithAltHeld_HoldsAltOnTheHost_BeforeTheButton()
     {
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right,
             InputModifiers.LeftAlt | InputModifiers.RightMouseButton, default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
@@ -174,7 +174,7 @@ public class RemoteUniverseTests
 
         var alt = Take(_host.Keys, "Alt");
         var button = Take(_host.Mouse, "the button");
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Assert.Multiple(() =>
         {
             Assert.That(alt.Key, Is.EqualTo(Keys.LeftAlt));
@@ -242,19 +242,19 @@ public class RemoteUniverseTests
     [Test]
     public void AKeyHeldWhenThePanelLosesTheFocus_IsForgotten()
     {
-        _panel.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.LeftAlt, InputModifiers.None, 0)
+        _panel.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftAlt, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
         Take(_host.Keys, "Alt down");
         _panel.RaiseEvent(new KeyboardFocusChangedEventArgs(_panel, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
 
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right,
             InputModifiers.LeftAlt | InputModifiers.RightMouseButton, default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
         });
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
         var alt = Take(_host.Keys, "Alt held again for the press");
         Assert.That(alt.Key, Is.EqualTo(Keys.LeftAlt));
@@ -318,7 +318,7 @@ public class RemoteUniverseTests
 
         _served.Dispose();
         var ended = _universe.Ended.Wait(Patience);
-        _panel.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.W, InputModifiers.None, 0)
+        _panel.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.W, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -343,7 +343,7 @@ public class RemoteUniverseTests
         _universe.ShowIn(_panel);
         var shown = _panel.Source;
         _universe.ShowIn(null);
-        _panel.RaiseEvent(new KeyEventArgs(KeyboardDevice.CurrentDevice, Key.W, InputModifiers.None, 0)
+        _panel.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.W, InputModifiers.None, 0)
         {
             RoutedEvent = Keyboard.KeyDownEvent
         });
@@ -386,7 +386,7 @@ public class RemoteUniverseTests
     [Test]
     public void AButtonHeldAsThePanelIsLeft_IsLetGoOnTheHost()
     {
-        _panel.RaiseEvent(new PointerPressedEventArgs(Mouse.Pointer, MouseButtons.Right, InputModifiers.RightMouseButton,
+        _panel.RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right, InputModifiers.RightMouseButton,
             default)
         {
             RoutedEvent = PointerEvents.PointerPressedEvent
@@ -394,7 +394,7 @@ public class RemoteUniverseTests
         Take(_host.Mouse, "pressed");
 
         _universe.ShowIn(null);
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
         var release = Take(_host.Mouse, "let go");
         Assert.Multiple(() =>

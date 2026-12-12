@@ -54,7 +54,7 @@ public class PointerDeviceTests
     public void TearDown()
     {
         _loop.Dispose();
-        Mouse.Pointer.Capture(null);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
         Send(RawPointerEventType.LeaveWindow, PointerDevice.MouseId, PointerType.Mouse, Vector2<double>.Zero, 0);
     }
 
@@ -110,8 +110,8 @@ public class PointerDeviceTests
         Send(RawPointerEventType.Down, PointerDevice.MouseId, PointerType.Mouse, new Vector2<double>(60, 60), 0);
         Send(RawPointerEventType.Move, PointerDevice.MouseId, PointerType.Mouse, new Vector2<double>(130, 60), 0);
 
-        Assert.That(Mouse.Pointer.Captured, Is.SameAs(held));
-        Assert.That(Mouse.Pointer.DirectlyOver, Is.SameAs(first), "90 into the panel is still the first of its two");
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.SameAs(held));
+        Assert.That(TreeLoop.Context.Pointers.MousePointer.DirectlyOver, Is.SameAs(first), "90 into the panel is still the first of its two");
     }
 
     [Test]
@@ -125,7 +125,7 @@ public class PointerDeviceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(PointerDevice.Current.Pointers.Any(p => p.Id == 10), Is.False);
+            Assert.That(TreeLoop.Context.Pointers.Pointers.Any(p => p.Id == 10), Is.False);
             Assert.That(first.Captured, Is.Null);
             Assert.That(_left.IsPointerOver, Is.False, "nothing is touching the left one any more");
             Assert.That(Finger(11).Captured, Is.SameAs(_right), "the other finger still holds its own");
@@ -135,7 +135,7 @@ public class PointerDeviceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(PointerDevice.Current.Pointers.Any(p => p.Type == PointerType.Touch), Is.False);
+            Assert.That(TreeLoop.Context.Pointers.Pointers.Any(p => p.Type == PointerType.Touch), Is.False);
             Assert.That(_right.IsPointerOver, Is.False);
         });
     }
@@ -307,7 +307,7 @@ public class PointerDeviceTests
         using (HoldingTimeOf(TimeSpan.FromHours(1)))
         {
             Send(RawPointerEventType.Down, 40, PointerType.Touch, new Vector2<double>(50, 50), 0, MouseButtons.None);
-            PointerDevice.Current.Holding.Elapsed(40, 600);
+            TreeLoop.Context.Pointers.Holding.Elapsed(40, 600);
             Assert.That(button.IsPressed, Is.False, "the held button let go of the press");
             Send(RawPointerEventType.Up, 40, PointerType.Touch, new Vector2<double>(50, 50), 700, MouseButtons.None);
         }
@@ -383,7 +383,7 @@ public class PointerDeviceTests
         using (HoldingTimeOf(TimeSpan.FromHours(1)))
         {
             Send(RawPointerEventType.Down, 43, PointerType.Touch, new Vector2<double>(50, 50), 0, MouseButtons.None);
-            PointerDevice.Current.Holding.Elapsed(43, 600);
+            TreeLoop.Context.Pointers.Holding.Elapsed(43, 600);
             cue = _window.Adorners.OfType<Adamantium.UI.Controls.HoldIndicator>().SingleOrDefault();
             Send(RawPointerEventType.Up, 43, PointerType.Touch, new Vector2<double>(50, 50), 700, MouseButtons.None);
         }
@@ -408,7 +408,7 @@ public class PointerDeviceTests
         {
             Send(RawPointerEventType.Down, 41, PointerType.Touch, new Vector2<double>(20, 50), 0, MouseButtons.None);
             Send(RawPointerEventType.Move, 41, PointerType.Touch, new Vector2<double>(60, 50), 0, MouseButtons.None);
-            PointerDevice.Current.Holding.Elapsed(41, 600);
+            TreeLoop.Context.Pointers.Holding.Elapsed(41, 600);
             Send(RawPointerEventType.Up, 41, PointerType.Touch, new Vector2<double>(60, 50), 700, MouseButtons.None);
         }
 
@@ -425,7 +425,7 @@ public class PointerDeviceTests
         using (HoldingTimeOf(TimeSpan.FromHours(1)))
         {
             Send(RawPointerEventType.Down, 42, PointerType.Pen, new Vector2<double>(20, 50), 0, MouseButtons.None);
-            PointerDevice.Current.Holding.Elapsed(42, 600);
+            TreeLoop.Context.Pointers.Holding.Elapsed(42, 600);
             Send(RawPointerEventType.Move, 42, PointerType.Pen, new Vector2<double>(60, 50), 650, MouseButtons.None);
             Send(RawPointerEventType.Up, 42, PointerType.Pen, new Vector2<double>(60, 50), 700, MouseButtons.None);
             Send(RawPointerEventType.LeaveWindow, 42, PointerType.Pen, Vector2<double>.Zero, 700, MouseButtons.None);
@@ -494,7 +494,7 @@ public class PointerDeviceTests
         _left.AddHandler(Gestures.HoldingEvent, new HoldingEventHandler((_, e) => states.Add(e.HoldingState)));
 
         Send(RawPointerEventType.Down, PointerDevice.MouseId, PointerType.Mouse, new Vector2<double>(50, 50), 0);
-        PointerDevice.Current.Holding.Elapsed(PointerDevice.MouseId, 600);
+        TreeLoop.Context.Pointers.Holding.Elapsed(PointerDevice.MouseId, 600);
         Send(RawPointerEventType.Up, PointerDevice.MouseId, PointerType.Mouse, new Vector2<double>(50, 50), 700);
 
         Assert.That(states, Is.Empty);
@@ -525,7 +525,7 @@ public class PointerDeviceTests
         public void Dispose() => undo();
     }
 
-    private static Pointer Finger(uint id) => PointerDevice.Current.Pointers.Single(p => p.Id == id);
+    private static Pointer Finger(uint id) => TreeLoop.Context.Pointers.Pointers.Single(p => p.Id == id);
 
     // The left button for a press or a release, as a platform says it for the mouse.
     private void Send(RawPointerEventType type, uint id, PointerType pointerType, Vector2<double> at, uint timestamp) =>
@@ -535,7 +535,7 @@ public class PointerDeviceTests
     private void Send(RawPointerEventType type, uint id, PointerType pointerType, Vector2<double> at, uint timestamp,
         MouseButtons button, PointerPointProperties properties = default)
     {
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, timestamp)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, timestamp)
         {
             PointerId = id,
             PointerType = pointerType,

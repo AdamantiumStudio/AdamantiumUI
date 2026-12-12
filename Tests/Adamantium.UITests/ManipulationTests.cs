@@ -61,7 +61,7 @@ public class ManipulationTests
     [TearDown]
     public void TearDown()
     {
-        foreach (var left in PointerDevice.Current.Pointers.Where(p => p.Id >= FirstId && p.Id < FirstId + 10).ToList())
+        foreach (var left in TreeLoop.Context.Pointers.Pointers.Where(p => p.Id >= FirstId && p.Id < FirstId + 10).ToList())
         {
             Send(RawPointerEventType.Cancel, (int)(left.Id - FirstId), Vector2<double>.Zero);
         }
@@ -312,7 +312,7 @@ public class ManipulationTests
     }
 
     private static Pointer Finger(int finger) =>
-        PointerDevice.Current.Pointers.First(pointer => pointer.Id == FirstId + (uint)finger);
+        TreeLoop.Context.Pointers.Pointers.First(pointer => pointer.Id == FirstId + (uint)finger);
 
     private List<ManipulationEventArgs> Of(ManipulationState state) => [.. _events.Where(e => e.State == state)];
 
@@ -347,7 +347,7 @@ public class ManipulationTests
     }
 
     private void Send(RawPointerEventType type, int finger, Vector2<double> at) =>
-        PointerDevice.Current.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)
         {
             PointerId = FirstId + (uint)finger,
             PointerType = PointerType.Touch,
