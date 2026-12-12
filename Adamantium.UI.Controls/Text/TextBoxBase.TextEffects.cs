@@ -52,7 +52,11 @@ public abstract partial class TextBoxBase
 
     internal override void OnRenderValueChanged(object sender, EventArgs e)
     {
-        if (sender is Brush brush && _effectBrushes.Contains(brush))
+        // The presenter draws the text's effects, the placeholder, the caret and the selection in these brushes: one
+        // recolored in place - a theme's variant - draws it again. Only the inherited Foreground tells it so itself.
+        if (sender is Brush brush && (_effectBrushes.Contains(brush) || ReferenceEquals(brush, PlaceholderForeground) ||
+                                      ReferenceEquals(brush, FloatingPlaceholderForeground) ||
+                                      ReferenceEquals(brush, CaretBrush) || ReferenceEquals(brush, SelectionBrush)))
         {
             InvalidateSurface();
         }
