@@ -62,10 +62,21 @@ public class UniverseUI : IUniverseUI
     public void UseServicesOf(IDependencyResolver universe) => _services.Universe = universe;
 
     /// <inheritdoc />
-    public void DrawsThrough(IUniverseWatcher frames) => _frames = frames;
+    public void DrawsThrough(IUniverseWatcher frames)
+    {
+        ArgumentNullException.ThrowIfNull(frames);
+        _frames = frames;
+    }
 
-    // Woken - work posted, a frame asked by a change of the scene's controls: the universe draws its next frame.
-    private void AskForAFrame() => _frames?.Watch();
+    // Woken from elsewhere - work posted from the window's thread: the universe draws its next frame. On its own thread,
+    // inside a frame, what changes is drawn by that very frame; asking again would draw the whole scene once more.
+    private void AskForAFrame()
+    {
+        if (!_dispatcher.IsLoopThread)
+        {
+            _frames?.Watch();
+        }
+    }
 
     /// <summary>The theme the instance starts on: Fluent, Graphite, MacOs or one of the game's own, which is added to the
     /// themes. Set before the instance starts - its first frame, where it is worn -, as an application's is before it
