@@ -570,7 +570,9 @@ internal sealed class FrameVerifier : IRenderCacheObserver
         int clip)
     {
         if (!slots.TryGetValue(clip, out var held) || held.Use != TransformTable.SlotUse.Clip
-            || !_byRenderId.TryGetValue(held.Owner, out var owner) || !_facts.TryGetValue(owner, out var fact) || fact.Carried)
+            || !_byRenderId.TryGetValue(held.Owner, out var owner) || !_facts.TryGetValue(owner, out var fact) || fact.Carried
+            // Cut on its owner's plane, its rectangle is in the owner's units: no box on the screen to compare.
+            || live.IsPlaneClip(clip))
         {
             return;
         }
