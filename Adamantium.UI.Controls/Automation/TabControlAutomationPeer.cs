@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.UI.Controls.Base;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI.Controls.Automation;
 
 /// <summary>The peer of a <see cref="TabControl"/>: its tabs - every one, a virtualizing strip's unbuilt ones as
-/// stand-ins - then the button that lists the tabs that do not fit, then the page of the tab selected.</summary>
+/// stand-ins - then the button that lists the tabs that do not fit, then the page of the tab selected, and the cover over it while that tab is busy.</summary>
 public class TabControlAutomationPeer : ItemsControlAutomationPeer, ISelectionProvider
 {
     public TabControlAutomationPeer(TabControl owner) : base(owner)
@@ -49,6 +50,17 @@ public class TabControlAutomationPeer : ItemsControlAutomationPeer, ISelectionPr
             Collect(page, children);
         }
 
+        // A busy tab's page is under the theme's cover: its indicator is what a user sees there.
+        foreach (var part in BusyCovers)
+        {
+            if (tabs.GetTemplateChild(part) is UIComponent { Visibility: Visibility.Visible } cover)
+            {
+                Collect(cover, children);
+            }
+        }
+
         return children;
     }
+
+    private static readonly string[] BusyCovers = ["BusyCover", "FlyoutBusyCover"];
 }

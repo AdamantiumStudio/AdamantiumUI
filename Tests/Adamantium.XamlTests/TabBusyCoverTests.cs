@@ -202,6 +202,52 @@ public class TabBusyCoverTests
         }), name);
     }
 
+    // Automation sees what the user sees: the running indicator while the tab is busy, none once it is not.
+    [TestCaseSource(nameof(Cases))]
+    public void TheIndicator_IsInTheAutomationTree_OnlyWhileTheTabIsBusy(Func<Theme> theme, PaneKind kind)
+    {
+        Use(theme());
+        var group = Group(kind);
+        var scene = (Pane)group.Items[0];
+        var name = $"{theme().Name}, {kind}";
+
+        scene.IsBusy = true;
+        Settle(group);
+        var whileBusy = Shown(group, "PageBusyIndicator");
+        scene.IsBusy = false;
+        Settle(group);
+        var afterwards = Shown(group, "PageBusyIndicator");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileBusy, Is.EqualTo(1), $"{name}: while busy");
+            Assert.That(afterwards, Is.Zero, $"{name}: afterwards");
+        });
+    }
+
+    // How many peers with the id the automation tree under a tab control holds.
+    private static int Shown(TabControl tabs, string id)
+    {
+        var count = 0;
+        var pending = new System.Collections.Generic.Stack<Adamantium.UI.Core.Automation.AutomationPeer>();
+        pending.Push(tabs.GetAutomationPeer());
+        while (pending.Count > 0)
+        {
+            var peer = pending.Pop();
+            if (peer.AutomationId == id)
+            {
+                count++;
+            }
+
+            foreach (var child in peer.GetChildren())
+            {
+                pending.Push(child);
+            }
+        }
+
+        return count;
+    }
+
     [TestCaseSource(nameof(Themes))]
     public void APlainTabControl_CoversABusyTabsPage(Func<Theme> theme)
     {

@@ -61,6 +61,10 @@
             <!-- Busy: the area and every window torn out of it under an overlay, nothing in them reachable. -->
             <CheckBox AutomationProperties.AutomationId="BusyToggle" Content="{Localize DockingStrings.Busy}"
                       IsChecked="{Binding IsBusy, Mode=TwoWay}" VerticalAlignment="Center" MarginLeft="16"/>
+
+            <!-- One pane busy: only its content is covered; its tab and every other pane stay usable. -->
+            <CheckBox AutomationProperties.AutomationId="SceneBusyToggle" Content="{Localize DockingStrings.SceneBusy}"
+                      IsChecked="{Binding IsSceneBusy, Mode=TwoWay}" VerticalAlignment="Center" MarginLeft="16"/>
         </StackPanel>
 
         <TextBlock Grid.Row="3" Text="{Localize DockingStrings.Layout, report={Binding LayoutState}, file={Binding LayoutFile}}" MarginBottom="12" MaxWidth="900"
@@ -88,7 +92,7 @@
                 <!-- Each pane names its Id: without one the id is made from the header, and a header said in the
                      user's language would give the pane another id in every language - and lose its saved place. -->
                 <docking:PaneGroup Name="documents" Zone="Center">
-                    <docking:Pane Id="Scene" Header="{Localize DockingStrings.Scene}">
+                    <docking:Pane Id="Scene" Header="{Localize DockingStrings.Scene}" IsBusy="{Binding IsSceneBusy}">
                         <StackPanel Margin="16">
                             <TextBlock Text="{Localize DockingStrings.Scene}" Opacity="0.7" MarginBottom="10"/>
                             <CheckBox Content="{Localize DockingStrings.Unsaved}"
