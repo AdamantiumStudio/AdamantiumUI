@@ -132,6 +132,18 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         typeof(bool), typeof(TabItem), new PropertyMetadata(false, OnIsPinnedChanged));
 
 
+    /// <summary>This tab's page can not be used now: while the tab is selected its owner covers the page with a busy
+    /// indicator and disables it (<see cref="TabControl.IsSelectedTabBusy"/>), and the tab itself stays to be chosen,
+    /// moved and closed.</summary>
+    public static readonly AdamantiumProperty IsBusyProperty = AdamantiumProperty.Register(nameof(IsBusy),
+        typeof(bool), typeof(TabItem), new PropertyMetadata(false));
+
+    public bool IsBusy
+    {
+        get => GetValue<bool>(IsBusyProperty);
+        set => SetValue(IsBusyProperty, value);
+    }
+
     // Whoever set it - the button, a menu, a view-model - the button must end up showing it.
     private static void OnIsPinnedChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
         => ((TabItem)a).SyncPinButtonState();
@@ -313,6 +325,8 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
             SyncCloseButton();
             SyncPinButton();
             SyncIconTemplate();
+            // A generated tab realized after it was chosen: the owner follows it from now on.
+            if (IsSelected) owner.SyncSelectedTabBusy();
         }
     }
 

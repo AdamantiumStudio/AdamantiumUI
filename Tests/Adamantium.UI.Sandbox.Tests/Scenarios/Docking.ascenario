@@ -27,6 +27,19 @@
   <Absent Target="id=DockingWindow/id=PART_BusyIndicator" Timeout="5s" />
   <Click Target="id=DockingView/type=TabItem,name=Output" />
   <Expect Target="id=DockingView/type=TabItem,name=Output" Selected="True" />
+  <!-- One pane busy: the Scene's content covered, its tab and its neighbour's still taking a click; the cover goes with
+       the other tab chosen, and comes back with the Scene's. -->
+  <!-- Clicked on the title: a short one's middle is where the pin button comes up under the pointer. -->
+  <Select Target="id=DockingView/type=TabItem,name=Scene" />
+  <Toggle Target="id=SceneBusyToggle" />
+  <Wait Target="id=DockingView/id=PageBusyIndicator" Offscreen="False" Timeout="5s" />
+  <Click Target="id=DockingView/type=TabItem,name=Game" At="14,12" />
+  <Expect Target="id=DockingView/type=TabItem,name=Game" Selected="True" />
+  <Absent Target="id=DockingView/id=PageBusyIndicator" Timeout="5s" />
+  <Click Target="id=DockingView/type=TabItem,name=Scene" At="14,12" />
+  <Wait Target="id=DockingView/id=PageBusyIndicator" Offscreen="False" Timeout="5s" />
+  <Toggle Target="id=SceneBusyToggle" />
+  <Absent Target="id=DockingView/id=PageBusyIndicator" Timeout="5s" />
   <Select Target="id=DockingView/type=TabItem,name=Console" />
   <Window Target="id=DockingWindow" Action="Close" />
   <Absent Target="id=DockingWindow" />

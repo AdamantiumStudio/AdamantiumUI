@@ -72,6 +72,9 @@ public partial class DockingViewModel : TabPageViewModel
     /// <summary>Whether the area is busy: an overlay over it and over every window torn out of it.</summary>
     [Bindable] private bool _isBusy;
 
+    /// <summary>Whether the Scene pane is busy: its content covered, the tabs still usable.</summary>
+    [Bindable] private bool _isSceneBusy;
+
     private IRegion Region => _navigation.Regions[RegionName];
 
     // What the area holds, asked of the region rather than of the control.

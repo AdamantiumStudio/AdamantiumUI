@@ -205,10 +205,17 @@
                                 ClipToBounds="True">
                             <!-- DockedContent, not SelectedContent: while the panel is revealed its body lives in the
                                  flyout, and one piece of content belongs to one tree. -->
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                    Content="{TemplateBinding DockedContent}"
-                                    ContentTemplate="{TemplateBinding DockedContentTemplate}"
-                                    ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"/>
+                            <Grid>
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                        Content="{TemplateBinding DockedContent}"
+                                        ContentTemplate="{TemplateBinding DockedContentTemplate}"
+                                        ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"/>
+                                <!-- A busy pane's content (TabItem.IsBusy) under a shade; the caption and tabs stay usable. -->
+                                <Border x:Name="BusyCover" Visibility="Collapsed"
+                                        Background="{ObservableResource SmokeFillColorDefault}">
+                                    <BusyIndicator x:Name="PageBusyIndicator" IsActive="False"/>
+                                </Border>
+                            </Grid>
                         </Border>
 
                         <!-- Tabs BELOW the content, which is where a tool window keeps them while it is docked. The strip
@@ -311,10 +318,16 @@
                                             Background="{TemplateBinding Background}"
                                             Padding="{TemplateBinding Padding}"
                                             ClipToBounds="True">
-                                        <ContentPresenter x:Name="PART_FlyoutContentHost"
-                                                Content="{TemplateBinding FlyoutContent}"
-                                                ContentTemplate="{TemplateBinding FlyoutContentTemplate}"
-                                                ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"/>
+                                        <Grid>
+                                            <ContentPresenter x:Name="PART_FlyoutContentHost"
+                                                    Content="{TemplateBinding FlyoutContent}"
+                                                    ContentTemplate="{TemplateBinding FlyoutContentTemplate}"
+                                                    ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"/>
+                                            <Border x:Name="FlyoutBusyCover" Visibility="Collapsed"
+                                                    Background="{ObservableResource SmokeFillColorDefault}">
+                                                <BusyIndicator x:Name="FlyoutBusyIndicator" IsActive="False"/>
+                                            </Border>
+                                        </Grid>
                                     </Border>
                                 </Grid>
                             </Border>
@@ -343,6 +356,26 @@
                         <PropertyTrigger Property="ShowTabStrip" Value="false">
                             <Setter TargetName="StripRow" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>
+                        <!-- A busy pane's content covered where it is shown - docked, or in the flyout - and the
+                             indicator running only there: put away, nothing is covered. -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelectedTabBusy" Value="true"/>
+                                <Condition Property="State" Value="Docked"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="BusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PageBusyIndicator" Property="IsActive" Value="True"/>
+                            <Setter TargetName="PART_SelectedContentHost" Property="IsEnabled" Value="False"/>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelectedTabBusy" Value="true"/>
+                                <Condition Property="State" Value="Revealed"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="FlyoutBusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="FlyoutBusyIndicator" Property="IsActive" Value="True"/>
+                            <Setter TargetName="PART_FlyoutContentHost" Property="IsEnabled" Value="False"/>
+                        </MultiTrigger>
                         <!-- The bar runs beside the body by default - along the top of the strip below it; Outer moves it
                              to the strip's far edge, under the tabs. -->
                         <PropertyTrigger Property="SelectionIndicatorPlacement" Value="Outer">
