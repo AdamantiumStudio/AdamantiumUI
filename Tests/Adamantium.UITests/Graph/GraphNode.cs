@@ -19,7 +19,7 @@ public class GraphNode : ICanvasNode
     private double _width;
     private bool _isCollapsed;
     private ICanvasNodeSpecialization _specialization;
-    private Adamantium.Mathematics.Color? _accent;
+    private CanvasPaint _accent;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -59,7 +59,7 @@ public class GraphNode : ICanvasNode
         set => Set(ref _isCollapsed, value);
     }
 
-    public Adamantium.Mathematics.Color? Accent
+    public CanvasPaint Accent
     {
         get => _accent;
         set => Set(ref _accent, value);

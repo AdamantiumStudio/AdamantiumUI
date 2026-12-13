@@ -42,6 +42,13 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
     /// anywhere.</summary>
     public TrackingCollection<ICanvasNode> Nodes { get; } = new();
 
+    /// <summary>The graph's frames, the page's objects as the nodes are: a frame drawn round the selection arrives
+    /// here, one deleted leaves.</summary>
+    public TrackingCollection<ICanvasFrame> Frames { get; } = new();
+
+    /// <summary>The sorts of frame this page offers.</summary>
+    public IReadOnlyList<ICanvasFrameKind> FrameKinds => Models.GraphFrameKind.All;
+
     /// <summary>The kinds this page offers. Given to the graph, so the palette, the inspector's drop-down and the loader
     /// all read the one list - and each entry knows how to make the inside of a node of its sort, which is why the graph
     /// needs no factory handed to it.</summary>
@@ -61,7 +68,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
             Title = entry?.Title ?? kind,
             Left = left,
             Top = top,
-            Accent = entry?.Accent,
             Specialization = entry?.Create()
         };
 

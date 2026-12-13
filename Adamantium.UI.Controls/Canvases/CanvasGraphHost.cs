@@ -12,7 +12,7 @@ namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>Keeps a canvas's nodes and the application's collection in step both ways, one container per model; wires live on
 /// their sockets.</summary>
-internal sealed class CanvasGraphHost
+internal sealed partial class CanvasGraphHost
 {
     private readonly Dictionary<ICanvasNode, ElementItem> _placed = new();
     private readonly Dictionary<CanvasNode, ICanvasNode> _modelOfNode = new();
@@ -26,7 +26,7 @@ internal sealed class CanvasGraphHost
     private IEnumerable _nodes;
     private IEnumerable _kinds;
     private IEnumerable _socketKinds;
-    private SocketKindToBrushConverter _paint;
+    private SocketKindToLookConverter _paint;
     private ICanvasScene _scene;
     private bool _reconciling;
 
@@ -49,7 +49,20 @@ internal sealed class CanvasGraphHost
 
     /// <summary>The kinds a node here can be. Data, not a factory handed to the control: the shell is the engine's own
     /// and is made below, and what a kind MEANS is asked of the catalog entry.</summary>
-    public void SetKinds(IEnumerable kinds) => _kinds = kinds;
+    public void SetKinds(IEnumerable kinds)
+    {
+        _kinds = kinds;
+
+        // The nodes already standing were marked by what was there before - or by nothing, for a catalog arriving
+        // after the graph.
+        foreach (var (model, item) in _placed)
+        {
+            if (item.Element is not CanvasNode node) continue;
+
+            node.Icon = KindOf(model.Kind)?.Icon;
+            Dress(model, node);
+        }
+    }
 
     /// <summary>What a SOCKET may carry, and what each of those looks like. A pin takes its color from what flows
     /// through it, so every socket carrying the same thing looks the same across the whole graph.</summary>
@@ -62,7 +75,7 @@ internal sealed class CanvasGraphHost
         // WHAT PAINTS A PIN is made from that table and kept out of sight: the application says which word means which
         // color, and how a pin ends up wearing it is nobody else's business. Put INTO the binding that paints, which is
         // the only way a converter is ever used - nothing here calls it.
-        _paint = kinds == null ? null : new SocketKindToBrushConverter(kinds);
+        _paint = kinds == null ? null : new SocketKindToLookConverter(kinds);
 
         Repaint();
     }
@@ -149,6 +162,13 @@ internal sealed class CanvasGraphHost
             nodes.CollectionChanged += OnNodesChanged;
         }
 
+        if (_scene != null && _frames is INotifyCollectionChanged frames)
+        {
+            frames.CollectionChanged -= OnFramesChanged;
+            frames.CollectionChanged += OnFramesChanged;
+        }
+
+        FillFrames();
         Fill();
     }
 
@@ -206,7 +226,7 @@ internal sealed class CanvasGraphHost
 
         // The wires AFTER the nodes, always: a wire is the two nodes it joins, and one whose ends are not on the plane
         // yet has nothing to be made of. Lines standing with an item put back are heard of as anything drawn is.
-        if (standing) OnSceneChanged(this, EventArgs.Empty);
+        if (standing) HearLines();
 
         foreach (var model in placed)
         {
@@ -398,10 +418,17 @@ internal sealed class CanvasGraphHost
             was.CollectionChanged -= OnNodesChanged;
         }
 
+        if (_frames is INotifyCollectionChanged frames)
+        {
+            frames.CollectionChanged -= OnFramesChanged;
+        }
+
         if (_scene is CanvasScene scene)
         {
             scene.Changed -= OnSceneChanged;
         }
+
+        ClearFrames();
 
         foreach (var (item, node) in _built)
         {
@@ -448,7 +475,7 @@ internal sealed class CanvasGraphHost
 
         // Brought back by an undo, its item may stand on the plane already, and the lines of its wires with it: those
         // are heard of at once, as anything drawn is, before its wires are drawn - so none is drawn twice.
-        if (_scene.Holds(item)) OnSceneChanged(this, EventArgs.Empty);
+        if (_scene.Holds(item)) HearLines();
         else using (new OwnChange(this)) _scene.Add(item);
 
         PutWiresOf(model);
@@ -564,17 +591,23 @@ internal sealed class CanvasGraphHost
         Bind(node, CanvasNode.TitleProperty, model, nameof(ICanvasNode.Title));
         Bind(node, CanvasNode.IsCollapsedProperty, model, nameof(ICanvasNode.IsCollapsed));
 
-        // ITS COLOR, through a converter: the node holds a color and the strip needs a brush, and the brush is made
-        // per node here. A color nobody chose converts to nothing at all, which leaves the strip wearing the theme's.
-        node.SetBinding(CanvasNode.AccentProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Accent))
-        {
-            Source = model,
-            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
-            Converter = new ColorToBrushConverter()
-        });
         Bind(node, ContentControl.ContentProperty, model, nameof(ICanvasNode.Specialization));
 
+        // ITS MARK and ITS COLOR, from the catalog - the kind's, like what a node of it is made of.
+        node.Icon = KindOf(model.Kind)?.Icon;
+        Dress(model, node);
+
         return node;
+    }
+
+    // THE STRIP'S BRUSH: the node's own paint when it was given one, else its kind's - a gradient as well as a color -
+    // else the theme's. Made here, a new one each time: the application holds a value, and the brush is the screen's.
+    private void Dress(ICanvasNode model, CanvasNode node)
+    {
+        var brush = (model.Accent ?? KindOf(model.Kind)?.Accent)?.MakeBrush();
+
+        if (brush == null) node.ClearValue(CanvasNode.AccentProperty);
+        else node.Accent = brush;
     }
 
     private void OnPinsReordered(object sender, CanvasPinOrderEventArgs e)
@@ -697,7 +730,7 @@ internal sealed class CanvasGraphHost
 
     private static void Fit(System.Collections.ObjectModel.ObservableCollection<CanvasNodePin> pins,
         Adamantium.Core.Collections.TrackingCollection<ICanvasSocket> sockets, bool input, CanvasNode node,
-        SocketKindToBrushConverter paint)
+        SocketKindToLookConverter paint)
     {
         if (input) node.Inputs = sockets.Count;
         else node.Outputs = sockets.Count;
@@ -728,17 +761,37 @@ internal sealed class CanvasGraphHost
             // ...and WHAT IT LOOKS LIKE, read off what flows through it. Bound to the kind rather than set once, so a
             // socket told it now carries a color changes color; a kind the catalog says nothing about leaves the
             // pin wearing the theme's.
-            if (paint == null) continue;
-
-            pins[i].SetBinding(CanvasNodePin.ColorProperty,
-                new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.Kind))
-                {
-                    Source = sockets[i],
-                    Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
-                    Converter = paint
-                });
+            Look(pins[i], CanvasNodePin.ColorProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.ShapeProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.WireThicknessProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.WireDashProperty, sockets[i], paint);
         }
     }
+
+    // With no catalog, the look a catalog gave before goes too: the pin wears the theme's again.
+    private static void Look(CanvasNodePin pin, AdamantiumProperty property, ICanvasSocket socket,
+        SocketKindToLookConverter paint)
+    {
+        if (paint != null)
+        {
+            BindLook(pin, property, socket, paint);
+            return;
+        }
+
+        Adamantium.UI.Core.Data.BindingEngine.ClearBinding(pin, property);
+        pin.ClearValue(property, ValuePriority.Binding);
+        pin.ClearValue(property);
+    }
+
+    private static void BindLook(CanvasNodePin pin, AdamantiumProperty property, ICanvasSocket socket,
+        SocketKindToLookConverter paint) =>
+        pin.SetBinding(property, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.Kind))
+        {
+            Source = socket,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
+            Converter = paint,
+            ConverterParameter = property
+        });
 
     // A wire made or cut by the APPLICATION is a line appearing or going on the plane, and the only place that says so
     // is the socket it sits on.
@@ -967,6 +1020,16 @@ internal sealed class CanvasGraphHost
             // the palette makes one, or the same pick from an inspector would change the label and nothing else.
             case nameof(ICanvasNode.Kind) when sender is ICanvasNode model:
                 model.Specialization = KindOf(model.Kind)?.Create();
+                if (_placed.TryGetValue(model, out var item) && item.Element is CanvasNode node)
+                {
+                    node.Icon = KindOf(model.Kind)?.Icon;
+                    Dress(model, node);
+                }
+
+                break;
+
+            case nameof(ICanvasNode.Accent) when sender is ICanvasNode colored:
+                if (_placed.TryGetValue(colored, out var held) && held.Element is CanvasNode strip) Dress(colored, strip);
                 break;
         }
     }
@@ -978,7 +1041,73 @@ internal sealed class CanvasGraphHost
     {
         if (_reconciling) return;
 
+        // NOT held: a node put back joins the collection, and Put then hears the lines standing with it before it
+        // draws any - see Put.
+        Members();
+
+        HearLines();
+    }
+
+    // Only the lines - not who belongs: asked while nodes are being put in, whose items are not all on the plane yet.
+    private void HearLines()
+    {
+        if (_reconciling) return;
+
         using (new OwnChange(this)) Reconcile();
+    }
+
+    // WHAT THE PLANE HOLDS IS WHAT THE GRAPH HOLDS. A node or a frame deleted on the plane leaves the application's
+    // collection, and one an undo put back joins it again - otherwise the graph keeps, saves and runs what nobody sees.
+    private void Members()
+    {
+        if (_scene == null) return;
+
+        var held = Held();
+
+        if (_nodes is IList<ICanvasNode> nodes)
+        {
+            var gone = new List<ICanvasNode>();
+            foreach (var (model, item) in _placed)
+            {
+                if (!held.Contains(item)) gone.Add(model);
+            }
+
+            foreach (var model in gone) nodes.Remove(model);
+
+            var back = new List<ICanvasNode>();
+            foreach (var item in held)
+            {
+                if (item is ElementItem { Model: ICanvasNode model } && ReferenceEquals(SceneItems.Of(_scene, model), item))
+                {
+                    back.Add(model);
+                }
+            }
+
+            // Asked again for each: putting one back hears the scene, which may already have put back the rest.
+            foreach (var model in back)
+            {
+                if (!_placed.ContainsKey(model) && !nodes.Contains(model)) nodes.Add(model);
+            }
+        }
+
+        FrameMembers(held);
+    }
+
+    // Everything on the plane, inside groups too: a group's children leave the scene's own list when it is made.
+    private HashSet<ICanvasItem> Held()
+    {
+        var held = new HashSet<ICanvasItem>();
+        var walk = new Stack<ICanvasItem>(_scene.Items);
+
+        while (walk.Count > 0)
+        {
+            var item = walk.Pop();
+            if (!held.Add(item) || item is not GroupItem group) continue;
+
+            foreach (var child in group.Children) walk.Push(child);
+        }
+
+        return held;
     }
 
     // WIRES DRAWN ON THE PLANE, into the graph - and wires cut on it, out of it. A wire is made by a gesture that knows

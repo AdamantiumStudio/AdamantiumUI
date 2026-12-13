@@ -15,8 +15,9 @@ public sealed class GraphNodeKind : ICanvasNodeKind
 
     public GraphNodeKind(string kind, Func<NodeSpecialization> make,
         (string Name, string Kind)[] inputs, (string Name, string Kind)[] outputs,
-        Color? accent = null, string group = "", int takes = 1)
+        CanvasPaint accent = null, string group = "", int takes = 1, string icon = null)
     {
+        Icon = icon;
         Kind = kind;
         _make = make;
         In = inputs;
@@ -35,8 +36,12 @@ public sealed class GraphNodeKind : ICanvasNodeKind
     /// <summary>Which section of the palette it stands in.</summary>
     public string Group { get; }
 
-    /// <summary>What color a node of this kind is born.</summary>
-    public Color? Accent { get; }
+    /// <summary>What a node of this kind wears until it is given a paint of its own - a family may be a gradient.
+    /// </summary>
+    public CanvasPaint Accent { get; }
+
+    /// <summary>Its mark on the strip and in the palette: path data, 12 by 12.</summary>
+    public object Icon { get; }
 
     public (string Name, string Kind)[] In { get; }
 
@@ -61,15 +66,8 @@ public sealed class GraphNodeKind : ICanvasNodeKind
     /// where it goes.</summary>
     public ICanvasNode Make()
     {
-        var made = new CanvasNodeViewModel
-        {
-            Kind = Kind,
-            Title = Title,
-
-            // BORN WITH ITS KIND'S COLOR, so a node has one from the start and the line that edits it has something to
-            // show.
-            Accent = Accent
-        };
+        // NO COLOR OF ITS OWN: the canvas dresses it in its kind's brush until somebody picks one.
+        var made = new CanvasNodeViewModel { Kind = Kind, Title = Title };
 
         // The specialization LAST: installing it shapes the node, and what it shapes must be a node that is otherwise
         // finished.
@@ -86,43 +84,52 @@ public sealed class GraphNodeKind : ICanvasNodeKind
     public static GraphNodeSet Set { get; } = new("Shading",
     [
         new GraphNodeKind(Kinds.Color, () => new ColorSpecialization(),
-            [], [(Sockets.Out, Flows.Color)], Source, Groups.Source),
+            [], [(Sockets.Out, Flows.Color)], Source, Groups.Source,
+            icon: "M6,1 C8,4 10,6 10,8 A4,4 0 0 1 2,8 C2,6 4,4 6,1 Z"),
 
         new GraphNodeKind(Kinds.Number, () => new NumberSpecialization(),
-            [], [(Sockets.Out, Flows.Number)], Source, Groups.Source),
+            [], [(Sockets.Out, Flows.Number)], Source, Groups.Source,
+            icon: "M4,1 L3,11 M9,1 L8,11 M1,4 L11,4 M1,8 L11,8"),
 
         new GraphNodeKind(Kinds.Mix, () => new MixSpecialization(),
             [(Sockets.A, Flows.Color), (Sockets.B, Flows.Color), (Sockets.Amount, Flows.Number)],
-            [(Sockets.Out, Flows.Color)], Maths, Groups.Blend),
+            [(Sockets.Out, Flows.Color)], Maths, Groups.Blend,
+            icon: "M1,6 A3.5,3.5 0 1 1 8,6 A3.5,3.5 0 1 1 1,6 Z M4,6 A3.5,3.5 0 1 1 11,6 A3.5,3.5 0 1 1 4,6 Z"),
 
         new GraphNodeKind(Kinds.Add, () => new AddSpecialization(),
-            [(Sockets.A, Flows.Color), (Sockets.B, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend),
+            [(Sockets.A, Flows.Color), (Sockets.B, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend,
+            icon: "M6,1 L6,11 M1,6 L11,6"),
 
         new GraphNodeKind(Kinds.Scale, () => new ScaleSpecialization(),
             [(Sockets.Color, Flows.Color), (Sockets.By, Flows.Number)], [(Sockets.Out, Flows.Color)], Maths,
-            Groups.Blend),
+            Groups.Blend, icon: "M2,2 L10,10 M10,2 L2,10"),
 
         new GraphNodeKind(Kinds.Gray, () => new GraySpecialization(),
-            [(Sockets.Color, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend),
+            [(Sockets.Color, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend,
+            icon: "M1,6 A5,5 0 1 1 11,6 A5,5 0 1 1 1,6 Z M6,1 L6,11"),
 
         // A MERGE: its one input takes as many wires as anybody brings, which is the many-to-one case a graph has to be
         // able to say - and here it MEANS something, the average of everything that arrives.
         new GraphNodeKind(Kinds.Merge, () => new MergeSpecialization(),
-            [(Sockets.Colors, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend, takes: 0),
+            [(Sockets.Colors, Flows.Color)], [(Sockets.Out, Flows.Color)], Maths, Groups.Blend, takes: 0,
+            icon: "M1,2 L6,6 L1,10 M6,6 L11,6"),
 
         new GraphNodeKind(Kinds.Output, () => new OutputSpecialization(),
-            [(Sockets.Color, Flows.Color)], [], Sink, Groups.Result)
+            [(Sockets.Color, Flows.Color)], [], Sink, Groups.Result,
+            icon: "M1,6 A5,5 0 1 1 11,6 A5,5 0 1 1 1,6 Z M4,6 A2,2 0 1 1 8,6 A2,2 0 1 1 4,6 Z")
     ]);
 
     public static IReadOnlyList<ICanvasNodeKind> All => Set.Kinds;
 
     // ONE COLOR PER FAMILY OF WORK - where a value comes from, what is done to it, where it ends. What makes a
     // screenful of nodes readable without reading a single title.
-    private static Color Maths => Color.FromRgba(58, 120, 210, 255);
+    private static CanvasPaint Maths => Color.FromRgba(58, 120, 210, 255);
 
-    private static Color Source => Color.FromRgba(58, 160, 110, 255);
+    private static CanvasPaint Source => Color.FromRgba(58, 160, 110, 255);
 
-    private static Color Sink => Color.FromRgba(190, 90, 60, 255);
+    // A GRADIENT, because a kind's paint may be one: where the work ends glows from ember to gold.
+    private static CanvasPaint Sink => new(
+        [new CanvasPaintStop(Color.FromRgba(190, 90, 60, 255), 0), new CanvasPaintStop(Color.FromRgba(220, 170, 60, 255), 1)]);
 
     /// <summary>The entry for a word, or null when this page offers no such kind.</summary>
     public static ICanvasNodeKind Named(string kind) => Set.Named(kind);

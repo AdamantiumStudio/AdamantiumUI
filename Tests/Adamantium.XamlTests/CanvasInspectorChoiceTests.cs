@@ -40,6 +40,13 @@ public class CanvasInspectorChoiceTests
         themes.SetTheme(theme);
     }
 
+    private static Theme ThemeNamed(string name) => name switch
+    {
+        "MacOs" => new Adamantium.UI.Themes.MacOsTheme.MacOs(),
+        "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+        _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
+    };
+
     private static readonly IReadOnlyList<ICanvasNodeKind> Catalog = [new Sort("mix"), new Sort("add")];
 
     private static readonly IReadOnlyList<ICanvasSocketKind> Flows =
@@ -130,6 +137,36 @@ public class CanvasInspectorChoiceTests
         }
 
         return found;
+    }
+
+    // THE NODE'S COLOR LINE picks a color and the node keeps a paint: a gradient shows its first color, and a pick makes
+    // the node's paint that one color.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheColorLineShowsAPaintAndWritesOne(string theme)
+    {
+        Use(ThemeNamed(theme));
+        var canvas = WithNodeSelected();
+        var node = (GraphNode)((IList<ICanvasNode>)canvas.Nodes)[0];
+        node.Accent = new CanvasPaint([new CanvasPaintStop(Colors.Gold, 0), new CanvasPaintStop(Colors.Blue, 1)]);
+        Settle(canvas);
+
+        PropertyRow accent = null;
+        foreach (var row in Rows(Found<CanvasInspector>(canvas)))
+        {
+            if (row.Definition is ColorProperty && Equals(row.Definition.Header, "Accent")) accent = row;
+        }
+
+        Assume.That(accent, Is.Not.Null, "the node's color line is not in the inspector");
+
+        var grid = (IUIComponent)accent;
+        while (grid is not PropertyGrid) grid = (IUIComponent)grid.VisualParent;
+
+        Assert.That(accent.Value, Is.EqualTo(Colors.Gold), "a gradient's line shows something other than its first color");
+
+        Assert.That(((PropertyGrid)grid).Write(accent, Colors.Red), Is.True);
+        Assert.That(node.Accent, Is.EqualTo((CanvasPaint)Colors.Red), "the pick never reached the node as a paint");
     }
 
     // The theme makes the inspector a set of sections of its own, and those it is not showing are out of its tree. Left
@@ -362,7 +399,7 @@ public class CanvasInspectorChoiceTests
 
         public string Kind { get; }
 
-        public Color? Color => null;
+        public CanvasPaint Color => null;
     }
 
     // The application's catalog of node kinds.
@@ -374,7 +411,7 @@ public class CanvasInspectorChoiceTests
 
         public string Title => Kind;
 
-        public Color? Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

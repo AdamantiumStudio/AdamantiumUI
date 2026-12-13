@@ -508,12 +508,12 @@ public class CanvasConnectionTests
         public Carries(string kind, Color? color)
         {
             Kind = kind;
-            Color = color;
+            Color = color is { } solid ? solid : null;
         }
 
         public string Kind { get; }
 
-        public Color? Color { get; }
+        public CanvasPaint Color { get; }
     }
 
     private static void Point(Window window, double y) =>
@@ -619,14 +619,14 @@ public class CanvasConnectionTests
 
         public string Title => Kind;
 
-        public Adamantium.Mathematics.Color? Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 
         // A WHOLE NODE of this kind: the canvas has no node type of its own, so whoever offers kinds offers the nodes.
         public ICanvasNode Make()
         {
-            var made = new GraphNode { Kind = Kind, Title = Title, Accent = Accent };
+            var made = new GraphNode { Kind = Kind, Title = Title };
 
             made.Specialization = Create();
 
@@ -809,6 +809,15 @@ public class CanvasConnectionTests
 
         Assert.That(((InkBrush)session.Rectangles[1].Brush).Color, Is.EqualTo(Colors.Lime),
             "the wire kept the color it was made with");
+
+        // A socket painted with a gradient: a wire is one ink, so it is drawn in the gradient's first color rather than
+        // not drawn at all.
+        output.Color = new LinearGradientBrush(new GradientStopCollection(
+            [new GradientStop(Colors.Gold, 0), new GradientStop(Colors.Blue, 1)]));
+        wire.Render(session, canvas);
+
+        Assert.That(((InkBrush)session.Rectangles[2].Brush).Color, Is.EqualTo(Colors.Gold),
+            "a socket painted with a gradient left its wire undrawn");
     }
 
     // Pointing AT the wire finds it, and pointing near it does not. It is a curve, so what answers is the curve and not

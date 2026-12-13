@@ -630,7 +630,19 @@
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <!-- A kind's mark before its name; a section has none. -->
+                                    <StackPanel Orientation="Horizontal">
+                                        <IconPresenter x:Name="Mark" Icon="{Binding Icon}"
+                                                       MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                       VerticalAlignment="Center"
+                                                       Stroke="{ObservableResource TextFillColorPrimary}"/>
+                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <HierarchicalDataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                            <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </HierarchicalDataTemplate.Triggers>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
@@ -861,6 +873,14 @@
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </ToggleButton>
 
+                                            <!-- The kind's mark before the title - see Fluent's set. -->
+                                            <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
+                                                           Icon="{TemplateBinding Icon}"
+                                                           MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource AccentForegroundColor}"
+                                                           Stroke="{ThemeResource AccentForegroundColor}"/>
+
                                             <ContentPresenter Content="{TemplateBinding Title}"
                                                               FontSize="{TemplateBinding FontSize}"
                                                               Foreground="{ThemeResource AccentForegroundColor}"
@@ -912,19 +932,22 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" MarginBottom="3">
+                                                <StackPanel x:Name="Row" Orientation="Horizontal" MarginBottom="3">
                                                     <!-- A CIRCLE even though this theme squares off everything else: a
                                                          socket is not a box but the end of a wire, and every graph
                                                          editor draws it round for that reason. Hollow while nothing is
                                                          docked - see Fluent's set for how the two rings work. -->
-                                                    <CanvasNodeSocket Width="10" Height="10" CornerRadius="5" MarginLeft="-5"
-                                                            VerticalAlignment="Center"
+                                                    <CanvasNodeSocket x:Name="Disc" Width="10" Height="10" CornerRadius="5" MarginLeft="-5"
+                                                            VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
                                                             Background="{ObservableResource SolidBackgroundFillColorSecondary}"
                                                             BorderBrush="{Binding Color}"
                                                             BorderThickness="2">
+                                                        <CanvasNodeSocket.RenderTransform>
+                                                            <Transform x:Name="Turn"/>
+                                                        </CanvasNodeSocket.RenderTransform>
                                                         <!-- Tucked half a pixel under the ring - see Fluent's set for
                                                              the hairline this keeps out. -->
-                                                        <Border CornerRadius="3.5" Margin="-0.5"
+                                                        <Border x:Name="Middle" CornerRadius="3.5" Margin="-0.5"
                                                                 Background="{Binding Fill}"/>
                                                     </CanvasNodeSocket>
                                                     <TextBlock Text="{Binding Name}" MarginLeft="6"
@@ -945,6 +968,25 @@
                                                               Data="M0,0 L2,0 L2,2 L0,2 Z M4,0 L6,0 L6,2 L4,2 Z M0,4 L2,4 L2,6 L0,6 Z M4,4 L6,4 L6,6 L4,6 Z M0,8 L2,8 L2,10 L0,10 Z M4,8 L6,8 L6,10 L4,10 Z"/>
                                                     </Border>
                                                 </StackPanel>
+                                                <!-- The outline the socket's kind asks for; a circle needs nothing. -->
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Square">
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="2"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Diamond">
+                                                        <Setter TargetName="Disc" Property="Width" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="Height" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="MarginLeft" Value="-4"/>
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="1.5"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                        <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>
+                                                    </DataTrigger>
+                                                    <!-- Standing against a content row instead - see PART_RowSockets. -->
+                                                    <DataTrigger Binding="{Binding IsOnRow}" Value="true">
+                                                        <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -964,7 +1006,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" MarginBottom="3"
+                                                <StackPanel x:Name="Row" Orientation="Horizontal" MarginBottom="3"
                                                             HorizontalAlignment="Right">
                                                     <!-- On THIS side the grip stands first, for the same reason the pin
                                                          stands last: each is nearest the edge it belongs to. -->
@@ -980,20 +1022,73 @@
                                                                VerticalAlignment="Center"
                                                                VerticalTextAlignment="Center"
                                                                Foreground="{ObservableResource TextFillColorSecondary}"/>
-                                                    <CanvasNodeSocket Width="10" Height="10" CornerRadius="5" MarginRight="-5"
-                                                            VerticalAlignment="Center"
+                                                    <CanvasNodeSocket x:Name="Disc" Width="10" Height="10" CornerRadius="5" MarginRight="-5"
+                                                            VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
                                                             Background="{ObservableResource SolidBackgroundFillColorSecondary}"
                                                             BorderBrush="{Binding Color}"
                                                             BorderThickness="2">
+                                                        <CanvasNodeSocket.RenderTransform>
+                                                            <Transform x:Name="Turn"/>
+                                                        </CanvasNodeSocket.RenderTransform>
                                                         <!-- Tucked half a pixel under the ring - see Fluent's set for
                                                              the hairline this keeps out. -->
-                                                        <Border CornerRadius="3.5" Margin="-0.5"
+                                                        <Border x:Name="Middle" CornerRadius="3.5" Margin="-0.5"
                                                                 Background="{Binding Fill}"/>
                                                     </CanvasNodeSocket>
                                                 </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Square">
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="2"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Diamond">
+                                                        <Setter TargetName="Disc" Property="Width" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="Height" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="MarginRight" Value="-4"/>
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="1.5"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                        <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsOnRow}" Value="true">
+                                                        <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+
+                                    <!-- The sockets standing against content rows - see Fluent's set. -->
+                                    <CanvasNodeRowSocketPanel x:Name="PART_RowSockets" Grid.ColumnSpan="3"
+                                                              Pins="{TemplateBinding RowPins}">
+                                        <CanvasNodeRowSocketPanel.SocketTemplate>
+                                            <DataTemplate>
+                                                <CanvasNodeSocket x:Name="Disc" Width="10" Height="10" CornerRadius="5"
+                                                        RenderTransformOrigin="0.5,0.5"
+                                                        Background="{ObservableResource SolidBackgroundFillColorSecondary}"
+                                                        BorderBrush="{Binding Color}"
+                                                        BorderThickness="2">
+                                                    <CanvasNodeSocket.RenderTransform>
+                                                        <Transform x:Name="Turn"/>
+                                                    </CanvasNodeSocket.RenderTransform>
+                                                    <Border x:Name="Middle" CornerRadius="3.5" Margin="-0.5"
+                                                            Background="{Binding Fill}"/>
+                                                </CanvasNodeSocket>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Square">
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="2"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Diamond">
+                                                        <Setter TargetName="Disc" Property="Width" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="Height" Value="8"/>
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="1.5"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                        <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </CanvasNodeRowSocketPanel.SocketTemplate>
+                                    </CanvasNodeRowSocketPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -1003,6 +1098,9 @@
                         <PropertyTrigger Property="IsCollapsed" Value="true">
                             <Setter TargetName="PART_Rows" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PART_Header" Property="CornerRadius" Value="2"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

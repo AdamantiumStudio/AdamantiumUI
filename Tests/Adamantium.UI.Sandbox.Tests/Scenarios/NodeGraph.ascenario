@@ -19,6 +19,8 @@
   <Pan Target="id=Canvas" By="-4000,0" />
   <Expect Target="id=Canvas>name=Mix" Offscreen="False" />
   <Expect Target="id=Canvas>name=Mix/type=Thumb,name=Amount" Value="Number: Out" />
+  <!-- A color's output stands on the row of its swatch rather than in a column, and is wired from there the same. -->
+  <Expect Target="id=Canvas>name=Mix/type=Thumb,name=A" Value="Color: Out" />
   <Disconnect Target="id=Canvas>name=Mix/type=Thumb,name=Amount" />
   <Expect Target="id=Canvas>name=Mix/type=Thumb,name=Amount" Value="" />
   <Invoke Target="id=PART_ViewBar/name=Undo (Ctrl+Z)" />
@@ -32,6 +34,11 @@
   <Expect Target="id=Canvas>name=Output/type=Thumb,name=Color" Value="Mix: Out" />
   <Invoke Target="id=PART_ViewBar/name=Undo (Ctrl+Z)" />
   <Expect Target="id=Canvas>name=Output/type=Thumb,name=Color" Value="Scale: Out" />
+  <!-- A socket's grip moves the socket along its side, not the node: A taken past the last input and back. -->
+  <Drag Target="id=Canvas>name=Mix" From="41,47" To="41,95" />
+  <Expect Target="id=Canvas>name=Mix/type=Thumb[2]" Name="A" />
+  <Drag Target="id=Canvas>name=Mix" From="41,93" To="41,30" />
+  <Expect Target="id=Canvas>name=Mix/type=Thumb[0]" Name="A" />
   <Collapse Target="id=Canvas>name=Mix" />
   <Expect Target="id=Canvas>name=Mix" Expanded="Collapsed" />
   <Expand Target="id=Canvas>name=Mix" />

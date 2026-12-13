@@ -153,7 +153,7 @@ public class CanvasWireGestureTests
 
         public string Kind { get; }
 
-        public Color? Color => null;
+        public CanvasPaint Color => null;
     }
 
     private sealed class Sort : ICanvasNodeKind
@@ -164,7 +164,7 @@ public class CanvasWireGestureTests
 
         public string Title => Kind;
 
-        public Color? Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

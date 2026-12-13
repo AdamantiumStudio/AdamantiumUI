@@ -15,7 +15,7 @@ namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>A graph node: a titled content control with socket counts on each side and the application's content between
 /// them. A real control on the plane (via <see cref="ElementItem"/>), so its content stays editable.</summary>
-public class CanvasNode : ContentControl
+public partial class CanvasNode : ContentControl
 {
     private readonly ObservableCollection<CanvasNodePin> _inputs = new();
     private readonly ObservableCollection<CanvasNodePin> _outputs = new();
@@ -29,6 +29,23 @@ public class CanvasNode : ContentControl
 
     private bool _placed;
     private double _reach;
+
+    // THE MOVE BEING SHOWN, while the grip is held. None of it is a change to the node: the held row is drawn where
+    // the hand is and the others step aside, and the sockets themselves are not touched until the hand lets go. A
+    // socket taken out and put back in the middle of a gesture is a socket that, for that moment, is not on the node -
+    // and everything reading the node by position believes it.
+    private CanvasNodePin _moving;
+    private int _movingFrom = -1;
+    private int _movingTo = -1;
+    private double _grabbed;
+    private double _step;
+    private readonly List<IUIComponent> _rows = new();
+    private readonly List<double> _aside = new();
+    private readonly List<CanvasNodePin> _column = new();
+
+    // The rows still settling after the hand let go, and what is to be said once they are down.
+    private List<IUIComponent> _landing;
+    private CanvasPinOrderEventArgs _landed;
 
     /// <summary>What the node is called, in its header. None by default: a node is called what the application's
     /// kind of node is called.</summary>
@@ -60,6 +77,12 @@ public class CanvasNode : ContentControl
     public static readonly AdamantiumProperty AccentProperty = AdamantiumProperty.Register(nameof(Accent),
         typeof(Brush), typeof(CanvasNode),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
+
+    /// <summary>The kind's mark on the strip, before the title - see <see cref="ICanvasNodeKind.Icon"/>. None by default.
+    /// </summary>
+    public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
+        typeof(Object), typeof(CanvasNode),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
 
     /// <summary>A SOCKET DRAGGED TO ANOTHER PLACE on its own side - from where it was to where it was let go.
     /// <para>The node only says it happened: what the sockets ARE belongs to whoever handed them over, and moving one
@@ -96,6 +119,7 @@ public class CanvasNode : ContentControl
     {
         SetValue(InputPinsProperty, _inputs);
         SetValue(OutputPinsProperty, _outputs);
+        SetValue(RowPinsProperty, _rowPins);
 
         Rebuild(_inputs, Inputs, true);
         Rebuild(_outputs, Outputs, false);
@@ -103,22 +127,6 @@ public class CanvasNode : ContentControl
         PointerPressed += OnGripPressed;
         PointerReleased += OnGripReleased;
     }
-
-    // THE MOVE BEING SHOWN, while the grip is held. None of it is a change to the node: the held row is drawn where
-    // the hand is and the others step aside, and the sockets themselves are not touched until the hand lets go. A
-    // socket taken out and put back in the middle of a gesture is a socket that, for that moment, is not on the node -
-    // and everything reading the node by position believes it.
-    private CanvasNodePin _moving;
-    private int _movingFrom = -1;
-    private int _movingTo = -1;
-    private double _grabbed;
-    private double _step;
-    private readonly List<IUIComponent> _rows = new();
-    private readonly List<double> _aside = new();
-
-    // The rows still settling after the hand let go, and what is to be said once they are down.
-    private List<IUIComponent> _landing;
-    private CanvasPinOrderEventArgs _landed;
 
     private const double SlideSeconds = 0.12;
 
@@ -132,10 +140,17 @@ public class CanvasNode : ContentControl
         // A move still settling is finished NOW: two of them at once would each be undoing the other's offsets.
         Down();
 
-        var side = held.Pin.IsInput ? _inputs : _outputs;
-        var from = side.IndexOf(held.Pin);
+        // Only the sockets IN THE COLUMN: one standing against a content row has no row of its own here to move.
+        _column.Clear();
 
-        if (from < 0 || !Line(held.Row, side.Count)) return;
+        foreach (var pin in held.Pin.IsInput ? _inputs : _outputs)
+        {
+            if (!pin.IsOnRow) _column.Add(pin);
+        }
+
+        var from = _column.IndexOf(held.Pin);
+
+        if (from < 0 || !Line(held.Row, _column.Count)) return;
 
         _moving = held.Pin;
         _movingFrom = from;
@@ -161,7 +176,12 @@ public class CanvasNode : ContentControl
 
         foreach (var child in panel.VisualChildren)
         {
-            if (child is IUIComponent visual && visual.Visibility == Visibility.Visible) _rows.Add(visual);
+            if (child is not IUIComponent { Visibility: Visibility.Visible } visual) continue;
+
+            // A socket standing against a content row keeps an empty place in the column - not a row.
+            if (visual is IFundamentalUIComponent { DataContext: CanvasNodePin { IsOnRow: true } }) continue;
+
+            _rows.Add(visual);
         }
 
         if (_rows.Count != count || _rows.Count == 0)
@@ -310,8 +330,16 @@ public class CanvasNode : ContentControl
 
         Raise(held, false);
 
+        // Said in places on the WHOLE side, which is what the sockets are counted in: moving one onto the place of
+        // the column socket it lands on keeps every socket standing against a row where it was.
+        var side = input ? _inputs : _outputs;
+
         _landing = rows;
-        _landed = from == to ? null : new CanvasPinOrderEventArgs(input, from, to);
+        // A socket gone from the side while the hand was down has no place left to be said in: nothing is moved.
+        var was = side.IndexOf(_column[from]);
+        var now = side.IndexOf(_column[to]);
+        _landed = from == to || was < 0 || now < 0 ? null : new CanvasPinOrderEventArgs(input, was, now);
+        _column.Clear();
 
         Smooth(held, true);
         Aside(held, (to - from) * _step, Down);
@@ -464,8 +492,6 @@ public class CanvasNode : ContentControl
         set => SetValue(OutputsProperty, value);
     }
 
-    /// <summary>The color of the title strip. What a graph editor says the KIND of a node with, and the reason a
-    /// screenful of them can be read at a glance. Null takes the theme's accent.</summary>
     /// <summary>Whether the node is folded down to its title strip.</summary>
     public Boolean IsCollapsed
     {
@@ -473,10 +499,19 @@ public class CanvasNode : ContentControl
         set => SetValue(IsCollapsedProperty, value);
     }
 
+    /// <summary>The color of the title strip. What a graph editor says the KIND of a node with, and the reason a
+    /// screenful of them can be read at a glance. Null takes the theme's accent.</summary>
     public Brush Accent
     {
         get => GetValue<Brush>(AccentProperty);
         set => SetValue(AccentProperty, value);
+    }
+
+    /// <summary>The kind's mark on the strip: path data or a picture.</summary>
+    public Object Icon
+    {
+        get => GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
     }
 
     /// <summary>How big a socket is drawn. Sockets sit ON the edge, half in and half out, so this is also how far the
@@ -517,12 +552,14 @@ public class CanvasNode : ContentControl
 
         if (_inputs.Remove(pin))
         {
+            Unwatch(pin);
             SetCurrentValue(InputsProperty, _inputs.Count);
             return true;
         }
 
         if (_outputs.Remove(pin))
         {
+            Unwatch(pin);
             SetCurrentValue(OutputsProperty, _outputs.Count);
             return true;
         }
@@ -816,7 +853,11 @@ public class CanvasNode : ContentControl
     {
         wanted = Math.Max(0, wanted);
 
-        while (pins.Count > wanted) pins.RemoveAt(pins.Count - 1);
+        while (pins.Count > wanted)
+        {
+            Unwatch(pins[^1]);
+            pins.RemoveAt(pins.Count - 1);
+        }
 
         while (pins.Count < wanted)
         {
@@ -827,6 +868,7 @@ public class CanvasNode : ContentControl
             pin.SetValue(CanvasNodePin.NameProperty, Free(pins, input), ValuePriority.Style);
 
             Wear(pin, PinColor);
+            Watch(pin);
             pins.Add(pin);
         }
     }

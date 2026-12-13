@@ -364,7 +364,7 @@ public class AutomationCoverageTests
 
         public string Title { get; set; }
 
-        public Color? Accent { get; set; }
+        public CanvasPaint Accent { get; set; }
 
         public bool IsCollapsed { get; set; }
 

@@ -42,6 +42,48 @@ public class CanvasNodePin : AdamantiumComponent
     public static readonly AdamantiumProperty FillProperty = AdamantiumProperty.Register(nameof(Fill),
         typeof(Brush), typeof(CanvasNodePin), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty IsOnRowProperty = AdamantiumProperty.Register(nameof(IsOnRow),
+        typeof(Boolean), typeof(CanvasNodePin), new PropertyMetadata(false));
+
+    /// <summary>Whether the socket stands against a row of the node's content - one marked with
+    /// <see cref="CanvasNode.InputSocketProperty"/> or <see cref="CanvasNode.OutputSocketProperty"/> - rather than in its
+    /// column. Kept by the node.</summary>
+    public Boolean IsOnRow
+    {
+        get => GetValue<Boolean>(IsOnRowProperty);
+        internal set => SetValue(IsOnRowProperty, value);
+    }
+
+    public static readonly AdamantiumProperty ShapeProperty = AdamantiumProperty.Register(nameof(Shape),
+        typeof(CanvasSocketShape), typeof(CanvasNodePin), new PropertyMetadata(CanvasSocketShape.Circle));
+
+    public static readonly AdamantiumProperty WireThicknessProperty = AdamantiumProperty.Register(nameof(WireThickness),
+        typeof(Double), typeof(CanvasNodePin), new PropertyMetadata(0.0));
+
+    public static readonly AdamantiumProperty WireDashProperty = AdamantiumProperty.Register(nameof(WireDash),
+        typeof(CanvasWireDash), typeof(CanvasNodePin), new PropertyMetadata(CanvasWireDash.Solid));
+
+    /// <summary>The socket's outline, as the theme draws it.</summary>
+    public CanvasSocketShape Shape
+    {
+        get => GetValue<CanvasSocketShape>(ShapeProperty);
+        set => SetValue(ShapeProperty, value);
+    }
+
+    /// <summary>How thick a wire leaving this socket is, in world units; 0 leaves the wire its own.</summary>
+    public Double WireThickness
+    {
+        get => GetValue<Double>(WireThicknessProperty);
+        set => SetValue(WireThicknessProperty, value);
+    }
+
+    /// <summary>How a wire leaving this socket is broken up.</summary>
+    public CanvasWireDash WireDash
+    {
+        get => GetValue<CanvasWireDash>(WireDashProperty);
+        set => SetValue(WireDashProperty, value);
+    }
+
     /// <summary>What flows through this socket. Empty means anything.</summary>
     public String Kind
     {

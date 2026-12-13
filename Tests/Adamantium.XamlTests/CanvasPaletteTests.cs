@@ -194,7 +194,7 @@ public class CanvasPaletteTests
 
         public string Group { get; }
 
-        public Color? Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

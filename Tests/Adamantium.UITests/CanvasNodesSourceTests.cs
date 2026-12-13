@@ -68,14 +68,16 @@ public class CanvasNodesSourceTests
 
         public string Title => Kind;
 
-        public Color? Accent { get; init; }
+        public CanvasPaint Accent { get; init; }
+
+        public object Icon { get; init; }
 
         public ICanvasNodeSpecialization Create() => new Body(Kind, _inputs, _outputs);
 
         // A WHOLE NODE of this kind: the canvas has no node type of its own, so whoever offers kinds offers the nodes.
         public ICanvasNode Make()
         {
-            var made = new GraphNode { Kind = Kind, Title = Title, Accent = Accent };
+            var made = new GraphNode { Kind = Kind, Title = Title };
 
             made.Specialization = Create();
 
@@ -435,7 +437,7 @@ public class CanvasNodesSourceTests
     }
 
     // THE LINE OF A WIRE THE GRAPH STILL HAS, put back by an undo with its nodes: that wire's line again, not a second
-    // wire beside it.
+    // wire beside it - and the nodes back in the collection, put there by the plane holding them again.
     [Test]
     public void ALinePutBackWithItsNodes_IsTheGraphsWire_NotASecond()
     {
@@ -454,13 +456,14 @@ public class CanvasNodesSourceTests
         var standing = new System.Collections.Generic.List<ICanvasItem>(scene.Items);
 
         nodes.Clear();
-        foreach (var item in standing) scene.Add(item);
-        nodes.Add(left);
-        nodes.Add(right);
+
+        // In ONE change, as an undo puts a scene back.
+        scene.Reset(standing);
         _loop.Drain();
 
         Assert.Multiple(() =>
         {
+            Assert.That(nodes, Is.EquivalentTo(new[] { left, right }), "the nodes are on the plane and not in the graph");
             Assert.That(right.Inputs[0].Connections, Is.EqualTo(new[] { wire }), "another wire was made for the line");
             Assert.That(scene.Items.OfType<ConnectionItem>().Count(), Is.EqualTo(1), "a second line was drawn");
         });
@@ -1200,12 +1203,79 @@ public class CanvasNodesSourceTests
         public Carries(string kind, Color? color)
         {
             Kind = kind;
-            Color = color;
+            Color = color is { } solid ? solid : null;
         }
 
         public string Kind { get; }
 
-        public Color? Color { get; }
+        public CanvasPaint Color { get; }
+
+        public CanvasSocketShape Shape { get; init; }
+
+        public double WireThickness { get; init; }
+
+        public CanvasWireDash WireDash { get; init; }
+    }
+
+    // ...and its OUTLINE and the look of the wires leaving it the same way: the kind says, and a socket told it now
+    // carries something else changes with it.
+    [Test]
+    public void APinAndItsWiresWearWhatItCarries()
+    {
+        var (canvas, _, nodes) = Stage();
+        canvas.SocketKinds = new TrackingCollection<ICanvasSocketKind>
+        {
+            new Carries(string.Empty, null),
+            new Carries("Number", Colors.Yellow)
+            {
+                Shape = CanvasSocketShape.Diamond, WireThickness = 5, WireDash = CanvasWireDash.Dashed
+            },
+            new Carries("Flag", Colors.Red) { Shape = CanvasSocketShape.Square, WireDash = CanvasWireDash.Dotted }
+        };
+
+        var source = Made("Number", 0, 0, inputs: 0);
+        var sink = Made("Add", 300, 0);
+        source.Outputs[0].Kind = "Number";
+        nodes.Add(source);
+        nodes.Add(sink);
+        _ = new CanvasConnection(source.Outputs[0], sink.Inputs[0]);
+
+        TreeLoop.Flush(canvas);
+
+        var pin = Shown(canvas, source).OutputPins[0];
+        var wire = canvas.ItemsHere().OfType<ConnectionItem>().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Diamond), "the kind's outline never reached the pin");
+            Assert.That(pin.WireThickness, Is.EqualTo(5));
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dashed));
+            Assert.That(wire.Width, Is.EqualTo(5), "the wire is not as thick as its socket's kind says");
+            Assert.That(Shown(canvas, sink).InputPins[0].Shape, Is.EqualTo(CanvasSocketShape.Circle),
+                "a socket that carries anything took somebody's outline");
+        });
+
+        source.Outputs[0].Kind = "Flag";
+        TreeLoop.Flush(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind and kept the outline");
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dotted));
+            Assert.That(wire.Width, Is.EqualTo(wire.Thickness), "a kind that names no thickness left the old one");
+        });
+
+        // The catalog taken away: what it gave goes with it.
+        canvas.SocketKinds = null;
+        source.Outputs[0].Kind = "Number";
+        TreeLoop.Flush(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Circle), "a catalog gone still dresses the pin");
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Solid));
+            Assert.That(pin.Color, Is.Null, "a catalog gone still paints the pin");
+        });
     }
 
     [Test]
@@ -1292,6 +1362,87 @@ public class CanvasNodesSourceTests
         Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Red));
     }
 
+    // A KIND'S PAINT - a gradient too - is what a node wears until it is given one of its own, and again once that is
+    // taken away. The strip's brush is made from the value; what the application holds is never a brush.
+    [Test]
+    public void ANodeWithNoPaintOfItsOwnWearsItsKindS()
+    {
+        var glow = new CanvasPaint([new CanvasPaintStop(Colors.Red, 0), new CanvasPaintStop(Colors.Gold, 1)], 90);
+
+        var (canvas, _, nodes) = Stage();
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") { Accent = glow }, new Sort("Lerp") };
+
+        var model = Made("Add", 0, 0);
+        nodes.Add(model);
+
+        var node = Shown(canvas, model);
+        var worn = node.Accent as Adamantium.UI.Core.Media.LinearGradientBrush;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(worn, Is.Not.Null, "the kind's gradient never reached the strip");
+            Assert.That(worn?.GradientStops.Select(stop => stop.Color), Is.EqualTo(new[] { Colors.Red, Colors.Gold }));
+            Assert.That(worn?.StartPoint.Y, Is.LessThan(worn?.EndPoint.Y), "90 degrees runs top to bottom");
+            Assert.That(model.Accent, Is.Null, "the kind's paint was written into the node as its own");
+        });
+
+        model.Accent = Colors.Blue;
+        TreeLoop.Flush(node);
+
+        Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Blue),
+            "the node's own color lost to its kind's");
+
+        model.Accent = null;
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+            "a color taken away did not give the kind's back");
+
+        model.Kind = "Lerp";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush kept the old one");
+    }
+
+    // A KIND'S MARK is on every node of that kind: whether the catalog came before the nodes or after them, and when a
+    // node turns into another kind it takes the other mark. A kind with none shows none.
+    [Test]
+    public void ANodeWearsItsKindSMark()
+    {
+        var (canvas, _, nodes) = Stage();
+        var model = Made("Add", 0, 0);
+        nodes.Add(model);
+
+        var node = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
+
+        Assert.That(node.Icon, Is.Null, "a node of a kind nobody described wears a mark");
+
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind>
+        {
+            new Sort("Add") { Icon = "M0,6 L12,6 M6,0 L6,12" },
+            new Sort("Lerp") { Icon = "M0,0 L12,12" },
+            new Sort("Output")
+        };
+
+        Assert.That(node.Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "the catalog came after the node and never marked it");
+
+        model.Kind = "Lerp";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Icon, Is.EqualTo("M0,0 L12,12"), "the node changed kind and kept the old mark");
+
+        model.Kind = "Output";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Icon, Is.Null, "a kind with no mark kept the last one");
+
+        var later = Made("Add", 200, 0);
+        later.Title = "Later";
+        nodes.Add(later);
+
+        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "a node added after the catalog is bare");
+    }
+
     // A node LEAVING the graph takes its wires, both ends of each - nothing is left pointing at a node nobody holds.
     [Test]
     public void ANodeRemovedTakesItsWires()
@@ -1360,7 +1511,6 @@ public class CanvasNodesSourceTests
         });
     }
 
-    // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is
     // THE SAME KIND PICKED TWICE PUTS TWO NODES ON THE PLANE. A list is answered by being picked FROM, so the canvas
     // lets go of the choice the moment it has acted on it - and the list has to let go with it, or the second pick of
     // the same row is no change at all and the canvas never hears it.
@@ -1411,6 +1561,7 @@ public class CanvasNodesSourceTests
         TreeLoop.Flush(list);
     }
 
+    // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is
     // replaced and reshapes the node, and what the container draws follows.
     [Test]
     public void ChangingTheKindReplacesWhatTheNodeIs()

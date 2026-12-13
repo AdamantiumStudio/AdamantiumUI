@@ -29,8 +29,8 @@ public partial class CanvasNodeViewModel : ICanvasNode
     /// <summary>Folded down to its title strip, or open.</summary>
     [Bindable] private bool _isCollapsed;
 
-    /// <summary>The color it is drawn in, or null for the theme's.</summary>
-    [Bindable] private Color? _accent;
+    /// <summary>What it is painted with, or null for its kind's.</summary>
+    [Bindable] private CanvasPaint _accent;
 
     /// <summary>What this node IS: the part a change of kind replaces, while the node itself - and every wire on it -
     /// stays the same object.</summary>
