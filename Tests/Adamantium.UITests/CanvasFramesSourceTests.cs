@@ -231,6 +231,39 @@ public class CanvasFramesSourceTests
             Is.EqualTo(Colors.Red), "a color taken away left the frame wearing it");
     }
 
+    // A SORT PAINTED WITH A GRADIENT dresses its frames in a copy of it - drawn on the plane and round the selection -
+    // and that gradient is not mistaken for a color of the frame's own.
+    [Test]
+    public void AFrameWearsItsSortSGradient()
+    {
+        var glow = new Adamantium.UI.Core.Media.LinearGradientBrush(new Adamantium.UI.Core.Media.GradientStopCollection(
+            [new Adamantium.UI.Core.Media.GradientStop(Colors.Red, 0), new Adamantium.UI.Core.Media.GradientStop(Colors.Blue, 1)]));
+
+        var (canvas, _, nodes, frames) = Stage();
+        canvas.FrameKinds = new TrackingCollection<ICanvasFrameKind> { new GraphFrameKind("Glow", glow) };
+
+        var model = Framed(0, 0, 300, 200, "Glow");
+        frames.Add(model);
+        var item = canvas.ItemOf(model);
+
+        var node = new GraphNode { Kind = "Add", Title = "Add", Left = 400, Top = 40 };
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+        var drawn = canvas.FrameSelection(kind: "Glow");
+        var made = frames.Single(frame => !ReferenceEquals(frame, model));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.Stroke, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+                "the sort's gradient never reached its frame");
+            Assert.That(item.Stroke, Is.Not.SameAs(glow), "the sort's own brush was handed to a frame");
+            Assert.That(model.Accent, Is.Null, "the sort's gradient was written into the frame as its own color");
+            Assert.That(drawn.Stroke, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+                "a frame drawn round the selection lost its sort's gradient");
+            Assert.That(made.Accent, Is.Null, "a frame drawn round the selection took its sort's gradient as its own");
+        });
+    }
+
     // Changed while the canvas followed another collection, a frame shows what it is now when it is followed again.
     [Test]
     public void AFrameFollowedAgainShowsWhatItIsNow()

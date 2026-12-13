@@ -1,4 +1,4 @@
-using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls.Canvases;
 
@@ -12,8 +12,9 @@ public interface ICanvasFrameKind
     /// <summary>What a new frame of this sort says along the top.</summary>
     string Title { get; }
 
-    /// <summary>The outline of frames of this sort that have no color of their own. Null wears the theme's.</summary>
-    Color? Color { get; }
+    /// <summary>The outline of frames of this sort that have no color of their own - a gradient as well as a color. Null
+    /// wears the theme's.</summary>
+    Brush Color { get; }
 
     /// <summary>A NEW frame of this sort, not yet placed: the frame is the application's object, as a node is.</summary>
     ICanvasFrame Make();

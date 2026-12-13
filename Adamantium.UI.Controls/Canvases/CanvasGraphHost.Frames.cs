@@ -243,7 +243,7 @@ internal sealed partial class CanvasGraphHost
 
         // An outline of its own - read from a file, or recolored before it was adopted - stays its own.
         var color = (item.Stroke as SolidColorBrush)?.Color;
-        if (color != null && color != FrameKindOf(made.Kind)?.Color && color != Theme()) made.Accent = color;
+        if (color != null && color != Plain(FrameKindOf(made.Kind)?.Color) && color != Theme()) made.Accent = color;
 
         item.Kind = made.Kind;
         item.Model = made;
@@ -335,18 +335,23 @@ internal sealed partial class CanvasGraphHost
         }
     }
 
-    // The outline it wears: its own color, else its sort's, else the theme's.
+    // The outline it wears: its own color, else its sort's brush - a gradient as well - else the theme's.
     private void Paint(ICanvasFrame model, CanvasFrameItem item)
     {
-        var color = Shade(model) ?? Theme();
-        if (color == null || (item.Stroke as SolidColorBrush)?.Color == color) return;
+        if (model.Accent is { } own && (item.Stroke as SolidColorBrush)?.Color == own) return;
+
+        // A brush of its own, as a frame drawn round the selection gets: the sort's or the theme's, changed in the
+        // inspector, would repaint everything that wears it.
+        var brush = model.Accent is { } color
+            ? new SolidColorBrush(color)
+            : FrameKindOf(model.Kind)?.Color?.Copy() ?? _canvas.SelectionBrush?.Copy();
+
+        if (brush == null) return;
 
         _writingItem = true;
         try
         {
-            // A brush of its own, as a frame drawn round the selection gets: the theme's, changed in the inspector,
-            // would repaint everything that wears it.
-            item.Stroke = new SolidColorBrush(color.Value);
+            item.Stroke = brush;
         }
         finally
         {
@@ -354,9 +359,12 @@ internal sealed partial class CanvasGraphHost
         }
     }
 
-    private Color? Shade(ICanvasFrame model) => model.Accent ?? FrameKindOf(model.Kind)?.Color;
+    // The one color it wears when that is a color: its own, else its sort's when the sort's is plain.
+    private Color? Shade(ICanvasFrame model) => model.Accent ?? Plain(FrameKindOf(model.Kind)?.Color);
 
-    private Color? Theme() => (_canvas.SelectionBrush as SolidColorBrush)?.Color;
+    private Color? Theme() => Plain(_canvas.SelectionBrush);
+
+    private static Color? Plain(Brush brush) => (brush as SolidColorBrush)?.Color;
 
     private static Rect Box(ICanvasFrame model) => new(model.Left, model.Top, model.Width, model.Height);
 }

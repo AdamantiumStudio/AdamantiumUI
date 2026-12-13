@@ -13,6 +13,13 @@
   the selection, or read back from a file, joins the collection, and undo and redo keep it in step.
   `NodeGraph.NodesIn(frame)` tells which nodes stand inside a frame. `FrameSelection` takes the kind of frame to draw.
 
+### Changed
+
+- `NodeGraph`: kind colors are brushes, so a kind can be a gradient. This covers `ICanvasNodeKind.Accent`,
+  `ICanvasSocketKind.Color` and `ICanvasFrameKind.Color`. A node or frame with no color of its own wears a copy of its
+  kind's brush, and again when its own color is cleared. A wire is drawn in a single color: the first stop of a
+  gradient. A node's or frame's own `Accent` stays a single color.
+
 ### Fixed
 
 - `NodeGraph`: a node deleted on the plane stayed in the application's `Nodes`. It now leaves the collection, and undo

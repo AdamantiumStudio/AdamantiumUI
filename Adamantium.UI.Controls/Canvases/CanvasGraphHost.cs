@@ -57,7 +57,10 @@ internal sealed partial class CanvasGraphHost
         // after the graph.
         foreach (var (model, item) in _placed)
         {
-            if (item.Element is CanvasNode node) node.Icon = KindOf(model.Kind)?.Icon;
+            if (item.Element is not CanvasNode node) continue;
+
+            node.Icon = KindOf(model.Kind)?.Icon;
+            Dress(model, node);
         }
     }
 
@@ -588,20 +591,25 @@ internal sealed partial class CanvasGraphHost
         Bind(node, CanvasNode.TitleProperty, model, nameof(ICanvasNode.Title));
         Bind(node, CanvasNode.IsCollapsedProperty, model, nameof(ICanvasNode.IsCollapsed));
 
-        // ITS COLOR, through a converter: the node holds a color and the strip needs a brush, and the brush is made
-        // per node here. A color nobody chose converts to nothing at all, which leaves the strip wearing the theme's.
-        node.SetBinding(CanvasNode.AccentProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Accent))
-        {
-            Source = model,
-            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
-            Converter = new ColorToBrushConverter()
-        });
         Bind(node, ContentControl.ContentProperty, model, nameof(ICanvasNode.Specialization));
 
-        // ITS MARK, from the catalog - the kind's, like what a node of it is made of.
+        // ITS MARK and ITS COLOR, from the catalog - the kind's, like what a node of it is made of.
         node.Icon = KindOf(model.Kind)?.Icon;
+        Dress(model, node);
 
         return node;
+    }
+
+    // THE STRIP'S BRUSH: the node's own color when it was given one, else its kind's brush - a gradient as well as a
+    // color - else the theme's. A brush of its own each time, so one recolored in an inspector repaints nothing else.
+    private void Dress(ICanvasNode model, CanvasNode node)
+    {
+        var brush = model.Accent is { } color
+            ? new Adamantium.UI.Core.Media.SolidColorBrush(color)
+            : KindOf(model.Kind)?.Accent?.Copy();
+
+        if (brush == null) node.ClearValue(CanvasNode.AccentProperty);
+        else node.Accent = brush;
     }
 
     private void OnPinsReordered(object sender, CanvasPinOrderEventArgs e)
@@ -1017,8 +1025,13 @@ internal sealed partial class CanvasGraphHost
                 if (_placed.TryGetValue(model, out var item) && item.Element is CanvasNode node)
                 {
                     node.Icon = KindOf(model.Kind)?.Icon;
+                    Dress(model, node);
                 }
 
+                break;
+
+            case nameof(ICanvasNode.Accent) when sender is ICanvasNode colored:
+                if (_placed.TryGetValue(colored, out var held) && held.Element is CanvasNode strip) Dress(colored, strip);
                 break;
         }
     }

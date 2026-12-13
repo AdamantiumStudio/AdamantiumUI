@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Canvases;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.Canvases.Models;
 
@@ -14,7 +15,7 @@ public sealed class GraphSocketKind : ICanvasSocketKind
         double wireThickness = 0, CanvasWireDash wireDash = CanvasWireDash.Solid)
     {
         Kind = kind;
-        Color = color;
+        Color = color is { } solid ? new SolidColorBrush(solid) : null;
         Shape = shape;
         WireThickness = wireThickness;
         WireDash = wireDash;
@@ -22,7 +23,7 @@ public sealed class GraphSocketKind : ICanvasSocketKind
 
     public string Kind { get; }
 
-    public Color? Color { get; }
+    public Brush Color { get; }
 
     public CanvasSocketShape Shape { get; }
 

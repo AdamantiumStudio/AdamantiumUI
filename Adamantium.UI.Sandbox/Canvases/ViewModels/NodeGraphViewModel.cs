@@ -68,7 +68,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
             Title = entry?.Title ?? kind,
             Left = left,
             Top = top,
-            Accent = entry?.Accent,
             Specialization = entry?.Create()
         };
 

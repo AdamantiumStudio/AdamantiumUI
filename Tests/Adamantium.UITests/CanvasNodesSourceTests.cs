@@ -68,7 +68,7 @@ public class CanvasNodesSourceTests
 
         public string Title => Kind;
 
-        public Color? Accent { get; init; }
+        public Adamantium.UI.Core.Media.Brush Accent { get; init; }
 
         public object Icon { get; init; }
 
@@ -77,7 +77,7 @@ public class CanvasNodesSourceTests
         // A WHOLE NODE of this kind: the canvas has no node type of its own, so whoever offers kinds offers the nodes.
         public ICanvasNode Make()
         {
-            var made = new GraphNode { Kind = Kind, Title = Title, Accent = Accent };
+            var made = new GraphNode { Kind = Kind, Title = Title };
 
             made.Specialization = Create();
 
@@ -1203,12 +1203,12 @@ public class CanvasNodesSourceTests
         public Carries(string kind, Color? color)
         {
             Kind = kind;
-            Color = color;
+            Color = color is { } solid ? new Adamantium.UI.Core.Media.SolidColorBrush(solid) : null;
         }
 
         public string Kind { get; }
 
-        public Color? Color { get; }
+        public Adamantium.UI.Core.Media.Brush Color { get; }
 
         public CanvasSocketShape Shape { get; init; }
 
@@ -1360,6 +1360,47 @@ public class CanvasNodesSourceTests
 
         Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.SolidColorBrush>(), "the color never reached the strip");
         Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Red));
+    }
+
+    // A KIND'S BRUSH - a gradient too - is what a node wears until it is given a color of its own, and again once that
+    // color is taken away. Each node gets its own copy, so nothing done to one strip shows on another.
+    [Test]
+    public void ANodeWithNoColorOfItsOwnWearsItsKindSBrush()
+    {
+        var glow = new Adamantium.UI.Core.Media.LinearGradientBrush(new Adamantium.UI.Core.Media.GradientStopCollection(
+            [new Adamantium.UI.Core.Media.GradientStop(Colors.Red, 0), new Adamantium.UI.Core.Media.GradientStop(Colors.Gold, 1)]));
+
+        var (canvas, _, nodes) = Stage();
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") { Accent = glow }, new Sort("Lerp") };
+
+        var model = Made("Add", 0, 0);
+        nodes.Add(model);
+
+        var node = Shown(canvas, model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+                "the kind's gradient never reached the strip");
+            Assert.That(node.Accent, Is.Not.SameAs(glow), "the kind's own brush was handed to a node");
+        });
+
+        model.Accent = Colors.Blue;
+        TreeLoop.Flush(node);
+
+        Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Blue),
+            "the node's own color lost to its kind's");
+
+        model.Accent = null;
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+            "a color taken away did not give the kind's back");
+
+        model.Kind = "Lerp";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush kept the old one");
     }
 
     // A KIND'S MARK is on every node of that kind: whether the catalog came before the nodes or after them, and when a

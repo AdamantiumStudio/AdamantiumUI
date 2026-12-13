@@ -362,7 +362,7 @@ public class CanvasInspectorChoiceTests
 
         public string Kind { get; }
 
-        public Color? Color => null;
+        public Adamantium.UI.Core.Media.Brush Color => null;
     }
 
     // The application's catalog of node kinds.
@@ -374,7 +374,7 @@ public class CanvasInspectorChoiceTests
 
         public string Title => Kind;
 
-        public Color? Accent => null;
+        public Adamantium.UI.Core.Media.Brush Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

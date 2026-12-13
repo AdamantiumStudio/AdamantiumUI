@@ -173,9 +173,8 @@ public static class GraphFile
                 Top = written.Top,
                 Width = written.Width,
                 IsCollapsed = written.Collapsed,
-                // The file's own color, and the kind's when the file has none - a graph written before colors existed
-                // comes back looking like a new one rather than gray.
-                Accent = Paint(written.Accent) ?? set?.Named(written.Kind)?.Accent,
+                // The file's own color; with none, the canvas dresses the node in its kind's brush.
+                Accent = Paint(written.Accent),
 
                 // The catalog makes the inside, the same as a pick from the palette does, and the file's own state is
                 // read into it. Sockets come with it and are then replaced by the ones written down, which carry names

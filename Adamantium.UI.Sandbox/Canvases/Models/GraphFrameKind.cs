@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Canvases;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Sandbox.Canvases.ViewModels;
 
 namespace Adamantium.UI.Sandbox.Canvases.Models;
@@ -8,7 +8,7 @@ namespace Adamantium.UI.Sandbox.Canvases.Models;
 /// <summary>A sort of frame this page offers. One: a comment, in the theme's color.</summary>
 public sealed class GraphFrameKind : ICanvasFrameKind
 {
-    public GraphFrameKind(string kind, string title, Color? color = null)
+    public GraphFrameKind(string kind, string title, Brush color = null)
     {
         Kind = kind;
         Title = title;
@@ -19,7 +19,7 @@ public sealed class GraphFrameKind : ICanvasFrameKind
 
     public string Title { get; }
 
-    public Color? Color { get; }
+    public Brush Color { get; }
 
     public ICanvasFrame Make() => new CanvasFrameViewModel { Kind = Kind, Title = Title };
 

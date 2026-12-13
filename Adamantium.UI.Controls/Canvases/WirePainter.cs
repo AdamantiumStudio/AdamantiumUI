@@ -41,7 +41,7 @@ internal sealed class WirePainter
     public void Draw(CanvasDrawing drawing, Vector2<double> from, Vector2<double> first, Vector2<double> second,
         Vector2<double> to, Brush stroke, double thickness, CanvasWireDash dash)
     {
-        if (drawing == null || stroke is not SolidColorBrush solid || thickness <= 0) return;
+        if (drawing == null || Ink(stroke) is not { } color || thickness <= 0) return;
 
         for (var step = 0; step <= Steps; step++)
         {
@@ -53,7 +53,7 @@ internal sealed class WirePainter
 
         if (dash == CanvasWireDash.Solid)
         {
-            Piece(drawing, 0, 0, _lengths[Steps], solid.Color, thickness);
+            Piece(drawing, 0, 0, _lengths[Steps], color, thickness);
             return;
         }
 
@@ -73,9 +73,17 @@ internal sealed class WirePainter
         // A dash starting right at the end would be a lone dot there; a dot is meant to be one.
         for (var start = 0.0; on > 0 ? start < total : start <= total; start += period)
         {
-            Piece(drawing, piece++, start, Math.Min(start + on, total), solid.Color, thickness);
+            Piece(drawing, piece++, start, Math.Min(start + on, total), color, thickness);
         }
     }
+
+    // The one color a wire is drawn in: ink takes no gradient, so a gradient's wire wears its first stop.
+    private static Color? Ink(Brush stroke) => stroke switch
+    {
+        SolidColorBrush solid => solid.Color,
+        GradientBrush { GradientStops.Count: > 0 } gradient => gradient.GradientStops[0].Color,
+        _ => null
+    };
 
     // One unbroken stretch of the curve, from one distance along it to another, as its own ink.
     private void Piece(CanvasDrawing drawing, int index, double start, double end, Color color, double thickness)

@@ -7,8 +7,9 @@ public interface ICanvasSocketKind
     /// <summary>The word a socket carries - "Number", "Color". Empty means "anything".</summary>
     string Kind { get; }
 
-    /// <summary>What that looks like. Null leaves the pin wearing the theme's.</summary>
-    Adamantium.Mathematics.Color? Color { get; }
+    /// <summary>What that is painted with - a gradient as well as a color. Null leaves the pin wearing the theme's. A
+    /// wire is one color along its length: a gradient's wire takes its first stop's.</summary>
+    Adamantium.UI.Core.Media.Brush Color { get; }
 
     /// <summary>The socket's outline.</summary>
     CanvasSocketShape Shape => CanvasSocketShape.Circle;
