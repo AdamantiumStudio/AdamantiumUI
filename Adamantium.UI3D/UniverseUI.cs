@@ -29,6 +29,8 @@ public class UniverseUI : IUniverseUI
     // The watcher of the universe it runs in (RunIn), asked for frames: a universe drawing on demand sleeps until asked,
     // and work posted to the instance from elsewhere is such an ask.
     private volatile IUniverseWatcher _frames;
+    // From the start of a frame to its end, on the universe's thread.
+    private volatile bool _inFrame;
     private readonly ThemeManager _themes;
     // The application's services, as the universe it runs in has them (RunIn): what the scene's controls resolve.
     private readonly ApplicationServices _services = new();
@@ -67,11 +69,11 @@ public class UniverseUI : IUniverseUI
         _frames = watcher;
     }
 
-    // Woken from elsewhere - work posted from the window's thread: the universe draws its next frame. On its own thread,
-    // inside a frame, what changes is drawn by that very frame; asking again would draw the whole scene once more.
+    // Woken from the window's thread or between frames: the universe draws its next frame. Inside a frame that frame
+    // draws the change; what it leaves posted, its end asks for.
     private void AskForAFrame()
     {
-        if (!_dispatcher.IsLoopThread)
+        if (!_inFrame || !_dispatcher.IsLoopThread)
         {
             _frames?.Watch();
         }
@@ -138,9 +140,8 @@ public class UniverseUI : IUniverseUI
             StartOnTheChosenTheme();
         }
 
-        var before = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
-        try
+        _inFrame = true;
+        RunAsTheLoop(() =>
         {
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
@@ -150,16 +151,14 @@ public class UniverseUI : IUniverseUI
             {
                 UIContext.Discards.Drain(DiscardReleasesPerFrame);
             }
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(before);
-        }
+        });
     }
 
     /// <inheritdoc />
     /// <remarks>As the application ends a cycle: the animations the render thread plays start, what waits on a recorded
-    /// frame - a theme swap putting its busy look up first - goes on.</remarks>
+    /// frame - a theme swap putting its busy look up first - goes on; then, as its loop does between frames, the work
+    /// waiting between frames runs and the thread takes what woke it - a wake raised inside the frame, which asked the
+    /// universe for nothing, no longer holds back the next one from the window's thread.</remarks>
     public virtual void EndFrame()
     {
         var compositor = UIContext.Compositor;
@@ -167,6 +166,28 @@ public class UniverseUI : IUniverseUI
         compositor.EndFrame();
         UIContext.RenderMarks.EndFrame();
         compositor.FrameRecorded();
+        _inFrame = false;
+        RunAsTheLoop(() => _dispatcher.RunBetweenFrames());
+        // Posted after this frame took its work - by its layout, its drawing: the next frame runs it.
+        if (_dispatcher.HasPostedWork)
+        {
+            _frames?.Watch();
+        }
+    }
+
+    // Working as the instance's loop: what is made there answers there.
+    private void RunAsTheLoop(Action work)
+    {
+        var before = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
+        try
+        {
+            work();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
     }
 
     /// <inheritdoc />

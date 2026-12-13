@@ -1,0 +1,8 @@
+<Language>
+    <Phrase Key="Note" Text="Заметка"/>
+    <Phrase Key="Apply" Text="Применить"/>
+    <Phrase Key="Reset" Text="Сбросить"/>
+    <Phrase Key="FacesCamera" Text="Смотрит в камеру"/>
+    <Phrase Key="CastsShadows" Text="Отбрасывает тени"/>
+    <Phrase Key="Pin" Text="Закрепить"/>
+</Language>

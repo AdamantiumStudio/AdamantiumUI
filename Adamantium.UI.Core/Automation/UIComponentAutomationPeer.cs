@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -173,9 +174,7 @@ public class UIComponentAutomationPeer : AutomationPeer
     protected static Vector2<double> LocalPoint(UIComponent element, PixelPoint screen)
     {
         var client = element.RootVisual?.PointToClient(screen) ?? Vector2<double>.Zero;
-        var local = Vector3F.TransformCoordinate(new Vector3F((float)client.X, (float)client.Y, 0),
-            Matrix4x4F.Invert(element.WorldTransform));
-        return new Vector2<double>(local.X, local.Y);
+        return ElementPlane.PointUnder(element.WorldTransform, client);
     }
 
     private bool OutsideWhatShowsIt()

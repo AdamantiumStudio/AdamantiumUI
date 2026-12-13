@@ -1,4 +1,5 @@
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Core.Input;
 
@@ -42,7 +43,10 @@ public static class InputExtensions
 
       // Same broad-phase rule as Collect: the box gates the SELF hit, but recursion into children is only pruned when
       // the element actually clips them (ClipToBounds), so an overflowing (but rendered) child stays selectable.
-      var inBox = Place(element, p, out var local);
+      // Seen edge-on, neither it nor what lies on it is under the point.
+      if (!Place(element, p, out var local, out var inBox))
+         return;
+
       if (element.ClipToBounds && !inBox)
          return;
 
@@ -72,7 +76,8 @@ public static class InputExtensions
       // Broad phase. Whether the point is inside THIS element's own box gates the SELF hit below: the default narrow
       // phase (UIComponent.HitTestCore => true, Panel => Background.IsVisible()) ignores the point and trusts this, so
       // it must stay for self-hit or every filled element would register as hit everywhere.
-      var inBox = Place(element, p, out var local);
+      if (!Place(element, p, out var local, out var inBox))
+         return;
 
       // A disabled element still takes the press (and ignores it) rather than letting it fall through; its children are
       // not walked.
@@ -110,7 +115,10 @@ public static class InputExtensions
       if (element.Visibility != Visibility.Visible || !element.IsHitTestVisible)
          return;
 
-      var inBox = Place(element, p, out var local);
+      // Seen edge-on, neither it nor what lies on it is under the point.
+      if (!Place(element, p, out var local, out var inBox))
+         return;
+
       if (element.ClipToBounds && !inBox)
          return;
 
@@ -122,19 +130,26 @@ public static class InputExtensions
          result.Add(input);
    }
 
-   private static bool Place(IUIComponent element, Vector2<double> p, out Vector2<double> local)
+   // The point in the element's space, found on its plane; false when its plane is under no point - seen edge-on.
+   // inBox: whether the point is inside its box.
+   private static bool Place(IUIComponent element, Vector2<double> p, out Vector2<double> local, out bool inBox)
    {
       if (element.RenderTransform == null && element.LayoutTransform == null)
       {
          local = p - element.Bounds.Location;
-         return element.ClipRectangle.Contains(p);
+         inBox = element.ClipRectangle.Contains(p);
+         return true;
       }
 
-      var back = Matrix4x4F.Invert(element.LocalTransform);
-      var mapped = Vector3F.TransformCoordinate(new Vector3F((float)p.X, (float)p.Y, 0), back);
-      local = new Vector2<double>(mapped.X, mapped.Y);
+      if (!ElementPlane.TryFindPointUnder(element.LocalTransform, p, out local))
+      {
+         inBox = false;
+         return false;
+      }
+
       var size = element.RenderSize;
-      return local.X >= 0 && local.Y >= 0 && local.X <= size.Width && local.Y <= size.Height;
+      inBox = local.X >= 0 && local.Y >= 0 && local.X <= size.Width && local.Y <= size.Height;
+      return true;
    }
 
    // The children to recurse into for a hit-test, front-to-back. A container that can spatially resolve the point (a

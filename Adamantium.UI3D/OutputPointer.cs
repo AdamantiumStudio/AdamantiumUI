@@ -4,7 +4,7 @@ using Adamantium.Multiverse.Input;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
-using UniverseModifierKeys = Adamantium.Multiverse.Input.ModifierKeys;
+using Adamantium.UI.Universes;
 using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
 
 namespace Adamantium.UI3D;
@@ -41,8 +41,12 @@ internal sealed class OutputPointer
 
     public SceneOverlay Overlay => _overlay;
 
+    /// <summary>Whether this frame a press went down beside the controls: the game's.</summary>
+    public bool PressedBeside { get; private set; }
+
     public void Read(PointerDevice pointers)
     {
+        PressedBeside = false;
         var input = _output.Input;
         if (input == null)
         {
@@ -145,7 +149,7 @@ internal sealed class OutputPointer
         }
 
         _time = e.Timestamp;
-        var keys = KeysOf(e.Modifiers);
+        var keys = UniverseKeys.ModifiersOf(e.Modifiers);
         switch (e.InputType)
         {
             case InputType.Move:
@@ -166,6 +170,7 @@ internal sealed class OutputPointer
                 if (_holder == PressHolder.None)
                 {
                     _holder = IsControlAt(pointers.MousePointer, _at) ? PressHolder.Controls : PressHolder.Game;
+                    PressedBeside = _holder == PressHolder.Game;
                 }
 
                 _buttons |= Held(button);
@@ -245,19 +250,7 @@ internal sealed class OutputPointer
     private bool IsControlAt(Pointer pointer, Vector2<double> at) =>
         IsControl(pointer.Captured) || IsControl(PointerDevice.HitTestTopmost(_overlay, at));
 
-    // Whether the element is a control of this overlay: under it, not the overlay itself.
-    private bool IsControl(IInputComponent element)
-    {
-        for (var parent = (element as IUIComponent)?.VisualParent; parent != null; parent = parent.VisualParent)
-        {
-            if (ReferenceEquals(parent, _overlay))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool IsControl(IInputComponent element) => _overlay.Holds(element);
 
     private static MouseButtons ButtonOf(UniverseMouseButton button) => button switch
     {
@@ -279,31 +272,4 @@ internal sealed class OutputPointer
         MouseButtons.XButton2 => InputModifiers.X2MouseButton,
         _ => InputModifiers.None
     };
-
-    // As the panel the universe is shown in took them (UniverseInputListener): Control is Command on a Mac.
-    private static InputModifiers KeysOf(UniverseModifierKeys keys)
-    {
-        var modifiers = InputModifiers.None;
-        if ((keys & UniverseModifierKeys.Alt) != 0)
-        {
-            modifiers |= InputModifiers.LeftAlt;
-        }
-
-        if ((keys & UniverseModifierKeys.Control) != 0)
-        {
-            modifiers |= InputModifiers.LeftControl;
-        }
-
-        if ((keys & UniverseModifierKeys.Shift) != 0)
-        {
-            modifiers |= InputModifiers.LeftShift;
-        }
-
-        if ((keys & UniverseModifierKeys.Meta) != 0)
-        {
-            modifiers |= InputModifiers.LeftWindows;
-        }
-
-        return modifiers;
-    }
 }

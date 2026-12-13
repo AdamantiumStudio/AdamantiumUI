@@ -74,6 +74,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 
     public bool TakesKeyboard => HasKeyboard;
 
+    // The game's process does not tell yet whether a field of its scene's controls has the keyboard.
+    bool IUniverseInputTarget.IsKeyboardTakenInside => false;
+
     private bool HasKeyboard => _panel is { IsKeyboardFocused: true } && _window is { IsActive: true };
 
     /// <summary>Takes the connection the viewer was given to; the host is called through it from now on.</summary>

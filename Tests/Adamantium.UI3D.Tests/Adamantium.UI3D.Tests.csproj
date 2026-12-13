@@ -28,9 +28,12 @@
         <ProjectReference Include="..\..\Adamantium.UI.Core\Adamantium.UI.Core.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
         <AdditionalFiles Include="$(ProjectDir)**\*.auml" />
         <AdditionalFiles Remove="obj\**" />
+        <!-- A game's words: language tables (*.alang). -->
+        <AdditionalFiles Include="$(ProjectDir)**\*.alang" />
         <CompilerVisibleProperty Include="RootNamespace" />
         <CompilerVisibleProperty Include="ProjectDir" />
         <CompilerVisibleProperty Include="MSBuildProjectName" />
+        <CompilerVisibleProperty Include="NeutralLanguage" />
     </ItemGroup>
 
     <ItemGroup>

@@ -3,32 +3,34 @@ using Adamantium.Multiverse.Input;
 
 namespace Adamantium.UI3D;
 
-/// <summary>Hands the mouse over each of a universe's outputs to the scene's controls shown there first, as a platform
-/// hands a window's to its content: each frame, before the game, the camera and the tools read it, the output's pointer
-/// events go to the instance's pointer, at the overlay's points, as the last frame laid the controls out. What the
-/// controls are over or hold, they take (<see cref="InputWormhole.TakePointer"/>). Given to a universe with its instance
+/// <summary>Hands the mouse and the keyboard of each of a universe's outputs to the scene's controls shown there first, as
+/// a platform hands a window's to its content: each frame, before the game, the camera and the tools read it, the output's
+/// pointer events go to the instance's pointer, at the overlay's points, as the last frame laid the controls out, and its
+/// keys and text to the instance's focus while it is on one of them. What the controls are over or hold, they take
+/// (<see cref="InputWormhole.TakePointer"/>), and the keyboard while they have the focus
+/// (<see cref="InputWormhole.TakeKeyboard"/>). Given to a universe with its instance
 /// of the UI (<see cref="UniverseUIBuilder"/>); each output's <see cref="ControlProcessor"/> shows its overlay here.
 /// </summary>
 internal sealed class SceneControlsInput : IInputOverlay
 {
     private readonly IUniverseUI _ui;
-    private readonly List<OutputPointer> _outputs = [];
+    private readonly List<OutputOverlay> _outputs = [];
     private readonly Lock _gate = new();
     // The outputs read this frame, copied out of the gate: an overlay may be shown or forgotten from another thread.
-    private readonly List<OutputPointer> _reading = [];
+    private readonly List<OutputOverlay> _reading = [];
 
     public SceneControlsInput(IUniverseUI ui)
     {
         _ui = ui;
     }
 
-    /// <summary>The controls of <paramref name="overlay"/> are shown over <paramref name="output"/>: its mouse goes to them
-    /// from the next frame on.</summary>
+    /// <summary>The controls of <paramref name="overlay"/> are shown over <paramref name="output"/>: its mouse and keyboard
+    /// go to them from the next frame on.</summary>
     public void Show(SceneOverlay overlay, UniverseOutput output)
     {
         lock (_gate)
         {
-            _outputs.Add(new OutputPointer(overlay, output));
+            _outputs.Add(new OutputOverlay(overlay, output));
         }
     }
 
@@ -36,7 +38,7 @@ internal sealed class SceneControlsInput : IInputOverlay
     /// scene's controls live on.</summary>
     public void Forget(SceneOverlay overlay)
     {
-        OutputPointer forgotten;
+        OutputOverlay forgotten;
         lock (_gate)
         {
             var index = _outputs.FindIndex(output => ReferenceEquals(output.Overlay, overlay));
@@ -49,7 +51,7 @@ internal sealed class SceneControlsInput : IInputOverlay
             _outputs.RemoveAt(index);
         }
 
-        forgotten.LetGo(_ui.UIContext.Pointers);
+        forgotten.LetGo(_ui.UIContext);
     }
 
     /// <inheritdoc />
@@ -73,7 +75,7 @@ internal sealed class SceneControlsInput : IInputOverlay
         {
             foreach (var output in _reading)
             {
-                output.Read(context.Pointers);
+                output.Read(context);
             }
         }
         finally
