@@ -278,6 +278,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -337,6 +338,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <Border x:Name="StripTrack" Grid.Row="1"
@@ -459,6 +461,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -499,6 +502,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <Border x:Name="StripTrack" Grid.Column="1"

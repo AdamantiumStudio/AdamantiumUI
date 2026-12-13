@@ -287,6 +287,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -355,6 +356,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <Grid x:Name="StripRow" Grid.Row="1" ColumnDefinitions="*,Auto"
@@ -502,6 +504,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -548,6 +551,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <Grid x:Name="StripRow" Grid.Column="1" RowDefinitions="*,Auto"

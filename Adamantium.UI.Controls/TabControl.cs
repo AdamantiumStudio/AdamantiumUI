@@ -55,6 +55,11 @@ public class TabControl : Selector
     public static readonly AdamantiumProperty LoadingTemplateProperty = AdamantiumProperty.Register(nameof(LoadingTemplate),
         typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
 
+    /// <summary>How long, in seconds, a tab-content transition waits for a tab built in the background before it brings
+    /// <see cref="LoadingTemplate"/> in instead. See <see cref="ContentPresenter.LoadingDelay"/>.</summary>
+    public static readonly AdamantiumProperty LoadingDelayProperty = AdamantiumProperty.Register(nameof(LoadingDelay),
+        typeof(double), typeof(TabControl), new PropertyMetadata(0.15));
+
     /// <summary>Which edge the tab strip sits on. Each value selects its own control template through a theme trigger.</summary>
     public static readonly AdamantiumProperty TabStripPlacementProperty = AdamantiumProperty.Register(nameof(TabStripPlacement),
         typeof(TabStripPlacement), typeof(TabControl), new PropertyMetadata(TabStripPlacement.Top));
@@ -407,6 +412,14 @@ public class TabControl : Selector
     {
         get => GetValue<DataTemplate>(LoadingTemplateProperty);
         set => SetValue(LoadingTemplateProperty, value);
+    }
+
+    /// <summary>How long, in seconds, a tab-content transition waits for a tab built in the background before it brings
+    /// the loading visual in instead.</summary>
+    public double LoadingDelay
+    {
+        get => GetValue<double>(LoadingDelayProperty);
+        set => SetValue(LoadingDelayProperty, value);
     }
 
     /// <summary>How long the tab-content transition takes, in seconds; by default (NaN) the transition's own length.</summary>

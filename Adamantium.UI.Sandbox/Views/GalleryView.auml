@@ -49,6 +49,12 @@
                            Unit="{Localize GalleryStrings.Seconds}"
                            Minimum="0" Maximum="10" SmallChange="0.1" StringFormat="0.##"
                            Width="110"/>
+            <TextBlock x:Name="LoadingDelayLabel" Text="{Localize GalleryStrings.LoadingDelay}" VerticalAlignment="Center" Margin="20,0,8,0"/>
+            <NumericUpDown AutomationProperties.AutomationId="LoadingDelay" AutomationProperties.LabeledBy="{Binding ElementName=LoadingDelayLabel}"
+                           Value="{Binding LoadingDelay, Mode=TwoWay, Converter={conv:SecondsToNumberConverter}}"
+                           Unit="{Localize GalleryStrings.Seconds}"
+                           Minimum="0" Maximum="5" SmallChange="0.05" StringFormat="0.##"
+                           Width="110"/>
             <TextBlock x:Name="IndicatorLabel" Text="{Localize GalleryStrings.Indicator}" VerticalAlignment="Center" Margin="20,0,8,0"/>
             <DropDown AutomationProperties.AutomationId="Indicator" AutomationProperties.LabeledBy="{Binding ElementName=IndicatorLabel}"
                       EnumType="{x:Type controls:TabIndicatorPlacement}"
@@ -74,6 +80,7 @@
                     SelectionIndicatorPlacement="{Binding IndicatorPlacement}"
                     ContentTransition="{Binding SlideMode}"
                     ContentTransitionDuration="{Binding TransitionSeconds}"
+                    LoadingDelay="{Binding LoadingDelay}"
                     DeferContent="True"
                     ShowCloseButton="True"
                     CloseTabCommand="{Binding TellTabClosedCommand}"

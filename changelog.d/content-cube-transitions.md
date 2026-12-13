@@ -10,8 +10,11 @@
 
 - A content transition's duration (`TransitionDuration`, `TabControl.ContentTransitionDuration`) is NaN by default: the
   transition's own length, a quarter of a second for a slide and 0.6 s for a cube's turn. A duration set is kept.
-- Content built in the background (`DeferContent`) has its loading visual come in with the swap, in the place of the tab
-  being entered, a cube's second face, instead of after it. The content takes its place once the swap is over.
+- Content built in the background (`DeferContent`) is waited for a moment before a swap starts:
+  `ContentPresenter.LoadingDelay` and `TabControl.LoadingDelay`, 0.15 s by default. Content ready by then comes in with
+  the swap itself, as a cube's second face. Content that is late has its loading visual come in with the swap instead,
+  in the entered tab's place, and the content takes its place once the swap is over. Before, the loading visual came
+  only after the swap.
 
 ### Fixed
 

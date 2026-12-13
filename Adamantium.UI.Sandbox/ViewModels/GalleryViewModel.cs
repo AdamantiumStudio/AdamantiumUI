@@ -76,6 +76,9 @@ public partial class GalleryViewModel
     // How long the tab-content transition takes, in seconds; NaN - the box left empty - is the transition's own length.
     [Bindable] private double _transitionSeconds = double.NaN;
 
+    // How long a transition waits for a tab built in the background before it brings the spinner in instead, in seconds.
+    [Bindable] private double _loadingDelay = 0.15;
+
     // Drives the TabControl.SelectionIndicatorPlacement from a DropDown, so the accent bar can be moved between the
     // tab's inner and outer edge live - the two draw the bar in the same place by different alignments, which is the
     // one thing that differs between them.

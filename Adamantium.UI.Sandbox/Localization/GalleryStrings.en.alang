@@ -21,6 +21,7 @@
     <Phrase Key="TransitionTime" Text="Transition time:"/>
     <Phrase Key="TransitionOwnTime" Text="own"/>
     <Phrase Key="Seconds" Text="s"/>
+    <Phrase Key="LoadingDelay" Text="Spinner after:"/>
     <Phrase Key="Inner" Text="Inner"/>
     <Phrase Key="Outer" Text="Outer"/>
 

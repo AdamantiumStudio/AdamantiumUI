@@ -21,6 +21,7 @@
     <Phrase Key="TransitionTime" Text="Время смены:"/>
     <Phrase Key="TransitionOwnTime" Text="своё"/>
     <Phrase Key="Seconds" Text="с"/>
+    <Phrase Key="LoadingDelay" Text="Крутилка через:"/>
     <Phrase Key="Inner" Text="Внутри"/>
     <Phrase Key="Outer" Text="Снаружи"/>
 
