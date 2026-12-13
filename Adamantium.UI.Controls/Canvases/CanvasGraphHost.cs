@@ -49,7 +49,17 @@ internal sealed class CanvasGraphHost
 
     /// <summary>The kinds a node here can be. Data, not a factory handed to the control: the shell is the engine's own
     /// and is made below, and what a kind MEANS is asked of the catalog entry.</summary>
-    public void SetKinds(IEnumerable kinds) => _kinds = kinds;
+    public void SetKinds(IEnumerable kinds)
+    {
+        _kinds = kinds;
+
+        // The nodes already standing were marked by what was there before - or by nothing, for a catalog arriving
+        // after the graph.
+        foreach (var (model, item) in _placed)
+        {
+            if (item.Element is CanvasNode node) node.Icon = KindOf(model.Kind)?.Icon;
+        }
+    }
 
     /// <summary>What a SOCKET may carry, and what each of those looks like. A pin takes its color from what flows
     /// through it, so every socket carrying the same thing looks the same across the whole graph.</summary>
@@ -574,6 +584,9 @@ internal sealed class CanvasGraphHost
         });
         Bind(node, ContentControl.ContentProperty, model, nameof(ICanvasNode.Specialization));
 
+        // ITS MARK, from the catalog - the kind's, like what a node of it is made of.
+        node.Icon = KindOf(model.Kind)?.Icon;
+
         return node;
     }
 
@@ -967,6 +980,11 @@ internal sealed class CanvasGraphHost
             // the palette makes one, or the same pick from an inspector would change the label and nothing else.
             case nameof(ICanvasNode.Kind) when sender is ICanvasNode model:
                 model.Specialization = KindOf(model.Kind)?.Create();
+                if (_placed.TryGetValue(model, out var item) && item.Element is CanvasNode node)
+                {
+                    node.Icon = KindOf(model.Kind)?.Icon;
+                }
+
                 break;
         }
     }

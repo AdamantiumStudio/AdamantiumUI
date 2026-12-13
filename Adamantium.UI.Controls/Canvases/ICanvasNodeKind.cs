@@ -20,6 +20,10 @@ public interface ICanvasNodeKind
     /// about color says.</summary>
     Adamantium.Mathematics.Color? Accent { get; }
 
+    /// <summary>The kind's mark - path data or a picture, as <see cref="IconPresenter"/> takes it - on the node's strip and
+    /// in the palette: a folded node is its strip alone, and a mark is read before a word. Null shows none.</summary>
+    object Icon => null;
+
     /// <summary>A fresh specialization of this kind - one per node, never shared.</summary>
     ICanvasNodeSpecialization Create();
 

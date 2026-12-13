@@ -630,7 +630,19 @@
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <!-- A kind's mark before its name; a section has none. -->
+                                    <StackPanel Orientation="Horizontal">
+                                        <IconPresenter x:Name="Mark" Icon="{Binding Icon}"
+                                                       MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                       VerticalAlignment="Center"
+                                                       Stroke="{ObservableResource TextFillColorPrimary}"/>
+                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <HierarchicalDataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                            <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </HierarchicalDataTemplate.Triggers>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
@@ -861,6 +873,14 @@
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </ToggleButton>
 
+                                            <!-- The kind's mark before the title - see Fluent's set. -->
+                                            <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
+                                                           Icon="{TemplateBinding Icon}"
+                                                           MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{ThemeResource AccentForegroundColor}"
+                                                           Stroke="{ThemeResource AccentForegroundColor}"/>
+
                                             <ContentPresenter Content="{TemplateBinding Title}"
                                                               FontSize="{TemplateBinding FontSize}"
                                                               Foreground="{ThemeResource AccentForegroundColor}"
@@ -1003,6 +1023,9 @@
                         <PropertyTrigger Property="IsCollapsed" Value="true">
                             <Setter TargetName="PART_Rows" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PART_Header" Property="CornerRadius" Value="2"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

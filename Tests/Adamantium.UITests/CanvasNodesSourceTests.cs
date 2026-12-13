@@ -70,6 +70,8 @@ public class CanvasNodesSourceTests
 
         public Color? Accent { get; init; }
 
+        public object Icon { get; init; }
+
         public ICanvasNodeSpecialization Create() => new Body(Kind, _inputs, _outputs);
 
         // A WHOLE NODE of this kind: the canvas has no node type of its own, so whoever offers kinds offers the nodes.
@@ -1292,6 +1294,45 @@ public class CanvasNodesSourceTests
         Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Red));
     }
 
+    // A KIND'S MARK is on every node of that kind: whether the catalog came before the nodes or after them, and when a
+    // node turns into another kind it takes the other mark. A kind with none shows none.
+    [Test]
+    public void ANodeWearsItsKindSMark()
+    {
+        var (canvas, _, nodes) = Stage();
+        var model = Made("Add", 0, 0);
+        nodes.Add(model);
+
+        var node = (CanvasNode)canvas.ItemsHere().OfType<ElementItem>().Single().Element;
+
+        Assert.That(node.Icon, Is.Null, "a node of a kind nobody described wears a mark");
+
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind>
+        {
+            new Sort("Add") { Icon = "M0,6 L12,6 M6,0 L6,12" },
+            new Sort("Lerp") { Icon = "M0,0 L12,12" },
+            new Sort("Output")
+        };
+
+        Assert.That(node.Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "the catalog came after the node and never marked it");
+
+        model.Kind = "Lerp";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Icon, Is.EqualTo("M0,0 L12,12"), "the node changed kind and kept the old mark");
+
+        model.Kind = "Output";
+        TreeLoop.Flush(node);
+
+        Assert.That(node.Icon, Is.Null, "a kind with no mark kept the last one");
+
+        var later = Made("Add", 200, 0);
+        later.Title = "Later";
+        nodes.Add(later);
+
+        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "a node added after the catalog is bare");
+    }
+
     // A node LEAVING the graph takes its wires, both ends of each - nothing is left pointing at a node nobody holds.
     [Test]
     public void ANodeRemovedTakesItsWires()
@@ -1360,7 +1401,6 @@ public class CanvasNodesSourceTests
         });
     }
 
-    // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is
     // THE SAME KIND PICKED TWICE PUTS TWO NODES ON THE PLANE. A list is answered by being picked FROM, so the canvas
     // lets go of the choice the moment it has acted on it - and the list has to let go with it, or the second pick of
     // the same row is no change at all and the canvas never hears it.
@@ -1411,6 +1451,7 @@ public class CanvasNodesSourceTests
         TreeLoop.Flush(list);
     }
 
+    // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is
     // replaced and reshapes the node, and what the container draws follows.
     [Test]
     public void ChangingTheKindReplacesWhatTheNodeIs()

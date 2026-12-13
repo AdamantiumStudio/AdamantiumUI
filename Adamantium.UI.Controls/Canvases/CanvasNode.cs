@@ -61,6 +61,12 @@ public class CanvasNode : ContentControl
         typeof(Brush), typeof(CanvasNode),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>The kind's mark on the strip, before the title - see <see cref="ICanvasNodeKind.Icon"/>. None by default.
+    /// </summary>
+    public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
+        typeof(Object), typeof(CanvasNode),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+
     /// <summary>A SOCKET DRAGGED TO ANOTHER PLACE on its own side - from where it was to where it was let go.
     /// <para>The node only says it happened: what the sockets ARE belongs to whoever handed them over, and moving one
     /// here would be moving the picture while the graph stayed as it was. Wires are untouched by a move either way - a
@@ -477,6 +483,13 @@ public class CanvasNode : ContentControl
     {
         get => GetValue<Brush>(AccentProperty);
         set => SetValue(AccentProperty, value);
+    }
+
+    /// <summary>The kind's mark on the strip: path data or a picture.</summary>
+    public Object Icon
+    {
+        get => GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
     }
 
     /// <summary>How big a socket is drawn. Sockets sit ON the edge, half in and half out, so this is also how far the
