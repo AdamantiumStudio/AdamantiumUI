@@ -1120,7 +1120,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
         if (component is UIComponent { } element and IInputComponent { IsPointerOver: true })
         {
-            Mouse.Cursor = element.Cursor;
+            CursorState.Of(element)?.Show(element, element.Cursor);
         }
     }
 

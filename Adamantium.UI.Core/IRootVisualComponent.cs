@@ -22,6 +22,10 @@ public interface IRootVisualComponent : IUIComponent
    /// in the window that holds it. What needs the real window - its scale, its input method - asks here.</summary>
    IWindow Window => this as IWindow;
 
+   /// <summary>Shows <paramref name="cursor"/>, asked for by <paramref name="askedBy"/>, over this root: a window has the
+   /// platform show it; a root drawn elsewhere - the scene's overlay - hands it to what shows it.</summary>
+   void ShowCursor(Cursor cursor, IUIComponent askedBy) => Cursor.Platform?.Apply(cursor);
+
    /// <summary>Where this root sits in what holds it: a window on the DESKTOP, in physical pixels; an overlay window in
    /// the window it is shown in. <see cref="Left"/>/<see cref="Top"/> are the same place as bindable numbers - a
    /// position is authored and serialized as two numbers - so anything that COMPUTES a position works with this, and

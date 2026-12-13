@@ -1,6 +1,8 @@
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Universes;
 
 namespace Adamantium.UI3D;
 
@@ -56,6 +58,42 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     public PixelPoint Position { get; set; }
 
     public void AttachContextAndInitialize(IUIContext context) => UIContext = context;
+
+    /// <summary>The universe's output it is drawn over (<see cref="SceneControlsInput"/>): what shows its cursor.</summary>
+    internal UniverseOutput Output { get; set; }
+
+    /// <summary>The cursor its controls ask for, shown by its output - over the panel the universe is shown in, or as a
+    /// game's own output shows one. Off them, over the overlay itself, the output's own comes back: the game's.</summary>
+    public void ShowCursor(Cursor cursor, IUIComponent askedBy)
+    {
+        if (Output is not { } output)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(askedBy, this))
+        {
+            if (_showsControlsCursor)
+            {
+                _showsControlsCursor = false;
+                output.Cursor = _gamesCursor;
+            }
+
+            return;
+        }
+
+        if (!_showsControlsCursor)
+        {
+            _gamesCursor = output.Cursor;
+            _showsControlsCursor = true;
+        }
+
+        output.Cursor = cursor.ToOutputCursor();
+    }
+
+    // The output's cursor before its controls asked for theirs, given back as the pointer leaves them.
+    private OutputCursor _gamesCursor;
+    private bool _showsControlsCursor;
 
     /// <summary>Whether <paramref name="element"/> is one of the controls laid out here: under it, not the overlay itself.
     /// </summary>

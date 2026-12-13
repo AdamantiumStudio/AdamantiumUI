@@ -1477,7 +1477,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         // A drag's override cursor: WM_SETCURSOR barely fires while the mouse is captured, so re-assert the override on
         // every move here (the reliable path) - otherwise the drop-effect cursor (Move / Copy / No) never shows.
-        if (Mouse.OverrideCursor is { } dragCursor) Cursor.Platform?.Apply(dragCursor);
+        if (UIContext.Cursors.OverrideCursor is { } dragCursor) Cursor.Platform?.Apply(dragCursor);
         handled = true;
         return IntPtr.Zero;
     }
@@ -1683,7 +1683,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         {
             return IntPtr.Zero;
         }
-        Cursor.Platform?.Apply(Mouse.OverrideCursor ?? Mouse.Cursor);   // a drag's override wins
+        Cursor.Platform?.Apply(UIContext.Cursors.Shown);   // a drag's override wins
         if (isOverSizeFrame)
         {
             return Win32Interop.DefWindowProc(window.Handle, windowMessage, wParam, lParam);

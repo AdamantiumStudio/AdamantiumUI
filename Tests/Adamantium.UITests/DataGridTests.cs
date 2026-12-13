@@ -3251,6 +3251,8 @@ public class DataGridTests
         Relayout(grid);
 
         var headers = Headers(grid);
+        // In the tests' instance, as a window's tree is: the carried header's cursor is that instance's.
+        TreeLoop.GiveContext(headers, TreeLoop.Context);
         headers.BeginReorder(0, 120);
         Relayout(grid);
 
@@ -3260,7 +3262,7 @@ public class DataGridTests
             // An OVERRIDE while the drag runs: the carried header spends it over something else, and a per-element
             // cursor is only ever applied for the element the pointer is actually on - set on the strip, it appeared
             // only once the button came back up.
-            Assert.That(Mouse.OverrideCursor, Is.EqualTo(Cursors.SizeAll), "the pointer says a column is being carried");
+            Assert.That(TreeLoop.Context.Cursors.OverrideCursor, Is.EqualTo(Cursors.SizeAll), "the pointer says a column is being carried");
             Assert.That(HeaderOf(headers, 0).IsDragging, Is.True, "the header says it is being carried");
             Assert.That(mark, Is.Not.Null, "and a mark stands where the column would land");
             Assert.That(mark.Visibility, Is.EqualTo(Visibility.Visible));
@@ -3277,7 +3279,7 @@ public class DataGridTests
         {
             Assert.That(mark.Visibility, Is.EqualTo(Visibility.Collapsed), "and it goes when the drag does");
             Assert.That(HeaderOf(headers, 0).IsDragging, Is.False);
-            Assert.That(Mouse.OverrideCursor, Is.Null, "and the pointer is given back");
+            Assert.That(TreeLoop.Context.Cursors.OverrideCursor, Is.Null, "and the pointer is given back");
         });
     }
 

@@ -865,7 +865,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         if (e.Pointer.Type != PointerType.Touch)
         {
-            Mouse.Cursor = Cursor;
+            CursorState.Of(this)?.Show(this, Cursor);
         }
     }
 
@@ -878,7 +878,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
             return;
         }
 
-        Mouse.Cursor = parent.Cursor;
+        CursorState.Of(parent)?.Show(parent, parent.Cursor);
     }
 
     /// <summary>True while this element holds a pointer.</summary>
