@@ -45,6 +45,7 @@ public static class TextEffectResolver
         copy.Perspective = transform.Perspective;
         copy.RotationCenterX = transform.RotationCenterX;
         copy.RotationCenterY = transform.RotationCenterY;
+        copy.RotationCenterZ = transform.RotationCenterZ;
         copy.TranslateX = transform.TranslateX;
         copy.TranslateY = transform.TranslateY;
         copy.ShiftX = transform.ShiftX;

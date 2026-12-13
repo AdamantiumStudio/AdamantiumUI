@@ -27,6 +27,13 @@ internal static class ContentTransitions
         }
 
         var duration = TimeSpan.FromSeconds(Math.Max(0, durationSeconds));
+        if (direction is ContentTransition.CubeLeft or ContentTransition.CubeRight or ContentTransition.CubeUp
+            or ContentTransition.CubeDown)
+        {
+            TurnCube(direction, duration, size, incoming, outgoing, onOutgoingComplete, easing);
+            return;
+        }
+
         var horizontal = direction is ContentTransition.SlideLeft or ContentTransition.SlideRight;
         var distance = horizontal ? size.Width : size.Height;
 
@@ -43,6 +50,61 @@ internal static class ContentTransitions
         else
             onOutgoingComplete?.Invoke();
     }
+
+    // The two contents as faces of a cube: each turned about the cube's middle, half the turned side behind them, so they
+    // stay joined at their edge; the new face comes round from a quarter turn, the old one leaves to one.
+    private static void TurnCube(ContentTransition direction, TimeSpan duration, Size<double> size, IUIComponent incoming,
+        IUIComponent outgoing, Action onOutgoingComplete, IEasingFunction easing)
+    {
+        var horizontal = direction is ContentTransition.CubeLeft or ContentTransition.CubeRight;
+        var axis = horizontal ? Transform.RotationYProperty : Transform.RotationXProperty;
+        var enterFrom = CubeEntryAngle(direction);
+        var side = horizontal ? size.Width : size.Height;
+
+        var inTransform = EnsureRenderTransform(incoming);
+        if (inTransform != null)
+        {
+            CubeFace.Stand(inTransform, CubeMiddle(incoming, size), side);
+            inTransform.BeginAnimation(axis,
+                new DoubleAnimation { From = enterFrom, To = 0, Duration = duration, Easing = easing },
+                () => CubeFace.Leave(inTransform, axis));
+        }
+
+        var outTransform = EnsureRenderTransform(outgoing);
+        if (outTransform == null)
+        {
+            onOutgoingComplete?.Invoke();
+            return;
+        }
+
+        CubeFace.Stand(outTransform, CubeMiddle(outgoing, size), side);
+        outTransform.BeginAnimation(axis,
+            new DoubleAnimation { From = 0, To = -enterFrom, Duration = duration, Easing = easing }, () =>
+            {
+                // Turned edge-on, it comes back face-on: content kept alive is shown again as it was.
+                CubeFace.Leave(outTransform, axis);
+                onOutgoingComplete?.Invoke();
+            });
+    }
+
+    // The host's middle in the content's own space: less where the content stands in the host and its transform's origin.
+    private static Vector2<double> CubeMiddle(IUIComponent content, Size<double> size)
+    {
+        var at = content.Bounds.Location;
+        var origin = content.RenderTransformOrigin;
+        var own = content.RenderSize;
+        return new Vector2<double>(size.Width / 2 - at.X - origin.X * own.Width,
+            size.Height / 2 - at.Y - origin.Y * own.Height);
+    }
+
+    /// <summary>The angle, in degrees, the new face of a cube <paramref name="direction"/> turns from.</summary>
+    internal static double CubeEntryAngle(ContentTransition direction) => direction switch
+    {
+        ContentTransition.CubeLeft => 90,
+        ContentTransition.CubeRight => -90,
+        ContentTransition.CubeUp => -90,
+        _ => 90
+    };
 
     /// <summary>Promotes the two sliding views to render motion nodes, so the slide costs one matrix per frame instead
     /// of re-baking the subtree under them. Called at adoption, before the content is measured or arranged.</summary>

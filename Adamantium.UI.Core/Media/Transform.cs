@@ -51,6 +51,9 @@ public class Transform : AnimatableUIComponent
         
     public static readonly AdamantiumProperty RotationCenterYProperty = AdamantiumProperty.Register(nameof(RotationCenterY),
         typeof (Double), typeof (Transform), new PropertyMetadata(default(Double), TransformPropertyChangedCallback));
+
+    public static readonly AdamantiumProperty RotationCenterZProperty = AdamantiumProperty.Register(nameof(RotationCenterZ),
+        typeof (Double), typeof (Transform), new PropertyMetadata(default(Double), TransformPropertyChangedCallback));
         
     public static readonly AdamantiumProperty TranslateXProperty = AdamantiumProperty.Register(nameof(TranslateX),
         typeof (Double), typeof (Transform), new PropertyMetadata(default(Double), TransformPropertyChangedCallback));
@@ -167,6 +170,15 @@ public class Transform : AnimatableUIComponent
     {
         get => GetValue<Double>(RotationCenterYProperty);
         set => SetValue(RotationCenterYProperty, value);
+    }
+
+    /// <summary>The rotation center's depth, in points: negative behind the element's plane, toward the eye in front.
+    /// Turned about a center behind it, the element swings as a face of a box does - a cube's, half its width behind.
+    /// </summary>
+    public Double RotationCenterZ
+    {
+        get => GetValue<Double>(RotationCenterZProperty);
+        set => SetValue(RotationCenterZProperty, value);
     }
         
     public Matrix4x4<double> Matrix { get; private set; } = Matrix4x4<double>.Identity;
@@ -526,6 +538,7 @@ public class Transform : AnimatableUIComponent
         Perspective = Perspective,
         RotationCenterX = RotationCenterX,
         RotationCenterY = RotationCenterY,
+        RotationCenterZ = RotationCenterZ,
         TranslateX = TranslateX,
         TranslateY = TranslateY,
         ShiftX = ShiftX,
