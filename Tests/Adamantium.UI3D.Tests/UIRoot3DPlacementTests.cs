@@ -1,3 +1,4 @@
+using Adamantium.Mathematics;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
@@ -569,7 +570,46 @@ public class UIRoot3DPlacementTests
 
         var turn = ControlProcessor.Turn(sign, Matrix4x4F.Identity, new Vector2F(10, 4), 0);
 
-        Assert.That(turn.Determinant(), Is.Not.EqualTo(0).Within(1e-9));
+        Assert.That(turn.Value.Determinant(), Is.Not.EqualTo(0).Within(1e-9));
+    }
+
+    // A plate turned in the world turns with its entity: its own Rotation in its entity's axes first, then the entity's
+    // turn - about different axes, so the order shows.
+    [Test]
+    public void APlateTurnedInTheWorld_TurnsWithItsEntity()
+    {
+        var entity = new Entity(null, "Signpost");
+        var yaw = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(30), 0f, 0f);
+        entity.Transform.Rotation = yaw;
+        var plate = new SignPlate { FacesCamera = false, Rotation = new Vector3F(20, 0, 0) };
+        entity.AddComponent(plate);
+
+        var turned = ControlProcessor.Turn(plate, Matrix4x4F.Identity, Vector2F.Zero, 1).Value;
+        var pitch = Matrix4x4.CreateFromQuaternion(Quaternion.CreateFromYawPitchRoll(0.0, double.DegreesToRadians(20), 0.0));
+        var expected = pitch * Matrix4x4.CreateFromQuaternion(yaw.As<double>());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(turned.Row1.X, Is.EqualTo(expected.Row1.X).Within(1e-5));
+            Assert.That(turned.Row1.Z, Is.EqualTo(expected.Row1.Z).Within(1e-5));
+            Assert.That(turned.Row2.X, Is.EqualTo(expected.Row2.X).Within(1e-5));
+            Assert.That(turned.Row2.Z, Is.EqualTo(expected.Row2.Z).Within(1e-5));
+            Assert.That(turned.Row3.Y, Is.EqualTo(expected.Row3.Y).Within(1e-5));
+        });
+    }
+
+    // A mirrored entity turns its plate as the turn nearest it, not as its mirror: the plate still reads forwards.
+    [Test]
+    public void APlateOnAMirroredEntity_IsNotMirrored()
+    {
+        var entity = new Entity(null, "Reflection");
+        entity.Transform.ScaleFactor = new Vector3F(-1, 1, 1);
+        var plate = new SignPlate { FacesCamera = false };
+        entity.AddComponent(plate);
+
+        var turned = ControlProcessor.Turn(plate, Matrix4x4F.Identity, Vector2F.Zero, 1).Value;
+
+        Assert.That(turned.Determinant(), Is.GreaterThan(0));
     }
 
     [Test]

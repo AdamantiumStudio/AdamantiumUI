@@ -8,7 +8,7 @@
   the component's `Owner`. `UIRoot3D.ComponentChanged` says it changed.
 
 - A plate that stands turned in the world rather than facing the camera: `UIRoot3D.FacesCamera="False"` and
-  `Rotation="0,45,0"` (degrees around the world's X, Y and Z). It stays as big on the screen near and far; turned in depth,
+  `Rotation="0,45,0"` (degrees around its entity's X, Y and Z, then turned with its entity). It stays as big on the screen near and far; turned in depth,
   it is hidden where it passes behind what the scene drew, as far in depth as the scene there. `Transform3D.Turn`: a
   turn in depth, given as a matrix, applied before the moves.
 - `UniverseBinding`: a binding written in the scene's controls whose path starts from the entity the plate stands over,
