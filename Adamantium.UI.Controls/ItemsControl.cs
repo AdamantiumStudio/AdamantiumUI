@@ -18,7 +18,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>Presents <see cref="Items"/> or <see cref="ItemsSource"/> as templated containers laid out by
 /// <see cref="ItemsPanel"/>. The template must contain an <see cref="ItemsPresenter"/> named <c>PART_ItemsPresenter</c>.</summary>
-public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
+public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
 {
     private static readonly ConditionalWeakTable<IUIComponent, ItemsControl> AuthoredIn = new();
     private static readonly ConditionalWeakTable<IUIComponent, object> Refused = new();
@@ -358,6 +358,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
         base.OnApplyTemplate();
         _presenter = GetTemplateChild("PART_ItemsPresenter") as ItemsPresenter;
         _presenter?.Connect(this);
+        WatchEnd();
     }
 
     /// <summary>Releases the items source, whose collection may outlive this control and would otherwise keep it alive,
@@ -417,6 +418,7 @@ public class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsOwner
     /// (a list under a collapsed panel through a theme swap).</summary>
     public override void OnRemoveTemplate()
     {
+        StopWatchingEnd();
         base.OnRemoveTemplate();
         _presenter = null;
         ItemContainerGenerator.Clear();
