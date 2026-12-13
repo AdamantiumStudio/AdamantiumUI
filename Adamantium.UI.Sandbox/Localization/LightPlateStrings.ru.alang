@@ -6,4 +6,10 @@
     <Phrase Key="InTheWorld" Text="Экран в мире"/>
     <Phrase Key="CastsShadows" Text="Отбрасывает тени"/>
     <Phrase Key="Pin" Text="Закрепить"/>
+    <Phrase Key="Tone" Text="Тон света"/>
+    <Phrase Key="Candle" Text="Свеча"/>
+    <Phrase Key="Warm" Text="Тёплый"/>
+    <Phrase Key="Daylight" Text="Дневной"/>
+    <Phrase Key="Overcast" Text="Пасмурный"/>
+    <Phrase Key="Moonlight" Text="Лунный"/>
 </Language>

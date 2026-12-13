@@ -6,4 +6,10 @@
     <Phrase Key="InTheWorld" Text="A screen in the world"/>
     <Phrase Key="CastsShadows" Text="Casts shadows"/>
     <Phrase Key="Pin" Text="Pin"/>
+    <Phrase Key="Tone" Text="Light tone"/>
+    <Phrase Key="Candle" Text="Candle"/>
+    <Phrase Key="Warm" Text="Warm"/>
+    <Phrase Key="Daylight" Text="Daylight"/>
+    <Phrase Key="Overcast" Text="Overcast"/>
+    <Phrase Key="Moonlight" Text="Moonlight"/>
 </Language>

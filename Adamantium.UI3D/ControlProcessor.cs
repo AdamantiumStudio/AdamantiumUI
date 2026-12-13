@@ -34,8 +34,9 @@ public sealed partial class ControlProcessor : RenderingProcessor
     // Pixels a point: the controls' sizes are in points.
     private float _scale = 1;
 
-    /// <summary>After the scene (0) and before the editor's tools (100).</summary>
-    public override int Order => 50;
+    /// <summary>After the scene (0) and the editor's tools in it (100): the scene's controls cover icons and handles.
+    /// Only what the tools draw on top (the orientation cube) goes over them.</summary>
+    public override int Order => 200;
 
     protected override void CreateDeviceResources()
     {

@@ -31,3 +31,8 @@
 - A scene control's cursor reaches the panel the universe is shown in through `UniverseOutput.Cursor`. Off the plates the
   output's own cursor, the game's, comes back. `UIUniverseOutput.Cursor` sets its element's cursor on the element's
   thread, not the universe's.
+- **The scene's controls draw over the editor's tools in the scene:** icons, handles and the selection's outline no longer
+  cover a plate or its popup. `ControlProcessor.Order` is 200, after the tools overlay (100). Only what the tools draw on
+  top, the orientation cube, goes over them (AdamantiumEngine `ToolsProcessor.DrawOnTop`).
+- A pointer's position in an element follows what the element is drawn in (`RenderParent`), as its world transform
+  does: a control in a plate's popup gets the point on the plate's plane.

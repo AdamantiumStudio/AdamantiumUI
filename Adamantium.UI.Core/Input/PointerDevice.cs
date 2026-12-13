@@ -165,15 +165,15 @@ public sealed class PointerDevice
                     continue;
                 }
 
-                if (InputExtensions.HitTest(popups[i], p, hover) is { } popupHit)
+                // Looked for in the space it is drawn in: the root's, or a scene plate's plane.
+                var inItsSpace = !popups[i].ClippedByRenderParent && popups[i].RenderParent is { } drawnIn
+                    ? Media.ElementPlane.PointUnder(drawnIn.WorldTransform, p)
+                    : p;
+                if (InputExtensions.HitTest(popups[i], inItsSpace, hover) is { } popupHit)
                 {
                     return popupHit;
                 }
 
-                // Its box is in the space it is drawn in: the root's, or a scene plate's plane.
-                var inItsSpace = popups[i].RenderParent is { } drawnIn
-                    ? Media.ElementPlane.PointUnder(drawnIn.WorldTransform, p)
-                    : p;
                 if (popups[i].ClipRectangle.Contains(inItsSpace))
                 {
                     return popups[i] as IInputComponent;
