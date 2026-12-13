@@ -44,7 +44,7 @@ public class TabControl : Selector
         typeof(ContentTransition), typeof(TabControl), new PropertyMetadata(ContentTransition.None));
 
     public static readonly AdamantiumProperty ContentTransitionDurationProperty = AdamantiumProperty.Register(nameof(ContentTransitionDuration),
-        typeof(double), typeof(TabControl), new PropertyMetadata(0.25));
+        typeof(double), typeof(TabControl), new PropertyMetadata(double.NaN));
 
     /// <summary>Builds a selected tab's body off the loop thread, showing <see cref="LoadingTemplate"/> meanwhile. See
     /// <see cref="ContentPresenter.DeferContent"/>.</summary>
@@ -409,7 +409,7 @@ public class TabControl : Selector
         set => SetValue(LoadingTemplateProperty, value);
     }
 
-    /// <summary>Duration (seconds) of the tab-content transition.</summary>
+    /// <summary>How long the tab-content transition takes, in seconds; by default (NaN) the transition's own length.</summary>
     public double ContentTransitionDuration
     {
         get => GetValue<double>(ContentTransitionDurationProperty);

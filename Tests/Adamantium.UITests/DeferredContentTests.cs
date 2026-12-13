@@ -228,9 +228,8 @@ public class DeferredContentTests
             "a failed background build must not leave the spinner standing - the content is built here instead");
     }
 
-    // The loading visual belongs to the tab being ENTERED. While the one being left is still sliding away, the area it
-    // vacates stays empty - a spinner there reads as "the tab you are leaving is loading" - and content that lands during
-    // the slide waits for it, or it would have the outgoing tab sliding over the top of it.
+    // The loading visual stands in for the tab being ENTERED: it comes in with the swap, in that tab's place, and content
+    // that lands during the swap waits for it to finish before it takes the spinner's place.
     [Test]
     public void ContentThatArrivesMidTransition_WaitsForTheSwapToFinish()
     {
@@ -261,8 +260,8 @@ public class DeferredContentTests
         PumpUntil(() => false, presenter, seconds: 0.25);
         Assert.That(HasChild(presenter, new Size<double>(60, 50)), Is.False,
             "while the tab that is leaving is still sliding, the content it would slide over must not be swapped in");
-        Assert.That(HasChild(presenter, new Size<double>(8, 8)), Is.False,
-            "...and the spinner belongs to the tab being entered, not to the one leaving");
+        Assert.That(HasChild(presenter, new Size<double>(8, 8)), Is.True,
+            "...the spinner comes in with the swap, in the place of the tab being entered");
         Assert.That(HasChild(presenter, new Size<double>(40, 30)), Is.True, "what is on screen is the tab on its way out");
 
         // ...and once the swap is over, it takes its place.
@@ -300,10 +299,11 @@ public class DeferredContentTests
         Assert.That(PumpUntil(() =>
         {
             if (HasChild(presenter, new Size<double>(60, 50))) return true;
-            spinnerFirst |= HasChild(presenter, new Size<double>(8, 8));
+            spinnerFirst |= presenter.VisualChildren.Count == 1 && HasChild(presenter, new Size<double>(8, 8));
             return false;
         }, presenter, seconds: 5, tick: 0.1), Is.True, "the content arrives");
-        Assert.That(spinnerFirst, Is.True, "the spinner is up for a frame before the content is put up");
+        Assert.That(spinnerFirst, Is.True,
+            "the spinner is up alone - the tab that left gone - for a frame before the content is put up");
     }
 
     // A one-shot render has no "next frame", so it must not hand back a picture with a spinner where the content belongs:

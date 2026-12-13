@@ -12,6 +12,10 @@ namespace Adamantium.UI.Core.Controls;
 /// </summary>
 internal static class ContentTransitions
 {
+    // The transitions' own lengths, in seconds: a quarter turn of a cube reads slower than a slide.
+    private const double SlideSeconds = 0.25;
+    private const double CubeSeconds = 0.6;
+
     /// <summary>
     /// Starts the slide. <paramref name="incoming"/> is required; <paramref name="outgoing"/> may be null (e.g. the
     /// first content, which just slides in). <paramref name="onOutgoingComplete"/> fires when the outgoing slide-out
@@ -26,9 +30,11 @@ internal static class ContentTransitions
             return;
         }
 
-        var duration = TimeSpan.FromSeconds(Math.Max(0, durationSeconds));
-        if (direction is ContentTransition.CubeLeft or ContentTransition.CubeRight or ContentTransition.CubeUp
-            or ContentTransition.CubeDown)
+        var cube = direction is ContentTransition.CubeLeft or ContentTransition.CubeRight or ContentTransition.CubeUp
+            or ContentTransition.CubeDown;
+        var seconds = double.IsNaN(durationSeconds) ? cube ? CubeSeconds : SlideSeconds : durationSeconds;
+        var duration = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        if (cube)
         {
             TurnCube(direction, duration, size, incoming, outgoing, onOutgoingComplete, easing);
             return;

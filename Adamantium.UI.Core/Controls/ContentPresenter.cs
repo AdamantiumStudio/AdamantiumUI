@@ -79,7 +79,7 @@ public class ContentPresenter : InputUIComponent
         typeof(ContentTransition), typeof(ContentPresenter), new PropertyMetadata(ContentTransition.None));
 
     public static readonly AdamantiumProperty TransitionDurationProperty = AdamantiumProperty.Register(nameof(TransitionDuration),
-        typeof(Double), typeof(ContentPresenter), new PropertyMetadata(0.25));
+        typeof(Double), typeof(ContentPresenter), new PropertyMetadata(Double.NaN));
 
     /// <summary>How the label generated for string content wraps. Default NoWrap: one line.</summary>
     public static readonly AdamantiumProperty TextWrappingProperty = AdamantiumProperty.Register(nameof(TextWrapping),
@@ -377,9 +377,9 @@ public class ContentPresenter : InputUIComponent
         var owner = ParkOwner;
         _deferInFlight = true;
 
-        // The spinner belongs to the tab being entered: it appears after the swap, if the content has not arrived by then.
-        if (_outgoingRoot == null) ShowLoadingVisual(content);
-        else _afterTransition = () => ShowLoadingVisual(content);
+        // The spinner stands in for the tab being entered: it comes in with the swap, in that tab's place, and the content
+        // takes its place once the swap is over.
+        ShowLoadingVisual(content);
 
         // Built in the background of the presenter's instance: one in none yet starts once it joins one.
         if (UIContext is { } context) BuildInBackground(context, token, owner, content, template);
@@ -458,25 +458,19 @@ public class ContentPresenter : InputUIComponent
             return;
         }
 
-        // Waits for its own swap, or the outgoing tab slides over it.
+        // Waits for its own swap, or the outgoing tab slides over it; then for a frame recorded without the tab that left,
+        // the spinner alone, before a view that takes long to put up holds the loop.
         if (_transitionPending || _transitionRunning)
         {
-            _afterTransition = () => AdoptDeferred(token, owner, content, template, built, failure);
+            _afterTransition = () => AdoptOnceRecorded(token, owner, content, template, built, failure);
             return;
         }
         if (_currentRoot == null && built?.RootComponent != null)
         {
             ShowLoadingVisual(content);
-            if (_currentRoot != null && UIContext is { } shown)
+            if (_currentRoot != null && UIContext != null)
             {
-                var shownAt = shown.Animations.Ticks;
-                var recordedAt = shown.Compositor.Recorded;
-                shown.Animations.AddTicker(_ =>
-                {
-                    if (!shown.Compositor.RecordedSince(recordedAt, shownAt)) return false;
-                    AdoptDeferred(token, owner, content, template, built, failure);
-                    return true;
-                });
+                AdoptOnceRecorded(token, owner, content, template, built, failure);
                 return;
             }
         }
@@ -510,6 +504,27 @@ public class ContentPresenter : InputUIComponent
         SetContentContext(content);
         Host(_currentRoot);
         InvalidateMeasure();
+    }
+
+    // Adopts the content once the frame after this moment is recorded: what is shown now - the spinner - turns through the
+    // time the content takes to put up.
+    private void AdoptOnceRecorded(int token, object owner, object content, DataTemplate template, TemplateResult built,
+        Exception failure)
+    {
+        if (UIContext is not { } shown)
+        {
+            AdoptDeferred(token, owner, content, template, built, failure);
+            return;
+        }
+
+        var shownAt = shown.Animations.Ticks;
+        var recordedAt = shown.Compositor.Recorded;
+        shown.Animations.AddTicker(_ =>
+        {
+            if (!shown.Compositor.RecordedSince(recordedAt, shownAt)) return false;
+            AdoptDeferred(token, owner, content, template, built, failure);
+            return true;
+        });
     }
 
     // Shown here now, built for that content: not the loading visual of a build still under way.
@@ -884,6 +899,8 @@ public class ContentPresenter : InputUIComponent
         set => SetValue(ContentTransitionProperty, value);
     }
 
+    /// <summary>How long the content transition takes, in seconds; by default (NaN) the transition's own length - a slide's
+    /// quarter of a second, a cube's turn longer.</summary>
     public Double TransitionDuration
     {
         get => GetValue<Double>(TransitionDurationProperty);
