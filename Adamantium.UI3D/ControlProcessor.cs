@@ -4,6 +4,7 @@ using Adamantium.Engine.EntityServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI3D;
 
@@ -28,6 +29,8 @@ public sealed partial class ControlProcessor : RenderingProcessor
     // The roots shown this frame and the last: those the last had and this one has not let go of their resources.
     private HashSet<IUIComponent3D> _measured = [];
     private HashSet<IUIComponent3D> _measuredBefore = [];
+    // What asks the universe for frames.
+    private IUniverseWatcher _frames;
     // Pixels a point: the controls' sizes are in points.
     private float _scale = 1;
 
@@ -41,6 +44,7 @@ public sealed partial class ControlProcessor : RenderingProcessor
         _sprites = new SpriteBatch(GraphicsDevice);
         _fonts = new FontRenderer(GraphicsDevice);
         TakeUniverseUI();
+        EntityWorld?.Satellites.TryGet(out _frames);
         CreateRootResources();
         base.CreateDeviceResources();
     }
@@ -76,6 +80,17 @@ public sealed partial class ControlProcessor : RenderingProcessor
 
         ReleaseUnmeasured();
         RenderRoots();
+        AskForTheLettersStillMade();
+    }
+
+    // Letters still being made were left out of this frame's text: a universe drawing on demand draws this output again
+    // as they land, as the application's loop does for its windows - else they show only when something else asks.
+    private void AskForTheLettersStillMade()
+    {
+        if ((_shown.Count > 0 || _drawsRoots) && FontAtlasStore.HasPendingGlyphs)
+        {
+            _frames?.Invalidate(Window);
+        }
     }
 
     // The scene draws its own output; this one adds to it.

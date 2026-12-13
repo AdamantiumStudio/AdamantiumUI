@@ -12,6 +12,14 @@
 
 ### Fixed
 
+- **The scene's controls follow a language chosen in the window at once.** Two things kept them stale until the
+  pointer moved over the scene, in a universe drawing on demand. A wake raised on the universe's own thread inside a
+  frame latched the scene UI's dispatcher, and nothing released the latch until the next frame, so work posted from the
+  window, such as a language change, asked for no frame. `UniverseUI.EndFrame` now does what the application's loop does
+  between frames (`RunBetweenFrames`), asks for a frame for work left posted, and skips asking only inside a frame. And
+  text in letters not yet in the font atlas was drawn without them, with no frame asked for when they landed: the
+  scene's control processor asks its output for one while letters are still being made, as the application's loop does
+  for its windows.
 - **A plate turned in depth is clicked where it shows.** A point on the screen was taken into an element by inverting
   its whole transform at the screen's depth. For a plate that does not face the camera, or any control turned with
   `RotationX`/`RotationY` and `Perspective`, that found the wrong control, and positions such as a slider's were off. The
