@@ -1,10 +1,12 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.Navigation;
+using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Core;
@@ -55,6 +57,18 @@ public class DockingRegionBindingTests
         public PaneKind PaneKind => PaneKind.Tool;
 
         public double PaneMinSize => 120;
+
+        private bool _busy;
+
+        public bool PaneIsBusy
+        {
+            get => _busy;
+            set
+            {
+                _busy = value;
+                Raise();
+            }
+        }
 
         private void Raise([CallerMemberName] string name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
@@ -119,6 +133,44 @@ public class DockingRegionBindingTests
         TreeLoop.Flush(area.PaneById("inspector"));
 
         Assert.That(area.PaneById("inspector").Header, Is.EqualTo("Inspector - Camera"));
+    }
+
+    // Busy as the title is: followed both ways, and the group it is chosen in covers its content for as long.
+    [Test]
+    public void ThePane_FollowsBusy()
+    {
+        var (area, region) = Docking();
+        var inspector = new Inspector();
+        region.Add(inspector);
+        area.Measure(new Size<double>(1000, 800));
+        area.Arrange(new Rect(0, 0, 1000, 800));
+        var pane = area.PaneById("inspector");
+        var group = area.GetVisualDescendants().OfType<PaneGroup>().FirstOrDefault(g => g.Items.Contains(pane));
+        Assume.That(pane.IsBusy, Is.False);
+
+        inspector.PaneIsBusy = true;
+        TreeLoop.Flush(pane);
+        var busy = pane.IsBusy;
+        var groupBusy = group?.IsSelectedTabBusy;
+        inspector.PaneIsBusy = false;
+        TreeLoop.Flush(pane);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(group, Is.Not.Null, "the group it stands in");
+            Assert.That(busy, Is.True);
+            Assert.That(groupBusy, Is.True, "the group it is chosen in");
+            Assert.That(pane.IsBusy, Is.False, "and free again");
+        });
+    }
+
+    [Test]
+    public void AViewModelSayingNothingOfBusy_IsNotBusy()
+    {
+        var (area, region) = Docking();
+        region.Add(new Report());
+
+        Assert.That(area.PaneById("report").IsBusy, Is.False);
     }
 
     [Test]

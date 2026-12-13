@@ -358,6 +358,41 @@ public class TabControl : Selector
         private set => SetReadOnlyValue(HasPinnedTabsProperty, value);
     }
 
+    public static readonly AdamantiumProperty IsSelectedTabBusyProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(IsSelectedTabBusy), typeof(bool), typeof(TabControl), new PropertyMetadata(false));
+
+    /// <summary>Whether the selected tab is <see cref="TabItem.IsBusy"/>: the theme covers the body and disables it, and
+    /// leaves the strip alone.</summary>
+    public bool IsSelectedTabBusy
+    {
+        get => GetValue<bool>(IsSelectedTabBusyProperty);
+        private set => SetReadOnlyValue(IsSelectedTabBusyProperty, value);
+    }
+
+    // The selected tab, followed for IsBusy - not reached from the tab, which may have no strip yet to find this through.
+    private TabItem _busyFollowed;
+
+    // The item first, as the page is: a tab a view's filter hides is still selected, at no index of the strip.
+    internal void SyncSelectedTabBusy() =>
+        FollowBusyOf(SelectedItem as TabItem ?? ContainerOfTab(SelectedIndex) as TabItem);
+
+    private void FollowBusyOf(TabItem tab)
+    {
+        if (!ReferenceEquals(tab, _busyFollowed))
+        {
+            if (_busyFollowed != null) _busyFollowed.PropertyChanged -= OnFollowedTabChanged;
+            _busyFollowed = tab;
+            if (tab != null) tab.PropertyChanged += OnFollowedTabChanged;
+        }
+
+        IsSelectedTabBusy = tab?.IsBusy == true;
+    }
+
+    private void OnFollowedTabChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (e.Property == TabItem.IsBusyProperty) IsSelectedTabBusy = ((TabItem)sender).IsBusy;
+    }
+
     /// <summary>The selected tab's body, derived from the selection.</summary>
     public object SelectedContent
     {
@@ -659,6 +694,7 @@ public class TabControl : Selector
         var chosen = item != null;
         SelectedContentTemplate = chosen ? tab?.ContentTemplate ?? ContentTemplate : null;
         SelectedContentTemplateSelector = chosen ? tab?.ContentTemplateSelector ?? ContentTemplateSelector : null;
+        SyncSelectedTabBusy();
     }
 
     internal void SelectTab(TabItem container)
@@ -1413,11 +1449,14 @@ public class TabControl : Selector
         }
 
         if (ItemsSource != null) QueueTabLimit();
+        SyncSelectedTabBusy();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        // A tab outliving this control - kept by id, moved elsewhere - must not keep it alive.
+        FollowBusyOf(null);
 
         // No layout pass will come to finish it here.
         FinishPendingSettle();

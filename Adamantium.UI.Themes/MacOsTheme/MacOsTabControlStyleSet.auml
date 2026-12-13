@@ -271,20 +271,32 @@
                                 CornerRadius="{TemplateBinding CornerRadius}"
                                 Padding="{TemplateBinding Padding}"
                                 ClipToBounds="True">
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                              Content="{TemplateBinding SelectedContent}"
-                                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
-                                              ContentTransition="{TemplateBinding ContentTransition}"
-                                              TransitionDuration="{TemplateBinding ContentTransitionDuration}"
-                                              DeferContent="{TemplateBinding DeferContent}"
-                                              LoadingDelay="{TemplateBinding LoadingDelay}"
-                                              LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                            <Grid>
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  Content="{TemplateBinding SelectedContent}"
+                                                  ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
+                                                  ContentTransition="{TemplateBinding ContentTransition}"
+                                                  TransitionDuration="{TemplateBinding ContentTransitionDuration}"
+                                                  DeferContent="{TemplateBinding DeferContent}"
+                                                  LoadingDelay="{TemplateBinding LoadingDelay}"
+                                                  LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                                <!-- A busy tab's page (TabItem.IsBusy) under a shade that takes the pointer; the strip
+                                     stays usable. The indicator runs only while it shows. -->
+                                <Border x:Name="BusyCover" Visibility="Collapsed"
+                                        Background="{ObservableResource SmokeFillColorDefault}">
+                                    <BusyIndicator x:Name="PageBusyIndicator" IsActive="{TemplateBinding IsSelectedTabBusy}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="ShowTabStrip" Value="false">
                             <Setter TargetName="StripTrack" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsSelectedTabBusy" Value="true">
+                            <Setter TargetName="BusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectedContentHost" Property="IsEnabled" Value="False"/>
                         </PropertyTrigger>
                         <!-- One tab filling the strip is a title, not a choice, so the groove has nothing to hold: it
                              would be a gray band the full width with one flat label on it. -->
@@ -331,15 +343,23 @@
                                 CornerRadius="{TemplateBinding CornerRadius}"
                                 Padding="{TemplateBinding Padding}"
                                 ClipToBounds="True">
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                              Content="{TemplateBinding SelectedContent}"
-                                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
-                                              ContentTransition="{TemplateBinding ContentTransition}"
-                                              TransitionDuration="{TemplateBinding ContentTransitionDuration}"
-                                              DeferContent="{TemplateBinding DeferContent}"
-                                              LoadingDelay="{TemplateBinding LoadingDelay}"
-                                              LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                            <Grid>
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  Content="{TemplateBinding SelectedContent}"
+                                                  ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
+                                                  ContentTransition="{TemplateBinding ContentTransition}"
+                                                  TransitionDuration="{TemplateBinding ContentTransitionDuration}"
+                                                  DeferContent="{TemplateBinding DeferContent}"
+                                                  LoadingDelay="{TemplateBinding LoadingDelay}"
+                                                  LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                                <!-- A busy tab's page (TabItem.IsBusy) under a shade that takes the pointer; the strip
+                                     stays usable. The indicator runs only while it shows. -->
+                                <Border x:Name="BusyCover" Visibility="Collapsed"
+                                        Background="{ObservableResource SmokeFillColorDefault}">
+                                    <BusyIndicator x:Name="PageBusyIndicator" IsActive="{TemplateBinding IsSelectedTabBusy}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                         <Border x:Name="StripTrack" Grid.Row="1"
                                 Background="{ResourceReference SegmentedTrackColor}"
@@ -383,6 +403,10 @@
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="ShowTabStrip" Value="false">
                             <Setter TargetName="StripTrack" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsSelectedTabBusy" Value="true">
+                            <Setter TargetName="BusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectedContentHost" Property="IsEnabled" Value="False"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="HasStretchedTab" Value="true">
                             <Setter TargetName="StripTrack" Property="Background" Value="Transparent"/>
@@ -454,20 +478,32 @@
                                 CornerRadius="{TemplateBinding CornerRadius}"
                                 Padding="{TemplateBinding Padding}"
                                 ClipToBounds="True">
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                              Content="{TemplateBinding SelectedContent}"
-                                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
-                                              ContentTransition="{TemplateBinding ContentTransition}"
-                                              TransitionDuration="{TemplateBinding ContentTransitionDuration}"
-                                              DeferContent="{TemplateBinding DeferContent}"
-                                              LoadingDelay="{TemplateBinding LoadingDelay}"
-                                              LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                            <Grid>
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  Content="{TemplateBinding SelectedContent}"
+                                                  ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
+                                                  ContentTransition="{TemplateBinding ContentTransition}"
+                                                  TransitionDuration="{TemplateBinding ContentTransitionDuration}"
+                                                  DeferContent="{TemplateBinding DeferContent}"
+                                                  LoadingDelay="{TemplateBinding LoadingDelay}"
+                                                  LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                                <!-- A busy tab's page (TabItem.IsBusy) under a shade that takes the pointer; the strip
+                                     stays usable. The indicator runs only while it shows. -->
+                                <Border x:Name="BusyCover" Visibility="Collapsed"
+                                        Background="{ObservableResource SmokeFillColorDefault}">
+                                    <BusyIndicator x:Name="PageBusyIndicator" IsActive="{TemplateBinding IsSelectedTabBusy}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="ShowTabStrip" Value="false">
                             <Setter TargetName="StripTrack" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsSelectedTabBusy" Value="true">
+                            <Setter TargetName="BusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectedContentHost" Property="IsEnabled" Value="False"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -495,15 +531,23 @@
                                 CornerRadius="{TemplateBinding CornerRadius}"
                                 Padding="{TemplateBinding Padding}"
                                 ClipToBounds="True">
-                            <ContentPresenter x:Name="PART_SelectedContentHost"
-                                              Content="{TemplateBinding SelectedContent}"
-                                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
-                                              ContentTransition="{TemplateBinding ContentTransition}"
-                                              TransitionDuration="{TemplateBinding ContentTransitionDuration}"
-                                              DeferContent="{TemplateBinding DeferContent}"
-                                              LoadingDelay="{TemplateBinding LoadingDelay}"
-                                              LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                            <Grid>
+                                <ContentPresenter x:Name="PART_SelectedContentHost"
+                                                  Content="{TemplateBinding SelectedContent}"
+                                                  ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding SelectedContentTemplateSelector}"
+                                                  ContentTransition="{TemplateBinding ContentTransition}"
+                                                  TransitionDuration="{TemplateBinding ContentTransitionDuration}"
+                                                  DeferContent="{TemplateBinding DeferContent}"
+                                                  LoadingDelay="{TemplateBinding LoadingDelay}"
+                                                  LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
+                                <!-- A busy tab's page (TabItem.IsBusy) under a shade that takes the pointer; the strip
+                                     stays usable. The indicator runs only while it shows. -->
+                                <Border x:Name="BusyCover" Visibility="Collapsed"
+                                        Background="{ObservableResource SmokeFillColorDefault}">
+                                    <BusyIndicator x:Name="PageBusyIndicator" IsActive="{TemplateBinding IsSelectedTabBusy}"/>
+                                </Border>
+                            </Grid>
                         </Border>
                         <Border x:Name="StripTrack" Grid.Column="1"
                                 Background="Transparent"
@@ -547,6 +591,10 @@
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="ShowTabStrip" Value="false">
                             <Setter TargetName="StripTrack" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsSelectedTabBusy" Value="true">
+                            <Setter TargetName="BusyCover" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectedContentHost" Property="IsEnabled" Value="False"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

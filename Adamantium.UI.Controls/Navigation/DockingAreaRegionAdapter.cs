@@ -321,6 +321,10 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
             KeySource = new Binding(nameof(IDockablePane.PaneIcon)) { Source = viewModel, Mode = BindingMode.OneWay }
         }.Apply(pane, nameof(TabItem.Icon), ValuePriority.Binding);
 
+        // Busy as the title: followed, the content covered while it is.
+        pane.SetBinding(TabItem.IsBusyProperty,
+            new Binding(nameof(IDockablePane.PaneIsBusy)) { Source = viewModel, Mode = BindingMode.OneWay });
+
         if (DeclaresZone(viewModel))
         {
             pane.SetBinding(Pane.ZoneProperty,

@@ -87,6 +87,50 @@ public class TabControlTests
         });
     }
 
+    [Test]
+    public void ABusyTab_IsTheStripsBusy_WhileItIsSelected()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"));
+        var a = (TabItem)tc.Items[0];
+
+        a.IsBusy = true;
+        var busy = tc.IsSelectedTabBusy;
+        tc.SelectedIndex = 1;
+        var other = tc.IsSelectedTabBusy;
+        tc.SelectedIndex = 0;
+        var back = tc.IsSelectedTabBusy;
+        a.IsBusy = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(busy, Is.True);
+            Assert.That(other, Is.False, "another tab chosen");
+            Assert.That(back, Is.True, "back on the busy one");
+            Assert.That(tc.IsSelectedTabBusy, Is.False, "and free again");
+        });
+    }
+
+    // Hidden by a view's filter, the selected tab's page is still the one shown - and still covered.
+    [Test]
+    public void ABusyTabAFilterHides_StaysTheStripsBusy()
+    {
+        var tabs = new System.Collections.ObjectModel.ObservableCollection<TabItem>
+        {
+            new() { Header = "A", Content = "a" }, new() { Header = "B", Content = "b", IsBusy = true }
+        };
+        var view = new CollectionView(tabs);
+        var tc = new TabControl { UIContext = _loop.UIContext, ItemsSource = view, SelectedItem = tabs[1] };
+        Assume.That(tc.IsSelectedTabBusy, Is.True);
+
+        view.Filter = tab => ReferenceEquals(tab, tabs[0]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tc.SelectedItem, Is.SameAs(tabs[1]));
+            Assert.That(tc.IsSelectedTabBusy, Is.True);
+        });
+    }
+
     private sealed class TabsVm
     {
         public System.Collections.ObjectModel.ObservableCollection<string> Tabs { get; } = new();

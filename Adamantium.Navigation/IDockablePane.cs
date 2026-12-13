@@ -38,4 +38,8 @@ public interface IDockablePane
     /// shown in front of the title; none by default. Followed as the title is, and the resource follows a theme swap.
     /// </summary>
     string PaneIcon => null;
+
+    /// <summary>Whether the pane's content can not be used now - covered and disabled, its tab still there to be chosen.
+    /// Followed as the title is: raise PropertyChanged for it. False by default.</summary>
+    bool PaneIsBusy => false;
 }
