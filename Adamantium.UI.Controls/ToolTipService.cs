@@ -221,8 +221,29 @@ public static class ToolTipService
         _region = region;
         _regionTip = tip;
         EnsureBuilt();
-        _timer.Stop();
+        Arm(input);
+    }
+
+    // THE WAIT BEFORE A CARD, ticking on the loop of the element the card is for. One timer made once ticked on the loop
+    // of whatever made it - or, made off any loop, on the timer's own thread, which opened the card while the loop was
+    // walking the tree.
+    private static void Arm(IInputComponent input)
+    {
+        Disarm();
+        _timer = new DispatcherTimer(input);
+        _timer.Tick += OnTimerTick;
         _timer.Start(TimeSpan.FromMilliseconds(GetInitialShowDelay((AdamantiumComponent)input)));
+    }
+
+    // Stopped and let go, so the element it was waiting for is not held by it.
+    private static void Disarm()
+    {
+        if (_timer == null) return;
+
+        _timer.Stop();
+        _timer.Tick -= OnTimerTick;
+        _timer.Dispose();
+        _timer = null;
     }
 
     /// <summary>Starts following pointers into every element, for one with a tooltip, and presses. Called once, as the
@@ -269,8 +290,7 @@ public static class ToolTipService
         _inRegion = false;
         _pointerPoint = e.GetPosition(input);
         EnsureBuilt();
-        _timer.Stop();
-        _timer.Start(TimeSpan.FromMilliseconds(GetInitialShowDelay((AdamantiumComponent)input)));
+        Arm(input);
     }
 
     private static readonly PointerEventHandler PointerMovedOver = OnPointerMovedOver;
@@ -338,7 +358,7 @@ public static class ToolTipService
 
     private static void OnTimerTick(object sender, EventArgs e)
     {
-        _timer.Stop();   // one-shot: fire once after the delay
+        Disarm();   // one-shot: fire once after the delay
         if (_pending is not { IsPointerOver: true }) return;   // pointer left during the delay
 
         Show(_pending);
@@ -392,7 +412,7 @@ public static class ToolTipService
     // element it was for - would live as long.
     internal static void Hide()
     {
-        _timer?.Stop();
+        Disarm();
         Pend(null);
         _inRegion = false;
         _regionTip = null;
@@ -448,9 +468,6 @@ public static class ToolTipService
         // Neither a press elsewhere nor Escape is the card's: the service takes it away as the hover ends, and an Escape
         // it answered was one an open menu under it never had.
         _popup = new Popup { Child = _toolTip, VerticalOffset = CardGap, KeepOpen = true, DismissOnEscape = false };
-
-        _timer = new DispatcherTimer();
-        _timer.Tick += OnTimerTick;
 
         DiscardedVisuals.Discarded += OnDiscarded;
     }

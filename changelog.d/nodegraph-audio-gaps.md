@@ -27,3 +27,8 @@
 
 - `NodeGraph`: a node deleted on the plane stayed in the application's `Nodes`. It now leaves the collection, and undo
   brings it back together with its wires.
+- A language or appearance change could fail with a `NullReferenceException` when it reached a UI context that was
+  already gone but not yet finalized. Contexts that are no longer in use are now skipped.
+- `ToolTipService`: the wait before a tooltip ran on the thread that first showed any tooltip. When that thread had no
+  UI loop, it ran on a timer thread instead, so the tooltip could open while the UI thread was walking the tree. The
+  wait now runs on the loop of the element the tooltip belongs to.
