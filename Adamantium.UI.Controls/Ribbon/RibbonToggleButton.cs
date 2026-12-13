@@ -72,4 +72,16 @@ public class RibbonToggleButton : ToggleButton
         get => GetValue<RibbonSize>(MaxSizeProperty);
         set => SetValue(MaxSizeProperty, value);
     }
+
+    public static readonly AdamantiumProperty LargeCommandWidthProperty = Ribbon.LargeCommandWidthProperty;
+
+    /// <summary>The width this command takes drawn Large; see <see cref="Ribbon.LargeCommandWidthProperty"/>.</summary>
+    public double LargeCommandWidth
+    {
+        get => GetValue<double>(LargeCommandWidthProperty);
+        set => SetValue(LargeCommandWidthProperty, value);
+    }
+
+    protected override Size<double> MeasureOverride(Size<double> availableSize) =>
+        Ribbon.MeasureCommand(this, availableSize, base.MeasureOverride);
 }

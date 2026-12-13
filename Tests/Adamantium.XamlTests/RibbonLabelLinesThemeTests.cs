@@ -305,6 +305,36 @@ public class RibbonLabelLinesThemeTests
     }
 
 
+    // A width set on the group: every Large command takes it, a toggle and a drop-down too, whatever its label; a Medium
+    // one keeps its own; a label wider than it wraps. Unset, each is as wide as its label.
+    [TestCaseSource(nameof(Themes))]
+    public void LargeCommandWidth_OnTheGroup_MakesEveryLargeCommandThatWide_AndLeavesMediumOnes(string theme)
+    {
+        Use(theme);
+        var play = new RibbonButton { Content = "Play" };
+        var attach = new RibbonButton { Content = "Attach" };
+        var keep = new RibbonToggleButton { Content = "Keep" };
+        var insert = new RibbonDropDownButton { Content = "Insert" };
+        var wide = new RibbonButton { Content = "Apply changes now" };
+        var medium = new RibbonButton { Content = "Step over" };
+        Ribbon.SetMaxSize(medium, RibbonSize.Medium);
+        var group = Laid(play, attach, keep, insert, wide, medium);
+        var mediumBefore = medium.DesiredSize.Width;
+        var playBefore = play.DesiredSize.Width;
+
+        Ribbon.SetLargeCommandWidth(group, 110);
+        Relaid(group);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(playBefore, Is.LessThan(100), "unset, as wide as its label");
+            foreach (var command in new IUIComponent[] { play, attach, keep, insert, wide })
+                Assert.That(command.Bounds.Width, Is.EqualTo(110).Within(0.5), $"{command.GetType().Name}: the width set");
+            Assert.That(Lines(Label(wide)), Has.Length.EqualTo(2), "a wider label wraps");
+            Assert.That(medium.DesiredSize.Width, Is.EqualTo(mediumBefore).Within(0.5), "Medium keeps its own");
+        });
+    }
+
     [TestCaseSource(nameof(Themes))]
     public void LargeCommands_StandTheFullHeight_WithTheirIconsInOneRow(string theme)
     {
