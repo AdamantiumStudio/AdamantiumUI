@@ -11,14 +11,14 @@
         <StackPanel Spacing="6" Width="180">
             <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"/>
             <Slider Minimum="0" Maximum="2" Value="{UniverseBinding Intensity, Mode=TwoWay}"/>
-            <TextBox Placeholder="Note"/>
+            <TextBox Placeholder="{Localize LightPlateStrings.Note}"/>
             <Grid ColumnDefinitions="*,6,*">
-                <Button Grid.Column="0" Content="Apply" HorizontalAlignment="Stretch"/>
-                <Button Grid.Column="2" Content="Reset" HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="0" Content="{Localize LightPlateStrings.Apply}" HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="2" Content="{Localize LightPlateStrings.Reset}" HorizontalAlignment="Stretch"/>
             </Grid>
-            <CheckBox Content="Faces the camera" IsChecked="{Ancestor UIRoot3D, FacesCamera, Mode=TwoWay}"/>
-            <CheckBox Content="Casts shadows"/>
-            <ToggleButton Content="Pin" HorizontalAlignment="Stretch"/>
+            <CheckBox Content="{Localize LightPlateStrings.FacesCamera}" IsChecked="{Ancestor UIRoot3D, FacesCamera, Mode=TwoWay}"/>
+            <CheckBox Content="{Localize LightPlateStrings.CastsShadows}"/>
+            <ToggleButton Content="{Localize LightPlateStrings.Pin}" HorizontalAlignment="Stretch"/>
         </StackPanel>
     </Border>
 </UIRoot3D>

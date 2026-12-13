@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plate whose words come from a language table, as a game's do (SceneLanguageTests). -->
+<UIRoot3D xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+    <Button x:Name="ApplyButton" Content="{Localize PlateStrings.Apply}"/>
+</UIRoot3D>

@@ -1,0 +1,8 @@
+<Language>
+    <Phrase Key="Note" Text="Note"/>
+    <Phrase Key="Apply" Text="Apply"/>
+    <Phrase Key="Reset" Text="Reset"/>
+    <Phrase Key="FacesCamera" Text="Faces the camera"/>
+    <Phrase Key="CastsShadows" Text="Casts shadows"/>
+    <Phrase Key="Pin" Text="Pin"/>
+</Language>
