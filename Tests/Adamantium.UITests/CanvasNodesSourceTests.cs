@@ -1208,6 +1208,61 @@ public class CanvasNodesSourceTests
         public string Kind { get; }
 
         public Color? Color { get; }
+
+        public CanvasSocketShape Shape { get; init; }
+
+        public double WireThickness { get; init; }
+
+        public CanvasWireDash WireDash { get; init; }
+    }
+
+    // ...and its OUTLINE and the look of the wires leaving it the same way: the kind says, and a socket told it now
+    // carries something else changes with it.
+    [Test]
+    public void APinAndItsWiresWearWhatItCarries()
+    {
+        var (canvas, _, nodes) = Stage();
+        canvas.SocketKinds = new TrackingCollection<ICanvasSocketKind>
+        {
+            new Carries(string.Empty, null),
+            new Carries("Number", Colors.Yellow)
+            {
+                Shape = CanvasSocketShape.Diamond, WireThickness = 5, WireDash = CanvasWireDash.Dashed
+            },
+            new Carries("Flag", Colors.Red) { Shape = CanvasSocketShape.Square, WireDash = CanvasWireDash.Dotted }
+        };
+
+        var source = Made("Number", 0, 0, inputs: 0);
+        var sink = Made("Add", 300, 0);
+        source.Outputs[0].Kind = "Number";
+        nodes.Add(source);
+        nodes.Add(sink);
+        _ = new CanvasConnection(source.Outputs[0], sink.Inputs[0]);
+
+        TreeLoop.Flush(canvas);
+
+        var pin = Shown(canvas, source).OutputPins[0];
+        var wire = canvas.ItemsHere().OfType<ConnectionItem>().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Diamond), "the kind's outline never reached the pin");
+            Assert.That(pin.WireThickness, Is.EqualTo(5));
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dashed));
+            Assert.That(wire.Width, Is.EqualTo(5), "the wire is not as thick as its socket's kind says");
+            Assert.That(Shown(canvas, sink).InputPins[0].Shape, Is.EqualTo(CanvasSocketShape.Circle),
+                "a socket that carries anything took somebody's outline");
+        });
+
+        source.Outputs[0].Kind = "Flag";
+        TreeLoop.Flush(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind and kept the outline");
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dotted));
+            Assert.That(wire.Width, Is.EqualTo(wire.Thickness), "a kind that names no thickness left the old one");
+        });
     }
 
     [Test]

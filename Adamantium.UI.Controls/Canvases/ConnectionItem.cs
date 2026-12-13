@@ -39,8 +39,13 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
 
     public ElementItem ToItem => _to;
 
-    /// <summary>How thick the wire is, in WORLD units - it belongs to the drawing, so it grows with the zoom.</summary>
+    /// <summary>How thick the wire is, in WORLD units - it belongs to the drawing, so it grows with the zoom. A socket
+    /// whose kind names a thickness of its own overrides it: see <see cref="Width"/>.</summary>
     public double Thickness { get; set; } = 2;
+
+    /// <summary>How thick the wire is actually drawn: what the socket it leaves says, or <see cref="Thickness"/> where
+    /// it says nothing.</summary>
+    public double Width => FromPin is { WireThickness: > 0 } pin ? pin.WireThickness : Thickness;
 
     /// <summary>What it is drawn in. Null takes the color of the socket it LEAVES, which is what a graph editor does:
     /// a wire is the same color as the thing flowing down it.</summary>
@@ -73,7 +78,7 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
             Taken(from, to, out var first, out var second);
 
             var box = Box(from, to, first, second);
-            var half = Math.Max(Thickness, 0) / 2;
+            var half = Math.Max(Width, 0) / 2;
 
             return new Rect(box.X - half, box.Y - half, box.Width + 2 * half, box.Height + 2 * half);
         }
@@ -113,7 +118,7 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
 
         Taken(from, to, out var first, out var second);
 
-        var reach = Math.Max(tolerance, Thickness / 2);
+        var reach = Math.Max(tolerance, Width / 2);
         var previous = from;
 
         // Walked rather than solved: the nearest point on a cubic is a quartic, and a wire is a few dozen pixels of
@@ -136,7 +141,7 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
 
         Taken(from, to, out var first, out var second);
 
-        var grown = world.Inflate(Math.Max(Thickness, 0) / 2);
+        var grown = world.Inflate(Math.Max(Width, 0) / 2);
         var previous = from;
 
         for (var step = 1; step <= 16; step++)
@@ -169,7 +174,8 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
         Route(drawing.Canvas, from, to, out _first, out _second);
         _routed = true;
 
-        _painter.Draw(drawing, from, _first, _second, to, Stroke ?? FromPin?.Color ?? ToPin?.Color, Thickness);
+        _painter.Draw(drawing, from, _first, _second, to, Stroke ?? FromPin?.Color ?? ToPin?.Color, Width,
+            FromPin?.WireDash ?? CanvasWireDash.Solid);
     }
 
     // The two control points of the curve. A wire leaves an output SIDEWAYS and arrives at an input sideways, which is

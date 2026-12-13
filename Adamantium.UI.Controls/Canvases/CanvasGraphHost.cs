@@ -26,7 +26,7 @@ internal sealed class CanvasGraphHost
     private IEnumerable _nodes;
     private IEnumerable _kinds;
     private IEnumerable _socketKinds;
-    private SocketKindToBrushConverter _paint;
+    private SocketKindToLookConverter _paint;
     private ICanvasScene _scene;
     private bool _reconciling;
 
@@ -72,7 +72,7 @@ internal sealed class CanvasGraphHost
         // WHAT PAINTS A PIN is made from that table and kept out of sight: the application says which word means which
         // color, and how a pin ends up wearing it is nobody else's business. Put INTO the binding that paints, which is
         // the only way a converter is ever used - nothing here calls it.
-        _paint = kinds == null ? null : new SocketKindToBrushConverter(kinds);
+        _paint = kinds == null ? null : new SocketKindToLookConverter(kinds);
 
         Repaint();
     }
@@ -710,7 +710,7 @@ internal sealed class CanvasGraphHost
 
     private static void Fit(System.Collections.ObjectModel.ObservableCollection<CanvasNodePin> pins,
         Adamantium.Core.Collections.TrackingCollection<ICanvasSocket> sockets, bool input, CanvasNode node,
-        SocketKindToBrushConverter paint)
+        SocketKindToLookConverter paint)
     {
         if (input) node.Inputs = sockets.Count;
         else node.Outputs = sockets.Count;
@@ -743,15 +743,22 @@ internal sealed class CanvasGraphHost
             // pin wearing the theme's.
             if (paint == null) continue;
 
-            pins[i].SetBinding(CanvasNodePin.ColorProperty,
-                new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.Kind))
-                {
-                    Source = sockets[i],
-                    Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
-                    Converter = paint
-                });
+            Look(pins[i], CanvasNodePin.ColorProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.ShapeProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.WireThicknessProperty, sockets[i], paint);
+            Look(pins[i], CanvasNodePin.WireDashProperty, sockets[i], paint);
         }
     }
+
+    private static void Look(CanvasNodePin pin, AdamantiumProperty property, ICanvasSocket socket,
+        SocketKindToLookConverter paint) =>
+        pin.SetBinding(property, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.Kind))
+        {
+            Source = socket,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay,
+            Converter = paint,
+            ConverterParameter = property
+        });
 
     // A wire made or cut by the APPLICATION is a line appearing or going on the plane, and the only place that says so
     // is the socket it sits on.
