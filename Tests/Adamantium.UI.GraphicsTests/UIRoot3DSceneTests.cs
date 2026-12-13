@@ -833,6 +833,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Rotation = turn;
         entity.AddComponent(new UIRoot3D
         {
+            FacesCamera = false,
             VerticalAlignment = VerticalAlignment.Center,
             WorldSize = new Vector2F(2f, 1f),
             Content = new Border { Width = 200, Height = 100, Background = new SolidColorBrush(Green) }
@@ -913,6 +914,46 @@ public class UIRoot3DSceneTests
         var pixels = Draw("root3d-world-screen-through.png");
 
         Assert.That(Shows(pixels, AnchorPixel(new WorldPosition(0, 0, 4)), Green), Is.True, "over the cube before it");
+    }
+
+    // A screen of the world facing the camera lies in the screen's plane however its entity is turned and wherever the
+    // camera looks from: its edges along the camera's right, as tall as each other.
+    [Test]
+    public void AScreenOfTheWorld_FacingTheCamera_IgnoresItsEntitysTurn()
+    {
+        var eye = _output.Camera;
+        eye.Owner.Transform.Position = new WorldPosition(6, -2, -8);
+        eye.SetFreeLookAt(WorldPosition.Zero);
+        var entity = new Entity(null, "Sign");
+        entity.Transform.Position = WorldPosition.Zero;
+        entity.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f);
+        entity.AddComponent(new UIRoot3D
+        {
+            FacesCamera = true,
+            VerticalAlignment = VerticalAlignment.Center,
+            WorldSize = new Vector2F(2f, 1f),
+            Content = new Border { Width = 200, Height = 100, Background = new SolidColorBrush(Green) }
+        });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-world-screen-facing.png");
+        var right = eye.Right;
+        var down = -eye.Up;
+        WorldPosition Along(double across, double below) =>
+            new(right.X * across + down.X * below, right.Y * across + down.Y * below, right.Z * across + down.Z * below);
+        var leftTop = AnchorPixel(Along(-1, -0.5));
+        var leftBottom = AnchorPixel(Along(-1, 0.5));
+        var rightTop = AnchorPixel(Along(1, -0.5));
+        var rightBottom = AnchorPixel(Along(1, 0.5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(pixels, AnchorPixel(Along(-0.9, 0)), Green), Is.True, "its left edge, along the camera's right");
+            Assert.That(Shows(pixels, AnchorPixel(Along(0.9, 0)), Green), Is.True, "its right edge");
+            Assert.That(Shows(pixels, AnchorPixel(Along(1.15, 0)), Green), Is.False, "not past them");
+            Assert.That(leftBottom.Y - leftTop.Y, Is.EqualTo(rightBottom.Y - rightTop.Y).Within(1.5),
+                "its edges as tall as each other: in the screen's plane");
+        });
     }
 
     private Vector2F AnchorPixel(WorldPosition point)

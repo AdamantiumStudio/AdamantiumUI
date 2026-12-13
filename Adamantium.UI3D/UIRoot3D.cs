@@ -56,18 +56,18 @@ public class UIRoot3D : View, IComponent, IEntityOwner
         set => SetValue(OffsetProperty, value);
     }
 
-    /// <summary>Whether it faces the camera whichever way the camera looks; turned as <see cref="Rotation"/> says when
-    /// not. Either way it is as big on the screen near and far.</summary>
+    /// <summary>Whether it faces the camera whichever way the camera looks: its canvas in the screen's plane. Not, it is
+    /// turned as its entity is and by <see cref="Rotation"/>. How big it is is <see cref="WorldSize"/>'s: the same on the
+    /// screen near and far, or metres of the world.</summary>
     public bool FacesCamera
     {
         get => GetValue<bool>(FacesCameraProperty);
         set => SetValue(FacesCameraProperty, value);
     }
 
-    /// <summary>How it is turned in the world when it does not face the camera (<see cref="FacesCamera"/>): degrees
-    /// around the world's X, Y and Z axes, turned around Z first, then X, then Y. Not turned, it is read by a camera
-    /// looking along the world's Z axis, its top towards up (-Y). A screen of the world (<see cref="WorldSize"/>) is
-    /// turned so in its entity's own axes, then with its entity.</summary>
+    /// <summary>How it is turned when it does not face the camera (<see cref="FacesCamera"/>): degrees around its
+    /// entity's X, Y and Z axes, turned around Z first, then X, then Y, and then with its entity. Neither turned, it is
+    /// read by a camera looking along the world's Z axis, its top towards up (-Y).</summary>
     public Vector3F Rotation
     {
         get => GetValue<Vector3F>(RotationProperty);
@@ -76,8 +76,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner
 
     /// <summary>How big it stands in the world, in meters, width and height: a screen of the world - a console's display -
     /// seen in perspective, hidden by what stands before it, its own size in points (its controls' canvas) stretched
-    /// over it. It stands at its entity's point by its alignment - stretched, above it, as a plate stands - turned by
-    /// <see cref="Rotation"/> in its entity's axes and with its entity; <see cref="FacesCamera"/> does not move it. A height of 0 is the width's share of its
+    /// over it. It stands at its entity's point by its alignment - stretched, above it, as a plate stands - facing the
+    /// camera or turned with its entity, as <see cref="FacesCamera"/> says: facing it by default, a sign of the world
+    /// turned to the player; a console's display sets <see cref="FacesCamera"/> false. A height of 0 is the width's share of its
     /// canvas, as its canvas is shaped. Zero, it is a plate as big on the screen near and far.</summary>
     public Vector2F WorldSize
     {
