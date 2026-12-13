@@ -1058,19 +1058,9 @@
                                     </ItemsControl>
 
                                     <!-- The sockets standing against content rows - see Fluent's set. -->
-                                    <ItemsControl x:Name="PART_RowSockets" Grid.ColumnSpan="3"
-                                                  ItemsSource="{TemplateBinding RowPins}">
-                                        <ItemsControl.Template>
-                                            <ControlTemplate TargetType="ItemsControl">
-                                                <ItemsPresenter x:Name="PART_ItemsPresenter"/>
-                                            </ControlTemplate>
-                                        </ItemsControl.Template>
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <CanvasNodeRowSocketPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
+                                    <CanvasNodeRowSocketPanel x:Name="PART_RowSockets" Grid.ColumnSpan="3"
+                                                              Pins="{TemplateBinding RowPins}">
+                                        <CanvasNodeRowSocketPanel.SocketTemplate>
                                             <DataTemplate>
                                                 <CanvasNodeSocket x:Name="Disc" Width="10" Height="10" CornerRadius="5"
                                                         RenderTransformOrigin="0.5,0.5"
@@ -1097,8 +1087,8 @@
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                        </CanvasNodeRowSocketPanel.SocketTemplate>
+                                    </CanvasNodeRowSocketPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>

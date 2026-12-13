@@ -644,6 +644,32 @@ public class CanvasNodeThemeTests
         Assert.That(press.Handled, Is.True, "a press on the grip that the canvas also sees drags the whole node");
     }
 
+    // ...and a press there REACHES it: nothing the template lays over the rows - the layer of row sockets - is hit in
+    // its place, or the press drags the node instead.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void APressOverAGripLandsOnTheGrip(string theme)
+    {
+        Use(ThemeNamed(theme));
+
+        var node = new CanvasNode { Inputs = 2, Outputs = 1 };
+        var layer = new CanvasElementLayer { Owner = new InfiniteCanvas() };
+        layer.Sync(new List<ElementItem> { new(node, new Rect(0, 0, 190, 110)) });
+
+        var window = new Window { Width = 600, Height = 600, Content = layer };
+        Settle(window);
+
+        var grip = Grips(node)[0];
+        var middle = grip.TranslatePoint(new Vector2<double>(grip.RenderSize.Width / 2, grip.RenderSize.Height / 2), window);
+
+        var hit = Adamantium.UI.Core.Input.InputExtensions.HitTest(window, middle) as IUIComponent;
+        var reached = false;
+        for (var at = hit; at != null && !reached; at = at.VisualParent) reached = ReferenceEquals(at, grip);
+
+        Assert.That(reached, Is.True, $"a press over the grip lands on {hit?.GetType().Name ?? "nothing"}");
+    }
+
     // THE WHOLE GESTURE: a grip taken, drawn down its own side and let go. While it lasts the rows are only DRAWN
     // elsewhere - nothing about the node changes - and the move is said ONCE, when the rows have settled. Said in the
     // middle of it, the socket would be taken out of a list everything else reads by position.

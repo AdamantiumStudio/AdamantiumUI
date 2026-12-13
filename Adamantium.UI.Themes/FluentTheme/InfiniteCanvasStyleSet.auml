@@ -1154,21 +1154,12 @@
                                     </ItemsControl>
 
                                     <!-- The sockets standing against content rows (CanvasNode.InputSocket/OutputSocket on
-                                         a row), laid over the rows and stood on the edges by the panel. Last, so it is
-                                         arranged after the content it reads. -->
-                                    <ItemsControl x:Name="PART_RowSockets" Grid.ColumnSpan="3"
-                                                  ItemsSource="{TemplateBinding RowPins}">
-                                        <ItemsControl.Template>
-                                            <ControlTemplate TargetType="ItemsControl">
-                                                <ItemsPresenter x:Name="PART_ItemsPresenter"/>
-                                            </ControlTemplate>
-                                        </ItemsControl.Template>
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <CanvasNodeRowSocketPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
+                                         a row), laid over the rows and stood on the edges by the panel - which takes no
+                                         press, so the grips under it keep theirs. Last, so it is arranged after the
+                                         content it reads. -->
+                                    <CanvasNodeRowSocketPanel x:Name="PART_RowSockets" Grid.ColumnSpan="3"
+                                                              Pins="{TemplateBinding RowPins}">
+                                        <CanvasNodeRowSocketPanel.SocketTemplate>
                                             <DataTemplate>
                                                 <CanvasNodeSocket x:Name="Disc" Width="12" Height="12" CornerRadius="6"
                                                         RenderTransformOrigin="0.5,0.5"
@@ -1195,8 +1186,8 @@
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                        </CanvasNodeRowSocketPanel.SocketTemplate>
+                                    </CanvasNodeRowSocketPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>
