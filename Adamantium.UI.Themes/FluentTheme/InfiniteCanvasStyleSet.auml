@@ -1031,7 +1031,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" MarginBottom="4">
+                                                <StackPanel x:Name="Row" Orientation="Horizontal" MarginBottom="4">
                                                     <!-- Half outside the body: an outer ring in the pin color and an inner
                                                          fill that a connection paints (null when loose); the hole shows the
                                                          body color. -->
@@ -1078,6 +1078,10 @@
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
                                                         <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>
                                                     </DataTrigger>
+                                                    <!-- Standing against a content row instead - see PART_RowSockets. -->
+                                                    <DataTrigger Binding="{Binding IsOnRow}" Value="true">
+                                                        <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -1098,7 +1102,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" MarginBottom="4"
+                                                <StackPanel x:Name="Row" Orientation="Horizontal" MarginBottom="4"
                                                             HorizontalAlignment="Right">
                                                     <!-- On THIS side the grip stands first, for the same reason the pin
                                                          stands last: each is nearest the edge it belongs to. -->
@@ -1137,6 +1141,54 @@
                                                         <Setter TargetName="Disc" Property="Width" Value="10"/>
                                                         <Setter TargetName="Disc" Property="Height" Value="10"/>
                                                         <Setter TargetName="Disc" Property="MarginRight" Value="-5"/>
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="2"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
+                                                        <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsOnRow}" Value="true">
+                                                        <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- The sockets standing against content rows (CanvasNode.InputSocket/OutputSocket on
+                                         a row), laid over the rows and stood on the edges by the panel. Last, so it is
+                                         arranged after the content it reads. -->
+                                    <ItemsControl x:Name="PART_RowSockets" Grid.ColumnSpan="3"
+                                                  ItemsSource="{TemplateBinding RowPins}">
+                                        <ItemsControl.Template>
+                                            <ControlTemplate TargetType="ItemsControl">
+                                                <ItemsPresenter x:Name="PART_ItemsPresenter"/>
+                                            </ControlTemplate>
+                                        </ItemsControl.Template>
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <CanvasNodeRowSocketPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CanvasNodeSocket x:Name="Disc" Width="12" Height="12" CornerRadius="6"
+                                                        RenderTransformOrigin="0.5,0.5"
+                                                        Background="{ObservableResource SolidBackgroundFillColorSecondary}"
+                                                        BorderBrush="{Binding Color}"
+                                                        BorderThickness="2">
+                                                    <CanvasNodeSocket.RenderTransform>
+                                                        <Transform x:Name="Turn"/>
+                                                    </CanvasNodeSocket.RenderTransform>
+                                                    <Border x:Name="Middle" CornerRadius="4.5" Margin="-0.5"
+                                                            Background="{Binding Fill}"/>
+                                                </CanvasNodeSocket>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Square">
+                                                        <Setter TargetName="Disc" Property="CornerRadius" Value="2.5"/>
+                                                        <Setter TargetName="Middle" Property="CornerRadius" Value="1"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Shape}" Value="Diamond">
+                                                        <Setter TargetName="Disc" Property="Width" Value="10"/>
+                                                        <Setter TargetName="Disc" Property="Height" Value="10"/>
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="2"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="0.5"/>
                                                         <Setter TargetName="Turn" Property="RotationAngle" Value="45"/>

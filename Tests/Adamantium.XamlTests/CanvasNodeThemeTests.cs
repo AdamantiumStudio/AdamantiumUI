@@ -355,6 +355,92 @@ public class CanvasNodeThemeTests
         });
     }
 
+    // A SOCKET'S OUTLINE is the theme's to draw: a diamond is the disc turned a quarter, a square is the disc with its
+    // corners kept.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ASocketWearsTheOutlineItIsGiven(string theme)
+    {
+        Use(ThemeNamed(theme));
+
+        var node = new CanvasNode { Inputs = 2, Outputs = 0 };
+        node.InputPins[0].Shape = CanvasSocketShape.Diamond;
+        node.InputPins[1].Shape = CanvasSocketShape.Square;
+
+        var layer = new CanvasElementLayer { Owner = new InfiniteCanvas() };
+        layer.Sync(new List<ElementItem> { new(node, new Rect(0, 0, 190, 110)) });
+
+        var window = new Window { Width = 600, Height = 600, Content = layer };
+        Settle(window);
+
+        var sockets = Sockets(node);
+        var diamond = sockets.Find(socket => ReferenceEquals(socket.Pin, node.InputPins[0]));
+        var square = sockets.Find(socket => ReferenceEquals(socket.Pin, node.InputPins[1]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diamond.RenderTransform?.RotationAngle, Is.EqualTo(45), "a diamond that was not turned");
+            Assert.That(square.RenderTransform?.RotationAngle ?? 0, Is.EqualTo(0), "a square that was turned");
+            Assert.That(square.CornerRadius.TopLeft, Is.LessThan(square.RenderSize.Width / 2),
+                "a square drawn as round as a circle");
+            Assert.That(node.Where(node.InputPins[0]), Is.Not.Null, "a turned socket the node cannot place");
+        });
+    }
+
+    // A SOCKET ON A CONTENT ROW: the row marked with its name has it standing on the node's edge level with the row,
+    // out of the column; the mark taken off puts it back.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ASocketStandsAgainstTheRowMarkedWithItsName(string theme)
+    {
+        Use(ThemeNamed(theme));
+
+        var first = new Border { Height = 30, Width = 80 };
+        var second = new Border { Height = 30, Width = 80 };
+        var rows = new Adamantium.UI.Controls.Panels.StackPanel { Orientation = Orientation.Vertical };
+        rows.Children.Add(first);
+        rows.Children.Add(second);
+
+        var node = new CanvasNode { Inputs = 2, Outputs = 1, Content = rows };
+        var marked = node.InputPins[1];
+        marked.Name = "Frequency";
+        CanvasNode.SetInputSocket(second, "Frequency");
+
+        var layer = new CanvasElementLayer { Owner = new InfiniteCanvas() };
+        layer.Sync(new List<ElementItem> { new(node, new Rect(0, 0, 220, 160)) });
+
+        var window = new Window { Width = 600, Height = 600, Content = layer };
+        Settle(window);
+
+        var at = node.Where(marked);
+        var column = node.Where(node.InputPins[0]);
+        var level = second.TranslatePoint(new Vector2<double>(0, second.RenderSize.Height / 2), node);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(marked.IsOnRow, Is.True, "the marked row never took its socket");
+            Assert.That(node.RowPins, Is.EqualTo(new[] { marked }));
+            Assert.That(at, Is.Not.Null, "a socket on a row the node cannot place");
+            Assert.That(at.Value.Y, Is.EqualTo(level.Y).Within(1), "the socket is not level with its row");
+            Assert.That(at.Value.X, Is.EqualTo(column.Value.X).Within(1), "the socket is not on the node's edge");
+            Assert.That(node.PinAt(at.Value), Is.SameAs(marked), "the socket on the row cannot be aimed at");
+            Assert.That(Sockets(node), Has.Count.EqualTo(3), "the socket stands twice - on the row and in the column");
+        });
+
+        CanvasNode.SetInputSocket(second, null);
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(marked.IsOnRow, Is.False, "the mark is gone and the socket stayed on the row");
+            Assert.That(node.RowPins, Is.Empty);
+            Assert.That(node.Where(marked).Value.Y, Is.GreaterThan(node.Where(node.InputPins[0]).Value.Y),
+                "back in the column, the socket is not under the first");
+        });
+    }
+
     private static List<CanvasNodeSocket> Sockets(IUIComponent within)
     {
         var found = new List<CanvasNodeSocket>();

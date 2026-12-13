@@ -42,6 +42,18 @@ public class CanvasNodePin : AdamantiumComponent
     public static readonly AdamantiumProperty FillProperty = AdamantiumProperty.Register(nameof(Fill),
         typeof(Brush), typeof(CanvasNodePin), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty IsOnRowProperty = AdamantiumProperty.Register(nameof(IsOnRow),
+        typeof(Boolean), typeof(CanvasNodePin), new PropertyMetadata(false));
+
+    /// <summary>Whether the socket stands against a row of the node's content - one marked with
+    /// <see cref="CanvasNode.InputSocketProperty"/> or <see cref="CanvasNode.OutputSocketProperty"/> - rather than in its
+    /// column. Kept by the node.</summary>
+    public Boolean IsOnRow
+    {
+        get => GetValue<Boolean>(IsOnRowProperty);
+        internal set => SetValue(IsOnRowProperty, value);
+    }
+
     public static readonly AdamantiumProperty ShapeProperty = AdamantiumProperty.Register(nameof(Shape),
         typeof(CanvasSocketShape), typeof(CanvasNodePin), new PropertyMetadata(CanvasSocketShape.Circle));
 

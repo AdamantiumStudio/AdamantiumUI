@@ -12,8 +12,8 @@
                 <DataTemplate>
                     <!-- THOUSANDTHS, and no more. A number here is something a hand dragged to, and the hand cannot
                          mean the seventeen digits that come out of adding a twentieth to itself - "1,0125000000000002"
-                         is the arithmetic showing through. -->
-                    <NumericUpDown Value="{Binding Value, Mode=TwoWay}"
+                         is the arithmetic showing through. The output stands level with the value it gives. -->
+                    <NumericUpDown Value="{Binding Value, Mode=TwoWay}" CanvasNode.OutputSocket="Out"
                                    AutomationProperties.Name="{Localize CanvasPageStrings.NodeNumber}"
                                    Minimum="0" Maximum="4" SmallChange="0.05" StringFormat="0.###"
                                    AreButtonsVisible="False" IsDragScrubEnabled="True"/>
@@ -22,7 +22,7 @@
 
             <models:NodeBodySelector.Color>
                 <DataTemplate>
-                    <ColorPickerButton SelectedColor="{Binding Color, Mode=TwoWay}"
+                    <ColorPickerButton SelectedColor="{Binding Color, Mode=TwoWay}" CanvasNode.OutputSocket="Out"
                                        AutomationProperties.Name="{Localize CanvasPageStrings.NodeColor}"
                                        Height="26" MinWidth="0" Padding="2"/>
                 </DataTemplate>
