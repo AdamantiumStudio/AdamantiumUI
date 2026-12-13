@@ -1538,13 +1538,17 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
 
     public IUIComponent VisualParent { get; private set; }
 
+    // The element it is drawn in without being its child (AttachToRoot): a popup's content on a scene plate.
+    private IUIComponent _drawnIn;
+
     /// <summary>See <see cref="IUIComponent.RenderParent"/>. Virtual so an Adorner - which lives outside the visual tree -
     /// can name the element whose space it draws in.</summary>
-    public virtual IUIComponent RenderParent => VisualParent;
+    public virtual IUIComponent RenderParent => _drawnIn ?? VisualParent;
 
     /// <summary>See <see cref="IUIComponent.ClippedByRenderParent"/>. Content lives inside its parent's box; an adorner
-    /// draws around its target and says so by overriding this.</summary>
-    public virtual bool ClippedByRenderParent => true;
+    /// draws around its target and says so by overriding this, and content drawn in an element (AttachToRoot) is not
+    /// clipped to it either.</summary>
+    public virtual bool ClippedByRenderParent => _drawnIn == null;
 
     /// <summary>See <see cref="IUIComponent.ClipsAdorners"/>. A box is not a viewport, so clipping children says nothing
     /// about adorners; the component that means "you may not draw past here" overrides this.</summary>
@@ -1981,11 +1985,14 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     }
 
     /// <summary>Joins a subtree with no visual parent, such as popup content, to a root. <paramref name="ownsLayout"/> makes it
-    /// its own <see cref="LayoutRoot"/> with a manager of its own.</summary>
-    internal void AttachToRoot(IRootVisualComponent root, bool ownsLayout = false)
+    /// its own <see cref="LayoutRoot"/> with a manager of its own. <paramref name="drawnIn"/>: an element of the root it is
+    /// drawn in without being its child - a scene plate its popup stands on: its place is in that element's plane, turned
+    /// and in perspective with it, and not clipped to its box.</summary>
+    internal void AttachToRoot(IRootVisualComponent root, bool ownsLayout = false, IUIComponent drawnIn = null)
     {
         if (root == null || ReferenceEquals(RootVisual, root)) return;
 
+        _drawnIn = drawnIn;
         _isLayoutBoundary = ownsLayout;
         AttachedToVisualTree(new VisualTreeAttachmentEventArgs(root, this));
     }
@@ -1994,6 +2001,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
         if (RootVisual == null) return;
 
+        _drawnIn = null;
         DetachedFromVisualTree(new VisualTreeAttachmentEventArgs(RootVisual, this));
     }
 

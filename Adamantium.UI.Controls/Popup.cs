@@ -511,21 +511,26 @@ public class Popup : MeasurableUIComponent, IContainer
     // the ONE place this lives now, instead of being re-implemented in every flyout control.
     private void HookLightDismiss()
     {
-        if (_host is not IInputComponent root) return;
+        if (RootOf(_host) is not { } root) return;
         _lightDismiss ??= OnGlobalPreviewDown;
         root.AddHandler(PointerEvents.PreviewPointerPressedEvent, _lightDismiss, handledEventsToo: true);
-        OpenLightDismissable.Add(this);
+        _host.PopupLayer.LightDismissable.Add(this);
         ToolTipService.FlyoutOpened();
     }
+
+    // The root the host is shown in, whose preview streams every press and key there passes: the window itself, or the
+    // scene's overlay for a plate - a press on another plate dismisses too, as one elsewhere in a window does.
+    private static IInputComponent RootOf(IPopupHost host) =>
+        ((host as IUIComponent)?.RootVisual ?? host as IUIComponent) as IInputComponent;
 
     /// <summary>Whether a flyout is open in <paramref name="node"/>'s window that it is not inside: a hover card for it
     /// would be drawn over the flyout's rows. One open in another window covers nothing of this one.</summary>
     internal static bool IsBeneathOpenFlyout(IUIComponent node)
     {
-        var host = FindPopupHost(node);
-        foreach (var popup in OpenLightDismissable)
+        if (FindPopupHost(node) is not { } host) return false;
+        foreach (var popup in host.PopupLayer.LightDismissable)
         {
-            if (ReferenceEquals(popup._host, host) && !popup.IsWithinOwnOverlay(node))
+            if (!popup.IsWithinOwnOverlay(node))
             {
                 return true;
             }
@@ -536,20 +541,10 @@ public class Popup : MeasurableUIComponent, IContainer
 
     private void UnhookLightDismiss(IPopupHost host = null)
     {
-        OpenLightDismissable.Remove(this);
-        if (_lightDismiss != null && (host ?? _host) is IInputComponent root)
+        var from = host ?? _host;
+        from?.PopupLayer.LightDismissable.Remove(this);
+        if (_lightDismiss != null && RootOf(from) is { } root)
             root.RemoveHandler(PointerEvents.PreviewPointerPressedEvent, _lightDismiss);
-    }
-
-    internal static void PressedInOverlay(IPopupHost host, PointerPressedEventArgs e)
-    {
-        foreach (var popup in OpenLightDismissable.ToArray())
-        {
-            if (ReferenceEquals(popup._host, host))
-            {
-                popup.OnGlobalPreviewDown(null, e);
-            }
-        }
     }
 
     // Escape is hooked SEPARATELY from the mouse dismiss, because the two are not the same question. Click-outside is
@@ -557,7 +552,7 @@ public class Popup : MeasurableUIComponent, IContainer
     // page - a drawer stays put when you click the page behind it, and still has to answer Escape.
     private void HookEscape()
     {
-        if (_host is not IInputComponent root) return;
+        if (RootOf(_host) is not { } root) return;
         _escapeDismiss ??= OnGlobalPreviewKey;
         root.AddHandler(Keyboard.PreviewKeyDownEvent, _escapeDismiss, handledEventsToo: true);
 
@@ -566,24 +561,19 @@ public class Popup : MeasurableUIComponent, IContainer
         _escapeContentRoot = Child as IInputComponent;
         _escapeContentRoot?.AddHandler(Keyboard.PreviewKeyDownEvent, _escapeDismiss, handledEventsToo: true);
 
-        OpenDismissable.Add(this);
+        _host.PopupLayer.EscapeDismissable.Add(this);
     }
 
     private void UnhookEscape(IPopupHost host = null)
     {
-        OpenDismissable.Remove(this);
+        var from = host ?? _host;
+        from?.PopupLayer.EscapeDismissable.Remove(this);
         if (_escapeDismiss == null) return;
-        if ((host ?? _host) is IInputComponent root) root.RemoveHandler(Keyboard.PreviewKeyDownEvent, _escapeDismiss);
+        if (RootOf(from) is { } root) root.RemoveHandler(Keyboard.PreviewKeyDownEvent, _escapeDismiss);
         // Remove from the SAME object it was added to: Child can be swapped while the popup is open.
         _escapeContentRoot?.RemoveHandler(Keyboard.PreviewKeyDownEvent, _escapeDismiss);
         _escapeContentRoot = null;
     }
-
-    // Escape-dismissable popups currently open, in the order they opened. Escape closes the INNERMOST, which is the
-    // last one here - a submenu goes before the menu that opened it, and one press closes one level, as everywhere else.
-    private static readonly List<Popup> OpenDismissable = new();
-
-    private static readonly List<Popup> OpenLightDismissable = [];
 
     /// <summary>Escape dismisses this popup (default true). Off for a popup that is not a temporary layer at all - a
     /// docked surface that happens to be portalled through one.</summary>
@@ -607,7 +597,8 @@ public class Popup : MeasurableUIComponent, IContainer
     private void OnGlobalPreviewKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || e.Handled) return;
-        if (OpenDismissable.Count == 0 || !ReferenceEquals(OpenDismissable[^1], this)) return;
+        var open = _host?.PopupLayer.EscapeDismissable;
+        if (open == null || open.Count == 0 || !ReferenceEquals(open[^1], this)) return;
 
         // A form in it with a Cancel button: Escape is that button, as in a window - a ribbon's backstage steps back from
         // its form to its page instead of closing with what was typed. The next Escape closes it.
@@ -626,16 +617,20 @@ public class Popup : MeasurableUIComponent, IContainer
         e.Handled = true;
     }
 
-    private void OnGlobalPreviewDown(object sender, PointerPressedEventArgs e)
+    private void OnGlobalPreviewDown(object sender, PointerPressedEventArgs e) => PressedAt(e.OriginalSource as IUIComponent);
+
+    /// <summary>A press on <paramref name="pressed"/> - none for one beside everything shown: closes it unless inside its
+    /// overlay or on the target that toggles it.</summary>
+    internal void PressedAt(IUIComponent pressed)
     {
-        if (e.OriginalSource is not IUIComponent src)
+        if (pressed == null)
         {
             Dismiss();
             return;
         }
 
-        if (IsWithinOwnOverlay(src)) return;      // inside my overlay (or a nested popup opened from it) - keep open
-        if (IgnoreTargetPress && IsWithin(src, EffectiveTarget)) return;   // on the toggle target - it handles the close itself
+        if (IsWithinOwnOverlay(pressed)) return;      // inside my overlay (or a nested popup opened from it) - keep open
+        if (IgnoreTargetPress && IsWithin(pressed, EffectiveTarget)) return;   // on the toggle target - it handles the close itself
         Dismiss();
     }
 

@@ -14,7 +14,7 @@ namespace Adamantium.UI3D;
 /// universe's UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
 /// moved by its <see cref="Offset"/>. Styled by the theme of the universe's instance of the UI, and sized to what it
 /// shows.</summary>
-public class UIRoot3D : View, IComponent, IEntityOwner
+public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
 {
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
@@ -133,8 +133,14 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     /// space.</summary>
     internal Transform3D Place { get; }
 
+    /// <summary>The popups its controls open - drop-downs, menus: drawn in its plane, turned and in perspective with it,
+    /// kept inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
+    /// hosts finds the way back out, and stands in its plane - see PopupLayer.Owner.</summary>
+    public PopupLayer PopupLayer { get; }
+
     public UIRoot3D()
     {
+        PopupLayer = new PopupLayer { Owner = this };
         Place = new Transform3D();
         RenderTransform = Place;
         IsRenderMotionNode = true;

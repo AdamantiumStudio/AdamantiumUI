@@ -18,8 +18,7 @@ namespace Adamantium.UI.EntityServices;
 /// </summary>
 public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecordingStage
 {
-    private RenderCache _cache;
-    private RenderUnitFactory _factory;
+    private PopupDrawing _drawing;
 
     // After the adorner stage (1000) so popups/tooltips sit on top of everything, including selection frames.
     public override int Order => 2000;
@@ -28,26 +27,15 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
     {
         var device = AssociatedService.GraphicsDevice;
         var resourceFactory = AssociatedService.EntityWorld.DependencyResolver.Resolve<IResourceFactory>();
-        _factory = new RenderUnitFactory(device, resourceFactory);
-        _cache = new RenderCache(new DrawingContext(), _factory)
-        {
-            Dirty = _scope   // this stage builds from ITS marks, not from the window content's
-        };
+        // This stage builds from ITS marks, not from the window content's.
+        _drawing = new PopupDrawing(new RenderUnitFactory(device, resourceFactory), _scope);
     }
 
     /// <summary>Frees this stage's GPU resources. The window service calls it with the device already idle.</summary>
     public override void UnloadContent()
     {
-        if (_cache == null)
-        {
-            return;
-        }
-
-        _cache.DisposeUnits();
-        _cache.DisposeDeviceResources();
-        _factory.Dispose();
-        _cache = null;
-        _factory = null;
+        _drawing?.Dispose();
+        _drawing = null;
     }
 
     /// <summary>This stage is going: its marks go with it, or a window opened and closed all session would leave one
@@ -60,50 +48,32 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
     /// they could look different from the last record.</summary>
     public void Record()
     {
-        if (_cache == null) return;
+        if (_drawing == null) return;
 
         var window = AssociatedService.Window;
+        var roots = window.PopupRoots;
         // The stage is its window's: its marks are cleared and woken with that instance, whatever a popup root is of.
-        (window as IDispatcherComponent)?.UIContext?.RenderMarks.Add(_scope);
-        var flat = Flatten(window.PopupRoots, window);
-        foreach (var root in window.PopupRoots) ClaimScope(root);
-
-        var projection = window.GetProjectionMatrix();
-        if (_gate.HasChanged(flat, _scope, AssociatedService.RenderScale, projection))
-            _cache.RecordComponents(flat, projection);
+        _drawing.Record((window as IDispatcherComponent)?.UIContext, roots, Flatten(roots, window),
+            AssociatedService.RenderScale, window.GetProjectionMatrix());
     }
 
     /// <summary>Applies what <see cref="Record"/> recorded, after the fence wait, and runs the per-frame GPU work.</summary>
-    public override void PreRender()
-    {
-        if (_cache == null) return;
+    public override void PreRender() => _drawing?.PreRender(AssociatedService.RenderScale);
 
-        if (_cache.ApplyComponents()) _cache.ProcessCommands(_cache.AppliedProjection, AssociatedService.RenderScale);
+    public bool HasRecordedFrame => _drawing?.HasRecordedFrame == true;
 
-        _cache.PreRender();
-    }
+    public bool AwaitsFrame => _drawing?.AwaitsFrame == true;
 
-    public bool HasRecordedFrame => _cache?.PublishedCount > 0;
-
-    public bool AwaitsFrame => _cache?.AwaitsFrame == true;
-
-    public bool Moves => _cache?.Moves == true;
-
-    private readonly OverlayRebuildGate _gate = new();
+    public bool Moves => _drawing?.Moves == true;
 
     // This stage's own marks. One per stage, not per popup: they are recorded, gated and cleared together - and the
     // stage's CACHE builds from them, so "is there work?" is asked of this scope and answered by this stage alone.
     private readonly RenderDirtyScope _scope = new();
 
-    private void ClaimScope(IUIComponent root)
-    {
-        if (root is Core.Controls.UIComponent component) component.ClaimRenderScope(_scope);
-    }
-
     // Same device and full-window scissor as the content pass, so popups get batching, per-unit clips and culling.
     public override void Draw(AppTime appTime)
     {
-        if (_cache == null) return;
+        if (_drawing == null) return;
         var window = AssociatedService.Window;
         var scale = AssociatedService.RenderScale;
         var scissor = new Rect2D
@@ -112,7 +82,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
             Extent = new Extent2D { Width = (uint)(window.ClientWidth * scale), Height = (uint)(window.ClientHeight * scale) }
         };
         AssociatedService.GraphicsDevice.SetScissors(scissor);
-        _cache.Render(AssociatedService.GraphicsDevice, scissor);
+        _drawing.Render(AssociatedService.GraphicsDevice, scissor);
     }
 
     // Pre-order flatten, each popup followed by the adorners of what it hosts, so an overlay's focus ring layers with it.

@@ -38,6 +38,10 @@ public sealed partial class ControlProcessor
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
     private volatile bool _drawsRoots;
+    // The plates' popups: drawn after the plates, from marks of their own, as a window draws its popups.
+    private RenderDirtyScope _popupMarks = new();
+    private PopupDrawing _popupDrawing;
+    private volatile bool _drawsPopups;
 
     // The instance of the UI the universe was given as it was made (WithUI), taken as the processor is attached.
     private void TakeUniverseUI()
@@ -64,6 +68,8 @@ public sealed partial class ControlProcessor
         _rootDrawing = new RenderCache(new DrawingContext(), _rootUnits) { Dirty = _rootMarks };
         // A new drawing has recorded nothing: the next record is the whole tree.
         _rootMarks.MarkStructural();
+        _popupDrawing = new PopupDrawing(new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
+            UIDepthTest.Scene), _popupMarks);
     }
 
     private void DisposeRootResources()
@@ -74,6 +80,9 @@ public sealed partial class ControlProcessor
         _rootDrawing = null;
         _rootUnits = null;
         _drawsRoots = false;
+        _popupDrawing?.Dispose();
+        _popupDrawing = null;
+        _drawsPopups = false;
     }
 
     // The roots let go of, on the universe's thread - they can stand in another drawing - and the marks with them: attached
@@ -82,7 +91,9 @@ public sealed partial class ControlProcessor
     {
         var overlay = _overlay;
         var marks = _rootMarks;
+        var popupMarks = _popupMarks;
         _rootMarks = new RenderDirtyScope();
+        _popupMarks = new RenderDirtyScope();
         var ui = _ui;
         if (ui == null)
         {
@@ -112,6 +123,7 @@ public sealed partial class ControlProcessor
             }
 
             marks.Retire();
+            popupMarks.Retire();
         });
     }
 
@@ -133,6 +145,7 @@ public sealed partial class ControlProcessor
         if (EntityWorld.ServiceManager.DrawsAtBreakpoint)
         {
             drawing.PreRender();
+            _popupDrawing?.PreRenderAsApplied();
             return;
         }
 
@@ -159,6 +172,7 @@ public sealed partial class ControlProcessor
         }
 
         drawing.PreRender();
+        _popupDrawing?.PreRender(camera.PixelsPerPoint);
     }
 
     // The roots of the shown entities, where their points fall on the screen and how deep.
@@ -204,14 +218,31 @@ public sealed partial class ControlProcessor
         if (!shows)
         {
             _drawsRoots = false;
+            _drawsPopups = false;
             return;
         }
 
         Stand(scale, camera);
+        // Where the plates stand now is where their popups are kept inside the camera's view.
+        _overlay.LayoutPopups();
         // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.
         ui.UIContext.Pointers.RefreshPointerOver(_overlay);
         drawing.RecordFrame(_overlay);
         _drawsRoots = _shownRoots.Count > 0;
+        RecordPopups(ui, scale);
+    }
+
+    // The plates' popups recorded when they could look other than last time, as a window's are.
+    private void RecordPopups(IUniverseUI ui, float scale)
+    {
+        if (_popupDrawing is not { } popups)
+        {
+            return;
+        }
+
+        var roots = _overlay.PopupRoots;
+        popups.Record(ui.UIContext, roots, PopupDrawing.InPaintOrder(roots), scale, _overlay.GetProjectionMatrix());
+        _drawsPopups = roots.Count > 0;
     }
 
     // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
@@ -558,6 +589,11 @@ public sealed partial class ControlProcessor
             // For the draws that set no depth state of their own.
             DepthTesting.Apply(device, UIDepthTest.Scene);
             drawing.Render(device, _keptScissor);
+            // Over the plates, each in its plate's plane.
+            if (_drawsPopups && _popupDrawing is { } popups)
+            {
+                popups.Render(device, _keptScissor);
+            }
         }
         finally
         {

@@ -155,9 +155,9 @@ public sealed class PointerDevice
     public static IInputComponent HitTestTopmost(IInputComponent rootComponent, Vector2<double> p, bool boundsForContent = false,
         bool hover = false)
     {
-        if (rootComponent is IWindow window)
+        if (rootComponent is IRootVisualComponent root)
         {
-            var popups = window.PopupRoots;
+            var popups = root.PopupRoots;
             for (var i = popups.Count - 1; i >= 0; i--)
             {
                 if (!popups[i].IsHitTestVisible)
@@ -170,7 +170,11 @@ public sealed class PointerDevice
                     return popupHit;
                 }
 
-                if (popups[i].ClipRectangle.Contains(p))
+                // Its box is in the space it is drawn in: the root's, or a scene plate's plane.
+                var inItsSpace = popups[i].RenderParent is { } drawnIn
+                    ? Media.ElementPlane.PointUnder(drawnIn.WorldTransform, p)
+                    : p;
+                if (popups[i].ClipRectangle.Contains(inItsSpace))
                 {
                     return popups[i] as IInputComponent;
                 }

@@ -42,9 +42,35 @@ public class PopupLayer
 
     public bool HasPopups { get { lock (_sync) return _popups.Count > 0; } }
 
+    /// <summary>Its open popups a stray press takes away (not <see cref="Popup.KeepOpen"/>), in the order they opened.
+    /// On the thread of the trees it shows.</summary>
+    internal List<Popup> LightDismissable { get; } = [];
+
+    /// <summary>Its open popups Escape takes away, in the order they opened: Escape closes the innermost, the last one
+    /// here - a submenu before the menu that opened it, one level a press.</summary>
+    internal List<Popup> EscapeDismissable { get; } = [];
+
+    /// <summary>A press beside all it shows that its root never heard - in the scene beside its plates: the popups a stray
+    /// press takes away close, as a press elsewhere in a window closes them.</summary>
+    public void PressedOutside() => DismissOnPress(null);
+
+    // A press on what is pressed - in a popup's content, or nothing of it: each popup a stray press takes away decides by
+    // where it was.
+    private void DismissOnPress(IUIComponent pressed)
+    {
+        foreach (var popup in LightDismissable.ToArray())
+        {
+            popup.PressedAt(pressed);
+        }
+    }
+
     /// <summary>The window's client size from the last layout pass - what a popup caps its scrollable content to so a menu
     /// taller than the window scrolls instead of clipping. Zero until the first sized pass.</summary>
     public Size<double> WindowSize { get; private set; }
+
+    // The element the popups are drawn in when the owner is not a root of its own - a scene plate: they are laid out in
+    // its plane. Null for a window: they are laid out in the window's.
+    private IUIComponent DrawnIn => Owner is IUIComponent owner and not IRootVisualComponent ? owner : null;
 
     /// <summary>The window this layer belongs to. A popup's child is rendered DETACHED - it has no visual path back to
     /// the window - so anything that has to walk out of an overlay (the focus ring looking for the layer to draw itself
@@ -72,7 +98,7 @@ public class PopupLayer
         // RemeasureIfDirty.
         AttachToOwner(popup.ChildValue as UIComponent);
 
-        _overlayPress ??= (_, e) => Popup.PressedInOverlay(Owner, e);
+        _overlayPress ??= (_, e) => DismissOnPress(e.OriginalSource as IUIComponent);
         (popup.ChildValue as IInputComponent)?.AddHandler(PointerEvents.PreviewPointerPressedEvent, _overlayPress, handledEventsToo: true);
     }
 
@@ -126,15 +152,21 @@ public class PopupLayer
             content.UIContext = context;
         }
 
-        content.AttachToRoot(root, ownsLayout: true);
+        // Shown on a scene plate, it stands in the plate's plane: turned and in perspective with it.
+        content.AttachToRoot(root, ownsLayout: true, drawnIn: DrawnIn);
     }
 
     /// <summary>
     /// Re-evaluate every open popup's position from its target's CURRENT world position (so it follows a moving target)
     /// and lay its child out there, clamped inside the window. Called each frame, after the main layout, before render.
     /// </summary>
-    public void UpdateLayout(Size<double> windowSize)
+    public void UpdateLayout(Size<double> windowSize) => UpdateLayout(new Rect(windowSize));
+
+    /// <summary>As <see cref="UpdateLayout(Size{double})"/>, with <paramref name="window"/> the window in the space the
+    /// popups are laid out in: for a scene plate, the camera's view found on the plate's plane.</summary>
+    public void UpdateLayout(Rect window)
     {
+        var windowSize = new Size<double>(window.Width, window.Height);
         if (!IsFinitePositive(windowSize.Width) || !IsFinitePositive(windowSize.Height)) return;   // window not sized yet
         WindowSize = windowSize;
 
@@ -158,14 +190,14 @@ public class PopupLayer
             if (popup.FillWindow)
             {
                 var filled = RemeasureIfDirty(child, windowSize);
-                ArrangeIfNeeded(child, new Rect(0, 0, windowSize.Width, windowSize.Height), filled);
+                ArrangeIfNeeded(child, window, filled);
                 continue;
             }
 
             // Edge-docked (SlidePanel): pin to a window edge; cross axis fills the window, main axis content or fill.
             if (popup.DockEdge is { } edge)
             {
-                LayoutDocked(edge, popup.DockFill, child, windowSize);
+                LayoutDocked(edge, popup.DockFill, child, window);
                 continue;
             }
 
@@ -176,7 +208,7 @@ public class PopupLayer
             var roomChanged = false;
             if (popup.StaysBesideTarget)
             {
-                available = RoomBeside(popup, windowSize);
+                available = RoomBeside(popup, window);
                 lock (_sync)
                 {
                     roomChanged = !_lastRoom.TryGetValue(child, out var lastRoom) || lastRoom != available;
@@ -191,7 +223,7 @@ public class PopupLayer
 
             // Never larger than the window (a degenerate huge content can't blow up the render target).
             size = new Size<double>(Math.Min(size.Width, windowSize.Width), Math.Min(size.Height, windowSize.Height));
-            var pos = ComputePosition(popup, size, windowSize, popup.FlipToFit && InFlippedCard(popup), out var across);
+            var pos = ComputePosition(popup, size, window, popup.FlipToFit && InFlippedCard(popup), out var across);
             if (across) _flippedAcross.Add(child);
             if (double.IsNaN(pos.X) || double.IsNaN(pos.Y)) continue;
 
@@ -202,8 +234,9 @@ public class PopupLayer
     // Dock a child to a window edge. The CROSS axis (along the edge) ALWAYS fills the window. The MAIN axis (thickness,
     // the slide direction) is the child's own content/explicit size, unless <paramref name="fill"/> is set - then it
     // fills the window too (a full-window panel). Pinned to the edge; clamped to the window.
-    private void LayoutDocked(Dock edge, bool fill, MeasurableUIComponent child, Size<double> win)
+    private void LayoutDocked(Dock edge, bool fill, MeasurableUIComponent child, Rect window)
     {
+        var win = new Size<double>(window.Width, window.Height);
         var horizontal = edge is Dock.Left or Dock.Right;   // main (thickness) axis is horizontal
 
         // Cross axis constrained to the window; main axis to the window when filling, else free (content/explicit).
@@ -218,8 +251,8 @@ public class PopupLayer
         w = Math.Min(w, win.Width);
         h = Math.Min(h, win.Height);
 
-        var x = edge == Dock.Right ? win.Width - w : 0;
-        var y = edge == Dock.Bottom ? win.Height - h : 0;
+        var x = window.X + (edge == Dock.Right ? win.Width - w : 0);
+        var y = window.Y + (edge == Dock.Bottom ? win.Height - h : 0);
         ArrangeIfNeeded(child, new Rect(x, y, w, h), remeasured);
     }
 
@@ -293,7 +326,7 @@ public class PopupLayer
 
     private static bool IsFinitePositive(double v) => !double.IsNaN(v) && !double.IsInfinity(v) && v > 0;
 
-    private static Size<double> RoomBeside(Popup popup, Size<double> windowSize)
+    private Size<double> RoomBeside(Popup popup, Rect window)
     {
         var unbounded = double.PositiveInfinity;
         if (popup.EffectiveTarget is not { } target) return new Size<double>(unbounded, unbounded);
@@ -301,17 +334,40 @@ public class PopupLayer
         var box = TargetBox(target);
         return popup.Placement switch
         {
-            PlacementMode.Top => new Size<double>(unbounded, Math.Max(0, box.Y + popup.VerticalOffset)),
-            PlacementMode.Left => new Size<double>(Math.Max(0, box.X + popup.HorizontalOffset), unbounded),
-            PlacementMode.Right => new Size<double>(Math.Max(0, windowSize.Width - box.Right - popup.HorizontalOffset), unbounded),
-            PlacementMode.Bottom => new Size<double>(unbounded, Math.Max(0, windowSize.Height - box.Bottom - popup.VerticalOffset)),
+            PlacementMode.Top => new Size<double>(unbounded, Math.Max(0, box.Y - window.Y + popup.VerticalOffset)),
+            PlacementMode.Left => new Size<double>(Math.Max(0, box.X - window.X + popup.HorizontalOffset), unbounded),
+            PlacementMode.Right => new Size<double>(Math.Max(0, window.Right - box.Right - popup.HorizontalOffset), unbounded),
+            PlacementMode.Bottom => new Size<double>(unbounded, Math.Max(0, window.Bottom - box.Bottom - popup.VerticalOffset)),
             _ => new Size<double>(unbounded, unbounded)
         };
     }
 
-    private static Rect TargetBox(IUIComponent target)
+    // From the target's space to the one the popups are laid out in: the window's, or the plane of the element they are
+    // drawn in - the target's own transforms up to it, so a plate's turn and perspective are not in it.
+    private Matrix4x4F ToLayoutSpace(IUIComponent target)
     {
-        var world = target.WorldTransform;
+        if (DrawnIn is not { } plane)
+        {
+            return target.WorldTransform;
+        }
+
+        var transform = Matrix4x4F.Identity;
+        for (var node = target; node != null; node = node.RenderParent)
+        {
+            if (ReferenceEquals(node, plane))
+            {
+                return transform;
+            }
+
+            transform *= node.LocalTransform;
+        }
+
+        return target.WorldTransform;
+    }
+
+    private Rect TargetBox(IUIComponent target)
+    {
+        var world = ToLayoutSpace(target);
         var size = target.RenderSize;
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
         Take(0, 0);
@@ -337,7 +393,7 @@ public class PopupLayer
         return node != null && _flippedAcross.Contains(node);
     }
 
-    private static Vector2<double> ComputePosition(Popup popup, Size<double> size, Size<double> windowSize, bool swapped, out bool flippedAcross)
+    private Vector2<double> ComputePosition(Popup popup, Size<double> size, Rect window, bool swapped, out bool flippedAcross)
     {
         double tx = 0, ty = 0, tw = 0, th = 0;
         if (popup.EffectiveTarget is { } target)
@@ -354,13 +410,13 @@ public class PopupLayer
         double x, y;
         switch (popup.Placement)
         {
-            case PlacementMode.Top:      x = cx + dx; y = Pick(ty - size.Height + dy, ty + th - dy, size.Height, windowSize.Height, out _); break;
+            case PlacementMode.Top:      x = cx + dx; y = Pick(ty - size.Height + dy, ty + th - dy, size.Height, window.Y, window.Height, out _); break;
             case PlacementMode.Left:     x = Side(tx - size.Width + dx, tx + tw - dx); y = cy + dy; break;
             case PlacementMode.Right:    x = Side(tx + tw + dx, tx - size.Width - dx); y = cy + dy; break;
             case PlacementMode.Center:   x = tx + (tw - size.Width) / 2 + dx; y = ty + (th - size.Height) / 2 + dy; break;
             case PlacementMode.Relative:
             case PlacementMode.Pointer:  (x, y) = AtCorner(dx, dy); break;
-            default:                     x = cx + dx; y = Pick(ty + th + dy, ty - size.Height - dy, size.Height, windowSize.Height, out _); break;   // Bottom
+            default:                     x = cx + dx; y = Pick(ty + th + dy, ty - size.Height - dy, size.Height, window.Y, window.Height, out _); break;   // Bottom
         }
 
         flippedAcross = across;
@@ -368,16 +424,16 @@ public class PopupLayer
         // Edge-aware flip: keep the natural side while the popup fits there OR overruns the window no more than on the
         // other side; otherwise flip, its offset mirrored. So near the bottom edge a Bottom popup opens upward, and when it
         // fits NEITHER side it opens on the roomier one (then the clamp below keeps it fully in the window).
-        double Pick(double primary, double flipped, double extent, double room, out bool took)
+        double Pick(double primary, double flipped, double extent, double start, double room, out bool took)
         {
-            took = popup.FlipToFit && Overrun(flipped, extent, room) < Overrun(primary, extent, room);
+            took = popup.FlipToFit && Overrun(flipped - start, extent, room) < Overrun(primary - start, extent, room);
             return took ? flipped : primary;
         }
 
         double Side(double own, double other)
         {
-            var at = swapped ? Pick(other, own, size.Width, windowSize.Width, out var back)
-                : Pick(own, other, size.Width, windowSize.Width, out back);
+            var at = swapped ? Pick(other, own, size.Width, window.X, window.Width, out var back)
+                : Pick(own, other, size.Width, window.X, window.Width, out back);
             across = back != swapped;
             return at;
         }
@@ -404,7 +460,7 @@ public class PopupLayer
                 return (tx + ox, ty + oy);
             }
 
-            var point = Vector3F.TransformCoordinate(new Vector3F((float)ox, (float)oy, 0), at.WorldTransform);
+            var point = Vector3F.TransformCoordinate(new Vector3F((float)ox, (float)oy, 0), ToLayoutSpace(at));
             return (point.X, point.Y);
         }
 
@@ -416,8 +472,8 @@ public class PopupLayer
         };
 
         // Never leave the window.
-        x = Math.Clamp(x, 0, Math.Max(0, windowSize.Width - size.Width));
-        y = Math.Clamp(y, 0, Math.Max(0, windowSize.Height - size.Height));
+        x = Math.Clamp(x, window.X, Math.Max(window.X, window.Right - size.Width));
+        y = Math.Clamp(y, window.Y, Math.Max(window.Y, window.Bottom - size.Height));
         return new Vector2<double>((float)x, (float)y);
     }
 }

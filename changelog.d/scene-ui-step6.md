@@ -5,10 +5,20 @@
   animation settles. While only endless tickers run, it wakes the universe at their step and ticks that step whole, not
   as a stall: a caret blinks every 0.53 s without the whole scene drawn every frame.
 
+- **An Escape in one window no longer depends on a popup open in another.** The popups a stray press or Escape closes
+  were kept in two lists for the whole process; they are now each popup layer's (`PopupLayer`).
+
 ### Added
 
 - `AddEndlessTicker(advance, step)`: an endless ticker can say how often it changes anything, and
   `AnimationManager.EndlessStep` gives the shortest such step. A text box's caret declares its blink.
+- **Popups on scene plates.** A drop-down, menu or any `Popup` a plate's control opens is the plate's: `UIRoot3D` is an
+  `IPopupHost`. The popup stands in the plate's plane, turned and in perspective with it, and is kept inside the camera's
+  view, flipped and capped as a window keeps it inside itself. It is found under the pointer before the plates, and a
+  press beside the plates closes it as a press elsewhere in a window does (`PopupLayer.PressedOutside`).
+- `PopupLayer.UpdateLayout(Rect)`: the window in the space the popups are laid out in, not only at the origin.
+- `IRootVisualComponent.PopupRoots`: any root, not only a window, can show popups over its content; `IWindow.PopupRoots`
+  moved there.
 
 ### Changed
 
