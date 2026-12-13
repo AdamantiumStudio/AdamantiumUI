@@ -3,6 +3,7 @@ using Adamantium.Core.Collections;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Collections;
@@ -84,6 +85,127 @@ public class TabControlTests
         {
             Assert.That(tc.SelectedItem, Is.EqualTo("C"), "the binding overrules the default selection");
             Assert.That(tc.SelectedIndex, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void ABusyTab_IsTheStripsBusy_WhileItIsSelected()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"));
+        var a = (TabItem)tc.Items[0];
+
+        a.IsBusy = true;
+        var busy = tc.IsSelectedTabBusy;
+        tc.SelectedIndex = 1;
+        var other = tc.IsSelectedTabBusy;
+        tc.SelectedIndex = 0;
+        var back = tc.IsSelectedTabBusy;
+        a.IsBusy = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(busy, Is.True);
+            Assert.That(other, Is.False, "another tab chosen");
+            Assert.That(back, Is.True, "back on the busy one");
+            Assert.That(tc.IsSelectedTabBusy, Is.False, "and free again");
+        });
+    }
+
+    // A virtualizing strip pools its tabs on the tree: the one taken from the selected item is no longer followed, the one
+    // handed to it again is.
+    [Test]
+    public void APooledTab_IsFollowedOnlyWhileItHoldsTheSelectedItem()
+    {
+        var tc = new TabControl
+        {
+            UIContext = _loop.UIContext, TabWidth = 100, IsVirtualizing = true,
+            ItemsSource = Enumerable.Range(0, 40).Select(i => $"item {i}").ToList(),
+            ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult
+            {
+                RootComponent = new TabPanel { Orientation = Orientation.Horizontal }
+            }),
+            Template = new ControlTemplate(() =>
+            {
+                var presenter = new ItemsPresenter();
+                var result = new TemplateResult { RootComponent = presenter };
+                result.RegisterName("PART_ItemsPresenter", presenter);
+                return result;
+            })
+        };
+        tc.Measure(new Size<double>(300, 100));
+        tc.Arrange(new Rect(0, 0, 300, 100));
+        tc.SelectedIndex = 0;
+        var generator = tc.ItemContainerGenerator;
+        var first = (TabItem)generator.ContainerFromIndex(0);
+        first.IsBusy = true;
+        var busy = tc.IsSelectedTabBusy;
+
+        generator.SetWindow(20, 23);
+        var taken = tc.IsSelectedTabBusy;
+        first.IsBusy = false;
+        first.IsBusy = true;
+        var afterTaken = tc.IsSelectedTabBusy;
+
+        generator.SetWindow(0, 3);
+        var again = (TabItem)generator.ContainerFromIndex(0);
+        again.IsBusy = !again.IsBusy;
+        var followed = tc.IsSelectedTabBusy == again.IsBusy;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(busy, Is.True, "the selected item's tab, busy");
+            Assert.That(taken, Is.False, "its tab taken away");
+            Assert.That(afterTaken, Is.False, "that tab, holding another item, is not followed");
+            Assert.That(followed, Is.True, "the tab handed back to the selected item is followed");
+        });
+    }
+
+    // Off the tree it follows no tab, whatever is selected meanwhile - a tab outliving it must not keep it alive.
+    [Test]
+    public void ADetachedTabControl_FollowsNoTab_TillItIsBack()
+    {
+        var a = new TabItem { Header = "A", Content = "a" };
+        var b = new TabItem { Header = "B", Content = "b", IsBusy = true };
+        var tc = new TabControl();
+        tc.Items.Add(a);
+        tc.Items.Add(b);
+        var window = new Window { UIContext = _loop.UIContext, Width = 400, Height = 300, Content = tc };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        Assume.That(tc.IsAttachedToVisualTree, Is.True);
+
+        window.Content = null;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        Assume.That(tc.IsAttachedToVisualTree, Is.False);
+        tc.SelectedIndex = 1;
+        var whileOff = tc.IsSelectedTabBusy;
+        window.Content = tc;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileOff, Is.False, "nothing followed off the tree");
+            Assert.That(tc.IsSelectedTabBusy, Is.True, "back on it, the busy tab is followed");
+        });
+    }
+
+    // Hidden by a view's filter, the selected tab's page is still the one shown - and still covered.
+    [Test]
+    public void ABusyTabAFilterHides_StaysTheStripsBusy()
+    {
+        var tabs = new System.Collections.ObjectModel.ObservableCollection<TabItem>
+        {
+            new() { Header = "A", Content = "a" }, new() { Header = "B", Content = "b", IsBusy = true }
+        };
+        var view = new CollectionView(tabs);
+        var tc = new TabControl { UIContext = _loop.UIContext, ItemsSource = view, SelectedItem = tabs[1] };
+        Assume.That(tc.IsSelectedTabBusy, Is.True);
+
+        view.Filter = tab => ReferenceEquals(tab, tabs[0]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tc.SelectedItem, Is.SameAs(tabs[1]));
+            Assert.That(tc.IsSelectedTabBusy, Is.True);
         });
     }
 

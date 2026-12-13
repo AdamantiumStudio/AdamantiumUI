@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using Adamantium.Multiverse;
 using Adamantium.UI.Universes;
 using NUnit.Framework;
 
@@ -43,6 +45,39 @@ public class UniverseServiceTests
             service.CreateUniverseAsync("late", () => RecordingUniverse.Make(out recorder)));
         Assert.That(recorder.Calls, Does.Contain("ShutDown"));
         Assert.That(service.Universes, Is.Empty);
+    }
+
+    // Cancelled while it was being made, it is retired: shut down with the rest, never left with no one to remove it.
+    [Test]
+    public void AUniverseCancelledWhileMade_IsRetired()
+    {
+        var service = new UniverseService();
+        using var cancel = new CancellationTokenSource();
+        RecordingUniverse recorder = null;
+
+        Assert.That(async () => await service.CreateUniverseAsync("cancelled", () =>
+        {
+            var made = RecordingUniverse.Make(out recorder);
+            cancel.Cancel();
+            return made;
+        }, cancel.Token), Throws.InstanceOf<OperationCanceledException>());
+
+        Assert.That(service.Universes, Is.Empty);
+        service.RetireRemoved();
+        Assert.That(recorder.Calls, Does.Contain(nameof(IUniverse.ShutDown)));
+    }
+
+    // Made after the exit, it is shut down as it comes.
+    [Test]
+    public void AUniverseMadeAsyncAfterTheExit_IsShutDown()
+    {
+        var service = new UniverseService();
+        service.ShutDownAll();
+        RecordingUniverse recorder = null;
+
+        Assert.ThrowsAsync<OperationCanceledException>(() =>
+            service.CreateUniverseAsync("late", () => RecordingUniverse.Make(out recorder)));
+        Assert.That(recorder.Calls, Does.Contain(nameof(IUniverse.ShutDown)));
     }
 
     private static List<string> Calls(object universe) =>
