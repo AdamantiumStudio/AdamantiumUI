@@ -834,29 +834,29 @@ public class TreeView : ItemsControl
         switch (e.Key)
         {
             case Key.DownArrow:
-                GoTo(index + 1);   // nothing selected yet (-1) -> the first row
+                GoTo(index + 1, 1);   // nothing selected yet (-1) -> the first row
                 break;
 
             case Key.UpArrow:
-                GoTo(index - 1);
+                GoTo(index - 1, -1);
                 break;
 
             case Key.Home:
-                GoTo(0);
+                GoTo(0, 1);
                 break;
 
             case Key.End:
-                GoTo(Items.Count - 1);
+                GoTo(Items.Count - 1, -1);
                 break;
 
             case Key.RightArrow:
                 if (row is { HasChildren: true, IsExpanded: false }) Expand(index, row, true);
-                else GoTo(index + 1);
+                else GoTo(index + 1, 1);
                 break;
 
             case Key.LeftArrow:
                 if (row is { IsExpanded: true }) Expand(index, row, false);
-                else if (row != null) GoTo(ParentIndex(index, row.Depth));
+                else if (row != null) GoTo(ParentIndex(index, row.Depth), -1);
                 break;
 
             default:
@@ -914,9 +914,15 @@ public class TreeView : ItemsControl
         return -1;
     }
 
-    // Select the row at this index and take the view + the focus to it. Out of range = nothing to go to.
-    private void GoTo(int index)
+    // Select the row at this index and take the view + the focus to it; a row that takes no focus is passed over, a step
+    // further that way. Out of range = nothing to go to.
+    private void GoTo(int index, int step)
     {
+        while (index >= 0 && index < Items.Count && ItemContainerGenerator.ContainerFromIndex(index) is IInputComponent { Focusable: false })
+        {
+            index += step;
+        }
+
         if (index < 0 || index >= Items.Count || Items[index] is not TreeRow row) return;
 
         SelectOnly(row);

@@ -244,6 +244,12 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         _editsOnTap = false;
         var secondClick = FindOwnerTreeView()?.DisarmEdit() == true;
 
+        // A row that takes no focus is not chosen either: what it holds - a box typed into - is what is used.
+        if (!Focusable)
+        {
+            return;
+        }
+
         // The right button picks the node before its release opens the menu, so the menu is about the node pressed -
         // as a finger's hold does. A node already among those chosen keeps the choice, so a menu can act on them all.
         if (e.ChangedButton == MouseButtons.Right && IsPointerOverHeader)
