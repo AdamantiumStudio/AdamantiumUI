@@ -578,6 +578,8 @@ public class TreeView : ItemsControl
         TryApplyDesiredOffset();   // a VerticalOffset bound before the template applied gets applied now (retried as the extent settles)
     }
 
+    protected override ScrollViewer ScrollHost => GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
+
     /// <summary>Let the template's parts go when the template does - see ScrollBar.OnRemoveTemplate.</summary>
     public override void OnRemoveTemplate()
     {

@@ -122,4 +122,37 @@ public class ScrollIntoViewTests
 
         Assert.That(list.ItemContainerGenerator.RealizedIndices, Does.Contain(300));
     }
+
+    // A list that makes every row, of rows of mixed heights - a log - asked for a row just added at its end: the row is
+    // shown where it now stands, below the rows added before it, not where the rows stood before they came.
+    [Test]
+    public void ARowJustAdded_ToAListThatMakesEveryRow_IsShown()
+    {
+        var items = new System.Collections.ObjectModel.ObservableCollection<string>(
+            Enumerable.Range(0, 30).Select(i => i % 3 == 0 ? "Row " + i + "\nits second line" : "Row " + i));
+        var list = new ListBox
+        {
+            Height = 200,
+            ItemsSource = items,
+            ItemsPanel = new ItemsPanelTemplate(() => new Adamantium.UI.Core.Templates.TemplateResult
+            {
+                RootComponent = new Adamantium.UI.Controls.Panels.StackPanel { IsVirtualizing = false }
+            }),
+        };
+        var window = Shown(list);
+
+        for (var i = 0; i < 5; i++) items.Add("New " + i + "\nits second line");
+        list.ScrollIndexIntoView(items.Count - 1);
+        for (var i = 0; i < 4; i++)
+        {
+            WindowExtension.UpdateTree(window);
+            TreeLoop.Flush(window);
+            UIAppContext.Current.Dispatcher.Drain();
+        }
+
+        var row = (IUIComponent)list.ItemContainerGenerator.ContainerFromIndex(items.Count - 1);
+        var viewer = ((IUIComponent)list.ItemsHostPanel).GetVisualAncestors().OfType<ScrollViewer>().First();
+        var top = row.TranslatePoint(new Adamantium.Mathematics.Vector2<double>(0, 0), viewer).Y;
+        Assert.That(top, Is.InRange(0, viewer.RenderSize.Height - row.RenderSize.Height + 1));
+    }
 }

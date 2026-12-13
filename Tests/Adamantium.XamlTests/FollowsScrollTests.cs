@@ -12,7 +12,7 @@ namespace Adamantium.XamlTests;
 /// <summary>A list that follows its end - an output, a log: an item added while it stands at the end stays in view;
 /// scrolled up, it stays where it was.</summary>
 [TestFixture]
-public class ListBoxFollowsScrollTests
+public class FollowsScrollTests
 {
     private FakeApp _app;
     private Window _window;
@@ -170,10 +170,75 @@ public class ListBoxFollowsScrollTests
         Assert.That(viewer.ScrollOffset.Y, Is.EqualTo(end).Within(0.5));
     }
 
+    // A tree that makes every row - a log with a line to type into under its last row: the row added above that line
+    // keeps the end in view.
+    [Test]
+    public void ATreeMakingEveryRow_ARowAddedAboveTheLast_KeepsTheEndInView()
+    {
+        var (items, viewer) = ShownTree(makesEveryRow: true);
+        viewer.SetScrollOffset(new Vector2<double>(0, End(viewer)));
+        Update();
+
+        items.Insert(items.Count - 1, "Line 50\nits second line");
+        Update();
+
+        Assert.That(End(viewer), Is.GreaterThan(0));
+        Assert.That(viewer.ScrollOffset.Y, Is.EqualTo(End(viewer)).Within(0.5), "the new line is in view");
+    }
+
+    [Test]
+    public void ATree_AnItemAdded_AtTheEnd_StaysInView()
+    {
+        var (items, viewer) = ShownTree(makesEveryRow: false);
+        viewer.SetScrollOffset(new Vector2<double>(0, End(viewer)));
+        Update();
+
+        for (var line = 0; line < 3; line++)
+        {
+            items.Add("Line " + (50 + line));
+            Update();
+        }
+
+        Assert.That(viewer.ScrollOffset.Y, Is.EqualTo(End(viewer)).Within(0.5));
+    }
+
+    [Test]
+    public void ATree_AnItemAdded_ScrolledUp_LeavesTheTreeWhereItWas()
+    {
+        var (items, viewer) = ShownTree(makesEveryRow: true);
+        viewer.SetScrollOffset(new Vector2<double>(0, 40));
+        Update();
+
+        items.Add("Line 50");
+        Update();
+
+        Assert.That(viewer.ScrollOffset.Y, Is.EqualTo(40).Within(0.5));
+    }
+
+    private (TrackingCollection<string> Items, ScrollViewer Viewer) ShownTree(bool makesEveryRow)
+    {
+        var items = new TrackingCollection<string>(Enumerable.Range(0, 50).Select(index => "Line " + index));
+        var tree = new TreeView { ItemsSource = items, FollowsScroll = true };
+        if (makesEveryRow)
+        {
+            tree.ItemsPanel = new ItemsPanelTemplate(() => new Adamantium.UI.Core.Templates.TemplateResult
+            {
+                RootComponent = new Adamantium.UI.Controls.Panels.StackPanel { IsVirtualizing = false }
+            });
+        }
+
+        return (items, Shown(tree));
+    }
+
     private (ListBox List, TrackingCollection<string> Items, ScrollViewer Viewer) Show(bool follows, int count = 50)
     {
         var items = new TrackingCollection<string>(Enumerable.Range(0, count).Select(index => "Line " + index));
         var list = new ListBox { ItemsSource = items, FollowsScroll = follows };
+        return (list, items, Shown(list));
+    }
+
+    private ScrollViewer Shown(ItemsControl list)
+    {
         _window = new Window
         {
             Width = 300, Height = 200, ClientWidth = 300, ClientHeight = 200, UIContext = UIAppContext.Current.UIContext
@@ -184,8 +249,7 @@ public class ListBoxFollowsScrollTests
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(_window);
         _window.Content = list;
         Update();
-        var viewer = Descendants(list).OfType<ScrollViewer>().First();
-        return (list, items, viewer);
+        return Descendants(list).OfType<ScrollViewer>().First();
     }
 
     private void Update()
