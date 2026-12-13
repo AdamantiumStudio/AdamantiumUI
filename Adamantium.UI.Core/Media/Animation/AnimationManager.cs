@@ -155,8 +155,38 @@ public sealed class AnimationManager
 
     /// <summary>Registers a ticker that runs until something else ends it (a caret blinking while focused, playback that
     /// loops) rather than settling by itself: the application counts as idle while it runs. <paramref name="advance"/>
-    /// still returns true to stop.</summary>
-    public void AddEndlessTicker(Func<double, bool> advance) => Add(new DelegateTicker(advance, true));
+    /// still returns true to stop. <paramref name="step"/>: how often it changes anything, in seconds - a caret's blink;
+    /// 0 for every frame (<see cref="EndlessStep"/>).</summary>
+    public void AddEndlessTicker(Func<double, bool> advance, double step = 0) =>
+        Add(new DelegateTicker(advance, true, step));
+
+    /// <summary>How often the endless tickers need a tick, in seconds, when nothing else runs: the shortest step one
+    /// declared; 0 when one declared none - it changes every frame - or none runs. A loop that sleeps between frames - a
+    /// universe drawing on demand - wakes this often for them, not every frame.</summary>
+    public double EndlessStep
+    {
+        get
+        {
+            var step = double.MaxValue;
+            foreach (var animation in _active)
+            {
+                if (!animation.IsEndless)
+                {
+                    continue;
+                }
+
+                var own = animation is DelegateTicker ticker ? ticker.Step : 0;
+                if (own <= 0)
+                {
+                    return 0;
+                }
+
+                step = Math.Min(step, own);
+            }
+
+            return step == double.MaxValue ? 0 : step;
+        }
+    }
 
     /// <summary>True while an animation that finishes on its own is still running - a transition, a fade, inertia. Endless
     /// ones do not count.</summary>
@@ -413,11 +443,15 @@ public sealed class AnimationManager
     {
         private readonly Func<double, bool> _advance;
 
-        public DelegateTicker(Func<double, bool> advance, bool isEndless)
+        public DelegateTicker(Func<double, bool> advance, bool isEndless, double step = 0)
         {
             _advance = advance;
             IsEndless = isEndless;
+            Step = step;
         }
+
+        /// <summary>How often it changes anything, in seconds; 0 for every frame.</summary>
+        public double Step { get; }
 
         public bool Advance(double deltaSeconds) => _advance(deltaSeconds);
         public bool Animates(AdamantiumComponent target, AdamantiumProperty property) => false;

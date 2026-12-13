@@ -1916,7 +1916,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
                 InvalidateSurface();
             }
             return false;
-        });
+        }, BlinkSeconds);
     }
 
     private void ResetBlink()

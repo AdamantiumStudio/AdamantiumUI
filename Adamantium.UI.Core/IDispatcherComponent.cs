@@ -24,8 +24,9 @@ public interface IDispatcherComponent
     void AddTicker(Func<double, bool> advance);
 
     /// <summary>As <see cref="AddTicker"/>, for a ticker that runs until something else ends it (a caret blinking, playback
-    /// that loops): the instance counts as idle while it runs.</summary>
-    void AddEndlessTicker(Func<double, bool> advance);
+    /// that loops): the instance counts as idle while it runs. <paramref name="step"/>: how often it changes anything, in
+    /// seconds; 0 for every frame.</summary>
+    void AddEndlessTicker(Func<double, bool> advance, double step = 0);
 
     void VerifyAccess();
 
