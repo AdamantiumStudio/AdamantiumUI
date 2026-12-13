@@ -21,36 +21,6 @@ public class CanvasFramesSourceTests
     [TearDown]
     public void LeaveTheLoop() => _loop.Dispose();
 
-    private sealed class Sort : ICanvasFrameKind
-    {
-        public Sort(string kind, Color? color = null)
-        {
-            Kind = kind;
-            Color = color;
-        }
-
-        public string Kind { get; }
-
-        public string Title => Kind;
-
-        public Color? Color { get; }
-
-        public ICanvasFrame Make() => new GraphFrame { Kind = Kind };
-    }
-
-    private sealed class NodeSort : ICanvasNodeKind
-    {
-        public string Kind => "Add";
-
-        public string Title => Kind;
-
-        public Color? Accent => null;
-
-        public ICanvasNodeSpecialization Create() => null;
-
-        public ICanvasNode Make() => new GraphNode { Kind = Kind, Title = Kind };
-    }
-
     private (NodeGraph canvas, CanvasScene scene, TrackingCollection<ICanvasNode> nodes,
         TrackingCollection<ICanvasFrame> frames) Stage()
     {
@@ -64,7 +34,10 @@ public class CanvasFramesSourceTests
         var nodes = new TrackingCollection<ICanvasNode>();
         var frames = new TrackingCollection<ICanvasFrame>();
         canvas.Nodes = nodes;
-        canvas.FrameKinds = new TrackingCollection<ICanvasFrameKind> { new Sort("Comment"), new Sort("Voices", Colors.Red) };
+        canvas.FrameKinds = new TrackingCollection<ICanvasFrameKind> 
+        {
+            new GraphFrameKind("Comment"), new GraphFrameKind("Voices", Colors.Red)
+        };
         canvas.Frames = frames;
 
         return (canvas, scene, nodes, frames);
@@ -204,7 +177,7 @@ public class CanvasFramesSourceTests
     public void ANodeDeletedOnThePlaneLeavesTheCollectionAndComesBackWithUndo()
     {
         var (canvas, _, nodes, _) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new NodeSort() };
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new GraphAddKind() };
 
         var source = new GraphNode { Kind = "Add", Title = "Source" };
         source.Outputs.Add(new GraphSocket(GraphNode.Branches) { Name = "Out" });
@@ -231,5 +204,91 @@ public class CanvasFramesSourceTests
             Assert.That(sink.Inputs[0].Connections, Has.Count.EqualTo(1), "the undo did not give the wire back");
             Assert.That(sink.Inputs[0].Connections.Single().From, Is.SameAs(source.Outputs[0]));
         });
+    }
+
+    // A frame with no color of its own wears the theme's, and the application's frame is not given that color: the
+    // sort's color, arriving later, still dresses it.
+    [Test]
+    public void AFrameWithNoColorOfItsOwnIsNotGivenTheThemes()
+    {
+        var (canvas, _, _, frames) = Stage();
+        canvas.FrameKinds = null;
+
+        var model = Framed(0, 0, 300, 200, "Voices");
+        frames.Add(model);
+
+        Assert.That(model.Accent, Is.Null, "the theme's color was written into the application's frame");
+
+        canvas.FrameKinds = new TrackingCollection<ICanvasFrameKind> { new GraphFrameKind("Voices", Colors.Red) };
+
+        Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)canvas.ItemOf(model).Stroke).Color,
+            Is.EqualTo(Colors.Red), "the sort's color never reached a frame that stood before it");
+
+        model.Accent = Colors.Blue;
+        model.Accent = null;
+
+        Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)canvas.ItemOf(model).Stroke).Color,
+            Is.EqualTo(Colors.Red), "a color taken away left the frame wearing it");
+    }
+
+    // Changed while the canvas followed another collection, a frame shows what it is now when it is followed again.
+    [Test]
+    public void AFrameFollowedAgainShowsWhatItIsNow()
+    {
+        var (canvas, _, _, frames) = Stage();
+        var model = Framed(0, 0, 300, 200);
+        frames.Add(model);
+
+        canvas.Frames = new TrackingCollection<ICanvasFrame>();
+        model.Left = 120;
+        model.Title = "Later";
+        canvas.Frames = frames;
+
+        var item = canvas.ItemOf(model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.World.X, Is.EqualTo(120), "the frame stands where it was before");
+            Assert.That(item.Title, Is.EqualTo("Later"));
+        });
+    }
+
+    // A node the application adds AS A STEP of the history is undone and redone like one made on the plane.
+    [Test]
+    public void ANodeAddedAsARecordedStepIsUndoneAndRedone()
+    {
+        var (canvas, scene, nodes, _) = Stage();
+        var node = new GraphNode { Kind = "Add", Title = "Later", Left = 20, Top = 40 };
+
+        canvas.History.Record(scene, "Add node", () => nodes.Add(node));
+        canvas.Undo();
+
+        Assert.That(nodes, Is.Empty, "the undone node is still the application's");
+
+        canvas.Redo();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Is.EqualTo(new[] { node }), "the redo did not give the node back");
+            Assert.That(canvas.ItemOf(node), Is.Not.Null);
+        });
+    }
+
+    // Two nodes put in at once while one of them still stands on the plane: neither leaves the collection.
+    [Test]
+    public void NodesPutInTogetherWithOneStandingAllStay()
+    {
+        var (canvas, scene, nodes, _) = Stage();
+        var first = new GraphNode { Kind = "Add", Title = "First" };
+        nodes.Add(first);
+
+        // The canvas goes away and comes back: the first node's item stays on the scene, a second node is new.
+        canvas.Nodes = null;
+        var second = new GraphNode { Kind = "Add", Title = "Second", Left = 300 };
+        var both = new TrackingCollection<ICanvasNode> { first, second };
+        scene.Add(SceneItems.Of(scene, first));
+        canvas.Nodes = both;
+
+        Assert.That(both, Is.EqualTo(new ICanvasNode[] { first, second }), "a node put in left the collection again");
     }
 }

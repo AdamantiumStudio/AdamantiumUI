@@ -223,7 +223,7 @@ internal sealed partial class CanvasGraphHost
 
         // The wires AFTER the nodes, always: a wire is the two nodes it joins, and one whose ends are not on the plane
         // yet has nothing to be made of. Lines standing with an item put back are heard of as anything drawn is.
-        if (standing) OnSceneChanged(this, EventArgs.Empty);
+        if (standing) HearLines();
 
         foreach (var model in placed)
         {
@@ -472,7 +472,7 @@ internal sealed partial class CanvasGraphHost
 
         // Brought back by an undo, its item may stand on the plane already, and the lines of its wires with it: those
         // are heard of at once, as anything drawn is, before its wires are drawn - so none is drawn twice.
-        if (_scene.Holds(item)) OnSceneChanged(this, EventArgs.Empty);
+        if (_scene.Holds(item)) HearLines();
         else using (new OwnChange(this)) _scene.Add(item);
 
         PutWiresOf(model);
@@ -755,8 +755,6 @@ internal sealed partial class CanvasGraphHost
             // ...and WHAT IT LOOKS LIKE, read off what flows through it. Bound to the kind rather than set once, so a
             // socket told it now carries a color changes color; a kind the catalog says nothing about leaves the
             // pin wearing the theme's.
-            if (paint == null) continue;
-
             Look(pins[i], CanvasNodePin.ColorProperty, sockets[i], paint);
             Look(pins[i], CanvasNodePin.ShapeProperty, sockets[i], paint);
             Look(pins[i], CanvasNodePin.WireThicknessProperty, sockets[i], paint);
@@ -764,7 +762,22 @@ internal sealed partial class CanvasGraphHost
         }
     }
 
+    // With no catalog, the look a catalog gave before goes too: the pin wears the theme's again.
     private static void Look(CanvasNodePin pin, AdamantiumProperty property, ICanvasSocket socket,
+        SocketKindToLookConverter paint)
+    {
+        if (paint != null)
+        {
+            BindLook(pin, property, socket, paint);
+            return;
+        }
+
+        Adamantium.UI.Core.Data.BindingEngine.ClearBinding(pin, property);
+        pin.ClearValue(property, ValuePriority.Binding);
+        pin.ClearValue(property);
+    }
+
+    private static void BindLook(CanvasNodePin pin, AdamantiumProperty property, ICanvasSocket socket,
         SocketKindToLookConverter paint) =>
         pin.SetBinding(property, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.Kind))
         {
@@ -1020,6 +1033,14 @@ internal sealed partial class CanvasGraphHost
         // NOT held: a node put back joins the collection, and Put then hears the lines standing with it before it
         // draws any - see Put.
         Members();
+
+        HearLines();
+    }
+
+    // Only the lines - not who belongs: asked while nodes are being put in, whose items are not all on the plane yet.
+    private void HearLines()
+    {
+        if (_reconciling) return;
 
         using (new OwnChange(this)) Reconcile();
     }

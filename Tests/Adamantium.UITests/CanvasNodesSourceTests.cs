@@ -1264,6 +1264,18 @@ public class CanvasNodesSourceTests
             Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dotted));
             Assert.That(wire.Width, Is.EqualTo(wire.Thickness), "a kind that names no thickness left the old one");
         });
+
+        // The catalog taken away: what it gave goes with it.
+        canvas.SocketKinds = null;
+        source.Outputs[0].Kind = "Number";
+        TreeLoop.Flush(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Circle), "a catalog gone still dresses the pin");
+            Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Solid));
+            Assert.That(pin.Color, Is.Null, "a catalog gone still paints the pin");
+        });
     }
 
     [Test]

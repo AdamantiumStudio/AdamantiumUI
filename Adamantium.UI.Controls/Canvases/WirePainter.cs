@@ -70,7 +70,8 @@ internal sealed class WirePainter
 
         var piece = 0;
 
-        for (var start = 0.0; start <= total; start += period)
+        // A dash starting right at the end would be a lone dot there; a dot is meant to be one.
+        for (var start = 0.0; on > 0 ? start < total : start <= total; start += period)
         {
             Piece(drawing, piece++, start, Math.Min(start + on, total), solid.Color, thickness);
         }

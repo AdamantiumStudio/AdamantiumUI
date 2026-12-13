@@ -18,6 +18,10 @@ internal sealed partial class CanvasGraphHost
     private IEnumerable _frames;
     private IEnumerable _frameKinds;
 
+    // Which side is being written: a write is not heard back from the other side as a change of its own.
+    private bool _writingModel;
+    private bool _writingItem;
+
     /// <summary>The application's collection of frames. Followed while it is set; a frame drawn on the plane joins it.
     /// </summary>
     public void SetFrames(IEnumerable frames)
@@ -124,6 +128,11 @@ internal sealed partial class CanvasGraphHost
                 };
 
                 SceneItems.Keep(_scene, model, item);
+            }
+            else
+            {
+                // Kept while the canvas was away, or while another collection was followed: the model may have changed.
+                Show(model, item);
             }
 
             Follow(model, item);
@@ -232,6 +241,10 @@ internal sealed partial class CanvasGraphHost
 
         if (string.IsNullOrEmpty(made.Kind)) made.Kind = FrameKindOf(item.Kind).Kind;
 
+        // An outline of its own - read from a file, or recolored before it was adopted - stays its own.
+        var color = (item.Stroke as SolidColorBrush)?.Color;
+        if (color != null && color != FrameKindOf(made.Kind)?.Color && color != Theme()) made.Accent = color;
+
         item.Kind = made.Kind;
         item.Model = made;
         SceneItems.Keep(_scene, made, item);
@@ -242,7 +255,7 @@ internal sealed partial class CanvasGraphHost
     // Told by the application: the item follows. Only what differs is written, so the echo back stops here.
     private void OnFrameModelChanged(object sender, PropertyChangedEventArgs e)
     {
-        if (sender is not ICanvasFrame model || !_framed.TryGetValue(model, out var item)) return;
+        if (_writingModel || sender is not ICanvasFrame model || !_framed.TryGetValue(model, out var item)) return;
 
         switch (e.PropertyName)
         {
@@ -250,80 +263,100 @@ internal sealed partial class CanvasGraphHost
             case nameof(ICanvasFrame.Top):
             case nameof(ICanvasFrame.Width):
             case nameof(ICanvasFrame.Height):
-                if (Box(model) != item.World)
-                {
-                    item.World = Box(model);
-                    using (new OwnChange(this)) (_scene as CanvasScene)?.Touch();
-                }
-
-                break;
-
             case nameof(ICanvasFrame.Title):
-                if (item.Title != (model.Title ?? string.Empty)) item.Title = model.Title ?? string.Empty;
-                break;
-
             case nameof(ICanvasFrame.Comment):
-                if (item.Comment != (model.Comment ?? string.Empty)) item.Comment = model.Comment ?? string.Empty;
+                Show(model, item);
                 break;
 
             case nameof(ICanvasFrame.Kind):
-                item.Kind = model.Kind ?? string.Empty;
-                Paint(model, item);
-                break;
-
             case nameof(ICanvasFrame.Accent):
+                Show(model, item);
                 Paint(model, item);
                 break;
+        }
+    }
+
+    // The model, onto its item: only what differs, and not heard back.
+    private void Show(ICanvasFrame model, CanvasFrameItem item)
+    {
+        _writingItem = true;
+        try
+        {
+            if (item.Title != (model.Title ?? string.Empty)) item.Title = model.Title ?? string.Empty;
+            if (item.Comment != (model.Comment ?? string.Empty)) item.Comment = model.Comment ?? string.Empty;
+            if (item.Kind != (model.Kind ?? string.Empty)) item.Kind = model.Kind ?? string.Empty;
+
+            if (Box(model) == item.World) return;
+
+            item.World = Box(model);
+            if (_scene != null && _scene.Holds(item)) using (new OwnChange(this)) (_scene as CanvasScene)?.Touch();
+        }
+        finally
+        {
+            _writingItem = false;
         }
     }
 
     // Done on the plane - dragged, stretched, renamed, recolored in the inspector: the application's frame follows.
     private void OnFrameItemChanged(object sender, PropertyChangedEventArgs e)
     {
-        if (sender is not CanvasFrameItem item || !_frameOf.TryGetValue(item, out var model)) return;
+        if (_writingItem || sender is not CanvasFrameItem item || !_frameOf.TryGetValue(item, out var model)) return;
 
-        switch (e.PropertyName)
+        _writingModel = true;
+        try
         {
-            case nameof(CanvasFrameItem.World):
-                var at = item.World;
-                if (model.Left != at.X) model.Left = at.X;
-                if (model.Top != at.Y) model.Top = at.Y;
-                if (model.Width != at.Width) model.Width = at.Width;
-                if (model.Height != at.Height) model.Height = at.Height;
-                break;
+            switch (e.PropertyName)
+            {
+                case nameof(CanvasFrameItem.World):
+                    var at = item.World;
+                    if (model.Left != at.X) model.Left = at.X;
+                    if (model.Top != at.Y) model.Top = at.Y;
+                    if (model.Width != at.Width) model.Width = at.Width;
+                    if (model.Height != at.Height) model.Height = at.Height;
+                    break;
 
-            case nameof(CanvasFrameItem.Title):
-                if (model.Title != item.Title) model.Title = item.Title;
-                break;
+                case nameof(CanvasFrameItem.Title):
+                    if (model.Title != item.Title) model.Title = item.Title;
+                    break;
 
-            case nameof(CanvasFrameItem.Comment):
-                if (model.Comment != item.Comment) model.Comment = item.Comment;
-                break;
+                case nameof(CanvasFrameItem.Comment):
+                    if (model.Comment != item.Comment) model.Comment = item.Comment;
+                    break;
 
-            case nameof(CanvasFrameItem.Stroke):
-                var color = (item.Stroke as SolidColorBrush)?.Color;
-                if (color != null && color != Shade(model)) model.Accent = color;
-                break;
+                case nameof(CanvasFrameItem.Stroke):
+                    var color = (item.Stroke as SolidColorBrush)?.Color;
+                    if (color != null && color != Shade(model)) model.Accent = color;
+                    break;
+            }
+        }
+        finally
+        {
+            _writingModel = false;
         }
     }
 
-    // The outline it wears: its own color, else its sort's; with neither, what it was drawn in stays.
+    // The outline it wears: its own color, else its sort's, else the theme's.
     private void Paint(ICanvasFrame model, CanvasFrameItem item)
     {
-        if (Shade(model) is not { } color)
+        var color = Shade(model) ?? Theme();
+        if (color == null || (item.Stroke as SolidColorBrush)?.Color == color) return;
+
+        _writingItem = true;
+        try
         {
-            // A COPY of the theme's, as a frame drawn round the selection gets: changed in the inspector, the
-            // theme's own brush would repaint every accent in the application.
-            item.Stroke ??= _canvas.SelectionBrush?.Copy();
-            return;
+            // A brush of its own, as a frame drawn round the selection gets: the theme's, changed in the inspector,
+            // would repaint everything that wears it.
+            item.Stroke = new SolidColorBrush(color.Value);
         }
-
-        if ((item.Stroke as SolidColorBrush)?.Color == color) return;
-
-        item.Stroke = new SolidColorBrush(color);
+        finally
+        {
+            _writingItem = false;
+        }
     }
 
     private Color? Shade(ICanvasFrame model) => model.Accent ?? FrameKindOf(model.Kind)?.Color;
+
+    private Color? Theme() => (_canvas.SelectionBrush as SolidColorBrush)?.Color;
 
     private static Rect Box(ICanvasFrame model) => new(model.Left, model.Top, model.Width, model.Height);
 }

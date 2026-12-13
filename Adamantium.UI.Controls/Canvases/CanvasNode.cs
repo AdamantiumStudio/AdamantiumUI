@@ -30,6 +30,23 @@ public partial class CanvasNode : ContentControl
     private bool _placed;
     private double _reach;
 
+    // THE MOVE BEING SHOWN, while the grip is held. None of it is a change to the node: the held row is drawn where
+    // the hand is and the others step aside, and the sockets themselves are not touched until the hand lets go. A
+    // socket taken out and put back in the middle of a gesture is a socket that, for that moment, is not on the node -
+    // and everything reading the node by position believes it.
+    private CanvasNodePin _moving;
+    private int _movingFrom = -1;
+    private int _movingTo = -1;
+    private double _grabbed;
+    private double _step;
+    private readonly List<IUIComponent> _rows = new();
+    private readonly List<double> _aside = new();
+    private readonly List<CanvasNodePin> _column = new();
+
+    // The rows still settling after the hand let go, and what is to be said once they are down.
+    private List<IUIComponent> _landing;
+    private CanvasPinOrderEventArgs _landed;
+
     /// <summary>What the node is called, in its header. None by default: a node is called what the application's
     /// kind of node is called.</summary>
     public static readonly AdamantiumProperty TitleProperty = AdamantiumProperty.Register(nameof(Title),
@@ -110,23 +127,6 @@ public partial class CanvasNode : ContentControl
         PointerPressed += OnGripPressed;
         PointerReleased += OnGripReleased;
     }
-
-    // THE MOVE BEING SHOWN, while the grip is held. None of it is a change to the node: the held row is drawn where
-    // the hand is and the others step aside, and the sockets themselves are not touched until the hand lets go. A
-    // socket taken out and put back in the middle of a gesture is a socket that, for that moment, is not on the node -
-    // and everything reading the node by position believes it.
-    private CanvasNodePin _moving;
-    private int _movingFrom = -1;
-    private int _movingTo = -1;
-    private double _grabbed;
-    private double _step;
-    private readonly List<IUIComponent> _rows = new();
-    private readonly List<double> _aside = new();
-    private readonly List<CanvasNodePin> _column = new();
-
-    // The rows still settling after the hand let go, and what is to be said once they are down.
-    private List<IUIComponent> _landing;
-    private CanvasPinOrderEventArgs _landed;
 
     private const double SlideSeconds = 0.12;
 
@@ -335,7 +335,10 @@ public partial class CanvasNode : ContentControl
         var side = input ? _inputs : _outputs;
 
         _landing = rows;
-        _landed = from == to ? null : new CanvasPinOrderEventArgs(input, side.IndexOf(_column[from]), side.IndexOf(_column[to]));
+        // A socket gone from the side while the hand was down has no place left to be said in: nothing is moved.
+        var was = side.IndexOf(_column[from]);
+        var now = side.IndexOf(_column[to]);
+        _landed = from == to || was < 0 || now < 0 ? null : new CanvasPinOrderEventArgs(input, was, now);
         _column.Clear();
 
         Smooth(held, true);

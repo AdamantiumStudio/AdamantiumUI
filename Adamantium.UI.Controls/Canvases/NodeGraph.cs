@@ -36,7 +36,10 @@ public class NodeGraph : InfiniteCanvas
     /// a node made on the plane appears here, one removed from here leaves the plane - so this collection is the only
     /// account of what the graph is, and the canvas keeps no second copy of it.
     /// <para>Nothing about it is a control: see <see cref="ICanvasNode"/> for the whole of what a node has to say.
-    /// </para></summary>
+    /// </para>
+    /// <para>A change made here by the application is undoable when it is recorded as a step of
+    /// <see cref="InfiniteCanvas.History"/> (<see cref="CanvasHistory.Record"/>). One made outside a step is not, and an
+    /// undo to a step from before it takes the node off the plane and out of this collection.</para></summary>
     public static readonly AdamantiumProperty NodesProperty = AdamantiumProperty.Register(nameof(Nodes),
         typeof(IEnumerable), typeof(NodeGraph), new PropertyMetadata(null, OnNodesChanged));
 
@@ -97,7 +100,8 @@ public class NodeGraph : InfiniteCanvas
 
     /// <summary>The application's FRAMES (<see cref="ICanvasFrame"/>), kept in step with what the plane draws both ways,
     /// as <see cref="Nodes"/> are: a frame drawn round the selection joins it, made by its sort in
-    /// <see cref="FrameKinds"/>. Null leaves frames the plane's own.</summary>
+    /// <see cref="FrameKinds"/>. Changes made here are undoable when recorded, as for <see cref="Nodes"/>. Set to null,
+    /// the frames it held leave the plane, and frames drawn there stay the plane's own.</summary>
     public static readonly AdamantiumProperty FramesProperty = AdamantiumProperty.Register(nameof(Frames),
         typeof(IEnumerable), typeof(NodeGraph), new PropertyMetadata(null, OnFramesChanged));
 
