@@ -194,7 +194,7 @@ public class CanvasPaletteTests
 
         public string Group { get; }
 
-        public Adamantium.UI.Core.Media.Brush Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

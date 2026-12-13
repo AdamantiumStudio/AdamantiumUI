@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Canvases;
-using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.Canvases.Models;
 
@@ -11,11 +10,11 @@ namespace Adamantium.UI.Sandbox.Canvases.Models;
 /// inspector's drop-down and by whatever paints a pin and its wires.</para></summary>
 public sealed class GraphSocketKind : ICanvasSocketKind
 {
-    public GraphSocketKind(string kind, Color? color = null, CanvasSocketShape shape = CanvasSocketShape.Circle,
+    public GraphSocketKind(string kind, CanvasPaint color = null, CanvasSocketShape shape = CanvasSocketShape.Circle,
         double wireThickness = 0, CanvasWireDash wireDash = CanvasWireDash.Solid)
     {
         Kind = kind;
-        Color = color is { } solid ? new SolidColorBrush(solid) : null;
+        Color = color;
         Shape = shape;
         WireThickness = wireThickness;
         WireDash = wireDash;
@@ -23,7 +22,7 @@ public sealed class GraphSocketKind : ICanvasSocketKind
 
     public string Kind { get; }
 
-    public Brush Color { get; }
+    public CanvasPaint Color { get; }
 
     public CanvasSocketShape Shape { get; }
 

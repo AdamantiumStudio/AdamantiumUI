@@ -508,12 +508,12 @@ public class CanvasConnectionTests
         public Carries(string kind, Color? color)
         {
             Kind = kind;
-            Color = color is { } solid ? new SolidColorBrush(solid) : null;
+            Color = color is { } solid ? solid : null;
         }
 
         public string Kind { get; }
 
-        public Brush Color { get; }
+        public CanvasPaint Color { get; }
     }
 
     private static void Point(Window window, double y) =>
@@ -619,7 +619,7 @@ public class CanvasConnectionTests
 
         public string Title => Kind;
 
-        public Brush Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

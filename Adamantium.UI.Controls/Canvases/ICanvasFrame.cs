@@ -1,5 +1,3 @@
-using Adamantium.Mathematics;
-
 namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>A frame round part of a graph as the application holds it, the counterpart of <see cref="ICanvasNode"/>:
@@ -19,6 +17,6 @@ public interface ICanvasFrame : ICanvasPlaced
     /// <summary>A longer note about it; empty for none.</summary>
     string Comment { get; set; }
 
-    /// <summary>Its outline color, part of the document. Null wears its kind's, or the theme's.</summary>
-    Color? Accent { get; set; }
+    /// <summary>What its outline is painted with, part of the document. Null wears its kind's, or the theme's.</summary>
+    CanvasPaint Accent { get; set; }
 }

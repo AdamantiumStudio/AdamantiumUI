@@ -600,13 +600,11 @@ internal sealed partial class CanvasGraphHost
         return node;
     }
 
-    // THE STRIP'S BRUSH: the node's own color when it was given one, else its kind's brush - a gradient as well as a
-    // color - else the theme's. A brush of its own each time, so one recolored in an inspector repaints nothing else.
+    // THE STRIP'S BRUSH: the node's own paint when it was given one, else its kind's - a gradient as well as a color -
+    // else the theme's. Made here, a new one each time: the application holds a value, and the brush is the screen's.
     private void Dress(ICanvasNode model, CanvasNode node)
     {
-        var brush = model.Accent is { } color
-            ? new Adamantium.UI.Core.Media.SolidColorBrush(color)
-            : KindOf(model.Kind)?.Accent?.Copy();
+        var brush = (model.Accent ?? KindOf(model.Kind)?.Accent)?.MakeBrush();
 
         if (brush == null) node.ClearValue(CanvasNode.AccentProperty);
         else node.Accent = brush;

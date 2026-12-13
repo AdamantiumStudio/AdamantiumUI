@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Canvases;
 
 namespace Adamantium.UITests.Graph;
@@ -17,7 +16,7 @@ public class GraphFrame : ICanvasFrame
     private string _kind = string.Empty;
     private string _title = string.Empty;
     private string _comment = string.Empty;
-    private Color? _accent;
+    private CanvasPaint _accent;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -63,7 +62,7 @@ public class GraphFrame : ICanvasFrame
         set => Set(ref _comment, value);
     }
 
-    public Color? Accent
+    public CanvasPaint Accent
     {
         get => _accent;
         set => Set(ref _accent, value);

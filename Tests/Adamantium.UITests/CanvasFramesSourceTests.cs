@@ -231,13 +231,40 @@ public class CanvasFramesSourceTests
             Is.EqualTo(Colors.Red), "a color taken away left the frame wearing it");
     }
 
-    // A SORT PAINTED WITH A GRADIENT dresses its frames in a copy of it - drawn on the plane and round the selection -
-    // and that gradient is not mistaken for a color of the frame's own.
+    // A FRAME'S OWN GRADIENT goes both ways: given by the application it is drawn, and painted on the plane it is the
+    // application's frame's own.
+    [Test]
+    public void AFrameSOwnGradientIsKeptInStepBothWays()
+    {
+        var (canvas, _, _, frames) = Stage();
+        var model = Framed(0, 0, 300, 200);
+        frames.Add(model);
+        var item = canvas.ItemOf(model);
+
+        model.Accent = new CanvasPaint([new CanvasPaintStop(Colors.Red, 0), new CanvasPaintStop(Colors.Blue, 1)]);
+
+        Assert.That(item.Stroke, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
+            "the application's gradient never reached the frame");
+
+        var painted = new Adamantium.UI.Core.Media.LinearGradientBrush(new Adamantium.UI.Core.Media.GradientStopCollection(
+            [new Adamantium.UI.Core.Media.GradientStop(Colors.Lime, 0), new Adamantium.UI.Core.Media.GradientStop(Colors.Gold, 1)]))
+        {
+            StartPoint = new Vector2<double>(0, 0),
+            EndPoint = new Vector2<double>(0, 1)
+        };
+        item.Stroke = painted;
+
+        Assert.That(model.Accent,
+            Is.EqualTo(new CanvasPaint([new CanvasPaintStop(Colors.Lime, 0), new CanvasPaintStop(Colors.Gold, 1)], 90)),
+            "a gradient painted on the plane never reached the application's frame");
+    }
+
+    // A SORT PAINTED WITH A GRADIENT dresses its frames in it - drawn on the plane and round the selection - and that
+    // gradient is not mistaken for a paint of the frame's own.
     [Test]
     public void AFrameWearsItsSortSGradient()
     {
-        var glow = new Adamantium.UI.Core.Media.LinearGradientBrush(new Adamantium.UI.Core.Media.GradientStopCollection(
-            [new Adamantium.UI.Core.Media.GradientStop(Colors.Red, 0), new Adamantium.UI.Core.Media.GradientStop(Colors.Blue, 1)]));
+        var glow = new CanvasPaint([new CanvasPaintStop(Colors.Red, 0), new CanvasPaintStop(Colors.Blue, 1)], 45);
 
         var (canvas, _, nodes, frames) = Stage();
         canvas.FrameKinds = new TrackingCollection<ICanvasFrameKind> { new GraphFrameKind("Glow", glow) };
@@ -256,8 +283,7 @@ public class CanvasFramesSourceTests
         {
             Assert.That(item.Stroke, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
                 "the sort's gradient never reached its frame");
-            Assert.That(item.Stroke, Is.Not.SameAs(glow), "the sort's own brush was handed to a frame");
-            Assert.That(model.Accent, Is.Null, "the sort's gradient was written into the frame as its own color");
+            Assert.That(model.Accent, Is.Null, "the sort's gradient was written into the frame as its own paint");
             Assert.That(drawn.Stroke, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
                 "a frame drawn round the selection lost its sort's gradient");
             Assert.That(made.Accent, Is.Null, "a frame drawn round the selection took its sort's gradient as its own");

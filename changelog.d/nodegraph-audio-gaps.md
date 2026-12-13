@@ -15,10 +15,13 @@
 
 ### Changed
 
-- `NodeGraph`: kind colors are brushes, so a kind can be a gradient. This covers `ICanvasNodeKind.Accent`,
-  `ICanvasSocketKind.Color` and `ICanvasFrameKind.Color`. A node or frame with no color of its own wears a copy of its
-  kind's brush, and again when its own color is cleared. A wire is drawn in a single color: the first stop of a
-  gradient. A node's or frame's own `Accent` stays a single color.
+- `NodeGraph`: graph colors are `CanvasPaint` values, so a color can be a gradient. A `CanvasPaint` holds one or more
+  color stops and an angle. It is a plain value, not a brush, so it can live in a model and be saved to a file. A
+  `Color` converts to a one-stop paint, so `Accent = Colors.Red` still works. This covers `ICanvasNode.Accent`,
+  `ICanvasFrame.Accent`, `ICanvasNodeKind.Accent`, `ICanvasSocketKind.Color` and `ICanvasFrameKind.Color`. The graph
+  makes a brush from the paint for each thing it draws. A node or frame with no paint of its own wears its kind's
+  paint. A wire is drawn in one color: the paint's first. The inspector's color line for a node shows the first color,
+  and a color picked there becomes a one-stop paint.
 
 ### Fixed
 

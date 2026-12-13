@@ -16,8 +16,9 @@ public interface ICanvasNode : ICanvasPlaced
     /// </summary>
     string Title { get; set; }
 
-    /// <summary>The node's strip color, part of the document; a color rather than a shareable brush. Null wears the theme's.</summary>
-    Color? Accent { get; set; }
+    /// <summary>What the node's strip is painted with, part of the document: a value - a color or a gradient - and never a
+    /// brush. Null wears its kind's (<see cref="ICanvasNodeKind.Accent"/>), else the theme's.</summary>
+    CanvasPaint Accent { get; set; }
 
     /// <summary>Folded down to its title strip.</summary>
     bool IsCollapsed { get; set; }

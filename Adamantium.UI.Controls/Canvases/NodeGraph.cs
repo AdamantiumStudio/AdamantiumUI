@@ -370,7 +370,7 @@ public class NodeGraph : InfiniteCanvas
         var frame = new CanvasFrameItem(
             new Rect(bounds.X - room, bounds.Y - room - strip, bounds.Width + room * 2, bounds.Height + room * 2 + strip),
             title ?? sort?.Title ?? Say("Comment"),
-            sort?.Color?.Copy() ?? SelectionBrush?.Copy())
+            sort?.Color?.MakeBrush() ?? SelectionBrush?.Copy())
         {
             TitleHeight = strip,
             Kind = kind ?? string.Empty

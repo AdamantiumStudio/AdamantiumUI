@@ -381,9 +381,11 @@
                 <!-- ...and what it is CALLED, which is a label a person writes for themselves. The two are separate on
                      purpose: renaming a node must not change what it is. -->
                 <StringProperty Header="{Localize InspectorStrings.Title}" Binding="{Binding Model.Title}"/>
-                <!-- A COLOR, not a brush: what a person picks is a value the node keeps and the file saves, and the
-                     brush that paints the strip is made by the binding. -->
-                <ColorProperty Header="{Localize InspectorStrings.Accent}" Binding="{Binding Model.Accent}"/>
+                <!-- A VALUE, not a brush: what a person picks is a paint the node keeps and the file saves, and the
+                     brush that paints the strip is made by the canvas. The line picks one color; a gradient shows its
+                     first. -->
+                <ColorProperty Header="{Localize InspectorStrings.Accent}"
+                               Binding="{Binding Model.Accent, Converter={CanvasPaintToColorConverter}}"/>
                 <BooleanProperty Header="{Localize InspectorStrings.Folded}" Binding="{Binding Model.IsCollapsed}"
                                  Description="{Localize InspectorStrings.FoldedHint}"/>
 

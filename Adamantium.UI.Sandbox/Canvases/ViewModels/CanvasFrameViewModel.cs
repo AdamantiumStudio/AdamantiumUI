@@ -1,4 +1,3 @@
-using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls.Canvases;
 
@@ -27,6 +26,6 @@ public partial class CanvasFrameViewModel : ICanvasFrame
     /// <summary>A longer note about it.</summary>
     [Bindable] private string _comment = string.Empty;
 
-    /// <summary>Its outline color, or null for its sort's.</summary>
-    [Bindable] private Color? _accent;
+    /// <summary>What its outline is painted with, or null for its sort's.</summary>
+    [Bindable] private CanvasPaint _accent;
 }

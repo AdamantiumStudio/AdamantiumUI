@@ -15,10 +15,10 @@ public interface ICanvasNodeKind
     /// is not made with another. Sections organize what is inside one catalog.</para></summary>
     string Group => string.Empty;
 
-    /// <summary>WHAT a node of this kind is painted with - what a screenful of them is read by at a glance. A brush, so a
-    /// kind may wear a gradient; a node given a color of its own (<see cref="ICanvasNode.Accent"/>) wears that instead.
-    /// Null leaves it to the theme, which is what a catalog that has not been asked to think about color says.</summary>
-    Adamantium.UI.Core.Media.Brush Accent { get; }
+    /// <summary>WHAT a node of this kind is painted with - what a screenful of them is read by at a glance. A color or a
+    /// gradient; a node given one of its own (<see cref="ICanvasNode.Accent"/>) wears that instead. Null leaves it to the
+    /// theme, which is what a catalog that has not been asked to think about color says.</summary>
+    CanvasPaint Accent { get; }
 
     /// <summary>The kind's mark - path data or a picture, as <see cref="IconPresenter"/> takes it - on the node's strip and
     /// in the palette: a folded node is its strip alone, and a mark is read before a word. Null shows none.</summary>

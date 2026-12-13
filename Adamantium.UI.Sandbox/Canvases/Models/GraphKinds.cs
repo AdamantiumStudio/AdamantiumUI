@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Adamantium.UI.Sandbox.Canvases.ViewModels;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Canvases;
-using Adamantium.UI.Core.Media;
 using static Adamantium.UI.Sandbox.Canvases.Models.GraphWords;
 
 namespace Adamantium.UI.Sandbox.Canvases.Models;
@@ -16,7 +15,7 @@ public sealed class GraphNodeKind : ICanvasNodeKind
 
     public GraphNodeKind(string kind, Func<NodeSpecialization> make,
         (string Name, string Kind)[] inputs, (string Name, string Kind)[] outputs,
-        Brush accent = null, string group = "", int takes = 1, string icon = null)
+        CanvasPaint accent = null, string group = "", int takes = 1, string icon = null)
     {
         Icon = icon;
         Kind = kind;
@@ -37,9 +36,9 @@ public sealed class GraphNodeKind : ICanvasNodeKind
     /// <summary>Which section of the palette it stands in.</summary>
     public string Group { get; }
 
-    /// <summary>What a node of this kind wears until it is given a color of its own - a brush, so a family may be a
-    /// gradient.</summary>
-    public Brush Accent { get; }
+    /// <summary>What a node of this kind wears until it is given a paint of its own - a family may be a gradient.
+    /// </summary>
+    public CanvasPaint Accent { get; }
 
     /// <summary>Its mark on the strip and in the palette: path data, 12 by 12.</summary>
     public object Icon { get; }
@@ -124,14 +123,13 @@ public sealed class GraphNodeKind : ICanvasNodeKind
 
     // ONE COLOR PER FAMILY OF WORK - where a value comes from, what is done to it, where it ends. What makes a
     // screenful of nodes readable without reading a single title.
-    private static Brush Maths => new SolidColorBrush(Color.FromRgba(58, 120, 210, 255));
+    private static CanvasPaint Maths => Color.FromRgba(58, 120, 210, 255);
 
-    private static Brush Source => new SolidColorBrush(Color.FromRgba(58, 160, 110, 255));
+    private static CanvasPaint Source => Color.FromRgba(58, 160, 110, 255);
 
-    // A GRADIENT, because a kind's color is a brush: where the work ends glows from ember to gold.
-    private static Brush Sink => new LinearGradientBrush(new GradientStopCollection(
-        [new GradientStop(Color.FromRgba(190, 90, 60, 255), 0), new GradientStop(Color.FromRgba(220, 170, 60, 255), 1)]))
-    { StartPoint = new Vector2<double>(0, 0), EndPoint = new Vector2<double>(1, 0) };
+    // A GRADIENT, because a kind's paint may be one: where the work ends glows from ember to gold.
+    private static CanvasPaint Sink => new(
+        [new CanvasPaintStop(Color.FromRgba(190, 90, 60, 255), 0), new CanvasPaintStop(Color.FromRgba(220, 170, 60, 255), 1)]);
 
     /// <summary>The entry for a word, or null when this page offers no such kind.</summary>
     public static ICanvasNodeKind Named(string kind) => Set.Named(kind);

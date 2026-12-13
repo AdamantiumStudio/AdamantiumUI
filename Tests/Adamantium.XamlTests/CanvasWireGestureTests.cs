@@ -153,7 +153,7 @@ public class CanvasWireGestureTests
 
         public string Kind { get; }
 
-        public Adamantium.UI.Core.Media.Brush Color => null;
+        public CanvasPaint Color => null;
     }
 
     private sealed class Sort : ICanvasNodeKind
@@ -164,7 +164,7 @@ public class CanvasWireGestureTests
 
         public string Title => Kind;
 
-        public Adamantium.UI.Core.Media.Brush Accent => null;
+        public CanvasPaint Accent => null;
 
         public ICanvasNodeSpecialization Create() => new Body();
 

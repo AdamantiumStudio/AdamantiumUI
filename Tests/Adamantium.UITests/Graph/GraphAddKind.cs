@@ -1,5 +1,4 @@
 using Adamantium.UI.Controls.Canvases;
-using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UITests.Graph;
 
@@ -10,7 +9,7 @@ public sealed class GraphAddKind : ICanvasNodeKind
 
     public string Title => Kind;
 
-    public Brush Accent => null;
+    public CanvasPaint Accent => null;
 
     public ICanvasNodeSpecialization Create() => null;
 

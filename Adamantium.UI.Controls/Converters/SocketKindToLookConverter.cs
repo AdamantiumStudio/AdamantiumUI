@@ -24,8 +24,7 @@ internal class SocketKindToLookConverter : IValueConverter
         if (ReferenceEquals(parameter, CanvasNodePin.WireThicknessProperty)) return Math.Max(0, entry.WireThickness);
         if (ReferenceEquals(parameter, CanvasNodePin.WireDashProperty)) return entry.WireDash;
 
-        // The kind's brush itself, shared by its pins: nothing edits a pin's color in place.
-        return entry.Color ?? AdamantiumProperty.UnsetValue;
+        return entry.Color?.MakeBrush() ?? AdamantiumProperty.UnsetValue;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>

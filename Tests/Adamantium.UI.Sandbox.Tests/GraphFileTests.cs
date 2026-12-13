@@ -69,6 +69,32 @@ public class GraphFileTests
         });
     }
 
+    // A NODE'S OWN PAINT is written down whole - a gradient's colors, where each stands and which way they run - and a node
+    // with none comes back with none, wearing its kind's.
+    [Test]
+    public void ANodeSPaintComesBackAsItWasWritten()
+    {
+        var glow = new CanvasPaint(
+            [new CanvasPaintStop(Color.FromRgba(10, 20, 30, 255), 0), new CanvasPaintStop(Color.FromRgba(200, 100, 50, 128), 0.75)],
+            90);
+        var nodes = new TrackingCollection<ICanvasNode>
+        {
+            new Canvases.ViewModels.CanvasNodeViewModel { Kind = "Mix", Title = "Glowing", Accent = glow },
+            new Canvases.ViewModels.CanvasNodeViewModel { Kind = "Mix", Title = "Plain" }
+        };
+
+        var text = GraphFile.Write(nodes, null, GraphNodeKind.Set);
+        var back = new TrackingCollection<ICanvasNode>();
+        var said = GraphFile.Read(text, back, null, GraphNodeKind.Set, null);
+
+        Assert.That(said, Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(back[0].Accent, Is.EqualTo(glow), "the gradient came back as something else");
+            Assert.That(back[1].Accent, Is.Null, "a node with no paint of its own came back with one");
+        });
+    }
+
     [Test]
     public void AFrameMissingItsSizes_KeepsAFramesOwn()
     {
@@ -89,7 +115,8 @@ public class GraphFileTests
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [{ "Kind": "x", "In": null }], "Wires": [] }""")]
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [], "Wires": [null] }""")]
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [{ "Kind": "x", "Left": 1e400 }], "Wires": [] }""")]
-    [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [{ "Kind": "x", "Accent": [300, 0, 0, 255] }], "Wires": [] }""")]
+    [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [{ "Kind": "x", "Accent": { "Stops": [{ "Color": [300, 0, 0, 255] }] } }], "Wires": [] }""")]
+    [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [{ "Kind": "x", "Accent": { "Stops": [] } }], "Wires": [] }""")]
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [], "Wires": [], "Frames": [null] }""")]
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [], "Wires": [], "Frames": [{ "Width": 1e400, "Height": 5 }] }""")]
     [TestCase("""{ "Version": 4, "Set": "{set}", "Nodes": [], "Wires": [], "Frames": [{ "Width": 5, "Height": 5, "Fill": [1, 2, -3, 4] }] }""")]

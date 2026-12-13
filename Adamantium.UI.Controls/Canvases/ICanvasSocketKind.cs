@@ -9,7 +9,7 @@ public interface ICanvasSocketKind
 
     /// <summary>What that is painted with - a gradient as well as a color. Null leaves the pin wearing the theme's. A
     /// wire is one color along its length: a gradient's wire takes its first stop's.</summary>
-    Adamantium.UI.Core.Media.Brush Color { get; }
+    CanvasPaint Color { get; }
 
     /// <summary>The socket's outline.</summary>
     CanvasSocketShape Shape => CanvasSocketShape.Circle;

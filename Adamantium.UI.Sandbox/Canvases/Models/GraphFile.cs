@@ -57,8 +57,8 @@ public static class GraphFile
         public double Width { get; set; }
         public bool Collapsed { get; set; }
 
-        /// <summary>The color a person gave it, as R, G, B, A - empty when it wears the theme's.</summary>
-        public int[] Accent { get; set; }
+        /// <summary>The paint a person gave it - empty when it wears its kind's.</summary>
+        public SavedPaint Accent { get; set; }
         public List<SavedSocket> In { get; set; } = new();
         public List<SavedSocket> Out { get; set; } = new();
         public string State { get; set; } = string.Empty;
@@ -173,7 +173,7 @@ public static class GraphFile
                 Top = written.Top,
                 Width = written.Width,
                 IsCollapsed = written.Collapsed,
-                // The file's own color; with none, the canvas dresses the node in its kind's brush.
+                // The file's own paint; with none, the node wears its kind's.
                 Accent = Paint(written.Accent),
 
                 // The catalog makes the inside, the same as a pick from the palette does, and the file's own state is
@@ -258,7 +258,7 @@ public static class GraphFile
         foreach (var node in saved.Nodes)
         {
             if (node == null || node.In == null || node.Out == null) return false;
-            if (!Finite(node.Left, node.Top, node.Width) || !Channels(node.Accent)) return false;
+            if (!Finite(node.Left, node.Top, node.Width) || !Whole(node.Accent)) return false;
 
             foreach (var socket in node.In)
             {
@@ -281,6 +281,20 @@ public static class GraphFile
             if (frame == null || !Channels(frame.Stroke) || !Channels(frame.Fill)) return false;
             if (!Finite(frame.Left, frame.Top, frame.Width, frame.Height)) return false;
             if (!Finite(frame.Thickness ?? 0, frame.TitleHeight ?? 0)) return false;
+        }
+
+        return true;
+    }
+
+    // No paint is whole; one that is written has at least one color, and every color is four channels.
+    private static bool Whole(SavedPaint paint)
+    {
+        if (paint == null) return true;
+        if (paint.Stops is not { Count: > 0 } || !Finite(paint.Angle)) return false;
+
+        foreach (var stop in paint.Stops)
+        {
+            if (stop?.Color == null || !Channels(stop.Color) || !Finite(stop.Offset)) return false;
         }
 
         return true;
@@ -337,7 +351,7 @@ public static class GraphFile
             Top = node.Top,
             Width = node.Width,
             Collapsed = node.IsCollapsed,
-            Accent = node.Accent is { } paint ? [paint.R, paint.G, paint.B, paint.A] : null,
+            Accent = Describe(node.Accent),
             State = node.Specialization is { } state
                 ? JsonSerializer.Serialize(state, state.GetType(), ColorJson.Options)
                 : string.Empty
@@ -394,7 +408,34 @@ public static class GraphFile
         }
     }
 
-    // Null for a node that was never colored - which is what wears the theme's accent.
+    private static SavedPaint Describe(CanvasPaint paint)
+    {
+        if (paint == null) return null;
+
+        var written = new SavedPaint { Angle = paint.Angle };
+        foreach (var stop in paint.Stops)
+        {
+            written.Stops.Add(new SavedPaintStop
+            {
+                Color = [stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A],
+                Offset = stop.Offset
+            });
+        }
+
+        return written;
+    }
+
+    // Null for a node that was never colored - which is what wears its kind's paint.
+    private static CanvasPaint Paint(SavedPaint written)
+    {
+        if (written == null) return null;
+
+        var stops = new List<CanvasPaintStop>(written.Stops.Count);
+        foreach (var stop in written.Stops) stops.Add(new CanvasPaintStop(Paint(stop.Color).Value, stop.Offset));
+
+        return new CanvasPaint(stops, written.Angle);
+    }
+
     private static Adamantium.Mathematics.Color? Paint(int[] written) =>
         written is { Length: 4 }
             ? Adamantium.Mathematics.Color.FromRgba((byte)written[0], (byte)written[1], (byte)written[2],

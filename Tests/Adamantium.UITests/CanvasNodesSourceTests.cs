@@ -68,7 +68,7 @@ public class CanvasNodesSourceTests
 
         public string Title => Kind;
 
-        public Adamantium.UI.Core.Media.Brush Accent { get; init; }
+        public CanvasPaint Accent { get; init; }
 
         public object Icon { get; init; }
 
@@ -1203,12 +1203,12 @@ public class CanvasNodesSourceTests
         public Carries(string kind, Color? color)
         {
             Kind = kind;
-            Color = color is { } solid ? new Adamantium.UI.Core.Media.SolidColorBrush(solid) : null;
+            Color = color is { } solid ? solid : null;
         }
 
         public string Kind { get; }
 
-        public Adamantium.UI.Core.Media.Brush Color { get; }
+        public CanvasPaint Color { get; }
 
         public CanvasSocketShape Shape { get; init; }
 
@@ -1362,13 +1362,12 @@ public class CanvasNodesSourceTests
         Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.Accent).Color, Is.EqualTo(Colors.Red));
     }
 
-    // A KIND'S BRUSH - a gradient too - is what a node wears until it is given a color of its own, and again once that
-    // color is taken away. Each node gets its own copy, so nothing done to one strip shows on another.
+    // A KIND'S PAINT - a gradient too - is what a node wears until it is given one of its own, and again once that is
+    // taken away. The strip's brush is made from the value; what the application holds is never a brush.
     [Test]
-    public void ANodeWithNoColorOfItsOwnWearsItsKindSBrush()
+    public void ANodeWithNoPaintOfItsOwnWearsItsKindS()
     {
-        var glow = new Adamantium.UI.Core.Media.LinearGradientBrush(new Adamantium.UI.Core.Media.GradientStopCollection(
-            [new Adamantium.UI.Core.Media.GradientStop(Colors.Red, 0), new Adamantium.UI.Core.Media.GradientStop(Colors.Gold, 1)]));
+        var glow = new CanvasPaint([new CanvasPaintStop(Colors.Red, 0), new CanvasPaintStop(Colors.Gold, 1)], 90);
 
         var (canvas, _, nodes) = Stage();
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") { Accent = glow }, new Sort("Lerp") };
@@ -1377,12 +1376,14 @@ public class CanvasNodesSourceTests
         nodes.Add(model);
 
         var node = Shown(canvas, model);
+        var worn = node.Accent as Adamantium.UI.Core.Media.LinearGradientBrush;
 
         Assert.Multiple(() =>
         {
-            Assert.That(node.Accent, Is.TypeOf<Adamantium.UI.Core.Media.LinearGradientBrush>(),
-                "the kind's gradient never reached the strip");
-            Assert.That(node.Accent, Is.Not.SameAs(glow), "the kind's own brush was handed to a node");
+            Assert.That(worn, Is.Not.Null, "the kind's gradient never reached the strip");
+            Assert.That(worn?.GradientStops.Select(stop => stop.Color), Is.EqualTo(new[] { Colors.Red, Colors.Gold }));
+            Assert.That(worn?.StartPoint.Y, Is.LessThan(worn?.EndPoint.Y), "90 degrees runs top to bottom");
+            Assert.That(model.Accent, Is.Null, "the kind's paint was written into the node as its own");
         });
 
         model.Accent = Colors.Blue;
