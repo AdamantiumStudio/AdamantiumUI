@@ -73,6 +73,9 @@ public partial class GalleryViewModel
     // Drives the TabControl.ContentTransition from a DropDown (enum-bound) so the tab-content slide mode switches live.
     [Bindable] private ContentTransition _slideMode = ContentTransition.SlideLeft;
 
+    // How long the tab-content transition takes, in seconds; NaN - the box left empty - is the transition's own length.
+    [Bindable] private double _transitionSeconds = double.NaN;
+
     // Drives the TabControl.SelectionIndicatorPlacement from a DropDown, so the accent bar can be moved between the
     // tab's inner and outer edge live - the two draw the bar in the same place by different alignments, which is the
     // one thing that differs between them.

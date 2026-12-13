@@ -18,6 +18,9 @@
     <Phrase Key="CubeRight" Text="Cube right"/>
     <Phrase Key="CubeUp" Text="Cube up"/>
     <Phrase Key="CubeDown" Text="Cube down"/>
+    <Phrase Key="TransitionTime" Text="Transition time:"/>
+    <Phrase Key="TransitionOwnTime" Text="own"/>
+    <Phrase Key="Seconds" Text="s"/>
     <Phrase Key="Inner" Text="Inner"/>
     <Phrase Key="Outer" Text="Outer"/>
 

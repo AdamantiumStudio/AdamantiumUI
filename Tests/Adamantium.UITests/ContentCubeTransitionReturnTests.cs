@@ -10,7 +10,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// A page that left by a cube comes back face-on, its own transform as it was: kept alive, it is shown again, not edge-on.
+// A page that left comes back as it was, its own transform untouched: kept alive, it is shown again in place.
 [TestFixture]
 public class ContentCubeTransitionReturnTests
 {
@@ -25,12 +25,16 @@ public class ContentCubeTransitionReturnTests
         TreeLoop.Compositor.StartPending();
     }
 
-    [Test]
-    public void APageThatLeftByACube_IsFaceOnAgain_WithItsOwnTransform()
+    // Whatever way it left - a slide holds the page off to the side, a cube turned edge-on - it comes back as it was: kept
+    // alive and brought in the next time another way, it is not where the last transition left it.
+    [TestCase(ContentTransition.CubeLeft)]
+    [TestCase(ContentTransition.SlideLeft)]
+    [TestCase(ContentTransition.SlideUp)]
+    public void APageThatLeft_IsBackInPlace_WithItsOwnTransform(ContentTransition way)
     {
         var presenter = new ContentPresenter
         {
-            ContentTransition = ContentTransition.CubeLeft, TransitionDuration = 0.2, UIContext = TreeLoop.Context
+            ContentTransition = way, TransitionDuration = 0.2, UIContext = TreeLoop.Context
         };
         var window = new Window { UIContext = TreeLoop.Context, Width = 400, Height = 300, Content = presenter };
         ((IMeasurableComponent)window).Measure(Host);
@@ -52,6 +56,8 @@ public class ContentCubeTransitionReturnTests
         {
             Assert.That(presenter.VisualChildren.Count, Is.EqualTo(1), "the turn is over");
             Assert.That(own.RotationY, Is.EqualTo(0), "face-on again");
+            Assert.That(own.TranslateX, Is.EqualTo(0), "not held off to the side");
+            Assert.That(own.TranslateY, Is.EqualTo(0));
             Assert.That(own.RotationCenterX, Is.EqualTo(7));
             Assert.That(own.RotationCenterY, Is.EqualTo(9));
             Assert.That(own.RotationCenterZ, Is.EqualTo(0));
