@@ -372,9 +372,12 @@ public class TabControl : Selector
     // The selected tab, followed for IsBusy - not reached from the tab, which may have no strip yet to find this through.
     private TabItem _busyFollowed;
 
+    // Taken off the tree: nothing followed until it is back, which syncs again.
+    private bool _detached;
+
     // The item first, as the page is: a tab a view's filter hides is still selected, at no index of the strip.
     internal void SyncSelectedTabBusy() =>
-        FollowBusyOf(SelectedItem as TabItem ?? ContainerOfTab(SelectedIndex) as TabItem);
+        FollowBusyOf(_detached ? null : SelectedItem as TabItem ?? ContainerOfTab(SelectedIndex) as TabItem);
 
     private void FollowBusyOf(TabItem tab)
     {
@@ -1449,6 +1452,7 @@ public class TabControl : Selector
         }
 
         if (ItemsSource != null) QueueTabLimit();
+        _detached = false;
         SyncSelectedTabBusy();
     }
 
@@ -1456,6 +1460,7 @@ public class TabControl : Selector
     {
         base.OnDetachedFromVisualTree(e);
         // A tab outliving this control - kept by id, moved elsewhere - must not keep it alive.
+        _detached = true;
         FollowBusyOf(null);
 
         // No layout pass will come to finish it here.
@@ -1644,6 +1649,8 @@ public class TabControl : Selector
             }
 
             ApplyContainerSelection(tab, item);
+            // A pooled tab handed to the selected item - or taken from it - stays on the tree: no attach says so.
+            SyncSelectedTabBusy();
         }
     }
 
@@ -1653,6 +1660,7 @@ public class TabControl : Selector
         {
             tab.DataContext = null;
             tab.IsSelected = false;
+            if (ReferenceEquals(tab, _busyFollowed)) FollowBusyOf(null);
         }
     }
 
