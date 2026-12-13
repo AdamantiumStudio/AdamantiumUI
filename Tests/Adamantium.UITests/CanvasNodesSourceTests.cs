@@ -437,7 +437,7 @@ public class CanvasNodesSourceTests
     }
 
     // THE LINE OF A WIRE THE GRAPH STILL HAS, put back by an undo with its nodes: that wire's line again, not a second
-    // wire beside it.
+    // wire beside it - and the nodes back in the collection, put there by the plane holding them again.
     [Test]
     public void ALinePutBackWithItsNodes_IsTheGraphsWire_NotASecond()
     {
@@ -456,13 +456,14 @@ public class CanvasNodesSourceTests
         var standing = new System.Collections.Generic.List<ICanvasItem>(scene.Items);
 
         nodes.Clear();
-        foreach (var item in standing) scene.Add(item);
-        nodes.Add(left);
-        nodes.Add(right);
+
+        // In ONE change, as an undo puts a scene back.
+        scene.Reset(standing);
         _loop.Drain();
 
         Assert.Multiple(() =>
         {
+            Assert.That(nodes, Is.EquivalentTo(new[] { left, right }), "the nodes are on the plane and not in the graph");
             Assert.That(right.Inputs[0].Connections, Is.EqualTo(new[] { wire }), "another wire was made for the line");
             Assert.That(scene.Items.OfType<ConnectionItem>().Count(), Is.EqualTo(1), "a second line was drawn");
         });

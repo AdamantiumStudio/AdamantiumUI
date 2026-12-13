@@ -76,6 +76,8 @@
                        Nodes="{Binding Nodes}"
                        NodeKinds="{Binding NodeKinds}"
                        SocketKinds="{Binding SocketKinds}"
+                       Frames="{Binding Frames}"
+                       FrameKinds="{Binding FrameKinds}"
                        NodeContentSelector="{ResourceReference NodeBodies}"
                        ConfirmsDelete="{Binding AsksBeforeDelete}"/>
         </Border>

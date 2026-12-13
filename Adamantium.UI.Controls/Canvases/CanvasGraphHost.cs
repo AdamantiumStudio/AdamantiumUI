@@ -12,7 +12,7 @@ namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>Keeps a canvas's nodes and the application's collection in step both ways, one container per model; wires live on
 /// their sockets.</summary>
-internal sealed class CanvasGraphHost
+internal sealed partial class CanvasGraphHost
 {
     private readonly Dictionary<ICanvasNode, ElementItem> _placed = new();
     private readonly Dictionary<CanvasNode, ICanvasNode> _modelOfNode = new();
@@ -159,6 +159,13 @@ internal sealed class CanvasGraphHost
             nodes.CollectionChanged += OnNodesChanged;
         }
 
+        if (_scene != null && _frames is INotifyCollectionChanged frames)
+        {
+            frames.CollectionChanged -= OnFramesChanged;
+            frames.CollectionChanged += OnFramesChanged;
+        }
+
+        FillFrames();
         Fill();
     }
 
@@ -408,10 +415,17 @@ internal sealed class CanvasGraphHost
             was.CollectionChanged -= OnNodesChanged;
         }
 
+        if (_frames is INotifyCollectionChanged frames)
+        {
+            frames.CollectionChanged -= OnFramesChanged;
+        }
+
         if (_scene is CanvasScene scene)
         {
             scene.Changed -= OnSceneChanged;
         }
+
+        ClearFrames();
 
         foreach (var (item, node) in _built)
         {
@@ -1003,7 +1017,65 @@ internal sealed class CanvasGraphHost
     {
         if (_reconciling) return;
 
+        // NOT held: a node put back joins the collection, and Put then hears the lines standing with it before it
+        // draws any - see Put.
+        Members();
+
         using (new OwnChange(this)) Reconcile();
+    }
+
+    // WHAT THE PLANE HOLDS IS WHAT THE GRAPH HOLDS. A node or a frame deleted on the plane leaves the application's
+    // collection, and one an undo put back joins it again - otherwise the graph keeps, saves and runs what nobody sees.
+    private void Members()
+    {
+        if (_scene == null) return;
+
+        var held = Held();
+
+        if (_nodes is IList<ICanvasNode> nodes)
+        {
+            var gone = new List<ICanvasNode>();
+            foreach (var (model, item) in _placed)
+            {
+                if (!held.Contains(item)) gone.Add(model);
+            }
+
+            foreach (var model in gone) nodes.Remove(model);
+
+            var back = new List<ICanvasNode>();
+            foreach (var item in held)
+            {
+                if (item is ElementItem { Model: ICanvasNode model } && ReferenceEquals(SceneItems.Of(_scene, model), item))
+                {
+                    back.Add(model);
+                }
+            }
+
+            // Asked again for each: putting one back hears the scene, which may already have put back the rest.
+            foreach (var model in back)
+            {
+                if (!_placed.ContainsKey(model) && !nodes.Contains(model)) nodes.Add(model);
+            }
+        }
+
+        FrameMembers(held);
+    }
+
+    // Everything on the plane, inside groups too: a group's children leave the scene's own list when it is made.
+    private HashSet<ICanvasItem> Held()
+    {
+        var held = new HashSet<ICanvasItem>();
+        var walk = new Stack<ICanvasItem>(_scene.Items);
+
+        while (walk.Count > 0)
+        {
+            var item = walk.Pop();
+            if (!held.Add(item) || item is not GroupItem group) continue;
+
+            foreach (var child in group.Children) walk.Push(child);
+        }
+
+        return held;
     }
 
     // WIRES DRAWN ON THE PLANE, into the graph - and wires cut on it, out of it. A wire is made by a gesture that knows

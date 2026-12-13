@@ -36,6 +36,7 @@ public static class GraphFile
     private sealed class SavedFrame
     {
         public string Title { get; set; } = string.Empty;
+        public string Kind { get; set; } = string.Empty;
         public double Left { get; set; }
         public double Top { get; set; }
         public double Width { get; set; }
@@ -238,6 +239,7 @@ public static class GraphFile
 
             var frame = new CanvasFrameItem(new Rect(entry.Left, entry.Top, entry.Width, entry.Height), entry.Title,
                 stroke, fill);
+            frame.Kind = entry.Kind ?? string.Empty;
             frame.Thickness = Math.Max(0, entry.Thickness ?? frame.Thickness);
             frame.TitleHeight = Math.Clamp(entry.TitleHeight ?? frame.TitleHeight, 0, entry.Height);
 
@@ -311,6 +313,7 @@ public static class GraphFile
     private static SavedFrame Describe(CanvasFrameItem frame) => new()
     {
         Title = frame.Title ?? string.Empty,
+        Kind = frame.Kind ?? string.Empty,
         Left = frame.World.X,
         Top = frame.World.Y,
         Width = frame.World.Width,

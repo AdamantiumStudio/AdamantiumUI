@@ -33,7 +33,16 @@ public partial class CanvasFrameItem : AdamantiumViewModel, ICanvasItem
     public partial Rect World { get; set; }
 
     /// <summary>What it says along the top. The whole point of the thing.</summary>
-    public string Title { get; set; }
+    [Bindable, Affects(nameof(Name))]
+    public partial string Title { get; set; }
+
+    /// <summary>The application's frame this stands for, when frames are the application's (<see cref="NodeGraph.Frames"/>);
+    /// null for a frame that is only drawn.</summary>
+    public ICanvasFrame Model { get; internal set; }
+
+    /// <summary>The sort of frame in the application's catalog (<see cref="NodeGraph.FrameKinds"/>) it is made as;
+    /// empty for the catalog's first.</summary>
+    public string Kind { get; set; } = string.Empty;
 
     /// <summary>A frame's name is what it says along the top - one name, written either way. See
     /// <see cref="ICanvasItem.Name"/>.</summary>
@@ -47,7 +56,8 @@ public partial class CanvasFrameItem : AdamantiumViewModel, ICanvasItem
     [Bindable]
     public partial string Comment { get; set; }
 
-    public Brush Stroke { get; set; }
+    [Bindable]
+    public partial Brush Stroke { get; set; }
 
     /// <summary>What it is washed with, or null for an outline only. Meant to be nearly transparent: it is BEHIND the
     /// nodes and must not change how they read.</summary>
@@ -98,6 +108,7 @@ public partial class CanvasFrameItem : AdamantiumViewModel, ICanvasItem
 
     public ICanvasItem Copy() => new CanvasFrameItem(World, Title, Stroke?.Copy(), Fill?.Copy())
     {
+        Kind = Kind,
         Thickness = Thickness,
         TitleHeight = TitleHeight,
         Comment = Comment

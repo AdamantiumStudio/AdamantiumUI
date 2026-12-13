@@ -95,6 +95,45 @@ public class NodeGraph : InfiniteCanvas
         graph.SocketKindsChanged?.Invoke(graph, EventArgs.Empty);
     }
 
+    /// <summary>The application's FRAMES (<see cref="ICanvasFrame"/>), kept in step with what the plane draws both ways,
+    /// as <see cref="Nodes"/> are: a frame drawn round the selection joins it, made by its sort in
+    /// <see cref="FrameKinds"/>. Null leaves frames the plane's own.</summary>
+    public static readonly AdamantiumProperty FramesProperty = AdamantiumProperty.Register(nameof(Frames),
+        typeof(IEnumerable), typeof(NodeGraph), new PropertyMetadata(null, OnFramesChanged));
+
+    public IEnumerable Frames
+    {
+        get => GetValue<IEnumerable>(FramesProperty);
+        set => SetValue(FramesProperty, value);
+    }
+
+    private static void OnFramesChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is NodeGraph graph) graph._graph.SetFrames(e.NewValue as IEnumerable);
+    }
+
+    /// <summary>The sorts of frame (<see cref="ICanvasFrameKind"/>): what makes a frame drawn on the plane, and the
+    /// color of frames that have none of their own.</summary>
+    public static readonly AdamantiumProperty FrameKindsProperty = AdamantiumProperty.Register(nameof(FrameKinds),
+        typeof(IEnumerable), typeof(NodeGraph), new PropertyMetadata(null, OnFrameKindsChanged));
+
+    public IEnumerable FrameKinds
+    {
+        get => GetValue<IEnumerable>(FrameKindsProperty);
+        set => SetValue(FrameKindsProperty, value);
+    }
+
+    private static void OnFrameKindsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is NodeGraph graph) graph._graph.SetFrameKinds(e.NewValue as IEnumerable);
+    }
+
+    /// <summary>The nodes standing wholly inside a frame, as the plane shows them now.</summary>
+    public IReadOnlyList<ICanvasNode> NodesIn(ICanvasFrame frame) => _graph.NodesIn(frame);
+
+    /// <summary>The frame item standing for an application's frame, or null while there is none.</summary>
+    public CanvasFrameItem ItemOf(ICanvasFrame frame) => _graph.ItemOf(frame);
+
     /// <summary>Puts a node of that kind on the plane, at that point in the world - by adding it to
     /// <see cref="Nodes"/>, which is the only way anything gets onto the graph.
     /// <para>Returns what was added, or null when there is no collection to add to: a graph showing nodes it was never
@@ -311,20 +350,27 @@ public class NodeGraph : InfiniteCanvas
     /// <summary>Draws a titled frame round what is selected and selects IT - the comment every graph editor has; with no
     /// title given, the theme's word for a comment. Null when nothing is selected. The frame holds nothing: what is
     /// inside it goes on being moved, wired and deleted without ever consulting it - see <see cref="CanvasFrameItem"/>.
-    /// </summary>
-    public CanvasFrameItem FrameSelection(string title = null)
+    /// <para>With <see cref="Frames"/> set it becomes a frame of the application's, of the sort <paramref name="kind"/>
+    /// names in <see cref="FrameKinds"/> - the first when none is named - and says that sort's title when given none.
+    /// </para></summary>
+    public CanvasFrameItem FrameSelection(string title = null, string kind = null)
     {
         if (Scene is not { } scene || SelectionBounds is not { } bounds) return null;
 
         var room = Math.Max(0, FrameMargin);
         var strip = room * 1.4;
+        var sort = _graph.FrameKindOf(kind);
 
         // A COPY of the accent, not the accent itself: the frame's color is a thing a person changes in the panel, and
         // written into the theme's own brush that change would repaint every accent in the application.
         var frame = new CanvasFrameItem(
             new Rect(bounds.X - room, bounds.Y - room - strip, bounds.Width + room * 2, bounds.Height + room * 2 + strip),
-            title ?? Say("Comment"),
-            SelectionBrush?.Copy()) { TitleHeight = strip };
+            title ?? sort?.Title ?? Say("Comment"),
+            sort?.Color is { } color ? new Adamantium.UI.Core.Media.SolidColorBrush(color) : SelectionBrush?.Copy())
+        {
+            TitleHeight = strip,
+            Kind = kind ?? string.Empty
+        };
 
         BeginEdit("Frame");
         try
