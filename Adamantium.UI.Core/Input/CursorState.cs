@@ -11,13 +11,13 @@ public sealed class CursorState
 
     /// <summary>The cursor state of <paramref name="element"/>'s instance: its tree's; for one in no tree yet, that of the
     /// instance whose thread this is.</summary>
-    public static CursorState Of(IUIComponent element) => (element?.UIContext ?? IUIContext.OfThisThread)?.Cursors;
+    public static CursorState Of(IUIComponent element) => (element?.UIContext ?? IUIContext.OfThisThread)?.CursorState;
 
     /// <summary>The cursor the element under the pointer asks for.</summary>
     public Cursor Cursor => _cursor;
 
     /// <summary>A cursor that wins over the elements' while set - a drag's feedback; null gives theirs back.</summary>
-    public Cursor OverrideCursor
+    public Cursor Override
     {
         get => _override;
         set

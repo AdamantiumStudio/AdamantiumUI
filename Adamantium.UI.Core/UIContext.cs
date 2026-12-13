@@ -87,7 +87,7 @@ internal sealed class UIContext : IUIContext
 
     public PointerDevice Pointers { get; }
 
-    public CursorState Cursors { get; } = new();
+    public CursorState CursorState { get; } = new();
 
     public KeyboardDevice Keyboard { get; }
 

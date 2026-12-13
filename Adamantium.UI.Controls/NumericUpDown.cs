@@ -1074,7 +1074,7 @@ public class NumericUpDown : RangeLimitsBase
         }
 
         _scrubbing = false;
-        if (CursorState.Of(this) is { } cursors) cursors.OverrideCursor = null;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = null;
         _text?.SuppressCaret(false);
         EndInteraction();
     }
@@ -1089,7 +1089,7 @@ public class NumericUpDown : RangeLimitsBase
         if (direction == 0 || direction == _scrubDirection) return;
 
         _scrubDirection = direction;
-        if (CursorState.Of(this) is { } cursors) cursors.OverrideCursor = (direction < 0 ? ScrubLeftCursor : ScrubRightCursor) ?? Cursors.SizeWE;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = (direction < 0 ? ScrubLeftCursor : ScrubRightCursor) ?? Cursors.SizeWE;
     }
 
     /// <summary>What one step of the drag is worth. The modifiers are the ones every 3D tool uses: Shift for a tenth of

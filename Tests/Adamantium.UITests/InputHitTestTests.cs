@@ -282,10 +282,10 @@ public class InputHitTestTests
         PointAt(border);
 
         border.Cursor = Cursors.SizeWE;
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.SizeWE), "the element under the pointer says what the pointer is");
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.SizeWE), "the element under the pointer says what the pointer is");
 
         border.Cursor = Cursors.Arrow;
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.Arrow), "and it goes back without waiting for the next enter");
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.Arrow), "and it goes back without waiting for the next enter");
     }
 
     // LEAVING a grip puts the pointer back over what held it, and that is not an enter - the parent never left. Without
@@ -302,11 +302,11 @@ public class InputHitTestTests
         panel.Arrange(new Rect(0, 0, 200, 100));
 
         PointAt(grip);
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.SizeWE), "the grip never said what it was");
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.SizeWE), "the grip never said what it was");
 
         PointerInput.Exit(grip);
 
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.Arrow), "the pointer is over the panel and still wearing the grip");
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.Arrow), "the pointer is over the panel and still wearing the grip");
     }
 
     // ...but only the element the pointer is ON may speak. Otherwise any control anywhere - a row realized off screen,
@@ -321,7 +321,7 @@ public class InputHitTestTests
         var elsewhere = new Border();
         elsewhere.Cursor = Cursors.SizeNS;
 
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.Hand), "the pointer is still over the first one");
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.Hand), "the pointer is still over the first one");
     }
 
     // A pointer coming over an element and its ancestors at once - from a side panel straight onto a view that fills
@@ -343,7 +343,7 @@ public class InputHitTestTests
         AncestorState.Transition(side, scene, PointerEvents.PointerEnteredEvent, PointerEvents.PointerExitedEvent,
             evt => new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0) { RoutedEvent = evt });
 
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.Crosshair));
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.Crosshair));
     }
 
     // An ancestor can be told the same pointer entered twice: a hovered subtree taken out of the tree cuts the chain the

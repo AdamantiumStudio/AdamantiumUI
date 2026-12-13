@@ -436,7 +436,7 @@ public static partial class DragDrop
         // The OS owns the cursor for the whole of an OS-driven gesture (it draws the standard drag cursors from the
         // effect we report back), so our override - DragCursor included - would only fight it.
         if (_externalActive) _externalEffect = effects;
-        else if (CursorState.Of(_source) is { } cursors) cursors.OverrideCursor = cursor ?? CursorFor(effects);
+        else if (CursorState.Of(_source) is { } cursorState) cursorState.Override = cursor ?? CursorFor(effects);
     }
 
     // Controls first (they may own this drag entirely), then the view-model's command unless one of them handled it.
@@ -1690,7 +1690,7 @@ public static partial class DragDrop
     {
         if (_dragging && ReferenceEquals(DragPointer.Captured, _source)) DragPointer.Capture(null);
         _pointer = null;
-        if (CursorState.Of(_source) is { } cursors) cursors.OverrideCursor = null;   // restore normal per-element cursors
+        if (CursorState.Of(_source) is { } cursorState) cursorState.Override = null;   // restore normal per-element cursors
         ResetDropFeedback();
         _allowedEffects = DragDropEffects.Copy | DragDropEffects.Move;   // the gesture default; DoDragDrop sets its own
         _externalCapable = false;

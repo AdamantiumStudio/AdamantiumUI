@@ -879,7 +879,7 @@ public class TextBlockSelectionTests
         block.Inlines.Add(new Run { Text = "Hello " });
         block.Inlines.Add(new InlineUIContainer { Child = child });
         Laid(block);
-        TreeLoop.Context.Cursors.Show(null, Cursors.Hand);
+        TreeLoop.Context.CursorState.Show(null, Cursors.Hand);
 
         ((IObservableComponent)child).RaiseEvent(new PointerEventArgs(TreeLoop.Context.Pointers.MousePointer, InputModifiers.None, 0)
         {
@@ -887,7 +887,7 @@ public class TextBlockSelectionTests
             Properties = PointerPointProperties.FromMouse(InputModifiers.None)
         });
 
-        Assert.That(TreeLoop.Context.Cursors.Cursor, Is.EqualTo(Cursors.Hand));
+        Assert.That(TreeLoop.Context.CursorState.Cursor, Is.EqualTo(Cursors.Hand));
     }
 
     // A word and Select are ranges of the TEXT, so a right-to-left word selects as itself, however it is laid out.
@@ -1033,7 +1033,7 @@ public class TextBlockSelectionTests
         var block = Laid("Hello world");
 
         PointerInput.Enter(block);
-        var on = TreeLoop.Context.Cursors.Cursor;
+        var on = TreeLoop.Context.CursorState.Cursor;
 
         block.IsTextSelectionEnabled = false;
         PointerInput.Enter(block);
@@ -1041,7 +1041,7 @@ public class TextBlockSelectionTests
         Assert.Multiple(() =>
         {
             Assert.That(on, Is.EqualTo(Cursors.IBeam), "selectable text shows the I-beam");
-            Assert.That(TreeLoop.Context.Cursors.Cursor, Is.Not.EqualTo(Cursors.IBeam), "text that does not select shows no I-beam");
+            Assert.That(TreeLoop.Context.CursorState.Cursor, Is.Not.EqualTo(Cursors.IBeam), "text that does not select shows no I-beam");
         });
     }
 

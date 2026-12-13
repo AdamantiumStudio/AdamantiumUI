@@ -68,7 +68,7 @@ public interface IUIContext
     PointerDevice Pointers { get; }
 
     /// <summary>The cursor the context shows, on the root of the element that asked for it.</summary>
-    CursorState Cursors { get; }
+    CursorState CursorState { get; }
 
     /// <summary>The keyboard as the context has it: the element its keys go to, and the keys its events pressed.</summary>
     KeyboardDevice Keyboard { get; }
