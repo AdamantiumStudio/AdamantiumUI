@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions"
+          xmlns:local="clr-namespace:Adamantium.UI.Audio">
+
+    <!-- The keys laid out as a piano's, as tall as the keyboard: the list holds only its items, with no scroll viewer
+         to give the panel an endless height. -->
+    <Style Selector="PianoKeyboard">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:PianoKeyboard">
+                    <ItemsControl ItemsSource="{TemplateBinding Keys}">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ItemsPresenter x:Name="PART_ItemsPresenter"/>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:PianoKeyPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- White and black whatever the theme, as a piano is; a pressed key in the accent, the marked one with a dot of it
+         at the bottom; the octave's name on its C. -->
+    <Style Selector="PianoKey">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:PianoKey">
+                    <Border x:Name="Face" Background="#F2F2F2" BorderBrush="#5A5A5A" BorderThickness="1">
+                        <Grid>
+                            <Ellipse x:Name="Mark" Width="5" Height="5" Margin="0 0 0 16" Visibility="Collapsed"
+                                     HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                     Fill="{ThemeResource AccentFillColorDefault}"/>
+                            <TextBlock x:Name="Name" Text="{TemplateBinding Label}" FontSize="9" Foreground="#6E6E6E"
+                                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 2"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="IsBlack" Value="true">
+                            <Setter TargetName="Face" Property="Background" Value="#1E1E1E"/>
+                            <Setter TargetName="Face" Property="BorderBrush" Value="#000000"/>
+                            <Setter TargetName="Mark" Property="Margin" Value="0 0 0 6"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsMarked" Value="true">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="IsPressed" Value="true">
+                            <Setter TargetName="Face" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
+                            <Setter TargetName="Mark" Property="Fill" Value="#FFFFFF"/>
+                            <Setter TargetName="Name" Property="Foreground" Value="#FFFFFF"/>
+                        </PropertyTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</StyleSet>

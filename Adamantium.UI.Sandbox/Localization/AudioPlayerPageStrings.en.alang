@@ -4,4 +4,6 @@
     <Phrase Key="AddFile" Text="Add files…"/>
     <Phrase Key="AddFolder" Text="Add a folder…"/>
     <Phrase Key="SoundFiles" Text="Sound files"/>
+    <Phrase Key="Keyboard" Text="Keyboard"/>
+    <Phrase Key="KeyboardLevel" Text="Level"/>
 </Language>

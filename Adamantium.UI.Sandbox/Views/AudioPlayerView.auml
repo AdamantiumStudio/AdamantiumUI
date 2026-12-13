@@ -23,6 +23,20 @@
                                       View="{Binding View}"
                                       ShowsWaveform="{Binding ShowsWaveform}"
                                       AutomationProperties.AutomationId="Player"/>
+            <!-- A keyboard that plays a tone of each note, harder the lower on the key, and how loud the last note is. -->
+            <TextBlock Text="{Localize AudioPlayerPageStrings.Keyboard}" FontWeight="SemiBold"/>
+            <!-- 21 white keys of 30. -->
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Height="96">
+                <audio:PianoKeyboard Width="630" NotePressedCommand="{Binding PlayNoteCommand}"
+                                     NoteReleasedCommand="{Binding StopNoteCommand}"
+                                     AutomationProperties.AutomationId="PianoKeyboard"
+                                     AutomationProperties.Name="{Localize AudioPlayerPageStrings.Keyboard}"/>
+                <audio:LevelMeter Grid.Column="1" Width="8" Value="{Binding KeyboardLevel}"
+                                  AutomationProperties.AutomationId="PianoLevel"
+                                  AutomationProperties.Name="{Localize AudioPlayerPageStrings.KeyboardLevel}"/>
+                <TextBlock Grid.Column="2" Width="80" VerticalAlignment="Center" Text="{Binding LastNote}"
+                           AutomationProperties.AutomationId="PianoLastNote"/>
+            </Grid>
             <!-- Stations from the Radio Browser directory; "+" adds one to the player's list. -->
             <audio:StationCatalog Height="340" Stations="{Binding Stations}" Countries="{Binding Countries}"
                                   Codecs="{Binding Codecs}" SelectedCodecs="{Binding SelectedCodecs}"

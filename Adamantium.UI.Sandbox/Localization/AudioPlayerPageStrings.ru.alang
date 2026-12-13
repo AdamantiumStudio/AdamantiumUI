@@ -4,4 +4,6 @@
     <Phrase Key="AddFile" Text="Добавить файлы…"/>
     <Phrase Key="AddFolder" Text="Добавить папку…"/>
     <Phrase Key="SoundFiles" Text="Звуковые файлы"/>
+    <Phrase Key="Keyboard" Text="Клавиатура"/>
+    <Phrase Key="KeyboardLevel" Text="Уровень"/>
 </Language>

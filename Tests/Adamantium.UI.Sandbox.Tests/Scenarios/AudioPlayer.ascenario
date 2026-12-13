@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The audio player page: the list says what each sound is once read - its title, its format, its length -, and of its stations that they are live; with the volume at nothing first, so nothing is heard, play plays the first - its title and its format marks shown, the button then a pause - and next the next; each of the other looks shows its parts and not the others', and the full one comes back with its list.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The audio player page and the keyboard under it: the list says what each sound is once read - its title, its format, its length -, and of its stations that they are live; with the volume at nothing first, so nothing is heard, play plays the first - its title and its format marks shown, the button then a pause - and next the next; each of the other looks shows its parts and not the others', and the full one comes back with its list.">
   <Select Target="id=GalleryTabs/id=AudioPlayer" />
   <Wait Target="id=Player/id=AudioTracks/name=Rising Tones" />
   <Expect Target="id=Player/id=AudioTracks/name=Chirps" Offscreen="False" />
@@ -110,7 +110,30 @@
   <Expect Target="id=Player/id=AudioPlayPause" Name="Pause" />
   <Invoke Target="id=Player/id=AudioPlayPause" />
 
-  <!-- Under the player, the catalog of stations: what the player plays chosen to begin with, any country. What it finds
+  <!-- Under the player, a keyboard: a key clicked plays its note, as hard as how low on the key - half way down, half as
+       hard - and goes out when let go; held, it is lit, and the meter shows how loud. Dragged along the bottom, the
+       pointer slides from key to key, the last the one it was let go on. -->
+  <Scroll Target="id=AudioPlayerView>type=Pane" Vertical="100" />
+  <Expect Target="id=PianoKeyboard/name=C4" Type="Button" Toggle="Off" Offscreen="False" />
+  <Expect Target="id=PianoLevel" Type="ProgressBar" Offscreen="False" />
+  <Click Target="id=PianoKeyboard/name=C4" />
+  <Expect Target="id=PianoLastNote" Name="C4 · 0.50" />
+  <Expect Target="id=PianoKeyboard/name=C4" Toggle="Off" />
+  <Toggle Target="id=PianoKeyboard/name=E4" />
+  <Expect Target="id=PianoKeyboard/name=E4" Toggle="On" />
+  <Expect Target="id=PianoLastNote" Name="E4 · 0.80" />
+  <!-- A key held from elsewhere is left to it by a click. -->
+  <Click Target="id=PianoKeyboard/name=E4" />
+  <Expect Target="id=PianoKeyboard/name=E4" Toggle="On" />
+  <Toggle Target="id=PianoKeyboard/name=E4" />
+  <Expect Target="id=PianoKeyboard/name=E4" Toggle="Off" />
+  <!-- White keys of 30: E4 is 60 to 90 from C4's left. -->
+  <Drag Target="id=PianoKeyboard/name=C4" From="15,80" To="75,80" />
+  <Expect Target="id=PianoLastNote" Name="E4 · 0.83" />
+  <Expect Target="id=PianoKeyboard/name=E4" Toggle="Off" />
+  <Expect Target="id=PianoKeyboard/name=D4" Toggle="Off" />
+
+  <!-- Under the keyboard, the catalog of stations: what the player plays chosen to begin with, any country. What it finds
        is the directory's, not asked here. -->
   <Expect Target="id=Catalog/id=CatalogSearch" Name="Search stations" />
   <Expect Target="id=Catalog/id=CatalogCountry" Name="Country" />

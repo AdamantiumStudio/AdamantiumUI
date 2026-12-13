@@ -21,8 +21,15 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
 {
     private static readonly string[] SoundExtensions = ["wav", "flac", "mp3", "ogg", "oga", "opus"];
+    private static readonly string[] NoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
     private readonly Radio.IRadioBrowserService _radio;
+    // The keyboard's tones, by note, and the voices of the notes held.
+    private readonly Dictionary<int, SoundId> _tones = new();
+    private readonly Dictionary<int, VoiceId> _notes = new();
+    // The keyboard's engine and the device output that plays it, made at the first note played.
+    private AudioEngine _keys;
+    private IAudioOutput _keysOutput;
     // The countries' codes by the names the catalog shows.
     private IReadOnlyDictionary<string, string> _countryCodes = new Dictionary<string, string>();
     // The search on its way: a newer one ends it.
@@ -62,11 +69,75 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     [Bindable] private bool _showsWaveform;
     [Bindable] private double _listHeight = 240;
 
-    public void Dispose() => _player?.Dispose();
+    /// <summary>How loud the last note played on the keyboard is, in decibels; silence once all are let go.</summary>
+    [Bindable] private double _keyboardLevel = double.NegativeInfinity;
+
+    /// <summary>The note played last, by its name and how hard: "C4 · 0.80".</summary>
+    [Bindable] private string _lastNote;
+
+    public void Dispose()
+    {
+        _player?.Dispose();
+        _keysOutput?.Dispose();
+        _keys?.Dispose();
+    }
 
     /// <summary>Its tab closed, the music ends; the list, the track and the settings stay for when it is shown again.
     /// </summary>
-    public override void OnTabClosed() => _player?.Close();
+    public override void OnTabClosed()
+    {
+        _player?.Close();
+        foreach (var voice in _notes.Values)
+        {
+            _keys?.Stop(voice);
+        }
+
+        _notes.Clear();
+        KeyboardLevel = double.NegativeInfinity;
+    }
+
+    // A tone of the note, as hard as it was pressed.
+    [Command]
+    private void PlayNote(object note)
+    {
+        if (note is not PianoNoteEventArgs played)
+        {
+            return;
+        }
+
+        if (_keys == null)
+        {
+            _keys = new AudioEngine();
+            _keysOutput = AudioOutput.CreateDefault(TimeSpan.FromMilliseconds(40));
+            _keysOutput.Start(_keys);
+        }
+
+        if (!_tones.TryGetValue(played.Note, out var tone))
+        {
+            _tones[played.Note] = tone = _keys.AddSound(new ToneSound(played.Note));
+        }
+
+        var volume = (float)(0.25 * played.Velocity);
+        _notes[played.Note] = _keys.Play(tone, new VoiceSettings { Volume = volume, FadeIn = TimeSpan.FromMilliseconds(5) });
+        KeyboardLevel = 20 * Math.Log10(volume);
+        LastNote = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"{NoteNames[played.Note % 12]}{played.Note / 12 - 1} · {played.Velocity:0.00}");
+    }
+
+    [Command]
+    private void StopNote(object note)
+    {
+        if (note is not PianoNoteEventArgs released || !_notes.Remove(released.Note, out var voice))
+        {
+            return;
+        }
+
+        _keys.Stop(voice, TimeSpan.FromMilliseconds(150));
+        if (_notes.Count == 0)
+        {
+            KeyboardLevel = double.NegativeInfinity;
+        }
+    }
 
     /// <summary>Whether the system can ask for a file: without it, the buttons would do nothing.</summary>
     public bool CanAddFiles => FileDialog.IsAvailable;

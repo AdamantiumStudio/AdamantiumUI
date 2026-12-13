@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions"
+          xmlns:local="clr-namespace:Adamantium.UI.Audio">
+
+    <!-- Green, then yellow near the top, red past the full scale, as mixers have it, in the theme's signal colors; the
+         peak line in its text; the track as a progress bar's. -->
+    <Style Selector="LevelMeter">
+        <Setter Property="TrackBrush" Value="{ObservableResource ControlFillColorTertiary}"/>
+        <Setter Property="LevelBrush" Value="{ObservableResource SystemFillColorSuccess}"/>
+        <Setter Property="WarningBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+        <Setter Property="ClipBrush" Value="{ObservableResource SystemFillColorCritical}"/>
+        <Setter Property="PeakBrush" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="MinWidth" Value="6"/>
+        <Setter Property="MinHeight" Value="6"/>
+    </Style>
+
+</StyleSet>
