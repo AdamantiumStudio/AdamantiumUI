@@ -75,13 +75,23 @@ internal static class ContentTransitions
         var enterFrom = CubeEntryAngle(direction);
         var side = horizontal ? size.Width : size.Height;
 
+        // Seen from the eye, a face shows its back before it is edge-on: the old one is gone and the new one not yet in
+        // while they would.
+        var leavingBackSide = CubeFace.LeavingBackSideProgress(easing);
+        var arrivingFrontSide = CubeFace.ArrivingFrontSideProgress(easing);
         var inTransform = EnsureRenderTransform(incoming);
         if (inTransform != null)
         {
             CubeFace.Stand(inTransform, CubeMiddle(incoming, size), side);
+            var arriving = (UIComponent)incoming;
+            arriving.BeginAnimation(UIComponent.OpacityProperty, new DoubleAnimation
+            {
+                From = 0, To = 1, Duration = duration,
+                Easing = new FadeBetween(arrivingFrontSide, arrivingFrontSide + CubeFace.FadeLength)
+            });
             inTransform.BeginAnimation(axis,
                 new DoubleAnimation { From = enterFrom, To = 0, Duration = duration, Easing = easing },
-                () => CubeFace.Leave(inTransform, axis));
+                () => CubeFace.Leave(arriving, inTransform, axis));
         }
 
         var outTransform = EnsureRenderTransform(outgoing);
@@ -92,11 +102,17 @@ internal static class ContentTransitions
         }
 
         CubeFace.Stand(outTransform, CubeMiddle(outgoing, size), side);
+        var leaving = (UIComponent)outgoing;
+        leaving.BeginAnimation(UIComponent.OpacityProperty, new DoubleAnimation
+        {
+            From = 1, To = 0, Duration = duration,
+            Easing = new FadeBetween(leavingBackSide - CubeFace.FadeLength, leavingBackSide)
+        });
         outTransform.BeginAnimation(axis,
             new DoubleAnimation { From = 0, To = -enterFrom, Duration = duration, Easing = easing }, () =>
             {
                 // Turned edge-on, it comes back face-on: content kept alive is shown again as it was.
-                CubeFace.Leave(outTransform, axis);
+                CubeFace.Leave(leaving, outTransform, axis);
                 onOutgoingComplete?.Invoke();
             });
     }

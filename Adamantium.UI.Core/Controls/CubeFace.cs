@@ -1,3 +1,4 @@
+using System;
 using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Core.Controls;
@@ -20,9 +21,49 @@ internal static class CubeFace
         transform.SetValue(Transform.PerspectiveProperty, side * ViewDistance, ValuePriority.Animation);
     }
 
-    /// <summary>The turn over: the angle on <paramref name="axis"/> let go and the transform's own values back.</summary>
-    public static void Leave(Transform transform, AdamantiumProperty axis)
+    /// <summary>How much of the turn a fade takes, before a face would show its back or after it no longer would.
+    /// </summary>
+    internal const double FadeLength = 0.2;
+
+    // A little short of the angle a face starts to show its back at, so it is gone by then.
+    private const double BackSideMarginDegrees = 4;
+
+    /// <summary>How far through a quarter turn, eased by <paramref name="easing"/>, the leaving face would start to show
+    /// its back to the eye: its plane turned past the eye, a few sides in front, before it is edge-on.</summary>
+    public static double LeavingBackSideProgress(Media.Animation.IEasingFunction easing) =>
+        FirstProgress(easing, turned => turned >= FrontSideDegrees);
+
+    /// <summary>How far through the turn the arriving face, coming round from a quarter turn, first shows its front.
+    /// </summary>
+    public static double ArrivingFrontSideProgress(Media.Animation.IEasingFunction easing) =>
+        FirstProgress(easing, turned => 90 - turned <= FrontSideDegrees);
+
+    // The most a face is turned and still shows its front, less a margin: its plane, half a side from the middle it turns
+    // about, passes the eye - ViewDistance sides from the face - at cos(angle) = (1/2) / (ViewDistance + 1/2).
+    private static readonly double FrontSideDegrees =
+        double.RadiansToDegrees(Math.Acos(0.5 / (ViewDistance + 0.5))) - BackSideMarginDegrees;
+
+    // The first progress through the turn at which the eased quarter turn has come as far as reached says.
+    private static double FirstProgress(Media.Animation.IEasingFunction easing, Func<double, bool> reached)
     {
+        const int Steps = 200;
+        for (var step = 0; step <= Steps; step++)
+        {
+            var progress = (double)step / Steps;
+            if (reached(90 * (easing?.Ease(progress) ?? progress)))
+            {
+                return progress;
+            }
+        }
+
+        return 1;
+    }
+
+    /// <summary>The turn over: the angle on <paramref name="axis"/> and the fade let go, the transform's and the
+    /// content's own values back.</summary>
+    public static void Leave(UIComponent content, Transform transform, AdamantiumProperty axis)
+    {
+        content.CancelAnimation(UIComponent.OpacityProperty);
         transform.CancelAnimation(axis);
         transform.ClearValue(Transform.RotationCenterXProperty, ValuePriority.Animation);
         transform.ClearValue(Transform.RotationCenterYProperty, ValuePriority.Animation);

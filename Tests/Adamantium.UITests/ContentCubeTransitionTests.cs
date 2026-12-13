@@ -77,6 +77,32 @@ public class ContentCubeTransitionTests
         });
     }
 
+    // A face never shows its back: wherever the leaving face is still drawn and the arriving one already is, the eye
+    // sees their fronts - not the room behind the page through it.
+    [Test]
+    public void AFace_IsGone_BeforeItWouldShowItsBack()
+    {
+        var leavingGoneAt = CubeFace.LeavingBackSideProgress(null);
+        var arrivingInFrom = CubeFace.ArrivingFrontSideProgress(null);
+        var enterFrom = ContentTransitions.CubeEntryAngle(ContentTransition.CubeLeft);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShowsFront(Face(true, -enterFrom * leavingGoneAt)), Is.True, "the leaving face, as it goes");
+            Assert.That(ShowsFront(Face(true, enterFrom * (1 - arrivingInFrom))), Is.True, "the arriving face, as it comes");
+            Assert.That(ShowsFront(Face(true, -enterFrom * 0.99)), Is.False, "precondition: near the end it shows its back");
+        });
+    }
+
+    // Whether the face is drawn as its front: its corners go round the same way as the element's, not mirrored.
+    private static bool ShowsFront(Matrix4x4F face)
+    {
+        var a = Vector3F.TransformCoordinate(new Vector3F(0, 0, 0), face);
+        var b = Vector3F.TransformCoordinate(new Vector3F((float)Width, 0, 0), face);
+        var c = Vector3F.TransformCoordinate(new Vector3F(0, (float)Height, 0), face);
+        return (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X) > 0;
+    }
+
     // How tall the edge of a face at x stands on the screen.
     private static float Tall(Matrix4x4F face, float x) =>
         Vector3F.TransformCoordinate(new Vector3F(x, (float)Height, 0), face).Y -

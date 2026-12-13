@@ -62,6 +62,7 @@ public class ContentCubeTransitionReturnTests
             Assert.That(own.RotationCenterY, Is.EqualTo(9));
             Assert.That(own.RotationCenterZ, Is.EqualTo(0));
             Assert.That(own.Perspective, Is.EqualTo(0));
+            Assert.That(first.Opacity, Is.EqualTo(1), "not left faded");
         });
     }
 }
