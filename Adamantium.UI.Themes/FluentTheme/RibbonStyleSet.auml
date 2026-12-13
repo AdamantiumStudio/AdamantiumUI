@@ -933,20 +933,19 @@
         </Setter>
     </Style>
 
-    <!-- Only the checked look. The inherited triggers land because this template names its parts the same. -->
+    <!-- Only the checked look. The inherited triggers land because this template names its parts the same. A muted
+         accent under the command's own text and icon: the full accent drowned an icon's colors. -->
     <Style Selector="RibbonToggleButton">
         <PropertyTrigger Property="IsChecked" Value="true">
-            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
-            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
-            <Setter TargetName="PART_Icon" Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
         </PropertyTrigger>
-        <!-- Checked under the pointer: the accent a notch dimmer, not the neutral hover fill under the accent's text. -->
+        <!-- Checked under the pointer: the muted accent a notch stronger, not the neutral hover fill. -->
         <MultiTrigger>
             <MultiTrigger.Conditions>
                 <Condition Property="IsChecked" Value="true"/>
                 <Condition Property="IsPointerOver" Value="true"/>
             </MultiTrigger.Conditions>
-            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSecondary}"/>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
         </MultiTrigger>
         <!-- Checked but off: the accent dims, as a plain toggle's does; declared after IsChecked so it wins. -->
         <MultiTrigger>
@@ -1537,9 +1536,17 @@
                 <Condition Property="IsCheckable" Value="true"/>
                 <Condition Property="IsChecked" Value="true"/>
             </MultiTrigger.Conditions>
-            <Setter TargetName="ActionArea" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
-            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
-            <Setter TargetName="PART_Icon" Property="Foreground" Value="{ThemeResource AccentForegroundColor}"/>
+            <Setter TargetName="ActionArea" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+        </MultiTrigger>
+        <!-- On and under the pointer (not over the arrow): the muted accent a notch stronger, as a checked toggle's. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsCheckable" Value="true"/>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+                <Condition Property="IsPointerOverDropDown" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="ActionArea" Property="Background" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
         </MultiTrigger>
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="PART_DropDownArea" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>

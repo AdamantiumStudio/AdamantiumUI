@@ -8,7 +8,10 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
 {
     private Size<double>? _previousMeasure;
     private Rect? _previousArrange;
-    
+    // The width the element asked for before it was cut to the room it was measured in (DesiredSize is cut): a centered
+    // element wider than its slot is arranged at this, standing out on both sides alike.
+    private double _unclippedDesiredWidth;
+
 
     static MeasurableUIComponent()
     {
@@ -591,7 +594,9 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
 
             _measuring = true;
             _measuringDown = measuringDown;
-            var desiredSize = MeasureCore(availableSize).Constrain(availableSize);
+            var unclipped = MeasureCore(availableSize);
+            _unclippedDesiredWidth = unclipped.Width;
+            var desiredSize = unclipped.Constrain(availableSize);
             _measuring = false;
             _measuringDown = false;
 
@@ -822,6 +827,14 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             if (VerticalAlignment != VerticalAlignment.Stretch)
             {
                 size.Height = Math.Min(size.Height, Math.Max(0, DesiredSize.Height - margin.Top - margin.Bottom));
+            }
+
+            // Centered and wider than its slot - a label wider than the room inside a button of a set width - it keeps its
+            // own width and stands out of the slot on both sides alike (the Center case below). Shrunk to the slot, all it
+            // did not fit in ran out on the right and it stood off the middle.
+            if (HorizontalAlignment == HorizontalAlignment.Center && !double.IsInfinity(_unclippedDesiredWidth))
+            {
+                size.Width = Math.Max(size.Width, _unclippedDesiredWidth - margin.Left - margin.Right);
             }
 
             // Width/Height/Min/Max constrain the element's OWN size. With a LayoutTransform that own size is the INNER one,

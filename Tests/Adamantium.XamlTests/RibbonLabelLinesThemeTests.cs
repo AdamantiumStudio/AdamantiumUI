@@ -335,6 +335,62 @@ public class RibbonLabelLinesThemeTests
         });
     }
 
+    // A command's own Width wins over LargeCommandWidth, its MaxWidth bounds it; zero, less or infinite is not set.
+    [TestCaseSource(nameof(Themes))]
+    public void LargeCommandWidth_GivesWayToTheCommandsOwnWidths_AndIgnoresWhatIsNoWidth(string theme)
+    {
+        Use(theme);
+        var own = new RibbonButton { Content = "Play", Width = 64 };
+        var capped = new RibbonButton { Content = "Debug", MaxWidth = 90 };
+        var plain = new RibbonButton { Content = "Stop" };
+        var group = Laid(own, capped, plain);
+        var natural = plain.Bounds.Width;
+
+        Ribbon.SetLargeCommandWidth(group, 120);
+        Relaid(group);
+        var set = new[] { own.Bounds.Width, capped.Bounds.Width, plain.Bounds.Width };
+        var notWidths = new[] { 0, -5, double.PositiveInfinity }.Select(width =>
+        {
+            Ribbon.SetLargeCommandWidth(group, width);
+            Relaid(group);
+            return plain.Bounds.Width;
+        }).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(set, Is.EqualTo(new[] { 64, 90, 120 }).Within(0.5), "own Width, MaxWidth, the width set");
+            Assert.That(notWidths, Is.All.EqualTo(natural).Within(0.5), "not a width: as wide as its label");
+        });
+    }
+
+    // A word a little wider than the room inside the padding, yet narrower than the command, stands in the command's
+    // middle: it takes from both paddings alike, not all from the right one.
+    [TestCaseSource(nameof(Themes))]
+    public void ALabelWiderThanThePaddedRoom_StandsInTheMiddleOfTheCommand(string theme)
+    {
+        Use(theme);
+        var attach = new RibbonButton { Content = "Connection" };
+        var group = Laid(attach);
+        var label = Label(attach);
+        var word = label.Layout.GetRangeRects(0, label.Layout.Text.Length).Max(rect => rect.Right);
+
+        Ribbon.SetLargeCommandWidth(group, System.Math.Ceiling(word) + attach.Padding.Left);
+        Relaid(group);
+
+        var rects = label.Layout.GetRangeRects(0, label.Layout.Text.Length);
+        var origin = label.TransformBoundsToVisual(attach).X;
+        var left = origin + rects.Min(rect => rect.Left);
+        var right = origin + rects.Max(rect => rect.Right);
+        Assert.Multiple(() =>
+        {
+            Assert.That(attach.Padding.Left, Is.GreaterThan(1), "the case needs a padding to take from");
+            Assert.That(Lines(label), Is.EqualTo(new[] { "Connection" }), "it fits: no second line");
+            Assert.That((left + right) / 2, Is.EqualTo(attach.Bounds.Width / 2).Within(0.75), "in the middle");
+            Assert.That(left, Is.GreaterThanOrEqualTo(0));
+            Assert.That(right, Is.LessThanOrEqualTo(attach.Bounds.Width));
+        });
+    }
+
     [TestCaseSource(nameof(Themes))]
     public void LargeCommands_StandTheFullHeight_WithTheirIconsInOneRow(string theme)
     {
