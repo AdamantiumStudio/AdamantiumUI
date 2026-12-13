@@ -141,10 +141,12 @@ public class BindingExpression : BindingExpressionBase
 
    private bool IsProducer => TargetProperty == null;
 
-   // A binding that never writes its target - one to the source only - has no words to say again.
+   // A binding that never writes its target - one to the source only - has no words to say again. A list of strings is
+   // words too: a ribbon command's LabelsToFit.
    private bool FollowsCulture => Mode != BindingMode.OneWayToSource &&
       (!string.IsNullOrEmpty(BindingBase.StringFormat) || Binding.Converter != null || BindingBase.Culture != null ||
-       TargetProperty.PropertyType == typeof(string));
+       TargetProperty.PropertyType == typeof(string) ||
+       TargetProperty.PropertyType == typeof(System.Collections.Generic.IReadOnlyList<string>));
 
    public BindingExpression(IAdamantiumComponent target, AdamantiumProperty targetProperty, BindingBase bindingBase)
    {

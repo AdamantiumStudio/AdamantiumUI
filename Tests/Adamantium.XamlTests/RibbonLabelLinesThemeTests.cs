@@ -306,6 +306,61 @@ public class RibbonLabelLinesThemeTests
 
 
     [TestCaseSource(nameof(Themes))]
+    public void ACommandWithLabelsToFit_KeepsTheWidthOfTheWidest_AsItsLabelChanges(string theme)
+    {
+        Use(theme);
+        string[] labels = ["Play", "Pause", "Resume playing"];
+        var play = new RibbonButton { Content = "Play", LabelsToFit = labels };
+        var widest = new RibbonButton { Content = "Resume playing" };
+        var plain = new RibbonButton { Content = "Play" };
+        var toggle = new RibbonToggleButton { Content = "Play", LabelsToFit = labels };
+        var medium = new RibbonButton { Content = "Play", LabelsToFit = labels };
+        var mediumWidest = new RibbonButton { Content = "Resume playing" };
+        Ribbon.SetMaxSize(medium, RibbonSize.Medium);
+        Ribbon.SetMaxSize(mediumWidest, RibbonSize.Medium);
+        var group = Laid(play, widest, plain, toggle, medium, mediumWidest);
+        var before = play.DesiredSize.Width;
+
+        play.Content = "Pause";
+        Relaid(group);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain.DesiredSize.Width, Is.LessThan(widest.DesiredSize.Width - 1), "without it, narrower");
+            Assert.That(before, Is.EqualTo(widest.DesiredSize.Width).Within(0.5), "as wide as the widest, two lines");
+            Assert.That(play.DesiredSize.Width, Is.EqualTo(before).Within(0.5), "the same as its label changes");
+            Assert.That(toggle.DesiredSize.Width, Is.EqualTo(before).Within(0.5), "a toggle the same");
+            Assert.That(medium.DesiredSize.Width, Is.EqualTo(mediumWidest.DesiredSize.Width).Within(0.5),
+                "Medium: the widest on one line");
+        });
+    }
+
+    // Given once the command is laid out, and with its font changed after: measured again, in the font it has.
+    [TestCaseSource(nameof(Themes))]
+    public void LabelsToFitGivenLater_OrABiggerFont_AreFittedAgain(string theme)
+    {
+        Use(theme);
+        string[] labels = ["Play", "Resume playing"];
+        var play = new RibbonButton { Content = "Play" };
+        var widest = new RibbonButton { Content = "Resume playing" };
+        var group = Laid(play, widest);
+
+        play.LabelsToFit = labels;
+        Relaid(group);
+        var given = play.DesiredSize.Width;
+        var widestBefore = widest.DesiredSize.Width;
+        play.FontSize = widest.FontSize = 20;
+        Relaid(group);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(given, Is.EqualTo(widestBefore).Within(0.5), "given later, fitted");
+            Assert.That(play.DesiredSize.Width, Is.EqualTo(widest.DesiredSize.Width).Within(0.5), "in the bigger font");
+            Assert.That(play.DesiredSize.Width, Is.GreaterThan(given + 1), "the bigger font fitted, not the first");
+        });
+    }
+
+    [TestCaseSource(nameof(Themes))]
     public void LargeCommands_StandTheFullHeight_WithTheirIconsInOneRow(string theme)
     {
         Use(theme);

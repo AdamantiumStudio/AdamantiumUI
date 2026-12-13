@@ -20,6 +20,8 @@ public class ContentPresenter : InputUIComponent
 
     private IUIComponent _currentRoot;
     private ITextBlock _label;
+    // Measures LabelsToFit; never shown.
+    private ITextBlock _fitLabel;
     private TemplateResult _currentTemplateResult;
     private DataTemplate _currentTemplate;   // so a recycled container can reuse the visual
     // The key the current visual waits under in ParkedVisuals while it is away.
@@ -119,6 +121,25 @@ public class ContentPresenter : InputUIComponent
     {
         get => GetValue<bool>(BalanceLinesProperty);
         set => SetValue(BalanceLinesProperty, value);
+    }
+
+    /// <summary>Other strings string content may become: the presenter takes room for the largest of them laid out as its
+    /// label is, so a label that changes - Pause to Resume - does not move what stands beside it.</summary>
+    public static readonly AdamantiumProperty LabelsToFitProperty = AdamantiumProperty.Register(nameof(LabelsToFit),
+        typeof(IReadOnlyList<string>), typeof(ContentPresenter),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnLabelsToFitChanged));
+
+    // The label shown is the same, so the measure kept would be reused: it is not.
+    private static void OnLabelsToFitChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (a is ContentPresenter presenter)
+            presenter._lastContentDesired = default;
+    }
+
+    public IReadOnlyList<string> LabelsToFit
+    {
+        get => GetValue<IReadOnlyList<string>>(LabelsToFitProperty);
+        set => SetValue(LabelsToFitProperty, value);
     }
 
     static ContentPresenter()
@@ -1013,6 +1034,11 @@ public class ContentPresenter : InputUIComponent
         }
 
         var size = base.MeasureOverride(availableSize);
+        if (_currentRoot == _label && _label != null && LabelsToFit is { Count: > 0 } labels)
+        {
+            size = FitLabels(size, labels, availableSize);
+        }
+
         _lastMeasuredInner = size;
         _lastContentDesired = _currentRoot is IMeasurableComponent content ? content.DesiredSize : default;
 
@@ -1023,6 +1049,32 @@ public class ContentPresenter : InputUIComponent
         }
 
         return size;
+    }
+
+    private Size<double> FitLabels(Size<double> size, IReadOnlyList<string> labels, Size<double> availableSize)
+    {
+        _fitLabel ??= MakeLabel?.Invoke();
+        if (_fitLabel == null)
+            return size;
+
+        // Out of the tree, it inherits nothing and its bindings would never be updated: the fonts are copied at each
+        // measure - a theme switched measures again.
+        _fitLabel.SetValue(FontFamilyProperty, FontFamily);
+        _fitLabel.SetValue(FontSizeProperty, FontSize);
+        _fitLabel.SetValue(FontWeightProperty, FontWeight);
+        _fitLabel.SetValue(FontStyleProperty, FontStyle);
+        PassLinesTo(_fitLabel);
+        var width = size.Width;
+        var height = size.Height;
+        foreach (var text in labels)
+        {
+            _fitLabel.Say(text);
+            _fitLabel.Measure(availableSize);
+            width = Math.Max(width, _fitLabel.DesiredSize.Width);
+            height = Math.Max(height, _fitLabel.DesiredSize.Height);
+        }
+
+        return new Size<double>(width, height);
     }
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)

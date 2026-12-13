@@ -50,6 +50,15 @@ public class RibbonButton : Button
         set => SetValue(LabelLinesProperty, value);
     }
 
+    public static readonly AdamantiumProperty LabelsToFitProperty = Ribbon.LabelsToFitProperty;
+
+    /// <summary>Every label this command's label may change to; see <see cref="Ribbon.LabelsToFitProperty"/>.</summary>
+    public IReadOnlyList<string> LabelsToFit
+    {
+        get => GetValue<IReadOnlyList<string>>(LabelsToFitProperty);
+        set => SetValue(LabelsToFitProperty, value);
+    }
+
     /// <summary>The size this command is CURRENTLY drawn at - the group's answer, never the author's.</summary>
     public RibbonSize Size
     {

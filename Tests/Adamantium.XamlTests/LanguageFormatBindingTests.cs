@@ -104,6 +104,27 @@ public class LanguageFormatBindingTests
     private sealed class Words
     {
         public string Play => Languages.Current == "ru" ? "Играть" : "Play";
+
+        public string[] PlayLabels => Languages.Current == "ru" ? ["Играть", "Продолжить"] : ["Play", "Resume"];
+    }
+
+    // A ribbon command's LabelsToFit: a list of strings is words too.
+    [Test]
+    public void AListOfLabels_IsSaidAgainInTheNewLanguage()
+    {
+        Languages.Current = "en";
+        var play = new RibbonButton();
+        play.SetBinding("LabelsToFit", new Binding { Path = new PropertyPath("PlayLabels"), Source = new Words() });
+        var english = play.LabelsToFit;
+
+        Languages.Current = "ru";
+        TreeLoop.Flush(play);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(english, Is.EqualTo(new[] { "Play", "Resume" }));
+            Assert.That(play.LabelsToFit, Is.EqualTo(new[] { "Играть", "Продолжить" }));
+        });
     }
 
     // A button's content and a header hold anything; text bound there is said again as a text block's is.

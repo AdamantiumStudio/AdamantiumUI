@@ -115,6 +115,18 @@ public class Ribbon : Selector
         new PropertyMetadata(2, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure, null,
             static (_, value) => value is int lines ? Math.Max(lines, 1) : value));
 
+    /// <summary>Every label a command's label may change to - Play, Pause, Resume: the command keeps the width of the
+    /// widest, so it and the commands beside it do not jump as it changes. Bind the labels in the current language.</summary>
+    public static readonly AdamantiumProperty LabelsToFitProperty = AdamantiumProperty.RegisterAttached("LabelsToFit",
+        typeof(IReadOnlyList<string>), typeof(AdamantiumComponent),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+
+    public static IReadOnlyList<string> GetLabelsToFit(IAdamantiumComponent element) =>
+        element.GetValue<IReadOnlyList<string>>(LabelsToFitProperty);
+
+    public static void SetLabelsToFit(IAdamantiumComponent element, IReadOnlyList<string> value) =>
+        element.SetValue(LabelsToFitProperty, value);
+
     public static int GetLabelLines(IAdamantiumComponent element) => element.GetValue<int>(LabelLinesProperty);
 
     public static void SetLabelLines(IAdamantiumComponent element, int value) => element.SetValue(LabelLinesProperty, value);
