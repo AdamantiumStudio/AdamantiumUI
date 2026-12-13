@@ -3,6 +3,7 @@
      both ways. Ordinary controls, to be hovered, pressed and dragged in the scene as in a window. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:ecs="clr-namespace:Adamantium.ECS.Components"
+          xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
           Component="ecs:Light"
           Offset="0,-0.6,0"
           FacesCamera="True"
@@ -17,6 +18,8 @@
                 <Button Grid.Column="2" Content="{Localize LightPlateStrings.Reset}" HorizontalAlignment="Stretch"/>
             </Grid>
             <CheckBox Content="{Localize LightPlateStrings.FacesCamera}" IsChecked="{Ancestor UIRoot3D, FacesCamera, Mode=TwoWay}"/>
+            <CheckBox Content="{Localize LightPlateStrings.InTheWorld}"
+                      IsChecked="{Ancestor UIRoot3D, WorldSize, Mode=TwoWay, Converter={conv:WorldScreenConverter}, ConverterParameter=1.2}"/>
             <CheckBox Content="{Localize LightPlateStrings.CastsShadows}"/>
             <ToggleButton Content="{Localize LightPlateStrings.Pin}" HorizontalAlignment="Stretch"/>
         </StackPanel>

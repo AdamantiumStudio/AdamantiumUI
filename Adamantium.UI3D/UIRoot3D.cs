@@ -25,6 +25,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner
     public static readonly AdamantiumProperty RotationProperty = AdamantiumProperty.Register(nameof(Rotation),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
 
+    public static readonly AdamantiumProperty WorldSizeProperty = AdamantiumProperty.Register(nameof(WorldSize),
+        typeof(Vector2F), typeof(UIRoot3D), new PropertyMetadata(Vector2F.Zero));
+
     public static readonly AdamantiumProperty ShowsThroughWallsProperty = AdamantiumProperty.Register(
         nameof(ShowsThroughWalls), typeof(bool), typeof(UIRoot3D), new PropertyMetadata(false));
 
@@ -63,12 +66,27 @@ public class UIRoot3D : View, IComponent, IEntityOwner
 
     /// <summary>How it is turned in the world when it does not face the camera (<see cref="FacesCamera"/>): degrees
     /// around the world's X, Y and Z axes, turned around Z first, then X, then Y. Not turned, it is read by a camera
-    /// looking along the world's Z axis, its top towards up (-Y).</summary>
+    /// looking along the world's Z axis, its top towards up (-Y). A screen of the world (<see cref="WorldSize"/>) is
+    /// turned so in its entity's own axes, then with its entity.</summary>
     public Vector3F Rotation
     {
         get => GetValue<Vector3F>(RotationProperty);
         set => SetValue(RotationProperty, value);
     }
+
+    /// <summary>How big it stands in the world, in meters, width and height: a screen of the world - a console's display -
+    /// seen in perspective, hidden by what stands before it, its own size in points (its controls' canvas) stretched
+    /// over it. It stands at its entity's point by its alignment - stretched, above it, as a plate stands - turned by
+    /// <see cref="Rotation"/> in its entity's axes and with its entity; <see cref="FacesCamera"/> does not move it. A height of 0 is the width's share of its
+    /// canvas, as its canvas is shaped. Zero, it is a plate as big on the screen near and far.</summary>
+    public Vector2F WorldSize
+    {
+        get => GetValue<Vector2F>(WorldSizeProperty);
+        set => SetValue(WorldSizeProperty, value);
+    }
+
+    /// <summary>Whether it is a screen of the world (<see cref="WorldSize"/>).</summary>
+    public bool IsWorldScreen => WorldSize.X > 0;
 
     /// <summary>Whether the tree is seen through what stands between it and the camera.</summary>
     public bool ShowsThroughWalls
@@ -119,6 +137,20 @@ public class UIRoot3D : View, IComponent, IEntityOwner
         Place = new Transform3D();
         RenderTransform = Place;
         IsRenderMotionNode = true;
+    }
+
+    /// <summary>Stands a screen of the world by <paramref name="place"/>: a point of its canvas to the overlay's space,
+    /// through the world and the scene's camera - drawn as the scene is.</summary>
+    internal void StandInWorld(Matrix4x4<double> place)
+    {
+        if (Place.Turn != place)
+        {
+            Place.Turn = place;
+        }
+
+        Place.TranslateX = 0;
+        Place.TranslateY = 0;
+        Place.TranslateZ = 0;
     }
 
     /// <summary>Stands it with its corner at <paramref name="x"/>, <paramref name="y"/> points and at

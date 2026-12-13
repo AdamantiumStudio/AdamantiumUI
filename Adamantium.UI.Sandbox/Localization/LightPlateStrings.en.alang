@@ -3,6 +3,7 @@
     <Phrase Key="Apply" Text="Apply"/>
     <Phrase Key="Reset" Text="Reset"/>
     <Phrase Key="FacesCamera" Text="Faces the camera"/>
+    <Phrase Key="InTheWorld" Text="A screen in the world"/>
     <Phrase Key="CastsShadows" Text="Casts shadows"/>
     <Phrase Key="Pin" Text="Pin"/>
 </Language>

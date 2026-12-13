@@ -207,7 +207,7 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        Stand(scale, camera.ViewMatrix);
+        Stand(scale, camera);
         // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.
         ui.UIContext.Pointers.RefreshPointerOver(_overlay);
         drawing.RecordFrame(_overlay);
@@ -266,15 +266,32 @@ public sealed partial class ControlProcessor
     // Each root against its point by its alignment, at the point's depth - one not facing the camera turned there as it
     // stands in the world - and drawn in order: those seen through walls first, so a nearer one behind a wall still covers
     // them where it shows; then the farthest first, so a nearer one covers it, as the depth is not written.
-    private void Stand(float scale, Matrix4x4F view)
+    private void Stand(float scale, Camera camera)
     {
         _shownRoots.Clear();
+        var view = camera.ViewMatrix;
         var projection = _overlay.GetProjectionMatrix();
         foreach (var point in _points)
         {
             var root = point.Root;
             if (!ReferenceEquals(root.VisualParent, _overlay))
             {
+                continue;
+            }
+
+            if (root.IsWorldScreen)
+            {
+                if (WorldPlace(root, camera, projection, out var screenDepth) is { } inWorld)
+                {
+                    root.StandInWorld(inWorld);
+                    root.Visibility = Visibility.Visible;
+                    _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, screenDepth));
+                }
+                else
+                {
+                    root.Visibility = Visibility.Hidden;
+                }
+
                 continue;
             }
 
@@ -307,6 +324,128 @@ public sealed partial class ControlProcessor
             _shownRoots[rank].Root.ZIndex = rank;
         }
     }
+
+    // A screen of the world's place: a point of its canvas, in points, from its alignment's point at its entity, stretched
+    // to its size in meters, turned as its entity and then by its own Rotation, moved to its entity against the camera,
+    // through the scene's camera and back out of the overlay's projection - drawn as the scene is, in perspective and at
+    // its depth. Null when the camera sees none of it, or it is farther than it is shown.
+    internal static Matrix4x4<double>? WorldPlace(UIRoot3D root, Camera camera, Matrix4x4F overlayProjection,
+        out float depth)
+    {
+        depth = 0;
+        var canvas = root.DesiredSize;
+        var size = root.WorldSize;
+        if (canvas.Width <= 0 || canvas.Height <= 0 || root.Owner is not { } owner)
+        {
+            return null;
+        }
+
+        var at = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
+        if (root.FarthestDistance > 0 && at.Length() > root.FarthestDistance)
+        {
+            return null;
+        }
+
+        var pivot = new Vector2<double>(Along(root.HorizontalAlignment, canvas.Width),
+            AlongDown(root.VerticalAlignment, canvas.Height));
+        if (TurnOf(owner.Transform.GetWorldMatrix(camera)) is not { } entityTurn)
+        {
+            return null;
+        }
+
+        var degrees = root.Rotation;
+        var own = Matrix4x4.CreateFromQuaternion(Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
+            double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z)));
+        var metresPerPoint = size.X / canvas.Width;
+        var tall = size.Y > 0 ? size.Y / canvas.Height : metresPerPoint;
+        var toWorld = Matrix4x4.CreateTranslation<double>(-pivot.X, -pivot.Y, 0) *
+                      Matrix4x4.CreateScale<double>(metresPerPoint, tall, metresPerPoint) * own * entityTurn *
+                      Matrix4x4.CreateTranslation<double>(at.X, at.Y, at.Z);
+        var toClip = toWorld * camera.ViewProjectionMatrix.As<double>();
+        if (NearestSeen(toClip, canvas) is not { } nearest)
+        {
+            return null;
+        }
+
+        depth = (float)(nearest.Z / nearest.W);
+        if (root.ShowsThroughWalls)
+        {
+            // Seen through walls, all of it at the nearest depth the projection keeps, as a plate seen through them.
+            toClip.M13 = NearestDepth * toClip.M14;
+            toClip.M23 = NearestDepth * toClip.M24;
+            toClip.M33 = NearestDepth * toClip.M34;
+            toClip.M43 = NearestDepth * toClip.M44;
+            depth = NearestDepth;
+        }
+
+        // Scaled to a divisor of one at its corner nearest the eye - the same place, a homogeneous point not minding a
+        // positive factor - as a tree's transform is near its element: what is worked out from it without the divide
+        // stays near right there.
+        return toClip * Matrix4x4<double>.Invert(overlayProjection.As<double>()) * (1 / nearest.W);
+    }
+
+    // An entity's turn alone, its scale taken out: a screen is as big as it says. Null for an entity scaled to nothing
+    // along an axis, which has no turn to give.
+    private static Matrix4x4<double>? TurnOf(Matrix4x4<double> world)
+    {
+        var acrossAxis = new Vector3<double>(world.M11, world.M12, world.M13);
+        var downAxis = new Vector3<double>(world.M21, world.M22, world.M23);
+        var depthAxis = new Vector3<double>(world.M31, world.M32, world.M33);
+        if (!(acrossAxis.Length() > 0) || !(downAxis.Length() > 0) || !(depthAxis.Length() > 0))
+        {
+            return null;
+        }
+
+        var across = Vector3.Normalize(acrossAxis);
+        var down = Vector3.Normalize(downAxis);
+        var inDepth = Vector3.Normalize(depthAxis);
+        return new Matrix4x4<double>(across.X, across.Y, across.Z, 0, down.X, down.Y, down.Z, 0,
+            inDepth.X, inDepth.Y, inDepth.Z, 0, 0, 0, 0, 1);
+    }
+
+    // The canvas's corner nearest the eye, in clip space, when the camera sees any of the canvas: not all its corners
+    // behind the eye, nor all past one edge of the view. Null when it sees none.
+    private static Vector4<double>? NearestSeen(Matrix4x4<double> toClip, Size<double> canvas)
+    {
+        Span<Vector4<double>> corners = stackalloc Vector4<double>[4];
+        corners[0] = Vector4.Transform(new Vector4<double>(0, 0, 0, 1), toClip);
+        corners[1] = Vector4.Transform(new Vector4<double>(canvas.Width, 0, 0, 1), toClip);
+        corners[2] = Vector4.Transform(new Vector4<double>(0, canvas.Height, 0, 1), toClip);
+        corners[3] = Vector4.Transform(new Vector4<double>(canvas.Width, canvas.Height, 0, 1), toClip);
+        bool behind = true, left = true, right = true, above = true, below = true;
+        var nearest = corners[0];
+        foreach (var corner in corners)
+        {
+            behind &= corner.W <= 0;
+            left &= corner.X < -corner.W;
+            right &= corner.X > corner.W;
+            above &= corner.Y < -corner.W;
+            below &= corner.Y > corner.W;
+            if (corner.W > 0 && (nearest.W <= 0 || corner.W < nearest.W))
+            {
+                nearest = corner;
+            }
+        }
+
+        return behind || left || right || above || below || !double.IsFinite(nearest.W) ? null : nearest;
+    }
+
+    // Where along its width the alignment puts the point it stands at.
+    private static double Along(HorizontalAlignment alignment, double width) => alignment switch
+    {
+        HorizontalAlignment.Left => 0,
+        HorizontalAlignment.Right => width,
+        _ => width / 2
+    };
+
+    // Where down its height the alignment puts the point it stands at: stretched, its bottom, standing above the point as
+    // a plate does (ScreenPlacement.Against).
+    private static double AlongDown(VerticalAlignment alignment, double height) => alignment switch
+    {
+        VerticalAlignment.Top => 0,
+        VerticalAlignment.Center => height / 2,
+        _ => height
+    };
 
     // The move in depth that lands on a depth: the projection gives a point z * M33 + M43.
     private static double MoveInDepthTo(float depth, Matrix4x4F projection) =>
