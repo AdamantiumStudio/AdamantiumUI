@@ -361,7 +361,7 @@ internal sealed class TransformTable
         ref var s = ref _cpu[slot];
         if (s.World.M11 == rect.X && s.World.M12 == rect.Y && s.World.M13 == rect.Z && s.World.M14 == rect.W
             && s.World.M21 == radii.X && s.World.M22 == radii.Y && s.World.M23 == radii.Z && s.World.M24 == radii.W
-            && s.Params.X == 1f)
+            && s.Params.X == 1f && s.Params.Y == 0f)
         {
             if (_gpu != null && slot < _gpuCapacity && _uploaded[_current][slot] != _version[slot]) Upload(slot);
             return;
@@ -370,6 +370,38 @@ internal sealed class TransformTable
         s.World.M11 = rect.X; s.World.M12 = rect.Y; s.World.M13 = rect.Z; s.World.M14 = rect.W;
         s.World.M21 = radii.X; s.World.M22 = radii.Y; s.World.M23 = radii.Z; s.World.M24 = radii.W;
         s.Params.X = 1f;
+        s.Params.Y = 0f;
+        _version[slot]++;
+
+        if (_gpu == null || slot >= _gpuCapacity) return;
+        if (_uploaded[_current][slot] != _version[slot]) Upload(slot);
+    }
+
+    /// <summary>A clip whose owner is turned in depth: its rectangle and corner radii in the OWNER's units, and the matrix
+    /// that takes a device pixel to the owner's plane - rows 2 and 3 and <c>Params.Z</c> hold its nine numbers, row by
+    /// row, for local = M (x, y, 1). <c>Params.Y</c> = 1 marks it: the shader cuts on the owner's plane, where the clip is
+    /// a rectangle, not on the screen, where it is a trapezoid.</summary>
+    public void SetProjectiveClip(IGraphicsDevice device, int slot, Vector4F rect, Vector4F radii, Matrix3x3<float> toLocal)
+    {
+        ref var s = ref _cpu[slot];
+        if (s.Params.X == 1f && s.Params.Y == 1f
+            && s.World.M11 == rect.X && s.World.M12 == rect.Y && s.World.M13 == rect.Z && s.World.M14 == rect.W
+            && s.World.M21 == radii.X && s.World.M22 == radii.Y && s.World.M23 == radii.Z && s.World.M24 == radii.W
+            && s.World.M31 == toLocal.M11 && s.World.M32 == toLocal.M12 && s.World.M33 == toLocal.M13
+            && s.World.M34 == toLocal.M21 && s.World.M41 == toLocal.M22 && s.World.M42 == toLocal.M23
+            && s.World.M43 == toLocal.M31 && s.World.M44 == toLocal.M32 && s.Params.Z == toLocal.M33)
+        {
+            if (_gpu != null && slot < _gpuCapacity && _uploaded[_current][slot] != _version[slot]) Upload(slot);
+            return;
+        }
+
+        s.World.M11 = rect.X; s.World.M12 = rect.Y; s.World.M13 = rect.Z; s.World.M14 = rect.W;
+        s.World.M21 = radii.X; s.World.M22 = radii.Y; s.World.M23 = radii.Z; s.World.M24 = radii.W;
+        s.World.M31 = toLocal.M11; s.World.M32 = toLocal.M12; s.World.M33 = toLocal.M13; s.World.M34 = toLocal.M21;
+        s.World.M41 = toLocal.M22; s.World.M42 = toLocal.M23; s.World.M43 = toLocal.M31; s.World.M44 = toLocal.M32;
+        s.Params.X = 1f;
+        s.Params.Y = 1f;
+        s.Params.Z = toLocal.M33;
         _version[slot]++;
 
         if (_gpu == null || slot >= _gpuCapacity) return;
@@ -470,6 +502,10 @@ internal sealed class TransformTable
 
     /// <summary>The matrix a shader reads from <paramref name="slot"/>, for the frame verifier.</summary>
     internal Matrix4x4F MatrixAt(int slot) => slot >= 0 && slot < _count ? _cpu[slot].World : Matrix4x4F.Identity;
+
+    /// <summary>Whether <paramref name="slot"/> holds a clip cut on its owner's plane: its rectangle is in the owner's
+    /// units, not device pixels.</summary>
+    internal bool IsPlaneClip(int slot) => slot >= 0 && slot < _count && _cpu[slot].Params.Y == 1f;
 
     /// <summary>The clip rectangle (device px) a shader reads from <paramref name="slot"/>, for the frame verifier.</summary>
     internal Vector4F ClipBoxAt(int slot)

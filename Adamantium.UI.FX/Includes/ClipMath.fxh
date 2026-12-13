@@ -1,6 +1,8 @@
 // ---- ROUNDED CLIPPING -------------------------------------------------------------------------------------------
 // The clip lives in a transform-table slot (row 0 rect in device px, row 1 radii), read in the vertex stage via the
-// includer's Transforms and applied as antialiased coverage.
+// includer's Transforms and applied as antialiased coverage. A clip whose owner is turned in depth (Params.y = 1) is
+// cut on the owner's own plane: rows 0 and 1 are in its units, and rows 2, 3 and Params.z hold the matrix that takes a
+// device pixel there. Its box handed on from the vertex stage is (slot, 0, -1, 0): the fragment stage reads the slot itself.
 
 // The radius of the corner this point belongs to (x TL, y TR, z BR, w BL, as CornerRadius; y is down). Every rounded-rect
 // helper uses it, keeping the corners independent.
@@ -49,7 +51,8 @@ float SdRoundRectJoin(float2 p, float2 b, float4 radii, int joinType)
     return inside + outside - r;
 }
 
-// Box: xy = the clip rect's origin in DEVICE pixels, zw = its size. zw = 0 means THERE IS NO CLIP.
+// Box: xy = the clip rect's origin in DEVICE pixels, zw = its size. zw = 0 means THERE IS NO CLIP; z = -1, a clip on
+// its owner's plane in slot x.
 float4 ClipShapeBox(float slotIndex)
 {
     if (slotIndex < 0.0) return float4(0.0, 0.0, 0.0, 0.0);
@@ -57,6 +60,7 @@ float4 ClipShapeBox(float slotIndex)
     NodeSlot* nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return float4(0.0, 0.0, 0.0, 0.0);
+    if (clip.Params.y > 0.5) return float4(slotIndex, 0.0, -1.0, 0.0);
 
     return clip.World[0];
 }
@@ -84,8 +88,27 @@ void ClipShapeBoxAndRadii(float slotIndex, out float4 box, out float4 radii)
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return;
 
-    box = clip.World[0];
+    box = clip.Params.y > 0.5 ? float4(slotIndex, 0.0, -1.0, 0.0) : clip.World[0];
     radii = clip.World[1];
+}
+
+// Coverage under a clip cut on its owner's plane: the fragment taken there by the slot's matrix, and measured against the
+// clip's rounded rectangle in the owner's units - a pixel's stretch there is in the ramp. Behind the eye, nothing.
+float PlaneClipCoverage(float2 fragment, NodeSlot clip)
+{
+    float3 p = float3(SurfacePixel(fragment), 1.0);
+    float3 q = float3(dot(float3(clip.World[2].x, clip.World[2].y, clip.World[2].z), p),
+                      dot(float3(clip.World[2].w, clip.World[3].x, clip.World[3].y), p),
+                      dot(float3(clip.World[3].z, clip.World[3].w, clip.Params.z), p));
+    if (q.z <= 0.0) return 0.0;
+
+    float2 halfSize = max(clip.World[0].zw * 0.5, float2(1e-3, 1e-3));
+    float2 local = q.xy / q.z - (clip.World[0].xy + halfSize);
+    float lim = min(halfSize.x, halfSize.y);
+    float4 r4 = min(clip.World[1], float4(lim, lim, lim, lim));
+
+    float d = SdRoundRectJoin(local, halfSize, r4, 2);
+    return saturate(0.5 - d / EdgeRamp(d, local, 1.0));
 }
 
 // Clip coverage from a single table read in the fragment stage, for passes that do not fetch the clip in their vertex
@@ -97,6 +120,7 @@ float ClipCoverageBySlot(float2 fragment, float slotIndex)
     NodeSlot* nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return 1.0;
+    if (clip.Params.y > 0.5) return PlaneClipCoverage(fragment, clip);
 
     float2 halfSize = max(clip.World[0].zw * 0.5, float2(1.0, 1.0));
     float2 local = SurfacePixel(fragment) - (clip.World[0].xy + halfSize);
@@ -108,9 +132,15 @@ float ClipCoverageBySlot(float2 fragment, float slotIndex)
     return saturate(0.5 - d / EdgeRamp(d, local, 1.0));
 }
 
-// The fragment's coverage under that shape - no buffer access, so any pass can call it.
+// The fragment's coverage under that shape - no buffer access but for a clip on its owner's plane, read by its slot.
 float ClipCoverage(float2 fragment, float4 box, float4 radii)
 {
+    if (box.z < 0.0)
+    {
+        NodeSlot* nodes = Transforms;
+        return PlaneClipCoverage(fragment, nodes[(uint)box.x]);
+    }
+
     if (box.z <= 0.0) return 1.0;   // no clip
 
     float2 halfSize = max(box.zw * 0.5, float2(1.0, 1.0));

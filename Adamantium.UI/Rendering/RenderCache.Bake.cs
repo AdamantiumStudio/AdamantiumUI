@@ -1188,11 +1188,77 @@ public partial class RenderCache
         foreach (var (owner, slot) in owners)
         {
             var s = ApplySnap(owner);
-            if (!s.ClipToBounds || s.ClipRadii == Vector4F.Zero) continue;
+            if (!s.ClipToBounds) continue;
 
-            var (box, radii) = ClipShape(owner, s, inner, fullScissor);
-            _transformTable.SetClip(null, slot, box, radii);
+            // Face-on again, a square clip that took a slot while turned is a box on the screen once more, as the
+            // scissor already cuts it: the plane it was cut on is gone.
+            WriteClipSlot(owner, s, inner, slot, fullScissor);
         }
+    }
+
+    // The owner's clip written to its slot: on its own plane when it is turned in depth, else as a box on the screen. The
+    // shape a per-unit draw takes as uniforms comes back - a box on the screen either way: such a draw may have no table
+    // to read a slot from, so a clip on its plane cuts it as the box around its trapezoid, as before.
+    private (Vector4F Box, Vector4F Radii) WriteClipSlot(IUIComponent owner, LayoutSnapshot s, bool inner, int slot,
+        Vulkan.Core.Rect2D fullScissor)
+    {
+        if (CutsOnItsPlane(owner) && ToOwnerPlane(World(owner)) is { } toLocal)
+        {
+            var inset = inner ? s.ClipInset : 0f;
+            var rect = new Vector4F(inset, inset, (float)s.RenderSize.Width - 2 * inset,
+                (float)s.RenderSize.Height - 2 * inset);
+            var radii = new Vector4F(System.Math.Max(0, s.ClipRadii.X - inset), System.Math.Max(0, s.ClipRadii.Y - inset),
+                System.Math.Max(0, s.ClipRadii.Z - inset), System.Math.Max(0, s.ClipRadii.W - inset));
+            _transformTable.SetProjectiveClip(null, slot, rect, radii, toLocal);
+            return ClipShape(owner, s, inner, fullScissor);
+        }
+
+        var shape = ClipShape(owner, s, inner, fullScissor);
+        _transformTable.SetClip(null, slot, shape.Box, shape.Radii);
+        return shape;
+    }
+
+    // Whether the owner's clip is cut on its own plane, by the shader: turned in depth, its edge on the screen is a
+    // trapezoid no scissor holds. Not in an element drawn as a raster, whose tile's pixels are not the window's.
+    private bool CutsOnItsPlane(IUIComponent owner) => IsTurnedInDepth(World(owner)) && !InsideRaster(owner);
+
+    private bool InsideRaster(IUIComponent c)
+    {
+        for (; c != null; c = ApplySnap(c).RenderParent)
+        {
+            if (c.DrawingMode == DrawingMode.Raster) return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsTurnedInDepth(Matrix4x4F world) => world.M14 != 0 || world.M24 != 0 || world.M34 != 0;
+
+    // The matrix taking a device pixel to the owner's plane, row by row, for local = M (x, y, 1): the inverse of the
+    // plane's map to the screen - rows and columns 1, 2 and 4 of its world, depth leaving x and y alone - through the
+    // device's scale; signed so that a pixel the plane is in front of the eye at has a positive third coordinate. Null
+    // when the plane is seen edge-on.
+    private Matrix3x3<float>? ToOwnerPlane(Matrix4x4F world)
+    {
+        var scale = _renderScale;
+        double a = world.M11 * scale, b = world.M12 * scale, c = world.M14;
+        double d = world.M21 * scale, e = world.M22 * scale, f = world.M24;
+        double g = world.M41 * scale, h = world.M42 * scale, k = world.M44;
+        // The adjugate of the plane's map: its inverse up to a factor, which a point in homogeneous form does not mind.
+        double g11 = e * k - f * h, g12 = c * h - b * k, g13 = b * f - c * e;
+        double g21 = f * g - d * k, g22 = a * k - c * g, g23 = c * d - a * f;
+        double g31 = d * h - e * g, g32 = b * g - a * h, g33 = a * e - b * d;
+        var determinant = a * g11 + b * g21 + c * g31;
+        var largest = System.Math.Max(System.Math.Max(System.Math.Max(System.Math.Abs(g11), System.Math.Abs(g12)),
+                System.Math.Max(System.Math.Abs(g13), System.Math.Abs(g21))),
+            System.Math.Max(System.Math.Max(System.Math.Abs(g22), System.Math.Abs(g23)),
+                System.Math.Max(System.Math.Max(System.Math.Abs(g31), System.Math.Abs(g32)), System.Math.Abs(g33))));
+        if (determinant == 0 || !double.IsFinite(determinant) || largest == 0 || !double.IsFinite(largest)) return null;
+
+        var n = System.Math.Sign(determinant) / largest;
+        return new Matrix3x3<float>((float)(g11 * n), (float)(g21 * n), (float)(g31 * n),
+            (float)(g12 * n), (float)(g22 * n), (float)(g32 * n),
+            (float)(g13 * n), (float)(g23 * n), (float)(g33 * n));
     }
 
     // A rounded clip in device pixels: its edge, or the inner edge of its stroke, for what it holds.
@@ -1282,7 +1348,7 @@ public partial class RenderCache
         for (var owner = c; owner != null; owner = ApplySnap(owner).RenderParent)
         {
             var s = ApplySnap(owner);
-            if (!s.ClipToBounds || s.ClipRadii == Vector4F.Zero)
+            if (!s.ClipToBounds || (s.ClipRadii == Vector4F.Zero && !CutsOnItsPlane(owner)))
             {
                 // What a layer drawn whole holds is not cut above it: its composite takes those clips.
                 if (DrawsWhole(owner)) break;
@@ -1293,10 +1359,8 @@ public partial class RenderCache
             // What the owner paints itself - its stroke - is cut by its edge, what it holds by the stroke's inner one. An
             // adorner - a focus ring, a selection's frame - is drawn over the stroke, so the edge cuts it too.
             var inner = !ReferenceEquals(owner, c) && !adorns && s.ClipInset > 0;
-            var shape = ClipShape(owner, s, inner, fullScissor);
             slot = _transformTable.AcquireClipSlot(owner.RenderId, inner);
-            _transformTable.SetClip(null, slot, shape.Box, shape.Radii);
-            _clipShapeCache[c] = shape;
+            _clipShapeCache[c] = WriteClipSlot(owner, s, inner, slot, fullScissor);
             (inner ? _innerClipOwners : _clipOwners)[owner] = slot;   // so a replayed frame can refresh it
             break;
         }
@@ -1371,6 +1435,8 @@ public partial class RenderCache
             ? CumulativeClip(s.RenderParent)
             : AdornerClip(ApplySnap(s.RenderParent).RenderParent, c);
         var result = parentClip;
+        // A clip turned in depth stays in the scissor as the box around its trapezoid - cutting nothing it shows - for
+        // what a nearer clip takes the slot from; the slot cuts it exactly on its plane.
         if (s.ClipToBounds)
         {
             var rect = new Rect(0, 0, s.RenderSize.Width, s.RenderSize.Height).TransformToAABB(World(c));
