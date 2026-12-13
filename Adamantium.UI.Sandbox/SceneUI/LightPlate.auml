@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Over every light of the scene (SceneRoots), bound to that light: the entity's name through its Owner. -->
+<!-- Over every light of the scene (SceneRoots), bound to that light: the entity's name through its Owner, its intensity
+     both ways. Ordinary controls, to be hovered, pressed and dragged in the scene as in a window. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           xmlns:ecs="clr-namespace:Adamantium.ECS.Components"
           Component="ecs:Light"
-          Offset="0,-0.6,0">
+          Offset="0,-0.6,0"
+          FacesCamera="True"
+          Rotation="0,45,0">
     <Border Classes="ScenePlate">
-        <StackPanel Spacing="3">
+        <StackPanel Spacing="6" Width="180">
             <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"/>
-            <ProgressBar Width="110" Maximum="1" Value="{UniverseBinding Intensity}"/>
+            <Slider Minimum="0" Maximum="2" Value="{UniverseBinding Intensity, Mode=TwoWay}"/>
+            <TextBox Placeholder="Note"/>
+            <Grid ColumnDefinitions="*,6,*">
+                <Button Grid.Column="0" Content="Apply" HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="2" Content="Reset" HorizontalAlignment="Stretch"/>
+            </Grid>
+            <CheckBox Content="Faces the camera" IsChecked="{Ancestor UIRoot3D, FacesCamera, Mode=TwoWay}"/>
+            <CheckBox Content="Casts shadows"/>
+            <ToggleButton Content="Pin" HorizontalAlignment="Stretch"/>
         </StackPanel>
     </Border>
 </UIRoot3D>
