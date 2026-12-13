@@ -250,6 +250,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -326,6 +327,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <!-- Strip + ▾ overflow (Auto column beside the * scroller) - see the Top template for the rationale. -->
@@ -447,6 +449,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                     </Grid>
@@ -495,6 +498,7 @@
                                               ContentTransition="{TemplateBinding ContentTransition}"
                                               TransitionDuration="{TemplateBinding ContentTransitionDuration}"
                                               DeferContent="{TemplateBinding DeferContent}"
+                                              LoadingDelay="{TemplateBinding LoadingDelay}"
                                               LoadingTemplate="{TemplateBinding LoadingTemplate}"/>
                         </Border>
                         <!-- Strip + ▾ overflow in an Auto ROW below the * scroller (vertical strip - see the Left template). -->

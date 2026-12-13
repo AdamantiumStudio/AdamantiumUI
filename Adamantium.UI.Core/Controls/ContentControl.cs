@@ -35,7 +35,7 @@ public class ContentControl : Control, IContentControl
       typeof(ContentTransition), typeof(ContentControl), new PropertyMetadata(ContentTransition.None));
 
    public static readonly AdamantiumProperty TransitionDurationProperty = AdamantiumProperty.Register(nameof(TransitionDuration),
-      typeof(Double), typeof(ContentControl), new PropertyMetadata(0.25));
+      typeof(Double), typeof(ContentControl), new PropertyMetadata(Double.NaN));
 
    private static void ContentChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
    {
@@ -135,7 +135,8 @@ public class ContentControl : Control, IContentControl
       set => SetValue(ContentTransitionProperty, value);
    }
 
-   /// <summary>Duration of the content transition, in seconds. Defaults to 0.25.</summary>
+   /// <summary>How long the content transition takes, in seconds; by default (NaN) the transition's own length - a slide's
+   /// quarter of a second, a cube's turn longer.</summary>
    public Double TransitionDuration
    {
       get => GetValue<Double>(TransitionDurationProperty);

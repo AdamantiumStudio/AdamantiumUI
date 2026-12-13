@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Adamantium.Graphics.Fonts;
 using Adamantium.UI.Core;
@@ -44,6 +45,8 @@ public class ContentPresenter : InputUIComponent
     private bool _transitionPending;
     private bool _transitionRunning;
     private Action _afterTransition;
+    // A transition held for content built in the background, up to LoadingDelay: the old content stays until then.
+    private bool _transitionWaitsForContent;
     private bool _lastContentRebuilt;
     private Size<double> _lastArrangeSize = new(double.NaN, double.NaN);
     // Supersedes a background build whose content has already been replaced.
@@ -75,11 +78,14 @@ public class ContentPresenter : InputUIComponent
     public static readonly AdamantiumProperty LoadingTemplateProperty = AdamantiumProperty.Register(nameof(LoadingTemplate),
         typeof(DataTemplate), typeof(ContentPresenter), new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly AdamantiumProperty LoadingDelayProperty = AdamantiumProperty.Register(nameof(LoadingDelay),
+        typeof(Double), typeof(ContentPresenter), new PropertyMetadata(0.15));
+
     public static readonly AdamantiumProperty ContentTransitionProperty = AdamantiumProperty.Register(nameof(ContentTransition),
         typeof(ContentTransition), typeof(ContentPresenter), new PropertyMetadata(ContentTransition.None));
 
     public static readonly AdamantiumProperty TransitionDurationProperty = AdamantiumProperty.Register(nameof(TransitionDuration),
-        typeof(Double), typeof(ContentPresenter), new PropertyMetadata(0.25));
+        typeof(Double), typeof(ContentPresenter), new PropertyMetadata(Double.NaN));
 
     /// <summary>How the label generated for string content wraps. Default NoWrap: one line.</summary>
     public static readonly AdamantiumProperty TextWrappingProperty = AdamantiumProperty.Register(nameof(TextWrapping),
@@ -210,6 +216,7 @@ public class ContentPresenter : InputUIComponent
         // A background build still running was for content that is no longer ours.
         _deferToken++;
         _deferInFlight = false;
+        _transitionWaitsForContent = false;
 
         _currentRoot = null;
         _currentTemplateResult = null;
@@ -224,9 +231,9 @@ public class ContentPresenter : InputUIComponent
             BuildFromTemplate(null, ContentTemplate);
 
         // The slide distance is the laid-out size, so it starts at the next arrange.
-        _transitionPending = animate && (_currentRoot != null || _outgoingRoot != null);
+        _transitionPending = animate && !_transitionWaitsForContent && (_currentRoot != null || _outgoingRoot != null);
         if (_transitionPending) ContentTransitions.Prepare(_currentRoot, _outgoingRoot);
-        if (animate && !_transitionPending)
+        if (animate && !_transitionPending && !_transitionWaitsForContent)
             RemoveOutgoing();
 
         return true;
@@ -377,9 +384,17 @@ public class ContentPresenter : InputUIComponent
         var owner = ParkOwner;
         _deferInFlight = true;
 
-        // The spinner belongs to the tab being entered: it appears after the swap, if the content has not arrived by then.
-        if (_outgoingRoot == null) ShowLoadingVisual(content);
-        else _afterTransition = () => ShowLoadingVisual(content);
+        // A swap waits a moment for the content, so what is ready by then comes in itself; then the spinner stands in for
+        // the tab being entered - it comes in with the swap, in that tab's place - and the content follows the swap.
+        if (_outgoingRoot != null && ContentTransition != ContentTransition.None && LoadingDelay > 0)
+        {
+            _transitionWaitsForContent = true;
+            WaitForContent(token, content);
+        }
+        else
+        {
+            ShowLoadingVisual(content);
+        }
 
         // Built in the background of the presenter's instance: one in none yet starts once it joins one.
         if (UIContext is { } context) BuildInBackground(context, token, owner, content, template);
@@ -458,25 +473,25 @@ public class ContentPresenter : InputUIComponent
             return;
         }
 
-        // Waits for its own swap, or the outgoing tab slides over it.
+        if (_transitionWaitsForContent)
+        {
+            AdoptForTheHeldTransition(owner, content, built);
+            return;
+        }
+
+        // Waits for its own swap, or the outgoing tab slides over it; then for a frame recorded without the tab that left,
+        // the spinner alone, before a view that takes long to put up holds the loop.
         if (_transitionPending || _transitionRunning)
         {
-            _afterTransition = () => AdoptDeferred(token, owner, content, template, built, failure);
+            _afterTransition = () => AdoptOnceRecorded(token, owner, content, template, built, failure);
             return;
         }
         if (_currentRoot == null && built?.RootComponent != null)
         {
             ShowLoadingVisual(content);
-            if (_currentRoot != null && UIContext is { } shown)
+            if (_currentRoot != null && UIContext != null)
             {
-                var shownAt = shown.Animations.Ticks;
-                var recordedAt = shown.Compositor.Recorded;
-                shown.Animations.AddTicker(_ =>
-                {
-                    if (!shown.Compositor.RecordedSince(recordedAt, shownAt)) return false;
-                    AdoptDeferred(token, owner, content, template, built, failure);
-                    return true;
-                });
+                AdoptOnceRecorded(token, owner, content, template, built, failure);
                 return;
             }
         }
@@ -509,6 +524,85 @@ public class ContentPresenter : InputUIComponent
         _currentRoot = built.RootComponent;
         SetContentContext(content);
         Host(_currentRoot);
+        InvalidateMeasure();
+    }
+
+    // Adopts the content once the frame after this moment is recorded: what is shown now - the spinner - turns through the
+    // time the content takes to put up.
+    private void AdoptOnceRecorded(int token, object owner, object content, DataTemplate template, TemplateResult built,
+        Exception failure)
+    {
+        if (UIContext is not { } shown)
+        {
+            AdoptDeferred(token, owner, content, template, built, failure);
+            return;
+        }
+
+        var shownAt = shown.Animations.Ticks;
+        var recordedAt = shown.Compositor.Recorded;
+        shown.Animations.AddTicker(_ =>
+        {
+            if (!shown.Compositor.RecordedSince(recordedAt, shownAt)) return false;
+            AdoptDeferred(token, owner, content, template, built, failure);
+            return true;
+        });
+    }
+
+    // The content not built within LoadingDelay: the spinner comes in with the swap instead.
+    private void WaitForContent(int token, object content)
+    {
+        var until = Stopwatch.GetTimestamp() + (long)(LoadingDelay * Stopwatch.Frequency);
+        AddTicker(_ =>
+        {
+            if (token != _deferToken || !_transitionWaitsForContent)
+            {
+                return true;
+            }
+
+            if (Stopwatch.GetTimestamp() < until)
+            {
+                return false;
+            }
+
+            _transitionWaitsForContent = false;
+            ShowLoadingVisual(content);
+            StartHeldTransition();
+            return true;
+        });
+    }
+
+    // The content the held transition waited for, built in time: hosted beside the old one, and the two swap.
+    private void AdoptForTheHeldTransition(object owner, object content, TemplateResult built)
+    {
+        _transitionWaitsForContent = false;
+        _deferInFlight = false;
+        // A copy built for that content before and parked as it landed: that one comes in, not a second.
+        if (Parked is { } kept && kept.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
+                out var waitingTemplate, out var waitingHostSize))
+        {
+            DiscardUnshown(built);
+            ShowParked(content, waiting, waitingBuilt, waitingTemplate, waitingHostSize);
+        }
+        else if (built?.RootComponent == null)
+        {
+            BuildFromTemplate(content, _currentTemplate);
+        }
+        else
+        {
+            _currentTemplateResult = built;
+            _currentRoot = built.RootComponent;
+            SetContentContext(content);
+            Host(_currentRoot);
+        }
+
+        StartHeldTransition();
+    }
+
+    // The swap held for the content starts at the next arrange.
+    private void StartHeldTransition()
+    {
+        _transitionPending = _currentRoot != null || _outgoingRoot != null;
+        if (_transitionPending) ContentTransitions.Prepare(_currentRoot, _outgoingRoot);
         InvalidateMeasure();
     }
 
@@ -571,6 +665,7 @@ public class ContentPresenter : InputUIComponent
         _deferToken++;
         _deferInFlight = false;
         _transitionPending = false;
+        _transitionWaitsForContent = false;
         TransitionFinished();
 
         // An owner thrown away with the template around it - a part of another control's template - takes no one back.
@@ -692,6 +787,7 @@ public class ContentPresenter : InputUIComponent
         _abandonedThrough = _deferToken;
         _deferToken++;
         _deferInFlight = false;
+        _transitionWaitsForContent = false;
         DropContentHandles();
     }
 
@@ -878,12 +974,23 @@ public class ContentPresenter : InputUIComponent
         set => SetValue(LoadingTemplateProperty, value);
     }
 
+    /// <summary>How long, in seconds, a transition waits for content built in the background before it brings the
+    /// loading visual in instead: content ready by then comes in itself. The old content stays meanwhile. 0 brings the
+    /// loading visual in at once.</summary>
+    public Double LoadingDelay
+    {
+        get => GetValue<Double>(LoadingDelayProperty);
+        set => SetValue(LoadingDelayProperty, value);
+    }
+
     public ContentTransition ContentTransition
     {
         get => GetValue<ContentTransition>(ContentTransitionProperty);
         set => SetValue(ContentTransitionProperty, value);
     }
 
+    /// <summary>How long the content transition takes, in seconds; by default (NaN) the transition's own length - a slide's
+    /// quarter of a second, a cube's turn longer.</summary>
     public Double TransitionDuration
     {
         get => GetValue<Double>(TransitionDurationProperty);

@@ -44,7 +44,7 @@ public class TabControl : Selector
         typeof(ContentTransition), typeof(TabControl), new PropertyMetadata(ContentTransition.None));
 
     public static readonly AdamantiumProperty ContentTransitionDurationProperty = AdamantiumProperty.Register(nameof(ContentTransitionDuration),
-        typeof(double), typeof(TabControl), new PropertyMetadata(0.25));
+        typeof(double), typeof(TabControl), new PropertyMetadata(double.NaN));
 
     /// <summary>Builds a selected tab's body off the loop thread, showing <see cref="LoadingTemplate"/> meanwhile. See
     /// <see cref="ContentPresenter.DeferContent"/>.</summary>
@@ -54,6 +54,11 @@ public class TabControl : Selector
     /// <summary>What stands in the body's place while it is being built.</summary>
     public static readonly AdamantiumProperty LoadingTemplateProperty = AdamantiumProperty.Register(nameof(LoadingTemplate),
         typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
+
+    /// <summary>How long, in seconds, a tab-content transition waits for a tab built in the background before it brings
+    /// <see cref="LoadingTemplate"/> in instead. See <see cref="ContentPresenter.LoadingDelay"/>.</summary>
+    public static readonly AdamantiumProperty LoadingDelayProperty = AdamantiumProperty.Register(nameof(LoadingDelay),
+        typeof(double), typeof(TabControl), new PropertyMetadata(0.15));
 
     /// <summary>Which edge the tab strip sits on. Each value selects its own control template through a theme trigger.</summary>
     public static readonly AdamantiumProperty TabStripPlacementProperty = AdamantiumProperty.Register(nameof(TabStripPlacement),
@@ -409,7 +414,15 @@ public class TabControl : Selector
         set => SetValue(LoadingTemplateProperty, value);
     }
 
-    /// <summary>Duration (seconds) of the tab-content transition.</summary>
+    /// <summary>How long, in seconds, a tab-content transition waits for a tab built in the background before it brings
+    /// the loading visual in instead.</summary>
+    public double LoadingDelay
+    {
+        get => GetValue<double>(LoadingDelayProperty);
+        set => SetValue(LoadingDelayProperty, value);
+    }
+
+    /// <summary>How long the tab-content transition takes, in seconds; by default (NaN) the transition's own length.</summary>
     public double ContentTransitionDuration
     {
         get => GetValue<double>(ContentTransitionDurationProperty);

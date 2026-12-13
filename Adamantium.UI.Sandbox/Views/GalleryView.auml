@@ -3,6 +3,7 @@
       xmlns:vm="clr-namespace:Adamantium.UI.Sandbox.ViewModels"
       xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
       xmlns:controls="clr-namespace:Adamantium.UI.Controls;assembly=Adamantium.UI.Controls"
+      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
       x:ViewModel="{x:Type vm:GalleryViewModel}"
       x:CreateInDesignTime="True">
 
@@ -41,6 +42,19 @@
                     </DataTemplate>
                 </DropDown.ItemTemplate>
             </DropDown>
+            <TextBlock x:Name="TransitionTimeLabel" Text="{Localize GalleryStrings.TransitionTime}" VerticalAlignment="Center" Margin="20,0,8,0"/>
+            <NumericUpDown AutomationProperties.AutomationId="TransitionTime" AutomationProperties.LabeledBy="{Binding ElementName=TransitionTimeLabel}"
+                           Value="{Binding TransitionSeconds, Mode=TwoWay, Converter={conv:SecondsToNumberConverter}}"
+                           Placeholder="{Localize GalleryStrings.TransitionOwnTime}"
+                           Unit="{Localize GalleryStrings.Seconds}"
+                           Minimum="0" Maximum="10" SmallChange="0.1" StringFormat="0.##"
+                           Width="110"/>
+            <TextBlock x:Name="LoadingDelayLabel" Text="{Localize GalleryStrings.LoadingDelay}" VerticalAlignment="Center" Margin="20,0,8,0"/>
+            <NumericUpDown AutomationProperties.AutomationId="LoadingDelay" AutomationProperties.LabeledBy="{Binding ElementName=LoadingDelayLabel}"
+                           Value="{Binding LoadingDelay, Mode=TwoWay, Converter={conv:SecondsToNumberConverter}}"
+                           Unit="{Localize GalleryStrings.Seconds}"
+                           Minimum="0" Maximum="5" SmallChange="0.05" StringFormat="0.##"
+                           Width="110"/>
             <TextBlock x:Name="IndicatorLabel" Text="{Localize GalleryStrings.Indicator}" VerticalAlignment="Center" Margin="20,0,8,0"/>
             <DropDown AutomationProperties.AutomationId="Indicator" AutomationProperties.LabeledBy="{Binding ElementName=IndicatorLabel}"
                       EnumType="{x:Type controls:TabIndicatorPlacement}"
@@ -65,6 +79,8 @@
                     TabStripPlacement="{Binding TabPlacement}"
                     SelectionIndicatorPlacement="{Binding IndicatorPlacement}"
                     ContentTransition="{Binding SlideMode}"
+                    ContentTransitionDuration="{Binding TransitionSeconds}"
+                    LoadingDelay="{Binding LoadingDelay}"
                     DeferContent="True"
                     ShowCloseButton="True"
                     CloseTabCommand="{Binding TellTabClosedCommand}"

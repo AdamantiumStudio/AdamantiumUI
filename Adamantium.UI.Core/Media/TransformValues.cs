@@ -15,6 +15,8 @@ public struct TransformValues
     public double Perspective;
     public double RotationCenterX;
     public double RotationCenterY;
+    /// <summary>The rotation center's depth: negative behind the element's plane.</summary>
+    public double RotationCenterZ;
     public double TranslateX;
     public double TranslateY;
     /// <summary>A <see cref="Transform3D"/>'s move in depth; 0 for a flat transform.</summary>
@@ -42,6 +44,7 @@ public struct TransformValues
         else if (property == Transform.PerspectiveProperty) Perspective = value;
         else if (property == Transform.RotationCenterXProperty) RotationCenterX = value;
         else if (property == Transform.RotationCenterYProperty) RotationCenterY = value;
+        else if (property == Transform.RotationCenterZProperty) RotationCenterZ = value;
         else if (property == Transform.TranslateXProperty) TranslateX = value;
         else if (property == Transform.TranslateYProperty) TranslateY = value;
         else if (property == Transform3D.TranslateZProperty) TranslateZ = value;
@@ -60,7 +63,7 @@ public struct TransformValues
         // (M34 = M33 * -1/d), so the whole 3D depth silently collapsed to an affine tilt.
         var scaling = new Vector3<double>(ScaleX, ScaleY, 1);
         var translation = new Vector3<double>((float)TranslateX, (float)TranslateY, TranslateZ);
-        var rotationCenter = new Vector3<double>((float)RotationCenterX, (float)RotationCenterY, 0);
+        var rotationCenter = new Vector3<double>((float)RotationCenterX, (float)RotationCenterY, RotationCenterZ);
         var scalingCenter = Vector3<double>.Zero;
         var scalingRotation = Quaternion<double>.Identity;
 
@@ -89,7 +92,7 @@ public struct TransformValues
         }
 
         // Perspective foreshortening around the rotation center: w' = 1 - z/d, so points rotated toward the viewer
-        // (negative z) grow and away shrink - the WPF-3D-tile look. Off (affine) when Perspective is 0. Composed as
+        // (positive z) grow and away shrink - the WPF-3D-tile look. Off (affine) when Perspective is 0. Composed as
         // T(-c) * M34(-1/d) * T(c) AFTER the affine transform: depth produced by the rotation feeds the divide.
         var d = Perspective;
         if (d > 0)

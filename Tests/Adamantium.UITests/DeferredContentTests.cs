@@ -228,9 +228,8 @@ public class DeferredContentTests
             "a failed background build must not leave the spinner standing - the content is built here instead");
     }
 
-    // The loading visual belongs to the tab being ENTERED. While the one being left is still sliding away, the area it
-    // vacates stays empty - a spinner there reads as "the tab you are leaving is loading" - and content that lands during
-    // the slide waits for it, or it would have the outgoing tab sliding over the top of it.
+    // The loading visual stands in for the tab being ENTERED: it comes in with the swap, in that tab's place, and content
+    // that lands during the swap waits for it to finish before it takes the spinner's place.
     [Test]
     public void ContentThatArrivesMidTransition_WaitsForTheSwapToFinish()
     {
@@ -251,6 +250,7 @@ public class DeferredContentTests
 
         presenter.ContentTransition = ContentTransition.SlideLeft;
         presenter.TransitionDuration = 0.5;
+        presenter.LoadingDelay = 0;
         presenter.ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 60, Height = 50 } });
         presenter.Content = new object();
 
@@ -261,8 +261,8 @@ public class DeferredContentTests
         PumpUntil(() => false, presenter, seconds: 0.25);
         Assert.That(HasChild(presenter, new Size<double>(60, 50)), Is.False,
             "while the tab that is leaving is still sliding, the content it would slide over must not be swapped in");
-        Assert.That(HasChild(presenter, new Size<double>(8, 8)), Is.False,
-            "...and the spinner belongs to the tab being entered, not to the one leaving");
+        Assert.That(HasChild(presenter, new Size<double>(8, 8)), Is.True,
+            "...the spinner comes in with the swap, in the place of the tab being entered");
         Assert.That(HasChild(presenter, new Size<double>(40, 30)), Is.True, "what is on screen is the tab on its way out");
 
         // ...and once the swap is over, it takes its place.
@@ -290,6 +290,7 @@ public class DeferredContentTests
 
         presenter.ContentTransition = ContentTransition.SlideLeft;
         presenter.TransitionDuration = 0.5;
+        presenter.LoadingDelay = 0;
         presenter.ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 60, Height = 50 } });
         presenter.Content = new object();
         presenter.Measure(Host);
@@ -300,10 +301,83 @@ public class DeferredContentTests
         Assert.That(PumpUntil(() =>
         {
             if (HasChild(presenter, new Size<double>(60, 50))) return true;
-            spinnerFirst |= HasChild(presenter, new Size<double>(8, 8));
+            spinnerFirst |= presenter.VisualChildren.Count == 1 && HasChild(presenter, new Size<double>(8, 8));
             return false;
         }, presenter, seconds: 5, tick: 0.1), Is.True, "the content arrives");
-        Assert.That(spinnerFirst, Is.True, "the spinner is up for a frame before the content is put up");
+        Assert.That(spinnerFirst, Is.True,
+            "the spinner is up alone - the tab that left gone - for a frame before the content is put up");
+    }
+
+    // A swap waits a moment for content built in the background: ready by then, it comes in itself, with no spinner.
+    [Test]
+    public void ContentReadyWithinTheLoadingDelay_ComesInWithTheSwap()
+    {
+        var presenter = SwapReadyPresenter(new DataTemplate(() =>
+            new TemplateResult { RootComponent = new Border { Width = 60, Height = 50 } }), loadingDelay: 2);
+
+        var spinner = false;
+        var together = PumpUntil(() =>
+        {
+            spinner |= HasChild(presenter, new Size<double>(8, 8));
+            return HasChild(presenter, new Size<double>(60, 50)) && HasChild(presenter, new Size<double>(40, 30));
+        }, presenter, seconds: 5);
+
+        var arriving = presenter.VisualChildren.OfType<IMeasurableComponent>()
+            .First(c => c.DesiredSize == new Size<double>(60, 50));
+        PumpUntil(() => false, presenter, seconds: 0.1, tick: 0.05);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(together, Is.True, "the new content comes in beside the old one, as the swap starts");
+            Assert.That(spinner, Is.False, "no spinner for content ready in time");
+            Assert.That(((IUIComponent)arriving).RenderTransform?.Matrix.M41 ?? 0, Is.Not.EqualTo(0),
+                "and slides in: the swap plays");
+        });
+    }
+
+    // Content not ready within the delay: the spinner comes in with the swap, and the content follows it.
+    [Test]
+    public void ContentLateForTheLoadingDelay_SendsTheSpinnerIn()
+    {
+        var presenter = SwapReadyPresenter(new DataTemplate(() =>
+        {
+            Thread.Sleep(600);
+            return new TemplateResult { RootComponent = new Border { Width = 60, Height = 50 } };
+        }), loadingDelay: 0.1);
+
+        var spinnerWithTheOld = PumpUntil(() =>
+            HasChild(presenter, new Size<double>(8, 8)) && HasChild(presenter, new Size<double>(40, 30)), presenter,
+            seconds: 0.5, tick: 0.016);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(spinnerWithTheOld, Is.True, "after the delay the spinner swaps in for the tab being entered");
+            Assert.That(PumpUntil(() => SizeOfChild(presenter) == new Size<double>(60, 50), presenter, seconds: 5,
+                tick: 0.1), Is.True, "and the content follows");
+        });
+    }
+
+    // A presenter showing its first content (40x30), then swapping by a slide to content built by template.
+    private static ContentPresenter SwapReadyPresenter(DataTemplate next, double loadingDelay)
+    {
+        var presenter = new ContentPresenter
+        {
+            UIContext = TreeLoop.Context,
+            DeferContent = true,
+            LoadingTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 8, Height = 8 } }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Border { Width = 40, Height = 30 } }),
+            Content = new object()
+        };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 100, Height = 100, Content = presenter };
+        ((IMeasurableComponent)window).Measure(Host);
+        Assert.That(PumpUntil(() => SizeOfChild(presenter) == new Size<double>(40, 30), presenter), Is.True, "first content arrives");
+
+        presenter.ContentTransition = ContentTransition.SlideLeft;
+        presenter.TransitionDuration = 0.5;
+        presenter.LoadingDelay = loadingDelay;
+        presenter.ContentTemplate = next;
+        presenter.Content = new object();
+        return presenter;
     }
 
     // A one-shot render has no "next frame", so it must not hand back a picture with a spinner where the content belongs:

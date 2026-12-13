@@ -14,6 +14,14 @@
     <Phrase Key="SlideRight" Text="Сдвиг вправо"/>
     <Phrase Key="SlideUp" Text="Сдвиг вверх"/>
     <Phrase Key="SlideDown" Text="Сдвиг вниз"/>
+    <Phrase Key="CubeLeft" Text="Куб влево"/>
+    <Phrase Key="CubeRight" Text="Куб вправо"/>
+    <Phrase Key="CubeUp" Text="Куб вверх"/>
+    <Phrase Key="CubeDown" Text="Куб вниз"/>
+    <Phrase Key="TransitionTime" Text="Время смены:"/>
+    <Phrase Key="TransitionOwnTime" Text="своё"/>
+    <Phrase Key="Seconds" Text="с"/>
+    <Phrase Key="LoadingDelay" Text="Крутилка через:"/>
     <Phrase Key="Inner" Text="Внутри"/>
     <Phrase Key="Outer" Text="Снаружи"/>
 
