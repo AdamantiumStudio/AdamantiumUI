@@ -85,11 +85,11 @@ public class CanvasChromeThemeTests
     [TestCase("MacOs")]
     public void ACanvasArrivesWearingItsOwnPanels(string theme)
     {
-        // The graph's node palette is the one pane a board does not bring.
+        // A graph's node palette is on its inspector panel, not a pane, so both bring the same panes.
         Assert.Multiple(() =>
         {
             PanesAre(Built(theme), 4, theme);
-            PanesAre(Built<NodeGraph>(theme), 5, theme);
+            PanesAre(Built<NodeGraph>(theme), 4, theme);
         });
     }
 
@@ -123,8 +123,16 @@ public class CanvasChromeThemeTests
             Assert.That(inside, Has.Some.InstanceOf<CanvasViewBar>(), "no view bar");
             Assert.That(inside, Has.Some.InstanceOf<CanvasSelectionBar>(), "no selection bar");
             Assert.That(inside, Has.Some.InstanceOf<CanvasMiniMap>(), "no map");
-            Assert.That(inside, Has.Some.InstanceOf<CanvasNodePalette>(), "no node palette");
             Assert.That(Piece<CanvasInspector>(canvas), Is.Not.Null, "no inspector");
+            Assert.That(canvas.ShowInspector(CanvasInspectorFace.Nodes), Is.True, "the panel would not turn to nodes");
+        });
+
+        Settle(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Piece<CanvasNodePalette>(canvas), Is.Not.Null, "no node palette on the inspector");
+            Assert.That(Piece<CanvasNodePalette>(canvas)?.Canvas, Is.SameAs(canvas), "the palette is not told whose it is");
         });
     }
 
@@ -146,7 +154,6 @@ public class CanvasChromeThemeTests
                 case CanvasViewBar bar: Assert.That(bar.Canvas, Is.SameAs(canvas)); break;
                 case CanvasSelectionBar bar: Assert.That(bar.Canvas, Is.SameAs(canvas)); break;
                 case CanvasMiniMap map: Assert.That(map.Canvas, Is.SameAs(canvas)); break;
-                case CanvasNodePalette palette: Assert.That(palette.Canvas, Is.SameAs(canvas)); break;
             }
         }
 

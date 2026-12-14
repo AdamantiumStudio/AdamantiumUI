@@ -680,6 +680,19 @@ public class TabControlTests
         });
     }
 
+    // A tab picked by hand is the control's own current value, not a Local one: a Local one would mask whatever
+    // SelectedIndex is bound to, and the strip would stop following it after the first click.
+    [Test]
+    public void SelectTab_LeavesABoundSelectedIndexBound()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"), ("C", "c"));
+        var t2 = (TabItem)tc.ItemContainerGenerator.Realize(2);
+
+        tc.SelectTab(t2);
+
+        Assert.That(tc.GetValueSource(Selector.SelectedIndexProperty), Is.Not.EqualTo(ValuePriority.Local));
+    }
+
     [Test]
     public void DataItems_AreWrappedInTabItems_HeaderAndBodyAreTheItem()
     {

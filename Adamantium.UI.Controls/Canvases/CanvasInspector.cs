@@ -18,8 +18,8 @@ public class CanvasInspector : Control, ICanvasPart
     public static readonly AdamantiumProperty CanvasProperty = AdamantiumProperty.Register(nameof(Canvas),
         typeof(InfiniteCanvas), typeof(CanvasInspector), new PropertyMetadata(null, OnCanvasChanged));
 
-    /// <summary>Which face is showing: what is selected, or what is on the plane. Two-way, because the pair of toggles
-    /// that drive it are one choice.</summary>
+    /// <summary>Whether the face showing is what is on the plane - one of the faces with <see cref="ShowsProperties"/>
+    /// and <see cref="ShowsNodes"/>. Two-way, because the tabs and toggles that drive them are one choice.</summary>
     public static readonly AdamantiumProperty ShowsStructureProperty = AdamantiumProperty.Register(
         nameof(ShowsStructure), typeof(Boolean), typeof(CanvasInspector),
         new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnFaceChanged));
@@ -98,6 +98,36 @@ public class CanvasInspector : Control, ICanvasPart
     public static readonly AdamantiumProperty SelectionFaceProperty = Face(nameof(SelectionFace));
 
     public static readonly AdamantiumProperty StructureFaceProperty = Face(nameof(StructureFace));
+
+    /// <summary>Shown on a graph's second tab when its node kinds are the face chosen there.</summary>
+    public static readonly AdamantiumProperty NodesFaceProperty = Face(nameof(NodesFace));
+
+    /// <summary>Shown on the Inspector tab when the application has given content of its own for it
+    /// (<see cref="InfiniteCanvas.InspectorContent"/>).</summary>
+    public static readonly AdamantiumProperty OwnContentFaceProperty = Face(nameof(OwnContentFace));
+
+    /// <summary>The node kinds as a face of the second tab, beside the layers - the third of the radio switches.</summary>
+    public static readonly AdamantiumProperty ShowsNodesProperty = AdamantiumProperty.Register(nameof(ShowsNodes),
+        typeof(Boolean), typeof(CanvasInspector),
+        new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnFaceChanged));
+
+    /// <summary>The tab showing: 0 the Inspector, 1 the second - what a tab control's index binds to.</summary>
+    public static readonly AdamantiumProperty SelectedTabProperty = AdamantiumProperty.Register(nameof(SelectedTab),
+        typeof(Int32), typeof(CanvasInspector),
+        new PropertyMetadata(0, PropertyMetadataOptions.BindsTwoWayByDefault, OnFaceChanged));
+
+    /// <summary>Whether the second tab adds nodes as well as listing the layers (<see cref="InfiniteCanvas.OffersNodes"/>).
+    /// </summary>
+    public static readonly AdamantiumProperty OffersNodesProperty = AdamantiumProperty.Register(nameof(OffersNodes),
+        typeof(Boolean), typeof(CanvasInspector), new PropertyMetadata(false));
+
+    /// <summary>The application's content for the Inspector tab (<see cref="InfiniteCanvas.InspectorContent"/>).</summary>
+    public static readonly AdamantiumProperty OwnContentProperty = AdamantiumProperty.Register(nameof(OwnContent),
+        typeof(Object), typeof(CanvasInspector), new PropertyMetadata(null));
+
+    /// <summary>The application's word for the Inspector tab (<see cref="InfiniteCanvas.InspectorHeader"/>).</summary>
+    public static readonly AdamantiumProperty OwnHeaderProperty = AdamantiumProperty.Register(nameof(OwnHeader),
+        typeof(String), typeof(CanvasInspector), new PropertyMetadata(null));
 
     /// <summary>Marks a section as the selection frame's: shown only while several things are selected, and reading
     /// <see cref="InfiniteCanvas.SelectionFrame"/> - one object however many are selected.</summary>
@@ -197,6 +227,38 @@ public class CanvasInspector : Control, ICanvasPart
     public Visibility ToolFace => GetValue<Visibility>(ToolFaceProperty);
     public Visibility SelectionFace => GetValue<Visibility>(SelectionFaceProperty);
     public Visibility StructureFace => GetValue<Visibility>(StructureFaceProperty);
+    public Visibility NodesFace => GetValue<Visibility>(NodesFaceProperty);
+    public Visibility OwnContentFace => GetValue<Visibility>(OwnContentFaceProperty);
+
+    public Boolean ShowsNodes
+    {
+        get => GetValue<Boolean>(ShowsNodesProperty);
+        set => SetValue(ShowsNodesProperty, value);
+    }
+
+    public Int32 SelectedTab
+    {
+        get => GetValue<Int32>(SelectedTabProperty);
+        set => SetValue(SelectedTabProperty, value);
+    }
+
+    public Boolean OffersNodes
+    {
+        get => GetValue<Boolean>(OffersNodesProperty);
+        private set => SetCurrentValue(OffersNodesProperty, value);
+    }
+
+    public Object OwnContent
+    {
+        get => GetValue(OwnContentProperty);
+        private set => SetCurrentValue(OwnContentProperty, value);
+    }
+
+    public String OwnHeader
+    {
+        get => GetValue<String>(OwnHeaderProperty);
+        private set => SetCurrentValue(OwnHeaderProperty, value);
+    }
 
     public Visibility GraphActions => GetValue<Visibility>(GraphActionsProperty);
     public Visibility DrawingActions => GetValue<Visibility>(DrawingActionsProperty);
@@ -508,6 +570,7 @@ public class CanvasInspector : Control, ICanvasPart
             was.SearchAsked -= inspector.OnSearchAsked;
             was.SectionsChanged -= inspector.OnSectionsChanged;
             was.IsReadOnlyChanged -= inspector.OnReadOnlyChanged;
+            was.InspectorChanged -= inspector.OnInspectorChanged;
         }
 
         if (e.OldValue is NodeGraph wasGraph)
@@ -525,6 +588,7 @@ public class CanvasInspector : Control, ICanvasPart
             now.SearchAsked += inspector.OnSearchAsked;
             now.SectionsChanged += inspector.OnSectionsChanged;
             now.IsReadOnlyChanged += inspector.OnReadOnlyChanged;
+            now.InspectorChanged += inspector.OnInspectorChanged;
         }
 
         inspector.OnReadOnlyChanged(inspector, EventArgs.Empty);
@@ -538,7 +602,17 @@ public class CanvasInspector : Control, ICanvasPart
         }
 
         inspector.Wire();
+        if (e.NewValue is InfiniteCanvas shown) inspector.Turn(shown.InspectorFace);
         inspector.ReadAll();
+    }
+
+    // The canvas holds which face is shown - the folded panel's tabs turn it too - and this follows it.
+    private void OnInspectorChanged(object sender, EventArgs e)
+    {
+        if (Canvas is not { } canvas) return;
+
+        ReadKind();
+        Turn(canvas.InspectorFace);
     }
 
     private void OnSelectionChanged(object sender, EventArgs e)
@@ -632,43 +706,73 @@ public class CanvasInspector : Control, ICanvasPart
     private void ReadAll()
     {
         ReadKinds();
+        ReadKind();
 
         Read();
         ReadTool();
-        ReadKind();
         ReadFind();
         ReadStructure();
     }
 
-    // ONE CHOICE said as two switches, so a pair of radios can drive it: the one that was just turned on wins and the
-    // other goes off, which is what a radio group does and what a single enum could not be bound to.
+    // ONE CHOICE said as switches, so radios and a tab control can drive it: the one just turned on wins. The canvas
+    // holds the choice; without one it is held here.
     private static void OnFaceChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is not CanvasInspector inspector || inspector._settling) return;
 
-        inspector._settling = true;
+        var on = e.NewValue is true;
+        var face = e.Property == ShowsPropertiesProperty ? (on ? CanvasInspectorFace.Properties : inspector.SecondFace)
+            : e.Property == ShowsStructureProperty ? (on ? CanvasInspectorFace.Layers : CanvasInspectorFace.Properties)
+            : e.Property == ShowsNodesProperty ? (on ? CanvasInspectorFace.Nodes : CanvasInspectorFace.Layers)
+            : e.NewValue is 0 ? CanvasInspectorFace.Properties : inspector.SecondFace;
+
+        // The canvas tells of a change back, and this turns then; the same face again changes nothing there, so the
+        // switches are set back here.
+        if (inspector.Canvas is { } canvas && canvas.InspectorFace != face)
+        {
+            canvas.SetCurrentValue(InfiniteCanvas.InspectorFaceProperty, face);
+        }
+        else
+        {
+            inspector.Turn(face);
+        }
+    }
+
+    private CanvasInspectorFace SecondFace =>
+        Canvas?.SecondFace ?? _secondFace ?? CanvasInspectorFace.Layers;
+
+    // Every switch set to the face, and what it shows read.
+    private void Turn(CanvasInspectorFace face)
+    {
+        if (face != CanvasInspectorFace.Properties) _secondFace = face;
+
+        _settling = true;
         try
         {
-            if (e.Property == ShowsStructureProperty)
-                inspector.SetCurrentValue(ShowsPropertiesProperty, !inspector.ShowsStructure);
-            else
-                inspector.SetCurrentValue(ShowsStructureProperty, !inspector.ShowsProperties);
+            SetCurrentValue(ShowsPropertiesProperty, face == CanvasInspectorFace.Properties);
+            SetCurrentValue(ShowsStructureProperty, face == CanvasInspectorFace.Layers);
+            SetCurrentValue(ShowsNodesProperty, face == CanvasInspectorFace.Nodes);
+            SetCurrentValue(SelectedTabProperty, face == CanvasInspectorFace.Properties ? 0 : 1);
         }
         finally
         {
-            inspector._settling = false;
+            _settling = false;
         }
 
-        inspector.Read();
-        if (inspector.ShowsStructure && inspector._listStale) inspector.ReadStructure();
+        Read();
+        if (ShowsStructure && _listStale) ReadStructure();
     }
 
     private bool _settling;
+    private CanvasInspectorFace? _secondFace;
 
     private void ReadKind()
     {
         IsDrawing = Canvas is DrawingBoard;
         IsGraph = Canvas is NodeGraph;
+        OffersNodes = Canvas?.OffersNodes ?? false;
+        OwnContent = Canvas?.InspectorContent;
+        OwnHeader = Canvas?.InspectorHeader;
         SetCurrentValue(GraphActionsProperty, Shown(IsGraph));
         SetCurrentValue(DrawingActionsProperty, Shown(IsDrawing && ShowsDrawingActions));
         SetCurrentValue(ClearActionProperty, Shown(ShowsDrawingActions));
@@ -757,7 +861,8 @@ public class CanvasInspector : Control, ICanvasPart
     {
         var chosen = Canvas?.Selection;
         var many = chosen?.Count ?? 0;
-        Header = !ShowsProperties ? null
+        // The application's own content names what it shows itself.
+        Header = !ShowsProperties || OwnContent != null ? null
             : many > 1 ? $"{many} objects selected"
             : many == 1 ? Placed(chosen[0])
             : null;
@@ -790,9 +895,14 @@ public class CanvasInspector : Control, ICanvasPart
         var anything = many > 0;
         var tool = _toolWanted || !anything;
 
-        SetCurrentValue(ToolFaceProperty, Shown(ShowsProperties && tool));
-        SetCurrentValue(SelectionFaceProperty, Shown(ShowsProperties && !tool && anything && lines > 0));
+        // The application's own content stands in for the canvas's pages.
+        var own = OwnContent != null;
+
+        SetCurrentValue(ToolFaceProperty, Shown(ShowsProperties && !own && tool));
+        SetCurrentValue(SelectionFaceProperty, Shown(ShowsProperties && !own && !tool && anything && lines > 0));
+        SetCurrentValue(OwnContentFaceProperty, Shown(ShowsProperties && own));
         SetCurrentValue(StructureFaceProperty, Shown(ShowsStructure));
+        SetCurrentValue(NodesFaceProperty, Shown(ShowsNodes && OffersNodes));
     }
 
     /// <summary>The key the default set of SELECTION lines ships under. A theme links the dictionary that holds it, and
