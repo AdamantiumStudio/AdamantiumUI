@@ -538,6 +538,11 @@ public class NumericProperty : PropertyDefinition
         nameof(ButtonsPlacement), typeof(NumericButtonsPlacement), typeof(NumericProperty),
         new PropertyMetadata(NumericButtonsPlacement.Left));
 
+    /// <summary>Whether the property is an exact decimal written as invariant text - a position far out to the
+    /// nanometre - edited with every digit kept (<see cref="NumericUpDown.IsExact"/>) rather than as a double.</summary>
+    public static readonly AdamantiumProperty IsExactProperty = AdamantiumProperty.Register(nameof(IsExact),
+        typeof(Boolean), typeof(NumericProperty), new PropertyMetadata(false));
+
     private DataTemplate _editor;
     private DataTemplate _display;
     private String _numberFormat;
@@ -580,6 +585,12 @@ public class NumericProperty : PropertyDefinition
         set => SetValue(ButtonsPlacementProperty, value);
     }
 
+    public Boolean IsExact
+    {
+        get => GetValue<Boolean>(IsExactProperty);
+        set => SetValue(IsExactProperty, value);
+    }
+
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Number() });
 
@@ -594,7 +605,10 @@ public class NumericProperty : PropertyDefinition
         });
 
     protected internal override String TextOf(object value) =>
-        value is IConvertible convertible && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
+        IsExact && value is String text &&
+        ExactDecimal.TryParse(text, System.Globalization.NumberFormatInfo.InvariantInfo, out var exact)
+            ? exact.ToString(Languages.Culture.NumberFormat)
+            : value is IConvertible convertible && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
             ? Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture).ToString(NumberFormat, Languages.Culture)
             : base.TextOf(value);
 
@@ -623,14 +637,25 @@ public class NumericProperty : PropertyDefinition
         numeric.AreButtonsVisible = ShowButtons;
         numeric.ButtonsPlacement = ButtonsPlacement;
         numeric.StringFormat = NumberFormat;
+        numeric.IsExact = IsExact;
         // NULL, not zero, when there is nothing to show - the objects disagree. A zero here would be a number neither
         // of them holds, which is worse than an empty field: it reads as an answer.
+        if (IsExact)
+        {
+            numeric.ExactValue = value as String ?? (value is IConvertible number and not String
+                ? ExactDecimal.FromDouble(Convert.ToDouble(number, System.Globalization.CultureInfo.InvariantCulture)).ToString()
+                : null);
+            return;
+        }
+
         numeric.Value = value is IConvertible convertible
             ? Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture)
             : null;
     }
 
-    protected internal override object ReadEditor(IUIComponent editor) => (editor as NumericUpDown)?.Value;
+    protected internal override object ReadEditor(IUIComponent editor) => editor is NumericUpDown numeric
+        ? IsExact ? numeric.ExactValue : numeric.Value
+        : null;
 }
 
 /// <summary>A flag: a live box, flipped by one click like every other check box on the page.</summary>
