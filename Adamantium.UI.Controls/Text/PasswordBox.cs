@@ -44,7 +44,7 @@ public class PasswordBox : TextBoxBase
     private string _maskedFrom;
     private char _maskedWith;
     private string _mask;
-    private IWindow _inputMethodOffIn;
+    private IRootVisualComponent _inputMethodOffIn;
 
     /// <summary>The password. Two-way by default, so a view model can hold it.</summary>
     public string Password
@@ -185,10 +185,10 @@ public class PasswordBox : TextBoxBase
     protected override void OnGotFocus(RoutedEventArgs e)
     {
         base.OnGotFocus(e);
-        if (ReferenceEquals(e.OriginalSource, this) && _inputMethodOffIn == null && RootVisual?.Window is { } window)
+        if (ReferenceEquals(e.OriginalSource, this) && _inputMethodOffIn == null && RootVisual is { } root)
         {
-            _inputMethodOffIn = window;
-            window.SetInputMethodEnabled(false);
+            _inputMethodOffIn = root;
+            root.EnableInputMethod(false);
         }
     }
 
@@ -235,7 +235,7 @@ public class PasswordBox : TextBoxBase
 
     private void TurnInputMethodBackOn()
     {
-        _inputMethodOffIn?.SetInputMethodEnabled(true);
+        _inputMethodOffIn?.EnableInputMethod(true);
         _inputMethodOffIn = null;
     }
 

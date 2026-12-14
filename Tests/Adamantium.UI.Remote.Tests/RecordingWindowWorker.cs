@@ -5,10 +5,14 @@ using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Remote.Tests;
 
-/// <summary>The platform side of a <see cref="RecordingWindow"/>: does nothing but write down how the mouse is held.</summary>
+/// <summary>The platform side of a <see cref="RecordingWindow"/>: does nothing but write down how the mouse is held and
+/// whether the input method is on.</summary>
 internal sealed class RecordingWindowWorker : IWindowWorkerService
 {
     public BlockingCollection<string> MouseModes { get; } = new();
+
+    /// <summary>Whether the input method was turned on or off, one entry a call.</summary>
+    public BlockingCollection<bool> InputMethodSwitches { get; } = new();
 
     public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen) =>
         MouseModes.Add(enabled ? "held" : $"let go at {restoreScreen.X},{restoreScreen.Y}");
@@ -27,7 +31,7 @@ internal sealed class RecordingWindowWorker : IWindowWorkerService
     public void SetMouseCapture(bool capture) { }
     public PixelPoint ScreenToClient(PixelPoint screen) => screen;
     public PixelPoint ClientToScreen(PixelPoint client) => client;
-    public void SetInputMethodEnabled(bool enabled) { }
+    public void SetInputMethodEnabled(bool enabled) => InputMethodSwitches.Add(enabled);
     public void BeginMoveDrag() { }
     public IUIContext UIContext => null;
 }

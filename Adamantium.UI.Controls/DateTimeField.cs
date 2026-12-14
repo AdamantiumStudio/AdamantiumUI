@@ -71,7 +71,7 @@ public class DateTimeField : Control, ISegmentHost
     private int? _wantedYear;
     private DateTime? _basis;
     private bool _writing;
-    private IWindow _inputMethodOffIn;
+    private IRootVisualComponent _inputMethodOffIn;
 
     public DateTimeField()
     {
@@ -235,10 +235,10 @@ public class DateTimeField : Control, ISegmentHost
             return;
         }
 
-        if (_inputMethodOffIn == null && RootVisual?.Window is { } window)
+        if (_inputMethodOffIn == null && RootVisual is { } root)
         {
-            _inputMethodOffIn = window;
-            window.SetInputMethodEnabled(false);
+            _inputMethodOffIn = root;
+            root.EnableInputMethod(false);
         }
 
         if (_active < 0)
@@ -1227,7 +1227,7 @@ public class DateTimeField : Control, ISegmentHost
 
     private void TurnInputMethodBackOn()
     {
-        _inputMethodOffIn?.SetInputMethodEnabled(true);
+        _inputMethodOffIn?.EnableInputMethod(true);
         _inputMethodOffIn = null;
     }
 

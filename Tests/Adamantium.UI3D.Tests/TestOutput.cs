@@ -2,6 +2,7 @@ using Adamantium.Core.Events;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Imaging;
+using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 
@@ -22,6 +23,10 @@ public class TestOutput : UniverseOutput
     public override UniverseOutputDescription Description { get; protected set; }
 
     public override OutputCursor Cursor { get; set; }
+
+    public override Rectangle<float> InputMethodCaret { get; set; }
+
+    public override bool IsInputMethodEnabled { get; set; } = true;
 
     public override object NativeWindow => null;
 

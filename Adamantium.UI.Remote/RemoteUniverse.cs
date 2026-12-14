@@ -25,6 +25,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private readonly Action _frameTaken;
     private RenderTargetPanel _panel;
     private UniverseInputListener _input;
+    private UniverseInputMethod _inputMethod;
+    private Rectangle<float> _inputMethodCaret;
+    private bool _inputMethodEnabled = true;
     private IWindow _window;
     private UniverseHostConnection _connection;
     private IUniverseHostService _host;
@@ -122,6 +125,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         _input = new UniverseInputListener(panel, this);
+        lock (_sync)
+        {
+            _inputMethod = new UniverseInputMethod(panel, () => PixelsPerPoint);
+            _inputMethod.Enable(_inputMethodEnabled);
+            _inputMethod.ShowCaret(_inputMethodCaret);
+        }
+
         panel.SizeChanged += OnSizeChanged;
         panel.PointerMoved += OnPointerMoved;
         panel.PointerExited += OnPointerExited;
@@ -227,6 +237,12 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         PutBackPanelsCursor();
         _input.Dispose();
         _input = null;
+        lock (_sync)
+        {
+            _inputMethod.Dispose();
+            _inputMethod = null;
+        }
+
         panel.SizeChanged -= OnSizeChanged;
         panel.PointerMoved -= OnPointerMoved;
         panel.PointerExited -= OnPointerExited;
@@ -286,6 +302,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _hostWentDown = !_disposed && !_ended.Task.IsCompleted;
             _host = null;
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
@@ -341,6 +358,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         lock (_sync)
         {
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
@@ -355,6 +373,33 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         {
             _cursor = cursor;
             PutCursor();
+        }
+    }
+
+    // On the link's thread; kept for a panel shown later too, as the cursor is.
+    internal void ShowInputMethodCaret(Rectangle<float> caret)
+    {
+        lock (_sync)
+        {
+            _inputMethodCaret = caret;
+            _inputMethod?.ShowCaret(caret);
+        }
+    }
+
+    // Under the lock: a universe that ends asks the input method nothing more - a password field it had is gone.
+    private void ForgetInputMethod()
+    {
+        _inputMethodCaret = default;
+        _inputMethodEnabled = true;
+        _inputMethod?.Enable(true);
+    }
+
+    internal void EnableInputMethod(bool enabled)
+    {
+        lock (_sync)
+        {
+            _inputMethodEnabled = enabled;
+            _inputMethod?.Enable(enabled);
         }
     }
 

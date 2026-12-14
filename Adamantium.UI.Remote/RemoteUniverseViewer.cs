@@ -27,5 +27,9 @@ internal sealed class RemoteUniverseViewer : IUniverseViewer
 
     public void ShowCursor(OutputCursor cursor) => _universe.ShowCursor(cursor);
 
+    public void ShowInputMethodCaret(Rectangle<float> caret) => _universe.ShowInputMethodCaret(caret);
+
+    public void EnableInputMethod(bool enabled) => _universe.EnableInputMethod(enabled);
+
     public void HoldPointer(bool hold, Vector2<float> origin) => _universe.HoldPointer(hold, origin);
 }

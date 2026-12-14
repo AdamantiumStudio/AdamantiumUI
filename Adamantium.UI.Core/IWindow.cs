@@ -177,8 +177,8 @@ public interface IWindow : IRootVisualComponent, IContentControl
     Rect InputMethodCaret { get; set; }
 
     /// <summary>Turns the input method off while the window takes text that must not pass through it - a password,
-    /// which an input method would show in clear and may remember - and back on after. Kept until the native window
-    /// exists, so a field focused before it shows is covered too.</summary>
+    /// which an input method would show in clear and may remember - and back on after. Each off is matched by an on:
+    /// it is on again once every one that turned it off turned it back on. Kept until the native window exists.</summary>
     void SetInputMethodEnabled(bool enabled);
 
     /// <summary>Per-window DPI scale (device pixels per DIP), separate X/Y (usually equal on desktop). 1,1 = 96 DPI /

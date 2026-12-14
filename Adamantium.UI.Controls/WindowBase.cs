@@ -59,7 +59,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     private IWindowRenderer _renderer;
     private protected bool _opensMaximized;
-    private bool _inputMethodOff;
+    // How many asked the input method off and have not yet asked it back on.
+    private int _inputMethodOffBy;
     private double _displayRefreshRate;
     private bool _fitting;
     private bool _centering;
@@ -1143,12 +1144,16 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     public Rect InputMethodCaret { get; set; }
 
-    internal bool IsInputMethodOff => _inputMethodOff;
+    internal bool IsInputMethodOff => _inputMethodOffBy > 0;
 
     public void SetInputMethodEnabled(bool enabled)
     {
-        _inputMethodOff = !enabled;
-        WindowWorkerService?.SetInputMethodEnabled(enabled);
+        var wasOff = IsInputMethodOff;
+        _inputMethodOffBy = enabled ? Math.Max(0, _inputMethodOffBy - 1) : _inputMethodOffBy + 1;
+        if (IsInputMethodOff != wasOff)
+        {
+            WindowWorkerService?.SetInputMethodEnabled(!IsInputMethodOff);
+        }
     }
 
     public Double ClientWidth
@@ -1203,7 +1208,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         if (WindowWorkerService != null)
         {
             PlaceOnScreen(context);
-            if (_inputMethodOff)
+            if (IsInputMethodOff)
             {
                 WindowWorkerService.SetInputMethodEnabled(false);
             }

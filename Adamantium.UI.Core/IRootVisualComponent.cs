@@ -26,6 +26,23 @@ public interface IRootVisualComponent : IUIComponent
    /// platform show it; a root drawn elsewhere - the scene's overlay - hands it to what shows it.</summary>
    void ShowCursor(Cursor cursor, IUIComponent askedBy) => Cursor.Platform?.Apply(cursor);
 
+   /// <summary>Puts the input method's windows at <paramref name="bounds"/>, a caret in <paramref name="askedBy"/>'s own
+   /// coordinates: a window gives it to the platform; the scene's overlay hands it to what shows the scene.</summary>
+   void ShowInputMethodCaret(Rect bounds, IUIComponent askedBy)
+   {
+      if (Window is not { } window)
+      {
+         return;
+      }
+
+      window.InputMethodCaret = new Rect(askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Y), window),
+         askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Bottom), window));
+   }
+
+   /// <summary>Turns the input method off while text that must not pass through it is typed here - a password - and back
+   /// on after: a window turns off its own; the scene's overlay asks what shows the scene.</summary>
+   void EnableInputMethod(bool enabled) => Window?.SetInputMethodEnabled(enabled);
+
    /// <summary>Where this root sits in what holds it: a window on the DESKTOP, in physical pixels; an overlay window in
    /// the window it is shown in. <see cref="Left"/>/<see cref="Top"/> are the same place as bindable numbers - a
    /// position is authored and serialized as two numbers - so anything that COMPUTES a position works with this, and
