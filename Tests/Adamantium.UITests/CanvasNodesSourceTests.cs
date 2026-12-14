@@ -560,6 +560,99 @@ public class CanvasNodesSourceTests
         Assert.That(changes, Is.Zero);
     }
 
+    // A NODE DUPLICATED is the application's node's copy, in the graph and wired as the originals were between them -
+    // not a strip the graph does not hold. Undone, it leaves the graph again.
+    [Test]
+    public void NodesDuplicated_JoinTheGraph_WiredAsTheyWere()
+    {
+        var (canvas, _, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        _ = new CanvasConnection(left.Outputs[0], right.Inputs[0]);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var copies = nodes.OfType<GraphNode>().Where(node => node != left && node != right).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(copies, Has.Count.EqualTo(2));
+            Assert.That(copies.Select(copy => canvas.ItemOf(copy)), Has.None.Null, "a copy is not on the plane");
+            Assert.That(copies.Select(copy => copy.Left), Is.EquivalentTo(new[] { canvas.CopyOffset, 200 + canvas.CopyOffset }));
+            var wire = copies.SelectMany(copy => copy.Outputs[0].Connections).SingleOrDefault();
+            Assert.That(wire?.To.Node, Is.Not.Null.And.Not.SameAs(right), "the copies were not wired between them");
+        });
+
+        canvas.Undo();
+        _loop.Drain();
+
+        Assert.That(nodes, Is.EquivalentTo(new[] { left, right }));
+    }
+
+    // Copied and pasted twice, each paste is a node of its own.
+    [Test]
+    public void ANodePastedTwice_IsTwoNodes()
+    {
+        var (canvas, _, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Copy();
+        canvas.Paste();
+        canvas.Paste();
+        _loop.Drain();
+
+        Assert.That(nodes.Distinct().Count(), Is.EqualTo(3));
+    }
+
+    // A GROUP of nodes duplicated: its copies join the graph and stand in the new group only - not on the plane as well.
+    [Test]
+    public void AGroupOfNodesDuplicated_StandsInItsGroupOnly()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+        canvas.GroupSelection();
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var groups = scene.Items.OfType<GroupItem>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes.Distinct().Count(), Is.EqualTo(4));
+            Assert.That(groups, Has.Count.EqualTo(2));
+            Assert.That(scene.Items.OfType<ElementItem>(), Is.Empty, "a node in a group stands on the plane as well");
+        });
+    }
+
+    // A node the application gives no copy of is left out of what is duplicated.
+    [Test]
+    public void ANodeGivingNoCopy_IsNotDuplicated()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        node.GivesCopies = false;
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Is.EqualTo(new[] { node }));
+            Assert.That(scene.Items.OfType<ElementItem>().Count(), Is.EqualTo(1));
+        });
+    }
+
     // A GRAPH EMPTIED from the application leaves the plane in one change, its wires cut out of the graph with it.
     [Test]
     public void AGraphEmptiedByTheApplication_LeavesThePlaneAtOnce()
@@ -1336,7 +1429,8 @@ public class CanvasNodesSourceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(canvas.IsPaletteOpen, Is.False, "it offered to make a node on top of the one pressed");
+            Assert.That(canvas.InspectorFace, Is.Not.EqualTo(CanvasInspectorFace.Nodes),
+                "it offered to make a node on top of the one pressed");
             Assert.That(nodes, Has.Count.EqualTo(1));
             Assert.That(canvas.Selection, Has.Count.EqualTo(1), "the press did not take hold of what it landed on");
         });
@@ -1461,26 +1555,94 @@ public class CanvasNodesSourceTests
         Assert.That(sink.Inputs[0].Connections, Is.Empty, "the far end still holds a wire from a node that is gone");
     }
 
-    // The list of kinds opens where a wire was let go over nothing, and PICKING is the answer: writing a kind puts that
-    // node on the plane and closes the list. What the wire does when it lands is asked where nodes really lay out -
-    // sockets are template parts, and a theme is what gives a node one (CanvasConnectionTests).
+    // Asking for a node turns the panel to the list of kinds, and PICKING is the answer: writing a kind puts that node
+    // where it was asked for, and the list stays for the next. What the wire does when it lands is asked where nodes
+    // really lay out - sockets are template parts, and a theme is what gives a node one (CanvasConnectionTests).
     [Test]
-    public void PickingAKindPutsThatNodeOnThePlane()
+    public void PickingAKindPutsThatNodeWhereItWasAskedFor()
     {
         var (canvas, _, nodes) = Stage();
         var lerp = new Sort("Lerp");
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add"), lerp };
-        canvas.PaletteAt = new Vector2<double>(40, 60);
+        canvas.IsInspectorOpen = false;
 
-        canvas.IsPaletteOpen = true;
+        Assert.That(canvas.AskForNode(new Vector2<double>(40, 60)), Is.True, "the graph refused to offer a node");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the panel was not turned to the list");
+            Assert.That(canvas.IsInspectorOpen, Is.True, "the list was asked for and left folded away");
+        });
+
         canvas.PickedKind = lerp;
 
         Assert.Multiple(() =>
         {
-            Assert.That(canvas.IsPaletteOpen, Is.False, "picking is the answer, so the list closes");
             Assert.That(nodes, Has.Count.EqualTo(1), "the picked node never joined the graph");
             Assert.That(nodes[0].Kind, Is.EqualTo("Lerp"));
+            Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top), Is.EqualTo(new Vector2<double>(40, 60)),
+                "the node is not where it was asked for");
             Assert.That(canvas.PickedKind, Is.Null, "the pick is spent - left standing, the next open answers itself");
+            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the list went away after one pick");
+        });
+    }
+
+    // Picked with nothing asked - straight from the list on the panel - the node goes in the middle of the view.
+    [Test]
+    public void AKindPickedUnaskedGoesInTheMiddleOfTheView()
+    {
+        var (canvas, _, nodes) = Stage();
+        var add = new Sort("Add");
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { add };
+
+        var seen = canvas.VisibleWorld;
+        canvas.PickedKind = add;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Has.Count.EqualTo(1), "the picked node never joined the graph");
+            Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top),
+                Is.EqualTo(new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2)),
+                "the node is not in the middle of the view");
+        });
+    }
+
+    // The list taken away while it is shown, the second tab lists the layers - not an empty page it keeps going back to.
+    [Test]
+    public void TheNodesFaceIsTheLayersOnceNoListIsOffered()
+    {
+        var (canvas, _, _) = Stage();
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") };
+        Assert.That(canvas.AskForNode(), Is.True, "the graph refused to offer a node");
+
+        canvas.ShowsNodePalette = false;
+        Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Layers), "the tab shows a list not offered");
+
+        canvas.ShowInspector(CanvasInspectorFace.Properties);
+        canvas.ShowSecondTabCommand.Execute(null);
+        Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Layers), "turning back went to the list again");
+    }
+
+    // A node gone from the plane is not joined: the wire would run to nothing.
+    [Test]
+    public void ANodeThatLeftThePlaneIsNotJoined()
+    {
+        var (canvas, _, nodes) = Stage();
+        var source = Made("Add", 0, 0);
+        var sink = Made("Output", 300, 0);
+        nodes.Add(source);
+        nodes.Add(sink);
+
+        var from = canvas.ItemOf(source);
+        var into = canvas.ItemOf(sink);
+        var fromPin = ((CanvasNode)from.Element).OutputPins[0];
+        var intoPin = ((CanvasNode)into.Element).InputPins[0];
+        nodes.Remove(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(canvas.Join(from, fromPin, into, intoPin), Is.Null, "a wire was run from a node that is gone");
+            Assert.That(sink.Inputs[0].Connections, Is.Empty);
         });
     }
 

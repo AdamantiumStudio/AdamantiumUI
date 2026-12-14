@@ -35,6 +35,13 @@ public interface ICanvasNode : ICanvasPlaced
     /// simply not offered - which is a real answer for a node whose sockets follow from what it does.</para></summary>
     ICanvasSocket NewSocket(string name) => null;
 
+    /// <summary>A NEW node like this one - its kind, its title, where it stands and what it is - in no graph yet and
+    /// wired to nothing: what copying, pasting and duplicating it on the canvas put down.
+    /// <para>Asked of the NODE because only the application knows what its node holds. NULL means "not copied here",
+    /// and then the node is left out of what is copied rather than pasted as a strip the graph does not hold.</para>
+    /// </summary>
+    ICanvasNode Copy() => null;
+
     /// <summary>WHAT THIS NODE IS - the part that differs between kinds, and the only part a change of kind replaces.
     /// It shapes the sockets when it is installed and stands as the node's content, drawn by the template chosen for
     /// its type. The canvas never looks inside it.</summary>

@@ -30,9 +30,8 @@ public class DataTemplate : UiTemplate
             
             result.HostComponent = templatedParent;
             
-            result.RootComponent.TraverseVisualTree(component =>
+            result.EachPart(fundamental =>
             {
-                var fundamental = (FundamentalUIComponent)component;
                 // A control built here may have applied its own template already; its parts are its own, not ours.
                 if (fundamental.TemplatedParent != null && fundamental.TemplatedParent != templatedParent) return;
                 // Before its templated parent: setting that restyles it, and the styles it takes depend on this.

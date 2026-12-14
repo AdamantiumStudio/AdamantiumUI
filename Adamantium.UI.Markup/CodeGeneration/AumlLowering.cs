@@ -78,6 +78,7 @@ public class AumlLowering
     {
         _templateStack.Push(templateVar);
         _anchors.Push(null);
+        _partOwners.Push(templateVar);
     }
 
     private void PopTemplate()
@@ -86,9 +87,15 @@ public class AumlLowering
         {
             _templateStack.Pop();
             _anchors.Pop();
+            _partOwners.Pop();
         }
     }
     private string CurrentTemplate => _templateStack.Count > 0 ? _templateStack.Peek() : null;
+
+    // The template whose parts the elements made here are. None inside a per-target builder: that runs for each target
+    // long after the template was built, and what it makes is the target's, not the template's.
+    private readonly Stack<string> _partOwners = new();
+    private string PartOwner => _partOwners.Count > 0 ? _partOwners.Peek() : null;
 
     public void PushTypeContext(IResolvedType resolvedType)
     {
@@ -147,6 +154,7 @@ public class AumlLowering
 
         string elementName = string.Empty;
         bool isRoot = _rootIsThis && element == Metadata.RootNode;
+        var key = KeyOf(element);
 
         if (isRoot)
         {
@@ -171,6 +179,18 @@ public class AumlLowering
                 && EntityType is not (EntityType.ResourceDictionary or EntityType.StyleSet or EntityType.Theme
                                       or EntityType.ThemeVariant);
 
+            // x:Shared="False" on a KEYED entry: the dictionary stores a FACTORY, not the object, so each ask builds its
+            // own. Emitted before the element is constructed - once its statements are out there is nothing to wrap, and
+            // the object made here would be built for nothing.
+            if (isResource && key != null && (IsPerTarget(element) || IsPerTargetType(element)))
+            {
+                var factoryName = GenerateNextElementName("shared");
+                _writer.Add(new DeclareStep(factoryName, EmitPerTargetValue(element, false, diagnostics)));
+                _writer.Add(Invoke(null, "Add", key, Variable(factoryName)));
+                _writer.Close();
+                return Variable(factoryName);
+            }
+
             // A value-type element with text content (<Color x:Key="X">#33FFFFFF</Color>) is parsed from that text, so it
             // can be a keyed resource.
             var valueText = typeInfo is { TypeKind: ResolvedTypeKind.Struct or ResolvedTypeKind.Enum }
@@ -190,6 +210,12 @@ public class AumlLowering
             {
                 _writer.Add(new DeclareStep(elementName, new NewValue(Type(typeInfo)), hasBackingField));
                 EmitDesignSource(elementName, element);
+                // Every element a template builds is one of its parts, wherever it ends up: the content of a tab not
+                // selected yet is outside the visual tree when the template is applied, and still the template's.
+                if (PartOwner != null && typeInfo.IsAssignableTo(FundamentalComponentTypeName))
+                {
+                    _writer.Add(Invoke(Variable(PartOwner), "AddPart", Variable(elementName)));
+                }
                 // Carry the x:Name at runtime too, so {Binding ..., ElementName=X} resolves it by walking the tree (a view
                 // exposes named elements as fields; Name is what an ElementName binding matches on). Only for types that
                 // HAVE a Name property - a named non-UI object (e.g. a Transform an animation targets) does not.
@@ -207,19 +233,6 @@ public class AumlLowering
             {
                 _writer.Add(Invoke(Type(NameScopeFqn), "Register", VariableValue.This, Unescaped(named), Variable(elementName)));
             }
-        }
-
-        var key = KeyOf(element);
-
-        // x:Shared="False" on a KEYED entry: the dictionary stores a FACTORY, not the object, so each ask builds its own.
-        // Emitted here, before the element is constructed - once its statements are out there is nothing to wrap.
-        if (isResource && key != null && (IsPerTarget(element) || IsPerTargetType(element)))
-        {
-            var factoryName = GenerateNextElementName("shared");
-            _writer.Add(new DeclareStep(factoryName, EmitPerTargetValue(element, false, diagnostics)));
-            _writer.Add(Invoke(null, "Add", key, Variable(factoryName)));
-            _writer.Close();
-            return Variable(factoryName);
         }
 
         PushTypeContext(typeInfo);
@@ -979,7 +992,9 @@ public class AumlLowering
 
         _writer.BlankLine();
         _writer.Open(new FunctionStep(Type("object"), builder));
+        _partOwners.Push(null);
         var built = ProcessNestedValue(value, diagnostics, isResource);
+        _partOwners.Pop();
         _writer.Add(new ReturnStep(built));
         _writer.Close();
         _writer.BlankLine();
@@ -1207,6 +1222,7 @@ public class AumlLowering
     private const string MarkupItemAttributeName = "Adamantium.UI.Core.MarkupItemAttribute";
 
     private const string DataTemplateTypeName = "Adamantium.UI.Core.Templates.DataTemplate";
+    private const string FundamentalComponentTypeName = "Adamantium.UI.Core.FundamentalUIComponent";
 
     private IResolvedType ResolveTypeArgument(IAumlAstValueNode value) =>
         value is AumlAstTypeReferenceValueNode typeValue
