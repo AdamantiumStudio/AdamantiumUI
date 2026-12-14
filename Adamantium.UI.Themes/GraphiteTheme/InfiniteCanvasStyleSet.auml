@@ -581,12 +581,12 @@
                                 <DockPanel LastChildFill="True">
                                     <StackPanel x:Name="AddFaces" DockPanel.Dock="Top" Orientation="Horizontal"
                                                 HorizontalAlignment="Right" MarginBottom="8" Visibility="Collapsed">
-                                        <RadioButton Classes="Toggle"
+                                        <RadioButton Classes="Toggle" GroupName="CanvasInspectorAddFace"
                                                      Height="24" MinWidth="0" MinHeight="0" Padding="8 0"
                                                      Content="{Localize CanvasStrings.LayersFace}"
                                                      ToolTip="{Localize CanvasStrings.Layers}"
                                                      IsChecked="{TemplateBinding ShowsStructure, Mode=TwoWay}"/>
-                                        <RadioButton Classes="Toggle" MarginLeft="4"
+                                        <RadioButton Classes="Toggle" GroupName="CanvasInspectorAddFace" MarginLeft="4"
                                                      Height="24" MinWidth="0" MinHeight="0" Padding="8 0"
                                                      Content="{Localize CanvasStrings.NodesFace}"
                                                      ToolTip="{Localize CanvasStrings.AddNode}"

@@ -193,6 +193,64 @@ public class CanvasPaletteTests
         });
     }
 
+    // THE LAYERS | NODES BUTTONS ARE EACH PANEL'S OWN. They stand in the Add tab's content, which is not in the visual
+    // tree when the panel's template is applied; they are still its parts, so their group is that panel's alone.
+    [Test]
+    public void EachPanelsLayersAndNodesAreItsOwn()
+    {
+        Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
+
+        NodeGraph Graph() => new()
+        {
+            Width = 900,
+            Scene = new CanvasScene(),
+            NodeKinds = Catalog,
+            Nodes = new TrackingCollection<ICanvasNode>()
+        };
+
+        var first = Graph();
+        var second = Graph();
+        var both = new Adamantium.UI.Controls.Panels.StackPanel { Orientation = Adamantium.UI.Core.Controls.Orientation.Horizontal };
+        both.Children.Add(first);
+        both.Children.Add(second);
+
+        var window = new Window { Width = 1800, Height = 600, Content = both };
+        Settle(window);
+
+        first.ShowInspector(CanvasInspectorFace.Layers);
+        second.ShowInspector(CanvasInspectorFace.Layers);
+        Settle(window);
+
+        var nodes = Faces(first)[1];
+        Assert.That(nodes.TemplatedParent, Is.SameAs(Found<CanvasInspector>(first)),
+            "a part in a tab's content does not know the panel it belongs to");
+
+        nodes.PerformClick();
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the button did not turn its panel");
+            Assert.That(second.InspectorFace, Is.EqualTo(CanvasInspectorFace.Layers), "the other panel was turned too");
+            Assert.That(Faces(second)[0].IsChecked, Is.True, "the other panel's Layers button was unchecked");
+        });
+    }
+
+    // A panel's Layers and Nodes buttons, in that order.
+    private static RadioButton[] Faces(IUIComponent canvas)
+    {
+        var faces = Named(canvas, "AddFaces");
+        Assert.That(faces, Is.Not.Null, "the Add tab has no Layers | Nodes buttons");
+
+        var buttons = new List<RadioButton>();
+        foreach (var child in faces.VisualChildren)
+        {
+            if (child is RadioButton button) buttons.Add(button);
+        }
+
+        return buttons.ToArray();
+    }
+
     // The one element of the canvas's look with this automation id.
     private static IUIComponent Part(IUIComponent within, string id)
     {

@@ -26,5 +26,11 @@
   as its tabs arrived - never reached it: the control's own choice masked the template's value for good.
 - `NodeGraph.Join` no longer joins a node that has left the plane: a kind picked from the list after the node whose
   wire asked for it was deleted is put down without a wire to nothing.
+- An element a template built outside its visual tree - the content of a tab not selected yet - is a part of that
+  template like the rest: it names the control as its templated parent, so a `GroupName` there is that control's own
+  group, and it lets go of what draws it when the template is taken down. Markup records every element a template
+  makes (`TemplateResult.AddPart`); what an `x:Shared="False"` factory in a template builds for each target is not
+  one of its parts.
+- A keyed `x:Shared="False"` resource is no longer built once for nothing beside the factory that builds it per ask.
 - A tab picked by hand, or from the strip's overflow list, no longer masks a binding on the `TabControl`'s
   `SelectedIndex`: the strip kept following its source only until the first click.
