@@ -167,6 +167,23 @@ public class GraphNode : ICanvasNode
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(count));
     }
 
+    /// <summary>Whether it gives a copy of itself: false for a node the application does not let be copied.</summary>
+    public bool GivesCopies { get; set; } = true;
+
+    /// <summary>A node like this one, with as many sockets down each side, in no graph and wired to nothing.</summary>
+    public ICanvasNode Copy()
+    {
+        if (!GivesCopies) return null;
+
+        var copy = new GraphNode
+        {
+            Kind = Kind, Title = Title, Left = Left, Top = Top, Width = Width, IsCollapsed = IsCollapsed, Accent = Accent
+        };
+        Fit(copy.Inputs, Inputs.Count, "In");
+        Fit(copy.Outputs, Outputs.Count, "Out", Branches);
+        return copy;
+    }
+
     /// <summary>What this node is. Installing one lets it shape the sockets; what the old one had is gone with it,
     /// which is what changing a node's kind means.</summary>
     public ICanvasNodeSpecialization Specialization

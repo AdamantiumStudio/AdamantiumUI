@@ -1057,7 +1057,8 @@ internal sealed partial class CanvasGraphHost
     }
 
     // WHAT THE PLANE HOLDS IS WHAT THE GRAPH HOLDS. A node or a frame deleted on the plane leaves the application's
-    // collection, and one an undo put back joins it again - otherwise the graph keeps, saves and runs what nobody sees.
+    // collection, and one an undo put back - or a copy pasted - joins it - otherwise the graph keeps, saves and runs what
+    // nobody sees.
     private void Members()
     {
         if (_scene == null) return;
@@ -1077,10 +1078,13 @@ internal sealed partial class CanvasGraphHost
             var back = new List<ICanvasNode>();
             foreach (var item in held)
             {
-                if (item is ElementItem { Model: ICanvasNode model } && ReferenceEquals(SceneItems.Of(_scene, model), item))
-                {
-                    back.Add(model);
-                }
+                if (item is not ElementItem { Model: ICanvasNode model }) continue;
+
+                // A COPY PUT DOWN carries a node the graph never had: the item it came on is that node's from now on.
+                var kept = SceneItems.Of(_scene, model);
+                if (kept == null) SceneItems.Keep(_scene, model, item);
+
+                if (kept == null || ReferenceEquals(kept, item)) back.Add(model);
             }
 
             // Asked again for each: putting one back hears the scene, which may already have put back the rest.

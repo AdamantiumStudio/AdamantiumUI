@@ -54,6 +54,29 @@ public partial class CanvasNodeViewModel : ICanvasNode
     /// back on, so the node that would own it is the one asked to make it.</summary>
     public ICanvasSocket NewSocket(string name) => new CanvasSocketViewModel { Name = name };
 
+    /// <summary>A node like this one - what it is, what was set on it, its sockets, those added by hand too - in no graph
+    /// yet: what duplicating and pasting it put down.</summary>
+    public ICanvasNode Copy()
+    {
+        var copy = new CanvasNodeViewModel
+        {
+            Kind = Kind, Title = Title, Left = Left, Top = Top, Width = Width, IsCollapsed = IsCollapsed, Accent = Accent
+        };
+        copy.Specialization = (Specialization as NodeSpecialization)?.Copy();
+        Extend(copy.Inputs, Inputs);
+        Extend(copy.Outputs, Outputs);
+        return copy;
+    }
+
+    // The sockets past those its kind shapes - added by hand - copied as they are.
+    private static void Extend(TrackingCollection<ICanvasSocket> copy, TrackingCollection<ICanvasSocket> original)
+    {
+        for (var i = copy.Count; i < original.Count; i++)
+        {
+            copy.Add(new CanvasSocketViewModel(original[i].Capacity) { Name = original[i].Name, Kind = original[i].Kind });
+        }
+    }
+
     /// <summary>HOW MANY sockets down each side, the number a person sets when they want one more rather than a
     /// particular one. Not a second store - it grows and trims the list itself, keeping the sockets that survive, so
     /// asking for a fourth does not take the names off the first three.</summary>

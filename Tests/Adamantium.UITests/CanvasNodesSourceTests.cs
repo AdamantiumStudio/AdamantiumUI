@@ -560,6 +560,75 @@ public class CanvasNodesSourceTests
         Assert.That(changes, Is.Zero);
     }
 
+    // A NODE DUPLICATED is the application's node's copy, in the graph and wired as the originals were between them -
+    // not a strip the graph does not hold. Undone, it leaves the graph again.
+    [Test]
+    public void NodesDuplicated_JoinTheGraph_WiredAsTheyWere()
+    {
+        var (canvas, _, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        _ = new CanvasConnection(left.Outputs[0], right.Inputs[0]);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var copies = nodes.OfType<GraphNode>().Where(node => node != left && node != right).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(copies, Has.Count.EqualTo(2));
+            Assert.That(copies.Select(copy => canvas.ItemOf(copy)), Has.None.Null, "a copy is not on the plane");
+            Assert.That(copies.Select(copy => copy.Left), Is.EquivalentTo(new[] { canvas.CopyOffset, 200 + canvas.CopyOffset }));
+            var wire = copies.SelectMany(copy => copy.Outputs[0].Connections).SingleOrDefault();
+            Assert.That(wire?.To.Node, Is.Not.Null.And.Not.SameAs(right), "the copies were not wired between them");
+        });
+
+        canvas.Undo();
+        _loop.Drain();
+
+        Assert.That(nodes, Is.EquivalentTo(new[] { left, right }));
+    }
+
+    // Copied and pasted twice, each paste is a node of its own.
+    [Test]
+    public void ANodePastedTwice_IsTwoNodes()
+    {
+        var (canvas, _, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Copy();
+        canvas.Paste();
+        canvas.Paste();
+        _loop.Drain();
+
+        Assert.That(nodes.Distinct().Count(), Is.EqualTo(3));
+    }
+
+    // A node the application gives no copy of is left out of what is duplicated.
+    [Test]
+    public void ANodeGivingNoCopy_IsNotDuplicated()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        node.GivesCopies = false;
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Is.EqualTo(new[] { node }));
+            Assert.That(scene.Items.OfType<ElementItem>().Count(), Is.EqualTo(1));
+        });
+    }
+
     // A GRAPH EMPTIED from the application leaves the plane in one change, its wires cut out of the graph with it.
     [Test]
     public void AGraphEmptiedByTheApplication_LeavesThePlaneAtOnce()
