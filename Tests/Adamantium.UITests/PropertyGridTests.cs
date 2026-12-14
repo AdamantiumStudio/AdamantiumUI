@@ -2434,12 +2434,16 @@ public class PropertyGridTests
         var shown = editor.ExactValue;
 
         editor.ExactValue = "1000000000000000000000.000000004";
+        var written = placed.Position.XText;
+        editor.ExactValue = null;
 
         Assert.Multiple(() =>
         {
             Assert.That(editor.IsExact, Is.True);
             Assert.That(shown, Is.EqualTo("1000000000000000000000.000000003"));
-            Assert.That(placed.Position.XText, Is.EqualTo("1000000000000000000000.000000004"));
+            Assert.That(written, Is.EqualTo("1000000000000000000000.000000004"));
+            Assert.That(placed.Position.XText, Is.EqualTo(written), "emptied, nothing written");
+            Assert.That(editor.ExactValue, Is.EqualTo(written), "and the line shows what it holds again");
         });
     }
 

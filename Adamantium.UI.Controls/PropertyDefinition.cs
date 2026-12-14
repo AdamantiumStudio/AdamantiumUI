@@ -656,6 +656,18 @@ public class NumericProperty : PropertyDefinition
     protected internal override object ReadEditor(IUIComponent editor) => editor is NumericUpDown numeric
         ? IsExact ? numeric.ExactValue : numeric.Value
         : null;
+
+    // An exact box emptied writes nothing - the line shows what it holds again - as an emptied number does.
+    protected internal override bool TryConvert(object edited, Type target, out object value)
+    {
+        if (IsExact && edited == null)
+        {
+            value = null;
+            return false;
+        }
+
+        return base.TryConvert(edited, target, out value);
+    }
 }
 
 /// <summary>A flag: a live box, flipped by one click like every other check box on the page.</summary>
