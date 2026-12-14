@@ -14,8 +14,10 @@
 - **Breaking:** the `NodeGraph` node palette is the Nodes face of the panel's Add tab, not a floating pane. Dropping a
   wire over nothing or `AskForNode` turns the panel to it; picking a kind puts the node down and the list stays.
   `IsPaletteOpen`, `PaletteFace`, `PaletteAt` and `CanvasNodePalette.CloseCommand` are gone. A graph whose application
-  turned its panel off (`ShowsInspector` off, `HidesFoldedInspector` off) offers no list; the Nodes face asked for
-  where no list is offered (`ShowsNodePalette` off) is the Layers face.
+  turned its panel off (`ShowsInspector` off) offers no list; the Nodes face asked for where no list is offered
+  (`ShowsNodePalette` off) is the Layers face.
+- **Breaking:** folding the canvas's side panel always leaves its strip, with the button that opens it again and the
+  tabs; `InfiniteCanvas.HidesFoldedInspector`, which took the folded panel away whole, is gone.
 
 ### Fixed
 

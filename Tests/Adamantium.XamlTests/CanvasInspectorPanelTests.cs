@@ -98,34 +98,6 @@ public class CanvasInspectorPanelTests
         }
     }
 
-    [Test]
-    public void FoldingThatHides_TakesThePanelAway()
-    {
-        var canvas = Built<InfiniteCanvas>("Fluent");
-        canvas.HidesFoldedInspector = true;
-        canvas.FoldInspectorCommand.Execute(null);
-
-        Assert.That(canvas.ShowsInspector, Is.False);
-        Assert.That(canvas.IsInspectorOpen, Is.True, "shown again, it is open");
-
-        canvas.FoldInspectorCommand.Execute(null);
-        Assert.That(canvas.IsInspectorUnfolded, Is.True);
-    }
-
-    [Test]
-    public void FoldingThatHides_IsRemembered()
-    {
-        var canvas = Built<InfiniteCanvas>("Fluent");
-        canvas.HidesFoldedInspector = true;
-        canvas.FoldInspectorCommand.Execute(null);
-        var said = canvas.Layout;
-
-        var other = Built<InfiniteCanvas>("Fluent");
-        other.HidesFoldedInspector = true;
-        other.Layout = said;
-        Assert.That(other.ShowsInspector, Is.False);
-    }
-
     // A control whose data is a control: a presenter shows a control given it as content.
     [Test]
     public void ACanvasWhoseDataIsAControl_KeepsItsPanel()
