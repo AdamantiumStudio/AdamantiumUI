@@ -37,7 +37,7 @@ public class ProgrammaticDragTests
         root.Arrange(new Rect(0, 0, 100, 40));
     }
 
-    // The drag session is app-global static state: a test that left one running would break every test after it.
+    // The drag is its context's, shared by the tests: a test that left one running would break every test after it.
     [TearDown]
     public void TearDown() => ReleaseButton();
 
@@ -85,6 +85,21 @@ public class ProgrammaticDragTests
         ReleaseButton();
 
         Assert.That(DragDrop.DoDragDrop(_source, "third"), Is.True, "the session must be free again once the gesture ended");
+    }
+
+    // Each context drags on its own - a universe's scene beside the application's windows: a drag in one leaves the
+    // other free to start its own.
+    [Test]
+    public void ADragInOneContext_LeavesAnotherFreeToStartItsOwn()
+    {
+        var elsewhere = new Border
+        {
+            Width = 100, Height = 40, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+        };
+
+        Assert.That(DragDrop.DoDragDrop(_source, "here"), Is.True);
+        Assert.That(DragDrop.DoDragDrop(elsewhere, "elsewhere"), Is.True, "the other context's drag is not this one");
+        Assert.That(DragDrop.DoDragDrop(_source, "again"), Is.False, "this context's drag is still in flight");
     }
 
     // The gesture ends through the ordinary path, so the source hears the outcome - None here, because there is no

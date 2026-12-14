@@ -81,6 +81,10 @@ public interface IUIContext
     /// </summary>
     event Action<LayoutManager> LayoutSettled;
 
+    /// <summary>The context's own part of <typeparamref name="T"/> - state a higher layer keeps per context, such as the
+    /// drag of its trees: made the first time it is asked, kept as long as the context.</summary>
+    T Part<T>() where T : class, new();
+
     /// <summary>The service of <typeparamref name="T"/> the context's services give; default without any.</summary>
     T Resolve<T>(string name = "");
 

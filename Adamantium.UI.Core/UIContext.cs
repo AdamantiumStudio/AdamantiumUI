@@ -18,6 +18,8 @@ namespace Adamantium.UI.Core;
 internal sealed class UIContext : IUIContext
 {
     private readonly IDependencyResolver _services;
+    // The parts higher layers keep per context, by their type.
+    private readonly Dictionary<Type, object> _parts = [];
     private readonly CommandRequery _requery;
     private readonly ConvertedValues _converted = new();
     private readonly SemaphoreSlim _backgroundBuilds = new(1, 1);
@@ -94,6 +96,20 @@ internal sealed class UIContext : IUIContext
     public KeyboardFocus Focus { get; }
 
     public event Action<LayoutManager> LayoutSettled;
+
+    public T Part<T>() where T : class, new()
+    {
+        lock (_parts)
+        {
+            if (!_parts.TryGetValue(typeof(T), out var part))
+            {
+                part = new T();
+                _parts.Add(typeof(T), part);
+            }
+
+            return (T)part;
+        }
+    }
 
     public T Resolve<T>(string name = "") => _services == null ? default : (T)_services.Resolve(typeof(T), name);
 

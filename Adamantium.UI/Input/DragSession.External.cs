@@ -2,6 +2,7 @@ using System;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
+using static Adamantium.UI.Input.DragDrop;
 
 namespace Adamantium.UI.Input;
 
@@ -11,33 +12,32 @@ namespace Adamantium.UI.Input;
 /// </summary>
 // Native callbacks post their work to the UI loop thread and answer with the last settled effect, so the OS drag loop
 // never blocks on ours.
-public static partial class DragDrop
+internal sealed partial class DragSession : INativeDropSink
 {
-    private static readonly NativeDropSink Sink = new();
 
-    private static INativeDragDrop _native;
-    private static bool _nativeResolved;
+    private INativeDragDrop _native;
+    private bool _nativeResolved;
 
     // Source side: this gesture was handed to the OS (AllowExternalDrag), and the platform loop is running.
-    private static bool _externalCapable;
-    private static bool _nativeDragActive;
-    private static bool _sourceCompleted;   // the source's DragCompleted already ran (the drop landed on one of OUR windows)
+    private bool _externalCapable;
+    private bool _nativeDragActive;
+    private bool _sourceCompleted;   // the source's DragCompleted already ran (the drop landed on one of OUR windows)
 
     // Target side: an OS-driven drag is currently over one of our windows. Written by the platform thread, read by the loop.
-    private static bool _externalActive;
-    private static IWindow _externalWindow;
-    private static IDataPackage _externalData;
+    private bool _externalActive;
+    private IWindow _externalWindow;
+    private IDataPackage _externalData;
     // The drag point PACKED into one 64-bit slot (screen X in the high half, Y in the low): written by the platform
     // thread, read by the loop thread, and a Vector2 written field by field could be read half-updated.
-    private static long _externalPointPacked;
-    private static InputModifiers _externalModifiers;
-    private static DragDropEffects _externalAllowed;
-    private static DragDropEffects _externalEffect;
-    private static bool _externalUpdatePending;
+    private long _externalPointPacked;
+    private InputModifiers _externalModifiers;
+    private DragDropEffects _externalAllowed;
+    private DragDropEffects _externalEffect;
+    private bool _externalUpdatePending;
 
     /// <summary>The OS drag-drop bridge, or null on a platform/configuration without one (in-app drag-drop is then
     /// entirely unaffected). Resolved once, lazily - the container is only complete after the app has started.</summary>
-    private static INativeDragDrop Native
+    private INativeDragDrop Native
     {
         get
         {
@@ -52,7 +52,7 @@ public static partial class DragDrop
 
     /// <summary>The platform service, for the queries only the OS can answer during a drag (which window is on top at a
     /// given point). Null before the app is up, or where the platform has no answer - callers fall back.</summary>
-    private static Platforms.IApplicationPlatform Platform
+    private Platforms.IApplicationPlatform Platform
     {
         get
         {
@@ -65,19 +65,19 @@ public static partial class DragDrop
         }
     }
 
-    private static Platforms.IApplicationPlatform _platform;
-    private static bool _platformResolved;
+    private Platforms.IApplicationPlatform _platform;
+    private bool _platformResolved;
 
     /// <summary>True while ANY drag is in flight - ours or the OS's. Guards a second gesture and keeps the drag-only
     /// timers (spring-load, auto-scroll) alive for an external drag too.</summary>
-    private static bool IsDragActive => _dragging || _externalActive;
+    private bool IsDragActive => _dragging || _externalActive;
 
     /// <summary>The drag point in PHYSICAL screen coordinates. During an OS-driven drag it is the point the platform
     /// reported (authoritative, and the one the device position was published from), otherwise where the pointer
     /// carrying the drag is - the mouse, a finger or a pen.</summary>
-    private static PixelPoint DragScreenPoint => _externalActive ? ExternalPoint : DragPointer.GetScreenPosition();
+    private PixelPoint DragScreenPoint => _externalActive ? ExternalPoint : DragPointer.GetScreenPosition();
 
-    private static PixelPoint ExternalPoint
+    private PixelPoint ExternalPoint
     {
         get
         {
@@ -89,36 +89,31 @@ public static partial class DragDrop
 
     /// <summary>The window the drag is over: named by the platform for an OS drag (exact even with overlapping
     /// windows), found by screen coordinates for ours.</summary>
-    private static IWindow DragWindow(PixelPoint screen) => _externalActive ? _externalWindow : WindowUnderCursor(screen);
+    private IWindow DragWindow(PixelPoint screen) => _externalActive ? _externalWindow : WindowUnderCursor(screen);
 
     // ------------------------------------------------------------------ drop-in: native drop target per window
 
     /// <summary>Make <paramref name="window"/> accept drops from other applications. Called once by the platform window
     /// worker as the native window comes up (on the thread that owns it); a no-op where there is no OS bridge.</summary>
-    public static void RegisterNativeDropTarget(IWindow window) => Native?.RegisterDropTarget(window, Sink);
+    public void RegisterNativeDropTarget(IWindow window) => Native?.RegisterDropTarget(window, this);
 
     /// <summary>Drop the native drop target as the window closes (before its native handle is destroyed).</summary>
-    public static void UnregisterNativeDropTarget(IWindow window) => Native?.UnregisterDropTarget(window);
+    public void UnregisterNativeDropTarget(IWindow window) => Native?.UnregisterDropTarget(window);
 
-    /// <summary>Forwards the platform's drop-target callbacks into the engine. A tiny adapter so the engine can stay the
-    /// single static <see cref="DragDrop"/> class it is.</summary>
-    private sealed class NativeDropSink : INativeDropSink
-    {
-        public DragDropEffects DragEnter(IWindow window, IDataPackage data, PixelPoint screenPoint, InputModifiers modifiers,
-            DragDropEffects allowed) => ExternalDragOver(window, data, screenPoint, modifiers, allowed);
+    DragDropEffects INativeDropSink.DragEnter(IWindow window, IDataPackage data, PixelPoint screenPoint,
+        InputModifiers modifiers, DragDropEffects allowed) => ExternalDragOver(window, data, screenPoint, modifiers, allowed);
 
-        public DragDropEffects DragOver(IWindow window, PixelPoint screenPoint, InputModifiers modifiers,
-            DragDropEffects allowed) => ExternalDragOver(window, _externalData, screenPoint, modifiers, allowed);
+    DragDropEffects INativeDropSink.DragOver(IWindow window, PixelPoint screenPoint, InputModifiers modifiers,
+        DragDropEffects allowed) => ExternalDragOver(window, _externalData, screenPoint, modifiers, allowed);
 
-        public void DragLeave(IWindow window) => ExternalDragLeave(window);
+    void INativeDropSink.DragLeave(IWindow window) => ExternalDragLeave(window);
 
-        public DragDropEffects Drop(IWindow window, IDataPackage data, PixelPoint screenPoint, InputModifiers modifiers,
-            DragDropEffects allowed) => ExternalDrop(window, data, screenPoint, modifiers, allowed);
-    }
+    DragDropEffects INativeDropSink.Drop(IWindow window, IDataPackage data, PixelPoint screenPoint,
+        InputModifiers modifiers, DragDropEffects allowed) => ExternalDrop(window, data, screenPoint, modifiers, allowed);
 
     // Platform thread. Record the state and schedule ONE update - a move storm collapses into a single pass, since
     // drag-over is idempotent state, not a stream of events. The answer is the last effect the engine settled on.
-    private static DragDropEffects ExternalDragOver(IWindow window, IDataPackage data, PixelPoint screenPoint,
+    private DragDropEffects ExternalDragOver(IWindow window, IDataPackage data, PixelPoint screenPoint,
         InputModifiers modifiers, DragDropEffects allowed)
     {
         _externalWindow = window;
@@ -131,12 +126,12 @@ public static partial class DragDrop
         if (!_externalUpdatePending)
         {
             _externalUpdatePending = true;
-            Post(RunExternalUpdate);
+            Post(window, RunExternalUpdate);
         }
         return _externalEffect;
     }
 
-    private static void ExternalDragLeave(IWindow window)
+    private void ExternalDragLeave(IWindow window)
     {
         // Already over another window of ours.
         if (_externalWindow != null && !ReferenceEquals(window, _externalWindow))
@@ -144,11 +139,11 @@ public static partial class DragDrop
 
         _externalActive = false;
         _externalEffect = DragDropEffects.None;
-        Post(ClearAfterLeave);
+        Post(window, ClearAfterLeave);
     }
 
     // Unless it has come over another window since.
-    private static void ClearAfterLeave()
+    private void ClearAfterLeave()
     {
         if (!_externalActive)
             ClearExternalFeedback();
@@ -156,7 +151,7 @@ public static partial class DragDrop
 
     // Platform thread. The drop is delivered on the loop thread a frame later; what we answer here is what the SOURCE
     // application is told happened - and it is the last DragOver's effect, which by release time names the real target.
-    private static DragDropEffects ExternalDrop(IWindow window, IDataPackage data, PixelPoint screenPoint,
+    private DragDropEffects ExternalDrop(IWindow window, IDataPackage data, PixelPoint screenPoint,
         InputModifiers modifiers, DragDropEffects allowed)
     {
         _externalWindow = window;
@@ -165,14 +160,14 @@ public static partial class DragDrop
         _externalModifiers = modifiers;
         _externalAllowed = allowed;
         var effect = _externalEffect;
-        Post(CompleteExternalDrop);
+        Post(window, CompleteExternalDrop);
         return effect;
     }
 
     // Loop thread. Publish the platform's drag point onto the mouse device (no move message reaches us while another
     // app owns the pointer, so every GetPosition in the drop machinery would otherwise read a stale point), then run
     // the ONE shared drag-over pass.
-    private static void RunExternalUpdate()
+    private void RunExternalUpdate()
     {
         _externalUpdatePending = false;
         if (!_externalActive || _externalWindow == null) return;
@@ -185,7 +180,7 @@ public static partial class DragDrop
     // Loop thread. Re-target at the release point (so the drop is decided on fresh state, not on the last posted move),
     // then deliver: on OUR OWN native drag the source removes FIRST and the target adds after - the same order the
     // in-app path uses, which is what makes a drop back into the origin collection a reorder instead of a delete.
-    private static void CompleteExternalDrop()
+    private void CompleteExternalDrop()
     {
         _externalActive = true;   // the leave that follows a drop must not pre-empt this pass
         RunExternalUpdate();
@@ -222,7 +217,7 @@ public static partial class DragDrop
 
     // Loop thread. The OS drag left our windows (or ended): drop every bit of drop feedback, but keep the SOURCE
     // session alive when our own native drag is still running - it ends on its own completion callback.
-    private static void ClearExternalFeedback()
+    private void ClearExternalFeedback()
     {
         _externalActive = false;
         _externalWindow = null;
@@ -234,7 +229,7 @@ public static partial class DragDrop
 
     /// <summary>Everything the drag-over pass lit up: the hovered target's highlight, the insertion cue, the dwell and
     /// auto-scroll timers. Shared by both resets - an in-app drag ending and an OS drag leaving clear the same things.</summary>
-    private static void ResetDropFeedback()
+    private void ResetDropFeedback()
     {
         _dragEffects = DragDropEffects.None;
         if (_currentTarget != null)
@@ -256,7 +251,7 @@ public static partial class DragDrop
     // both = link), narrowed to what the SOURCE allows. With no modifier held, a payload from ANOTHER app defaults to
     // Copy - answering Move would tell that app to delete the user's original - while our own drag keeps the in-app
     // Move default. A target's DragOverCommand can still downgrade any of this to None.
-    private static DragDropEffects ExternalDefaultEffects()
+    private DragDropEffects ExternalDefaultEffects()
     {
         var control = (_externalModifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) != 0;
         var shift = (_externalModifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
@@ -278,7 +273,7 @@ public static partial class DragDrop
 
     /// <summary>Hand the started gesture to the platform drag loop, ghost and all. Called once the snapshot has baked -
     /// the last thing our own loop owed this drag.</summary>
-    private static void StartNativeDrag()
+    private void StartNativeDrag()
     {
         var source = _source;
         if (!_dragging || source == null) return;
@@ -301,7 +296,7 @@ public static partial class DragDrop
 
     // Loop thread (posted by the platform when its modal loop ends). The effect is what the OS reports the target did -
     // for a drop into ANOTHER application that is the only word we get on whether it was a copy or a move.
-    private static void OnNativeDragCompleted(DragDropEffects effects)
+    private void OnNativeDragCompleted(DragDropEffects effects)
     {
         _nativeDragActive = false;
         if (!_sourceCompleted && _source != null)
@@ -311,7 +306,7 @@ public static partial class DragDrop
         Reset();
     }
 
-    private static void RunDragCompleted(DragDropEventArgs args)
+    private void RunDragCompleted(DragDropEventArgs args)
     {
         if (_source is IObservableComponent source)
         {
@@ -330,7 +325,7 @@ public static partial class DragDrop
         if (completed != null && completed.CanExecute(args)) completed.Execute(args);
     }
 
-    private static IWindow SourceWindow(IUIComponent source)
+    private IWindow SourceWindow(IUIComponent source)
     {
         for (var node = source; node != null; node = node.VisualParent)
         {
@@ -339,7 +334,7 @@ public static partial class DragDrop
         return UIApplication.Current?.ActiveWindow;
     }
 
-    /// <summary>Runs work on the trees' thread (inline when already there). The platform's drag callbacks use it to get
+    /// <summary>Runs work on the thread of <paramref name="window"/>'s trees. The platform's drag callbacks use it to get
     /// off their own thread before touching the trees.</summary>
-    private static void Post(Action action) => UIApplication.Current?.Dispatcher?.Post(action);
+    private static void Post(IWindow window, Action action) => window.UIContext?.Dispatcher.Post(action);
 }
