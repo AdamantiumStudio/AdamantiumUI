@@ -9,6 +9,7 @@
         <ResourceLink Source="StatusIcons"/>
         <ResourceLink Source="TabIcons"/>
         <ResourceLink Source="BrowserIcons"/>
+        <ResourceLink Source="GraphNodeIcons"/>
     </ApplicationBlueprint.Resources>
     <ApplicationBlueprint.StyleIncludes>
         <StyleInclude Source="RibbonShellStyleSet"/>

@@ -191,7 +191,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="NodeGraph">
                     <Grid ColumnDefinitions="*,Auto,Auto">
-                    <Grid x:Name="PART_Viewport">
+                    <Grid x:Name="PART_Viewport" AllowDrop="True">
                         <Grid x:Name="PART_Layers"/>
 
                         <CanvasFrontLayer x:Name="PART_Front"/>
@@ -671,20 +671,26 @@
                                  ToolTip="{Localize CanvasStrings.NarrowList}"/>
 
                         <TreeView MinWidth="0" ItemsSource="{TemplateBinding Groups}"
-                                  SelectedItem="{Ancestor CanvasNodePalette, PickedKind, Mode=TwoWay}"
                                   AutomationProperties.Name="{Localize CanvasStrings.AddNode}">
                             <TreeView.ItemContainerStyle>
                                 <Style Selector="TreeViewItem">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                    <!-- A kind - a row with nothing under it - is dragged out as itself; a section is
+                                         not. -->
+                                    <PropertyTrigger Property="HasItems" Value="false">
+                                        <Setter Property="AllowDrag" Value="True"/>
+                                        <Setter Property="DragData" Value="{Binding}"/>
+                                    </PropertyTrigger>
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <!-- A kind's mark before its name; a section has none. -->
+                                    <!-- A kind's mark before its name, the resource its key names; a section has none. -->
                                     <StackPanel Orientation="Horizontal">
-                                        <IconPresenter x:Name="Mark" Icon="{Binding Icon}"
+                                        <IconPresenter x:Name="Mark" Icon="{ObservableResource Key={Binding Icon}}"
                                                        MaxWidth="14" MaxHeight="14" MarginRight="6"
                                                        VerticalAlignment="Center"
+                                                       Foreground="{ObservableResource TextFillColorPrimary}"
                                                        Stroke="{ObservableResource TextFillColorPrimary}"/>
                                         <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
                                     </StackPanel>
@@ -922,7 +928,7 @@
 
                                             <!-- The kind's mark before the title - see Fluent's set. -->
                                             <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
-                                                           Icon="{TemplateBinding Icon}"
+                                                           Icon="{ObservableResource Key={Ancestor CanvasNode, Icon}}"
                                                            MaxWidth="14" MaxHeight="14" MarginRight="6"
                                                            VerticalAlignment="Center"
                                                            Foreground="{ThemeResource AccentForegroundColor}"

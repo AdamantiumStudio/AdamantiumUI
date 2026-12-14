@@ -58,8 +58,10 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     public static readonly AdamantiumProperty IdProperty = AdamantiumProperty.Register(nameof(Id),
         typeof(String), typeof(FundamentalUIComponent), new PropertyMetadata(String.Empty));
     
-    public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
-        typeof(Boolean), typeof(FundamentalUIComponent), new PropertyMetadata(true));
+    /// <summary>A drag over the element is offered to it: the drag events are raised on the nearest element that allows
+    /// the drop. Attached, so any element takes it.</summary>
+    public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.RegisterAttached(nameof(AllowDrop),
+        typeof(Boolean), typeof(AdamantiumComponent), new PropertyMetadata(false));
 
     /// <summary>The context of the UI the element belongs to: set on a root - a window, the scene's overlay - and
     /// inherited by its whole tree, as the data context is.</summary>

@@ -21,7 +21,7 @@ public class CanvasNodeGroup : INotifyPropertyChanged
     public string Title { get; }
 
     /// <summary>None: a section is a name, and the palette's rows ask every entry for a mark - a kind has one.</summary>
-    public object Icon => null;
+    public string Icon => null;
 
     /// <summary>The kinds in it, in the order the catalog gave them.</summary>
     public IReadOnlyList<ICanvasNodeKind> Kinds { get; }

@@ -81,7 +81,7 @@ public partial class CanvasNode : ContentControl
     /// <summary>The kind's mark on the strip, before the title - see <see cref="ICanvasNodeKind.Icon"/>. None by default.
     /// </summary>
     public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
-        typeof(Object), typeof(CanvasNode),
+        typeof(String), typeof(CanvasNode),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
 
     /// <summary>A SOCKET DRAGGED TO ANOTHER PLACE on its own side - from where it was to where it was let go.
@@ -507,10 +507,10 @@ public partial class CanvasNode : ContentControl
         set => SetValue(AccentProperty, value);
     }
 
-    /// <summary>The kind's mark on the strip: path data or a picture.</summary>
-    public Object Icon
+    /// <summary>The key of the kind's mark on the strip among the resources: path data or a picture.</summary>
+    public String Icon
     {
-        get => GetValue(IconProperty);
+        get => GetValue<String>(IconProperty);
         set => SetValue(IconProperty, value);
     }
 

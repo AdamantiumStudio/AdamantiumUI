@@ -70,7 +70,7 @@ public class CanvasNodesSourceTests
 
         public CanvasPaint Accent { get; init; }
 
-        public object Icon { get; init; }
+        public string Icon { get; init; }
 
         public ICanvasNodeSpecialization Create() => new Body(Kind, _inputs, _outputs);
 
@@ -1513,17 +1513,17 @@ public class CanvasNodesSourceTests
 
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind>
         {
-            new Sort("Add") { Icon = "M0,6 L12,6 M6,0 L6,12" },
-            new Sort("Lerp") { Icon = "M0,0 L12,12" },
+            new Sort("Add") { Icon = "AddIcon" },
+            new Sort("Lerp") { Icon = "LerpIcon" },
             new Sort("Output")
         };
 
-        Assert.That(node.Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "the catalog came after the node and never marked it");
+        Assert.That(node.Icon, Is.EqualTo("AddIcon"), "the catalog came after the node and never marked it");
 
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.EqualTo("M0,0 L12,12"), "the node changed kind and kept the old mark");
+        Assert.That(node.Icon, Is.EqualTo("LerpIcon"), "the node changed kind and kept the old mark");
 
         model.Kind = "Output";
         TreeLoop.Flush(node);
@@ -1534,7 +1534,7 @@ public class CanvasNodesSourceTests
         later.Title = "Later";
         nodes.Add(later);
 
-        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "a node added after the catalog is bare");
+        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("AddIcon"), "a node added after the catalog is bare");
     }
 
     // A node LEAVING the graph takes its wires, both ends of each - nothing is left pointing at a node nobody holds.

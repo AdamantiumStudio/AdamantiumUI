@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Core.Collections;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
@@ -6,15 +7,17 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UITests.Graph;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>THE NODE PALETTE, on the graph panel's second tab. A gesture turns the panel to it and it is ANSWERED BY
-/// PICKING: choosing a kind is the whole of the answer, so the node has to be on the plane the moment one is chosen.
-/// </summary>
+/// <summary>THE NODE PALETTE, on the graph panel's second tab. A gesture turns the panel to it; a kind dragged out of it
+/// onto the plane is the answer, and its node stands where it was let go.</summary>
 [TestFixture]
 public class CanvasPaletteTests
 {
@@ -63,12 +66,23 @@ public class CanvasPaletteTests
         return null;
     }
 
-    // PICKING A KIND PUTS THE NODE DOWN. The list's selection is the answer the gesture was waiting for, and the whole
-    // path - tree selection, the canvas's PickedKind, the catalog's Make - has to carry it.
+    // A KIND IS DRAGGED OUT, NOT CLICKED: a click on a row only selects it; the row carries its kind, and the kind let go
+    // over the plane stands where it was let go.
     [Test]
-    public void PickingAKindPutsThatNodeOnThePlane()
+    public void AKindDroppedOnThePlaneStandsWhereItWasLetGoUnderFluent() =>
+        DroppedKindStands(new Adamantium.UI.Themes.FluentTheme.Fluent());
+
+    [Test]
+    public void AKindDroppedOnThePlaneStandsWhereItWasLetGoUnderGraphite() =>
+        DroppedKindStands(new Adamantium.UI.Themes.GraphiteTheme.Graphite());
+
+    [Test]
+    public void AKindDroppedOnThePlaneStandsWhereItWasLetGoUnderMacOs() =>
+        DroppedKindStands(new Adamantium.UI.Themes.MacOsTheme.MacOs());
+
+    private void DroppedKindStands(Theme theme)
     {
-        Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
+        Use(theme);
 
         var canvas = new NodeGraph
         {
@@ -94,17 +108,73 @@ public class CanvasPaletteTests
 
         Assert.That(tree, Is.Not.Null, "the palette has no list of kinds");
 
-        // WHAT A CLICK ON A ROW LEAVES BEHIND, and nothing else: the row is selected, and everything after that is the
-        // control's own business.
+        // WHAT A CLICK ON A ROW LEAVES BEHIND: the row is selected, and nothing is put down.
         tree.SelectedItem = Catalog[0];
 
         Settle(window);
 
+        Assert.That(nodes, Is.Empty, "a click on a kind put a node on the plane");
+
+        var row = RowOf(tree, Catalog[0]);
+        var section = RowOf(tree, tree.ItemsSource.Cast<object>().First());
+
         Assert.Multiple(() =>
         {
-            Assert.That(nodes, Has.Count.EqualTo(1), "picking a kind put no node on the plane");
-            Assert.That(IsShown(palette), Is.True, "the list went away after one pick");
+            Assert.That(row?.AllowDrag, Is.True, "the kind's row cannot be dragged");
+            Assert.That(row?.DragData, Is.SameAs(Catalog[0]), "the kind's row carries something else");
+            Assert.That(section?.AllowDrag, Is.False, "a section can be dragged out as if it were a kind");
         });
+
+        var plane = Named(canvas, "PART_Viewport");
+        var spot = new Vector2<double>(300, 200);
+
+        // Nothing but a kind of its own is taken: anything else is refused, not moved out of where it came from.
+        var foreign = Raise(plane, DragDropEvents.DragOverEvent, "a file", spot);
+        var stranger = Raise(plane, DragDropEvents.DragOverEvent, new Sort("lerp", "Blend"), spot);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(foreign.Effects, Is.EqualTo(DragDropEffects.None), "the plane takes what is no kind");
+            Assert.That(stranger.Effects, Is.EqualTo(DragDropEffects.None), "the plane takes a kind it has no node for");
+        });
+
+        var over = Raise(plane, DragDropEvents.DragOverEvent, Catalog[0], spot);
+        var drop = Raise(plane, DragDropEvents.DropEvent, Catalog[0], spot);
+
+        Settle(window);
+
+        var world = canvas.ScreenToWorld(spot);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(((InputUIComponent)plane).AllowDrop, Is.True, "the plane takes no drop");
+            Assert.That(over.Effects, Is.EqualTo(DragDropEffects.Copy), "the plane does not take the kind as a copy");
+            Assert.That(drop.Handled, Is.True, "the drop went past the plane");
+            Assert.That(nodes, Has.Count.EqualTo(1), "the kind let go over the plane put no node down");
+            Assert.That(nodes.Count == 1 ? new Vector2<double>(nodes[0].Left, nodes[0].Top) : default,
+                Is.EqualTo(world), "the node does not stand where the kind was let go");
+            Assert.That(IsShown(palette), Is.True, "the list went away after one drop");
+        });
+    }
+
+    private static DragDropEventArgs Raise(IUIComponent target, RoutedEvent routedEvent, object carried,
+        Vector2<double> at)
+    {
+        var args = new DragDropEventArgs(new DataPackage(carried), null, at) { RoutedEvent = routedEvent };
+        ((IObservableComponent)target).RaiseEvent(args);
+        return args;
+    }
+
+    private static TreeViewItem RowOf(IUIComponent within, object item)
+    {
+        if (within is TreeViewItem row && ReferenceEquals(row.DataContext, item)) return row;
+
+        foreach (var child in within.VisualChildren)
+        {
+            if (child is IUIComponent visual && RowOf(visual, item) is { } deep) return deep;
+        }
+
+        return null;
     }
 
     // THE PANEL'S TWO TABS ARE ALWAYS THERE: open, as the tabs over its content; folded, as the strip's buttons, each

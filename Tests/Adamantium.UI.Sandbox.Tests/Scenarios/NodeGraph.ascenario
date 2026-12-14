@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The NodeGraph page: the camera pinched in and out, a node off screen brought into view, a wire parted and put back by undo, a wire laid without the mouse and taken back, a node folded and unfolded.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The NodeGraph page: the camera pinched in and out, a node off screen brought into view, a wire parted and put back by undo, a wire laid without the mouse and taken back, a node folded and unfolded, a kind dragged out of the list onto the plane.">
   <Select Target="id=GalleryTabs/id=NodeGraph" />
   <Wait Target="id=Canvas" />
   <Zoom Target="id=Canvas" Percent="100" />
@@ -49,6 +49,13 @@
   <Expect Target="id=FoldedInspectorTab" Offscreen="False" />
   <Click Target="id=FoldedAddTab" />
   <Wait Target="id=PART_Search" Offscreen="False" />
+  <!-- A kind goes on the plane by being dragged out of the list; a click only selects it. -->
+  <Click Target="id=Canvas/type=TreeItem,name=Gray" />
+  <Absent Target="id=Canvas>name=Gray" />
+  <Drop Target="id=Canvas/type=TreeItem,name=Gray" Onto="id=Canvas" />
+  <Expect Target="id=Canvas>name=Gray" Offscreen="False" />
+  <Invoke Target="id=PART_ViewBar/name=Undo (Ctrl+Z)" />
+  <Absent Target="id=Canvas>name=Gray" />
   <Expect Target="id=FoldButton" Offscreen="False" />
   <Select Target="id=InspectorTab" />
 </Scenario>
