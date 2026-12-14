@@ -45,7 +45,7 @@ public class TouchScrollTests
         _clicks = 0;
         // Ten 100-high rows in a 300-high viewport: scrollable down, and not across.
         _scroller = new ScrollContentPresenter { Content = rows, Width = 100, Height = 300, IsInertiaEnabled = false };
-        _window = new Window { Width = 100, Height = 300, Content = _scroller };
+        _window = new Window { Width = 100, Height = 300, Content = _scroller, UIContext = TreeLoop.Context };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);

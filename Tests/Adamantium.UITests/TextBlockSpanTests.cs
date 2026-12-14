@@ -14,6 +14,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -25,7 +26,7 @@ public class TextBlockSpanTests
 {
     private static TextBlock Hosted(TextBlock text, Func<bool> arrived = null)
     {
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 600, Height = 300, Content = new Border { Child = text } };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -78,7 +79,7 @@ public class TextBlockSpanTests
         });
         span.Inlines.Add(run);
         text.Inlines.Add(span);
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 600, Height = 300, Content = new Border { Child = text } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 600, Height = 300, Content = new Border { Child = text } };
         WindowExtension.UpdateTree(window);
 
         var lines = At(text, 0).DecorationLines;

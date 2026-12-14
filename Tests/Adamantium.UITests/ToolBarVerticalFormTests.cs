@@ -9,6 +9,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -98,7 +99,7 @@ public class ToolBarVerticalFormTests
         side.Window = new Window
         {
             Width = 600, Height = height, DataContext = side.Data,
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null),
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()),
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { side.Tray } }
         };
         Show(side);

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -19,7 +20,7 @@ public class UIDispatcherTests
     private IUIContext _context;
 
     [SetUp]
-    public void MakeLoop() => _context = IUIContext.Create(_dispatcher = new UIDispatcher(), null, null);
+    public void MakeLoop() => _context = IUIContext.Create(_dispatcher = new UIDispatcher(), null, null, new DragSession());
 
     // A timer made on the loop's thread, as the application makes one: it knows its loop by the thread's context.
     private DispatcherTimer TimerOnTheLoop(TimeSpan interval)

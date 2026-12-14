@@ -4,6 +4,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -68,7 +69,7 @@ public class RadioBoundToggleTests
         var faces = new Faces();
         var drawing = Bound(faces, nameof(Faces.IsDrawing), group);
         var graph = Bound(faces, nameof(Faces.IsGraph), group);
-        var context = IUIContext.Create(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         drawing.UIContext = context;
         graph.UIContext = context;
 

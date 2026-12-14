@@ -5,6 +5,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -39,7 +40,7 @@ public class AsyncAnswersTests
             try
             {
                 loopThread = Environment.CurrentManagedThreadId;
-                var context = IUIContext.Create(new UIDispatcher(), null, null);
+                var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
                 var dispatcher = context.Dispatcher;
                 dispatcher.Claim();
                 SynchronizationContext.SetSynchronizationContext(context.SynchronizationContext);

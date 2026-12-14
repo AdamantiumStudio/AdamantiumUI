@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 using Adamantium.UI.Core;
 
@@ -70,7 +71,7 @@ public class IsEnabledBindingTests
         stack.Children.Add(element);
         _window = new Window
         {
-            Width = 200, Height = 100, Content = stack, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 200, Height = 100, Content = stack, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         Settle();
         return element;

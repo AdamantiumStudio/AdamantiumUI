@@ -18,11 +18,12 @@ namespace Adamantium.UI.Core;
 /// Set on a root and inherited by its tree (<see cref="FundamentalUIComponent.UIContext"/>).</summary>
 public interface IUIContext
 {
-    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, its services
-    /// from <paramref name="services"/>, made by <paramref name="application"/> if any.</summary>
-    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources,
+    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, dragging with
+    /// <paramref name="drag"/>, its services from <paramref name="services"/>, made by <paramref name="application"/> if any.
+    /// </summary>
+    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources, IDragSession drag,
         IDependencyResolver services = null, IUIApplication application = null) =>
-        new UIContext(dispatcher, themes, resources, services, application);
+        new UIContext(dispatcher, themes, resources, drag, services, application);
 
     /// <summary>The context whose UI thread the calling thread is; none on any other thread.</summary>
     static IUIContext OfThisThread => UISynchronizationContext.ContextOfThisThread;
@@ -76,6 +77,9 @@ public interface IUIContext
     /// <summary>Where the context's keys go: its focused element and focus scopes - another context's focus moving
     /// leaves it as it is.</summary>
     KeyboardFocus Focus { get; }
+
+    /// <summary>The drag of the context's trees.</summary>
+    IDragSession Drag { get; }
 
     /// <summary>Raised after a layout pass of one of the context's trees found nothing to do: that tree has settled.
     /// </summary>

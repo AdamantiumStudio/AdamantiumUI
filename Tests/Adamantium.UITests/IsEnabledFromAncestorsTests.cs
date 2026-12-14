@@ -11,6 +11,7 @@ using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -74,7 +75,7 @@ public class IsEnabledFromAncestorsTests
         _window = new Window
         {
             Width = 300, Height = 200, Content = new StackPanel { Children = { panel } },
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         Settle();
         return panel;

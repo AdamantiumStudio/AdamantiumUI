@@ -12,6 +12,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -90,7 +91,7 @@ public class TwoInstancesTests
         {
             try
             {
-                Context = IUIContext.Create(new UIDispatcher(), null, null);
+                Context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
                 Dispatcher.Claim();
                 Root = new Rendering.TestRoot(800, 600) { UIContext = Context };
                 Build();
