@@ -122,10 +122,14 @@ public partial class ElementItem : AdamantiumViewModel, ICanvasItem, ICanvasTran
     public Size<double> Smallest { get; set; }
 
     /// <summary>A copy of a node (frame and sockets, not the application's content); null for any other control, which the
-    /// engine cannot recreate.</summary>
+    /// engine cannot recreate. One standing for the application's node carries that node's own copy
+    /// (<see cref="ICanvasNode.Copy"/>), which joins the graph as it is put down; null when the node gives none.</summary>
     public ICanvasItem Copy()
     {
         if (Element is not CanvasNode node) return null;
+
+        ICanvasNode copied = null;
+        if (Model != null && (Model is not ICanvasNode model || (copied = model.Copy()) == null)) return null;
 
         var made = new CanvasNode
         {
@@ -141,7 +145,13 @@ public partial class ElementItem : AdamantiumViewModel, ICanvasItem, ICanvasTran
         Dress(node.InputPins, made.InputPins);
         Dress(node.OutputPins, made.OutputPins);
 
-        return new ElementItem(made, World) { SizeFollowsContent = SizeFollowsContent, Name = Name, Comment = Comment };
+        var item = new ElementItem(made, World) { SizeFollowsContent = SizeFollowsContent, Name = Name, Comment = Comment };
+        if (copied == null) return item;
+
+        // Where the copy stands is its node's own field, as for any node of the application's.
+        item.Model = copied;
+        item.World = World;
+        return item;
     }
 
     /// <summary>The short name a person gave it; empty for none, when the list calls it by its kind and what it says.

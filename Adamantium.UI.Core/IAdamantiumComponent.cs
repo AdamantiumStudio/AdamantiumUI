@@ -28,6 +28,9 @@ public interface IAdamantiumComponent : IComponent
     /// <param name="priority">Priority for value</param>
     void ClearValue(AdamantiumProperty property, ValuePriority priority = ValuePriority.Local);
 
+    /// <summary>Where the value of <paramref name="property"/> comes from: the highest-priority slot holding one.</summary>
+    ValuePriority GetValueSource(AdamantiumProperty property);
+
     /// <summary>
     /// Gets a <see cref="AdamantiumProperty"/> value.
     /// </summary>

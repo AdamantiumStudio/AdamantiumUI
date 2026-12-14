@@ -3,7 +3,7 @@
   <Select Target="id=GalleryTabs/id=DrawingBoard" />
   <Wait Target="id=Canvas" />
   <Expect Target="id=FoldButton" Offscreen="False" />
-  <Select Target="id=Canvas>name=Layers,type=RadioButton" />
+  <Select Target="id=AddTab" />
   <Expect Target="id=ItemCountLabel" Offscreen="False" />
   <Click Target="id=FoldButton" />
   <Expect Target="id=UnfoldButton" Offscreen="False" />
@@ -13,12 +13,16 @@
   <Expect Target="id=FoldButton" Offscreen="False" />
   <Expect Target="id=UnfoldButton" Offscreen="True" />
   <Expect Target="id=ItemCountLabel" Offscreen="False" />
-  <Select Target="id=Canvas>name=Properties,type=RadioButton" />
+  <Select Target="id=InspectorTab" />
   <!-- A search asked for while it is folded opens it, the caret in the search. -->
   <Click Target="id=FoldButton" />
   <Expect Target="id=UnfoldButton" Offscreen="False" />
   <Key Keys="Ctrl+F" Into="id=Canvas" />
   <Wait Target="id=FoldButton" Offscreen="False" />
   <Wait Target="id=PART_Find" Focus="True" />
-  <Select Target="id=Canvas>name=Properties,type=RadioButton" />
+  <Select Target="id=InspectorTab" />
+  <!-- ...and asked for while it is open on the Inspector tab, it turns to the layers with the caret in the search. -->
+  <Key Keys="Ctrl+F" Into="id=Canvas" />
+  <Wait Target="id=PART_Find" Focus="True" />
+  <Select Target="id=InspectorTab" />
 </Scenario>

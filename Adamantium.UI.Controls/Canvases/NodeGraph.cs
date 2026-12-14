@@ -7,29 +7,34 @@ using Adamantium.UI.Core.Templates;
 namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>A graph of nodes on an <see cref="InfiniteCanvas"/>: the application's node objects, each shown as a
-/// <see cref="CanvasNode"/>, the wires between their sockets, the list of kinds a dropped wire opens, and the titled frames
-/// that comment on a group of them. Nothing is drawn by hand here - that is a <see cref="DrawingBoard"/>.</summary>
+/// <see cref="CanvasNode"/>, the wires between their sockets, the list of kinds on its panel's second tab, and the titled
+/// frames that comment on a group of them. Nothing is drawn by hand here - that is a <see cref="DrawingBoard"/>.</summary>
 public class NodeGraph : InfiniteCanvas
 {
     private readonly CanvasGraphHost _graph;
-    private CanvasPane _palette;
     private AdamantiumCommand<string> _comment;
 
+    // Where the node last asked for goes, and the wire that asked; none is the middle of the view.
     private ElementItem _askedFrom;
     private CanvasNodePin _askedPin;
-    private Vector2<double> _askedWorld;
+    private Vector2<double>? _askedWorld;
 
     public NodeGraph()
     {
         _graph = new CanvasGraphHost(this);
-        // A list of kinds open when the graph is only looked at closes: nothing may be picked from it.
-        IsReadOnlyChanged += (_, _) =>
+        OffersNodes = ShowsNodePalette;
+        // Turned away from the list, the ask is dropped: a node picked later is not joined to that old wire.
+        InspectorChanged += (_, _) =>
         {
-            if (IsReadOnly)
-            {
-                SetCurrentValue(IsPaletteOpenProperty, false);
-            }
+            if (InspectorFace != CanvasInspectorFace.Nodes) ForgetAsk();
         };
+    }
+
+    private void ForgetAsk()
+    {
+        _askedFrom = null;
+        _askedPin = null;
+        _askedWorld = null;
     }
 
     /// <summary>The GRAPH: the application's own node objects, one container made for each. Written from both sides -
@@ -144,9 +149,10 @@ public class NodeGraph : InfiniteCanvas
     /// given cannot grow one.</para></summary>
     public ICanvasNode AddNode(String kind, Vector2<double> at) => _graph.Add(kind, at);
 
-    /// <summary>Whether the list of node kinds is offered at all.</summary>
+    /// <summary>Whether the list of node kinds is offered at all - as the Nodes face of the panel's second tab.</summary>
     public static readonly AdamantiumProperty ShowsNodePaletteProperty = AdamantiumProperty.Register(
-        nameof(ShowsNodePalette), typeof(Boolean), typeof(NodeGraph), new PropertyMetadata(true));
+        nameof(ShowsNodePalette), typeof(Boolean), typeof(NodeGraph),
+        new PropertyMetadata(true, (component, e) => ((NodeGraph)component).OffersNodes = e.NewValue is true));
 
     public Boolean ShowsNodePalette
     {
@@ -181,44 +187,12 @@ public class NodeGraph : InfiniteCanvas
         return OpenPalette(item, pin, world);
     }
 
-    /// <summary>Whether the list of node kinds is showing. Two-way: the application's own list closes itself by writing
-    /// false here.</summary>
-    public static readonly AdamantiumProperty IsPaletteOpenProperty = AdamantiumProperty.Register(
-        nameof(IsPaletteOpen), typeof(Boolean), typeof(NodeGraph),
-        new PropertyMetadata(false, PropertyMetadataOptions.BindsTwoWayByDefault, OnPaletteOpenChanged));
-
-    /// <summary>The same state as something markup can bind straight to a panel: a question in code and a visibility in
-    /// markup are not the same shape, and keeping them in step here is a line rather than a converter in three themes.
-    /// </summary>
-    public static readonly AdamantiumProperty PaletteFaceProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PaletteFace), typeof(Visibility), typeof(NodeGraph),
-        new PropertyMetadata(Visibility.Collapsed));
-
-    /// <summary>Where the list opens, in SCREEN pixels from the graph's corner - under the pointer, which is where the
-    /// hand already is.</summary>
-    public static readonly AdamantiumProperty PaletteAtProperty = AdamantiumProperty.Register(nameof(PaletteAt),
-        typeof(Vector2<double>), typeof(NodeGraph), new PropertyMetadata(Vector2<double>.Zero));
-
     /// <summary>What was picked out of the list - an entry of <see cref="NodeKinds"/>, not a word. PICKING IS THE
-    /// ANSWER: a list opened by a gesture is answered by choosing from it, so writing here puts that node on the plane
-    /// and closes the list.</summary>
+    /// ANSWER: writing here puts that node on the plane - where it was asked for, else in the middle of the view - and
+    /// the list stays, for the next.</summary>
     public static readonly AdamantiumProperty PickedKindProperty = AdamantiumProperty.Register(nameof(PickedKind),
         typeof(ICanvasNodeKind), typeof(NodeGraph),
         new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnPickedKindChanged));
-
-    public Boolean IsPaletteOpen
-    {
-        get => GetValue<Boolean>(IsPaletteOpenProperty);
-        set => SetValue(IsPaletteOpenProperty, value);
-    }
-
-    public Visibility PaletteFace => GetValue<Visibility>(PaletteFaceProperty);
-
-    public Vector2<double> PaletteAt
-    {
-        get => GetValue<Vector2<double>>(PaletteAtProperty);
-        set => SetValue(PaletteAtProperty, value);
-    }
 
     public ICanvasNodeKind PickedKind
     {
@@ -226,39 +200,31 @@ public class NodeGraph : InfiniteCanvas
         set => SetValue(PickedKindProperty, value);
     }
 
-    private static void OnPaletteOpenChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (component is not NodeGraph graph) return;
+    /// <summary>Raised when a node is asked for and the list of kinds turned to, so it can take the typing.</summary>
+    internal event EventHandler NodeListAsked;
 
-        var open = e.NewValue is true;
-        graph.SetReadOnlyValue(PaletteFaceProperty, open ? Visibility.Visible : Visibility.Collapsed);
-
-        if (open) return;
-
-        graph._askedFrom = null;
-        graph._askedPin = null;
-    }
-
-    /// <summary>Opens the list of kinds at that point in the world, for whoever wants a node there and has no wire to
-    /// join - the tool that places one, or a double click on empty plane.</summary>
+    /// <summary>Turns the panel to the list of kinds, for a node at that point in the world - for whoever wants one there
+    /// and has no wire to join: a button, the tool that places one, or a double click on empty plane.</summary>
     public Boolean AskForNode(Vector2<double> world) => OpenPalette(null, null, world);
 
-    private bool OpenPalette(ElementItem item, CanvasNodePin pin, Vector2<double> world)
+    /// <summary>Turns the panel to the list of kinds, for a node in the middle of the view.</summary>
+    public Boolean AskForNode() => OpenPalette(null, null, null);
+
+    private bool OpenPalette(ElementItem item, CanvasNodePin pin, Vector2<double>? world)
     {
-        if (NodeKinds == null || Nodes == null || IsReadOnly) return false;
+        if (NodeKinds == null || Nodes == null || IsReadOnly || !ShowsNodePalette) return false;
+        if (!ShowInspector(CanvasInspectorFace.Nodes)) return false;
 
         _askedFrom = item;
         _askedPin = pin;
         _askedWorld = world;
-
-        PaletteAt = WorldToScreen(world);
-        _palette?.PlaceAt(PaletteAt);
-        IsPaletteOpen = true;
+        NodeListAsked?.Invoke(this, EventArgs.Empty);
 
         return true;
     }
 
-    // A KIND was picked: the node goes where the list was opened, and the wire that opened it lands on it.
+    // A KIND was picked: the node goes where it was asked for, and the wire that asked lands on it. Asked once - the
+    // next one picked goes in the middle of the view.
     private static void OnPickedKindChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is not NodeGraph graph || e.NewValue is not ICanvasNodeKind picked || graph.IsReadOnly) return;
@@ -267,13 +233,15 @@ public class NodeGraph : InfiniteCanvas
 
         var from = graph._askedFrom;
         var pin = graph._askedPin;
+        var seen = graph.VisibleWorld;
+        var at = graph._askedWorld ?? new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2);
 
-        graph.IsPaletteOpen = false;
+        graph.ForgetAsk();
 
         graph.BeginEdit("Add node");
         try
         {
-            var made = graph.AddNode(kind, graph._askedWorld);
+            var made = graph.AddNode(kind, at);
             if (made == null) return;
 
             // The wire arrives at the FIRST socket of the other side - the one an editor picks when a wire is dropped
@@ -316,10 +284,14 @@ public class NodeGraph : InfiniteCanvas
 
     /// <summary>Joins two nodes, the way the gesture does - for whoever answered <see cref="WireDropped"/> and has just
     /// made the node the wire was reaching for. Here and not in the application: the rules about what may be joined to
-    /// what belong to the graph, not to whoever is adding to it.</summary>
+    /// what belong to the graph, not to whoever is adding to it. A node no longer on the plane is not joined.</summary>
     public ConnectionItem Join(ElementItem fromItem, CanvasNodePin from, ElementItem toItem, CanvasNodePin to)
     {
-        if (Scene is not { } scene || !ConnectGesture.Joinable(scene, fromItem, from, toItem, to)) return null;
+        if (Scene is not { } scene || !scene.Items.Contains(fromItem) || !scene.Items.Contains(toItem) ||
+            !ConnectGesture.Joinable(scene, fromItem, from, toItem, to))
+        {
+            return null;
+        }
 
         ConnectionItem.MakeRoom(scene, from.IsInput ? from : to);
 
@@ -394,12 +366,6 @@ public class NodeGraph : InfiniteCanvas
         }
 
         return frame;
-    }
-
-    public override void OnApplyTemplate()
-    {
-        base.OnApplyTemplate();
-        _palette = GetTemplateChild("PART_NodePalette") as CanvasPane;
     }
 
     /// <summary>The nodes of a scene shown here are made, and the application's node objects followed both ways.</summary>

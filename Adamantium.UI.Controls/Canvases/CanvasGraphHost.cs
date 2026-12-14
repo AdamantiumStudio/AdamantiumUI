@@ -211,6 +211,7 @@ internal sealed partial class CanvasGraphHost
         var added = new List<ICanvasItem>();
         var placed = new List<ICanvasNode>();
         var standing = false;
+        HashSet<ICanvasItem> held = null;
         foreach (var entry in models)
         {
             if (entry is not ICanvasNode model || Place(model) is not { } item) continue;
@@ -218,7 +219,7 @@ internal sealed partial class CanvasGraphHost
             placed.Add(model);
 
             // Put back by an undo, an item may stand on the plane already: not a second time.
-            if (_scene.Holds(item)) standing = true;
+            if (Stands(item, ref held)) standing = true;
             else added.Add(item);
         }
 
@@ -475,7 +476,8 @@ internal sealed partial class CanvasGraphHost
 
         // Brought back by an undo, its item may stand on the plane already, and the lines of its wires with it: those
         // are heard of at once, as anything drawn is, before its wires are drawn - so none is drawn twice.
-        if (_scene.Holds(item)) HearLines();
+        HashSet<ICanvasItem> held = null;
+        if (Stands(item, ref held)) HearLines();
         else using (new OwnChange(this)) _scene.Add(item);
 
         PutWiresOf(model);
@@ -1057,7 +1059,8 @@ internal sealed partial class CanvasGraphHost
     }
 
     // WHAT THE PLANE HOLDS IS WHAT THE GRAPH HOLDS. A node or a frame deleted on the plane leaves the application's
-    // collection, and one an undo put back joins it again - otherwise the graph keeps, saves and runs what nobody sees.
+    // collection, and one an undo put back - or a copy pasted - joins it - otherwise the graph keeps, saves and runs what
+    // nobody sees.
     private void Members()
     {
         if (_scene == null) return;
@@ -1077,10 +1080,13 @@ internal sealed partial class CanvasGraphHost
             var back = new List<ICanvasNode>();
             foreach (var item in held)
             {
-                if (item is ElementItem { Model: ICanvasNode model } && ReferenceEquals(SceneItems.Of(_scene, model), item))
-                {
-                    back.Add(model);
-                }
+                if (item is not ElementItem { Model: ICanvasNode model }) continue;
+
+                // A COPY PUT DOWN carries a node the graph never had: the item it came on is that node's from now on.
+                var kept = SceneItems.Of(_scene, model);
+                if (kept == null) SceneItems.Keep(_scene, model, item);
+
+                if (kept == null || ReferenceEquals(kept, item)) back.Add(model);
             }
 
             // Asked again for each: putting one back hears the scene, which may already have put back the rest.
@@ -1092,6 +1098,12 @@ internal sealed partial class CanvasGraphHost
 
         FrameMembers(held);
     }
+
+    // Whether the item stands on the plane already: in the scene's own list, or in a group of it - a copied group's nodes,
+    // a group of nodes put back by an undo. Added to the list again, one would stand on the plane twice. What the plane
+    // holds is walked once for all the items asked about, and only when the list does not hold one.
+    private bool Stands(ICanvasItem item, ref HashSet<ICanvasItem> held) =>
+        _scene.Holds(item) || (held ??= Held()).Contains(item);
 
     // Everything on the plane, inside groups too: a group's children leave the scene's own list when it is made.
     private HashSet<ICanvasItem> Held()

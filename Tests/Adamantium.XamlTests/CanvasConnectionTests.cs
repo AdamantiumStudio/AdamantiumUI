@@ -389,7 +389,8 @@ public class CanvasConnectionTests
 
         select.Wires.Release(canvas, new Vector2<double>(500, 300));
 
-        Assert.That(canvas.IsPaletteOpen, Is.True, "the wire was let go over nothing and nothing was offered");
+        Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes),
+            "the wire was let go over nothing and nothing was offered");
 
         canvas.PickedKind = lerp;
 

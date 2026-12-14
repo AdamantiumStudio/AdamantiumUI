@@ -700,10 +700,11 @@ public class TabControl : Selector
         SyncSelectedTabBusy();
     }
 
+    // A CURRENT value: a tab picked by hand must not mask what SelectedIndex is bound to.
     internal void SelectTab(TabItem container)
     {
         var index = IndexOfTab(container);
-        if (index >= 0) SelectedIndex = index;
+        if (index >= 0) SetCurrentValue(SelectedIndexProperty, index);
     }
 
     private IUIComponent _contentHost;
@@ -1891,7 +1892,7 @@ public class TabControl : Selector
     internal virtual void SelectOverflowRow(int index)
     {
         if (index < 0 || index >= Items.Count) return;
-        SelectedIndex = index;
+        SetCurrentValue(SelectedIndexProperty, index);
     }
 
     private bool _fillingOverflow;

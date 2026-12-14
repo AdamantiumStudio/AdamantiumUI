@@ -13,6 +13,8 @@
     <Phrase Key="PropertiesFace" Text="Properties"/>
     <Phrase Key="LayersFace" Text="Layers"/>
     <Phrase Key="Inspector" Text="Inspector"/>
+    <Phrase Key="AddTab" Text="Add"/>
+    <Phrase Key="NodesFace" Text="Nodes"/>
     <Phrase Key="FoldInspector" Text="Fold the inspector away"/>
     <Phrase Key="UnfoldInspector" Text="Open the inspector"/>
     <Phrase Key="CommentFrame" Text="Draw a comment frame round what is selected"/>
