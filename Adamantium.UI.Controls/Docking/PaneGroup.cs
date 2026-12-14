@@ -112,6 +112,20 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
         // While folded down, the only thing left is the tab strip - so a click on it is what shows the panel. Preview, and
         // before selection: the point of the click is "show me this panel", and it should not have to be made twice.
         AddHandler(PointerEvents.PreviewPointerPressedEvent, new PointerPressedEventHandler(OnPreviewDown), handledEventsToo: true);
+
+        // Reached by Tab or an arrow key, it is as much the panel worked in as one touched: the accent goes where the
+        // keystrokes now go.
+        _focusIn = OnKeyboardFocusIn;
+        AddHandler(Keyboard.GotKeyboardFocusEvent, _focusIn, handledEventsToo: true);
+    }
+
+    // Only focus that comes the keyboard's way counts - Tab, an arrow, a view shown taking it while the keys are in use.
+    // Focus given from code without the ring, or as a window comes back, moves nothing the user chose; focus handed back
+    // as an overlay closes is a return: the command picked there may just have activated another pane.
+    private void OnKeyboardFocusIn(object sender, KeyboardGotFocusEventArgs e)
+    {
+        if (e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional && UIContext?.Focus is { IsReturning: false })
+            Area?.MakeActive(this);
     }
 
     // A click on a put-away strip's TAB reveals the panel; only the auto-hide button puts it back. Glancing at a tool and keeping
@@ -522,6 +536,9 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
     private ButtonBase _flyoutAutoHideButton;
     private ButtonBase _flyoutCloseButton;
     private Popup _flyout;
+    // The revealed panel's body, in the window's popup layer: the focus coming into it reaches the panel from there.
+    private IObservableComponent _flyoutBody;
+    private readonly KeyboardGotFocusEventHandler _focusIn;
 
     /// <summary>The flyout light-dismissed itself, so the revealed panel is put away. The popup's local IsOpen is cleared so
     /// the template trigger can reveal it again.</summary>
@@ -597,7 +614,10 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
             _flyout.PropertyChanged -= OnFlyoutPropertyChanged;
         }
 
+        _flyoutBody?.RemoveHandler(Keyboard.GotKeyboardFocusEvent, _focusIn);
         _flyout = GetTemplateChild("PART_RevealFlyout") as Popup;
+        _flyoutBody = _flyout?.Child as IObservableComponent;
+        _flyoutBody?.AddHandler(Keyboard.GotKeyboardFocusEvent, _focusIn, handledEventsToo: true);
 
         if (_flyout != null)
         {
@@ -618,6 +638,8 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
     {
         base.OnRemoveTemplate();
         if (_flyout != null) _flyout.PropertyChanged -= OnFlyoutPropertyChanged;
+        _flyoutBody?.RemoveHandler(Keyboard.GotKeyboardFocusEvent, _focusIn);
+        _flyoutBody = null;
         if (_autoHideButton != null) _autoHideButton.Click -= OnAutoHideClicked;
         if (_closeButton != null) _closeButton.Click -= OnCloseClicked;
         if (_flyoutAutoHideButton != null) _flyoutAutoHideButton.Click -= OnAutoHideClicked;

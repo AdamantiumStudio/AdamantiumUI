@@ -344,18 +344,25 @@ public class DockingArea : Panel
     {
         if (paneId == null) return;
 
-        // Remembered PER WINDOW as well: coming back to a window has to restore the pane that was being worked in
-        // THERE, not hand the accent to whichever panel that window happens to build first.
+        var changed = paneId != Owner._activePane;
+        SetActivePane(paneId);
+        if (!changed) return;
+
+        Owner.SyncActive();
+        RaiseLayoutChanged();
+    }
+
+    // The pane worked in from now on - remembered PER WINDOW as well, on every way a pane comes to be worked in: coming
+    // back to a window has to restore the pane that was being worked in THERE, not one the keyboard or a click left
+    // before a command activated another, nor whichever panel that window happens to build first.
+    private void SetActivePane(string paneId)
+    {
         if (Layout.FindGroup(paneId) is { } home && Layout.RootOf(home) is { } root)
         {
             Owner._activeByRoot[root] = paneId;
         }
 
-        if (paneId == Owner._activePane) return;
-
         Owner._activePane = paneId;
-        Owner.SyncActive();
-        RaiseLayoutChanged();
     }
 
     // The pane a group is CURRENTLY showing - what activating that panel means.
@@ -941,7 +948,7 @@ public class DockingArea : Panel
         // What has just been opened is what is being worked in.
         if (!rearranging)
         {
-            Owner._activePane = id;
+            SetActivePane(id);
         }
 
         RebuildFamily();
@@ -955,7 +962,7 @@ public class DockingArea : Panel
         if (Layout.FindGroup(paneId) is not { } group) return false;
 
         group.ActiveIndex = group.PaneIds.IndexOf(paneId);
-        Owner._activePane = paneId;   // navigating to a pane is what makes its panel the one being worked in
+        SetActivePane(paneId);   // navigating to a pane is what makes its panel the one being worked in
 
         // Shown, not pinned back: navigating to a tool is a glance at it, like clicking its tab on the strip.
         if (group.State == PaneGroupState.Collapsed) Layout.RevealGroup(group);
@@ -995,7 +1002,7 @@ public class DockingArea : Panel
         if (Refuses(new PaneDockingEventArgs([paneId], target, side))) return false;
         if (!Layout.MovePane(paneId, target, side)) return false;
 
-        Owner._activePane = paneId;
+        SetActivePane(paneId);
         RebuildFamily();
         return true;
     }
@@ -1010,7 +1017,7 @@ public class DockingArea : Panel
         if (Refuses(new PaneDockingEventArgs([paneId], target, DockZone.Center))) return false;
         if (!Layout.MovePane(paneId, target, DockZone.Center)) return false;
 
-        Owner._activePane = paneId;
+        SetActivePane(paneId);
         RebuildFamily();
         Owner.CloseEmptyWindows();
         return true;
