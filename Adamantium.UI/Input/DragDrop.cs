@@ -159,8 +159,10 @@ public static class DragDrop
         if (e.NewValue is true) input.PreviewPointerPressed += OnSourceDown;
     }
 
-    private static void OnSourceDown(object sender, PointerPressedEventArgs e) =>
-        SessionOf(sender as IUIComponent)?.OnSourceDown(sender, e);
+    private static void OnSourceDown(object sender, PointerPressedEventArgs e)
+    {
+        if (sender is IInputComponent input) DragOf(input)?.Press(input, e);
+    }
 
     /// <summary>The grips inside <paramref name="element"/> a drag has to start on, when it has any: a
     /// <see cref="IDragHandle"/> that is active - what a "drag only by the handle" switch turns off - or an element
@@ -204,27 +206,28 @@ public static class DragDrop
         if (e.NewValue is true) grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
     }
 
-    private static void OnRowPressed(object sender, PointerPressedEventArgs e) =>
-        SessionOf(sender as IUIComponent)?.OnRowPressed(sender, e);
+    private static void OnRowPressed(object sender, PointerPressedEventArgs e)
+    {
+        if (sender is IInputComponent input) DragOf(input)?.PressRow(input, e);
+    }
 
     private static void OnGlobalKeyDown(object sender, KeyEventArgs e) =>
-        SessionOf(sender as IUIComponent)?.OnGlobalKeyDown(sender, e);
+        DragOf(sender as IUIComponent)?.KeyDown(e);
 
     /// <summary>Starts a drag from code - for gestures the engine cannot recognize itself - from
     /// <paramref name="source"/>, as a press past the threshold would; release drops, Esc cancels.</summary>
     /// <returns>False when a drag of its context is already in flight, or the source is null or in no UI context.</returns>
     public static bool DoDragDrop(IInputComponent source, object data = null,
         DragDropEffects allowedEffects = DragDropEffects.Copy | DragDropEffects.Move) =>
-        SessionOf(source as IUIComponent)?.DoDragDrop(source, data, allowedEffects) == true;
+        DragOf(source)?.Start(source, data, allowedEffects) == true;
 
     /// <summary>Make <paramref name="window"/> accept drops from other applications. Called once by the platform window
     /// worker as the native window comes up (on the thread that owns it); a no-op where there is no OS bridge.</summary>
-    public static void RegisterNativeDropTarget(IWindow window) => SessionOf(window)?.RegisterNativeDropTarget(window);
+    public static void RegisterNativeDropTarget(IWindow window) => DragOf(window)?.AcceptNativeDrops(window);
 
     /// <summary>Drop the native drop target as the window closes (before its native handle is destroyed).</summary>
-    public static void UnregisterNativeDropTarget(IWindow window) => SessionOf(window)?.UnregisterNativeDropTarget(window);
+    public static void UnregisterNativeDropTarget(IWindow window) => DragOf(window)?.RefuseNativeDrops(window);
 
     // The drag of the element's context; none for one in no context yet.
-    private static DragSession SessionOf(IUIComponent element) =>
-        element?.UIContext?.Part<DragSession>();
+    private static IDragSession DragOf(IUIComponent element) => element?.UIContext?.Drag;
 }

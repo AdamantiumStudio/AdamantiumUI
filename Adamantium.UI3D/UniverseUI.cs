@@ -5,6 +5,7 @@ using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI.Themes.MacOsTheme;
@@ -52,7 +53,7 @@ public class UniverseUI : IUniverseUI
         _dispatcher = new UIDispatcher(AskForAFrame);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
-        UIContext = IUIContext.Create(_dispatcher, _themes, resources, _services);
+        UIContext = IUIContext.Create(_dispatcher, _themes, resources, new DragSession(), _services);
         foreach (Theme theme in new Theme[] { new Fluent(), new Graphite(), new MacOs() })
         {
             _themes.AddTheme(theme.Name, theme);

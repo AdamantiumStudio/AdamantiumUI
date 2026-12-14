@@ -7,6 +7,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 
 namespace Adamantium.XamlTests;
 
@@ -29,7 +30,7 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     // The context of the application's windows, made again as a test gives it other themes, resources or a dispatcher.
     public IUIContext UIContext { get; private set; }
 
-    private void MakeContext() => UIContext = IUIContext.Create(_dispatcher, _themes, _resources, _resolver, this);
+    private void MakeContext() => UIContext = IUIContext.Create(_dispatcher, _themes, _resources, new DragSession(), _resolver, this);
     public IWindow MainWindow { get; set; }
     public IWindow ActiveWindow { get; set; }
     public IReadOnlyList<IWindow> Windows { get; set; } = Array.Empty<IWindow>();

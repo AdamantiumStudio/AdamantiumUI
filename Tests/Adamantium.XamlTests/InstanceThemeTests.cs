@@ -7,6 +7,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using NUnit.Framework;
@@ -27,7 +28,7 @@ public class InstanceThemeTests
         {
             Resources = new ResourceManager();
             Themes = new ThemeManager(Resources, () => _windows);
-            UIContext = IUIContext.Create(new UIDispatcher(), Themes, Resources);
+            UIContext = IUIContext.Create(new UIDispatcher(), Themes, Resources, new DragSession());
             var fluent = new Fluent();
             Themes.AddTheme(fluent.Name, fluent);
             Themes.SetTheme(fluent);

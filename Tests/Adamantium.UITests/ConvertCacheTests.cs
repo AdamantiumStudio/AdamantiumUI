@@ -5,6 +5,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -92,7 +93,7 @@ public class ConvertCacheTests
         var thread = new System.Threading.Thread(() =>
         {
             // As the loop's thread of a UI context runs: claimed, with the loop's synchronization context.
-            var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null);
+            var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession());
             context.Dispatcher.Claim();
             System.Threading.SynchronizationContext.SetSynchronizationContext(context.SynchronizationContext);
             Unhosted(swatch, converter);

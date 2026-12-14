@@ -5,6 +5,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 
 namespace Adamantium.UI.Automation;
 
@@ -49,7 +50,7 @@ public sealed class HeadlessHost : IAutomationHost
             // the application's loop, which the host drains.
             if (window is FundamentalUIComponent { UIContext: null } element)
             {
-                element.UIContext = _application?.UIContext ?? (_ownContext ??= IUIContext.Create(new UIDispatcher(), null, null));
+                element.UIContext = _application?.UIContext ?? (_ownContext ??= IUIContext.Create(new UIDispatcher(), null, null, new DragSession()));
             }
 
             window.UIContext?.Pointers.MousePointer.Capture(null);

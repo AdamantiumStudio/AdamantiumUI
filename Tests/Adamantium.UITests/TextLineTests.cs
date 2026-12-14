@@ -3,6 +3,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -72,7 +73,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { Height = 13, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         Settle(window);
@@ -120,7 +121,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 10, Child = presenter };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         Settle(window);
@@ -165,7 +166,7 @@ public class TextLineTests
 
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         Settle(window);
 
@@ -181,7 +182,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 12, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         // Through the ORDINARY passes and not a forced measure: a forced one re-measures whatever the state of the

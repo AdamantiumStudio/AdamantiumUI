@@ -94,7 +94,7 @@ public class ProgrammaticDragTests
     {
         var elsewhere = new Border
         {
-            Width = 100, Height = 40, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 100, Height = 40, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         Assert.That(DragDrop.DoDragDrop(_source, "here"), Is.True);

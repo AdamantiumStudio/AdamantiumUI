@@ -9,7 +9,7 @@ namespace Adamantium.UI.Input;
 // Drag-drop with other applications: native drops enter the in-app path as an IDataPackage, and sources with
 // DragDrop.AllowExternalDrag="True" use the platform drag loop. Native callbacks post their work to the UI loop thread and answer with the last settled effect, so the OS drag loop
 // never blocks on ours.
-internal sealed partial class DragSession : INativeDropSink
+public sealed partial class DragSession : INativeDropSink
 {
     private INativeDragDrop _native;
     private bool _nativeResolved;
@@ -91,10 +91,10 @@ internal sealed partial class DragSession : INativeDropSink
 
     /// <summary>Make <paramref name="window"/> accept drops from other applications. Called once by the platform window
     /// worker as the native window comes up (on the thread that owns it); a no-op where there is no OS bridge.</summary>
-    public void RegisterNativeDropTarget(IWindow window) => Native?.RegisterDropTarget(window, this);
+    public void AcceptNativeDrops(IWindow window) => Native?.RegisterDropTarget(window, this);
 
     /// <summary>Drop the native drop target as the window closes (before its native handle is destroyed).</summary>
-    public void UnregisterNativeDropTarget(IWindow window) => Native?.UnregisterDropTarget(window);
+    public void RefuseNativeDrops(IWindow window) => Native?.UnregisterDropTarget(window);
 
     DragDropEffects INativeDropSink.DragEnter(IWindow window, IDataPackage data, PixelPoint screenPoint,
         InputModifiers modifiers, DragDropEffects allowed) => ExternalDragOver(window, data, screenPoint, modifiers, allowed);

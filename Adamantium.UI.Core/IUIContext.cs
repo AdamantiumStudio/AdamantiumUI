@@ -18,11 +18,12 @@ namespace Adamantium.UI.Core;
 /// Set on a root and inherited by its tree (<see cref="FundamentalUIComponent.UIContext"/>).</summary>
 public interface IUIContext
 {
-    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, its services
-    /// from <paramref name="services"/>, made by <paramref name="application"/> if any.</summary>
-    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources,
+    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, dragging with
+    /// <paramref name="drag"/>, its services from <paramref name="services"/>, made by <paramref name="application"/> if any.
+    /// </summary>
+    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources, IDragSession drag,
         IDependencyResolver services = null, IUIApplication application = null) =>
-        new UIContext(dispatcher, themes, resources, services, application);
+        new UIContext(dispatcher, themes, resources, drag, services, application);
 
     /// <summary>The context whose UI thread the calling thread is; none on any other thread.</summary>
     static IUIContext OfThisThread => UISynchronizationContext.ContextOfThisThread;
@@ -77,13 +78,12 @@ public interface IUIContext
     /// leaves it as it is.</summary>
     KeyboardFocus Focus { get; }
 
+    /// <summary>The drag of the context's trees.</summary>
+    IDragSession Drag { get; }
+
     /// <summary>Raised after a layout pass of one of the context's trees found nothing to do: that tree has settled.
     /// </summary>
     event Action<LayoutManager> LayoutSettled;
-
-    /// <summary>The context's own part of <typeparamref name="T"/> - state a higher layer keeps per context, such as the
-    /// drag of its trees: made the first time it is asked, kept as long as the context.</summary>
-    T Part<T>() where T : class, new();
 
     /// <summary>The service of <typeparamref name="T"/> the context's services give; default without any.</summary>
     T Resolve<T>(string name = "");

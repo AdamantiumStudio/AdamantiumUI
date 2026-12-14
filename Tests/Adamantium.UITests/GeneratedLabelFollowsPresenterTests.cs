@@ -7,6 +7,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -20,7 +21,7 @@ public class GeneratedLabelFollowsPresenterTests
         var presenter = new ContentPresenter { Content = "hello", Foreground = initial };
         var window = new Window
         {
-            Width = 200, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 200, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         for (var i = 0; i < 3; i++) WindowExtension.UpdateTree(window);
 

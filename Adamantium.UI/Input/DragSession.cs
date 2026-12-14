@@ -27,7 +27,7 @@ namespace Adamantium.UI.Input;
 
 /// <summary>The drag of one UI context - every window of an application shares it, so a drag goes from window to
 /// window; a universe's scene has its own. One drag at a time.</summary>
-internal sealed partial class DragSession
+public sealed partial class DragSession : IDragSession
 {
     // Tunables live in DragDropOptions and PlatformSettings; the auto-scroll cadence is a frame interval, not a preference.
     private const double AutoScrollTickMs = 16;
@@ -116,9 +116,9 @@ internal sealed partial class DragSession
     private IVisualRenderer Renderer => _renderer ??= UIApplication.Current?.Container.Resolve<IVisualRenderer>();
     private IDragGhost Ghost => _ghost ??= UIApplication.Current?.Container.Resolve<IDragGhost>();
 
-    internal void OnSourceDown(object sender, PointerPressedEventArgs e)
+    public void Press(IInputComponent input, PointerPressedEventArgs e)
     {
-        if (e.ChangedButton != MouseButtons.Left || IsDragActive || sender is not IInputComponent input) return;
+        if (e.ChangedButton != MouseButtons.Left || IsDragActive) return;
         if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
 
@@ -1023,8 +1023,7 @@ internal sealed partial class DragSession
     /// <param name="allowedEffects">Allowed outcomes; Ctrl picks Copy, and targets may only narrow them.</param>
     /// <returns>False when a drag is already in flight, or the source is null or in no UI context - with no mouse to carry
     /// it.</returns>
-    public bool DoDragDrop(IInputComponent source, object data = null,
-        DragDropEffects allowedEffects = DragDropEffects.Copy | DragDropEffects.Move)
+    public bool Start(IInputComponent source, object data, DragDropEffects allowedEffects)
     {
         if (IsDragActive || source?.UIContext == null || allowedEffects == DragDropEffects.None) return false;
         _source = source;
@@ -1120,11 +1119,11 @@ internal sealed partial class DragSession
     // A press on a record's row arms its drag. One does not that something took for itself - a column's line dragged in
     // the row, a slider or a text box in a cell holding the pointer - nor one on a button in a cell (an expander, a check
     // box), in the cell being edited, on a caption or a details panel; nor a double-click, nor Shift, which extends.
-    internal void OnRowPressed(object sender, PointerPressedEventArgs e)
+    public void PressRow(IInputComponent table, PointerPressedEventArgs e)
     {
         const InputModifiers shift = InputModifiers.LeftShift | InputModifiers.RightShift;
         if (e.ChangedButton != MouseButtons.Left || e.ClickCount > 1 || (e.Modifiers & shift) != 0 || IsDragActive ||
-            sender is not TreeDataGrid grid || e.Pointer.Captured != null)
+            table is not TreeDataGrid grid || e.Pointer.Captured != null)
         {
             return;
         }
@@ -1147,7 +1146,7 @@ internal sealed partial class DragSession
         Arm(row, e);
     }
 
-    internal void OnGlobalKeyDown(object sender, KeyEventArgs e)
+    public void KeyDown(KeyEventArgs e)
     {
         // A native drag cancels through the platform's own loop (it owns the keyboard for the gesture), so only our own
         // in-app drag is canceled here.

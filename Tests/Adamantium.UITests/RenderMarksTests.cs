@@ -6,6 +6,7 @@ using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -22,7 +23,7 @@ public class RenderMarksTests
         var root = new Border();
         var scope = new RenderDirtyScope();
         root.ClaimRenderScope(scope);
-        var context = IUIContext.Create(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
 
         root.UIContext = context;
 
@@ -33,8 +34,8 @@ public class RenderMarksTests
     [Test]
     public void AStagesScope_StaysWithItsWindow_WhenARootOfAnotherInstanceClaimsIt()
     {
-        var window = IUIContext.Create(new UIDispatcher(), null, null);
-        var other = IUIContext.Create(new UIDispatcher(), null, null);
+        var window = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
+        var other = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var scope = new RenderDirtyScope();
         window.RenderMarks.Add(scope);
         var root = new Border { UIContext = other };
@@ -60,7 +61,7 @@ public class RenderMarksTests
         var image = new Image
         {
             Source = new DrawingImage { Drawing = new DrawingGroup { Transform = transform, Children = { shape } } },
-            UIContext = IUIContext.Create(new UIDispatcher(), null, null)
+            UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession())
         };
         image.Measure(new Size<double>(16, 16));
         var marks = image.UIContext.RenderMarks;

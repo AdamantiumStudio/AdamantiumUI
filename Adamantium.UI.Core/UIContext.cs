@@ -18,8 +18,6 @@ namespace Adamantium.UI.Core;
 internal sealed class UIContext : IUIContext
 {
     private readonly IDependencyResolver _services;
-    // The parts higher layers keep per context, by their type.
-    private readonly Dictionary<Type, object> _parts = [];
     private readonly CommandRequery _requery;
     private readonly ConvertedValues _converted = new();
     private readonly SemaphoreSlim _backgroundBuilds = new(1, 1);
@@ -28,11 +26,13 @@ internal sealed class UIContext : IUIContext
     private readonly List<WeakReference<FundamentalUIComponent>> _systemFollowers = new();
     private readonly ConditionalWeakTable<Brush, object> _brushesWithOwners = new();
 
-    public UIContext(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources,
+    public UIContext(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources, IDragSession drag,
         IDependencyResolver services, IUIApplication application)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(drag);
         Dispatcher = dispatcher;
+        Drag = drag;
         ThemeManager = themes;
         ResourceManager = resources;
         _services = services;
@@ -97,19 +97,7 @@ internal sealed class UIContext : IUIContext
 
     public event Action<LayoutManager> LayoutSettled;
 
-    public T Part<T>() where T : class, new()
-    {
-        lock (_parts)
-        {
-            if (!_parts.TryGetValue(typeof(T), out var part))
-            {
-                part = new T();
-                _parts.Add(typeof(T), part);
-            }
-
-            return (T)part;
-        }
-    }
+    public IDragSession Drag { get; }
 
     public T Resolve<T>(string name = "") => _services == null ? default : (T)_services.Resolve(typeof(T), name);
 

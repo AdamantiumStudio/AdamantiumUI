@@ -6,6 +6,7 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -20,7 +21,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = icon, Stroke = stroke };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
@@ -67,7 +68,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = "M2,2 L14,14" };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         WindowExtension.UpdateTree(window);
         var stroke = new SolidColorBrush(Colors.Teal);
