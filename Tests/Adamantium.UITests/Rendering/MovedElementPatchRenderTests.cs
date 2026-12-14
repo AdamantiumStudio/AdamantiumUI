@@ -484,6 +484,35 @@ public class MovedElementPatchRenderTests
         AssertMatchesAFullWalk(scene, patched, "the element must be drawn at its NEW size, not its old one");
     }
 
+    // A layout panel - drawing nothing itself - that grows where it stands while its container moves. What the panel
+    // holds stays put relative to it, but its world moved with the container: it has to be carried all the same, in
+    // whichever order the two are announced.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ResizingAPanelWhileItsContainerMoves_CarriesWhatThePanelHolds(bool panelFirst)
+    {
+        using var scene = NewScene();
+
+        var panel = Placed(new Rect(0, 0, 24, 24));
+        var held = Placed(new Rect(4, 4, 8, 8));
+        held.RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(0, 0, 8, 8));
+        panel.Add(held);
+        scene.Mover.Add(panel);
+        TreeLoop.MarksOf(scene.Root).MarkStructural();
+        scene.Draw();
+
+        if (!panelFirst) scene.Mover.Bounds = new Rect(8, 56, 24, 24);
+        panel.Bounds = new Rect(0, 0, 40, 24);
+        panel.RenderSize = new Size<double>(40, 24);
+        panel.Invalidate();
+        if (panelFirst) scene.Mover.Bounds = new Rect(8, 56, 24, 24);
+        scene.Draw();
+
+        var patched = Pixels(scene.Renderer);
+        Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.True, "a move and a resize in place must patch");
+        AssertMatchesAFullWalk(scene, patched, "what the resized panel holds must have moved with the container");
+    }
+
     // A motion node inside an ordinary mover's subtree announces no move, yet its slot must be rewritten too.
     [Test]
     public void MovingAContainer_CarriesAMotionNodeInsideIt()

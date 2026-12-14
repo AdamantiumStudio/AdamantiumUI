@@ -91,6 +91,7 @@ public partial class RenderCache
     // The components THIS frame re-baked for a move - the replay re-points the per-unit draws among them.
     private readonly HashSet<IUIComponent> _movedOwners = new();
     private readonly List<IUIComponent> _movedSubtree = new();   // ...in visit order, so the re-bake is one flat pass
+    private readonly HashSet<IUIComponent> _movedWithWhatTheyHold = new();   // ...those whose children were walked too
     // RECORDER-owned: the components that MOVED this frame - CaptureSnapshot re-freezes exactly their snapshot entries.
     private readonly List<IUIComponent> _movedBuf = new();
     private bool _snapFullCapture;   // adorner build only: re-capture the snapshot from the retained units
@@ -973,11 +974,10 @@ public partial class RenderCache
 
     private bool RefreshMovedNodesCore(IGraphicsDevice device)
     {
-        if (_movedNodesBuf.Count == 0)
-        {
-            _movedNodeOwners.Clear();   // nothing moved this frame - the replay re-points nothing
-            return true;
-        }
+        // Nothing (left) to carry - and the nodes this frame already carried stay named. A patch that hands its frame to
+        // the splice runs this a second time with the list drained; clearing them there left every per-unit draw under a
+        // moved node where the last frame put it (a zoomed graph's header icons, one step behind).
+        if (_movedNodesBuf.Count == 0) return true;
         // NESTED nodes: a node's slot holds its OWN world, so one that moved only because an ANCESTOR node did has to be
         // written too - nothing else writes it, and its whole subtree would stay behind (a list inside a view that
         // slides). Nodes are counted in ones per window, so this is a short list against an ancestor walk rather than a
@@ -1040,6 +1040,7 @@ public partial class RenderCache
         finally
         {
             _movedSubtree.Clear();
+            _movedWithWhatTheyHold.Clear();
             _movedNodesInSubtree.Clear();
         }
     }
@@ -1048,11 +1049,8 @@ public partial class RenderCache
     {
         _cullScissor = fullScissor;
 
-        if (_movedOwnersBuf.Count == 0)
-        {
-            _movedOwners.Clear();   // nothing moved this frame - the replay re-points nothing
-            return true;
-        }
+        // As RefreshMovedNodes: the owners this frame already carried stay named for the re-point; Render clears them.
+        if (_movedOwnersBuf.Count == 0) return true;
 
         // Validate the WHOLE set before touching anything, as the dirty loop does: a refusal must cost the frame
         // nothing but the walk it was going to take anyway.
@@ -1109,13 +1107,27 @@ public partial class RenderCache
         return true;
     }
 
-    // Everything in a moved subtree, collected once. The visited set doubles as the guard against re-walking: a
+    // Everything in a moved subtree, collected once. The visited sets double as the guard against re-walking: a
     // container and its children can BOTH be named movers (a panel re-arranging its rows), and without it overlapping
     // subtrees would cost the frame O(n^2).
     private bool CollectMovedSubtree(IUIComponent c, bool withWhatItHolds = true)
     {
-        if (c == null || !_movedOwners.Add(c)) return true;
+        if (c == null) return true;
+        if (_movedOwners.Add(c) && !CollectMover(c)) return false;
 
+        // A panel resized in place is collected alone - but when its container moved too, what it holds moved with it,
+        // and that walk must still happen however the two were announced.
+        if (!withWhatItHolds || !_movedWithWhatTheyHold.Add(c)) return true;
+
+        foreach (var child in c.VisualChildren)
+            if (!CollectMovedSubtree(child)) return false;
+
+        return true;
+    }
+
+    // One component of a moved subtree: false when a unit of it cannot be carried by a patch.
+    private bool CollectMover(IUIComponent c)
+    {
         if (_groupById.TryGetValue(c.RenderId, out var g))
         {
             foreach (var u in g.Units)
@@ -1149,11 +1161,6 @@ public partial class RenderCache
         }
 
         _movedSubtree.Add(c);
-        if (!withWhatItHolds) return true;
-
-        foreach (var child in c.VisualChildren)
-            if (!CollectMovedSubtree(child)) return false;
-
         return true;
     }
 
