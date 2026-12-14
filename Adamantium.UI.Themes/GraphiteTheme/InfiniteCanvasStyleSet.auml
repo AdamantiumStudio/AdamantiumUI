@@ -867,6 +867,8 @@
          and a program's boxes do not need to be soft. -->
     <Style Selector="CanvasNode">
         <Setter Property="Phrases" Value="{x:Static CanvasStrings.Current}"/>
+        <!-- A node is picked and moved by any part of it: its labels are not text to select. -->
+        <Setter Property="TextBlock.IsTextSelectionEnabled" Value="False"/>
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
         <Setter Property="BorderBrush" Value="{ObservableResource ControlStrokeColorDefault}"/>
         <Setter Property="BorderThickness" Value="1"/>

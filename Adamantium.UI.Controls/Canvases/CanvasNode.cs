@@ -632,19 +632,24 @@ public partial class CanvasNode : ContentControl
     internal bool IsStub(CanvasNodeSocket socket) => ReferenceEquals(socket, _foldedIn) || ReferenceEquals(socket, _foldedOut);
 
     /// <summary>Whether a press here picks the node up rather than operating its content: the strip and the node's own chrome
-    /// are handles, the application's content is not.</summary>
+    /// are handles, and so is the application's content but where a control in it takes the press - a field, a switch, a
+    /// list.</summary>
     public Boolean IsHandle(Object source)
     {
         if (source is not IUIComponent at) return true;
 
+        var operated = false;
         for (; at != null; at = at.VisualParent)
         {
             // The fold is a BUTTON standing in the strip, and a button is pressed, not grabbed - asked about before the
             // strip it sits in, or the strip would answer for it.
             if (ReferenceEquals(at, _fold)) return false;
             if (ReferenceEquals(at, _header)) return true;
-            if (ReferenceEquals(at, _content)) return false;
+            // A label, a gap between the controls: nothing there to operate, so the node is picked as by its strip.
+            if (ReferenceEquals(at, _content)) return !operated;
             if (ReferenceEquals(at, this)) return true;
+            // What takes input says so by being focusable; a passive element is not.
+            if (at is InputUIComponent { Focusable: true }) operated = true;
         }
 
         return true;
