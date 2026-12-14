@@ -309,6 +309,28 @@ public class RibbonTests
         });
     }
 
+    // ShowsDefaultToolTips off: a command shows only the tip its author set - none of its own, read as the tip opens.
+    [Test]
+    public void DefaultToolTipsOff_ACommandShowsOnlyTheTipItsAuthorSet()
+    {
+        var plain = new RibbonButton { Content = "Bold" };
+        var own = new RibbonButton { Content = "Paste", ToolTip = "Paste from the clipboard" };
+        var group = new RibbonGroup();
+        group.PrepareContainer(plain, plain);
+        group.PrepareContainer(own, own);
+        var before = ToolTipService.GetToolTip(plain)?.ToString();
+
+        Ribbon.SetShowsDefaultToolTips(plain, false);
+        Ribbon.SetShowsDefaultToolTips(own, false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.EqualTo("Bold"), "on, its label");
+            Assert.That(ToolTipService.GetToolTip(plain)?.ToString(), Is.Empty, "off, none: an empty tip opens nothing");
+            Assert.That(ToolTipService.GetToolTip(own), Is.EqualTo("Paste from the clipboard"));
+        });
+    }
+
     // A separator ends the run beside it, so what follows starts a fresh column.
     [Test]
     public void ASeparator_BreaksTheColumnRun()

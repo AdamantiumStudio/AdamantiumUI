@@ -119,6 +119,49 @@ public class Ribbon : Selector
 
     public static void SetLabelLines(IAdamantiumComponent element, int value) => element.SetValue(LabelLinesProperty, value);
 
+    /// <summary>The width of every command drawn Large, so a row of them stands even; Medium and Small commands keep their
+    /// own. Not set (NaN), each is as wide as its label; zero, less or infinite counts as not set. A label wider wraps as
+    /// <see cref="LabelLinesProperty"/> lets it. A command's own Width wins over it, and its MinWidth and MaxWidth bound
+    /// it. Inherited: set on the ribbon, a tab, a group or one command.</summary>
+    public static readonly AdamantiumProperty LargeCommandWidthProperty = AdamantiumProperty.RegisterAttached(
+        "LargeCommandWidth", typeof(double), typeof(AdamantiumComponent),
+        new PropertyMetadata(double.NaN, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure, null,
+            static (_, value) => value is double width && (width <= 0 || double.IsInfinity(width)) ? double.NaN : value));
+
+    public static double GetLargeCommandWidth(IAdamantiumComponent element) =>
+        element.GetValue<double>(LargeCommandWidthProperty);
+
+    public static void SetLargeCommandWidth(IAdamantiumComponent element, double value) =>
+        element.SetValue(LargeCommandWidthProperty, value);
+
+    /// <summary>Whether a command its author gave no tip shows one of its own: its label and its key, as "Bold (Ctrl+B)".
+    /// Off, a command shows only the tip set on it. On by default. Inherited: set on the ribbon, a tab, a group or one
+    /// command.</summary>
+    public static readonly AdamantiumProperty ShowsDefaultToolTipsProperty = AdamantiumProperty.RegisterAttached(
+        "ShowsDefaultToolTips", typeof(bool), typeof(AdamantiumComponent),
+        new PropertyMetadata(true, PropertyMetadataOptions.Inherits));
+
+    public static bool GetShowsDefaultToolTips(IAdamantiumComponent element) =>
+        element.GetValue<bool>(ShowsDefaultToolTipsProperty);
+
+    public static void SetShowsDefaultToolTips(IAdamantiumComponent element, bool value) =>
+        element.SetValue(ShowsDefaultToolTipsProperty, value);
+
+    // A command's measure under LargeCommandWidth: drawn Large with a width set, its content is measured in that width
+    // and the command takes it whole - inside its own MinWidth and MaxWidth; a Width of its own wins. Otherwise as measured.
+    internal static Size<double> MeasureCommand(MeasurableUIComponent command, Size<double> available,
+        Func<Size<double>, Size<double>> measure)
+    {
+        var width = GetLargeCommandWidth(command);
+        if (GetSize(command) != RibbonSize.Large || double.IsNaN(width) || !double.IsNaN(command.Width))
+            return measure(available);
+
+        width = Math.Max(command.MinWidth, Math.Min(command.MaxWidth, width));
+
+        var measured = measure(new Size<double>(width, available.Height));
+        return new Size<double>(width, measured.Height);
+    }
+
     public static RibbonSize GetSize(IAdamantiumComponent element) => element.GetValue<RibbonSize>(SizeProperty);
 
     public static void SetSize(IAdamantiumComponent element, RibbonSize value) => element.SetValue(SizeProperty, value);
