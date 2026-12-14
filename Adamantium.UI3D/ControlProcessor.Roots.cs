@@ -584,6 +584,7 @@ public sealed partial class ControlProcessor
         var depthCompare = device.DepthCompareFunction;
         var blend = device.ColorBlendEnabled;
         var blendEquation = device.ColorBlendEquation;
+        var colorWrite = device.ColorComponentFlags;
         try
         {
             // For the draws that set no depth state of their own.
@@ -603,6 +604,7 @@ public sealed partial class ControlProcessor
             device.DepthCompareFunction = depthCompare;
             device.ColorBlendEnabled = blend;
             device.ColorBlendEquation = blendEquation;
+            device.ColorComponentFlags = colorWrite;
         }
     }
 }

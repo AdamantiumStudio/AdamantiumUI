@@ -23,6 +23,7 @@ using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
 using NUnit.Framework;
+using ColorComponentFlagBits = Adamantium.Vulkan.Core.ColorComponentFlagBits;
 using Vector2F = Adamantium.Mathematics.Vector2<float>;
 using Vector3F = Adamantium.Mathematics.Vector3<float>;
 using RectangleF = Adamantium.Mathematics.Rectangle<float>;
@@ -114,6 +115,24 @@ public class UIRoot3DSceneTests
         var pixels = Draw("root3d-through.png");
 
         Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, Describe(pixels, PlatePixel(plate)));
+    }
+
+    // The plates draw writing alpha; a stage after them gets the frame's mask back, which leaves alpha alone.
+    [Test]
+    public void APlate_GivesTheFramesColorMaskBack()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        var probe = new DeviceStateProbe();
+        _rendering.AttachProcessor(probe);
+
+        var pixels = Draw("root3d-mask.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, "the plate was drawn");
+            Assert.That(probe.ColorWrite,
+                Is.EqualTo(ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit | ColorComponentFlagBits.BBit));
+        });
     }
 
     // Taken off the rendering and put back, the processor shows the roots again.

@@ -34,5 +34,10 @@
 - **The scene's controls draw over the editor's tools in the scene:** icons, handles and the selection's outline no longer
   cover a plate or its popup. `ControlProcessor.Order` is 200, after the tools overlay (100). Only what the tools draw on
   top, the orientation cube, goes over them (AdamantiumEngine `ToolsProcessor.DrawOnTop`).
+- Where what the universe draws on top covers the pointer (AdamantiumEngine `ITopLayer`, the orientation cube), the
+  scene's controls neither take the press or the wheel nor show hovered: a click on the cube turns the camera, even over
+  a plate.
 - A pointer's position in an element follows what the element is drawn in (`RenderParent`), as its world transform
   does: a control in a plate's popup gets the point on the plate's plane.
+- The scene's controls give the device its color write mask back after drawing, as they give back depth and blend: a
+  stage after them, as the tools drawn on top, no longer writes alpha into a frame that keeps it for the panel's fade.

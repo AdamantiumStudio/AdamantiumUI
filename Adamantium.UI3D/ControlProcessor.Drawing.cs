@@ -150,6 +150,7 @@ public sealed partial class ControlProcessor : IDrawingContext, ILayoutContext
         var depthCompare = device.DepthCompareFunction;
         var blend = device.ColorBlendEnabled;
         var blendEquation = device.ColorBlendEquation;
+        var colorWrite = device.ColorComponentFlags;
         try
         {
             // Those seen through walls first, so nearer ones hidden behind walls still cover them; then the rest.
@@ -165,6 +166,7 @@ public sealed partial class ControlProcessor : IDrawingContext, ILayoutContext
             device.DepthCompareFunction = depthCompare;
             device.ColorBlendEnabled = blend;
             device.ColorBlendEquation = blendEquation;
+            device.ColorComponentFlags = colorWrite;
         }
     }
 
