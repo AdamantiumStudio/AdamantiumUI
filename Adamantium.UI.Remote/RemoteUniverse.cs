@@ -127,9 +127,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         _input = new UniverseInputListener(panel, this);
         lock (_sync)
         {
-            _inputMethod = new UniverseInputMethod(panel);
+            _inputMethod = new UniverseInputMethod(panel, () => PixelsPerPoint);
             _inputMethod.Enable(_inputMethodEnabled);
-            _inputMethod.ShowCaret(_inputMethodCaret, PixelsPerPoint);
+            _inputMethod.ShowCaret(_inputMethodCaret);
         }
 
         panel.SizeChanged += OnSizeChanged;
@@ -302,6 +302,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _hostWentDown = !_disposed && !_ended.Task.IsCompleted;
             _host = null;
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
@@ -357,6 +358,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         lock (_sync)
         {
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
@@ -380,8 +382,16 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         lock (_sync)
         {
             _inputMethodCaret = caret;
-            _inputMethod?.ShowCaret(caret, PixelsPerPoint);
+            _inputMethod?.ShowCaret(caret);
         }
+    }
+
+    // Under the lock: a universe that ends asks the input method nothing more - a password field it had is gone.
+    private void ForgetInputMethod()
+    {
+        _inputMethodCaret = default;
+        _inputMethodEnabled = true;
+        _inputMethod?.Enable(true);
     }
 
     internal void EnableInputMethod(bool enabled)

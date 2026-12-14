@@ -175,11 +175,60 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     /// where the camera shows them.</summary>
     public void ShowInputMethodCaret(Rect bounds, IUIComponent askedBy)
     {
+        _caretBounds = bounds;
+        _caretOf = askedBy;
+        PutCaret();
+    }
+
+    /// <summary>Puts the focused field's caret again where the camera shows it now: the plate or the camera moved while
+    /// it is typed into. After the plates stood where the camera sees them this frame.</summary>
+    public void FollowCaret()
+    {
+        if (_caretOf == null)
+        {
+            return;
+        }
+
+        if (!IsFocusedHere(_caretOf))
+        {
+            _caretOf = null;
+            return;
+        }
+
+        PutCaret();
+    }
+
+    // The caret last asked for and the element it is in, followed while that element has the focus.
+    private Rect _caretBounds;
+    private IUIComponent _caretOf;
+
+    private bool IsFocusedHere(IUIComponent element)
+    {
+        if (UIContext?.Focus.Focused is not IUIComponent focused || !element.IsAttachedToVisualTree)
+        {
+            return false;
+        }
+
+        for (var parent = element; parent != null; parent = parent.VisualParent)
+        {
+            if (ReferenceEquals(parent, focused))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void PutCaret()
+    {
         if (Output is not { } output)
         {
             return;
         }
 
+        var askedBy = _caretOf;
+        var bounds = _caretBounds;
         var a = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Y), this);
         var b = askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Y), this);
         var c = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Bottom), this);
@@ -189,8 +238,12 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         var right = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
         var bottom = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
         var scale = output.PixelsPerPoint;
-        output.InputMethodCaret = new Rectangle<float>((float)(left * scale), (float)(top * scale),
-            (float)((right - left) * scale), (float)((bottom - top) * scale));
+        var caret = new Rectangle<float>((float)(left * scale), (float)(top * scale), (float)((right - left) * scale),
+            (float)((bottom - top) * scale));
+        if (caret != output.InputMethodCaret)
+        {
+            output.InputMethodCaret = caret;
+        }
     }
 
     /// <summary>A password field of a plate turns its output's input method off, and back on.</summary>

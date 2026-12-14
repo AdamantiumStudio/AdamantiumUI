@@ -24,6 +24,8 @@ public class SceneInputMethodTests
     private TextBox _field;
     private PasswordBox _password;
     private TestOutput _output;
+    private UIRoot3D _plate;
+    private SceneOverlay _overlay;
     private SceneControlsInput _input;
 
     [SetUp]
@@ -40,6 +42,8 @@ public class SceneInputMethodTests
         var overlay = new SceneOverlay { UIContext = _ui.UIContext };
         overlay.Children.Add(root);
         overlay.UpdateLayout(400, 300);
+        _plate = root;
+        _overlay = overlay;
         // Turned 60 degrees about its left edge: a point u across it shows at 100 + u / 2 points.
         var turn = Matrix4x4.CreateRotationY<double>(double.DegreesToRadians(60)) *
                    Matrix4x4.CreateScale<double>(1, 1, 0.001);
@@ -96,6 +100,22 @@ public class SceneInputMethodTests
             Assert.That(caret.Y, Is.InRange(shown.Y * Scale, shown.Bottom * Scale));
             Assert.That(caret.X, Is.GreaterThan(shown.X * Scale), "on past the text typed");
         });
+    }
+
+    // The plate moved while its field is typed into: the caret follows it, with no key pressed.
+    [Test]
+    public void TheCaretOfAFieldOfAPlateThatMoves_FollowsIt()
+    {
+        Click(110, 115);
+        _output.Type("ab");
+        Frame();
+        var before = _output.InputMethodCaret;
+
+        _plate.StandAt(150, 100, 0, _plate.Place.Turn);
+        _overlay.UpdateLayout(400, 300);
+        _overlay.FollowCaret();
+
+        Assert.That(_output.InputMethodCaret.X, Is.EqualTo(before.X + 50 * Scale).Within(0.5));
     }
 
     [Test]

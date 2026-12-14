@@ -25,6 +25,7 @@ public class UniverseInputMethodTests
     private Window _window;
     private RenderTargetPanel _view;
     private TextBox _aside;
+    private PasswordBox _password;
     private RenderTargetUniverseOutput _output;
 
     [SetUp]
@@ -33,12 +34,16 @@ public class UniverseInputMethodTests
         // A field on the left half, the view on the right: the caret comes back past the field.
         _view = new RenderTargetPanel { Background = Brushes.Gray };
         _aside = new TextBox();
+        _password = new PasswordBox();
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
         Grid.SetColumn(_view, 1);
+        Grid.SetColumn(_password, 2);
         grid.Children.Add(_aside);
         grid.Children.Add(_view);
+        grid.Children.Add(_password);
         _window = new Window { UIContext = TreeLoop.Context, Width = 1000, Height = 600, Content = grid };
         for (var i = 0; i < 5; i++)
         {
@@ -122,6 +127,24 @@ public class UniverseInputMethodTests
             Assert.That(offInTheField, Is.False, "a field of the window beside it composes");
             Assert.That(offBackOnThePanel, Is.True, "the panel focused again");
             Assert.That(_window.IsInputMethodOff, Is.False, "the universe turned it back on");
+        });
+    }
+
+    // A password field of the plate, then one of the window: the window's own turns it off before the panel lets go.
+    [Test]
+    public void APasswordFieldOfTheWindow_FocusedFromThePanelsPassword_KeepsTheInputMethodOff()
+    {
+        _view.Focus();
+        _output.IsInputMethodEnabled = false;
+
+        _password.Focus();
+        var offInThePassword = _window.IsInputMethodOff;
+        _aside.Focus();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(offInThePassword, Is.True);
+            Assert.That(_window.IsInputMethodOff, Is.False, "on in a plain field");
         });
     }
 

@@ -6,30 +6,32 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Universes;
 
-/// <summary>The input method of the panel a universe is shown in, as the universe asks: its windows at the caret of the
-/// universe's focused text, and off while that text is a password - only while the panel holds the keyboard, so a field
-/// of the window beside it keeps its own.</summary>
+/// <summary>The panel's input method as its universe asks - at the caret of its focused text, off for a password - only
+/// while the panel holds the keyboard, so a field of the window beside it keeps its own.</summary>
 internal sealed class UniverseInputMethod : IDisposable
 {
     private readonly IInputComponent _panel;
-    private Rect _caret;
+    private readonly Func<float> _pixelsPerPoint;
+    private Rectangle<float> _caret;
     private bool _enabled = true;
     private IRootVisualComponent _offIn;
     private bool _disposed;
 
-    public UniverseInputMethod(IInputComponent panel)
+    /// <summary><paramref name="pixelsPerPoint"/>: the surface's pixels per point of the panel, asked as the caret is put.
+    /// </summary>
+    public UniverseInputMethod(IInputComponent panel, Func<float> pixelsPerPoint)
     {
         _panel = panel;
+        _pixelsPerPoint = pixelsPerPoint;
         panel.GotKeyboardFocus += OnKeyboardFocusChanged;
         panel.LostKeyboardFocus += OnKeyboardFocusChanged;
         panel.DetachedFromVisualTreeEvent += OnDetachedFromVisualTree;
     }
 
     /// <summary>The caret of the universe's focused text, in the surface's pixels. From any thread.</summary>
-    public void ShowCaret(Rectangle<float> caret, float pixelsPerPoint) => OnPanelsThread(() =>
+    public void ShowCaret(Rectangle<float> caret) => OnPanelsThread(() =>
     {
-        _caret = new Rect(caret.X / pixelsPerPoint, caret.Y / pixelsPerPoint, caret.Width / pixelsPerPoint,
-            caret.Height / pixelsPerPoint);
+        _caret = caret;
         PutCaret();
     });
 
@@ -59,10 +61,14 @@ internal sealed class UniverseInputMethod : IDisposable
 
     private void PutCaret()
     {
-        if (!_disposed && _panel.IsKeyboardFocused && _caret.Height > 0)
+        if (_disposed || !_panel.IsKeyboardFocused || _caret.Height <= 0)
         {
-            InputMethod.SetCaretBounds(_panel, _caret);
+            return;
         }
+
+        var scale = _pixelsPerPoint();
+        InputMethod.SetCaretBounds(_panel,
+            new Rect(_caret.X / scale, _caret.Y / scale, _caret.Width / scale, _caret.Height / scale));
     }
 
     // Off in the panel's root while the universe asks it and the panel holds the keyboard; back on otherwise.

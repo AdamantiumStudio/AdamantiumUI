@@ -563,6 +563,23 @@ public class RemoteUniverseTests
         });
     }
 
+    // The host gone while a password field of its universe had the focus: nothing turns it back on but the panel.
+    [Test]
+    public void TheHostGone_WithItsInputMethodOff_TurnsThePanelsWindowsBackOn()
+    {
+        var window = PanelInRecordingWindow(TreeLoop.Context);
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        window.SetValue(WindowBase.IsActiveProperty, true);
+        panel.Focus();
+        _served.Viewer.EnableInputMethod(false);
+        Take(window.InputMethodSwitches, "turned off");
+
+        _served.Dispose();
+
+        Assert.That(Take(window.InputMethodSwitches, "turned back on"), Is.True);
+    }
+
     [Test]
     public void ThePointerTheGameHolds_IsHeldByTheWindow_AndLetGoOfWhereItWasTaken()
     {
