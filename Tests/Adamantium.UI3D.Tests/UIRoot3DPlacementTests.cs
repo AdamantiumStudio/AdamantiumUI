@@ -580,7 +580,7 @@ public class UIRoot3DPlacementTests
     {
         var entity = new Entity(null, "Signpost");
         var yaw = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(30), 0f, 0f);
-        entity.Transform.Rotation = yaw;
+        entity.Transform.Rotation = yaw.As<double>();
         var plate = new SignPlate { FacesCamera = false, Rotation = new Vector3F(20, 0, 0) };
         entity.AddComponent(plate);
 
