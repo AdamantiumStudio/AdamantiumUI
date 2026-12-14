@@ -100,7 +100,20 @@ public class ProgrammaticDragTests
         Assert.That(DragDrop.DoDragDrop(_source, "here"), Is.True);
         Assert.That(DragDrop.DoDragDrop(elsewhere, "elsewhere"), Is.True, "the other context's drag is not this one");
         Assert.That(DragDrop.DoDragDrop(_source, "again"), Is.False, "this context's drag is still in flight");
+
+        ReleaseIn(elsewhere);
+        Assert.That(DragDrop.DoDragDrop(elsewhere, "once more"), Is.True, "the other context's drag ended on its release");
+        ReleaseIn(elsewhere);
     }
+
+    // The left button coming up on the mouse of the element's own context.
+    private static void ReleaseIn(Border element) =>
+        element.RaiseEvent(new PointerReleasedEventArgs(element.UIContext.Pointers.MousePointer, MouseButtons.Left,
+            InputModifiers.None, 0)
+        {
+            RoutedEvent = PointerEvents.PointerReleasedEvent,
+            Properties = PointerPointProperties.FromMouse(InputModifiers.None)
+        });
 
     // The gesture ends through the ordinary path, so the source hears the outcome - None here, because there is no
     // window and therefore no drop target under the pointer.

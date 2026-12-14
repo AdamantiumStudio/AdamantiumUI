@@ -6,15 +6,11 @@ using static Adamantium.UI.Input.DragDrop;
 
 namespace Adamantium.UI.Input;
 
-/// <summary>
-/// Drag-drop with other applications: native drops enter the in-app path as an <see cref="IDataPackage"/>, and sources
-/// with <c>DragDrop.AllowExternalDrag="True"</c> use the platform drag loop.
-/// </summary>
-// Native callbacks post their work to the UI loop thread and answer with the last settled effect, so the OS drag loop
+// Drag-drop with other applications: native drops enter the in-app path as an IDataPackage, and sources with
+// DragDrop.AllowExternalDrag="True" use the platform drag loop. Native callbacks post their work to the UI loop thread and answer with the last settled effect, so the OS drag loop
 // never blocks on ours.
 internal sealed partial class DragSession : INativeDropSink
 {
-
     private INativeDragDrop _native;
     private bool _nativeResolved;
 

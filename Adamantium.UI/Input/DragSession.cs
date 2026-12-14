@@ -41,7 +41,7 @@ internal sealed partial class DragSession
         ArmedMoveHandler = OnArmedMove;
     }
 
-    // ------------------------------------------------------------------ session state (one drag at a time, app-global)
+    // ------------------------------------------------------------------ session state (one drag at a time per context)
     private IInputComponent _source;      // the pressed source; armed until the threshold, then dragging
     private IInputComponent _sourceRoot;  // the source's window, which hears the moves that leave it while armed
 
@@ -114,18 +114,7 @@ internal sealed partial class DragSession
     private IVisualRenderer _renderer;
     private IDragGhost _ghost;
     private IVisualRenderer Renderer => _renderer ??= UIApplication.Current?.Container.Resolve<IVisualRenderer>();
-    private IDragGhost Ghost
-    {
-        get
-        {
-            if (_ghost == null)
-            {
-                _ghost = UIApplication.Current?.Container.Resolve<IDragGhost>();
-                if (_ghost != null) _ghost.DpiChanged += OnGhostDpiChanged;
-            }
-            return _ghost;
-        }
-    }
+    private IDragGhost Ghost => _ghost ??= UIApplication.Current?.Container.Resolve<IDragGhost>();
 
     internal void OnSourceDown(object sender, PointerPressedEventArgs e)
     {
@@ -1323,7 +1312,10 @@ internal sealed partial class DragSession
         }
         // First show: the bitmap is already baked at the source-monitor scale, so present it as-is. The window is now created
         // on the cursor's monitor; if that isn't the bake monitor (a fast cross before the snapshot baked), correct it once.
-        Ghost?.Show(_ghostBgra, _ghostW, _ghostH, x, y);
+        if (Ghost is not { } ghost) return;
+        // The ghost is the application's, shared by every context's drag: heard only while this drag shows it.
+        ghost.DpiChanged += OnGhostDpiChanged;
+        ghost.Show(_ghostBgra, _ghostW, _ghostH, x, y);
         _ghostShown = true;
         _presentedScale = _ghostBakeScale;
         OnGhostDpiChanged(Ghost?.Dpi ?? 96);
@@ -1532,6 +1524,7 @@ internal sealed partial class DragSession
         _lifted = null;
         _intoItsOwnOrder = false;
         _ghostBgra = null;
+        if (_ghostShown) _ghost.DpiChanged -= OnGhostDpiChanged;
         _ghostShown = false;
         _presentedScale = _ghostBakeScale;   // next drag re-bakes _ghostBakeScale; keep them in step so first show doesn't resample
         _ghostParts = null;
