@@ -7,14 +7,6 @@ public static class InputMethod
 {
     /// <summary>Puts the input method's windows at the caret, <paramref name="bounds"/> in <paramref name="element"/>'s
     /// own coordinates. A text control calls it while it has the keyboard focus, whenever its caret moves.</summary>
-    public static void SetCaretBounds(IUIComponent element, Rect bounds)
-    {
-        if (element?.RootVisual?.Window is not { } window)
-        {
-            return;
-        }
-
-        window.InputMethodCaret = new Rect(element.TranslatePoint(new Vector2<double>(bounds.X, bounds.Y), window),
-            element.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Bottom), window));
-    }
+    public static void SetCaretBounds(IUIComponent element, Rect bounds) =>
+        element?.RootVisual?.ShowInputMethodCaret(bounds, element);
 }

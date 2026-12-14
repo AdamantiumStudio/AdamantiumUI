@@ -507,6 +507,63 @@ public class RemoteUniverseTests
     }
 
     [Test]
+    public void ACompositionOnThePanel_ReachesTheHostWithTheKeys()
+    {
+        _panel.RaiseEvent(new TextCompositionEventArgs("ni", 2) { RoutedEvent = Keyboard.TextCompositionChangedEvent });
+
+        var composition = Take(_host.Keys, "the composition");
+        Assert.Multiple(() =>
+        {
+            Assert.That(composition.InputType, Is.EqualTo(InputType.CompositionChanged));
+            Assert.That(composition.Text, Is.EqualTo("ni"));
+            Assert.That(composition.CursorPosition, Is.EqualTo(2));
+        });
+    }
+
+    // The caret of the universe's focused text, told in the surface's pixels, is where the panel's window puts the
+    // input method's windows - in its points, at the panel.
+    [Test]
+    public void TheCaretTheUniverseTells_ReachesThePanelsWindow_WhileThePanelHasTheKeyboard()
+    {
+        _window.SetValue(WindowBase.IsActiveProperty, true);
+        _panel.Focus();
+        var scale = (float)_window.DpiScale.X;
+        var at = _panel.TranslatePoint(new Vector2<double>(0, 0), _window);
+
+        _served.Viewer.ShowInputMethodCaret(new Rectangle<float>(20 * scale, 10 * scale, 2 * scale, 18 * scale));
+        var shown = SpinWait.SpinUntil(() => _window.InputMethodCaret.Height > 0, Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.True, "told the window");
+            Assert.That(_window.InputMethodCaret.X, Is.EqualTo(at.X + 20).Within(0.01));
+            Assert.That(_window.InputMethodCaret.Y, Is.EqualTo(at.Y + 10).Within(0.01));
+            Assert.That(_window.InputMethodCaret.Height, Is.EqualTo(18).Within(0.01));
+        });
+    }
+
+    [Test]
+    public void ThePasswordSwitchTheUniverseTells_TurnsThePanelsWindowsInputMethodOff_AndBackOn()
+    {
+        var window = PanelInRecordingWindow(TreeLoop.Context);
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        window.SetValue(WindowBase.IsActiveProperty, true);
+        panel.Focus();
+
+        _served.Viewer.EnableInputMethod(false);
+        var off = Take(window.InputMethodSwitches, "turned off");
+        _served.Viewer.EnableInputMethod(true);
+        var on = Take(window.InputMethodSwitches, "turned back on");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(off, Is.False);
+            Assert.That(on, Is.True);
+        });
+    }
+
+    [Test]
     public void ThePointerTheGameHolds_IsHeldByTheWindow_AndLetGoOfWhereItWasTaken()
     {
         var window = PanelInRecordingWindow();
@@ -577,12 +634,12 @@ public class RemoteUniverseTests
         MemoryPath = path
     };
 
-    // A panel filling a window that writes down how it holds the mouse.
-    private static RecordingWindow PanelInRecordingWindow()
+    // A panel filling a window that writes down how it holds the mouse; in a context, its panel can take the focus.
+    private static RecordingWindow PanelInRecordingWindow(IUIContext context = null)
     {
         var panel = new RenderTargetPanel { Background = Brushes.Gray };
         var window = new RecordingWindow { Width = 400, Height = 300, Content = panel };
-        window.AttachContextAndInitialize(null);
+        window.AttachContextAndInitialize(context);
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);

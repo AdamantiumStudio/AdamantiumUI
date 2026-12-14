@@ -171,6 +171,37 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         output.Cursor = cursor.ToOutputCursor();
     }
 
+    /// <summary>The caret of a field of a plate, given to its output in the output's pixels: the box around its corners
+    /// where the camera shows them.</summary>
+    public void ShowInputMethodCaret(Rect bounds, IUIComponent askedBy)
+    {
+        if (Output is not { } output)
+        {
+            return;
+        }
+
+        var a = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Y), this);
+        var b = askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Y), this);
+        var c = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Bottom), this);
+        var d = askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Bottom), this);
+        var left = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
+        var top = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+        var right = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+        var bottom = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+        var scale = output.PixelsPerPoint;
+        output.InputMethodCaret = new Rectangle<float>((float)(left * scale), (float)(top * scale),
+            (float)((right - left) * scale), (float)((bottom - top) * scale));
+    }
+
+    /// <summary>A password field of a plate turns its output's input method off, and back on.</summary>
+    public void EnableInputMethod(bool enabled)
+    {
+        if (Output is { } output)
+        {
+            output.IsInputMethodEnabled = enabled;
+        }
+    }
+
     // The output's cursor before its controls asked for theirs, given back as the pointer leaves them.
     private OutputCursor _gamesCursor;
     private bool _showsControlsCursor;

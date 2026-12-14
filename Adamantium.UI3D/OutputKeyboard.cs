@@ -36,6 +36,17 @@ internal sealed class OutputKeyboard(SceneOverlay overlay, UniverseOutput output
                 keyboard.ProcessEvent(new RawTextInputEventArgs(e.Text, modifiers, e.Timestamp));
                 break;
 
+            case InputType.CompositionStarted or InputType.CompositionChanged or InputType.CompositionEnded:
+                var type = e.InputType switch
+                {
+                    InputType.CompositionStarted => RawTextCompositionEventType.Started,
+                    InputType.CompositionChanged => RawTextCompositionEventType.Changed,
+                    _ => RawTextCompositionEventType.Ended
+                };
+                keyboard.ProcessEvent(new RawTextCompositionEventArgs(type, e.Text ?? string.Empty, e.CursorPosition,
+                    modifiers, e.Timestamp) { IsShownBySystem = e.IsShownBySystem });
+                break;
+
             case InputType.Down or InputType.Up
                 when UniverseKeys.TryTranslate(e.LayoutKey == Keys.None ? e.Key : e.LayoutKey, out var key):
                 var down = e.InputType == InputType.Down;

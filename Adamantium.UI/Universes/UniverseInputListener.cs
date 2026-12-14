@@ -43,6 +43,9 @@ internal sealed class UniverseInputListener : IDisposable
         component.AddHandler(Keyboard.KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
         component.AddHandler(Keyboard.KeyUpEvent, new KeyEventHandler(OnKeyUp), handledEventsToo: true);
         component.TextInput += OnTextInput;
+        component.AddHandler(Keyboard.TextCompositionStartedEvent, new TextCompositionEventHandler(OnCompositionStarted));
+        component.AddHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
+        component.AddHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         component.PointerPressed += OnPointerPressed;
         component.PointerReleased += OnPointerReleased;
         component.PointerWheelChanged += OnPointerWheelChanged;
@@ -62,6 +65,9 @@ internal sealed class UniverseInputListener : IDisposable
         _component.RemoveHandler(Keyboard.KeyDownEvent, new KeyEventHandler(OnKeyDown));
         _component.RemoveHandler(Keyboard.KeyUpEvent, new KeyEventHandler(OnKeyUp));
         _component.TextInput -= OnTextInput;
+        _component.RemoveHandler(Keyboard.TextCompositionStartedEvent, new TextCompositionEventHandler(OnCompositionStarted));
+        _component.RemoveHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
+        _component.RemoveHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         _component.PointerPressed -= OnPointerPressed;
         _component.PointerReleased -= OnPointerReleased;
         _component.PointerWheelChanged -= OnPointerWheelChanged;
@@ -291,6 +297,29 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         _target.TakeText(e.Text);
+    }
+
+    private void OnCompositionStarted(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionStarted);
+
+    private void OnCompositionChanged(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionChanged);
+
+    private void OnCompositionEnded(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionEnded);
+
+    // What an input method composes goes in with the keys, in order, for a field of the universe to show.
+    private void TakeComposition(TextCompositionEventArgs e, InputType type)
+    {
+        if (!_target.IsUniverseInput(e))
+        {
+            return;
+        }
+
+        _target.TakeKeyboardInput(new KeyboardInput
+        {
+            InputType = type, Text = e.Text, CursorPosition = e.CursorPosition, IsShownBySystem = e.IsShownBySystem
+        });
     }
 
     private void OnKeyDown(object sender, KeyEventArgs e)
