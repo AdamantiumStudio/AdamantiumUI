@@ -251,6 +251,50 @@ public class TextPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "both blocks must be drawn at the panel's alpha");
     }
 
+    // A zoomed graph: its nodes move every frame while the zoom readout beside them changes length. The text hands the
+    // patch over to the splice, and a node's outlined icon - a transparent fill batched, its stroke drawn by itself - has
+    // to come along: it stayed where the frame before had put it.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AMoveWhileATextChangesLength_TakesTheStrokesDrawnApartAlong(bool motionNode)
+    {
+        var device = GpuTestDevice.Device;
+        using var renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new FontResourceFactory()),
+            Dim, Dim) { ClearColor = Colors.Black };
+
+        // As wide as its longest text, as the readout's box is: only its glyphs change, never its place.
+        var readout = new TextBlock { Text = "8", Foreground = Brushes.White, FontSize = 18, Width = Dim };
+        var transform = new Transform();
+        var node = new Adamantium.UI.Controls.Decorators.Border
+        {
+            Width = 40, Height = 40, RenderTransform = transform, IsRenderMotionNode = motionNode,
+            Child = new Adamantium.UI.Controls.Shapes.Path
+            {
+                Data = Adamantium.Core.TypeParsing.TypeParser.Parse<Adamantium.UI.Core.Media.Geometry>("M0,0 L20,0 L20,20 L0,20 Z"),
+                Fill = Brushes.Transparent, Stroke = Brushes.Red, StrokeThickness = 2,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
+            }
+        };
+        var stage = new Canvas();
+        stage.Children.Add(readout);
+        stage.Children.Add(node);
+        Canvas.SetTop(node, 40);
+
+        var scene = new Scene { Renderer = renderer, Root = new VisualRoot(stage, Dim, Dim) };
+        scene.Draw();
+        scene.Draw();
+
+        for (var step = 1; step <= 6; step++)
+        {
+            transform.TranslateX = step * 9;
+            readout.Text = new string('8', 1 + step);
+            scene.Draw();
+
+            Assert.That(renderer.Cache.LastFrameReplayed, Is.True, $"step {step}: a move and a longer text must patch");
+            AssertMatchesAFullWalk(scene, Pixels(renderer), $"step {step}: the outline must be where its node is");
+        }
+    }
+
     [Test]
     public void ColorChangeAlone_IsPatched()
     {
