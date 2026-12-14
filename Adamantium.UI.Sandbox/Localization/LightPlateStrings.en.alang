@@ -12,4 +12,7 @@
     <Phrase Key="Daylight" Text="Daylight"/>
     <Phrase Key="Overcast" Text="Overcast"/>
     <Phrase Key="Moonlight" Text="Moonlight"/>
+    <Phrase Key="IntensityTip" Text="How bright the light is"/>
+    <Phrase Key="ApplyTip" Text="Save the note and tone"/>
+    <Phrase Key="ResetTip" Text="Back to how the light was"/>
 </Language>

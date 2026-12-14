@@ -11,11 +11,14 @@
     <Border Classes="ScenePlate">
         <StackPanel Spacing="6" Width="180">
             <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"/>
-            <Slider Minimum="0" Maximum="2" Value="{UniverseBinding Intensity, Mode=TwoWay}"/>
+            <Slider Minimum="0" Maximum="2" Value="{UniverseBinding Intensity, Mode=TwoWay}"
+                    ToolTipService.ToolTip="{Localize LightPlateStrings.IntensityTip}"/>
             <TextBox Placeholder="{Localize LightPlateStrings.Note}"/>
             <Grid ColumnDefinitions="*,6,*">
-                <Button Grid.Column="0" Content="{Localize LightPlateStrings.Apply}" HorizontalAlignment="Stretch"/>
-                <Button Grid.Column="2" Content="{Localize LightPlateStrings.Reset}" HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="0" Content="{Localize LightPlateStrings.Apply}" HorizontalAlignment="Stretch"
+                        ToolTipService.ToolTip="{Localize LightPlateStrings.ApplyTip}"/>
+                <Button Grid.Column="2" Content="{Localize LightPlateStrings.Reset}" HorizontalAlignment="Stretch"
+                        ToolTipService.ToolTip="{Localize LightPlateStrings.ResetTip}"/>
             </Grid>
             <!-- A drop-down of the plate's own: its list is the plate's popup, in the plate's plane. -->
             <DropDown Placeholder="{Localize LightPlateStrings.Tone}" HorizontalAlignment="Stretch">
