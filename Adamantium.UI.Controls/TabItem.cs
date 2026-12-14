@@ -46,6 +46,17 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         }
     }
 
+    // The page's template set after the tab was chosen - its style's, applied late - reaches the page shown.
+    protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_pageShownBy != null &&
+            (e.Property == ContentTemplateProperty || e.Property == ContentTemplateSelectorProperty))
+        {
+            _pageShownBy.ChooseSelectedTemplate();
+        }
+    }
+
     public static readonly AdamantiumProperty HeaderProperty = AdamantiumProperty.Register(nameof(Header),
         typeof(object), typeof(TabItem), new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure,
             (a, e) => ((TabItem)a).ChangeLogicalChild(HeaderProperty, e.OldValue, e.NewValue)));
