@@ -609,6 +609,30 @@ public class CanvasNodesSourceTests
         Assert.That(nodes.Distinct().Count(), Is.EqualTo(3));
     }
 
+    // A GROUP of nodes duplicated: its copies join the graph and stand in the new group only - not on the plane as well.
+    [Test]
+    public void AGroupOfNodesDuplicated_StandsInItsGroupOnly()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+        canvas.GroupSelection();
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var groups = scene.Items.OfType<GroupItem>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes.Distinct().Count(), Is.EqualTo(4));
+            Assert.That(groups, Has.Count.EqualTo(2));
+            Assert.That(scene.Items.OfType<ElementItem>(), Is.Empty, "a node in a group stands on the plane as well");
+        });
+    }
+
     // A node the application gives no copy of is left out of what is duplicated.
     [Test]
     public void ANodeGivingNoCopy_IsNotDuplicated()

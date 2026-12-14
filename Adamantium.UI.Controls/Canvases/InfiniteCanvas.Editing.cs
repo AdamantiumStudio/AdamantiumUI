@@ -623,7 +623,7 @@ public partial class InfiniteCanvas
         var wires = new List<(int, int, int, int)>();
         GatherWires(taken, wires);
 
-        Put(copies, wires);
+        Put(copies, wires, copiedAlready: true);
     }
 
     // The wires that run BETWEEN the things being copied, said by POSITION in that list: a wire whose far end is not
@@ -652,8 +652,10 @@ public partial class InfiniteCanvas
         }
     }
 
-    // Puts a set down, offset, wired the way it was, and selected.
-    private void Put(List<ICanvasItem> copies, List<(int From, int FromPin, int To, int ToPin)> wires)
+    // Puts a set down, offset, wired the way it was, and selected. Copies made for this alone - a duplicate's - are put
+    // down themselves.
+    private void Put(List<ICanvasItem> copies, List<(int From, int FromPin, int To, int ToPin)> wires,
+        bool copiedAlready = false)
     {
         if (copies.Count == 0 || Scene == null) return;
 
@@ -672,7 +674,7 @@ public partial class InfiniteCanvas
             {
                 // A copy OF THE COPY: the clipboard holds one set and may be pasted many times, and pasting the same
                 // objects twice would put one thing on the plane in two places.
-                if (item.Copy() is not { } fresh) continue;
+                if ((copiedAlready ? item : item.Copy()) is not { } fresh) continue;
 
                 fresh.Move(step);
                 items.Add(fresh);
