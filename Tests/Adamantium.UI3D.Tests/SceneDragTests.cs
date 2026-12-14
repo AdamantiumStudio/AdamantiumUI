@@ -71,6 +71,25 @@ public class SceneDragTests
         });
     }
 
+    // In an application the desktop has a mouse of its own, far from the camera's view: the drag goes by the scene's.
+    [Test]
+    public void TheDesktopsMouse_SaysNothingOfWhereTheDragIsOnThePlates()
+    {
+        var before = Mouse.Platform;
+        Mouse.Platform = new DesktopMouse { Position = new PixelPoint(3000, 2000) };
+        try
+        {
+            Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(300, 80, 4));
+            Frame(Release(300, 80, 5));
+        }
+        finally
+        {
+            Mouse.Platform = before;
+        }
+
+        Assert.That(_dropped, Is.EqualTo("apple"));
+    }
+
     // Turned 60 degrees about its left edge, the target shows half as wide - from 250 to 300 - as the processor turns one.
     [TestCase(290, "apple")]
     [TestCase(330, null)]

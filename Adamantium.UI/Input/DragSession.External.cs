@@ -73,7 +73,13 @@ public sealed partial class DragSession : INativeDropSink
     /// <summary>The drag point in PHYSICAL screen coordinates. During an OS-driven drag it is the point the platform
     /// reported (authoritative, and the one the device position was published from), otherwise where the pointer
     /// carrying the drag is - the mouse, a finger or a pen.</summary>
-    private PixelPoint DragScreenPoint => _externalActive ? ExternalPoint : DragPointer.GetScreenPosition();
+    private PixelPoint DragScreenPoint => _externalActive ? ExternalPoint : PointerOnScreen();
+
+    /// <summary>The drag's pointer as the source's root places it: the desktop for a window; the root's own points for one
+    /// that keeps its drags, as the scene's overlay - where the desktop's mouse is says nothing of its plates.</summary>
+    private PixelPoint PointerOnScreen() => _source?.RootVisual is { KeepsDrags: true } root and IInputComponent input
+        ? root.PointToScreen(DragPointer.GetPosition(input))
+        : DragPointer.GetScreenPosition();
 
     private PixelPoint ExternalPoint
     {

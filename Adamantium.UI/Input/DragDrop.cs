@@ -179,11 +179,11 @@ public static class DragDrop
         }
     }
 
-    // Esc cancels ANY in-progress drag. A class handler on WindowBase's tunnelling PreviewKeyDown catches it before a
-    // control consumes the key, in whichever window has focus - an event, not a poll. Registered once.
+    // Esc cancels ANY in-progress drag. A class handler on every root's tunnelling PreviewKeyDown - a window's, the scene's
+    // overlay's - catches it before a control consumes the key. Registered once.
     static DragDrop()
     {
-        Keyboard.PreviewKeyDownEvent.RegisterClassHandler<WindowBase>(new KeyEventHandler(OnGlobalKeyDown));
+        Keyboard.PreviewKeyDownEvent.RegisterClassHandler<IRootVisualComponent>(new KeyEventHandler(OnGlobalKeyDown));
         TreeDataGrid.CanUserDragRowsProperty.Changed += OnCanUserDragRowsChanged;
     }
 

@@ -9,12 +9,12 @@ namespace Adamantium.UI3D;
 
 /// <summary>The keyboard of one output, handed to the controls of its overlay while one of them has the instance's focus -
 /// a field of a plate clicked: its keys and text go there, and the game and the camera read none - and while a drag of
-/// the instance is in flight, when the overlay hears them if nothing of it has the focus.</summary>
+/// the instance is in flight from this overlay, when the overlay hears them if nothing of it has the focus.</summary>
 internal sealed class OutputKeyboard(SceneOverlay overlay, UniverseOutput output)
 {
     public void Read(IUIContext context)
     {
-        if (output.Input is not { } input || !(overlay.Holds(context.Focus.Focused) || context.Drag.IsDragging))
+        if (output.Input is not { } input || !(overlay.Holds(context.Focus.Focused) || DragsHere(context)))
         {
             return;
         }
@@ -27,6 +27,10 @@ internal sealed class OutputKeyboard(SceneOverlay overlay, UniverseOutput output
         // Every frame the focus is here, not only those with events: a key held for the camera moves it no more.
         input.TakeKeyboard();
     }
+
+    // A drag of the instance in flight from this overlay: its source holds the mouse.
+    private bool DragsHere(IUIContext context) =>
+        context.Drag.IsDragging && overlay.Holds(context.Pointers.MousePointer.Captured);
 
     private static void Hand(KeyboardDevice keyboard, KeyboardInput e, IInputComponent fallback)
     {

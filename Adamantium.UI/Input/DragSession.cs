@@ -148,7 +148,7 @@ public sealed partial class DragSession : IDragSession
     {
         _pointer = e.Pointer;
         _source = input;
-        _startScreen = DragPointer.GetScreenPosition();
+        _startScreen = PointerOnScreen();
         // Track move/up only while a press is live - added here, removed on up. Move keeps arriving after capture.
         Attach(input);
     }
@@ -220,7 +220,7 @@ public sealed partial class DragSession : IDragSession
                 return;
             }
 
-            if (!PlatformSettings.ExceedsDragThreshold(DragPointer.GetScreenPosition() - _startScreen)) return;
+            if (!PlatformSettings.ExceedsDragThreshold(PointerOnScreen() - _startScreen)) return;
             // A finger in a list it can scroll carries a row only once it has held it: until then its move is a scroll.
             if (!ScrollContentPresenter.LetsFingerCarry(e.Pointer, (IUIComponent)_source)) return;
             BeginDrag();
@@ -1026,7 +1026,7 @@ public sealed partial class DragSession : IDragSession
     {
         if (IsDragActive || source?.UIContext == null || allowedEffects == DragDropEffects.None) return false;
         _source = source;
-        _startScreen = DragPointer.GetScreenPosition();
+        _startScreen = PointerOnScreen();
         _allowedEffects = allowedEffects;
         // The same two subscriptions a press makes, so the gesture ends through exactly one code path.
         Attach(source);
@@ -1313,7 +1313,7 @@ public sealed partial class DragSession : IDragSession
     {
         if (_ghostRoot is { } root)
         {
-            var at = root.PointToClient(DragPointer.GetScreenPosition());
+            var at = root.PointToClient(PointerOnScreen());
             var corner = _grabPoint is { } grab
                 ? new Vector2<double>(at.X - grab.X, at.Y - grab.Y)
                 : new Vector2<double>(at.X + DragDropOptions.GhostCursorOffset, at.Y + DragDropOptions.GhostCursorOffset);
@@ -1354,7 +1354,7 @@ public sealed partial class DragSession : IDragSession
     // - no per-frame polling). Re-uploads the resampled bitmap at the current cursor so the ghost keeps its physical size.
     private (int X, int Y) GhostCorner(double scale)
     {
-        var s = DragPointer.GetScreenPosition();
+        var s = PointerOnScreen();
         if (_grabPoint is { } grab)
         {
             return ((int)Math.Round(s.X - grab.X * scale), (int)Math.Round(s.Y - grab.Y * scale));

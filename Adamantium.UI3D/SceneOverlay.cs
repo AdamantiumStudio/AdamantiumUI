@@ -3,7 +3,6 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
-using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Universes;
 
@@ -16,11 +15,6 @@ namespace Adamantium.UI3D;
 internal sealed class SceneOverlay : Panel, IRootVisualComponent
 {
     private UIRoot3D _dragGhost;
-
-    // Esc cancels a drag in the scene, as it does in a window: the keys of its plates pass through it first.
-    static SceneOverlay() =>
-        Keyboard.PreviewKeyDownEvent.RegisterClassHandler<SceneOverlay>(new KeyEventHandler(
-            static (sender, e) => (sender as IUIComponent)?.UIContext?.Drag.KeyDown(e)));
 
     /// <summary>Lays the roots out at a view of <paramref name="width"/> by <paramref name="height"/> points: the styles
     /// and templates they have yet to take, then each measured without bounds. On the thread the scene's controls live
