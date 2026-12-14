@@ -6,3 +6,8 @@
   input method off while the panel holds the keyboard. The same holds for a universe of another process.
 - `IRootVisualComponent.ShowInputMethodCaret` and `EnableInputMethod`: a window takes them itself; the scene's overlay
   hands them to its output. `InputMethod.SetCaretBounds` and the password, date and duration fields go through the root.
+
+### Changed
+
+- `IWindow.SetInputMethodEnabled` matches each off with an on: the input method is on again once every one that
+  turned it off turned it back on, so a window's password field and a plate's no longer undo each other.
