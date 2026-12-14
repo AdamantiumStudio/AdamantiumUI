@@ -26,11 +26,13 @@ internal sealed class UIContext : IUIContext
     private readonly List<WeakReference<FundamentalUIComponent>> _systemFollowers = new();
     private readonly ConditionalWeakTable<Brush, object> _brushesWithOwners = new();
 
-    public UIContext(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources,
+    public UIContext(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources, IDragSession drag,
         IDependencyResolver services, IUIApplication application)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(drag);
         Dispatcher = dispatcher;
+        Drag = drag;
         ThemeManager = themes;
         ResourceManager = resources;
         _services = services;
@@ -94,6 +96,8 @@ internal sealed class UIContext : IUIContext
     public KeyboardFocus Focus { get; }
 
     public event Action<LayoutManager> LayoutSettled;
+
+    public IDragSession Drag { get; }
 
     public T Resolve<T>(string name = "") => _services == null ? default : (T)_services.Resolve(typeof(T), name);
 

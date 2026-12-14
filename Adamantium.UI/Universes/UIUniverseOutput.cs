@@ -22,6 +22,11 @@ namespace Adamantium.UI.Universes
         private IWindow scaleSource;
         private IInputComponent listenedInput;
         private UniverseInputListener inputListener;
+        private UniverseInputMethod inputMethod;
+        private Rectangle<float> inputMethodCaret;
+        private bool inputMethodEnabled = true;
+        // Guards the input method and what it was last told: told from the universe's thread, made on the surface's.
+        private readonly object inputMethodLock = new();
         private readonly List<IUIComponent> watchedAncestors = [];
         private readonly object ancestorsLock = new();
         private bool watchingAncestors;
@@ -111,6 +116,12 @@ namespace Adamantium.UI.Universes
             StopListening();
             listenedInput = InputComponent;
             inputListener = new UniverseInputListener(listenedInput, this);
+            lock (inputMethodLock)
+            {
+                inputMethod = new UniverseInputMethod(listenedInput, () => PixelsPerPoint);
+                inputMethod.Enable(inputMethodEnabled);
+                inputMethod.ShowCaret(inputMethodCaret);
+            }
             listenedInput.PointerMoved += OnPointerMovedOrLeft;
             listenedInput.PointerExited += OnPointerMovedOrLeft;
             listenedInput.AttachedToVisualTreeEvent += OnAttachedToVisualTree;
@@ -148,6 +159,11 @@ namespace Adamantium.UI.Universes
 
             inputListener.Dispose();
             inputListener = null;
+            lock (inputMethodLock)
+            {
+                inputMethod.Dispose();
+                inputMethod = null;
+            }
             listenedInput.PointerMoved -= OnPointerMovedOrLeft;
             listenedInput.PointerExited -= OnPointerMovedOrLeft;
             listenedInput.AttachedToVisualTreeEvent -= OnAttachedToVisualTree;
@@ -184,6 +200,34 @@ namespace Adamantium.UI.Universes
                 else
                 {
                     component.Cursor = value.ToCursor();
+                }
+            }
+        }
+
+        /// <summary>Asked from the universe's thread: put at the panel, by the panel's window, while it holds the keyboard.
+        /// </summary>
+        public override Rectangle<float> InputMethodCaret
+        {
+            get => inputMethodCaret;
+            set
+            {
+                lock (inputMethodLock)
+                {
+                    inputMethodCaret = value;
+                    inputMethod?.ShowCaret(value);
+                }
+            }
+        }
+
+        public override bool IsInputMethodEnabled
+        {
+            get => inputMethodEnabled;
+            set
+            {
+                lock (inputMethodLock)
+                {
+                    inputMethodEnabled = value;
+                    inputMethod?.Enable(value);
                 }
             }
         }

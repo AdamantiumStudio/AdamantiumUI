@@ -13,6 +13,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using Adamantium.UI.Markup;
 using NUnit.Framework;
 
@@ -391,7 +392,7 @@ public class MarkupHotReloadTests
     {
         var panel = Built(Panel("Before"));
         var edited = (TextBlock)panel.Children[0];
-        var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null);
+        var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession());
         panel.UIContext = context;
         var dispatcher = context.Dispatcher;
         int? writtenOn = null;

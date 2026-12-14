@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -40,7 +41,7 @@ public class PopupInstanceTests
         var said = new TextBlock();
         said.SetBinding(TextBlock.TextProperty, new Binding(nameof(Words.Said)) { Source = words });
         var target = new TextBlock { Text = "here" };
-        var context = IUIContext.Create(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var window = new Window
         {
             Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, UIContext = context,

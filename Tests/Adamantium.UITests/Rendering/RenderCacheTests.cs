@@ -8,6 +8,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Input;
 using Adamantium.UI.Rendering;
 using NUnit.Framework;
 
@@ -862,7 +863,7 @@ public class RenderCacheTests
     [Test]
     public void ALatePaintMark_IsKeptForTheFrameOfItsRecordOnly()
     {
-        var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null).RenderMarks;
+        var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()).RenderMarks;
         var scope = marks.Default;
         var late = new TestControl();
 

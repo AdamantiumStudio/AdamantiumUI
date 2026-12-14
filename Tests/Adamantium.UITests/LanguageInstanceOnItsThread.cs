@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Input;
 
 namespace Adamantium.UITests;
 
@@ -24,7 +25,7 @@ internal sealed class LanguageInstanceOnItsThread
         try
         {
             Thread = Environment.CurrentManagedThreadId;
-            var context = IUIContext.Create(new UIDispatcher(), null, null);
+            var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
             context.Dispatcher.Claim();
             var root = new Rendering.TestRoot { UIContext = context };
             var text = new TextBlock();

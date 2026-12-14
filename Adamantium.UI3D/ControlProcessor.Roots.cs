@@ -225,6 +225,7 @@ public sealed partial class ControlProcessor
         Stand(scale, camera);
         // Where the plates stand now is where their popups are kept inside the camera's view.
         _overlay.LayoutPopups();
+        _overlay.FollowCaret();
         // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.
         ui.UIContext.Pointers.RefreshPointerOver(_overlay);
         drawing.RecordFrame(_overlay);

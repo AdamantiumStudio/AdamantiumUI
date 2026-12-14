@@ -11,6 +11,7 @@ using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -148,7 +149,7 @@ public class DockingUnsavedTests
         AnswerWith(area, answer);
         var window = new Adamantium.UI.Controls.Window
         {
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 1000, Height = 800, Content = area
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()), Width = 1000, Height = 800, Content = area
         };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 

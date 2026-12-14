@@ -5,6 +5,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -31,7 +32,7 @@ public class TreeViewSelectedItemsTests
 
     private static TreeView Tree(params Node[] roots) => new()
     {
-        UIContext = IUIContext.Create(new UIDispatcher(), null, null),
+        UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()),
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Node.Children))

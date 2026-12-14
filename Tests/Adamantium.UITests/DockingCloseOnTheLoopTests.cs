@@ -10,6 +10,7 @@ using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using Adamantium.UI.Rendering;
 using Adamantium.UITests.Rendering;
 using NUnit.Framework;
@@ -152,7 +153,7 @@ public class DockingCloseOnTheLoopTests
     public void SentToTheLoop_ItRunsThere_AndTheSenderWaitsForIt()
     {
         var dispatcherLoop = new Adamantium.UI.Core.Dispatcher.UIDispatcher();
-        var context = IUIContext.Create(dispatcherLoop, null, null).SynchronizationContext;
+        var context = IUIContext.Create(dispatcherLoop, null, null, new DragSession()).SynchronizationContext;
         var loop = Environment.CurrentManagedThreadId;
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(context);

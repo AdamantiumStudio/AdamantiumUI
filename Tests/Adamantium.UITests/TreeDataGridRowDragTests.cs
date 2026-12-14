@@ -47,7 +47,7 @@ public class TreeDataGridRowDragTests
             return result;
         });
         _grid.ItemsSource = _records;
-        _window = new Window { Width = 200, Height = 300, Content = _grid };
+        _window = new Window { Width = 200, Height = 300, Content = _grid, UIContext = TreeLoop.Context };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);

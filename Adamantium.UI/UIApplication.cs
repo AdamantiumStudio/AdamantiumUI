@@ -30,6 +30,7 @@ using Adamantium.Localization;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
+using Adamantium.UI.Input;
 using Adamantium.UI.Platforms.Windows;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
@@ -1024,7 +1025,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // service that needs its themes or resources, the dispatcher for one that needs only the UI thread.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, Container, this);
+        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, new DragSession(), Container, this);
         Container.RegisterInstance<IUIContext>(UIContext);
         Container.RegisterInstance<IDispatcher>(dispatcher);
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Post;

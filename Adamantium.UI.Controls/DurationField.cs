@@ -75,7 +75,7 @@ public class DurationField : Control, ISegmentHost
     private bool _changed;
     private TimeSpan? _basis;
     private bool _writing;
-    private IWindow _inputMethodOffIn;
+    private IRootVisualComponent _inputMethodOffIn;
 
     public DurationField()
     {
@@ -199,10 +199,10 @@ public class DurationField : Control, ISegmentHost
             return;
         }
 
-        if (_inputMethodOffIn == null && RootVisual?.Window is { } window)
+        if (_inputMethodOffIn == null && RootVisual is { } root)
         {
-            _inputMethodOffIn = window;
-            window.SetInputMethodEnabled(false);
+            _inputMethodOffIn = root;
+            root.EnableInputMethod(false);
         }
 
         if (_active < 0 && _segments.Count > 0)
@@ -699,7 +699,7 @@ public class DurationField : Control, ISegmentHost
 
     private void TurnInputMethodBackOn()
     {
-        _inputMethodOffIn?.SetInputMethodEnabled(true);
+        _inputMethodOffIn?.EnableInputMethod(true);
         _inputMethodOffIn = null;
     }
 }
