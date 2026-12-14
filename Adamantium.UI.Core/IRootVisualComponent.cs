@@ -1,4 +1,5 @@
 ﻿using Adamantium.Mathematics;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Core;
 
@@ -42,6 +43,22 @@ public interface IRootVisualComponent : IUIComponent
    /// <summary>Turns the input method off while text that must not pass through it is typed here - a password - and back
    /// on after: a window turns off its own; the scene's overlay asks what shows the scene.</summary>
    void EnableInputMethod(bool enabled) => Window?.SetInputMethodEnabled(enabled);
+
+   /// <summary>A drag started here stays here: the scene's overlay, whose plates are not on the desktop, finds the targets
+   /// of its drags in itself. A window's drag goes to whichever of the application's windows the desktop shows under the
+   /// pointer.</summary>
+   bool KeepsDrags => false;
+
+   /// <summary>What shows the dragged element under the pointer of a drag started in a window: the platform's ghost window
+   /// on the desktop.</summary>
+   IDragGhost DragGhost => UIContext?.Resolve<IDragGhost>();
+
+   /// <summary>A root that keeps its drags shows their ghost itself: <paramref name="dragged"/> drawn flat over the rest,
+   /// its corner at <paramref name="corner"/> of this root. A window's ghost is the platform's.</summary>
+   void ShowDragGhost(IUIComponent dragged, Vector2<double> corner) { }
+
+   /// <summary>Takes away the ghost <see cref="ShowDragGhost"/> showed.</summary>
+   void HideDragGhost() { }
 
    /// <summary>Where this root sits in what holds it: a window on the DESKTOP, in physical pixels; an overlay window in
    /// the window it is shown in. <see cref="Left"/>/<see cref="Top"/> are the same place as bindable numbers - a

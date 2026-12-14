@@ -531,6 +531,9 @@ public sealed partial class ControlProcessor
     };
 
     // The move in depth that lands on a depth: the projection gives a point z * M33 + M43.
+    /// <summary>The nearest depth a plate stands at in the overlay's <paramref name="projection"/>.</summary>
+    internal static double NearestDepthIn(Matrix4x4F projection) => MoveInDepthTo(NearestDepth, projection);
+
     private static double MoveInDepthTo(float depth, Matrix4x4F projection) =>
         (depth - projection.M43) / projection.M33;
 

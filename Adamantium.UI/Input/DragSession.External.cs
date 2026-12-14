@@ -68,6 +68,8 @@ public sealed partial class DragSession : INativeDropSink
     /// timers (spring-load, auto-scroll) alive for an external drag too.</summary>
     private bool IsDragActive => _dragging || _externalActive;
 
+    public bool IsDragging => _dragging;
+
     /// <summary>The drag point in PHYSICAL screen coordinates. During an OS-driven drag it is the point the platform
     /// reported (authoritative, and the one the device position was published from), otherwise where the pointer
     /// carrying the drag is - the mouse, a finger or a pen.</summary>
@@ -83,9 +85,15 @@ public sealed partial class DragSession : INativeDropSink
         set => System.Threading.Volatile.Write(ref _externalPointPacked, ((long)(int)value.X << 32) | (uint)(int)value.Y);
     }
 
-    /// <summary>The window the drag is over: named by the platform for an OS drag (exact even with overlapping
-    /// windows), found by screen coordinates for ours.</summary>
-    private IWindow DragWindow(PixelPoint screen) => _externalActive ? _externalWindow : WindowUnderCursor(screen);
+    /// <summary>The root the drag is over: the window the platform names for an OS drag (exact even with overlapping
+    /// windows); for ours, the source's root when it keeps its drags, else the window found by screen coordinates.
+    /// </summary>
+    private IRootVisualComponent RootUnderPointer(PixelPoint screen)
+    {
+        if (_externalActive) return _externalWindow;
+        if (_source?.RootVisual is { KeepsDrags: true } root) return Holds(root, screen) ? root : null;
+        return WindowUnderCursor(screen);
+    }
 
     // ------------------------------------------------------------------ drop-in: native drop target per window
 

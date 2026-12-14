@@ -1,0 +1,176 @@
+using System;
+using System.Linq;
+using Adamantium.Mathematics;
+using Adamantium.Multiverse.Input;
+using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Media;
+using Adamantium.UI.Input;
+using NUnit.Framework;
+using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
+
+namespace Adamantium.UI3D.Tests;
+
+/// <summary>A drag on a plate stays in the scene: it lands on another plate under the pointer, its ghost is drawn over the
+/// plates and follows the pointer, Esc cancels it, and the windows' drag is free all the while. Two plates side by side,
+/// a 100 by 60 source at (50, 50) and a 100 by 60 target at (250, 50) of a 400 by 300 view.</summary>
+[TestFixture]
+public class SceneDragTests
+{
+    private UniverseUI _ui;
+    private SceneOverlay _overlay;
+    private Border _source;
+    private Border _target;
+    private UIRoot3D _to;
+    private TestOutput _output;
+    private SceneControlsInput _input;
+    private object _dropped;
+
+    [SetUp]
+    public void ShowTwoPlates()
+    {
+        _ui = new UniverseUI();
+        _ui.BeginFrame();
+        _dropped = null;
+        _source = new Border { Width = 100, Height = 60, Background = Brushes.Gray };
+        DragDrop.SetAllowDrag(_source, true);
+        DragDrop.SetDragData(_source, "apple");
+        _target = new Border { Width = 100, Height = 60, Background = Brushes.Gray };
+        DragDrop.SetAllowDrop(_target, true);
+        DragDrop.SetDropCommand(_target, new TestCommand(e => _dropped = ((DragDropEventArgs)e).Data.Get<string>()));
+        var from = new UIRoot3D { Content = _source };
+        _to = new UIRoot3D { Content = _target };
+        _overlay = new SceneOverlay { UIContext = _ui.UIContext };
+        _overlay.Children.Add(from);
+        _overlay.Children.Add(_to);
+        _overlay.UpdateLayout(400, 300);
+        from.StandAt(50, 50, 0, Matrix4x4<double>.Identity);
+        _to.StandAt(250, 50, 0, Matrix4x4<double>.Identity);
+        _output = new TestOutput();
+        _input = new SceneControlsInput(_ui);
+        _input.Show(_overlay, _output);
+    }
+
+    [TearDown]
+    public void LetGo() => Frame(Release(0, 0, 99));
+
+    [Test]
+    public void APlatesElement_DroppedOnAnotherPlate_LandsThere()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(300, 80, 4));
+        Assume.That(DragDrop.GetIsDragOver(_target), Is.True, "the target under the pointer hears the drag");
+
+        Frame(Release(300, 80, 5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_dropped, Is.EqualTo("apple"));
+            Assert.That(DragDrop.GetIsDragOver(_target), Is.False, "nothing is over it any more");
+        });
+    }
+
+    // Turned 60 degrees about its left edge, the target shows half as wide - from 250 to 300 - as the processor turns one.
+    [TestCase(290, "apple")]
+    [TestCase(330, null)]
+    public void ADropOnATurnedPlate_LandsWhereItShows(float x, string landed)
+    {
+        _to.StandAt(250, 50, 0, Matrix4x4.CreateRotationY<double>(double.DegreesToRadians(60)) *
+                                Matrix4x4.CreateScale<double>(1, 1, 0.001));
+
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(x, 80, 4));
+        Frame(Release(x, 80, 5));
+
+        Assert.That(_dropped, Is.EqualTo(landed));
+    }
+
+    [Test]
+    public void TheGhost_IsDrawnOverThePlates_AndFollowsThePointer()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+        var first = Ghost()?.Place.TranslateX;
+        Frame(Move(220, 120, 4));
+        var ghost = Ghost();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ghost, Is.Not.Null, "a plate of its own shows the ghost");
+            Assert.That(ghost?.IsHitTestVisible, Is.False, "the pointer finds what is under it");
+            Assert.That(ghost?.ZIndex, Is.EqualTo(int.MaxValue), "drawn over every plate");
+            Assert.That(ghost?.Place.TranslateX, Is.GreaterThan(first), "it went after the pointer");
+        });
+    }
+
+    [Test]
+    public void TheDropEnded_TakesTheGhostAway()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+        Assume.That(Ghost(), Is.Not.Null);
+
+        Frame(Release(150, 80, 4));
+
+        Assert.That(Ghost(), Is.Null);
+    }
+
+    [Test]
+    public void Escape_CancelsTheDrag_AndNothingLands_ThoughNothingOfThePlatesHasTheFocus()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(300, 80, 4));
+        _output.Press(new KeyboardInput { Key = Keys.Escape, InputType = InputType.Down, Timestamp = 5 });
+        Frame();
+        Assume.That(Ghost(), Is.Null, "Esc took the ghost away");
+        Frame(Release(300, 80, 6));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_dropped, Is.Null);
+            Assert.That(Ghost(), Is.Null);
+        });
+    }
+
+    [Test]
+    public void ADragInTheScene_LeavesTheWindowsFreeToDragTheirOwn()
+    {
+        var inAWindow = new Border
+        {
+            Width = 100, Height = 40,
+            UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession())
+        };
+
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+        Assume.That(Ghost(), Is.Not.Null, "the scene's drag is in flight");
+
+        Assert.That(DragDrop.DoDragDrop(inAWindow, "pear"), Is.True);
+    }
+
+    // The overlay's ghost plate: the one the pointer passes through.
+    private UIRoot3D Ghost() => _overlay.Children.OfType<UIRoot3D>().FirstOrDefault(plate => !plate.IsHitTestVisible);
+
+    private void Frame(params MouseInput[] events)
+    {
+        foreach (var e in events)
+        {
+            _output.Point(e);
+        }
+
+        _output.Frame();
+        _input.ReadInput();
+    }
+
+    private static MouseInput Move(float x, float y, uint timestamp) => new()
+    {
+        InputType = InputType.Move, Button = UniverseMouseButton.None, Position = new Vector2F(x, y), Timestamp = timestamp
+    };
+
+    private static MouseInput Press(float x, float y, uint timestamp) => new()
+    {
+        InputType = InputType.Down, Button = UniverseMouseButton.Left, Position = new Vector2F(x, y), Timestamp = timestamp,
+        ClickCount = 1
+    };
+
+    private static MouseInput Release(float x, float y, uint timestamp) => new()
+    {
+        InputType = InputType.Up, Button = UniverseMouseButton.Left, Position = new Vector2F(x, y), Timestamp = timestamp
+    };
+}
