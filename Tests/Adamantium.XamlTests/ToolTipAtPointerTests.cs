@@ -22,6 +22,7 @@ public class ToolTipAtPointerTests
 {
     private FakeApp _app;
     private AutomationSession _session;
+    private Window _window;
     private Border _row;
 
     [OneTimeSetUp]
@@ -52,7 +53,7 @@ public class ToolTipAtPointerTests
         ToolTipService.SetPlacement(row, PlacementMode.Pointer);
         ToolTipService.SetInitialShowDelay(row, 10);
 
-        var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = row };
+        var window = _window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = row };
         _session = AutomationSession.InProcess(window);
         await _session.WaitForIdleAsync();
     }
@@ -60,7 +61,12 @@ public class ToolTipAtPointerTests
     [TearDown]
     public async Task PutAway()
     {
-        typeof(ToolTipService).GetMethod("Hide", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
+        if (_window != null)
+        {
+            typeof(ToolTips).GetMethod("Hide", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(_window.PopupLayer.ToolTips, null);
+        }
+
         if (_session != null)
         {
             await _session.DisposeAsync();

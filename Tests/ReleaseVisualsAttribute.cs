@@ -28,10 +28,6 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private static IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =>
         (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)ContextLayouts.GetValue(TreeLoop.Context);
 
-    // The process's one tool tip, shown in window after window.
-    private static readonly FieldInfo SharedToolTip =
-        typeof(ToolTipService).GetField("_toolTip", BindingFlags.Static | BindingFlags.NonPublic);
-
     // What was there before the test, weakly, so that nothing is kept by being listed.
     private readonly ConditionalWeakTable<IUIComponent, object> _builtBefore = new();
     private object _fixture;
@@ -65,9 +61,9 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     {
         DrainLoops();   // what a test posted to a loop that never ran
         TreeLoop.Animations.Reset();
-        var toolTip = SharedToolTip.GetValue(null);
+        // A tool tip card is its window's for good, shown again test after test: it is never released alone.
         DiscardedVisuals.ReleaseNow(LayoutRoots.Select(root => root.Key)
-            .Where(root => !ReferenceEquals(root, toolTip) && isDone(root)).ToList());
+            .Where(root => root is not ToolTip && isDone(root)).ToList());
         DrainLoops();   // what letting go posted
         // The marks of the instances still up, and the application's.
         foreach (var root in LayoutRoots.Select(root => root.Key).ToList())

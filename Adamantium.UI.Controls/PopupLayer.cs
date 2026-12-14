@@ -46,6 +46,9 @@ public class PopupLayer
     /// On the thread of the trees it shows.</summary>
     internal List<Popup> LightDismissable { get; } = [];
 
+    /// <summary>The hover tooltips of the host's elements: one card at a time, shown in this layer.</summary>
+    internal ToolTips ToolTips { get; } = new();
+
     /// <summary>Its open popups Escape takes away, in the order they opened: Escape closes the innermost, the last one
     /// here - a submenu before the menu that opened it, one level a press.</summary>
     internal List<Popup> EscapeDismissable { get; } = [];

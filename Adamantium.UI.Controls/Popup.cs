@@ -515,7 +515,7 @@ public class Popup : MeasurableUIComponent, IContainer
         _lightDismiss ??= OnGlobalPreviewDown;
         root.AddHandler(PointerEvents.PreviewPointerPressedEvent, _lightDismiss, handledEventsToo: true);
         _host.PopupLayer.LightDismissable.Add(this);
-        ToolTipService.FlyoutOpened();
+        _host.PopupLayer.ToolTips.FlyoutOpened();
     }
 
     // The root the host is shown in, whose preview streams every press and key there passes: the window itself, or the
