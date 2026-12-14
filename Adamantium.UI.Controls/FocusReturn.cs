@@ -1,4 +1,5 @@
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Controls;
@@ -44,7 +45,10 @@ public sealed class FocusReturn
         if (focused != null && !IsInside(focused, content))
             return;
 
-        focus.Focus(element, _wasVisible ? NavigationMethod.Tab : NavigationMethod.Mouse);
+        // Handed back, not moved: the panel a command picked in the overlay made the one worked in stays so. With the
+        // ring back on it, it is where the keys go: brought back into view, scrolled away meanwhile.
+        if (focus.Return(element, _wasVisible) && _wasVisible && ReferenceEquals(focus.Focused, element))
+            (element as InputUIComponent)?.BringFocusRingIntoView();
     }
 
     private static bool CanTakeBack(IInputComponent element) =>
