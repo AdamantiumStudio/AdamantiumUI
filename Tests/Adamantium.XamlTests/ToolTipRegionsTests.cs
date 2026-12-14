@@ -28,6 +28,7 @@ public class ToolTipRegionsTests
 
     private FakeApp _app;
     private AutomationSession _session;
+    private Window _window;
 
     private sealed class Regions : IToolTipRegions
     {
@@ -87,7 +88,7 @@ public class ToolTipRegionsTests
         ToolTipService.SetToolTipRegions(parts, new Regions());
         ToolTipService.SetInitialShowDelay(parts, 10);
 
-        var window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = parts };
+        var window = _window = new Window { Width = 800, Height = 600, ClientWidth = 800, ClientHeight = 600, Content = parts };
         _session = AutomationSession.InProcess(window);
         await _session.WaitForIdleAsync();
     }
@@ -95,7 +96,12 @@ public class ToolTipRegionsTests
     [TearDown]
     public async Task PutAway()
     {
-        typeof(ToolTipService).GetMethod("Hide", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
+        if (_window != null)
+        {
+            typeof(ToolTips).GetMethod("Hide", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(_window.PopupLayer.ToolTips, null);
+        }
+
         if (_session != null)
         {
             await _session.DisposeAsync();
@@ -103,8 +109,8 @@ public class ToolTipRegionsTests
         }
     }
 
-    private static Popup Card =>
-        (Popup)typeof(ToolTipService).GetField("_popup", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    private Popup Card =>
+        (Popup)typeof(ToolTips).GetField("_popup", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(_window.PopupLayer.ToolTips);
 
     private AutomationElement Parts => _session.Find(By.Id("Parts"));
 

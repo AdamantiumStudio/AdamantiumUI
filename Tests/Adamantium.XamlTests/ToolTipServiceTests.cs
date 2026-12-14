@@ -47,14 +47,27 @@ public class ToolTipServiceTests
     public void PutAway()
     {
         Call("Hide");
+        _tips = null;
         TreeLoop.Animations.Reset();   // a swap left unsettled takes its ticker with it
     }
 
-    private static void Call(string method, params object[] arguments) =>
-        typeof(ToolTipService).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, arguments);
+    // The tips of the window the test built: each window keeps its own card.
+    private ToolTips _tips;
 
-    private static T Shared<T>(string field) =>
-        (T)typeof(ToolTipService).GetField(field, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    private void Call(string method, params object[] arguments)
+    {
+        if (_tips != null)
+        {
+            typeof(ToolTips).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(_tips, arguments);
+        }
+    }
+
+    private static void Press(IInputComponent on, Adamantium.UI.Core.Input.PointerPressedEventArgs press) =>
+        typeof(ToolTipService).GetMethod("OnPointerPressed", BindingFlags.NonPublic | BindingFlags.Static)
+            .Invoke(null, [on, press]);
+
+    private T Shared<T>(string field) =>
+        _tips == null ? default : (T)typeof(ToolTips).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(_tips);
 
     private static void Settle(Window window)
     {
@@ -67,15 +80,19 @@ public class ToolTipServiceTests
     }
 
     // A window of the application, on its dispatcher as the context would put it: a theme swap hears it settle there.
-    private static Window AppWindow(object content) =>
-        new() { Width = 300, Height = 200, Content = content, UIContext = UIAppContext.Current.UIContext };
+    private Window AppWindow(object content)
+    {
+        var window = new Window { Width = 300, Height = 200, Content = content, UIContext = UIAppContext.Current.UIContext };
+        _tips = window.PopupLayer.ToolTips;
+        return window;
+    }
 
     private static void Drain()
     {
         while (TreeLoop.Discards.Drain(64) > 0) { }
     }
 
-    private static (Button One, TextBlock First, Button Two, TextBlock Second, Window Window) Owners()
+    private (Button One, TextBlock First, Button Two, TextBlock Second, Window Window) Owners()
     {
         var first = new TextBlock { Text = "first" };
         var second = new TextBlock { Text = "second" };
@@ -95,7 +112,7 @@ public class ToolTipServiceTests
     }
 
     // The card stands in an overlay of its own, which the window's pass does not lay out - measured here as it would be.
-    private static void Show(Button owner, Window window)
+    private void Show(Button owner, Window window)
     {
         Call("Show", owner);
         Settle(window);
@@ -103,11 +120,81 @@ public class ToolTipServiceTests
     }
 
     // Shown as the loop shows it: the layer's own pass lays the card out, and styles it.
-    private static ToolTip ShowOnLayer(Button owner, Window window)
+    private ToolTip ShowOnLayer(Button owner, Window window)
     {
         Call("Show", owner);
         window.PopupLayer.UpdateLayout(new Adamantium.Mathematics.Size<double>(300, 200));
         return Shared<ToolTip>("_toolTip");
+    }
+
+    // Each window keeps its own card: a tip coming up in a second window - or on a plate, on another thread - leaves the
+    // first one's as it is. One card for the process moved from window to window, and took the first tip down.
+    [Test]
+    public void ATipInAnotherWindow_LeavesThisWindowsTip()
+    {
+        var (one, _, _, _, window) = Owners();
+        Show(one, window);
+        var firstTips = _tips;
+
+        var other = new Button { Content = "3" };
+        ToolTipService.SetToolTip(other, "third");
+        var otherWindow = AppWindow(other);
+        Settle(otherWindow);
+        Show(other, otherWindow);
+
+        var firstCard = (Popup)typeof(ToolTips).GetField("_popup", BindingFlags.NonPublic | BindingFlags.Instance)
+            .GetValue(firstTips);
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstCard.IsOpen, Is.True, "the first window's tip stays up");
+                Assert.That(firstCard.PlacementTarget, Is.SameAs(one));
+                Assert.That(Shared<Popup>("_popup"), Is.Not.SameAs(firstCard), "the second window shows its own card");
+                Assert.That(Shared<Popup>("_popup").IsOpen, Is.True);
+            });
+        }
+        finally
+        {
+            typeof(ToolTips).GetMethod("Hide", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(firstTips, null);
+        }
+    }
+
+    // An element taken out of the window while its tip is up - moved to another window, removed - is let go: its card
+    // closes, and the window's tips hold nothing of it.
+    [Test]
+    public void AnElementTakenOutOfItsWindow_TakesItsTipAway()
+    {
+        var (one, _, _, _, window) = Owners();
+        Show(one, window);
+        Assume.That(Shared<Popup>("_popup").IsOpen, Is.True, "the tip is up");
+
+        ((StackPanel)window.Content).Children.Remove(one);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shared<Popup>("_popup").IsOpen, Is.False);
+            Assert.That(Shared<IInputComponent>("_pending"), Is.Null);
+        });
+    }
+
+    // Taken out while its tip still waits: the wait stops, so no card opens later in another window's layer.
+    [Test]
+    public void AnElementTakenOutWhileItsTipWaits_StopsTheWait()
+    {
+        var (one, _, _, _, window) = Owners();
+        Call("Pend", one);
+        Call("Arm", one);
+        Assume.That(Shared<object>("_timer"), Is.Not.Null, "the tip waits");
+
+        ((StackPanel)window.Content).Children.Remove(one);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shared<object>("_timer"), Is.Null);
+            Assert.That(Shared<IInputComponent>("_pending"), Is.Null);
+            Assert.That(Shared<object>("_discards"), Is.Null, "the context's discards no longer followed");
+        });
     }
 
     // THE CARD IS IN NO WINDOW between tips, so a theme swap's walk never reaches it: it came back in the look of the
@@ -325,7 +412,7 @@ public class ToolTipServiceTests
         Show(one, window);
         Assume.That(Shared<Popup>("_popup").IsOpen, Is.True, "the tip is up");
 
-        Call("OnPointerPressed", one, PressOn(one));
+        Press(one, PressOn(one));
 
         Assert.Multiple(() =>
         {
@@ -349,7 +436,7 @@ public class ToolTipServiceTests
         Show(one, window);
         Assume.That(Shared<Popup>("_popup").IsOpen, Is.True, "the tip is up");
 
-        Call("OnPointerPressed", row, PressOn(row));
+        Press(row, PressOn(row));
 
         Assert.That(Shared<Popup>("_popup").IsOpen, Is.False);
     }
