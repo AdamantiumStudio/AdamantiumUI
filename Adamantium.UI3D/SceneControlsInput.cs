@@ -32,6 +32,8 @@ internal sealed class SceneControlsInput : IInputOverlay
         {
             _outputs.Add(new OutputOverlay(overlay, output));
         }
+
+        overlay.Output = output;
     }
 
     /// <summary>The overlay is shown no more: what the pointer was over or held in it lets go of it. On the thread the

@@ -140,7 +140,8 @@ public sealed class Pointer
 
     private static bool Transformed(IUIComponent of)
     {
-        for (var at = of; at != null; at = at.VisualParent)
+        // Up what it is drawn in, as its world transform goes: a popup's root on a scene plate is turned with the plate.
+        for (var at = of; at != null; at = at.RenderParent)
         {
             // A layout transform scales what is drawn inside the footprint as much as a render transform moves it.
             if (at.RenderTransform != null || at.LayoutTransform != null)

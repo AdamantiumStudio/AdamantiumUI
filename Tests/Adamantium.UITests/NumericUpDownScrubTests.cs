@@ -40,7 +40,7 @@ public class NumericUpDownScrubTests
     public void TearDown()
     {
         TreeLoop.Context.Pointers.MousePointer.Capture(null);
-        Mouse.OverrideCursor = null;
+        TreeLoop.Context.CursorState.Override = null;
     }
 
     // A part holding the pointer as the middle button goes down - its text, being selected - gives it up to the drag,

@@ -175,7 +175,16 @@ namespace Adamantium.UI.Universes
             set
             {
                 cursor = value;
-                InputComponent.Cursor = value.ToCursor();
+                // Asked from the universe's thread - its game, its scene's controls: the element is the window's.
+                var component = InputComponent;
+                if (component is IDispatcherComponent { Dispatcher: { } dispatcher })
+                {
+                    dispatcher.Invoke(() => component.Cursor = value.ToCursor());
+                }
+                else
+                {
+                    component.Cursor = value.ToCursor();
+                }
             }
         }
 

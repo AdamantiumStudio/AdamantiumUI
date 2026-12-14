@@ -10,8 +10,6 @@ public static class Mouse
     public static readonly RoutedEvent RawMouseMoveEvent = EventManager.RegisterRoutedEvent("RawMouseMove",
         RoutingStrategy.Direct, typeof(RawMouseEventHandler), typeof(Mouse));
 
-    private static Cursor _cursor = Cursor.Default;
-    private static Cursor _overrideCursor;
 
     /// <summary>The mouse's pointer as the UI context of <paramref name="element"/> has it: what it is over there, what
     /// holds it; none for an element in no context.</summary>
@@ -33,28 +31,6 @@ public static class Mouse
             {
                 Platform.Position = value;
             }
-        }
-    }
-
-    public static Cursor Cursor
-    {
-        get => _cursor;
-        set
-        {
-            _cursor = value;
-            Cursor.Platform?.Apply(_overrideCursor ?? value);
-        }
-    }
-
-    /// <summary>An app-wide cursor that wins over per-element ones while set - how a drag shows its feedback. Null
-    /// restores them.</summary>
-    public static Cursor OverrideCursor
-    {
-        get => _overrideCursor;
-        set
-        {
-            _overrideCursor = value;
-            Cursor.Platform?.Apply(value ?? _cursor);
         }
     }
 }

@@ -67,6 +67,9 @@ public interface IUIContext
     /// <summary>The context's pointers: what each is over among its elements, what holds it, what it clicked.</summary>
     PointerDevice Pointers { get; }
 
+    /// <summary>The cursor the context shows, on the root of the element that asked for it.</summary>
+    CursorState CursorState { get; }
+
     /// <summary>The keyboard as the context has it: the element its keys go to, and the keys its events pressed.</summary>
     KeyboardDevice Keyboard { get; }
 

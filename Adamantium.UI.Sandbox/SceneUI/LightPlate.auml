@@ -17,6 +17,14 @@
                 <Button Grid.Column="0" Content="{Localize LightPlateStrings.Apply}" HorizontalAlignment="Stretch"/>
                 <Button Grid.Column="2" Content="{Localize LightPlateStrings.Reset}" HorizontalAlignment="Stretch"/>
             </Grid>
+            <!-- A drop-down of the plate's own: its list is the plate's popup, in the plate's plane. -->
+            <DropDown Placeholder="{Localize LightPlateStrings.Tone}" HorizontalAlignment="Stretch">
+                <DropDownItem Content="{Localize LightPlateStrings.Candle}"/>
+                <DropDownItem Content="{Localize LightPlateStrings.Warm}"/>
+                <DropDownItem Content="{Localize LightPlateStrings.Daylight}"/>
+                <DropDownItem Content="{Localize LightPlateStrings.Overcast}"/>
+                <DropDownItem Content="{Localize LightPlateStrings.Moonlight}"/>
+            </DropDown>
             <CheckBox Content="{Localize LightPlateStrings.FacesCamera}" IsChecked="{Ancestor UIRoot3D, FacesCamera, Mode=TwoWay}"/>
             <CheckBox Content="{Localize LightPlateStrings.InTheWorld}"
                       IsChecked="{Ancestor UIRoot3D, WorldSize, Mode=TwoWay, Converter={conv:WorldScreenConverter}, ConverterParameter=1.2}"/>

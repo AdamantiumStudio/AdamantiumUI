@@ -29,6 +29,10 @@ public class UniverseUI : IUniverseUI
     // The watcher of the universe it runs in (RunIn), asked for frames: a universe drawing on demand sleeps until asked,
     // and work posted to the instance from elsewhere is such an ask.
     private volatile IUniverseWatcher _frames;
+    // Wakes the universe for the endless tickers' next step - a caret's blink - while nothing else asks for frames; 1 while
+    // the frame it asks for is theirs, its time a step and not a stall.
+    private readonly Timer _tickerWake;
+    private int _wokeForTickers;
     // From the start of a frame to its end, on the universe's thread.
     private volatile bool _inFrame;
     private readonly ThemeManager _themes;
@@ -44,6 +48,7 @@ public class UniverseUI : IUniverseUI
 
     public UniverseUI()
     {
+        _tickerWake = new Timer(_ => WakeForTickers());
         _dispatcher = new UIDispatcher(AskForAFrame);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
@@ -146,7 +151,9 @@ public class UniverseUI : IUniverseUI
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
             dispatcher.Drain();
-            UIContext.Animations.Tick(step < StallFrameSeconds ? step : StallAnimationStep);
+            // Woken for the tickers' step, the time since is that step, not a stall: a caret blinks on it.
+            var stalled = step >= StallFrameSeconds && Interlocked.Exchange(ref _wokeForTickers, 0) == 0;
+            UIContext.Animations.Tick(stalled ? StallAnimationStep : step);
             if (step < StallFrameSeconds)
             {
                 UIContext.Discards.Drain(DiscardReleasesPerFrame);
@@ -173,6 +180,40 @@ public class UniverseUI : IUniverseUI
         {
             _frames?.Watch();
         }
+
+        AskForTheAnimationsFrames();
+    }
+
+    // As the application's loop ticks while its animations run: one settling - a fade, inertia - has the next frame; the
+    // endless ones alone - a caret blinking - wake the universe at their step, not every frame, its whole scene drawn each.
+    private void AskForTheAnimationsFrames()
+    {
+        var animations = UIContext.Animations;
+        if (animations.IsSettling)
+        {
+            _frames?.Watch();
+            return;
+        }
+
+        if (!animations.HasActiveAnimations)
+        {
+            return;
+        }
+
+        var step = animations.EndlessStep;
+        if (step <= 0)
+        {
+            _frames?.Watch();
+            return;
+        }
+
+        _tickerWake.Change(TimeSpan.FromSeconds(step), Timeout.InfiniteTimeSpan);
+    }
+
+    private void WakeForTickers()
+    {
+        Interlocked.Exchange(ref _wokeForTickers, 1);
+        _frames?.Watch();
     }
 
     // Working as the instance's loop: what is made there answers there.

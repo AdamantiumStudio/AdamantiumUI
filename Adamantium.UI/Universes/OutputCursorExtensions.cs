@@ -25,4 +25,25 @@ internal static class OutputCursorExtensions
         OutputCursor.Wait => Cursors.Wait,
         _ => Cursors.Arrow
     };
+
+    /// <summary>A component's cursor as a universe's output carries it: by its kind; one of its own picture - a scrub's
+    /// arrows - as the arrow.</summary>
+    public static OutputCursor ToOutputCursor(this Cursor cursor) => cursor?.Type switch
+    {
+        CursorType.AppStarting => OutputCursor.AppStarting,
+        CursorType.Crosshair => OutputCursor.CrossHair,
+        CursorType.Hand => OutputCursor.Hand,
+        CursorType.Help => OutputCursor.Help,
+        CursorType.IBeam => OutputCursor.IBeam,
+        CursorType.No => OutputCursor.No,
+        CursorType.None => OutputCursor.None,
+        CursorType.SizeAll => OutputCursor.SizeAll,
+        CursorType.SizeNWSE => OutputCursor.SizeNWSE,
+        CursorType.SizeWE => OutputCursor.SizeWE,
+        CursorType.SizeNESW => OutputCursor.SizeNESW,
+        CursorType.SizeNS => OutputCursor.SizeNS,
+        CursorType.UpArrow => OutputCursor.UpArrow,
+        CursorType.Wait => OutputCursor.Wait,
+        _ => OutputCursor.Arrow
+    };
 }

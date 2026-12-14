@@ -2867,7 +2867,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         if (block.IsPointerOver && !block._overLink)
         {
-            Mouse.Cursor = block.ShownCursor;
+            CursorState.Of(block)?.Show(block, block.ShownCursor);
         }
     }
 
@@ -2876,7 +2876,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         base.OnPointerEntered(e);
         if (e.Pointer.Type != PointerType.Touch)
         {
-            Mouse.Cursor = ShownCursor;
+            CursorState.Of(this)?.Show(this, ShownCursor);
         }
     }
 
@@ -2988,12 +2988,12 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         if (overLink != _overLink)
         {
             _overLink = overLink;
-            Mouse.Cursor = overLink ? Cursors.Of(CursorType.Hand) : ShownCursor;
+            CursorState.Of(this)?.Show(this, overLink ? Cursors.Of(CursorType.Hand) : ShownCursor);
         }
         else if (!overLink && Shows(e.OriginalSource) && e.Pointer.Type != PointerType.Touch &&
-                 !ReferenceEquals(Mouse.Cursor, ShownCursor))
+                 !ReferenceEquals(CursorState.Of(this)?.Cursor, ShownCursor))
         {
-            Mouse.Cursor = ShownCursor;
+            CursorState.Of(this)?.Show(this, ShownCursor);
         }
 
         if (Drag(e))
@@ -3030,7 +3030,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     {
         if (e.Pointer.Type != PointerType.Touch)
         {
-            Mouse.Cursor = ShownCursor;
+            CursorState.Of(this)?.Show(this, ShownCursor);
         }
     }
 
@@ -3079,7 +3079,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _pressPending = false;
         _selecting = true;
         e.Pointer.Capture(this);
-        Mouse.Cursor = ShownCursor;
+        CursorState.Of(this)?.Show(this, ShownCursor);
         TakeSelectionFocus();
         Select(anchor, PositionAt(point.X, point.Y));
         return true;

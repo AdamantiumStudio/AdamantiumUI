@@ -71,9 +71,17 @@ internal sealed class OutputPointer
             gameHeld |= _holder == PressHolder.Game;
         }
 
+        // What is drawn on top came under a still pointer, or a drag of a control was let go on it: no control shows
+        // hovered there.
+        var resting = _holder == PressHolder.None && _isIn;
+        if (resting && IsUnderTopLayer(_at))
+        {
+            Leave(pointers, InputModifiers.None, _time);
+            resting = false;
+        }
+
         // With nothing pressed, the pointer is the controls' while it is over one: no tool hovers what is under it.
-        if (taken || _holder == PressHolder.Controls ||
-            (_holder == PressHolder.None && !gameHeld && _isIn && IsControlAt(pointers.MousePointer, _at)))
+        if (taken || _holder == PressHolder.Controls || (resting && !gameHeld && IsControlAt(pointers.MousePointer, _at)))
         {
             input.TakePointer();
         }
@@ -158,6 +166,13 @@ internal sealed class OutputPointer
                     return false;
                 }
 
+                // Under what is drawn on top, no control shows hovered: it is not seen there.
+                if (_holder == PressHolder.None && IsUnderTopLayer(_at))
+                {
+                    Leave(pointers, keys, e.Timestamp);
+                    return false;
+                }
+
                 pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, _overlay, _at, keys | _buttons, e.Timestamp));
                 _isIn = true;
                 return _holder == PressHolder.Controls;
@@ -197,8 +212,8 @@ internal sealed class OutputPointer
 
                 if (holder == PressHolder.Game)
                 {
-                    // The game's drag let go: the controls see the pointer back where it is.
-                    if (_holder == PressHolder.None)
+                    // The game's drag let go: the controls see the pointer back where it is, unless under what is on top.
+                    if (_holder == PressHolder.None && !IsUnderTopLayer(_at))
                     {
                         pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, _overlay, _at, keys, e.Timestamp));
                         _isIn = true;
@@ -214,7 +229,8 @@ internal sealed class OutputPointer
                 return holder == PressHolder.Controls;
 
             case InputType.Wheel:
-                if (_holder == PressHolder.Game)
+                // Under what is drawn on top the wheel is not the controls': a list hidden there does not scroll.
+                if (_holder == PressHolder.Game || (_holder == PressHolder.None && IsUnderTopLayer(_at)))
                 {
                     return false;
                 }
@@ -246,9 +262,30 @@ internal sealed class OutputPointer
         pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.LeaveWindow, _overlay, _at, keys | _buttons, timestamp));
     }
 
-    // Whether a press at the point reaches a control: one holds the pointer, or one is under it.
+    // Whether a press at the point reaches a control: one holds the pointer, or one is under it and nothing drawn on top.
     private bool IsControlAt(Pointer pointer, Vector2<double> at) =>
-        IsControl(pointer.Captured) || IsControl(PointerDevice.HitTestTopmost(_overlay, at));
+        IsControl(pointer.Captured) || (!IsUnderTopLayer(at) && IsControl(PointerDevice.HitTestTopmost(_overlay, at)));
+
+    // Whether what the universe draws over the controls - the orientation cube - covers the point: there it is its.
+    private bool IsUnderTopLayer(Vector2<double> at)
+    {
+        if (_output.Universe is not { } universe)
+        {
+            return false;
+        }
+
+        var scale = _output.PixelsPerPoint;
+        var pixel = new Vector2F((float)(at.X * scale), (float)(at.Y * scale));
+        foreach (var layer in universe.EntityWorld.GetServices<ITopLayer>())
+        {
+            if (layer.Covers(_output, pixel))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsControl(IInputComponent element) => _overlay.Holds(element);
 

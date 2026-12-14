@@ -540,7 +540,7 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
         }
         else
         {
-            Apply(Mouse.OverrideCursor ?? Mouse.Cursor);
+            Apply(window.UIContext.CursorState.Shown);
         }
 
         var args = new RawPointerEventArgs(RawPointerEventType.Move, window, pointerPosition, InputModifiers(), time);

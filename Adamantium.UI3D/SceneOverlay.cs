@@ -1,6 +1,9 @@
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Media;
+using Adamantium.UI.Universes;
 
 namespace Adamantium.UI3D;
 
@@ -21,6 +24,85 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         var size = new Size<double>(width, height);
         Measure(size);
         Arrange(new Rect(size));
+    }
+
+    /// <summary>Lays out the popups of each plate shown in its plane, kept inside the camera's view as the plate's plane
+    /// has it - a window's client area for them. After the plates stood where the camera sees them this frame.</summary>
+    public void LayoutPopups()
+    {
+        foreach (var child in Children)
+        {
+            if (child is UIRoot3D { Visibility: Visibility.Visible, PopupLayer.HasPopups: true } plate)
+            {
+                plate.PopupLayer.UpdateLayout(ViewOn(plate));
+            }
+        }
+    }
+
+    /// <summary>The popups of its plates shown, back to front: a nearer plate's over a farther one's, as the plates are
+    /// drawn.</summary>
+    public IReadOnlyList<IUIComponent> PopupRoots
+    {
+        get
+        {
+            var plates = new List<UIRoot3D>();
+            foreach (var child in Children)
+            {
+                if (child is UIRoot3D { Visibility: Visibility.Visible, PopupLayer.HasPopups: true } plate)
+                {
+                    plates.Add(plate);
+                }
+            }
+
+            if (plates.Count == 0)
+            {
+                return [];
+            }
+
+            plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
+            var roots = new List<IUIComponent>();
+            foreach (var plate in plates)
+            {
+                roots.AddRange(plate.PopupLayer.Roots);
+            }
+
+            return roots;
+        }
+    }
+
+    /// <summary>A press in the scene beside all its controls - the game's: the plates' popups a stray press takes away
+    /// close, as a press beside them in a window closes them.</summary>
+    public void PressedOutside()
+    {
+        foreach (var child in Children)
+        {
+            if (child is UIRoot3D plate)
+            {
+                plate.PopupLayer.PressedOutside();
+            }
+        }
+    }
+
+    // The camera's view - this overlay - on the plate's plane: its corners found there along the line of sight, and the
+    // box around them.
+    private Rect ViewOn(UIRoot3D plate)
+    {
+        var toOverlay = plate.WorldTransform;
+        double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
+        Take(0, 0);
+        Take(ClientWidth, 0);
+        Take(0, ClientHeight);
+        Take(ClientWidth, ClientHeight);
+        return new Rect(left, top, right - left, bottom - top);
+
+        void Take(double x, double y)
+        {
+            var onPlate = ElementPlane.PointUnder(toOverlay, new Vector2<double>(x, y));
+            left = Math.Min(left, onPlate.X);
+            top = Math.Min(top, onPlate.Y);
+            right = Math.Max(right, onPlate.X);
+            bottom = Math.Max(bottom, onPlate.Y);
+        }
     }
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
@@ -57,11 +139,47 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
 
     public void AttachContextAndInitialize(IUIContext context) => UIContext = context;
 
-    /// <summary>Whether <paramref name="element"/> is one of the controls laid out here: under it, not the overlay itself.
-    /// </summary>
+    /// <summary>The universe's output it is drawn over (<see cref="SceneControlsInput"/>): what shows its cursor.</summary>
+    internal UniverseOutput Output { get; set; }
+
+    /// <summary>The cursor its controls ask for, shown by its output - over the panel the universe is shown in, or as a
+    /// game's own output shows one. Off them, over the overlay itself, the output's own comes back: the game's.</summary>
+    public void ShowCursor(Cursor cursor, IUIComponent askedBy)
+    {
+        if (Output is not { } output)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(askedBy, this))
+        {
+            if (_showsControlsCursor)
+            {
+                _showsControlsCursor = false;
+                output.Cursor = _gamesCursor;
+            }
+
+            return;
+        }
+
+        if (!_showsControlsCursor)
+        {
+            _gamesCursor = output.Cursor;
+            _showsControlsCursor = true;
+        }
+
+        output.Cursor = cursor.ToOutputCursor();
+    }
+
+    // The output's cursor before its controls asked for theirs, given back as the pointer leaves them.
+    private OutputCursor _gamesCursor;
+    private bool _showsControlsCursor;
+
+    /// <summary>Whether <paramref name="element"/> is one of the controls laid out here: under it, not the overlay itself -
+    /// in a plate's popup too, drawn in the plate.</summary>
     internal bool Holds(IInputComponent element)
     {
-        for (var parent = (element as IUIComponent)?.VisualParent; parent != null; parent = parent.VisualParent)
+        for (var parent = (element as IUIComponent)?.RenderParent; parent != null; parent = parent.RenderParent)
         {
             if (ReferenceEquals(parent, this))
             {

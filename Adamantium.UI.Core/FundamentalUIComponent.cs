@@ -203,15 +203,15 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     }
 
     /// <inheritdoc />
-    public void AddEndlessTicker(Func<double, bool> advance)
+    public void AddEndlessTicker(Func<double, bool> advance, double step = 0)
     {
         if (_context is { } context)
         {
-            context.Animations.AddEndlessTicker(advance);
+            context.Animations.AddEndlessTicker(advance, step);
             return;
         }
 
-        PostToLoop(() => _context.Animations.AddEndlessTicker(advance));
+        PostToLoop(() => _context.Animations.AddEndlessTicker(advance, step));
     }
 
     private static void DataContextChangedCallBack(AdamantiumComponent adamantiumAdamantiumComponent, AdamantiumPropertyChangedEventArgs e)

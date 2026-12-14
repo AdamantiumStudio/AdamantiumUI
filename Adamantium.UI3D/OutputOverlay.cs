@@ -13,10 +13,15 @@ internal sealed class OutputOverlay(SceneOverlay overlay, UniverseOutput output)
     public SceneOverlay Overlay => overlay;
 
     /// <summary>Hands the output's pointer, then its keyboard, to the controls. A press beside them takes the instance's
-    /// focus away, as a click beside a window's field does.</summary>
+    /// focus away and closes the popups it would close, as a click beside a window's field does.</summary>
     public void Read(IUIContext context)
     {
         _pointer.Read(context.Pointers);
+        if (_pointer.PressedBeside)
+        {
+            overlay.PressedOutside();
+        }
+
         if (_pointer.PressedBeside && context.Focus.Focused is { } focused)
         {
             context.Focus.Release(focused);

@@ -1074,14 +1074,14 @@ public class NumericUpDown : RangeLimitsBase
         }
 
         _scrubbing = false;
-        Mouse.OverrideCursor = null;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = null;
         _text?.SuppressCaret(false);
         EndInteraction();
     }
 
     /// <summary>Shows the pointer for the direction the drag has gone, from the PRESS - not from the last event, which
-    /// would flip the shape on every twitch of the hand. Set through the app-wide OVERRIDE rather than Mouse.Cursor: the
-    /// pointer keeps entering the parts it drags across (presenter, frame, a button), and each of those sets Mouse.Cursor
+    /// would flip the shape on every twitch of the hand. Set through the instance's OVERRIDE rather than the element's cursor: the
+    /// pointer keeps entering the parts it drags across (presenter, frame, a button), and each of those sets its own
     /// to its own on the way in, which wiped ours a frame after we set it.</summary>
     private void ShowScrubCursor(double traveled)
     {
@@ -1089,7 +1089,7 @@ public class NumericUpDown : RangeLimitsBase
         if (direction == 0 || direction == _scrubDirection) return;
 
         _scrubDirection = direction;
-        Mouse.OverrideCursor = (direction < 0 ? ScrubLeftCursor : ScrubRightCursor) ?? Cursors.SizeWE;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = (direction < 0 ? ScrubLeftCursor : ScrubRightCursor) ?? Cursors.SizeWE;
     }
 
     /// <summary>What one step of the drag is worth. The modifiers are the ones every 3D tool uses: Shift for a tenth of

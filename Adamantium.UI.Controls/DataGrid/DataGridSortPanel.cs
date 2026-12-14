@@ -165,7 +165,7 @@ public class DataGridSortPanel : Control
 
         // An OVERRIDE, for the same reason the header band uses one: a carried chip is over whatever it is being
         // carried across, and a per-element cursor only ever applies to the element the pointer is on.
-        Mouse.OverrideCursor = Cursors.SizeAll;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = Cursors.SizeAll;
         if (chip < _live.Count) _live[chip].IsDragging = true;
         ShowDropLine(DropTargetAt(x));
     }
@@ -181,7 +181,7 @@ public class DataGridSortPanel : Control
 
         _dragging = -1;
         HideDropLine();
-        Mouse.OverrideCursor = null;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = null;
     }
 
     /// <summary>Where a chip dropped at <paramref name="x"/> would land: an index in 0..Count, counting BOUNDARIES
