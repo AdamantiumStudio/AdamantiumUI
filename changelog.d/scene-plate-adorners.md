@@ -8,3 +8,6 @@
 ### Fixed
 
 - An adorner takes the theme of what it decorates, not the application's: a scene plate's, the scene's own.
+- The gap a drag opens in a list shows the theme's dashed outline again. The panel's placeholder was only a visual
+  child, so its `{ThemeResource}` stroke and `{ResourceReference}` thickness found no theme: it was drawn transparent.
+  Fixed in `VirtualizingPanel` and `TiledPanel`.

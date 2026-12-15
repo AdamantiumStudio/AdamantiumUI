@@ -937,6 +937,9 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
             if (_gapCard == null) return;
             _skeletonSet.Add(_gapCard);   // same "not a container" exemption the skeleton prototype gets
             AddVisualChild(_gapCard);
+            // A logical child as the skeleton card is: the theme's {ThemeResource} and {ResourceReference} in it find
+            // their theme and resources.
+            AddLogicalChild(_gapCard);
         }
 
         _gapCard.Visibility = Visibility.Visible;
@@ -963,6 +966,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
 
         if (_gapCard is { VisualParent: null })
         {
+            RemoveLogicalChild(_gapCard);
             DiscardedVisuals.PublishSubtree(_gapCard);
             _gapCard = null;
         }
