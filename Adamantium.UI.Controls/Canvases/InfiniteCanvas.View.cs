@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Adamantium.Graphics.Fonts;
 using Adamantium.ProceduralGeometry.Shapes;
 using Adamantium.UI.Controls.Panels;
@@ -1148,6 +1149,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         _chromeLayer = GetTemplateChild("PART_Chrome") as CanvasChromeLayer;
         if (_chromeLayer != null) _chromeLayer.Owner = this;
 
+        ShowAppPanes();
         SyncChrome();
 
         ApplyDesignMode();
@@ -1197,6 +1199,8 @@ public partial class InfiniteCanvas : ICanvasCamera
 
         if (_chromeLayer != null)
         {
+            // Out of the old layer before it lets go, so the next template's layer can take them.
+            HideAppPanes();
             _chromeLayer.Release();
             _chromeLayer.Owner = null;
         }
@@ -1353,6 +1357,54 @@ public partial class InfiniteCanvas : ICanvasCamera
     }
 
     // THE CANVAS'S OWN PANELS, which the template brought - plus any the canvas puts up while it is running.
+    // THE APPLICATION'S PANES, in the layer after the template's own, in the collection's order - their drawing order and
+    // their order in a shared corner.
+    private void OnAppPanesChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        ShowAppPanes();
+        SyncChrome();
+    }
+
+    // Only what changed comes out or goes in: a pane taken out of the layer and put back loses the keyboard and the
+    // pointer, and one the person is typing in must not because another was added beside it.
+    private void ShowAppPanes()
+    {
+        if (_chromeLayer == null) return;
+
+        var layer = _chromeLayer.Children;
+
+        for (var i = _appPanesShown.Count - 1; i >= 0; i--)
+        {
+            if (AppPanes.Contains(_appPanesShown[i])) continue;
+
+            layer.Remove(_appPanesShown[i]);
+            _appPanesShown.RemoveAt(i);
+        }
+
+        for (var k = 0; k < AppPanes.Count; k++)
+        {
+            var pane = AppPanes[k];
+            if (k < _appPanesShown.Count && ReferenceEquals(_appPanesShown[k], pane)) continue;
+
+            // Moved: out from where it was, in where it now goes.
+            if (_appPanesShown.Remove(pane)) layer.Remove(pane);
+
+            var at = k < _appPanesShown.Count
+                ? layer.IndexOf(_appPanesShown[k])
+                : _appPanesShown.Count > 0 ? layer.IndexOf(_appPanesShown[^1]) + 1 : layer.Count;
+
+            layer.Insert(at, pane);
+            _appPanesShown.Insert(k, pane);
+        }
+    }
+
+    private void HideAppPanes()
+    {
+        foreach (var pane in _appPanesShown) _chromeLayer?.Children.Remove(pane);
+
+        _appPanesShown.Clear();
+    }
+
     private void SyncChrome()
     {
         if (_chromeLayer == null) return;

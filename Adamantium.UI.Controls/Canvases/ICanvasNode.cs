@@ -23,6 +23,13 @@ public interface ICanvasNode : ICanvasPlaced
     /// <summary>Folded down to its title strip.</summary>
     bool IsCollapsed { get; set; }
 
+    /// <summary>WHAT IS WRONG with this node, in words for the person - "Nothing is wired into its input" - or null when
+    /// nothing is. The node is outlined and says it on a mark at its corner; the sockets it is about say so with
+    /// <see cref="ICanvasSocket.IsAtFault"/>.
+    /// <para>The application's judgment, which the canvas only shows. Null here: an application that finds problems
+    /// implements it as a property of its own and announces each change.</para></summary>
+    string Problem => null;
+
     /// <summary>The sockets down each side. Observable because an inspector adds and drops them one at a time, and a
     /// wire has to hear about the socket it is sitting on going away.</summary>
     TrackingCollection<ICanvasSocket> Inputs { get; }

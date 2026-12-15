@@ -12,6 +12,11 @@ public class UIRoot3DMapEntry
     [TypeOf(typeof(UIRoot3D))]
     public Type Root { get; set; }
 
+    /// <summary>The kind of the roots it puts (<see cref="UIRoot3D.Kind"/>), shown or hidden together
+    /// (<see cref="UIRoot3DKinds"/>); its words are the map's <see cref="UIRoot3DMap.Phrases"/>. None, the root keeps
+    /// its own.</summary>
+    public string Kind { get; set; }
+
     /// <summary>The entities it goes on: those any target takes in.</summary>
     [Content]
     public List<UIRoot3DTarget> Targets { get; } = [];

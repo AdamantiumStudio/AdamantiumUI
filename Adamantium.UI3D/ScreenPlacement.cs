@@ -37,6 +37,17 @@ internal static class ScreenPlacement
         return pixels > 0 ? (back.Z - at.Z) / pixels : 0;
     }
 
+    /// <summary>How many pixels a metre across the screen covers at <paramref name="inRender"/>: how big a thing there
+    /// looks.</summary>
+    public static float PixelsPerMetre(Vector3F inRender, Vector3F right, Matrix4x4F viewProjection, float width,
+        float height)
+    {
+        var step = MathF.Max(inRender.Length() * 0.01f, 0.001f);
+        var at = Vector3F.Project(inRender, 0, 0, width, height, 0, 1, viewProjection);
+        var across = Vector3F.Project(inRender + right * step, 0, 0, width, height, 0, 1, viewProjection);
+        return new Vector2F(across.X - at.X, across.Y - at.Y).Length() / step;
+    }
+
     /// <summary>Where a root of <paramref name="size"/> stands against <paramref name="anchor"/>, by its alignment: to
     /// the right of the point, centered on it or to the left of it; below it, centered on it or above it. Stretched stands
     /// centered across and above it. On whole pixels, so text and edges stay sharp; the point as it falls in the root.

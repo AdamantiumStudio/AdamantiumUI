@@ -441,8 +441,19 @@ public class CanvasPane : ContentControl
     private static void OnCanResizeChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as CanvasPane)?.SyncSizer();
 
-    private static void OnPlacementChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
-        (component as CanvasPane)?.SyncSizer();
+    private static void OnPlacementChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not CanvasPane pane) return;
+
+        pane.SyncSizer();
+
+        // A pane that followed the selection was hidden by the layer while nothing was selected; placed anywhere else,
+        // that no longer holds. One that has come to follow it is shown or hidden by the selection now.
+        if (e.OldValue is CanvasPanePlacement.Selection && pane.Placement != CanvasPanePlacement.Selection)
+            pane.SetCurrentValue(IsNeededProperty, true);
+
+        pane.Layer?.SyncSelection();
+    }
 
     internal double Footprint
     {

@@ -1,6 +1,7 @@
 using System.Collections;
 using Adamantium.MVVM;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 
@@ -18,6 +19,16 @@ public class NodeGraph : InfiniteCanvas
     private ElementItem _askedFrom;
     private CanvasNodePin _askedPin;
     private Vector2<double>? _askedWorld;
+
+    // The plane kinds are dropped on.
+    private IInputComponent _plane;
+
+    // A graph is worked by hand - nodes come from the palette, wires from the sockets, the rest is selecting - so it
+    // wears no tool rail unless an application asks for one.
+    static NodeGraph()
+    {
+        ShowsToolRailProperty.OverrideMetadata(typeof(NodeGraph), new PropertyMetadata(false));
+    }
 
     public NodeGraph()
     {
@@ -187,19 +198,6 @@ public class NodeGraph : InfiniteCanvas
         return OpenPalette(item, pin, world);
     }
 
-    /// <summary>What was picked out of the list - an entry of <see cref="NodeKinds"/>, not a word. PICKING IS THE
-    /// ANSWER: writing here puts that node on the plane - where it was asked for, else in the middle of the view - and
-    /// the list stays, for the next.</summary>
-    public static readonly AdamantiumProperty PickedKindProperty = AdamantiumProperty.Register(nameof(PickedKind),
-        typeof(ICanvasNodeKind), typeof(NodeGraph),
-        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnPickedKindChanged));
-
-    public ICanvasNodeKind PickedKind
-    {
-        get => GetValue<ICanvasNodeKind>(PickedKindProperty);
-        set => SetValue(PickedKindProperty, value);
-    }
-
     /// <summary>Raised when a node is asked for and the list of kinds turned to, so it can take the typing.</summary>
     internal event EventHandler NodeListAsked;
 
@@ -223,43 +221,100 @@ public class NodeGraph : InfiniteCanvas
         return true;
     }
 
-    // A KIND was picked: the node goes where it was asked for, and the wire that asked lands on it. Asked once - the
-    // next one picked goes in the middle of the view.
-    private static void OnPickedKindChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    /// <summary>Puts a node of that kind on the plane: at that point in the world, else where it was asked for, else in
+    /// the middle of the view - and the wire that asked lands on it. Asked once: the next one goes in the middle of the
+    /// view. Null while the graph is read-only, or the kind is not one it makes.</summary>
+    public ICanvasNode Place(ICanvasNodeKind kind, Vector2<double>? at = null)
     {
-        if (component is not NodeGraph graph || e.NewValue is not ICanvasNodeKind picked || graph.IsReadOnly) return;
+        if (IsReadOnly || kind == null) return null;
 
-        var kind = picked.Kind;
+        var from = _askedFrom;
+        var pin = _askedPin;
+        var seen = VisibleWorld;
+        var where = at ?? _askedWorld ?? new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2);
 
-        var from = graph._askedFrom;
-        var pin = graph._askedPin;
-        var seen = graph.VisibleWorld;
-        var at = graph._askedWorld ?? new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2);
-
-        graph.ForgetAsk();
-
-        graph.BeginEdit("Add node");
+        BeginEdit("Add node");
         try
         {
-            var made = graph.AddNode(kind, at);
-            if (made == null) return;
+            var made = AddNode(kind.Kind, where);
+            if (made == null) return null;
+
+            // Answered: the ask is spent. Not before - a kind that made nothing leaves the wire still asking.
+            ForgetAsk();
 
             // The wire arrives at the FIRST socket of the other side - the one an editor picks when a wire is dropped
             // on a node rather than on one of its sockets, because it is the only one it can pick without asking.
-            if (pin != null && from != null && graph.ItemOf(made) is { } item)
+            if (pin != null && from != null && ItemOf(made) is { } item)
             {
                 var node = item.Element as CanvasNode;
                 var wanted = pin.IsInput ? node?.OutputPins : node?.InputPins;
 
-                if (wanted is { Count: > 0 }) graph.Join(from, pin, item, wanted[0]);
+                if (wanted is { Count: > 0 }) Join(from, pin, item, wanted[0]);
             }
+
+            return made;
         }
         finally
         {
-            graph.EndEdit();
-            graph.SetCurrentValue(PickedKindProperty, null);
+            EndEdit();
         }
     }
+
+    // THE PLANE TAKES KINDS, whatever template it wears: the graph marks it a drop target itself, at the value's own
+    // slot, and takes the mark back with the template.
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+
+        _plane = ViewportElement;
+        _plane.SetCurrentValue(DragDrop.AllowDropProperty, true);
+        _plane.DragOver += OnKindDraggedOver;
+        _plane.Drop += OnKindDropped;
+    }
+
+    public override void OnRemoveTemplate()
+    {
+        if (_plane != null)
+        {
+            _plane.DragOver -= OnKindDraggedOver;
+            _plane.Drop -= OnKindDropped;
+            _plane.ClearValue(DragDrop.AllowDropProperty, ValuePriority.Binding);
+            _plane = null;
+        }
+
+        base.OnRemoveTemplate();
+    }
+
+    // A drag over the plane itself takes a kind of this graph's own in, as a copy; one from inside a node is not the
+    // graph's. Anything else, or a kind over a pane, is refused but left unhandled for the plane's own command.
+    private void OnKindDraggedOver(object sender, DragDropEventArgs e)
+    {
+        if (e.Handled || !IsOffered(e)) return;
+
+        if (IsReadOnly || OwnKind(e) == null || !IsOnPlane(e.OriginalSource))
+        {
+            e.Effects = DragDropEffects.None;
+            return;
+        }
+
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    // ...and let go there: its node stands where it was let go.
+    private void OnKindDropped(object sender, DragDropEventArgs e)
+    {
+        if (e.Handled || !IsOffered(e) || !IsOnPlane(e.OriginalSource) || OwnKind(e) is not { } kind) return;
+
+        if (Place(kind, ScreenToWorld(e.Position)) != null) e.Handled = true;
+    }
+
+    // The drag is offered to the plane itself: what is under the pointer has no drop target of its own nearer.
+    private bool IsOffered(DragDropEventArgs e) =>
+        ReferenceEquals(DragDrop.TargetOf(e.OriginalSource as IUIComponent), _plane);
+
+    private ICanvasNodeKind OwnKind(DragDropEventArgs e) =>
+        e.Data?.Get<ICanvasNodeKind>() is { } kind && _graph.KindOf(kind.Kind) != null ? kind : null;
 
     /// <summary>The thing on the plane standing for that node, or null while it has not been made yet.</summary>
     public ElementItem ItemOf(ICanvasNode node) => _graph.ItemOf(node);

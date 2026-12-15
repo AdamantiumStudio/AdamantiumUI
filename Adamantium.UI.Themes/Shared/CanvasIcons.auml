@@ -119,15 +119,6 @@
                          StrokeThickness="1.2"/>
     </DrawingImage>
 
-    <!-- A NODE of a graph: the body, the strip across its top, and the stubs down its sides. The stubs are what make it
-         a node rather than a panel, so they leave the body - at this size a socket drawn inside the outline is a dot
-         nobody reads. -->
-    <DrawingImage x:Key="CanvasToolNodeIcon">
-        <GeometryDrawing Geometry="M1.8,1.6 L8.2,1.6 L8.2,8.4 L1.8,8.4 Z M1.8,3.6 L8.2,3.6 M0.4,5.4 L1.8,5.4 M0.4,7.1 L1.8,7.1 M8.2,6.2 L9.6,6.2"
-                         Stroke="{ResourceReference TextFillColorSecondary}"
-                         StrokeThickness="1.1"/>
-    </DrawingImage>
-
     <!-- MORE of them: the button that opens a family of tools rather than picking one. A plus, because that is what it
          offers - not a tool, but the choice of which. -->
     <DrawingImage x:Key="CanvasToolAddIcon">

@@ -35,6 +35,8 @@ public sealed partial class ControlProcessor
     private IUniverseUI _ui;
     // Hands the output's mouse to the roots, given with the instance.
     private SceneControlsInput _input;
+    // Which kinds of root are shown, given with the instance; none, every root is.
+    private UIRoot3DKinds _kinds;
     // What the roots' trees are built with and kept in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
@@ -58,6 +60,7 @@ public sealed partial class ControlProcessor
         {
             _ui = ui;
             EntityWorld.Satellites.TryGet(out _input);
+            EntityWorld.Satellites.TryGet(out _kinds);
             return;
         }
 
@@ -129,6 +132,11 @@ public sealed partial class ControlProcessor
             if (ReferenceEquals(_overlay, overlay))
             {
                 _overlay = null;
+                foreach (var root in _roots)
+                {
+                    root.Output = null;
+                }
+
                 _roots.Clear();
             }
 
@@ -197,7 +205,8 @@ public sealed partial class ControlProcessor
         var viewProjection = camera.ViewProjectionMatrix;
         foreach (var root in scene.Components.Of<UIRoot3D>())
         {
-            if (root.Owner is not { } owner || !IsShown(owner))
+            // A root of a kind switched off is not of the view: it leaves the overlay, and the pointer, with it.
+            if (root.Owner is not { } owner || !IsShown(owner) || _kinds?.IsShown(root.Kind) == false)
             {
                 continue;
             }
@@ -218,7 +227,7 @@ public sealed partial class ControlProcessor
     private void LayOut(Camera camera, IUniverseUI ui)
     {
         var drawing = _rootDrawing;
-        var shows = drawing != null && Gather(ui);
+        var shows = drawing != null && Gather(ui, camera);
         if (drawing == null || _overlay == null)
         {
             _drawsRoots = false;
@@ -296,8 +305,9 @@ public sealed partial class ControlProcessor
         }
     }
 
-    // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
-    private bool Gather(IUniverseUI ui)
+    // The overlay's children made the view's roots: those gone taken out, the new put in, each told its view and how far
+    // its point is from the view's camera; whether there are any.
+    private bool Gather(IUniverseUI ui, Camera camera)
     {
         _inView.Clear();
         foreach (var point in _points)
@@ -332,6 +342,10 @@ public sealed partial class ControlProcessor
             {
                 _overlay.Children.Remove(root);
                 _roots.RemoveAt(index);
+                if (ReferenceEquals(root.Output, Window))
+                {
+                    root.Output = null;
+                }
             }
         }
 
@@ -340,6 +354,20 @@ public sealed partial class ControlProcessor
         {
             _overlay.Children.Add(root);
             _roots.Add(root);
+        }
+
+        var right = camera.Right.As<float>();
+        var viewProjection = camera.ViewProjectionMatrix;
+        foreach (var root in _roots)
+        {
+            root.Output = Window;
+            if (root.Owner is { } owner)
+            {
+                root.CameraDistance = (owner.Transform.WorldPosition - camera.WorldPosition).Length();
+                var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
+                root.PointsPerMetre = ScreenPlacement.PixelsPerMetre(inRender, right, viewProjection, camera.Width,
+                    camera.Height) / camera.PixelsPerPoint;
+            }
         }
 
         return _roots.Count > 0;
@@ -639,6 +667,8 @@ public sealed partial class ControlProcessor
         var blend = device.ColorBlendEnabled;
         var blendEquation = device.ColorBlendEquation;
         var colorWrite = device.ColorComponentFlags;
+        var topology = device.PrimitiveTopology;
+        var restart = device.PrimitiveRestartEnable;
         try
         {
             // For the draws that set no depth state of their own.
@@ -659,6 +689,8 @@ public sealed partial class ControlProcessor
             device.ColorBlendEnabled = blend;
             device.ColorBlendEquation = blendEquation;
             device.ColorComponentFlags = colorWrite;
+            device.PrimitiveTopology = topology;
+            device.PrimitiveRestartEnable = restart;
         }
     }
 }

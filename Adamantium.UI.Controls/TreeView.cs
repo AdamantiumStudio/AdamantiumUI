@@ -647,7 +647,34 @@ public class TreeView : ItemsControl
     }
 
     // Every row is a TreeViewItem (flat and indented), whatever the template: the template draws the node.
-    protected internal override IUIComponent GetContainerForItem(object item) => TreeViewItem.CreateContainer(ContainerStyle());
+    protected internal override IUIComponent GetContainerForItem(object item) =>
+        TreeViewItem.CreateContainer(item is TreeRow row ? LevelStyle(row.Depth) : ContainerStyle());
+
+    // Each level's template and row style, as a nested tree reads them from its parent's HierarchicalDataTemplate
+    // (ItemTemplate, ItemContainerStyle); a level that names neither takes its parent's.
+    private DataTemplate LevelTemplate(int depth)
+    {
+        var template = ItemTemplate;
+        for (var level = 0; level < depth && template is HierarchicalDataTemplate parent; level++)
+        {
+            template = parent.ItemTemplate ?? parent;
+        }
+
+        return template;
+    }
+
+    private Style LevelStyle(int depth)
+    {
+        var style = ContainerStyle();
+        var template = ItemTemplate;
+        for (var level = 0; level < depth && template is HierarchicalDataTemplate parent; level++)
+        {
+            style = parent.ItemContainerStyle ?? style;
+            template = parent.ItemTemplate ?? parent;
+        }
+
+        return style;
+    }
 
     // The container style without its IsExpanded binding, when that names one member: the tree keeps that member itself -
     // writes it as rows open and close, and follows it on the nodes that have it - so a node of another kind, a leaf
@@ -740,7 +767,9 @@ public class TreeView : ItemsControl
     {
         if (container is TreeViewItem node && item is TreeRow row)
         {
-            node.BindRow(row, ItemTemplate ?? ItemTemplateSelector?.SelectTemplate(row.Node, node));
+            // A row recycled from another level puts on this level's style.
+            node.Wear(LevelStyle(row.Depth));
+            node.BindRow(row, LevelTemplate(row.Depth) ?? ItemTemplateSelector?.SelectTemplate(row.Node, node));
             Watch(node, row.Node);
 
             // A node opened or closed while it had no row on screen catches up as it is shown.

@@ -157,12 +157,22 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     internal static TreeViewItem CreateContainer(Style itemContainerStyle)
     {
         var container = new TreeViewItem();
-        if (itemContainerStyle != null)
-        {
-            container.Styles.Add(itemContainerStyle);
-        }
-
+        container.Wear(itemContainerStyle);
         return container;
+    }
+
+    // The container style this row wears, the owner's for its level.
+    private Style _containerStyle;
+
+    /// <summary>Puts <paramref name="style"/> on in place of the container style the row wore: a flat tree hands one row
+    /// to a node of another level as it scrolls, and each level may be styled its own way.</summary>
+    internal void Wear(Style style)
+    {
+        if (ReferenceEquals(style, _containerStyle)) return;
+
+        if (_containerStyle != null) Styles.Remove(_containerStyle);
+        _containerStyle = style;
+        if (style != null) Styles.Add(style);
     }
 
     /// <summary>Binds this container to a flat <paramref name="row"/>: draw its node via <paramref name="headerTemplate"/>,

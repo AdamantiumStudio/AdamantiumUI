@@ -52,11 +52,7 @@
                                     <Button.LayoutTransform>
                                         <Transform RotationAngle="90"/>
                                     </Button.LayoutTransform>
-                                    <Grid>
-                                        <TextBlock x:Name="FoldedOwnWord" Text="{Ancestor InfiniteCanvas, InspectorHeader}"/>
-                                        <TextBlock x:Name="FoldedInspectorWord" Text="{Localize CanvasStrings.Inspector}"
-                                                   Visibility="Collapsed"/>
-                                    </Grid>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
                                 </Button>
                                 <Button MinWidth="0" MinHeight="0" Padding="6 10" HorizontalAlignment="Center"
                                         AutomationProperties.AutomationId="FoldedAddTab"
@@ -77,10 +73,6 @@
                         <DataTrigger Binding="{Ancestor InfiniteCanvas, IsInspectorOpen}" Value="false">
                             <Setter TargetName="Open" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Folded" Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Ancestor InfiniteCanvas, InspectorHeader}" Value="{x:Null}">
-                            <Setter TargetName="FoldedOwnWord" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="FoldedInspectorWord" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor InfiniteCanvas, OffersNodes}" Value="true">
                             <Setter TargetName="FoldedLayersWord" Property="Visibility" Value="Collapsed"/>
@@ -382,6 +374,15 @@
                             <Setter TargetName="PART_Plate" Property="Padding" Value="5"/>
                         </PropertyTrigger>
 
+                        <!-- PLAIN is the content alone: it brings its own look, and a plate round it would be a frame. -->
+                        <PropertyTrigger Property="Kind" Value="Plain">
+                            <Setter TargetName="PART_Handles" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Plate" Property="Padding" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="BorderThickness" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="Background" Value="Transparent"/>
+                            <Setter TargetName="PART_Plate" Property="Shadow" Value="{x:Null}"/>
+                        </PropertyTrigger>
+
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Kind" Value="Bar"/>
@@ -532,11 +533,7 @@
                         <TabControl SelectedIndex="{TemplateBinding SelectedTab, Mode=TwoWay}" AllowTabDrag="False">
                             <TabItem AutomationProperties.AutomationId="InspectorTab">
                                 <TabItem.Header>
-                                    <Grid>
-                                        <TextBlock x:Name="OwnWord" Text="{TemplateBinding OwnHeader}"/>
-                                        <TextBlock x:Name="InspectorWord" Text="{Localize CanvasStrings.Inspector}"
-                                                   Visibility="Collapsed"/>
-                                    </Grid>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
                                 </TabItem.Header>
                                 <DockPanel LastChildFill="True">
                                     <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}"
@@ -641,10 +638,6 @@
                             <Setter TargetName="ItemCountLabel" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="NothingDrawnLabel" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
-                        <PropertyTrigger Property="OwnHeader" Value="{x:Null}">
-                            <Setter TargetName="OwnWord" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="InspectorWord" Property="Visibility" Value="Visible"/>
-                        </PropertyTrigger>
                         <PropertyTrigger Property="OffersNodes" Value="true">
                             <Setter TargetName="LayersWord" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="AddWord" Property="Visibility" Value="Visible"/>
@@ -656,7 +649,7 @@
         </Setter>
     </Style>
 
-    <!-- The NODE PALETTE - see Fluent's set for why it is sections and why one template draws both levels. -->
+    <!-- The NODE PALETTE - see Fluent's set. -->
     <Style Selector="CanvasNodePalette">
         <Setter Property="Template">
             <Setter.Value>
@@ -671,7 +664,6 @@
                                  ToolTip="{Localize CanvasStrings.NarrowList}"/>
 
                         <TreeView MinWidth="0" ItemsSource="{TemplateBinding Groups}"
-                                  SelectedItem="{Ancestor CanvasNodePalette, PickedKind, Mode=TwoWay}"
                                   AutomationProperties.Name="{Localize CanvasStrings.AddNode}">
                             <TreeView.ItemContainerStyle>
                                 <Style Selector="TreeViewItem">
@@ -679,20 +671,31 @@
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
-                                <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <!-- A kind's mark before its name; a section has none. -->
-                                    <StackPanel Orientation="Horizontal">
-                                        <IconPresenter x:Name="Mark" Icon="{Binding Icon}"
-                                                       MaxWidth="14" MaxHeight="14" MarginRight="6"
-                                                       VerticalAlignment="Center"
-                                                       Stroke="{ObservableResource TextFillColorPrimary}"/>
-                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <HierarchicalDataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                                            <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </HierarchicalDataTemplate.Triggers>
+                                <HierarchicalDataTemplate x:DataType="CanvasNodeGroup" ItemsSource="{Binding Kinds}">
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <HierarchicalDataTemplate.ItemContainerStyle>
+                                        <Style Selector="TreeViewItem">
+                                            <Setter Property="DragDrop.AllowDrag" Value="True"/>
+                                            <Setter Property="DragDrop.DragData" Value="{Binding}"/>
+                                        </Style>
+                                    </HierarchicalDataTemplate.ItemContainerStyle>
+                                    <HierarchicalDataTemplate.ItemTemplate>
+                                        <DataTemplate x:DataType="ICanvasNodeKind">
+                                            <StackPanel Orientation="Horizontal">
+                                                <IconPresenter x:Name="Mark" Icon="{ObservableResource Key={Binding Icon}}"
+                                                               MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{ObservableResource TextFillColorPrimary}"
+                                                               Stroke="{ObservableResource TextFillColorPrimary}"/>
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                    <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </HierarchicalDataTemplate.ItemTemplate>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
@@ -866,6 +869,8 @@
          square corners to speak of anywhere else either. -->
     <Style Selector="CanvasNode">
         <Setter Property="Phrases" Value="{x:Static CanvasStrings.Current}"/>
+        <!-- A node is picked and moved by any part of it: its labels are not text to select. -->
+        <Setter Property="TextBlock.IsTextSelectionEnabled" Value="False"/>
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
         <Setter Property="BorderBrush" Value="{ObservableResource ControlStrokeColorDefault}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -880,6 +885,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CanvasNode">
+                    <Grid>
                     <Border x:Name="PART_Body" Margin="7,0,7,0"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
@@ -920,7 +926,7 @@
 
                                             <!-- The kind's mark before the title - see Fluent's set. -->
                                             <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
-                                                           Icon="{TemplateBinding Icon}"
+                                                           Icon="{ObservableResource Key={Ancestor CanvasNode, Icon}}"
                                                            MaxWidth="14" MaxHeight="14" MarginRight="6"
                                                            VerticalAlignment="Center"
                                                            Foreground="{ThemeResource AccentForegroundColor}"
@@ -1013,6 +1019,10 @@
                                                 </StackPanel>
                                                 <!-- The outline the socket's kind asks for; a circle needs nothing. -->
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1080,6 +1090,10 @@
                                                     </CanvasNodeSocket>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1117,6 +1131,10 @@
                                                             Background="{Binding Fill}"/>
                                                 </CanvasNodeSocket>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1136,7 +1154,26 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- A node with a PROBLEM: outline and "!" mark - see Fluent's set. -->
+                        <Border x:Name="PART_ProblemFrame" Margin="7,0,7,0" CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderThickness="2" BorderBrush="{ObservableResource SystemFillColorCaution}"
+                                IsHitTestVisible="False"/>
+                        <Border x:Name="PART_ProblemMark" Width="20" Height="20" CornerRadius="10"
+                                MinWidth="0" MinHeight="0"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-3,0"
+                                Background="{ObservableResource SystemFillColorCaution}"
+                                ToolTip="{TemplateBinding Problem}">
+                            <TextBlock Text="!" FontWeight="Bold" FontSize="13"
+                                       Foreground="{ObservableResource SolidBackgroundFillColorBase}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="Problem" Value="{x:Null}">
+                            <Setter TargetName="PART_ProblemFrame" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_ProblemMark" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <!-- FOLDED: the strip is the whole node - see Fluent's set. -->
                         <PropertyTrigger Property="IsCollapsed" Value="true">
                             <Setter TargetName="PART_Rows" Property="Visibility" Value="Collapsed"/>

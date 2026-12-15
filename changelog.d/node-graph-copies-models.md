@@ -6,16 +6,19 @@
 - The canvas's side panel has two tabs that are always there, folded too: **Inspector** and a second one - **Layers**
   on a board, **Add** on a `NodeGraph`, where two buttons switch between Layers and Nodes. The fold button stays at the
   end of the tab row, and on the folded strip each tab opens the panel on itself. `InfiniteCanvas.InspectorFace`,
-  `ShowInspector(face)`, `InspectorContent` and `InspectorHeader` (an application's own content and name for the
-  Inspector tab), `NodeGraph.AskForNode()` (a node in the middle of the view).
+  `ShowInspector(face)`, `InspectorContent` (an application's own content for the Inspector tab while something is
+  selected; with nothing selected the tab shows the canvas's own settings), `NodeGraph.AskForNode()` (a node in the
+  middle of the view).
 
 ### Changed
 
 - **Breaking:** the `NodeGraph` node palette is the Nodes face of the panel's Add tab, not a floating pane. Dropping a
   wire over nothing or `AskForNode` turns the panel to it; picking a kind puts the node down and the list stays.
   `IsPaletteOpen`, `PaletteFace`, `PaletteAt` and `CanvasNodePalette.CloseCommand` are gone. A graph whose application
-  turned its panel off (`ShowsInspector` off, `HidesFoldedInspector` off) offers no list; the Nodes face asked for
-  where no list is offered (`ShowsNodePalette` off) is the Layers face.
+  turned its panel off (`ShowsInspector` off) offers no list; the Nodes face asked for where no list is offered
+  (`ShowsNodePalette` off) is the Layers face.
+- **Breaking:** folding the canvas's side panel always leaves its strip, with the button that opens it again and the
+  tabs; `InfiniteCanvas.HidesFoldedInspector`, which took the folded panel away whole, is gone.
 
 ### Fixed
 

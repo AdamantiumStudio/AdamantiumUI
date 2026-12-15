@@ -1,9 +1,8 @@
 ### Added
 
 - `InfiniteCanvas.InspectorPanelTemplate`: the whole inspector panel - open and folded - replaced by an application's own.
-- `IsInspectorOpen`, `InspectorWidth`, `MinInspectorWidth`, `FoldInspectorCommand`, `HidesFoldedInspector` and
-  `ShowsDrawingActions` of an `InfiniteCanvas`; whether the
-  panel is open and how wide is kept in the canvas's `Layout`.
+- `IsInspectorOpen`, `InspectorWidth`, `MinInspectorWidth`, `FoldInspectorCommand` and `ShowsDrawingActions` of an
+  `InfiniteCanvas`; whether the panel is open and how wide is kept in the canvas's `Layout`.
 
 ### Changed
 

@@ -104,8 +104,8 @@ public class CanvasElementLayer : Panel
         if (e.Handled || Owner == null || e.ChangedButton != MouseButtons.Left) return;
         if (Node(e.OriginalSource) is not { } node) return;
 
-        // The strip and the node's own chrome MEAN the plane: handed to the canvas, and from there on it is an ordinary
-        // press - the tool picks, the gesture begins, one undo step opens.
+        // The strip, the node's own chrome and its body's labels MEAN the plane: handed to the canvas, and from there on
+        // it is an ordinary press - the tool picks, the gesture begins, one undo step opens.
         if (node.IsHandle(e.OriginalSource)) Owner.PressFromElement(e);
 
         // Either way the canvas must not hear it a second time. What was under the pointer has answered.

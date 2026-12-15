@@ -95,6 +95,54 @@ public class UIRoot3DSceneTests
     }
 
     [Test]
+    public void APlateOfAKindSwitchedOff_IsNotDrawn_AndIsShownAgainSwitchedOn()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.Kind = "Beacons";
+        var kinds = _universe.Satellites.Get<UIRoot3DKinds>();
+
+        kinds.Show("Beacons", false);
+        var off = Draw("root3d-kind-off.png");
+        var outputWhileOff = plate.Output;
+        kinds.Show("Beacons", true);
+        var on = Draw("root3d-kind-on.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(off, PlatePixel(plate), Red), Is.False, Describe(off, PlatePixel(plate)));
+            Assert.That(outputWhileOff, Is.Null, "no view shows it");
+            Assert.That(Shows(on, PlatePixel(plate), Red), Is.True, Describe(on, PlatePixel(plate)));
+            Assert.That(plate.Output, Is.SameAs(_output), "the view showing it again");
+        });
+    }
+
+    [Test]
+    public void AShownPlate_KnowsHowFarItsPointIsFromTheViewsCamera()
+    {
+        var plate = AddPlate(new WorldPosition(3, 0, 0), Red);
+
+        Draw("root3d-distance.png");
+
+        Assert.That(plate.CameraDistance, Is.EqualTo(Math.Sqrt(3 * 3 + 10 * 10)).Within(1e-9));
+    }
+
+    // Twice as far, a metre is half as long on the screen; the output's pixels are its points.
+    [Test]
+    public void AShownPlate_KnowsHowLongAMetreIsOnTheScreenAtItsPoint()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0, 0, 10), Red);
+
+        Draw("root3d-points-per-metre.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(near.PointsPerMetre, Is.EqualTo(PixelsPerMeter(WorldPosition.Zero)).Within(1), "near");
+            Assert.That(far.PointsPerMetre, Is.EqualTo(near.PointsPerMetre / 2).Within(0.5).Percent, "far");
+        });
+    }
+
+    [Test]
     public void APlate_BehindACube_IsHidden()
     {
         var plate = AddPlate(new WorldPosition(0, 0, 4), Red);
@@ -115,6 +163,41 @@ public class UIRoot3DSceneTests
         var pixels = Draw("root3d-through.png");
 
         Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, Describe(pixels, PlatePixel(plate)));
+    }
+
+    // A stage after the controls - the tools drawn on top - finds the device as it would with no root at all: a root of
+    // rounded borders and text drawn faded through walls leaves no state of its own, its primitives' topology included.
+    [TestCase(1.0)]
+    [TestCase(0.5)]
+    [TestCase(0.0)]
+    public void ARoot_LeavesTheDeviceAsItFoundIt(double opacity)
+    {
+        var probe = new DeviceStateProbe();
+        _rendering.AttachProcessor(probe);
+        Draw("root3d-state-none.png");
+        var before = probe.State;
+
+        var entity = new Entity(null, "Labelled");
+        var ring = new Border
+        {
+            Width = 16, Height = 16, CornerRadius = new Adamantium.ProceduralGeometry.CornerRadius(8), BorderThickness = new Thickness(1.5, 1.5),
+            BorderBrush = new SolidColorBrush(Color.FromRgba(255, 255, 255))
+        };
+        var text = new TextBlock { Text = "Planet", FontSize = 14, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) };
+        var plate = new Border
+        {
+            CornerRadius = new Adamantium.ProceduralGeometry.CornerRadius(4), BorderThickness = new Thickness(1, 1),
+            BorderBrush = new SolidColorBrush(Color.FromRgba(255, 255, 255)),
+            Background = new SolidColorBrush(Color.FromRgba(20, 20, 20, 200)), Child = text
+        };
+        var panel = new Adamantium.UI.Controls.Panels.StackPanel { Orientation = Adamantium.UI.Core.Controls.Orientation.Horizontal };
+        panel.Children.Add(ring);
+        panel.Children.Add(plate);
+        entity.AddComponent(new UIRoot3D { Content = panel, FacesCamera = true, ShowsThroughWalls = true, Opacity = opacity });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        Draw("root3d-state-label.png");
+
+        Assert.That(probe.State.Split('\n').Except(before.Split('\n')), Is.Empty);
     }
 
     // The plates draw writing alpha; a stage after them gets the frame's mask back, which leaves alpha alone.
