@@ -91,10 +91,6 @@ public interface IUIContext
     /// <summary>The service of <paramref name="type"/> the context's services give; null without any.</summary>
     object Resolve(Type type, string name = "");
 
-    /// <summary>Whether the context's services give a service of <paramref name="type"/>: for one the UI can do without,
-    /// such as a drag's ghost window, which only a desktop platform provides.</summary>
-    bool Provides(Type type);
-
     /// <summary>The context's ask for its command sources to ask their commands again.</summary>
     internal CommandRequery Requery { get; }
 
