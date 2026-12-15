@@ -256,9 +256,10 @@ public class CanvasPaletteTests
         });
     }
 
-    // The application's own content takes the Inspector tab, under its own name, in place of the canvas's pages.
+    // The application's own content takes the Inspector tab while something is selected, in place of the canvas's page
+    // for it; with nothing selected the tab shows the canvas's own settings. The tab stays the Inspector.
     [Test]
-    public void TheApplicationsContentTakesTheInspectorTab()
+    public void TheApplicationsContentTakesTheInspectorTabWhileSomethingIsSelected()
     {
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
 
@@ -268,21 +269,43 @@ public class CanvasPaletteTests
             Scene = new CanvasScene(),
             NodeKinds = Catalog,
             Nodes = new TrackingCollection<ICanvasNode>(),
-            InspectorContent = own,
-            InspectorHeader = "Node"
+            InspectorContent = own
         };
 
         var window = new Window { Width = 900, Height = 600, Content = canvas };
         Settle(window);
 
+        // Collapsed, the content's presenter does not take it in at all, so what is shown is read off the panel.
+        var inspector = Found<CanvasInspector>(canvas);
         var tool = Named(canvas, "PART_Tool");
+        Assert.That(tool, Is.Not.Null, "the theme has no page for the canvas's settings");
+        Assert.Multiple(() =>
+        {
+            Assert.That(inspector.OwnContentFace, Is.Not.EqualTo(Visibility.Visible),
+                "the application's content shows with nothing selected");
+            Assert.That(IsShown(tool), Is.True, "the canvas's settings are not shown with nothing selected");
+        });
+
+        var made = canvas.Place(Catalog[0]);
+        canvas.SelectMany([canvas.ItemOf(made)], false);
+        Settle(window);
 
         Assert.Multiple(() =>
         {
-            Assert.That(IsShown(own), Is.True, "the application's content is not on the Inspector tab");
-            Assert.That(tool == null || !IsShown(tool), Is.True, "the canvas's own pages show beside it");
-            Assert.That(IsShown(Named(canvas, "OwnWord")), Is.True, "the tab is not called what the application said");
-            Assert.That(IsShown(Named(canvas, "InspectorWord")), Is.False, "the theme's word shows over the given one");
+            Assert.That(IsShown(own) && own.VisualParent != null, Is.True,
+                "the application's content is not on the Inspector tab for a node");
+            Assert.That(IsShown(tool), Is.False, "the canvas's settings show beside it");
+            Assert.That(inspector.Header, Is.Null, "the canvas names the node over the content");
+        });
+
+        canvas.ClearSelection();
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inspector.OwnContentFace, Is.Not.EqualTo(Visibility.Visible),
+                "the application's content stays once nothing is selected");
+            Assert.That(IsShown(tool), Is.True, "the canvas's settings do not come back once nothing is selected");
         });
     }
 

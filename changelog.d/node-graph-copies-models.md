@@ -6,8 +6,9 @@
 - The canvas's side panel has two tabs that are always there, folded too: **Inspector** and a second one - **Layers**
   on a board, **Add** on a `NodeGraph`, where two buttons switch between Layers and Nodes. The fold button stays at the
   end of the tab row, and on the folded strip each tab opens the panel on itself. `InfiniteCanvas.InspectorFace`,
-  `ShowInspector(face)`, `InspectorContent` and `InspectorHeader` (an application's own content and name for the
-  Inspector tab), `NodeGraph.AskForNode()` (a node in the middle of the view).
+  `ShowInspector(face)`, `InspectorContent` (an application's own content for the Inspector tab while something is
+  selected; with nothing selected the tab shows the canvas's own settings), `NodeGraph.AskForNode()` (a node in the
+  middle of the view).
 
 ### Changed
 

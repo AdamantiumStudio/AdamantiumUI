@@ -51,15 +51,11 @@ public partial class InfiniteCanvas
     public static readonly AdamantiumProperty OffersNodesProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(OffersNodes), typeof(Boolean), typeof(InfiniteCanvas), new PropertyMetadata(false));
 
-    /// <summary>The application's own content for the Inspector tab, in place of the canvas's property pages - as an
-    /// editor's panel for what is selected. Null shows the canvas's own.</summary>
+    /// <summary>The application's own content for the Inspector tab while something is selected, in place of the
+    /// canvas's page for the selection - as an editor's panel for a node. With nothing selected the tab shows the
+    /// canvas's own settings; null shows the canvas's own pages always.</summary>
     public static readonly AdamantiumProperty InspectorContentProperty = AdamantiumProperty.Register(
         nameof(InspectorContent), typeof(Object), typeof(InfiniteCanvas),
-        new PropertyMetadata(null, OnInspectorContentChanged));
-
-    /// <summary>What the Inspector tab is called, when the application says. Null leaves the theme's word.</summary>
-    public static readonly AdamantiumProperty InspectorHeaderProperty = AdamantiumProperty.Register(
-        nameof(InspectorHeader), typeof(String), typeof(InfiniteCanvas),
         new PropertyMetadata(null, OnInspectorContentChanged));
 
     // What the plane is always left, however wide the panel is asked to be.
@@ -151,12 +147,6 @@ public partial class InfiniteCanvas
     {
         get => GetValue(InspectorContentProperty);
         set => SetValue(InspectorContentProperty, value);
-    }
-
-    public String InspectorHeader
-    {
-        get => GetValue<String>(InspectorHeaderProperty);
-        set => SetValue(InspectorHeaderProperty, value);
     }
 
     /// <summary>Raised when what the panel shows changes: its face, whether it offers nodes, or the application's

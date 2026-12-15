@@ -52,11 +52,7 @@
                                     <Button.LayoutTransform>
                                         <Transform RotationAngle="90"/>
                                     </Button.LayoutTransform>
-                                    <Grid>
-                                        <TextBlock x:Name="FoldedOwnWord" Text="{Ancestor InfiniteCanvas, InspectorHeader}"/>
-                                        <TextBlock x:Name="FoldedInspectorWord" Text="{Localize CanvasStrings.Inspector}"
-                                                   Visibility="Collapsed"/>
-                                    </Grid>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
                                 </Button>
                                 <Button MinWidth="0" MinHeight="0" Padding="4 6" HorizontalAlignment="Center"
                                         AutomationProperties.AutomationId="FoldedAddTab"
@@ -77,10 +73,6 @@
                         <DataTrigger Binding="{Ancestor InfiniteCanvas, IsInspectorOpen}" Value="false">
                             <Setter TargetName="Open" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Folded" Property="Visibility" Value="Visible"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Ancestor InfiniteCanvas, InspectorHeader}" Value="{x:Null}">
-                            <Setter TargetName="FoldedOwnWord" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="FoldedInspectorWord" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor InfiniteCanvas, OffersNodes}" Value="true">
                             <Setter TargetName="FoldedLayersWord" Property="Visibility" Value="Collapsed"/>
@@ -533,11 +525,7 @@
                         <TabControl SelectedIndex="{TemplateBinding SelectedTab, Mode=TwoWay}" AllowTabDrag="False">
                             <TabItem AutomationProperties.AutomationId="InspectorTab">
                                 <TabItem.Header>
-                                    <Grid>
-                                        <TextBlock x:Name="OwnWord" Text="{TemplateBinding OwnHeader}"/>
-                                        <TextBlock x:Name="InspectorWord" Text="{Localize CanvasStrings.Inspector}"
-                                                   Visibility="Collapsed"/>
-                                    </Grid>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
                                 </TabItem.Header>
                                 <DockPanel LastChildFill="True">
                                     <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}"
@@ -641,10 +629,6 @@
                         <PropertyTrigger Property="ItemCount" Value="0">
                             <Setter TargetName="ItemCountLabel" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="NothingDrawnLabel" Property="Visibility" Value="Visible"/>
-                        </PropertyTrigger>
-                        <PropertyTrigger Property="OwnHeader" Value="{x:Null}">
-                            <Setter TargetName="OwnWord" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="InspectorWord" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="OffersNodes" Value="true">
                             <Setter TargetName="LayersWord" Property="Visibility" Value="Collapsed"/>
