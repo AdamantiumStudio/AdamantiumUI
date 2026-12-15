@@ -103,10 +103,6 @@ internal sealed class UIContext : IUIContext
 
     public object Resolve(Type type, string name = "") => _services?.Resolve(type, name);
 
-    // Services that can tell what they hold say so; any other gives what it is asked for, or says why it cannot.
-    public bool Provides(Type type) =>
-        _services is IContainerRegistry registry ? registry.IsRegistered(type) : _services != null;
-
     CommandRequery IUIContext.Requery => _requery;
 
     ConvertedValues IUIContext.Converted => _converted;
