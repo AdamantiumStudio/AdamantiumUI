@@ -12,6 +12,8 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     // element wider than its slot is arranged at this, standing out on both sides alike.
     private double _unclippedDesiredWidth;
 
+    protected virtual bool ShrinksToItsSlot => false;
+
 
     static MeasurableUIComponent()
     {
@@ -832,7 +834,8 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             // Centered and wider than its slot - a label wider than the room inside a button of a set width - it keeps its
             // own width and stands out of the slot on both sides alike (the Center case below). Shrunk to the slot, all it
             // did not fit in ran out on the right and it stood off the middle.
-            if (HorizontalAlignment == HorizontalAlignment.Center && !double.IsInfinity(_unclippedDesiredWidth))
+            if (HorizontalAlignment == HorizontalAlignment.Center && !double.IsInfinity(_unclippedDesiredWidth) &&
+                !ShrinksToItsSlot)
             {
                 size.Width = Math.Max(size.Width, _unclippedDesiredWidth - margin.Left - margin.Right);
             }
