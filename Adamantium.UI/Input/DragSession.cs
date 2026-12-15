@@ -373,8 +373,8 @@ public sealed partial class DragSession : IDragSession
     {
         DragDropEffects.None => Cursors.No,        // ⊘ can't drop here
         DragDropEffects.Copy => Cursors.DragCopy,  // arrow + green plus
-        DragDropEffects.Link => Cursors.Hand,
-        _ => Cursors.Grabbing,                      // Move: carried in a closed hand
+        DragDropEffects.Link => Cursors.DragLink,
+        _ => Cursors.DragMove,
     };
 
     // The insertion line: over an AllowDrop items host (a ListBox or a TreeView), show a bar where an item would land and

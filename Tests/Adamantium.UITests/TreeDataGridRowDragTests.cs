@@ -93,34 +93,12 @@ public class TreeDataGridRowDragTests
         Assert.That(carried, Is.Null);
     }
 
-    // The drag decides the cursor by the rule it presses by: over a row it would carry, the open hand, text in it too.
     [Test]
-    public void ARowThatWouldBeDragged_ShowsTheOpenHand()
+    public void ARowThatWouldBeDragged_ShowsTheArrow()
     {
         Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
 
-        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
-    }
-
-    [Test]
-    public void ARowOfATableThatDoesNotLetRowsBeDragged_ShowsNoHand()
-    {
-        _grid.CanUserDragRows = false;
-
-        Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
-
-        Assert.That(TreeLoop.Context.CursorState.Shown, Is.Not.EqualTo(Cursors.Grab));
-    }
-
-    [Test]
-    public void RowsLetBeDragged_UnderAStillPointer_GiveTheHand()
-    {
-        _grid.CanUserDragRows = false;
-        Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
-
-        _grid.CanUserDragRows = true;
-
-        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Arrow));
     }
 
     // A view model that says what its row carries is heard over the table's records.

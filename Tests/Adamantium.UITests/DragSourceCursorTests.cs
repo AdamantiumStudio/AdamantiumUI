@@ -13,9 +13,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>What a press would drag shows the open hand, and its text selects nothing; a button in it stays a button, and
-/// a source with a grip drags only by the grip. A 200-wide source stands at the top of the window: its first 100 the
-/// text, the rest a button.</summary>
+/// <summary>A drag source shows the arrow, not a hand; its text selects nothing unless a grip takes the drag.</summary>
 [TestFixture]
 public class DragSourceCursorTests
 {
@@ -47,32 +45,26 @@ public class DragSourceCursorTests
     }
 
     [Test]
-    public void TheTextOfASource_ShowsTheOpenHand_NotTheIBeam()
+    public void TheTextOfASource_ShowsTheArrow_NotTheIBeam()
     {
         Send(RawPointerEventType.Move, new Vector2<double>(20, 20), InputModifiers.None);
 
-        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Arrow));
     }
 
     [Test]
     public void AButtonInASource_StaysAButton()
     {
         Send(RawPointerEventType.Move, new Vector2<double>(150, 20), InputModifiers.None);
-        var over = TreeLoop.Context.CursorState.Shown;
         Send(RawPointerEventType.Down, new Vector2<double>(150, 20), InputModifiers.LeftMouseButton, MouseButtons.Left);
         Send(RawPointerEventType.Move, new Vector2<double>(200, 60), InputModifiers.LeftMouseButton);
         Send(RawPointerEventType.Move, new Vector2<double>(250, 120), InputModifiers.LeftMouseButton);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(over, Is.Not.EqualTo(Cursors.Grab), "no hand over it");
-            Assert.That(TreeLoop.Context.Drag.IsDragging, Is.False, "and its press carries nothing");
-        });
+        Assert.That(TreeLoop.Context.Drag.IsDragging, Is.False);
     }
 
-    // A cursor the window shows over everything - busy - stays over the sources too.
     [Test]
-    public void ACursorFromAbove_IsNotTakenByTheHand()
+    public void ACursorFromAbove_StaysOverTheSources()
     {
         _window.Cursor = Cursors.Wait;
 
@@ -91,7 +83,6 @@ public class DragSourceCursorTests
         Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.IBeam));
     }
 
-    // A source with a grip drags by the grip only: its text is text again, and the grip shows the hand.
     [Test]
     public void ASourceWithAGrip_DragsOnlyByIt()
     {
@@ -106,7 +97,7 @@ public class DragSourceCursorTests
         Assert.Multiple(() =>
         {
             Assert.That(overText, Is.EqualTo(Cursors.IBeam));
-            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Arrow));
         });
     }
 
@@ -123,7 +114,7 @@ public class DragSourceCursorTests
         Assert.Multiple(() =>
         {
             Assert.That(noSource, Is.EqualTo(Cursors.IBeam));
-            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Arrow));
         });
     }
 
@@ -142,7 +133,7 @@ public class DragSourceCursorTests
         Assert.Multiple(() =>
         {
             Assert.That(withGrip, Is.EqualTo(Cursors.IBeam));
-            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Arrow));
         });
     }
 
