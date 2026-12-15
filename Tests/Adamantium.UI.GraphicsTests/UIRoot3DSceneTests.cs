@@ -849,7 +849,7 @@ public class UIRoot3DSceneTests
         var entity = new Entity(null, "Console");
         entity.Transform.Position = WorldPosition.Zero;
         var turn = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f);
-        entity.Transform.Rotation = turn;
+        entity.Transform.Rotation = turn.As<double>();
         entity.AddComponent(new UIRoot3D
         {
             FacesCamera = false,
@@ -945,7 +945,7 @@ public class UIRoot3DSceneTests
         eye.SetFreeLookAt(WorldPosition.Zero);
         var entity = new Entity(null, "Sign");
         entity.Transform.Position = WorldPosition.Zero;
-        entity.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f);
+        entity.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f).As<double>();
         entity.AddComponent(new UIRoot3D
         {
             FacesCamera = true,
