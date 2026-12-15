@@ -97,6 +97,9 @@ public class RenderTargetPanel : Grid
    private bool _rightDown;  // Drag mode: right button held on the panel
    private bool _middleDown;
    private Vector2<double> _engagePoint;   // panel-relative cursor position at engage; restored (as screen) on release
+   private Vector2<double> _rightPressedAt;
+   private Vector2<double> _rightLooked;
+   private bool _rightTurned;
 
    // Esc is the always-available escape hatch out of mouse-look (frees the hidden cursor), the safety net for
    // Continuous mode and any missed button-up.
@@ -281,6 +284,9 @@ public class RenderTargetPanel : Grid
 
          case MouseButtons.Right:
             _rightDown = true;
+            _rightPressedAt = e.GetPosition(this);
+            _rightLooked = Vector2<double>.Zero;
+            _rightTurned = false;
             e.Pointer.Capture(this);
             if (MouseLookMode == MouseLookMode.Drag)
             {
@@ -292,6 +298,27 @@ public class RenderTargetPanel : Grid
             }
 
             break;
+      }
+   }
+
+   protected override void OnPointerMoved(PointerEventArgs e)
+   {
+      base.OnPointerMoved(e);
+      if (_rightDown && !_looking && !_rightTurned)
+      {
+         _rightTurned = PlatformSettings.ExceedsDragThreshold(e.GetPosition(this) - _rightPressedAt, this);
+      }
+   }
+
+   protected override void OnRawMouseMove(UnboundMouseEventArgs e)
+   {
+      base.OnRawMouseMove(e);
+      if (_rightDown && _looking && !_rightTurned)
+      {
+         // The cursor is held still while looking: how far the mouse went, in physical pixels, every way it went.
+         _rightLooked += new Vector2<double>(Math.Abs(e.Delta.X), Math.Abs(e.Delta.Y));
+         var threshold = PlatformSettings.DragThreshold;
+         _rightTurned = _rightLooked.X > threshold.Width || _rightLooked.Y > threshold.Height;
       }
    }
 
@@ -309,6 +336,12 @@ public class RenderTargetPanel : Grid
             break;
 
          case MouseButtons.Right:
+            // A right button that turned the camera was no click: no context menu after it.
+            if (_rightDown && _rightTurned)
+            {
+               e.Handled = true;
+            }
+
             _rightDown = false;
             if (MouseLookMode == MouseLookMode.Drag)
             {
