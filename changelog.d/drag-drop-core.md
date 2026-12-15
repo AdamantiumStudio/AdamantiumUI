@@ -7,6 +7,8 @@
   when it has any, with nothing between that takes the focus.
 - `UIComponent.ShownCursor`: the cursor shown over an element. Where it sets none of its own and a press would drag it,
   the open hand.
+- Sandbox: a light's name dropped on a model's plate attaches the light to the model where it stands, so it moves with
+  the model. While attached, the light's plate shows a Detach button that takes the light off where it stands.
 
 ### Changed
 
