@@ -15,5 +15,7 @@
 - A table hooks its own row presses (`TreeDataGrid.CanUserDragRows`) and hands them to `DragDrop.PressRow`;
   `DragDrop.Start` is gone.
 - Text that a press would drag selects nothing and shows the open hand instead of the I-beam.
+- A press on a button or a field inside a drag source no longer drags the source: whatever takes the focus keeps its
+  press (`DragDrop.PressTakenOnTheWay`).
 - A move's drag feedback is the closed hand, not the four arrows; a grip (`DragHandle`) shows the open hand. A carried
   column header shows the closed hand too, as does a web page's own drag.

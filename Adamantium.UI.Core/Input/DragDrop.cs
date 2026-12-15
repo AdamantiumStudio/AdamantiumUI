@@ -173,7 +173,7 @@ public static class DragDrop
                 return onGrip || !GetDragHandles(at).Any();
             }
 
-            if (at is IInputComponent { Focusable: true })
+            if (TakesThePress(at))
             {
                 return false;
             }
@@ -183,6 +183,23 @@ public static class DragDrop
 
         return false;
     }
+
+    /// <summary>Whether a press on <paramref name="element"/> inside <paramref name="source"/> is taken on the way by
+    /// something that takes the focus - a button, a field - and so drags nothing.</summary>
+    public static bool PressTakenOnTheWay(IUIComponent element, IUIComponent source)
+    {
+        for (var at = element; at != null && !ReferenceEquals(at, source); at = at.VisualParent)
+        {
+            if (TakesThePress(at))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TakesThePress(IUIComponent element) => element is IInputComponent { Focusable: true };
 
     private static bool IsGrip(IUIComponent element) =>
         element is IDragHandle { IsDragHandleActive: true } || element.GetValue<bool>(IsDragHandleProperty);

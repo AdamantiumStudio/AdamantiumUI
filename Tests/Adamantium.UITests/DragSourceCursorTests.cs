@@ -58,8 +58,27 @@ public class DragSourceCursorTests
     public void AButtonInASource_StaysAButton()
     {
         Send(RawPointerEventType.Move, new Vector2<double>(150, 20), InputModifiers.None);
+        var over = TreeLoop.Context.CursorState.Shown;
+        Send(RawPointerEventType.Down, new Vector2<double>(150, 20), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        Send(RawPointerEventType.Move, new Vector2<double>(200, 60), InputModifiers.LeftMouseButton);
+        Send(RawPointerEventType.Move, new Vector2<double>(250, 120), InputModifiers.LeftMouseButton);
 
-        Assert.That(TreeLoop.Context.CursorState.Shown, Is.Not.EqualTo(Cursors.Grab));
+        Assert.Multiple(() =>
+        {
+            Assert.That(over, Is.Not.EqualTo(Cursors.Grab), "no hand over it");
+            Assert.That(TreeLoop.Context.Drag.IsDragging, Is.False, "and its press carries nothing");
+        });
+    }
+
+    // A cursor the window shows over everything - busy - stays over the sources too.
+    [Test]
+    public void ACursorFromAbove_IsNotTakenByTheHand()
+    {
+        _window.Cursor = Cursors.Wait;
+
+        Send(RawPointerEventType.Move, new Vector2<double>(20, 20), InputModifiers.None);
+
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Wait));
     }
 
     [Test]

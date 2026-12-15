@@ -1114,10 +1114,10 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         set => SetValue(CursorProperty, value);
     }
 
-    /// <summary>The cursor shown over this element: its own; where it has none of its own and a press would drag it, the
-    /// open hand.</summary>
+    /// <summary>The cursor shown over this element: its own or one it inherits; where it would show only the default and
+    /// a press would drag it, the open hand.</summary>
     protected internal virtual Cursor ShownCursor =>
-        HasNoCursorOfItsOwn && DragDrop.PressDrags(this) ? Cursors.Grab : Cursor;
+        HasNoCursorOfItsOwn && Equals(Cursor, Cursor.Default) && DragDrop.PressDrags(this) ? Cursors.Grab : Cursor;
 
     /// <summary>Whether its cursor is only the inherited or default one, set on nothing of its own.</summary>
     protected bool HasNoCursorOfItsOwn => GetValueSource(CursorProperty) is ValuePriority.Inherited or ValuePriority.Default;

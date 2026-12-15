@@ -120,6 +120,8 @@ public sealed partial class DragSession : IDragSession
         if (e.ChangedButton != MouseButtons.Left || IsDragActive) return;
         if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
+        // A button or a field in the source keeps its press, as the cursor over it says.
+        if (e.OriginalSource is IUIComponent pressed && input is IUIComponent source && PressTakenOnTheWay(pressed, source)) return;
 
         // The press means a drag here, not a selection in the text it landed on.
         e.IsTakenForDrag = true;
