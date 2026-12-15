@@ -42,10 +42,10 @@ public static class Cursors
     /// <summary>Drag feedback for a LINK.</summary>
     public static Cursor DragLink { get; } = new(CursorType.DragLink);
 
-    /// <summary>Over what a press would drag: an open hand.</summary>
+    public static Cursor DragMove { get; } = new(CursorType.DragMove);
+
     public static Cursor Grab { get; } = new(CursorType.Grab);
 
-    /// <summary>Drag feedback for a MOVE: a closed hand carrying it.</summary>
     public static Cursor Grabbing { get; } = new(CursorType.Grabbing);
 
     /// <summary>The shared description for a standard shape - the way to turn a <see cref="CursorType"/> that arrived as
@@ -71,6 +71,7 @@ public static class Cursors
         CursorType.Wait => Wait,
         CursorType.DragCopy => DragCopy,
         CursorType.DragLink => DragLink,
+        CursorType.DragMove => DragMove,
         CursorType.Grab => Grab,
         CursorType.Grabbing => Grabbing,
         _ => null,

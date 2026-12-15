@@ -11,11 +11,6 @@ namespace Adamantium.UI.Controls;
 /// other element can use the attached <c>DragDrop.IsDragHandle</c>.</summary>
 public class DragHandle : Control, IDragHandle
 {
-    public DragHandle()
-    {
-        Cursor = Cursors.Grab;   // the grip advertises itself before the press
-    }
-
     /// <summary>Whether the grip is in force. False and the source drags by its whole body again - bind a "drag only by
     /// the handle" switch here rather than hiding the control, so the grip stays where the eye expects it.</summary>
     public static readonly AdamantiumProperty IsActiveProperty = AdamantiumProperty.Register(nameof(IsActive),

@@ -595,7 +595,8 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             _measuring = true;
             _measuringDown = measuringDown;
             var unclipped = MeasureCore(availableSize);
-            _unclippedDesiredWidth = unclipped.Width;
+            // Measured unbounded, it never learnt its slot: wider than it says nothing, and it is cut to it as ever.
+            _unclippedDesiredWidth = double.IsInfinity(availableSize.Width) ? double.PositiveInfinity : unclipped.Width;
             var desiredSize = unclipped.Constrain(availableSize);
             _measuring = false;
             _measuringDown = false;
