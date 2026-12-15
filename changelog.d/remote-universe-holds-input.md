@@ -1,0 +1,6 @@
+### Added
+
+- `IRemoteUniverse.HoldsBackInput`: while true, the input the panel gives the host - the pointer, buttons, wheel, keys,
+  text and focus - is kept, in order, and sent once it is false again; `PointerSent` is raised as it is sent. For one
+  that asks the host something by another way - the editor, through the debugger at a stop - and wants what the user
+  did after it to reach the host after it too.
