@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- How the sandbox's scene roots look: linked once by its map (SceneRoots), global to the scene's UI. -->
 <ResourceDictionary xmlns="http://adamantium/ui"
-                    xmlns:x="http://adamantium/ui/xaml/extensions">
+                    xmlns:x="http://adamantium/ui/xaml/extensions"
+                    xmlns:scene="clr-namespace:Adamantium.UI.Sandbox.SceneUI">
+    <!-- A light's name dropped on a model's plate hangs the light under the model; its plate's button takes it off. -->
+    <scene:AttachLightOnDrop x:Key="AttachLightOnDrop"/>
+    <scene:DetachLight x:Key="DetachLight"/>
     <!-- In the scene's theme and variant, as its controls are: a window's surface and its text, a hairline round it. -->
     <Style Selector="Border.ScenePlate">
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>

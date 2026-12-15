@@ -42,6 +42,8 @@ internal sealed class MacOSCursors(MacOSPlatform platform) : INativeCursors
         CursorType.IBeam => NSCursor.IBeam,
         CursorType.No => NSCursor.OperationNotAllowed,
         CursorType.SizeAll => NSCursor.ClosedHand,
+        CursorType.Grab => NSCursor.OpenHand,
+        CursorType.Grabbing => NSCursor.ClosedHand,
         CursorType.SizeNS => NSCursor.ResizeUpDown,
         CursorType.SizeWE => NSCursor.ResizeLeftRight,
         CursorType.SizeNESW => NSCursor.ResizeTopRightBottomLeft,

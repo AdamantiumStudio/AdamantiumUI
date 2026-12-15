@@ -31,7 +31,6 @@ public class TreeDataGridRowDragTests
     [SetUp]
     public void SetUp()
     {
-        DragDrop.Start();
         _records = Enumerable.Range(1, 4).Select(i => new DraggedRecord { Name = $"Row {i}" }).ToList();
         _grid = new TreeDataGrid
         {
@@ -92,6 +91,58 @@ public class TreeDataGridRowDragTests
         var carried = CarriedByDragFrom(1, InputModifiers.LeftShift);
 
         Assert.That(carried, Is.Null);
+    }
+
+    // The drag decides the cursor by the rule it presses by: over a row it would carry, the open hand, text in it too.
+    [Test]
+    public void ARowThatWouldBeDragged_ShowsTheOpenHand()
+    {
+        Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
+
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+    }
+
+    [Test]
+    public void ARowOfATableThatDoesNotLetRowsBeDragged_ShowsNoHand()
+    {
+        _grid.CanUserDragRows = false;
+
+        Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
+
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.Not.EqualTo(Cursors.Grab));
+    }
+
+    [Test]
+    public void RowsLetBeDragged_UnderAStillPointer_GiveTheHand()
+    {
+        _grid.CanUserDragRows = false;
+        Send(RawPointerEventType.Move, MiddleOf(1), InputModifiers.None);
+
+        _grid.CanUserDragRows = true;
+
+        Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+    }
+
+    // A view model that says what its row carries is heard over the table's records.
+    [Test]
+    public void ARowsOwnDragData_IsCarriedInsteadOfItsRecord()
+    {
+        var row = (DataGridRow)_grid.ItemContainerGenerator.ContainerFromIndex(1);
+        DragDrop.SetDragData(row, "its own");
+        string carried = null;
+        DragDrop.SetDragStartedCommand(row,
+            new AdamantiumCommand<object>(arg => carried = ((DragDropEventArgs)arg).Data?.Get<string>()));
+
+        Send(RawPointerEventType.Down, MiddleOf(1), InputModifiers.LeftMouseButton, MouseButtons.Left);
+        Send(RawPointerEventType.Move, MiddleOf(1) + new Vector2<double>(0, 60), InputModifiers.LeftMouseButton);
+
+        Assert.That(carried, Is.EqualTo("its own"));
+    }
+
+    private Vector2<double> MiddleOf(int index)
+    {
+        var row = (DataGridRow)_grid.ItemContainerGenerator.ContainerFromIndex(index);
+        return row.TranslatePoint(new Vector2<double>(row.RenderSize.Width / 2, row.RenderSize.Height / 2), _window);
     }
 
     // What a press in the middle of the row, then a move well past the threshold, starts carrying - null for no drag.

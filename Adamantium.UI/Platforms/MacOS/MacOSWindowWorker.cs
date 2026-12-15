@@ -165,7 +165,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(this);
-        Input.DragDrop.RegisterNativeDropTarget(window);
+        DragDrop.RegisterNativeDropTarget(window);
         _platform.Register(_modality);
         window.OnSourceInitialized();
         window.StateChanged += WindowOnStateChanged;
@@ -1327,7 +1327,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         _platform.Unregister(_modality);
         _modality.Close();
 
-        Input.DragDrop.UnregisterNativeDropTarget(_window);
+        DragDrop.UnregisterNativeDropTarget(_window);
         UIContext.UIApplication.RemoveWindow(_window);
         _window.SetHandle(IntPtr.Zero);
         OnMainThread(() =>

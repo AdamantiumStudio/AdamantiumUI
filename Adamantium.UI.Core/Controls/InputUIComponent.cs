@@ -875,7 +875,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         if (e.Pointer.Type != PointerType.Touch)
         {
-            CursorState.Of(this)?.Show(this, Cursor);
+            CursorState.Of(this)?.Show(this, ShownCursor);
         }
     }
 
@@ -888,7 +888,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
             return;
         }
 
-        CursorState.Of(parent)?.Show(parent, parent.Cursor);
+        CursorState.Of(parent)?.Show(parent, parent.ShownCursor);
     }
 
     /// <summary>True while this element holds a pointer.</summary>

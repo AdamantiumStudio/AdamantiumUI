@@ -15,4 +15,6 @@
     <Phrase Key="IntensityTip" Text="Насколько ярко светит"/>
     <Phrase Key="ApplyTip" Text="Сохранить заметку и тон света"/>
     <Phrase Key="ResetTip" Text="Вернуть свет как был"/>
+    <Phrase Key="Detach" Text="Открепить"/>
+    <Phrase Key="DetachTip" Text="Снять с модели, оставив на месте"/>
 </Language>

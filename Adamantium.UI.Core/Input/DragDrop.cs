@@ -1,33 +1,15 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Core.Commands;
-using Adamantium.UI.Core.Controls;
-using Adamantium.UI.Core.Dispatcher;
-using Adamantium.Mathematics;
-using Adamantium.ProceduralGeometry;
-using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Adorners;
-using Adamantium.UI.Controls.DataGrid;
-using Adamantium.UI.Controls.Primitives;
-using Adamantium.UI.Controls.Text;
-using Adamantium.UI.Controls.Decorators;
-using Adamantium.UI.Controls.Panels;
-using Adamantium.UI.Core;
-using Adamantium.UI.Core.Collections;
-using Adamantium.UI.Core.Input;
-using Adamantium.UI.Core.Media;
-using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 
-namespace Adamantium.UI.Input;
+namespace Adamantium.UI.Core.Input;
 
 /// <summary>
 /// Attached drag-drop: <c>AllowDrag</c> + <c>DragData</c> on a source, <c>AllowDrop</c> + <c>DropCommand</c> on a target;
 /// the dragged element follows the cursor as an <see cref="IDragGhost"/>. The drag itself is its context's
-/// (<see cref="DragSession"/>).
+/// (<see cref="IUIContext.Drag"/>).
 /// </summary>
 public static class DragDrop
 {
@@ -96,7 +78,7 @@ public static class DragDrop
     // drags by its whole body, exactly as every existing markup expects. One property, so there is no "marked the grip
     // but forgot the flag" state to debug.
     public static readonly AdamantiumProperty IsDragHandleProperty = AdamantiumProperty.RegisterAttached(
-        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false));
+        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnIsDragHandleChanged));
 
     public static bool GetIsDragHandle(AdamantiumComponent e) => e.GetValue<bool>(IsDragHandleProperty);
     public static void SetIsDragHandle(AdamantiumComponent e, bool value) => e.SetValue(IsDragHandleProperty, value);
@@ -157,6 +139,16 @@ public static class DragDrop
         if (a is not IInputComponent input) return;
         input.PreviewPointerPressed -= OnSourceDown;   // idempotent
         if (e.NewValue is true) input.PreviewPointerPressed += OnSourceDown;
+        PressChanged(input);
+    }
+
+    /// <summary>What a press inside <paramref name="element"/> drags changed - a source or a grip came or went: the
+    /// cursor under a pointer that stands still is shown again.</summary>
+    public static void PressChanged(IUIComponent element) => CursorState.Of(element)?.ShowAgain();
+
+    private static void OnIsDragHandleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is IUIComponent element) PressChanged(element);
     }
 
     private static void OnSourceDown(object sender, PointerPressedEventArgs e)
@@ -169,47 +161,52 @@ public static class DragDrop
     /// marked with <see cref="IsDragHandleProperty"/>.</summary>
     public static IEnumerable<IUIComponent> GetDragHandles(IUIComponent element)
     {
-        foreach (var child in element.VisualChildren)
+        // One walk with its own stack, not an iterator per element at every level: the cursor asks this on a move.
+        var pending = new Stack<IUIComponent>(element.VisualChildren.Reverse());
+        while (pending.Count > 0)
         {
-            if (child is IDragHandle { IsDragHandleActive: true } || GetIsDragHandle((AdamantiumComponent)child))
+            var child = pending.Pop();
+            if (IsGrip(child))
             {
                 yield return child;
             }
-            foreach (var nested in GetDragHandles(child)) yield return nested;
+
+            foreach (var nested in child.VisualChildren.Reverse()) pending.Push(nested);
         }
     }
+
+    /// <summary>Whether a press on <paramref name="element"/> starts a drag, as the drag of its context decides it.</summary>
+    public static bool PressDrags(IUIComponent element) => DragOf(element) is { } drag && drag.PressDrags(element);
+
+    /// <summary>Whether a press on <paramref name="element"/> inside <paramref name="source"/> is taken on the way by
+    /// something that takes the focus - a button, a field - and so drags nothing.</summary>
+    public static bool PressTakenOnTheWay(IUIComponent element, IUIComponent source)
+    {
+        for (var at = element; at != null && !ReferenceEquals(at, source); at = at.VisualParent)
+        {
+            if (TakesThePress(at))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static bool TakesThePress(IUIComponent element) => element is IInputComponent { Focusable: true };
+
+    internal static bool IsGrip(IUIComponent element) =>
+        element is IDragHandle { IsDragHandleActive: true } || element.GetValue<bool>(IsDragHandleProperty);
 
     // Esc cancels ANY in-progress drag. A class handler on every root's tunnelling PreviewKeyDown - a window's, the scene's
     // overlay's - catches it before a control consumes the key. Registered once.
     static DragDrop()
     {
         Keyboard.PreviewKeyDownEvent.RegisterClassHandler<IRootVisualComponent>(new KeyEventHandler(OnGlobalKeyDown));
-        TreeDataGrid.CanUserDragRowsProperty.Changed += OnCanUserDragRowsChanged;
     }
 
-    /// <summary>Starts following what is dragged before any element asks for it: a table's
-    /// <see cref="TreeDataGrid.CanUserDragRows"/> is heard as it is set, which may be before anything touches this
-    /// class.</summary>
-    internal static void Start()
-    {
-    }
-
-    private static readonly PointerPressedEventHandler RowPressHandler = OnRowPressed;
-
-    // A table whose rows the user drags is told of the presses its rows took - handled ones too: the row has picked its
-    // cells by then, and a press it gave to a column's line or a cell's editor holds the pointer or the editor.
-    private static void OnCanUserDragRowsChanged(object sender, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (sender is not TreeDataGrid grid) return;
-
-        grid.RemoveHandler(PointerEvents.PointerPressedEvent, RowPressHandler);
-        if (e.NewValue is true) grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
-    }
-
-    private static void OnRowPressed(object sender, PointerPressedEventArgs e)
-    {
-        if (sender is IInputComponent input) DragOf(input)?.PressRow(input, e);
-    }
+    /// <summary>A press on a row of a table whose rows the user drags: arms the row's drag.</summary>
+    public static void PressRow(IInputComponent table, PointerPressedEventArgs e) => DragOf(table)?.PressRow(table, e);
 
     private static void OnGlobalKeyDown(object sender, KeyEventArgs e) =>
         DragOf(sender as IUIComponent)?.KeyDown(e);

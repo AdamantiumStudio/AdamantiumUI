@@ -21,7 +21,7 @@ using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
-using static Adamantium.UI.Input.DragDrop;
+using static Adamantium.UI.Core.Input.DragDrop;
 
 namespace Adamantium.UI.Input;
 
@@ -120,6 +120,8 @@ public sealed partial class DragSession : IDragSession
         if (e.ChangedButton != MouseButtons.Left || IsDragActive) return;
         if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
+        // A button or a field in the source keeps its press, as the cursor over it says.
+        if (e.OriginalSource is IUIComponent pressed && input is IUIComponent source && PressTakenOnTheWay(pressed, source)) return;
 
         // The press means a drag here, not a selection in the text it landed on.
         e.IsTakenForDrag = true;
@@ -372,7 +374,7 @@ public sealed partial class DragSession : IDragSession
         DragDropEffects.None => Cursors.No,        // ⊘ can't drop here
         DragDropEffects.Copy => Cursors.DragCopy,  // arrow + green plus
         DragDropEffects.Link => Cursors.Hand,
-        _ => Cursors.SizeAll,                       // Move
+        _ => Cursors.Grabbing,                      // Move: carried in a closed hand
     };
 
     // The insertion line: over an AllowDrop items host (a ListBox or a TreeView), show a bar where an item would land and
@@ -1035,7 +1037,8 @@ public sealed partial class DragSession : IDragSession
     private void BeginDrag(object data = null)
     {
         _dragging = true;
-        var records = data == null && _source is DataGridRow row ? RecordsCarriedFrom(row) : null;
+        // A row's own DragData, from its view model, is what it carries; without one it carries the table's records.
+        var records = data == null && _source is DataGridRow row && GetDragData(row) == null ? RecordsCarriedFrom(row) : null;
         _data = data != null ? AsPackage(data)
             : records != null ? AsPackage(records)
             : ResolveData((AdamantiumComponent)_source);
@@ -1121,22 +1124,52 @@ public sealed partial class DragSession : IDragSession
             return;
         }
 
-        DataGridRow row = null;
         // Where it landed, not the table the event is told to by now.
-        for (var at = e.OriginalSource as IUIComponent; at != null && !ReferenceEquals(at, grid); at = at.VisualParent)
-        {
-            if (at is DataGridCell { IsEditing: true } or ButtonBase) return;
-            if (at is DataGridRow found)
-            {
-                row = found;
-                break;
-            }
-        }
-
-        if (row is not { IsGroup: false, IsRowDetails: false, Item: not null } || !ReferenceEquals(row.Owner, grid)) return;
+        if (FindPressedRow(e.OriginalSource as IUIComponent) is not { } row || !ReferenceEquals(row.Owner, grid)) return;
         if (!LetsGoOfEarlierPress(e)) return;
 
         Arm(row, e);
+    }
+
+    // A source set with AllowDrag, pressed on its grip when it has any, or a record's row of a table whose rows drag.
+    public bool PressDrags(IUIComponent element) => PressesASource(element) || FindPressedRow(element) != null;
+
+    // It is a source or inside one, on the source's grip when it has any, and nothing between them takes the focus.
+    private static bool PressesASource(IUIComponent element)
+    {
+        var onGrip = false;
+        for (var at = element; at != null; at = at.VisualParent)
+        {
+            if (at.GetValue<bool>(AllowDragProperty))
+            {
+                return onGrip || !GetDragHandles(at).Any();
+            }
+
+            if (TakesThePress(at))
+            {
+                return false;
+            }
+
+            onGrip |= IsGrip(at);
+        }
+
+        return false;
+    }
+
+    // The record's row of a table whose rows the user drags that a press on the element drags; none on a button in a cell
+    // (an expander, a check box), in the cell being edited, on a caption or a details panel.
+    private static DataGridRow FindPressedRow(IUIComponent element)
+    {
+        for (var at = element; at != null; at = at.VisualParent)
+        {
+            if (at is DataGridCell { IsEditing: true } or ButtonBase or TreeDataGrid) return null;
+            if (at is DataGridRow row)
+            {
+                return row is { IsGroup: false, IsRowDetails: false, Item: not null, Owner.CanUserDragRows: true } ? row : null;
+            }
+        }
+
+        return null;
     }
 
     public void KeyDown(KeyEventArgs e)

@@ -23,6 +23,8 @@ internal static class OutputCursorExtensions
         OutputCursor.SizeNS => Cursors.SizeNS,
         OutputCursor.UpArrow => Cursors.UpArrow,
         OutputCursor.Wait => Cursors.Wait,
+        OutputCursor.Grab => Cursors.Grab,
+        OutputCursor.Grabbing => Cursors.Grabbing,
         _ => Cursors.Arrow
     };
 
@@ -44,6 +46,8 @@ internal static class OutputCursorExtensions
         CursorType.SizeNS => OutputCursor.SizeNS,
         CursorType.UpArrow => OutputCursor.UpArrow,
         CursorType.Wait => OutputCursor.Wait,
+        CursorType.Grab => OutputCursor.Grab,
+        CursorType.Grabbing => OutputCursor.Grabbing,
         _ => OutputCursor.Arrow
     };
 }

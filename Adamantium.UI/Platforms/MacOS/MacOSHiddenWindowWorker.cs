@@ -10,6 +10,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;
 
@@ -75,7 +76,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         window.SetSurfaceHandle(_layer);
         Tell();
 
-        Input.DragDrop.RegisterNativeDropTarget(window);
+        DragDrop.RegisterNativeDropTarget(window);
         UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(_modality);
@@ -341,7 +342,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         _platform.HiddenCarry.Forget(this);
         _platform.Unregister(_modality);
         _modality.Close();
-        Input.DragDrop.UnregisterNativeDropTarget(_window);
+        DragDrop.UnregisterNativeDropTarget(_window);
         UIContext.UIApplication.RemoveWindow(_window);
         _window.SetHandle(IntPtr.Zero);
         MacOSPlatform.DispatchInput(() =>

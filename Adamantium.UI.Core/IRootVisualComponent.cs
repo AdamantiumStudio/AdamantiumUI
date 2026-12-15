@@ -52,7 +52,9 @@ public interface IRootVisualComponent : IUIComponent
 
    /// <summary>What shows the dragged element under the pointer of a drag started here: a window's is the platform's
    /// ghost window on the desktop; the scene's overlay shows it on a plate of its own.</summary>
-   IDragGhost DragGhost => UIContext?.Resolve<IDragGhost>();
+   IDragGhost DragGhost => UIContext is { } context && context.Provides(typeof(IDragGhost))
+       ? context.Resolve<IDragGhost>()
+       : null;
 
    /// <summary>What takes pictures of this root's elements - a drag's ghost: a window's is the application's, drawn by
    /// its loop; the scene's overlay has its own, drawn in the scene's frames.</summary>

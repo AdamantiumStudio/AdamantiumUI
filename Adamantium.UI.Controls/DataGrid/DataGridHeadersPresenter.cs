@@ -326,7 +326,7 @@ public class DataGridHeadersPresenter : Panel
         // An OVERRIDE, not this strip's own cursor: a carried header spends the drag OVER SOMETHING ELSE - the grouping
         // strip above, the rows below - and a per-element cursor is only ever applied for the element the pointer is
         // actually on. Set here it showed up only once the button came back up and the pointer settled on the strip.
-        if (CursorState.Of(this) is { } cursorState) cursorState.Override = Cursors.SizeAll;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = Cursors.Grabbing;
         MarkDragged(_dragging, true);
         ShowDropLine(DropTargetAt(x));
     }
