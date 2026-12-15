@@ -20,6 +20,7 @@ public class GraphNode : ICanvasNode
     private bool _isCollapsed;
     private ICanvasNodeSpecialization _specialization;
     private CanvasPaint _accent;
+    private string _problem;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -63,6 +64,13 @@ public class GraphNode : ICanvasNode
     {
         get => _accent;
         set => Set(ref _accent, value);
+    }
+
+    /// <summary>What is wrong with it, as a test says.</summary>
+    public string Problem
+    {
+        get => _problem;
+        set => Set(ref _problem, value);
     }
 
     public TrackingCollection<ICanvasSocket> Inputs { get; } = new();
@@ -227,6 +235,7 @@ public class GraphSocket : ICanvasSocket
     private string _name = string.Empty;
     private string _kind = string.Empty;
     private ICanvasNode _node;
+    private bool _isAtFault;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -278,6 +287,19 @@ public class GraphSocket : ICanvasSocket
     }
 
     public TrackingCollection<CanvasConnection> Connections { get; } = new();
+
+    /// <summary>Whether its node's problem lies here, as a test says.</summary>
+    public bool IsAtFault
+    {
+        get => _isAtFault;
+        set
+        {
+            if (_isAtFault == value) return;
+
+            _isAtFault = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAtFault)));
+        }
+    }
 
     private void Set(ref string field, string value, [CallerMemberName] string name = null)
     {

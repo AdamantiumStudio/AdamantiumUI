@@ -78,6 +78,12 @@ public partial class CanvasNode : ContentControl
         typeof(Brush), typeof(CanvasNode),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>What is wrong with the node, in words for the person; null when nothing is. The theme outlines a node
+    /// that has one and says it on a mark at its corner - see <see cref="ICanvasNode.Problem"/>.</summary>
+    public static readonly AdamantiumProperty ProblemProperty = AdamantiumProperty.Register(nameof(Problem),
+        typeof(String), typeof(CanvasNode),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
+
     /// <summary>The kind's mark on the strip, before the title - see <see cref="ICanvasNodeKind.Icon"/>. None by default.
     /// </summary>
     public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
@@ -505,6 +511,13 @@ public partial class CanvasNode : ContentControl
     {
         get => GetValue<Brush>(AccentProperty);
         set => SetValue(AccentProperty, value);
+    }
+
+    /// <summary>What is wrong with the node, in words for the person; null when nothing is.</summary>
+    public String Problem
+    {
+        get => GetValue<String>(ProblemProperty);
+        set => SetValue(ProblemProperty, value);
     }
 
     /// <summary>The key of the kind's mark on the strip among the resources: path data or a picture.</summary>

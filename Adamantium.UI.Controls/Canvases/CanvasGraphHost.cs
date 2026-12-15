@@ -599,6 +599,14 @@ internal sealed partial class CanvasGraphHost
         node.Icon = KindOf(model.Kind)?.Icon;
         Dress(model, node);
 
+        // ONE WAY: what is wrong with the node is the application's judgment, which the canvas only shows. Bound, so a
+        // problem said in words follows the language as well as the graph.
+        node.SetBinding(CanvasNode.ProblemProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Problem))
+        {
+            Source = model,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
+        });
+
         return node;
     }
 
@@ -758,6 +766,14 @@ internal sealed partial class CanvasGraphHost
                 {
                     Source = sockets[i],
                     Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay
+                });
+
+            // WHERE THE NODE'S PROBLEM LIES, if it lies here: the application's word, only shown.
+            pins[i].SetBinding(CanvasNodePin.IsAtFaultProperty,
+                new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.IsAtFault))
+                {
+                    Source = sockets[i],
+                    Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
                 });
 
             // ...and WHAT IT LOOKS LIKE, read off what flows through it. Bound to the kind rather than set once, so a

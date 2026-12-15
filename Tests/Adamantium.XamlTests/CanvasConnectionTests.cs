@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Canvases;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
@@ -404,6 +406,73 @@ public class CanvasConnectionTests
             Assert.That(source.Outputs[0].Connections[0].ToNode, Is.SameAs(nodes[1]));
         });
     }
+
+    // A NODE THE APPLICATION SAYS IS WRONG is outlined and marked, the mark says why on hover, and the socket the
+    // problem is about is ringed in the same color; told it is fine again, all of it goes.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ANodesProblem_OutlinesIt_MarksIt_AndRingsItsSocket(string theme)
+    {
+        Use(ThemeNamed(theme));
+
+        var canvas = new NodeGraph { Scene = new CanvasScene() };
+        var nodes = new Adamantium.Core.Collections.TrackingCollection<ICanvasNode>();
+        canvas.Nodes = nodes;
+
+        var node = new GraphNode { Kind = "Add", Title = "Add" };
+        node.Inputs.Add(new GraphSocket { Name = "In 1" });
+        var output = new GraphSocket(GraphNode.Branches) { Name = "Out 1" };
+        node.Outputs.Add(output);
+        nodes.Add(node);
+
+        var layer = new CanvasElementLayer { Owner = canvas };
+        var item = canvas.ItemOf(node);
+        layer.Sync(new List<ElementItem> { item });
+
+        var window = new Window { Width = 800, Height = 600, Content = layer };
+        Settle(window);
+
+        var shown = (CanvasNode)item.Element;
+        var frame = (Border)shown.GetTemplateChild("PART_ProblemFrame");
+        var mark = (Border)shown.GetTemplateChild("PART_ProblemMark");
+        var disc = shown.GetVisualDescendants().OfType<CanvasNodeSocket>()
+            .Single(socket => socket.DataContext == shown.OutputPins[0]);
+        var ring = Paint(disc.BorderBrush);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(frame.Visibility, Is.EqualTo(Visibility.Collapsed), "a node with no problem is outlined");
+            Assert.That(mark.Visibility, Is.EqualTo(Visibility.Collapsed), "a node with no problem is marked");
+        });
+
+        node.Problem = "Its sound goes nowhere";
+        output.IsAtFault = true;
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(frame.Visibility, Is.EqualTo(Visibility.Visible), "the node is not outlined");
+            Assert.That(mark.Visibility, Is.EqualTo(Visibility.Visible), "the node is not marked");
+            Assert.That(mark.ToolTip, Is.EqualTo("Its sound goes nowhere"), "the mark does not say what is wrong");
+            Assert.That(Paint(disc.BorderBrush), Is.EqualTo(Paint(frame.BorderBrush)),
+                "the socket the problem is about is not ringed in the outline's color");
+            Assert.That(Paint(disc.BorderBrush), Is.Not.EqualTo(ring), "the ring kept the socket's own color");
+        });
+
+        node.Problem = null;
+        output.IsAtFault = false;
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(frame.Visibility, Is.EqualTo(Visibility.Collapsed), "the outline stayed");
+            Assert.That(mark.Visibility, Is.EqualTo(Visibility.Collapsed), "the mark stayed");
+            Assert.That(Paint(disc.BorderBrush), Is.EqualTo(ring), "the socket did not get its own color back");
+        });
+    }
+
+    private static Color? Paint(Brush brush) => (brush as SolidColorBrush)?.Color;
 
     // A SOCKET DRAGGED TO ANOTHER PLACE ON ITS SIDE COMES OUT OF IT STILL SHOWN AS TAKEN - and so does the one it
     // changed places with. Whether a socket is filled in says whether anything is docked there; a wire drawn to a

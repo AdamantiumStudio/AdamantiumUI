@@ -876,6 +876,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CanvasNode">
+                    <Grid>
                     <Border x:Name="PART_Body" Margin="7,0,7,0"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
@@ -1009,6 +1010,10 @@
                                                 </StackPanel>
                                                 <!-- The outline the socket's kind asks for; a circle needs nothing. -->
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1076,6 +1081,10 @@
                                                     </CanvasNodeSocket>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1113,6 +1122,10 @@
                                                             Background="{Binding Fill}"/>
                                                 </CanvasNodeSocket>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1132,7 +1145,26 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- A node with a PROBLEM: outline and "!" mark - see Fluent's set. -->
+                        <Border x:Name="PART_ProblemFrame" Margin="7,0,7,0" CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderThickness="2" BorderBrush="{ObservableResource SystemFillColorCaution}"
+                                IsHitTestVisible="False"/>
+                        <Border x:Name="PART_ProblemMark" Width="20" Height="20" CornerRadius="10"
+                                MinWidth="0" MinHeight="0"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-3,0"
+                                Background="{ObservableResource SystemFillColorCaution}"
+                                ToolTip="{TemplateBinding Problem}">
+                            <TextBlock Text="!" FontWeight="Bold" FontSize="13"
+                                       Foreground="{ObservableResource SolidBackgroundFillColorBase}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="Problem" Value="{x:Null}">
+                            <Setter TargetName="PART_ProblemFrame" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_ProblemMark" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <!-- FOLDED: the strip is the whole node - see Fluent's set. -->
                         <PropertyTrigger Property="IsCollapsed" Value="true">
                             <Setter TargetName="PART_Rows" Property="Visibility" Value="Collapsed"/>
