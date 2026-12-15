@@ -12,6 +12,10 @@ public interface IDragSession
     /// <summary>A press on a drag source: arms its drag, which starts as the pointer moves past the threshold.</summary>
     void Press(IInputComponent source, PointerPressedEventArgs e);
 
+    /// <summary>Whether a press on <paramref name="element"/> would drag something: the one rule both a press and the
+    /// cursor over it go by.</summary>
+    bool PressDrags(IUIComponent element);
+
     /// <summary>A press in a table whose rows can be dragged: arms the drag of the row it landed on.</summary>
     void PressRow(IInputComponent table, PointerPressedEventArgs e);
 

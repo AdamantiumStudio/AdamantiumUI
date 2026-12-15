@@ -13,3 +13,6 @@
   not a nested iterator per element.
 - A context whose services have no drag ghost window, as in a test harness, drags without one again instead of
   throwing "IDragGhost is not registered".
+- The rows of a table whose rows the user drags show the open hand, text in them too. The drag decides the cursor by
+  the same rule it presses by (`IDragSession.PressDrags`), so no control adds its own.
+- A row with its own `DragData`, from its view model, carries it instead of the table's records.
