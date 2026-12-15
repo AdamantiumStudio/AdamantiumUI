@@ -99,10 +99,11 @@ public class LightAttachmentTests
 
     private void DropOnModel(Entity carried)
     {
+        // As the drag session hands it: the element under the pointer - the model's name - as the original source.
         var target = (Border)_model.GetComponent<ModelPlate>().Content;
         var data = new DataPackage();
         data.Set(carried);
-        var drop = new DragDropEventArgs(data, carried, default) { Source = target };
+        var drop = new DragDropEventArgs(data, carried, default) { OriginalSource = target.Child };
 
         DragDrop.GetDropCommand(target).Execute(drop);
         NextFrame();

@@ -22,7 +22,8 @@ public class AttachLightOnDrop : ICommand
 
     public void Execute(object parameter = null)
     {
-        if (parameter is not DragDropEventArgs { Source: IUIComponent target } drop
+        // What the pointer was over: the drop's Source is moved along as its events route.
+        if (parameter is not DragDropEventArgs { OriginalSource: IUIComponent target } drop
             || drop.Data.Get<Entity>() is not { } light || light.GetComponent<Light>() == null)
         {
             return;
