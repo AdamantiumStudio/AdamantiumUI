@@ -73,8 +73,6 @@
     <Phrase Key="EraseStrokeDescription" Text="Убирает весь штрих, которого коснулся"/>
     <Phrase Key="Texture" Text="Текстура"/>
     <Phrase Key="TextureDescription" Text="Положить поверхность, на которой можно рисовать картинку"/>
-    <Phrase Key="Node" Text="Узел"/>
-    <Phrase Key="NodeDescription" Text="Поставить узел на плоскость"/>
     <Phrase Key="CurveDescription" Text="Щёлкайте, чтобы ставить точки; двойной щелчок заканчивает"/>
     <Phrase Key="Control" Text="Контрол"/>
     <Phrase Key="Controls" Text="Контролы"/>

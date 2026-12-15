@@ -1,0 +1,109 @@
+<ResourceDictionary xmlns:x="http://adamantium/ui/xaml/extensions"
+        xmlns="http://adamantium/ui">
+
+    <!-- The marks of the graph page's node kinds, drawn in a 12-unit box; the stroke is CurrentColor, the Foreground of
+         where the mark stands - the palette's text, the strip's. -->
+
+    <DrawingImage x:Key="GraphColorIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M6,1 C8,4 10,6 10,8 A4,4 0 0 1 2,8 C2,6 4,4 6,1 Z"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphNumberIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M4,1 L3,11 M9,1 L8,11 M1,4 L11,4 M1,8 L11,8"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphMixIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M1,6 A3.5,3.5 0 1 1 8,6 A3.5,3.5 0 1 1 1,6 Z M4,6 A3.5,3.5 0 1 1 11,6 A3.5,3.5 0 1 1 4,6 Z"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphAddIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M6,1 L6,11 M1,6 L11,6"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphScaleIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M2,2 L10,10 M10,2 L2,10"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphGrayIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M6,1 A5,5 0 0 0 6,11 Z" Brush="CurrentColor"/>
+            <GeometryDrawing Geometry="M1,6 A5,5 0 1 1 11,6 A5,5 0 1 1 1,6 Z"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphMergeIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M1,2 L6,6 L1,10 M6,6 L11,6"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+        </DrawingGroup>
+    </DrawingImage>
+
+    <DrawingImage x:Key="GraphOutputIcon">
+        <DrawingGroup>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <RectangleGeometry Rect="0,0,12,12"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+            <GeometryDrawing Geometry="M1,6 A5,5 0 1 1 11,6 A5,5 0 1 1 1,6 Z"
+                             Stroke="CurrentColor" StrokeThickness="1.2"/>
+            <GeometryDrawing Brush="CurrentColor">
+                <GeometryDrawing.Geometry>
+                    <EllipseGeometry Center="6,6" RadiusX="2" RadiusY="2"/>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+        </DrawingGroup>
+    </DrawingImage>
+
+</ResourceDictionary>

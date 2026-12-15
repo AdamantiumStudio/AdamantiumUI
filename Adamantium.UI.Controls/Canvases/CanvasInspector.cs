@@ -102,8 +102,8 @@ public class CanvasInspector : Control, ICanvasPart
     /// <summary>Shown on a graph's second tab when its node kinds are the face chosen there.</summary>
     public static readonly AdamantiumProperty NodesFaceProperty = Face(nameof(NodesFace));
 
-    /// <summary>Shown on the Inspector tab when the application has given content of its own for it
-    /// (<see cref="InfiniteCanvas.InspectorContent"/>).</summary>
+    /// <summary>Shown on the Inspector tab while something is selected, when the application has given content of its
+    /// own for it (<see cref="InfiniteCanvas.InspectorContent"/>).</summary>
     public static readonly AdamantiumProperty OwnContentFaceProperty = Face(nameof(OwnContentFace));
 
     /// <summary>The node kinds as a face of the second tab, beside the layers - the third of the radio switches.</summary>
@@ -124,10 +124,6 @@ public class CanvasInspector : Control, ICanvasPart
     /// <summary>The application's content for the Inspector tab (<see cref="InfiniteCanvas.InspectorContent"/>).</summary>
     public static readonly AdamantiumProperty OwnContentProperty = AdamantiumProperty.Register(nameof(OwnContent),
         typeof(Object), typeof(CanvasInspector), new PropertyMetadata(null));
-
-    /// <summary>The application's word for the Inspector tab (<see cref="InfiniteCanvas.InspectorHeader"/>).</summary>
-    public static readonly AdamantiumProperty OwnHeaderProperty = AdamantiumProperty.Register(nameof(OwnHeader),
-        typeof(String), typeof(CanvasInspector), new PropertyMetadata(null));
 
     /// <summary>Marks a section as the selection frame's: shown only while several things are selected, and reading
     /// <see cref="InfiniteCanvas.SelectionFrame"/> - one object however many are selected.</summary>
@@ -252,12 +248,6 @@ public class CanvasInspector : Control, ICanvasPart
     {
         get => GetValue(OwnContentProperty);
         private set => SetCurrentValue(OwnContentProperty, value);
-    }
-
-    public String OwnHeader
-    {
-        get => GetValue<String>(OwnHeaderProperty);
-        private set => SetCurrentValue(OwnHeaderProperty, value);
     }
 
     public Visibility GraphActions => GetValue<Visibility>(GraphActionsProperty);
@@ -687,6 +677,7 @@ public class CanvasInspector : Control, ICanvasPart
 
         ReadTool();
         ReadSections();
+        ReadHeader();
     }
 
     // Which of the two faces the person asked for last - see the note where the faces are settled.
@@ -772,7 +763,6 @@ public class CanvasInspector : Control, ICanvasPart
         IsGraph = Canvas is NodeGraph;
         OffersNodes = Canvas?.OffersNodes ?? false;
         OwnContent = Canvas?.InspectorContent;
-        OwnHeader = Canvas?.InspectorHeader;
         SetCurrentValue(GraphActionsProperty, Shown(IsGraph));
         SetCurrentValue(DrawingActionsProperty, Shown(IsDrawing && ShowsDrawingActions));
         SetCurrentValue(ClearActionProperty, Shown(ShowsDrawingActions));
@@ -862,7 +852,7 @@ public class CanvasInspector : Control, ICanvasPart
         var chosen = Canvas?.Selection;
         var many = chosen?.Count ?? 0;
         // The application's own content names what it shows itself.
-        Header = !ShowsProperties || OwnContent != null ? null
+        Header = !ShowsProperties || OwnContentFace == Visibility.Visible ? null
             : many > 1 ? $"{many} objects selected"
             : many == 1 ? Placed(chosen[0])
             : null;
@@ -895,10 +885,10 @@ public class CanvasInspector : Control, ICanvasPart
         var anything = many > 0;
         var tool = _toolWanted || !anything;
 
-        // The application's own content stands in for the canvas's pages.
-        var own = OwnContent != null;
+        // The application's own content stands in for the selection's page; with nothing selected the tool's shows.
+        var own = OwnContent != null && !tool && anything;
 
-        SetCurrentValue(ToolFaceProperty, Shown(ShowsProperties && !own && tool));
+        SetCurrentValue(ToolFaceProperty, Shown(ShowsProperties && tool));
         SetCurrentValue(SelectionFaceProperty, Shown(ShowsProperties && !own && !tool && anything && lines > 0));
         SetCurrentValue(OwnContentFaceProperty, Shown(ShowsProperties && own));
         SetCurrentValue(StructureFaceProperty, Shown(ShowsStructure));

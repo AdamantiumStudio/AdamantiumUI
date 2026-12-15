@@ -70,7 +70,7 @@ public class CanvasNodesSourceTests
 
         public CanvasPaint Accent { get; init; }
 
-        public object Icon { get; init; }
+        public string Icon { get; init; }
 
         public ICanvasNodeSpecialization Create() => new Body(Kind, _inputs, _outputs);
 
@@ -1399,43 +1399,6 @@ public class CanvasNodesSourceTests
         });
     }
 
-    // A PRESS ON SOMETHING ALREADY THERE is about that thing. The node tool put a new node on top of the one that was
-    // clicked, which is the one thing a press on a node cannot mean.
-    [Test]
-    public void TheNodeToolDoesNotPutANodeOnTopOfOne()
-    {
-        var (canvas, _, nodes) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") };
-
-        var select = new SelectTool();
-        canvas.DefaultTool = select;
-
-        var tool = new NodeTool();
-        canvas.Tool = tool;
-
-        var model = Made("Add", 0, 0);
-        nodes.Add(model);
-
-        var item = canvas.ItemsHere().OfType<ElementItem>().Single();
-        var middle = new Vector2<double>(item.World.X + item.World.Width / 2, item.World.Y + item.World.Height / 2);
-
-        tool.OnPressed(canvas, new CanvasPointerEventArgs
-        {
-            World = middle,
-            Pointer = middle,
-            Button = Adamantium.UI.Core.Input.MouseButtons.Left,
-            ClickCount = 1
-        });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(canvas.InspectorFace, Is.Not.EqualTo(CanvasInspectorFace.Nodes),
-                "it offered to make a node on top of the one pressed");
-            Assert.That(nodes, Has.Count.EqualTo(1));
-            Assert.That(canvas.Selection, Has.Count.EqualTo(1), "the press did not take hold of what it landed on");
-        });
-    }
-
     // A COLOR is a value on the node and a brush on the strip, and the brush is made per node: written into a shared
     // one, a node's color took the theme's accent with it and recolored everything else wearing it.
     [Test]
@@ -1513,17 +1476,17 @@ public class CanvasNodesSourceTests
 
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind>
         {
-            new Sort("Add") { Icon = "M0,6 L12,6 M6,0 L6,12" },
-            new Sort("Lerp") { Icon = "M0,0 L12,12" },
+            new Sort("Add") { Icon = "AddIcon" },
+            new Sort("Lerp") { Icon = "LerpIcon" },
             new Sort("Output")
         };
 
-        Assert.That(node.Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "the catalog came after the node and never marked it");
+        Assert.That(node.Icon, Is.EqualTo("AddIcon"), "the catalog came after the node and never marked it");
 
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.EqualTo("M0,0 L12,12"), "the node changed kind and kept the old mark");
+        Assert.That(node.Icon, Is.EqualTo("LerpIcon"), "the node changed kind and kept the old mark");
 
         model.Kind = "Output";
         TreeLoop.Flush(node);
@@ -1534,7 +1497,7 @@ public class CanvasNodesSourceTests
         later.Title = "Later";
         nodes.Add(later);
 
-        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "a node added after the catalog is bare");
+        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("AddIcon"), "a node added after the catalog is bare");
     }
 
     // A node LEAVING the graph takes its wires, both ends of each - nothing is left pointing at a node nobody holds.
@@ -1555,11 +1518,11 @@ public class CanvasNodesSourceTests
         Assert.That(sink.Inputs[0].Connections, Is.Empty, "the far end still holds a wire from a node that is gone");
     }
 
-    // Asking for a node turns the panel to the list of kinds, and PICKING is the answer: writing a kind puts that node
-    // where it was asked for, and the list stays for the next. What the wire does when it lands is asked where nodes
-    // really lay out - sockets are template parts, and a theme is what gives a node one (CanvasConnectionTests).
+    // Asking for a node turns the panel to the list of kinds; a kind placed with no point of its own goes where it was
+    // asked for, and the list stays for the next. What the wire does when it lands is asked where nodes really lay out -
+    // sockets are template parts, and a theme is what gives a node one (CanvasConnectionTests).
     [Test]
-    public void PickingAKindPutsThatNodeWhereItWasAskedFor()
+    public void AKindPlacedGoesWhereItWasAskedFor()
     {
         var (canvas, _, nodes) = Stage();
         var lerp = new Sort("Lerp");
@@ -1574,33 +1537,40 @@ public class CanvasNodesSourceTests
             Assert.That(canvas.IsInspectorOpen, Is.True, "the list was asked for and left folded away");
         });
 
-        canvas.PickedKind = lerp;
+        canvas.Place(lerp);
 
         Assert.Multiple(() =>
         {
-            Assert.That(nodes, Has.Count.EqualTo(1), "the picked node never joined the graph");
+            Assert.That(nodes, Has.Count.EqualTo(1), "the placed node never joined the graph");
             Assert.That(nodes[0].Kind, Is.EqualTo("Lerp"));
             Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top), Is.EqualTo(new Vector2<double>(40, 60)),
                 "the node is not where it was asked for");
-            Assert.That(canvas.PickedKind, Is.Null, "the pick is spent - left standing, the next open answers itself");
-            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the list went away after one pick");
+            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the list went away after one node");
         });
+
+        // The ask is spent: the next one goes in the middle of the view.
+        var seen = canvas.VisibleWorld;
+        canvas.Place(lerp);
+
+        Assert.That(nodes.Count == 2 ? new Vector2<double>(nodes[1].Left, nodes[1].Top) : default,
+            Is.EqualTo(new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2)),
+            "the second node went where the first was asked for");
     }
 
-    // Picked with nothing asked - straight from the list on the panel - the node goes in the middle of the view.
+    // Placed with nothing asked and no point of its own, the node goes in the middle of the view.
     [Test]
-    public void AKindPickedUnaskedGoesInTheMiddleOfTheView()
+    public void AKindPlacedUnaskedGoesInTheMiddleOfTheView()
     {
         var (canvas, _, nodes) = Stage();
         var add = new Sort("Add");
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { add };
 
         var seen = canvas.VisibleWorld;
-        canvas.PickedKind = add;
+        canvas.Place(add);
 
         Assert.Multiple(() =>
         {
-            Assert.That(nodes, Has.Count.EqualTo(1), "the picked node never joined the graph");
+            Assert.That(nodes, Has.Count.EqualTo(1), "the placed node never joined the graph");
             Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top),
                 Is.EqualTo(new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2)),
                 "the node is not in the middle of the view");
@@ -1671,56 +1641,6 @@ public class CanvasNodesSourceTests
             Assert.That(after, Is.SameAs(before), "the node was rebuilt for a change of kind");
             Assert.That(((CanvasNode)after.Element).Kind, Is.EqualTo("Lerp"));
         });
-    }
-
-    // THE SAME KIND PICKED TWICE PUTS TWO NODES ON THE PLANE. A list is answered by being picked FROM, so the canvas
-    // lets go of the choice the moment it has acted on it - and the list has to let go with it, or the second pick of
-    // the same row is no change at all and the canvas never hears it.
-    [Test]
-    public void PickingTheSameKindTwicePutsTwoNodesOnThePlane()
-    {
-        var (canvas, _, nodes) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Color") };
-
-        var list = new TreeView { ItemsSource = canvas.NodeKinds };
-        list.SetBinding(TreeView.SelectedItemProperty,
-            new Adamantium.UI.Core.Data.Binding(nameof(NodeGraph.PickedKind))
-            {
-                Source = canvas,
-                Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay
-            });
-
-        TreeLoop.Flush(canvas);
-
-        canvas.AskForNode(new Vector2<double>(0, 0));
-        Pick(list);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(nodes, Has.Count.EqualTo(1), "picking a kind put nothing on the plane");
-            Assert.That(canvas.PickedKind, Is.Null, "the canvas is still holding a pick it has acted on");
-            Assert.That(list.SelectedItem, Is.Null, "the list kept a pick the canvas has already answered");
-        });
-
-        canvas.AskForNode(new Vector2<double>(200, 200));
-        Pick(list);
-
-        Assert.That(nodes, Has.Count.EqualTo(2), "the same kind picked a second time put nothing on the plane");
-    }
-
-    // Taking the FIRST row of a list, the way a click on it does - through the tree's own selection, which is what the
-    // canvas is listening to. Home rather than a step, because a step goes to the NEXT row and a click goes to the one
-    // under it however many times in a row it lands there - which is the whole point here.
-    private static void Pick(TreeView list)
-    {
-        list.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(
-            TreeLoop.Context.Keyboard, Adamantium.UI.Core.Input.Key.Home,
-            Adamantium.UI.Core.Input.InputModifiers.None, 0)
-        {
-            RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent
-        });
-
-        TreeLoop.Flush(list);
     }
 
     // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is
