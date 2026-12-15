@@ -31,6 +31,9 @@ public sealed class UniverseUIService : EntityService
             world.Satellites.TryGet(out UIRoot3DKinds kinds) ? kinds : new UIRoot3DKinds());
     }
 
+    // The maps read from the world's code and the libraries: for tests.
+    internal IReadOnlyList<UIRoot3DMap> Maps => _roots.Maps;
+
     public override bool IsUpdateService => false;
 
     public override bool IsRenderingService => false;
@@ -97,8 +100,9 @@ public sealed class UniverseUIService : EntityService
             return;
         }
 
-        // The game's maps first: a root of its own type an entity has already is the one it keeps.
-        _roots.Use([.. code, .. libraries]);
+        // The game's maps first: a root of its own type an entity has already is the one it keeps. An assembly both
+        // gives - a library the game takes as its mod - is read once.
+        _roots.Use([.. code.Concat(libraries).Distinct()]);
         // Before any root is made: what a root asks of them as it is built finds them.
         TakeMapResources();
         _roots.PutOnAll();

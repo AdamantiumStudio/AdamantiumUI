@@ -52,6 +52,17 @@ public sealed class UIRoot3DKinds
     /// <summary>A kind came or went, or what is shown changed. On the universe's thread.</summary>
     public event EventHandler Changed;
 
+    // No root of any kind on the world any more: a new world's placement begins counting. What is switched off stays so.
+    internal void ForgetPresent()
+    {
+        _counts.Clear();
+        if (_present.Count > 0)
+        {
+            _present.Clear();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     // A root of the kind put on an entity (1) or taken off (-1).
     internal void Count(string kind, LocalizedStrings phrases, int change)
     {

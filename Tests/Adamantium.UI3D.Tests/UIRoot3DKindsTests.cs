@@ -47,6 +47,33 @@ public class UIRoot3DKindsTests
     }
 
     [Test]
+    public void ARootGivenAnotherKind_LeavesTheOneItWasCountedIn_AsItGoes()
+    {
+        var beacon = Add(Beacon("North"));
+        beacon.GetComponent<BeaconPlate>().Kind = "Traps";
+
+        Remove(beacon);
+
+        Assert.That(_kinds.Present, Is.Empty, "the kind it was put on as gone with it");
+    }
+
+    [Test]
+    public void ANewWorldsPlacement_BeginsWithNoKind_WhatIsSwitchedOffStayingSo()
+    {
+        Add(Beacon("North"));
+        _kinds.Show("Beacons", false);
+
+        _ = new UIRoot3DPlacement(new EntityWorld(new AdamantiumDependencyContainer(), new Satellites()).EntityManager,
+            _kinds);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_kinds.Present, Is.Empty, "the last world's kinds forgotten");
+            Assert.That(_kinds.IsShown("Beacons"), Is.False);
+        });
+    }
+
+    [Test]
     public void AKind_HasItsMapsWords()
     {
         var beacon = Add(Beacon("North"));
@@ -99,6 +126,25 @@ public class UIRoot3DKindsTests
         service.Compute(default);
 
         Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Not.Null);
+    }
+
+    // A library the game takes as its mod too: its map read once, not twice.
+    [Test]
+    public void ALibraryTheWorldsCodeHasToo_IsReadOnce()
+    {
+        var satellites = new Satellites();
+        var code = new WorldCode();
+        code.Replace([], [typeof(GoblinPlate).Assembly]);
+        satellites.Add<IWorldCode>(code);
+        var libraries = new UIRoot3DLibraries();
+        libraries.Add(typeof(GoblinPlate).Assembly);
+        satellites.Add(libraries);
+        var world = new EntityWorld(new AdamantiumDependencyContainer(), satellites);
+        var service = new UniverseUIService(world, new UniverseUI());
+
+        service.Compute(default);
+
+        Assert.That(service.Maps, Has.Count.EqualTo(1));
     }
 
     private static Entity Beacon(string name)

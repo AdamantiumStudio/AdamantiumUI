@@ -23,6 +23,8 @@ internal sealed class UIRoot3DPlacement
     private readonly Dictionary<string, KeySource> _keysGiven = [];
     // The roots put on each entity, to take off those of code that goes.
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
+    // The kind each plate was counted in as it was put on: its Kind set otherwise since, it comes out of that one.
+    private readonly Dictionary<UIRoot3D, string> _countedIn = new(ReferenceEqualityComparer.Instance);
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
     // Renamed, regrouped or given other components on whatever thread, an editor's say: their plates matched again on the
@@ -36,6 +38,8 @@ internal sealed class UIRoot3DPlacement
     public UIRoot3DPlacement(EntityManager entities, UIRoot3DKinds kinds = null)
     {
         _kinds = kinds ?? new UIRoot3DKinds();
+        // A world before this one may have left without taking its roots off.
+        _kinds.ForgetPresent();
         _putOn = PutOn;
         _forget = Forget;
         _entities = entities;
@@ -402,6 +406,7 @@ internal sealed class UIRoot3DPlacement
             plates.Add(plate);
             if (plate.Kind is { } kind)
             {
+                _countedIn[plate] = kind;
                 _kinds.Count(kind, _mapOf[entry].Phrases, 1);
             }
         }
@@ -411,7 +416,7 @@ internal sealed class UIRoot3DPlacement
     private void TakeOff(Entity entity, UIRoot3D plate)
     {
         entity.RemoveComponent(plate);
-        if (plate.Kind is { } kind)
+        if (_countedIn.Remove(plate, out var kind))
         {
             _kinds.Count(kind, null, -1);
         }
