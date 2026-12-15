@@ -60,6 +60,8 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     private Func<ICanvasItem, bool> _isShown;
 
     private CanvasChromeLayer _chromeLayer;
+    // The application's panes as the layer holds them now - what has to come out again, whatever the collection says.
+    private readonly List<CanvasPane> _appPanesShown = new();
     private CanvasTools _tools;
     private readonly CanvasFrameGesture _frame = new();
     private bool _publishing;
@@ -254,8 +256,14 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         set => SetValue(HomeScaleProperty, value);
     }
 
-    /// <summary>The panels this canvas is wearing. Empty until it has a template.</summary>
+    /// <summary>The panels this canvas is wearing, the application's among them. Empty until it has a template.</summary>
     public IReadOnlyList<CanvasPane> Panes => _chromeLayer?.Panes ?? Array.Empty<CanvasPane>();
+
+    /// <summary>The APPLICATION'S panes, placed with the canvas's own and kept clear of them as those are of each other:
+    /// a pane in a corner stacks with whatever else is in that corner and stands off the view bar. After the template's
+    /// panes in drawing order. A pane given a name has its place remembered with the layout; one without keeps the
+    /// <see cref="CanvasPane.Placement"/> it is given.</summary>
+    public CanvasPanes AppPanes { get; } = new();
 
     // The text the canvas itself wrote: coming back as a change like any other it would be applied over the top of
     // what it already describes.
@@ -764,6 +772,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
         // Its OWN events, so nothing is unsubscribed: the canvas outlives none of these, and there is no template here
         // whose parts could come and go.
+        AppPanes.CollectionChanged += OnAppPanesChanged;
         AttachedToVisualTreeEvent += OnShownAgain;
         PointerWheelChanged += OnWheel;
         PointerPressed += OnPointerDown;

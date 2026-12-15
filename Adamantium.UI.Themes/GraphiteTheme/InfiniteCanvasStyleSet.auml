@@ -374,6 +374,15 @@
                             <Setter TargetName="PART_Plate" Property="Padding" Value="3"/>
                         </PropertyTrigger>
 
+                        <!-- PLAIN is the content alone: it brings its own look, and a plate round it would be a frame. -->
+                        <PropertyTrigger Property="Kind" Value="Plain">
+                            <Setter TargetName="PART_Handles" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Plate" Property="Padding" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="BorderThickness" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="Background" Value="Transparent"/>
+                            <Setter TargetName="PART_Plate" Property="Shadow" Value="{x:Null}"/>
+                        </PropertyTrigger>
+
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Kind" Value="Bar"/>
