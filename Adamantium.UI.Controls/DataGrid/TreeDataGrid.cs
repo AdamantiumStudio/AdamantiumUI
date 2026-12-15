@@ -1639,12 +1639,30 @@ public partial class TreeDataGrid : Selector
     /// (<c>DragDrop.AllowDrop</c>) marks the place between its rows and names the row and the side in its drop command.
     /// </summary>
     public static readonly AdamantiumProperty CanUserDragRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserDragRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
+        nameof(CanUserDragRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false, OnCanUserDragRowsChanged));
 
     public bool CanUserDragRows
     {
         get => GetValue<bool>(CanUserDragRowsProperty);
         set => SetValue(CanUserDragRowsProperty, value);
+    }
+
+    private static readonly PointerPressedEventHandler RowPressHandler = (sender, e) => DragDrop.PressRow((IInputComponent)sender, e);
+
+    // The drag hears the presses its rows took - handled ones too: the row has picked its cells by then, and a press it
+    // gave to a column's line or a cell's editor holds the pointer or the editor.
+    private static void OnCanUserDragRowsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not IInputComponent grid)
+        {
+            return;
+        }
+
+        grid.RemoveHandler(PointerEvents.PointerPressedEvent, RowPressHandler);
+        if (e.NewValue is true)
+        {
+            grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
+        }
     }
 
     /// <summary>Whether the headers offer filter funnels at all; it can only take a funnel away, never override a column's

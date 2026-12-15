@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Adamantium.UI.Core;
 
-namespace Adamantium.UI.Input;
+namespace Adamantium.UI.Core.Input;
 
 /// <summary>
 /// Application-level drag-drop settings, separate from the user's <see cref="PlatformSettings"/>; set at startup.

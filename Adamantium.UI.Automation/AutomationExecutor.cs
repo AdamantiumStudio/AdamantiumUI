@@ -1212,7 +1212,7 @@ public sealed class AutomationExecutor
         }
 
         var owner = OwnerOf(peer);
-        if (UI.Input.DragDrop.GetDragHandles(owner).FirstOrDefault() is { } handle)
+        if (DragDrop.GetDragHandles(owner).FirstOrDefault() is { } handle)
         {
             var grip = handle.TransformBoundsToVisual(owner);
             return new Vector2<double>(grip.X + grip.Width / 2, grip.Y + grip.Height / 2);

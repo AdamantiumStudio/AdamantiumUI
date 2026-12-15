@@ -21,7 +21,7 @@ using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
-using static Adamantium.UI.Input.DragDrop;
+using static Adamantium.UI.Core.Input.DragDrop;
 
 namespace Adamantium.UI.Input;
 
@@ -111,16 +111,17 @@ public sealed partial class DragSession : IDragSession
     private (byte[] bgra, int w, int h) _badgePart;   // the rendered count-badge snapshot (empty for a single-item drag)
     private Badge _badge;   // the count badge until its snapshot is in - themed through the source, so let go after
 
-    private IVisualRenderer _renderer;
-    private IDragGhost _ghost;
-    private IVisualRenderer Renderer => _renderer ??= UIApplication.Current?.Container.Resolve<IVisualRenderer>();
-    private IDragGhost Ghost => _ghost ??= UIApplication.Current?.Container.Resolve<IDragGhost>();
+    private IDragGhost _ghost;   // the ghost of the drag in flight, its source root's
+    private IVisualRenderer Renderer => _source?.RootVisual?.Snapshots;
+    private IDragGhost Ghost => _ghost ??= _source?.RootVisual?.DragGhost;
 
     public void Press(IInputComponent input, PointerPressedEventArgs e)
     {
         if (e.ChangedButton != MouseButtons.Left || IsDragActive) return;
         if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
+        // A button or a field in the source keeps its press, as the cursor over it says.
+        if (e.OriginalSource is IUIComponent pressed && input is IUIComponent source && PressTakenOnTheWay(pressed, source)) return;
 
         // The press means a drag here, not a selection in the text it landed on.
         e.IsTakenForDrag = true;
@@ -147,7 +148,7 @@ public sealed partial class DragSession : IDragSession
     {
         _pointer = e.Pointer;
         _source = input;
-        _startScreen = DragPointer.GetScreenPosition();
+        _startScreen = PointerOnScreen();
         // Track move/up only while a press is live - added here, removed on up. Move keeps arriving after capture.
         Attach(input);
     }
@@ -219,7 +220,7 @@ public sealed partial class DragSession : IDragSession
                 return;
             }
 
-            if (!PlatformSettings.ExceedsDragThreshold(DragPointer.GetScreenPosition() - _startScreen)) return;
+            if (!PlatformSettings.ExceedsDragThreshold(PointerOnScreen() - _startScreen)) return;
             // A finger in a list it can scroll carries a row only once it has held it: until then its move is a scroll.
             if (!ScrollContentPresenter.LetsFingerCarry(e.Pointer, (IUIComponent)_source)) return;
             BeginDrag();
@@ -236,20 +237,19 @@ public sealed partial class DragSession : IDragSession
     {
         var screen = DragScreenPoint;
         IUIComponent target = null;
-        IWindow window = null;
         IUIComponent hit = null;
         // An OS-driven drag names the window it is over (the drop target that was called), which is exact even with
-        // overlapping windows; our own loop finds it by screen coordinates.
-        if (DragWindow(screen) is { } w && w is IUIComponent root)
+        // overlapping windows; our own loop asks the source's root.
+        var root = RootUnderPointer(screen);
+        if (root != null)
         {
-            window = w;
-            hit = root.HitTest(window.PointToClient(screen)) as IUIComponent;
-            AutoScroll(hit, window, screen);
+            hit = root.HitTest(root.PointToClient(screen)) as IUIComponent;
+            AutoScroll(hit, root, screen);
             target = FindAllowDropAncestor(hit);
         }
 
         UpdateSpringLoad(hit);
-        UpdateWindowRaise(window);
+        UpdateWindowRaise(root as IWindow);
         _hit = hit;
 
         if (!ReferenceEquals(target, _currentTarget))
@@ -266,7 +266,7 @@ public sealed partial class DragSession : IDragSession
             }
         }
 
-        UpdateInsertionIndicator(target != null ? window : null, hit);
+        UpdateInsertionIndicator(target != null ? root : null, hit);
 
         // Effects -> cursor feedback. Default to the modifier's gesture (Ctrl = Copy, else Move) over a valid target, None
         // when there's no target; the target's DragOverCommand may DOWNGRADE it (e.g. to None: this payload can't land here
@@ -374,14 +374,14 @@ public sealed partial class DragSession : IDragSession
         DragDropEffects.None => Cursors.No,        // ⊘ can't drop here
         DragDropEffects.Copy => Cursors.DragCopy,  // arrow + green plus
         DragDropEffects.Link => Cursors.Hand,
-        _ => Cursors.SizeAll,                       // Move
+        _ => Cursors.Grabbing,                      // Move: carried in a closed hand
     };
 
     // The insertion line: over an AllowDrop items host (a ListBox or a TreeView), show a bar where an item would land and
     // remember that index for the drop. Recreated (not mutated) when the list or caret moves - a fresh adorner renders at
     // once. The bar runs ACROSS the item flow: a horizontal caret between stacked rows, a vertical one between side-by-side
     // items (a WrapPanel), so it reads right in any layout.
-    private void UpdateInsertionIndicator(IWindow window, IUIComponent hit)
+    private void UpdateInsertionIndicator(IRootVisualComponent window, IUIComponent hit)
     {
         ItemsControl list = null;
         for (var c = hit; c != null; c = c.VisualParent)
@@ -849,7 +849,7 @@ public sealed partial class DragSession : IDragSession
     // Auto-scroll: when the cursor sits in the top/bottom edge band of the nearest ScrollViewer, scroll it steadily via a
     // TIMER (not per-move), so the speed is time-based (independent of how fast the mouse moves) and holding still at the
     // edge keeps scrolling. Speed = DragDrop.AutoScrollSpeed (px/sec) on the ScrollViewer, ramped by how deep into the band.
-    private void AutoScroll(IUIComponent hit, IWindow window, PixelPoint screen)
+    private void AutoScroll(IUIComponent hit, IRootVisualComponent window, PixelPoint screen)
     {
         var band = DragDropOptions.AutoScrollBand;
 
@@ -922,7 +922,7 @@ public sealed partial class DragSession : IDragSession
 
     // Walks up from the hit element; hit-testing skips non-interactive elements, so it falls back to the visuals under
     // the point.
-    private IEnumerable<ScrollViewer> ScrollablesUnder(IUIComponent hit, IWindow window, PixelPoint screen)
+    private IEnumerable<ScrollViewer> ScrollablesUnder(IUIComponent hit, IRootVisualComponent root, PixelPoint screen)
     {
         var seen = new HashSet<ScrollViewer>();
         for (var c = hit; c != null; c = c.VisualParent)
@@ -930,10 +930,9 @@ public sealed partial class DragSession : IDragSession
             if (c is ScrollViewer found && seen.Add(found)) yield return found;
         }
 
-        if (window is not IUIComponent root) yield break;
         // Front-to-back, so the innermost comes first - the same order the ancestor walk produces, and the order the
         // pull should be offered in.
-        foreach (var visual in root.GetVisualsAt(window.PointToClient(screen)))
+        foreach (var visual in root.GetVisualsAt(root.PointToClient(screen)))
         {
             if (visual is ScrollViewer found && seen.Add(found)) yield return found;
         }
@@ -1027,7 +1026,7 @@ public sealed partial class DragSession : IDragSession
     {
         if (IsDragActive || source?.UIContext == null || allowedEffects == DragDropEffects.None) return false;
         _source = source;
-        _startScreen = DragPointer.GetScreenPosition();
+        _startScreen = PointerOnScreen();
         _allowedEffects = allowedEffects;
         // The same two subscriptions a press makes, so the gesture ends through exactly one code path.
         Attach(source);
@@ -1046,7 +1045,8 @@ public sealed partial class DragSession : IDragSession
         // dropped into other applications), everything else stays on our own loop with its live CLR payload. Never
         // switched mid-drag - the platform loop is modal and has to own the gesture from the start.
         _externalCapable = (GetAllowExternalDrag((AdamantiumComponent)_source) || Native is { CarriesInAppDrags: true }) &&
-                           Native is { IsAvailable: true } && DragPointer.Type == PointerType.Mouse && Mouse.Platform?.Window == null;
+                           Native is { IsAvailable: true } && DragPointer.Type == PointerType.Mouse && Mouse.Platform?.Window == null &&
+                           _source.RootVisual is not { KeepsDrags: true };
         DragPointer.Capture(_source);   // so move/up keep coming once the pointer leaves the source
         // An external overlay (a screenshot tool) stealing capture must not hang the drag.
         _source.AddHandler(PointerEvents.PointerCaptureLostEvent, LostCaptureHandler, handledEventsToo: true);
@@ -1106,15 +1106,10 @@ public sealed partial class DragSession : IDragSession
         package.SetDeferred(DataFormats.Files, () => DragImageFile.Write(package.Get(DataFormats.Image) as byte[]));
     }
 
-    // The device scale the snapshot bakes at = the source window's RenderScale (BuildLiveCache records at that density), so the
+    // The device scale the snapshot bakes at = the source root's RenderScale (BuildLiveCache records at that density), so the
     // ghost bitmap is ALREADY physical-pixel sized. A monitor crossing re-scales RELATIVE to this, so it must be known - else
     // the re-scale double-applies the source density (ghost ends up bake x monitor too big on an already-high-DPI window).
-    private double SourceRenderScale(IUIComponent source)
-    {
-        for (IUIComponent n = source; n != null; n = n.VisualParent)
-            if (n is IWindow { Renderer: { } r }) return r.RenderScale;
-        return 1.0;
-    }
+    private static double SourceRenderScale(IUIComponent source) => source?.RootVisual?.RenderScale ?? 1.0;
 
     // A press on a record's row arms its drag. One does not that something took for itself - a column's line dragged in
     // the row, a slider or a text box in a cell holding the pointer - nor one on a button in a cell (an expander, a check
@@ -1294,7 +1289,7 @@ public sealed partial class DragSession : IDragSession
     private void CancelDrag()
     {
         if (!_dragging) return;
-        Ghost?.Hide();
+        HideGhost();
         RunDragCompleted(new DragDropEventArgs(_data, _source, default) { Effects = DragDropEffects.None });
         Detach(_source);
         Reset();
@@ -1320,11 +1315,13 @@ public sealed partial class DragSession : IDragSession
         OnGhostDpiChanged(Ghost?.Dpi ?? 96);
     }
 
+    private void HideGhost() => Ghost?.Hide();
+
     // Re-scale the ghost the instant it crosses onto a monitor of a different DPI (driven by IDragGhost.DpiChanged, event-based
     // - no per-frame polling). Re-uploads the resampled bitmap at the current cursor so the ghost keeps its physical size.
     private (int X, int Y) GhostCorner(double scale)
     {
-        var s = DragPointer.GetScreenPosition();
+        var s = PointerOnScreen();
         if (_grabPoint is { } grab)
         {
             return ((int)Math.Round(s.X - grab.X * scale), (int)Math.Round(s.Y - grab.Y * scale));
@@ -1378,7 +1375,7 @@ public sealed partial class DragSession : IDragSession
 
     private void CompleteDrop()
     {
-        Ghost?.Hide();
+        HideGhost();
 
         // Decide the effect FRESH at release: over a target, its DragOver is asked once more with the live Ctrl (Copy, else
         // Move), so a target that takes only copies narrows a Move to Copy and the source keeps what it carried; None with
@@ -1414,8 +1411,8 @@ public sealed partial class DragSession : IDragSession
             // The payload landed in ANOTHER of our windows: now that the gesture is over it is safe to give that window
             // focus, so the user carries on where their content went. Doing this DURING the drag would have cost the
             // capture the drag runs on - which is why mid-drag we only raise the z-order (UpdateWindowRaise).
-            var dropWindow = DragWindow(DragScreenPoint);
-            if (dropWindow != null && !ReferenceEquals(dropWindow, SourceWindow(_source as IUIComponent)))
+            if (RootUnderPointer(DragScreenPoint) is IWindow dropWindow &&
+                !ReferenceEquals(dropWindow, SourceWindow(_source as IUIComponent)))
             {
                 dropWindow.Activate();
             }
@@ -1430,9 +1427,9 @@ public sealed partial class DragSession : IDragSession
     {
         positionInTarget = default;
         var screen = DragScreenPoint;
-        if (DragWindow(screen) is not { } window || window is not IUIComponent root) return null;
+        if (RootUnderPointer(screen) is not { } root) return null;
 
-        var pointInRoot = window.PointToClient(screen);   // physical screen -> logical client coords (DPI-scaled)
+        var pointInRoot = root.PointToClient(screen);   // physical screen -> logical client coords (DPI-scaled)
         _hit = root.HitTest(pointInRoot) as IUIComponent;   // the routed Drop reports it as OriginalSource
         var target = FindAllowDropAncestor(_hit);
         if (target != null)
@@ -1498,7 +1495,7 @@ public sealed partial class DragSession : IDragSession
         return null;
     }
 
-    private bool Holds(IWindow window, PixelPoint screen)
+    private static bool Holds(IRootVisualComponent window, PixelPoint screen)
     {
         var client = window.PointToClient(screen);
         return client.X >= 0 && client.Y >= 0 && client.X <= window.ClientWidth && client.Y <= window.ClientHeight;
@@ -1525,6 +1522,7 @@ public sealed partial class DragSession : IDragSession
         _ghostBgra = null;
         if (_ghostShown) _ghost.DpiChanged -= OnGhostDpiChanged;
         _ghostShown = false;
+        _ghost = null;
         _presentedScale = _ghostBakeScale;   // next drag re-bakes _ghostBakeScale; keep them in step so first show doesn't resample
         _ghostParts = null;
         _ghostPending = 0;

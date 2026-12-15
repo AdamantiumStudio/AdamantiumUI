@@ -19,13 +19,13 @@ namespace Adamantium.UI.Rendering;
 /// Renders a detached or live visual off-screen through its own <see cref="RenderCache"/> and returns a
 /// device-independent bitmap, like UWP's <c>RenderTargetBitmap</c>. GPU resources are freed before returning.
 /// </summary>
-public sealed class VisualRenderer : IVisualRenderer
+public sealed class VisualRenderer : IVisualRenderer, IDisposable
 {
     private readonly IGraphicsDeviceService _deviceService;
     private readonly IResourceFactory _resourceFactory;
     private readonly object _deviceLock = new();
     private IGraphicsDevice _device;
-    private IRenderUnitFactory _renderUnitFactory;
+    private RenderUnitFactory _renderUnitFactory;
     private GraphicsPresenter _target;
     private RenderCache _cache;
     private readonly object _cacheLock = new();
@@ -289,11 +289,10 @@ public sealed class VisualRenderer : IVisualRenderer
         var size = element.Bounds.Size;
         if (size.Width < 1 || size.Height < 1) return null;
 
-        // Record at the owning window's device-pixel density (physical px), so the snapshot is as crisp as on screen.
+        // Record at the owning root's device-pixel density (physical px), so the snapshot is as crisp as on screen.
         double scale = 1.0;
         bool rooted = false;
-        for (IUIComponent n = element; n != null; n = n.VisualParent)
-            if (n is IWindow { Renderer: { } r }) { scale = r.RenderScale; rooted = true; break; }
+        if (element.RootVisual is { } owner) { scale = owner.RenderScale; rooted = true; }
         if (!rooted && UIApplication.Current?.Windows is { } windows)   // DETACHED (e.g. a drag ghost's DragTemplate): use the
         {                                                              // scale of the window UNDER THE CURSOR, so it's crisp on
             var screen = Adamantium.UI.Core.Input.Mouse.ScreenCoordinates;   // the monitor the drag is actually on.
@@ -440,6 +439,27 @@ public sealed class VisualRenderer : IVisualRenderer
 
         var density = scale > 0 ? 1.0 / scale : 1.0;
         return new BitmapSource(width, height, density, density, format, pixels);
+    }
+
+    /// <summary>Lets go of the render device and what was drawn with it - a renderer of the scene's, as its output goes; the
+    /// next picture asked for makes them again. On the thread that draws.</summary>
+    public void Dispose()
+    {
+        lock (_cacheLock)
+        {
+            _cache?.DisposeUnits();
+            _cache?.DisposeDeviceResources();
+            _cache = null;
+            _target?.Dispose();
+            _target = null;
+            lock (_deviceLock)
+            {
+                _renderUnitFactory?.Dispose();
+                _renderUnitFactory = null;
+                _device?.Dispose();
+                _device = null;
+            }
+        }
     }
 
     /// <summary>The off-screen target, KEPT between bakes and re-made only when the size changes. A fresh render target

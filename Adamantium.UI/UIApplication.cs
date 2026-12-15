@@ -963,8 +963,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
         _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
         _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
-        // Before any view is made: a table may ask for its rows to be dragged as it is built.
-        Input.DragDrop.Start();
         // This thread pumps the window system and runs the frames: work handed to its dispatcher wakes the pump, and
         // what follows an await on it comes back to it.
         TakeDispatcher(new UIDispatcher(ApplicationPlatform.Wake));

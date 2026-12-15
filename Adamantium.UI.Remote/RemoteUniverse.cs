@@ -23,6 +23,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private readonly HashSet<MouseButton> _buttonsDown = [];
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Action _frameTaken;
+    // Input for the host not sent yet, in order: kept while it is held back.
+    private readonly Queue<Action> _unsent = new();
     private RenderTargetPanel _panel;
     private UniverseInputListener _input;
     private UniverseInputMethod _inputMethod;
@@ -41,6 +43,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private WindowBase _heldBy;
     private PixelPoint _heldFrom;
     private bool _disposed;
+    private bool _holdsBackInput;
     private volatile bool _hostWentDown;
 
     public RemoteUniverse(Guid deviceUuid)
@@ -58,6 +61,16 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     public bool HostWentDown => _hostWentDown;
 
     public event EventHandler PointerSent;
+
+    public bool HoldsBackInput
+    {
+        get => _holdsBackInput;
+        set
+        {
+            _holdsBackInput = value;
+            SendUnsent();
+        }
+    }
 
     public RenderTargetPanel Panel => _panel;
 
@@ -187,6 +200,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         LeavePanel(tellHost: false);
+        _unsent.Clear();
         UniverseHostConnection connection;
         lock (_sync)
         {
@@ -264,18 +278,27 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         _width = 0;
         _height = 0;
         _keysDown.Clear();
-        if (tellHost && LiveHost is { } host)
+        if (tellHost)
         {
-            host.Focus(false);
-            host.MovePointer(0, 0, false);
-            // A button held as the panel went is let go: its release never comes to a listener gone.
-            foreach (var button in _buttonsDown)
+            var held = _buttonsDown.ToArray();
+            Give(() =>
             {
-                host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
-            }
+                if (LiveHost is not { } host)
+                {
+                    return;
+                }
 
-            host.TakeMouseInput(new MouseInput { InputType = InputType.Leave, Button = MouseButton.None });
-            PointerSent?.Invoke(this, EventArgs.Empty);
+                host.Focus(false);
+                host.MovePointer(0, 0, false);
+                // A button held as the panel went is let go: its release never comes to a listener gone.
+                foreach (var button in held)
+                {
+                    host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
+                }
+
+                host.TakeMouseInput(new MouseInput { InputType = InputType.Leave, Button = MouseButton.None });
+                PointerSent?.Invoke(this, EventArgs.Empty);
+            });
         }
 
         _buttonsDown.Clear();
@@ -592,13 +615,32 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     {
         var at = e.GetPosition(_panel);
         var scale = PixelsPerPoint;
-        if (LiveHost is not { } host)
+        Give(() =>
         {
-            return;
-        }
+            if (LiveHost is not { } host)
+            {
+                return;
+            }
 
-        host.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
-        PointerSent?.Invoke(this, EventArgs.Empty);
+            host.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
+            PointerSent?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    // Input given to the host behind any not sent yet: at once, or once it is no longer held back.
+    private void Give(Action send)
+    {
+        _unsent.Enqueue(send);
+        SendUnsent();
+    }
+
+    // One at a time: one that throws leaves the rest in order, and a sent one's PointerSent may hold input back again.
+    private void SendUnsent()
+    {
+        while (!_holdsBackInput && _unsent.TryDequeue(out var send))
+        {
+            send();
+        }
     }
 
     private void OnKeyboardFocusChanged(object sender, RoutedEventArgs e) => TellFocus();
@@ -613,7 +655,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _keysDown.Clear();
         }
 
-        LiveHost?.Focus(hasKeyboard);
+        Give(() => LiveHost?.Focus(hasKeyboard));
     }
 
     private void OnAttachedToVisualTree(object sender, VisualTreeAttachmentEventArgs e)
@@ -682,7 +724,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _keysDown.Remove(input.Key);
         }
 
-        LiveHost?.TakeKeyboardInput(input);
+        Give(() => LiveHost?.TakeKeyboardInput(input));
     }
 
     void IUniverseInputTarget.TakeMouseInput(MouseInput input)
@@ -696,20 +738,23 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _buttonsDown.Remove(input.Button);
         }
 
-        if (LiveHost is not { } host)
+        Give(() =>
         {
-            return;
-        }
+            if (LiveHost is not { } host)
+            {
+                return;
+            }
 
-        host.TakeMouseInput(input);
-        // A move and a leaving were told as the pointer was moved on the host.
-        if (input.InputType is not (InputType.Move or InputType.Leave))
-        {
-            PointerSent?.Invoke(this, EventArgs.Empty);
-        }
+            host.TakeMouseInput(input);
+            // A move and a leaving were told as the pointer was moved on the host.
+            if (input.InputType is not (InputType.Move or InputType.Leave))
+            {
+                PointerSent?.Invoke(this, EventArgs.Empty);
+            }
+        });
     }
 
-    void IUniverseInputTarget.TakeGestureInput(GestureInput input) => LiveHost?.TakeGestureInput(input);
+    void IUniverseInputTarget.TakeGestureInput(GestureInput input) => Give(() => LiveHost?.TakeGestureInput(input));
 
-    void IUniverseInputTarget.TakeText(string text) => LiveHost?.TakeText(text);
+    void IUniverseInputTarget.TakeText(string text) => Give(() => LiveHost?.TakeText(text));
 }
