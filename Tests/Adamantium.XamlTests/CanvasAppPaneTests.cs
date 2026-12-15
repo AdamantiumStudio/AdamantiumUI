@@ -54,7 +54,8 @@ public class CanvasAppPaneTests
     {
         Use(ThemeNamed(theme));
 
-        var canvas = new NodeGraph { Width = width, Height = height, ShowsMiniMap = false };
+        // With the tool rail a graph wears only when asked: the canvas's own pane in the top-left corner.
+        var canvas = new NodeGraph { Width = width, Height = height, ShowsMiniMap = false, ShowsToolRail = true };
         foreach (var pane in panes) canvas.AppPanes.Add(pane);
 
         TreeLoop.Of(canvas);

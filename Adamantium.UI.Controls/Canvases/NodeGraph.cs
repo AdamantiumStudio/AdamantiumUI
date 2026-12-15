@@ -23,6 +23,13 @@ public class NodeGraph : InfiniteCanvas
     // The plane kinds are dropped on.
     private IInputComponent _plane;
 
+    // A graph is worked by hand - nodes come from the palette, wires from the sockets, the rest is selecting - so it
+    // wears no tool rail unless an application asks for one.
+    static NodeGraph()
+    {
+        ShowsToolRailProperty.OverrideMetadata(typeof(NodeGraph), new PropertyMetadata(false));
+    }
+
     public NodeGraph()
     {
         _graph = new CanvasGraphHost(this);

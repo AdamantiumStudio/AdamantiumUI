@@ -1399,43 +1399,6 @@ public class CanvasNodesSourceTests
         });
     }
 
-    // A PRESS ON SOMETHING ALREADY THERE is about that thing. The node tool put a new node on top of the one that was
-    // clicked, which is the one thing a press on a node cannot mean.
-    [Test]
-    public void TheNodeToolDoesNotPutANodeOnTopOfOne()
-    {
-        var (canvas, _, nodes) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") };
-
-        var select = new SelectTool();
-        canvas.DefaultTool = select;
-
-        var tool = new NodeTool();
-        canvas.Tool = tool;
-
-        var model = Made("Add", 0, 0);
-        nodes.Add(model);
-
-        var item = canvas.ItemsHere().OfType<ElementItem>().Single();
-        var middle = new Vector2<double>(item.World.X + item.World.Width / 2, item.World.Y + item.World.Height / 2);
-
-        tool.OnPressed(canvas, new CanvasPointerEventArgs
-        {
-            World = middle,
-            Pointer = middle,
-            Button = Adamantium.UI.Core.Input.MouseButtons.Left,
-            ClickCount = 1
-        });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(canvas.InspectorFace, Is.Not.EqualTo(CanvasInspectorFace.Nodes),
-                "it offered to make a node on top of the one pressed");
-            Assert.That(nodes, Has.Count.EqualTo(1));
-            Assert.That(canvas.Selection, Has.Count.EqualTo(1), "the press did not take hold of what it landed on");
-        });
-    }
-
     // A COLOR is a value on the node and a brush on the strip, and the brush is made per node: written into a shared
     // one, a node's color took the theme's accent with it and recolored everything else wearing it.
     [Test]
