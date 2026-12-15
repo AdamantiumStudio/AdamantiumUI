@@ -78,7 +78,7 @@ public static class DragDrop
     // drags by its whole body, exactly as every existing markup expects. One property, so there is no "marked the grip
     // but forgot the flag" state to debug.
     public static readonly AdamantiumProperty IsDragHandleProperty = AdamantiumProperty.RegisterAttached(
-        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false));
+        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnIsDragHandleChanged));
 
     public static bool GetIsDragHandle(AdamantiumComponent e) => e.GetValue<bool>(IsDragHandleProperty);
     public static void SetIsDragHandle(AdamantiumComponent e, bool value) => e.SetValue(IsDragHandleProperty, value);
@@ -139,6 +139,16 @@ public static class DragDrop
         if (a is not IInputComponent input) return;
         input.PreviewPointerPressed -= OnSourceDown;   // idempotent
         if (e.NewValue is true) input.PreviewPointerPressed += OnSourceDown;
+        PressChanged(input);
+    }
+
+    /// <summary>What a press inside <paramref name="element"/> drags changed - a source or a grip came or went: the
+    /// cursor under a pointer that stands still is shown again.</summary>
+    public static void PressChanged(IUIComponent element) => CursorState.Of(element)?.ShowAgain();
+
+    private static void OnIsDragHandleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is IUIComponent element) PressChanged(element);
     }
 
     private static void OnSourceDown(object sender, PointerPressedEventArgs e)
@@ -151,38 +161,22 @@ public static class DragDrop
     /// marked with <see cref="IsDragHandleProperty"/>.</summary>
     public static IEnumerable<IUIComponent> GetDragHandles(IUIComponent element)
     {
-        foreach (var child in element.VisualChildren)
+        // One walk with its own stack, not an iterator per element at every level: the cursor asks this on a move.
+        var pending = new Stack<IUIComponent>(element.VisualChildren.Reverse());
+        while (pending.Count > 0)
         {
+            var child = pending.Pop();
             if (IsGrip(child))
             {
                 yield return child;
             }
-            foreach (var nested in GetDragHandles(child)) yield return nested;
+
+            foreach (var nested in child.VisualChildren.Reverse()) pending.Push(nested);
         }
     }
 
-    /// <summary>Whether a press on <paramref name="element"/> starts a drag: it is a source or inside one, on the source's
-    /// grip when it has any, and nothing between them takes the press for itself - nothing there takes the focus.</summary>
-    public static bool PressDrags(IUIComponent element)
-    {
-        var onGrip = false;
-        for (var at = element; at != null; at = at.VisualParent)
-        {
-            if (at.GetValue<bool>(AllowDragProperty))
-            {
-                return onGrip || !GetDragHandles(at).Any();
-            }
-
-            if (TakesThePress(at))
-            {
-                return false;
-            }
-
-            onGrip |= IsGrip(at);
-        }
-
-        return false;
-    }
+    /// <summary>Whether a press on <paramref name="element"/> starts a drag, as the drag of its context decides it.</summary>
+    public static bool PressDrags(IUIComponent element) => DragOf(element) is { } drag && drag.PressDrags(element);
 
     /// <summary>Whether a press on <paramref name="element"/> inside <paramref name="source"/> is taken on the way by
     /// something that takes the focus - a button, a field - and so drags nothing.</summary>
@@ -199,9 +193,9 @@ public static class DragDrop
         return false;
     }
 
-    private static bool TakesThePress(IUIComponent element) => element is IInputComponent { Focusable: true };
+    internal static bool TakesThePress(IUIComponent element) => element is IInputComponent { Focusable: true };
 
-    private static bool IsGrip(IUIComponent element) =>
+    internal static bool IsGrip(IUIComponent element) =>
         element is IDragHandle { IsDragHandleActive: true } || element.GetValue<bool>(IsDragHandleProperty);
 
     // Esc cancels ANY in-progress drag. A class handler on every root's tunnelling PreviewKeyDown - a window's, the scene's

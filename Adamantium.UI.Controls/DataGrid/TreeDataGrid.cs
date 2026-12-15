@@ -1663,6 +1663,8 @@ public partial class TreeDataGrid : Selector
         {
             grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
         }
+
+        DragDrop.PressChanged(grid);
     }
 
     /// <summary>Whether the headers offer filter funnels at all; it can only take a funnel away, never override a column's

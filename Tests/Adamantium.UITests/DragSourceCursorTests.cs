@@ -110,6 +110,42 @@ public class DragSourceCursorTests
         });
     }
 
+    // The pointer stands still over the text while the source stops being one, and while it becomes one again.
+    [Test]
+    public void ASourceComingOrGoing_UnderAStillPointer_ChangesTheCursor()
+    {
+        Send(RawPointerEventType.Move, new Vector2<double>(20, 20), InputModifiers.None);
+
+        DragDrop.SetAllowDrag(_source, false);
+        var noSource = TreeLoop.Context.CursorState.Shown;
+        DragDrop.SetAllowDrag(_source, true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(noSource, Is.EqualTo(Cursors.IBeam));
+            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+        });
+    }
+
+    // A grip switched off under a still pointer over the text: the source drags by its whole body again.
+    [Test]
+    public void AGripSwitchedOff_UnderAStillPointer_GivesTheTextTheHand()
+    {
+        var grip = new DragHandle { Width = 20, Height = 40 };
+        ((StackPanel)_source.Child).Children.Insert(0, grip);
+        Laid();
+        Send(RawPointerEventType.Move, new Vector2<double>(50, 20), InputModifiers.None);
+        var withGrip = TreeLoop.Context.CursorState.Shown;
+
+        grip.IsActive = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(withGrip, Is.EqualTo(Cursors.IBeam));
+            Assert.That(TreeLoop.Context.CursorState.Shown, Is.EqualTo(Cursors.Grab));
+        });
+    }
+
     [Test]
     public void APressOnTheText_CarriesTheSource_AndSelectsNothing()
     {
