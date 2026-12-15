@@ -12,6 +12,9 @@ internal sealed class OutputOverlay(SceneOverlay overlay, UniverseOutput output)
 
     public SceneOverlay Overlay => overlay;
 
+    /// <summary>The output it is shown over.</summary>
+    public UniverseOutput Output => output;
+
     /// <summary>Hands the output's pointer, then its keyboard, to the controls. A press beside them takes the instance's
     /// focus away and closes the popups it would close, as a click beside a window's field does.</summary>
     public void Read(IUIContext context)

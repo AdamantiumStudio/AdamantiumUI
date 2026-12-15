@@ -1,4 +1,5 @@
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI3D;
@@ -24,6 +25,12 @@ public class UIRoot3DMapEntry
     /// <summary>Whether it goes on <paramref name="entity"/> of the world <paramref name="entities"/> keeps.</summary>
     public bool GoesOn(Entity entity, EntityManager entities)
     {
+        // A plate's place stands for its plate, not for an entity of the game.
+        if (entity.ContainsComponent<ControlsPlace>())
+        {
+            return false;
+        }
+
         foreach (var target in Targets)
         {
             if (target.TakesIn(entity, entities))

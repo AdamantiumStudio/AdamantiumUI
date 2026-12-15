@@ -49,6 +49,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         nameof(PointsPerMetre), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
     private Entity _owner;
+    private Entity _anchor;
 
     /// <summary>The type of its entity's component its controls are bound to (<see cref="UniverseBinding"/>), as a
     /// DataContext is: a binding naming another component of its own takes that one instead; none, and they are bound to
@@ -160,6 +161,14 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     }
 
     public event EventHandler<OwnerChangedEventArgs> OwnerChanged;
+
+    /// <summary>The entity it stands at, moved by <see cref="Offset"/> and turned by <see cref="Rotation"/>: its place
+    /// under its entity (<see cref="ControlsPlace"/>), moved in an editor, or else its entity itself.</summary>
+    public Entity Anchor
+    {
+        get => _anchor ?? _owner;
+        internal set => _anchor = value;
+    }
 
     /// <summary>The type of the component its controls are bound to changed (<see cref="Component"/>).</summary>
     public event EventHandler ComponentChanged;

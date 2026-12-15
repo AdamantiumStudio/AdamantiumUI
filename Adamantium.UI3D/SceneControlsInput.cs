@@ -1,5 +1,9 @@
+using Adamantium.ECS;
+using Adamantium.ECS.Components;
+using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
+using Adamantium.UI.Core;
 
 namespace Adamantium.UI3D;
 
@@ -11,7 +15,7 @@ namespace Adamantium.UI3D;
 /// (<see cref="InputWormhole.TakeKeyboard"/>). Given to a universe with its instance
 /// of the UI (<see cref="UniverseUIBuilder"/>); each output's <see cref="ControlProcessor"/> shows its overlay here.
 /// </summary>
-internal sealed class SceneControlsInput : IInputOverlay
+internal sealed class SceneControlsInput : IInputOverlay, IControlsPicking
 {
     private readonly IUniverseUI _ui;
     private readonly List<OutputOverlay> _outputs = [];
@@ -58,6 +62,46 @@ internal sealed class SceneControlsInput : IInputOverlay
         forgotten.LetGo(_ui.UIContext);
         if (overlay.TryGetDragBridge(out var bridge)) bridge.Disconnect();
     }
+
+    /// <inheritdoc />
+    /// <remarks>On the universe's thread, where the plates were laid out.</remarks>
+    public bool TryPickAt(CameraBase camera, Vector2F pixel, out Entity entity)
+    {
+        if (TryFindShownOn(camera, out var shown)
+            && shown.Overlay.TryGetPlateAt(PointOf(shown.Output, pixel), out var plate))
+        {
+            entity = plate.Anchor;
+            return true;
+        }
+
+        entity = default;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void PickIn(CameraBase camera, Vector2F min, Vector2F max, bool crossing, List<Entity> into)
+    {
+        if (TryFindShownOn(camera, out var shown))
+        {
+            shown.Overlay.CollectAnchorsIn(new Rect(PointOf(shown.Output, min), PointOf(shown.Output, max)), crossing,
+                into);
+        }
+    }
+
+    // The controls shown over the output the camera looks through.
+    private bool TryFindShownOn(CameraBase camera, out OutputOverlay shown)
+    {
+        lock (_gate)
+        {
+            shown = _outputs.Find(output => ReferenceEquals(output.Output.Camera, camera));
+        }
+
+        return shown != null;
+    }
+
+    // A pixel of the output at the overlay's points.
+    private static Vector2<double> PointOf(UniverseOutput output, Vector2F pixel) =>
+        new(pixel.X / output.PixelsPerPoint, pixel.Y / output.PixelsPerPoint);
 
     /// <inheritdoc />
     /// <remarks>Working as the instance's loop: what the controls do as they answer, answers there.</remarks>

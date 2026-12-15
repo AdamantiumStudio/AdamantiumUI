@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
+using Adamantium.Mathematics;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
 using Serilog;
@@ -320,6 +322,7 @@ internal sealed class UIRoot3DPlacement
             var plate = plates[index];
             if (!GoesOn(plate.GetType(), entity))
             {
+                LeavePlaceOf(plate);
                 TakeOff(entity, plate);
                 plates.RemoveAt(index);
             }
@@ -404,12 +407,34 @@ internal sealed class UIRoot3DPlacement
             }
 
             plates.Add(plate);
+            plate.Anchor = PlaceOf(entity, plate);
             if (plate.Kind is { } kind)
             {
                 _countedIn[plate] = kind;
                 _kinds.Count(kind, _mapOf[entry].Phrases, 1);
             }
         }
+    }
+
+    // The plate's place under its entity: the one its model's edits keep, or one made where the plate's markup puts it.
+    // The place carries that now, so the plate's own Offset and Rotation are cleared.
+    private static Entity PlaceOf(Entity entity, UIRoot3D plate)
+    {
+        var key = plate.GetType().FullName;
+        var place = ControlsPlace.Find(entity, key);
+        if (place == null)
+        {
+            place = ControlsPlace.MakeUnder(entity, key);
+            var toOwn = Matrix4x4<double>.Invert(entity.Transform.GetWorldMatrix());
+            place.Transform.Position = new WorldPosition(Vector3<double>.TransformNormal(plate.Offset.As<double>(), toOwn));
+            var degrees = plate.Rotation;
+            place.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
+                double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));
+        }
+
+        plate.Offset = Vector3F.Zero;
+        plate.Rotation = Vector3F.Zero;
+        return place;
     }
 
     // A plate this placement put taken off its entity, and out of its kind's count.
@@ -422,12 +447,22 @@ internal sealed class UIRoot3DPlacement
         }
     }
 
+    // The code that put the plate gone, a place made only where that code put it goes with it; one its model keeps stays.
+    private void LeavePlaceOf(UIRoot3D plate)
+    {
+        if (plate.Anchor.GetComponent<ControlsPlace>() is { IsKept: false })
+        {
+            _entities.RemoveEntity(plate.Anchor);
+        }
+    }
+
     private void TakeOffAll()
     {
         foreach (var placed in _placed)
         {
             foreach (var plate in placed.Value)
             {
+                LeavePlaceOf(plate);
                 TakeOff(placed.Key, plate);
             }
         }
