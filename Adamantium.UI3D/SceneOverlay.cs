@@ -2,7 +2,9 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Universes;
 
 namespace Adamantium.UI3D;
@@ -13,6 +15,8 @@ namespace Adamantium.UI3D;
 /// layout.</summary>
 internal sealed class SceneOverlay : Panel, IRootVisualComponent
 {
+    private SceneDragGhost _dragGhost;
+
     /// <summary>Lays the roots out at a view of <paramref name="width"/> by <paramref name="height"/> points: the styles
     /// and templates they have yet to take, then each measured without bounds. On the thread the scene's controls live
     /// on.</summary>
@@ -274,8 +278,21 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         return false;
     }
 
-    // No window of the system: its points are the camera's view.
-    public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);
+    // Its plates are not on the desktop: a drag started on one finds its target among them.
+    public bool KeepsDrags => true;
 
-    public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
+    /// <summary>Its drags' ghost, on a plate of its own.</summary>
+    public IDragGhost DragGhost => _dragGhost ??= new SceneDragGhost(this);
+
+    /// <summary>What takes the pictures of its elements, drawn in the scene's frames: its processor's.</summary>
+    public IVisualRenderer Snapshots { get; internal set; }
+
+    /// <summary>The camera's pixels to a point, as its processor last laid it out.</summary>
+    public double RenderScale { get; internal set; } = 1;
+
+    // No window of the system: its points are the camera's view, its pixels the camera's.
+    public Vector2<double> PointToClient(PixelPoint point) => new(point.X / RenderScale, point.Y / RenderScale);
+
+    public PixelPoint PointToScreen(Vector2<double> point) =>
+        new((int)Math.Round(point.X * RenderScale), (int)Math.Round(point.Y * RenderScale));
 }

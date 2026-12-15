@@ -10,7 +10,10 @@
           Rotation="0,45,0">
     <Border Classes="ScenePlate">
         <StackPanel Spacing="6" Width="180">
-            <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"/>
+            <!-- The light's name drags out of the plate onto a model's: its ghost goes over the plates. A handle, not text
+                 to select - a press is the drag's. -->
+            <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}" IsTextSelectionEnabled="False"
+                       DragDrop.AllowDrag="True" DragDrop.DragData="{UniverseBinding Owner.Name}"/>
             <Slider Minimum="0" Maximum="2" Value="{UniverseBinding Intensity, Mode=TwoWay}"
                     ToolTip="{Localize LightPlateStrings.IntensityTip}"/>
             <TextBox Placeholder="{Localize LightPlateStrings.Note}"/>

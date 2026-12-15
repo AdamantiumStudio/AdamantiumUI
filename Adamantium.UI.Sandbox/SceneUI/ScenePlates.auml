@@ -9,6 +9,10 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="5"/>
         <Setter Property="Padding" Value="7,4,7,7"/>
+        <!-- A drag it would take, over it. -->
+        <PropertyTrigger Property="DragDrop.IsDragOver" Value="True">
+            <Setter Property="BorderBrush" Value="{ResourceReference SystemFillColorSuccess}"/>
+        </PropertyTrigger>
     </Style>
     <Style Selector="TextBlock.ScenePlateName">
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>

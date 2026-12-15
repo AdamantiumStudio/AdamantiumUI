@@ -1,4 +1,6 @@
 ﻿using Adamantium.Mathematics;
+using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Rendering;
 
 namespace Adamantium.UI.Core;
 
@@ -42,6 +44,22 @@ public interface IRootVisualComponent : IUIComponent
    /// <summary>Turns the input method off while text that must not pass through it is typed here - a password - and back
    /// on after: a window turns off its own; the scene's overlay asks what shows the scene.</summary>
    void EnableInputMethod(bool enabled) => Window?.SetInputMethodEnabled(enabled);
+
+   /// <summary>A drag started here stays here: the scene's overlay, whose plates are not on the desktop, finds the targets
+   /// of its drags in itself. A window's drag goes to whichever of the application's windows the desktop shows under the
+   /// pointer.</summary>
+   bool KeepsDrags => false;
+
+   /// <summary>What shows the dragged element under the pointer of a drag started here: a window's is the platform's
+   /// ghost window on the desktop; the scene's overlay shows it on a plate of its own.</summary>
+   IDragGhost DragGhost => UIContext?.Resolve<IDragGhost>();
+
+   /// <summary>What takes pictures of this root's elements - a drag's ghost: a window's is the application's, drawn by
+   /// its loop; the scene's overlay has its own, drawn in the scene's frames.</summary>
+   IVisualRenderer Snapshots => UIContext?.Resolve<IVisualRenderer>();
+
+   /// <summary>Device pixels to a point of this root: a window's scale; the scene's overlay's, its camera's.</summary>
+   double RenderScale => Window?.Renderer?.RenderScale ?? 1;
 
    /// <summary>Where this root sits in what holds it: a window on the DESKTOP, in physical pixels; an overlay window in
    /// the window it is shown in. <see cref="Left"/>/<see cref="Top"/> are the same place as bindable numbers - a

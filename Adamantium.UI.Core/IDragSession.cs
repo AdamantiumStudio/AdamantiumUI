@@ -6,6 +6,9 @@ namespace Adamantium.UI.Core;
 /// window to window; a universe's scene has its own.</summary>
 public interface IDragSession
 {
+    /// <summary>Whether a drag of the context's own is in flight: its keys are the drag's while it lasts.</summary>
+    bool IsDragging { get; }
+
     /// <summary>A press on a drag source: arms its drag, which starts as the pointer moves past the threshold.</summary>
     void Press(IInputComponent source, PointerPressedEventArgs e);
 
