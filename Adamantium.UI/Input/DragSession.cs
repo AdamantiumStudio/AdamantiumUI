@@ -47,14 +47,14 @@ public sealed partial class DragSession : IDragSession
 
     // What the drag over us comes from: none when another application drags - a press here may still be armed then, its
     // release lost to a scroll that took the pointer.
-    private IInputComponent DraggedFrom => _externalActive && !_nativeDragActive ? null : _source;
+    private IInputComponent DraggedFrom => _externalActive && !_carriedOn ? null : _source;
     private Pointer _pointer;             // the pointer that pressed it: the mouse, a finger or a pen
     private PixelPoint _startScreen;
     private Vector2<double>? _grabPoint;
 
     // What carries the drag: the pointer that pressed the source, or the mouse for a drag started from code.
     // From another application's drag, the mouse of the window it is over.
-    private Pointer DragPointer => _pointer ?? Mouse.PointerOf(_source ?? _externalWindow as IUIComponent);
+    private Pointer DragPointer => _pointer ?? Mouse.PointerOf(_source ?? _externalRoot as IUIComponent);
     private bool _dragging;
     private IDataPackage _data;
     private byte[] _ghostBgra;
@@ -227,8 +227,36 @@ public sealed partial class DragSession : IDragSession
         }
         e.Handled = true;   // the carried thing's, so a scroll area around it does not take the finger
         if (_externalCapable) return;   // the gesture belongs to the OS from here - it draws the ghost and reports the drop
+        if (LeavesThroughBridge(out var bridge))
+        {
+            HandOver(bridge);
+            return;
+        }
+
         ShowOrMoveGhost();
         UpdateDragOver();
+    }
+
+    // A drag that left the scene it started in - off it, or over the window's controls above it - goes on in the window
+    // the scene is shown in, once its picture is baked.
+    private bool LeavesThroughBridge(out IDragBridge bridge)
+    {
+        bridge = null;
+        return _source.RootVisual is { KeepsDrags: true } root && _ghostBgra != null &&
+               root.TryGetDragBridge(out bridge) && !bridge.IsPointerOverRoot;
+    }
+
+    // The window carries the drag on from here; this session waits to hear how it ended and tells the source.
+    private void HandOver(IDragBridge bridge)
+    {
+        var root = _source.RootVisual;
+        HideGhost();
+        ResetDropFeedback();
+        Detach(_source);
+        if (ReferenceEquals(DragPointer.Captured, _source)) DragPointer.Capture(null);
+        _carriedOn = true;
+        var picture = new DragGhostPicture(_ghostBgra, _ghostW, _ghostH, _ghostBakeScale);
+        bridge.CarryOn(_data, _allowedEffects, picture, effects => Post(root, () => OnCarriedOnCompleted(effects)));
     }
 
     // Live feedback, every move: which AllowDrop target is under the cursor (across windows), highlight it via IsDragOver,
@@ -1016,17 +1044,48 @@ public sealed partial class DragSession : IDragSession
     /// it.</returns>
     public bool Start(IInputComponent source, object data, DragDropEffects allowedEffects)
     {
+        if (!Arm(source, allowedEffects)) return false;
+        BeginDrag(data);
+        return true;
+    }
+
+    /// <summary>Carries on from <paramref name="source"/> - the panel a scene is shown in - a drag that left the scene,
+    /// with the scene's data and picture; it ends as any drag of ours, and the source hears how.</summary>
+    public bool CarryOn(IInputComponent source, IDataPackage data, DragDropEffects allowedEffects, DragGhostPicture picture)
+    {
+        // Released before the hand-over reached this thread: nothing is left to carry, and the scene hears None.
+        if (source == null || Mouse.PointerOf(source).Properties.Buttons == MouseButtons.None) return false;
+        if (!Arm(source, allowedEffects)) return false;
+        Lift(data);
+        _ghostBgra = picture.PremultipliedBgra;
+        _ghostW = picture.Width;
+        _ghostH = picture.Height;
+        _ghostBakeScale = picture.Scale;
+        PresentGhost();
+        return true;
+    }
+
+    // A drag from code takes the source as a press does; false when one is already in flight or nothing can be carried.
+    private bool Arm(IInputComponent source, DragDropEffects allowedEffects)
+    {
         if (IsDragActive || source?.UIContext == null || allowedEffects == DragDropEffects.None) return false;
         _source = source;
         _startScreen = PointerOnScreen();
         _allowedEffects = allowedEffects;
         // The same two subscriptions a press makes, so the gesture ends through exactly one code path.
         Attach(source);
-        BeginDrag(data);
         return true;
     }
 
     private void BeginDrag(object data = null)
+    {
+        var records = Lift(data);
+        BakeGhost(records);
+    }
+
+    // The source's payload taken up: captured, the source told, a picture offered as a file; returns the table's records
+    // it carries, if it is a row.
+    private IReadOnlyList<object> Lift(object data)
     {
         _dragging = true;
         // A row's own DragData, from its view model, is what it carries; without one it carries the table's records.
@@ -1056,7 +1115,11 @@ public sealed partial class DragSession : IDragSession
         if (started != null && started.CanExecute(startArgs)) started.Execute(startArgs);
 
         OfferPictureAsFile();
+        return records;
+    }
 
+    private void BakeGhost(IReadOnlyList<object> records)
+    {
         // The ghost is a snapshot of every dragged element (the whole multi-selection), composited into a stack. Each bake
         // runs OFF the render thread (queued); the ghost appears once they've all arrived (a frame or two later).
         _dragCount = records?.Count ?? GetGhostElements(_source).Count;   // selection size -> the multi-drag count badge
@@ -1168,7 +1231,7 @@ public sealed partial class DragSession : IDragSession
     {
         // A native drag cancels through the platform's own loop (it owns the keyboard for the gesture), so only our own
         // in-app drag is canceled here.
-        if (_dragging && !_nativeDragActive && e.Key == Key.Escape)
+        if (_dragging && !_carriedOn && e.Key == Key.Escape)
         {
             e.Handled = true;
             CancelDrag();
@@ -1241,6 +1304,12 @@ public sealed partial class DragSession : IDragSession
             _ghostH = fh;
         }
 
+        PresentGhost();
+    }
+
+    // The picture is ready: shown under the pointer, or handed with the gesture to the OS.
+    private void PresentGhost()
+    {
         // External-capable source: the bake was the last thing we owed the gesture - hand it, ghost and all, to the OS.
         // (A failed bake is not fatal there; the drag just runs with the platform's plain cursor.)
         if (_externalCapable)
@@ -1532,7 +1601,7 @@ public sealed partial class DragSession : IDragSession
         ResetDropFeedback();
         _allowedEffects = DragDropEffects.Copy | DragDropEffects.Move;   // the gesture default; DoDragDrop sets its own
         _externalCapable = false;
-        _nativeDragActive = false;
+        _carriedOn = false;
         _sourceCompleted = false;
         _source = null;
         _data = null;

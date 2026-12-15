@@ -16,7 +16,7 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Universes
 {
-    public abstract class UIUniverseOutput : UniverseOutput, IUniverseInputTarget
+    public abstract partial class UIUniverseOutput : UniverseOutput, IUniverseInputTarget, IDragBridge
     {
         private OutputCursor cursor;
         private IWindow scaleSource;

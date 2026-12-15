@@ -12,7 +12,8 @@
         <StackPanel Spacing="6" Width="180">
             <!-- The light's name drags the light out of the plate onto a model's: its ghost goes over the plates. -->
             <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Owner.Name}"
-                       DragDrop.AllowDrag="True" DragDrop.DragData="{UniverseBinding Owner}"/>
+                       DragDrop.AllowDrag="True" DragDrop.DragData="{UniverseBinding Owner}"
+                       DragDrop.DragStartedCommand="{ResourceReference OfferLightName}"/>
             <!-- Off the model it hangs under, shown while it hangs under one. -->
             <Button Content="{Localize LightPlateStrings.Detach}" ToolTip="{Localize LightPlateStrings.DetachTip}"
                     HorizontalAlignment="Stretch" Visibility="{UniverseBinding Owner.Owner, Converter={conv:AttachedVisibilityConverter}}"

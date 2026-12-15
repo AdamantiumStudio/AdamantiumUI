@@ -26,6 +26,22 @@ public interface IDragSession
     /// threshold would; false when one is already in flight or nothing can be carried.</summary>
     bool Start(IInputComponent source, object data, DragDropEffects allowedEffects);
 
+    /// <summary>Carries on from <paramref name="source"/> a drag that began in another instance of this process, with its
+    /// data and picture; false when one is already in flight.</summary>
+    bool CarryOn(IInputComponent source, IDataPackage data, DragDropEffects allowedEffects, DragGhostPicture picture);
+
+    /// <summary>A drag of another instance of this process is over <paramref name="root"/> at <paramref name="point"/>,
+    /// in the root's device pixels, offering <paramref name="offered"/>. Any thread; returns the effect last settled on.
+    /// </summary>
+    DragDropEffects DragOver(IRootVisualComponent root, IDataPackage data, PixelPoint point, DragDropEffects offered);
+
+    /// <summary>That drag left <paramref name="root"/>, or ended away from it. Any thread.</summary>
+    void DragLeave(IRootVisualComponent root);
+
+    /// <summary>That drag was dropped on <paramref name="root"/> at <paramref name="point"/>. Any thread; returns the
+    /// effect last settled on, which the drag's source is told.</summary>
+    DragDropEffects Drop(IRootVisualComponent root, IDataPackage data, PixelPoint point, DragDropEffects offered);
+
     /// <summary>Makes <paramref name="window"/> accept drops from other applications.</summary>
     void AcceptNativeDrops(IWindow window);
 
