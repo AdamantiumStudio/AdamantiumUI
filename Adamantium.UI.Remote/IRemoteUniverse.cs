@@ -44,6 +44,11 @@ public interface IRemoteUniverse : IDisposable
     /// pointer where the game itself takes none - held by a debugger.</summary>
     event EventHandler PointerSent;
 
+    /// <summary>While true, the input the panel gives the host - the pointer, buttons, wheel, keys, text and focus - is
+    /// kept, in order, and sent once it is false again: for one that asks the host something by another way and wants
+    /// what the user did after it to reach the host after it too. On the panel's thread.</summary>
+    bool HoldsBackInput { get; set; }
+
     /// <summary>Done once the universe stopped or the host's process went away.</summary>
     Task Ended { get; }
 
