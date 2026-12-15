@@ -22,6 +22,7 @@ internal sealed class UniverseInputListener : IDisposable
 
     // Whether the mouse is in the universe now: over the element itself or held by it - not over an element laid on it.
     private bool _isMouseIn;
+    private readonly HashSet<UniverseMouseButton> _pressed = [];
 
     static UniverseInputListener()
     {
@@ -47,7 +48,9 @@ internal sealed class UniverseInputListener : IDisposable
         component.AddHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
         component.AddHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         component.PointerPressed += OnPointerPressed;
-        component.PointerReleased += OnPointerReleased;
+        // Handled ones too: a button the universe saw go down has to come up there, whatever else took its release.
+        component.AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnPointerReleased),
+            handledEventsToo: true);
         component.PointerWheelChanged += OnPointerWheelChanged;
         component.PointerMoved += OnPointerMoved;
         component.PointerExited += OnPointerExited;
@@ -69,7 +72,7 @@ internal sealed class UniverseInputListener : IDisposable
         _component.RemoveHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
         _component.RemoveHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         _component.PointerPressed -= OnPointerPressed;
-        _component.PointerReleased -= OnPointerReleased;
+        _component.RemoveHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnPointerReleased));
         _component.PointerWheelChanged -= OnPointerWheelChanged;
         _component.PointerMoved -= OnPointerMoved;
         _component.PointerExited -= OnPointerExited;
@@ -83,6 +86,7 @@ internal sealed class UniverseInputListener : IDisposable
 
     private void OnPointerCanceled(object sender, PointerEventArgs e)
     {
+        _pressed.Clear();
         if (e.Properties.IsLeftButtonPressed)
         {
             _target.TakeMouseInput(Event(e, InputType.Up, UniverseMouseButton.Left));
@@ -209,6 +213,12 @@ internal sealed class UniverseInputListener : IDisposable
             return;
         }
 
+        // One taken elsewhere comes only for a button the universe saw go down: a click on a button laid on it is not its.
+        if (!_pressed.Remove(button) && e.Handled)
+        {
+            return;
+        }
+
         _target.TakeMouseInput(Event(e, InputType.Up, button));
     }
 
@@ -242,6 +252,7 @@ internal sealed class UniverseInputListener : IDisposable
 
         HoldModifiers(e.Modifiers);
         _isMouseIn |= e.Pointer?.Type == PointerType.Mouse;
+        _pressed.Add(button);
         _target.TakeMouseInput(Event(e, InputType.Down, button) with { ClickCount = e.ClickCount });
     }
 
