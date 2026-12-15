@@ -262,7 +262,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         // the HWND (OLE requires that), never per drag. Silently does nothing when the OS bridge is unavailable.
         if (_application)
         {
-            Input.DragDrop.RegisterNativeDropTarget(this.window);
+            DragDrop.RegisterNativeDropTarget(this.window);
         }
 
         UIContext.ThemeManager.ApplyCurrentTheme(this.window);
@@ -792,7 +792,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                 Automation.UiaBridge.Disconnect(closing);
                 if (_application)
                 {
-                    Input.DragDrop.UnregisterNativeDropTarget(closing);
+                    DragDrop.UnregisterNativeDropTarget(closing);
                 }
 
                 source.Destroy();

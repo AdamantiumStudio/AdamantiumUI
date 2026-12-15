@@ -31,7 +31,6 @@ public class TreeDataGridRowDragTests
     [SetUp]
     public void SetUp()
     {
-        DragDrop.Start();
         _records = Enumerable.Range(1, 4).Select(i => new DraggedRecord { Name = $"Row {i}" }).ToList();
         _grid = new TreeDataGrid
         {

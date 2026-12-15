@@ -18,6 +18,9 @@ internal sealed class WindowsCursors : INativeCursors
     // its own. Both are the same arrow with a different badge, so the pair reads as one family.
     private const string DragCopyFile = "dragcopy.cur";
     private const string DragLinkFile = "draglink.cur";
+    // Nor a hand to grab with - IDC_HAND is a link's pointing finger - so the open and the closed hand ship the same way.
+    private const string GrabFile = "grab.cur";
+    private const string GrabbingFile = "grabbing.cur";
 
     // CONCURRENT, and that is not a precaution: Apply runs on BOTH threads - the pump answers WM_SETCURSOR as the pointer
     // hovers, while the loop sets the drag feedback. A plain Dictionary resized under that and threw
@@ -69,6 +72,8 @@ internal sealed class WindowsCursors : INativeCursors
     {
         CursorType.DragCopy => LoadShipped(DragCopyFile),
         CursorType.DragLink => LoadShipped(DragLinkFile),
+        CursorType.Grab => LoadShipped(GrabFile),
+        CursorType.Grabbing => LoadShipped(GrabbingFile),
         _ => Win32Interop.LoadCursor(IntPtr.Zero, Native(type)),
     };
 

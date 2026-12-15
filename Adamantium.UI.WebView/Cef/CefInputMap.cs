@@ -188,8 +188,9 @@ internal static class CefInputMap
             CefCursorType.Northeastsouthwestresize => Cursors.SizeNESW,
         CefCursorType.Northwestresize or CefCursorType.Southeastresize or
             CefCursorType.Northwestsoutheastresize => Cursors.SizeNWSE,
-        CefCursorType.Move or CefCursorType.Middlepanning or CefCursorType.Grab or CefCursorType.Grabbing or
-            CefCursorType.DndMove => Cursors.SizeAll,
+        CefCursorType.Move or CefCursorType.Middlepanning => Cursors.SizeAll,
+        CefCursorType.Grab => Cursors.Grab,
+        CefCursorType.Grabbing or CefCursorType.DndMove => Cursors.Grabbing,
         CefCursorType.Nodrop or CefCursorType.Notallowed or CefCursorType.DndNone => Cursors.No,
         CefCursorType.Copy or CefCursorType.DndCopy => Cursors.DragCopy,
         CefCursorType.Alias or CefCursorType.DndLink => Cursors.DragLink,

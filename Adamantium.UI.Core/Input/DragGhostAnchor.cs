@@ -1,4 +1,4 @@
-namespace Adamantium.UI.Input;
+namespace Adamantium.UI.Core.Input;
 
 /// <summary>Where the drag ghost stands against the cursor.</summary>
 public enum DragGhostAnchor

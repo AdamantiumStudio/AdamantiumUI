@@ -21,7 +21,7 @@ using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
-using static Adamantium.UI.Input.DragDrop;
+using static Adamantium.UI.Core.Input.DragDrop;
 
 namespace Adamantium.UI.Input;
 
@@ -120,6 +120,8 @@ public sealed partial class DragSession : IDragSession
         if (e.ChangedButton != MouseButtons.Left || IsDragActive) return;
         if (!LetsGoOfEarlierPress(e)) return;
         if (!PressedOnDragHandle(input, e.Pointer)) return;   // the source has a grip and this press missed it
+        // A button or a field in the source keeps its press, as the cursor over it says.
+        if (e.OriginalSource is IUIComponent pressed && input is IUIComponent source && PressTakenOnTheWay(pressed, source)) return;
 
         // The press means a drag here, not a selection in the text it landed on.
         e.IsTakenForDrag = true;
@@ -372,7 +374,7 @@ public sealed partial class DragSession : IDragSession
         DragDropEffects.None => Cursors.No,        // ⊘ can't drop here
         DragDropEffects.Copy => Cursors.DragCopy,  // arrow + green plus
         DragDropEffects.Link => Cursors.Hand,
-        _ => Cursors.SizeAll,                       // Move
+        _ => Cursors.Grabbing,                      // Move: carried in a closed hand
     };
 
     // The insertion line: over an AllowDrop items host (a ListBox or a TreeView), show a bar where an item would land and

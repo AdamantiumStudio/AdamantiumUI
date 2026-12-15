@@ -30,4 +30,8 @@ public enum CursorType
     DragLink,
     /// <summary>A cursor loaded from a file - see <see cref="Cursor.FilePath"/>.</summary>
     Custom,
+    /// <summary>An open hand: a press here picks the element up to drag it.</summary>
+    Grab,
+    /// <summary>A closed hand: the element is carried, and a drop here moves it.</summary>
+    Grabbing,
 }
