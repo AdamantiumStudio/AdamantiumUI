@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Core.Commands;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -152,13 +153,39 @@ public static class DragDrop
     {
         foreach (var child in element.VisualChildren)
         {
-            if (child is IDragHandle { IsDragHandleActive: true } || GetIsDragHandle((AdamantiumComponent)child))
+            if (IsGrip(child))
             {
                 yield return child;
             }
             foreach (var nested in GetDragHandles(child)) yield return nested;
         }
     }
+
+    /// <summary>Whether a press on <paramref name="element"/> starts a drag: it is a source or inside one, on the source's
+    /// grip when it has any, and nothing between them takes the press for itself - nothing there takes the focus.</summary>
+    public static bool PressDrags(IUIComponent element)
+    {
+        var onGrip = false;
+        for (var at = element; at != null; at = at.VisualParent)
+        {
+            if (at.GetValue<bool>(AllowDragProperty))
+            {
+                return onGrip || !GetDragHandles(at).Any();
+            }
+
+            if (at is IInputComponent { Focusable: true })
+            {
+                return false;
+            }
+
+            onGrip |= IsGrip(at);
+        }
+
+        return false;
+    }
+
+    private static bool IsGrip(IUIComponent element) =>
+        element is IDragHandle { IsDragHandleActive: true } || element.GetValue<bool>(IsDragHandleProperty);
 
     // Esc cancels ANY in-progress drag. A class handler on every root's tunnelling PreviewKeyDown - a window's, the scene's
     // overlay's - catches it before a control consumes the key. Registered once.

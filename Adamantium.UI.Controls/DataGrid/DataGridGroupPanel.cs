@@ -171,7 +171,7 @@ public class DataGridGroupPanel : Control
 
         // An OVERRIDE, for the same reason the header band uses one: a carried chip is over whatever it is being
         // carried across, and a per-element cursor only ever applies to the element the pointer is on.
-        if (CursorState.Of(this) is { } cursorState) cursorState.Override = Cursors.SizeAll;
+        if (CursorState.Of(this) is { } cursorState) cursorState.Override = Cursors.Grabbing;
         if (chip < _live.Count) _live[chip].IsDragging = true;
         ShowDropLine(DropTargetAt(x));
     }

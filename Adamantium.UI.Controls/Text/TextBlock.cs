@@ -2446,7 +2446,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         SelectLogical(from, (int)Math.Clamp((long)from + length, 0, size));
     }
 
-    private bool CanSelect => IsTextSelectionEnabled;
+    // A press that drags the text is not one that selects in it.
+    private bool CanSelect => IsTextSelectionEnabled && !DragDrop.PressDrags(this);
 
     private bool HoldsAnchor => CanSelect && _selectedIn != null && _selectedIn == _lastText;
 
@@ -2849,9 +2850,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
-    private Cursor ShownCursor => CanSelect && GetValueSource(CursorProperty) is ValuePriority.Inherited or ValuePriority.Default
-        ? Cursors.IBeam
-        : Cursor;
+    /// <summary>Over text to select, the I-beam, unless the text sets a cursor of its own.</summary>
+    protected internal override Cursor ShownCursor => CanSelect && HasNoCursorOfItsOwn ? Cursors.IBeam : base.ShownCursor;
 
     private static void OnTextSelectionEnabledChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {

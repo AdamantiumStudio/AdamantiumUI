@@ -12,7 +12,7 @@ public class DragHandle : Control, IDragHandle
 {
     public DragHandle()
     {
-        Cursor = Cursors.SizeAll;   // the grip advertises itself before the press
+        Cursor = Cursors.Grab;   // the grip advertises itself before the press
     }
 
     /// <summary>Whether the grip is in force. False and the source drags by its whole body again - bind a "drag only by
