@@ -120,22 +120,44 @@ public class CanvasPaletteTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(row?.AllowDrag, Is.True, "the kind's row cannot be dragged");
-            Assert.That(row?.DragData, Is.SameAs(Catalog[0]), "the kind's row carries something else");
-            Assert.That(section?.AllowDrag, Is.False, "a section can be dragged out as if it were a kind");
+            Assert.That(row != null && DragDrop.GetAllowDrag(row), Is.True, "the kind's row cannot be dragged");
+            Assert.That(row == null ? null : DragDrop.GetDragData(row), Is.SameAs(Catalog[0]),
+                "the kind's row carries something else");
+            Assert.That(section != null && DragDrop.GetAllowDrag(section), Is.False,
+                "a section can be dragged out as if it were a kind");
         });
 
         var plane = Named(canvas, "PART_Viewport");
         var spot = new Vector2<double>(300, 200);
 
-        // Nothing but a kind of its own is taken: anything else is refused, not moved out of where it came from.
+        // Nothing but a kind of its own is taken: anything else is refused, not moved out of where it came from - and
+        // left unhandled, for a command on the plane to answer.
         var foreign = Raise(plane, DragDropEvents.DragOverEvent, "a file", spot);
         var stranger = Raise(plane, DragDropEvents.DragOverEvent, new Sort("lerp", "Blend"), spot);
+
+        // A drag over a target INSIDE the plane is that target's: the plane neither answers it nor puts a node down.
+        var inner = Named(canvas, "PART_Layers");
+        DragDrop.SetAllowDrop((AdamantiumComponent)inner, true);
+        var nested = Raise(inner, DragDropEvents.DragOverEvent, Catalog[0], spot);
+        var nestedDrop = Raise(inner, DragDropEvents.DropEvent, Catalog[0], spot);
+        DragDrop.SetAllowDrop((AdamantiumComponent)inner, false);
+
+        // A pane standing on the plane is not the plane: a node let go over the map would land hidden under it.
+        var map = Named(canvas, "PART_MiniMap");
+        var overMap = Raise(map, DragDropEvents.DragOverEvent, Catalog[0], spot);
+        var droppedOnMap = Raise(map, DragDropEvents.DropEvent, Catalog[0], spot);
 
         Assert.Multiple(() =>
         {
             Assert.That(foreign.Effects, Is.EqualTo(DragDropEffects.None), "the plane takes what is no kind");
+            Assert.That(foreign.Handled, Is.False, "the plane closes what is no kind to everyone else");
             Assert.That(stranger.Effects, Is.EqualTo(DragDropEffects.None), "the plane takes a kind it has no node for");
+            Assert.That(nested.Handled, Is.False, "the plane answers a drag over a target inside it");
+            Assert.That(nested.Effects, Is.EqualTo(DragDropEffects.Move), "the plane overrides a target inside it");
+            Assert.That(nestedDrop.Handled, Is.False, "the plane takes a drop on a target inside it");
+            Assert.That(overMap.Effects, Is.EqualTo(DragDropEffects.None), "the plane takes a kind over the map");
+            Assert.That(droppedOnMap.Handled, Is.False, "the plane takes a drop on the map");
+            Assert.That(nodes, Is.Empty, "a kind let go over a target inside the plane or over the map put a node down");
         });
 
         var over = Raise(plane, DragDropEvents.DragOverEvent, Catalog[0], spot);
@@ -147,7 +169,8 @@ public class CanvasPaletteTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(((InputUIComponent)plane).AllowDrop, Is.True, "the plane takes no drop");
+            Assert.That(DragDrop.GetAllowDrop((AdamantiumComponent)plane), Is.True,
+                "the graph did not mark its plane a drop target - its template does not say so");
             Assert.That(over.Effects, Is.EqualTo(DragDropEffects.Copy), "the plane does not take the kind as a copy");
             Assert.That(drop.Handled, Is.True, "the drop went past the plane");
             Assert.That(nodes, Has.Count.EqualTo(1), "the kind let go over the plane put no node down");
@@ -357,10 +380,10 @@ public class CanvasPaletteTests
         return element != null;
     }
 
-    // THE HALF BELOW THE LIST, on its own: writing the answer straight into the canvas has to put the node down. This
-    // is what tells a broken binding from a broken placement.
+    // THE HALF BELOW THE LIST, on its own: placing a kind straight on the canvas has to put the node down. This is what
+    // tells a broken drag from a broken placement.
     [Test]
-    public void AnsweringTheCanvasDirectlyPutsTheNodeDown()
+    public void PlacingAKindDirectlyPutsTheNodeDown()
     {
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
 
@@ -379,10 +402,14 @@ public class CanvasPaletteTests
         canvas.AskForNode(new Vector2<double>(120, 80));
         Settle(window);
 
-        canvas.PickedKind = Catalog[0];
+        var made = canvas.Place(Catalog[0]);
         Settle(window);
 
-        Assert.That(nodes, Has.Count.EqualTo(1), "the canvas itself did not put the node down");
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Has.Count.EqualTo(1), "the canvas itself did not put the node down");
+            Assert.That(made, Is.SameAs(nodes.FirstOrDefault()), "the node put down is not the one handed back");
+        });
     }
 
     // What was typed to narrow the list goes in one press of the field's own clear button.

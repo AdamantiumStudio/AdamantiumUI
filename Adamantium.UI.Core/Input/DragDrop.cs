@@ -14,12 +14,14 @@ namespace Adamantium.UI.Core.Input;
 public static class DragDrop
 {
     // ------------------------------------------------------------------ attached properties
-    // The base's own, so a theme or a control below this assembly marks sources and targets too.
-    public static readonly AdamantiumProperty AllowDragProperty = InputUIComponent.AllowDragProperty;
+    public static readonly AdamantiumProperty AllowDragProperty = AdamantiumProperty.RegisterAttached(
+        "AllowDrag", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnAllowDragChanged));
 
-    public static readonly AdamantiumProperty DragDataProperty = InputUIComponent.DragDataProperty;
+    public static readonly AdamantiumProperty DragDataProperty = AdamantiumProperty.RegisterAttached(
+        "DragData", typeof(object), typeof(AdamantiumComponent), new PropertyMetadata(null));
 
-    public static readonly AdamantiumProperty AllowDropProperty = FundamentalUIComponent.AllowDropProperty;
+    public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.RegisterAttached(
+        "AllowDrop", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty DropCommandProperty = AdamantiumProperty.RegisterAttached(
         "DropCommand", typeof(ICommand), typeof(AdamantiumComponent), new PropertyMetadata(null));
@@ -90,6 +92,19 @@ public static class DragDrop
     public static bool GetAllowDrop(AdamantiumComponent e) => e.GetValue<bool>(AllowDropProperty);
     public static void SetAllowDrop(AdamantiumComponent e, bool value) => e.SetValue(AllowDropProperty, value);
 
+    /// <summary>The drop target a drag over <paramref name="hit"/> is offered to: the nearest element at or above it that
+    /// allows the drop. What a handler on an outer element asks to tell a drag over itself from one over a target inside
+    /// it - an event's <c>OriginalSource</c> is what is under the pointer.</summary>
+    public static IUIComponent TargetOf(IUIComponent hit)
+    {
+        for (var at = hit; at != null; at = at.VisualParent)
+        {
+            if (at is AdamantiumComponent component && GetAllowDrop(component)) return at;
+        }
+
+        return null;
+    }
+
     public static DragGhostAnchor GetGhostAnchor(AdamantiumComponent e) => e.GetValue<DragGhostAnchor>(GhostAnchorProperty);
     public static void SetGhostAnchor(AdamantiumComponent e, DragGhostAnchor value) => e.SetValue(GhostAnchorProperty, value);
     public static DropInsertionCue GetInsertionCue(AdamantiumComponent e) => e.GetValue<DropInsertionCue>(InsertionCueProperty);
@@ -131,6 +146,18 @@ public static class DragDrop
 
     public static bool GetAllowExternalDrag(AdamantiumComponent e) => e.GetValue<bool>(AllowExternalDragProperty);
     public static void SetAllowExternalDrag(AdamantiumComponent e, bool value) => e.SetValue(AllowExternalDragProperty, value);
+
+    private static void OnAllowDragChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (a is not IInputComponent input) return;
+        input.PreviewPointerPressed -= OnSourceDown;   // idempotent
+        if (e.NewValue is true) input.PreviewPointerPressed += OnSourceDown;
+    }
+
+    private static void OnSourceDown(object sender, PointerPressedEventArgs e)
+    {
+        if (sender is IInputComponent input) DragOf(input)?.Press(input, e);
+    }
 
     /// <summary>The grips inside <paramref name="element"/> a drag has to start on, when it has any: a
     /// <see cref="IDragHandle"/> that is active - what a "drag only by the handle" switch turns off - or an element

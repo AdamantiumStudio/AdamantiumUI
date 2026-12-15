@@ -245,7 +245,7 @@ public sealed partial class DragSession : IDragSession
         {
             hit = root.HitTest(root.PointToClient(screen)) as IUIComponent;
             AutoScroll(hit, root, screen);
-            target = FindAllowDropAncestor(hit);
+            target = TargetOf(hit);
         }
 
         UpdateSpringLoad(hit);
@@ -837,15 +837,6 @@ public sealed partial class DragSession : IDragSession
         _placement = DropPlacement.None;
     }
 
-    private IUIComponent FindAllowDropAncestor(IUIComponent hit)
-    {
-        for (var c = hit; c != null; c = c.VisualParent)
-        {
-            if (GetAllowDrop((AdamantiumComponent)c)) return c;
-        }
-        return null;
-    }
-
     // Auto-scroll: when the cursor sits in the top/bottom edge band of the nearest ScrollViewer, scroll it steadily via a
     // TIMER (not per-move), so the speed is time-based (independent of how fast the mouse moves) and holding still at the
     // edge keeps scrolling. Speed = DragDrop.AutoScrollSpeed (px/sec) on the ScrollViewer, ramped by how deep into the band.
@@ -1431,7 +1422,7 @@ public sealed partial class DragSession : IDragSession
 
         var pointInRoot = root.PointToClient(screen);   // physical screen -> logical client coords (DPI-scaled)
         _hit = root.HitTest(pointInRoot) as IUIComponent;   // the routed Drop reports it as OriginalSource
-        var target = FindAllowDropAncestor(_hit);
+        var target = TargetOf(_hit);
         if (target != null)
         {
             positionInTarget = DragPointer.GetPosition((IInputComponent)target);

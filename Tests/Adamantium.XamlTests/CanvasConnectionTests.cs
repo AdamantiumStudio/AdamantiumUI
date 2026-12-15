@@ -392,11 +392,12 @@ public class CanvasConnectionTests
         Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes),
             "the wire was let go over nothing and nothing was offered");
 
-        canvas.PickedKind = lerp;
+        // Dropped somewhere else than where the wire was let go: the wire still lands on it.
+        canvas.Place(lerp, new Vector2<double>(600, 100));
 
         Assert.Multiple(() =>
         {
-            Assert.That(nodes, Has.Count.EqualTo(2), "the picked node never joined the graph");
+            Assert.That(nodes, Has.Count.EqualTo(2), "the placed node never joined the graph");
             Assert.That(nodes[1].Kind, Is.EqualTo("Lerp"));
             Assert.That(source.Outputs[0].Connections, Has.Count.EqualTo(1),
                 "the wire that asked for the node was not joined to it");

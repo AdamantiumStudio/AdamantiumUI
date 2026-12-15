@@ -185,28 +185,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     // passive container.
     public static readonly AdamantiumProperty FocusableProperty = AdamantiumProperty.Register(nameof(Focusable),
         typeof(Boolean), typeof(InputUIComponent), new PropertyMetadata(false));
-
-    /// <summary>A press on the element starts a drag of its <see cref="DragData"/> once the pointer moves past the
-    /// threshold. Attached, so any element takes it.</summary>
-    public static readonly AdamantiumProperty AllowDragProperty = AdamantiumProperty.RegisterAttached(nameof(AllowDrag),
-        typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnAllowDragChanged));
-
-    /// <summary>What a drag from the element carries.</summary>
-    public static readonly AdamantiumProperty DragDataProperty = AdamantiumProperty.RegisterAttached(nameof(DragData),
-        typeof(object), typeof(AdamantiumComponent), new PropertyMetadata(null));
-
-    private static void OnAllowDragChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (a is not IInputComponent input) return;
-        input.PreviewPointerPressed -= OnDragSourcePressed;
-        if (e.NewValue is true) input.PreviewPointerPressed += OnDragSourcePressed;
-    }
-
-    private static void OnDragSourcePressed(object sender, PointerPressedEventArgs e)
-    {
-        if (sender is IInputComponent input) input.UIContext?.Drag?.Press(input, e);
-    }
-
+    
     public static readonly AdamantiumProperty IsKeyboardFocusedProperty =
         AdamantiumProperty.RegisterReadOnly(nameof(IsKeyboardFocused),
             typeof(Boolean), typeof(InputUIComponent), new PropertyMetadata(false));
@@ -310,19 +289,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
         get => GetValue<Boolean>(FocusableProperty);
         set => SetValue(FocusableProperty, value);
     }
-
-    public bool AllowDrag
-    {
-        get => GetValue<bool>(AllowDragProperty);
-        set => SetValue(AllowDragProperty, value);
-    }
-
-    public object DragData
-    {
-        get => GetValue(DragDataProperty);
-        set => SetValue(DragDataProperty, value);
-    }
-
+    
     public event RoutedEventHandler Loaded
     {
         add => AddHandler(LoadedEvent, value);

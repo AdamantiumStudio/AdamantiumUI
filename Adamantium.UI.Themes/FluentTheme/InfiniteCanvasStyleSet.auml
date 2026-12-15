@@ -224,7 +224,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="NodeGraph">
                     <Grid ColumnDefinitions="*,Auto,Auto">
-                    <Grid x:Name="PART_Viewport" AllowDrop="True">
+                    <Grid x:Name="PART_Viewport">
                         <Grid x:Name="PART_Layers"/>
 
                         <CanvasFrontLayer x:Name="PART_Front"/>
@@ -747,8 +747,8 @@
         </Setter>
     </Style>
 
-    <!-- The node palette: the canvas's catalog in sections, filtered by typing; one template for sections and kinds, and
-         a kind dragged onto the plane places its node where it is let go - a click only selects it. -->
+    <!-- The node palette: the canvas's catalog in sections, filtered by typing; a kind dragged onto the plane places its
+         node where it is let go - a click only selects it. -->
     <Style Selector="CanvasNodePalette">
         <Setter Property="Template">
             <Setter.Value>
@@ -769,30 +769,37 @@
                             <TreeView.ItemContainerStyle>
                                 <Style Selector="TreeViewItem">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
-                                    <!-- A kind - a row with nothing under it - is dragged out as itself; a section is
-                                         not. -->
-                                    <PropertyTrigger Property="HasItems" Value="false">
-                                        <Setter Property="AllowDrag" Value="True"/>
-                                        <Setter Property="DragData" Value="{Binding}"/>
-                                    </PropertyTrigger>
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
-                                <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <!-- A kind's mark before its name, the resource its key names; a section has none. -->
-                                    <StackPanel Orientation="Horizontal">
-                                        <IconPresenter x:Name="Mark" Icon="{ObservableResource Key={Binding Icon}}"
-                                                       MaxWidth="14" MaxHeight="14" MarginRight="6"
-                                                       VerticalAlignment="Center"
-                                                       Foreground="{ObservableResource TextFillColorPrimary}"
-                                                       Stroke="{ObservableResource TextFillColorPrimary}"/>
-                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <HierarchicalDataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                                            <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </HierarchicalDataTemplate.Triggers>
+                                <!-- A section: its name, and its kinds under it. -->
+                                <HierarchicalDataTemplate x:DataType="CanvasNodeGroup" ItemsSource="{Binding Kinds}">
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <!-- A kind is dragged out as itself. -->
+                                    <HierarchicalDataTemplate.ItemContainerStyle>
+                                        <Style Selector="TreeViewItem">
+                                            <Setter Property="DragDrop.AllowDrag" Value="True"/>
+                                            <Setter Property="DragDrop.DragData" Value="{Binding}"/>
+                                        </Style>
+                                    </HierarchicalDataTemplate.ItemContainerStyle>
+                                    <!-- A kind: its mark before its name, the resource its key names. -->
+                                    <HierarchicalDataTemplate.ItemTemplate>
+                                        <DataTemplate x:DataType="ICanvasNodeKind">
+                                            <StackPanel Orientation="Horizontal">
+                                                <IconPresenter x:Name="Mark" Icon="{ObservableResource Key={Binding Icon}}"
+                                                               MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{ObservableResource TextFillColorPrimary}"
+                                                               Stroke="{ObservableResource TextFillColorPrimary}"/>
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                    <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </HierarchicalDataTemplate.ItemTemplate>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>

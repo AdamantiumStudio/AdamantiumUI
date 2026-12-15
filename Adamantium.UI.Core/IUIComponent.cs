@@ -56,7 +56,6 @@ public interface IUIComponent : IFundamentalUIComponent
     Double Opacity { get; set; }
     Double SelfOpacity { get; set; }
     bool IsEnabled { get; set; }
-    Boolean AllowDrop { get; set; }
     Boolean IsHitTestVisible { get; set; }
     bool IsGeometryValid { get; }
 
