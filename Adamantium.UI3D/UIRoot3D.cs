@@ -3,6 +3,7 @@ using Adamantium.ECS.Components;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -14,7 +15,7 @@ namespace Adamantium.UI3D;
 /// universe's UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
 /// moved by its <see cref="Offset"/>. Styled by the theme of the universe's instance of the UI, and sized to what it
 /// shows.</summary>
-public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
+public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
 {
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
@@ -137,6 +138,10 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
     /// kept inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
     /// hosts finds the way back out, and stands in its plane - see PopupLayer.Owner.</summary>
     public PopupLayer PopupLayer { get; }
+
+    /// <summary>What decorates its controls - a drop's insertion line: drawn over it, in its plane, under its popups, as a
+    /// window draws its own over its content.</summary>
+    public AdornerLayer AdornerLayer { get; } = new();
 
     public UIRoot3D()
     {

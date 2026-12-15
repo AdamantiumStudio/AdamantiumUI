@@ -103,7 +103,9 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
         return list;
     }
 
-    private static bool AdornsSomethingIn(IUIComponent adorner, IUIComponent root)
+    /// <summary>Whether what <paramref name="adorner"/> decorates stands in <paramref name="root"/>, a popup: then it is drawn
+    /// right behind that popup, a window's or a scene plate's.</summary>
+    internal static bool AdornsSomethingIn(IUIComponent adorner, IUIComponent root)
     {
         if (adorner is not Adamantium.UI.Controls.Adorners.Adorner { AdornedElement: { } target }) return false;
 

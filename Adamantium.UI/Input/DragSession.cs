@@ -398,7 +398,8 @@ public sealed partial class DragSession : IDragSession
         // A list that keeps an order of its own puts an item where that order says: dropped back into it, nothing moves.
         _intoItsOwnOrder = list != null && GetInsertionCue(list) == DropInsertionCue.None && IsWithin(DraggedFrom, list);
 
-        if (list == null || window is not IAdornerHost host || GetInsertionCue(list) == DropInsertionCue.None)
+        // The list's own host draws the line: its window, or the scene's plate it stands on, in that plate's plane.
+        if (list == null || window == null || !IAdornerHost.TryFind(list, out var host) || GetInsertionCue(list) == DropInsertionCue.None)
         {
             ClearIndicator();
             return;

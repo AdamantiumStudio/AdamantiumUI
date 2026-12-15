@@ -136,7 +136,8 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
         if (!a.ThemeApplied)
         {
             a.ThemeApplied = true;
-            if (UIApplication.Current?.ThemeManager is { CurrentTheme: { } theme } manager)
+            // The theme of what it decorates: a window's is its application's, a scene plate's the scene's own.
+            if (a.AdornedElement.UIContext?.ThemeManager is { CurrentTheme: { } theme } manager)
                 manager.ApplyTheme(theme, a);
         }
 

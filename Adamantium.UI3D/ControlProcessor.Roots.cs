@@ -4,6 +4,7 @@ using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
+using Adamantium.UI.EntityServices;
 using Adamantium.UI.Rendering;
 using Adamantium.Vulkan.Core;
 using Serilog;
@@ -254,9 +255,45 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        var roots = _overlay.PopupRoots;
-        popups.Record(ui.UIContext, roots, PopupDrawing.InPaintOrder(roots), scale, _overlay.GetProjectionMatrix());
+        var roots = new List<IUIComponent>();
+        var painted = new List<IUIComponent>();
+        foreach (var plate in _overlay.PlatesBackToFront)
+        {
+            PaintOver(plate, roots, painted);
+        }
+
+        popups.Record(ui.UIContext, roots, painted, scale, _overlay.GetProjectionMatrix());
         _drawsPopups = roots.Count > 0;
+    }
+
+    // What is drawn over a plate, as a window draws it over its content: the decorations of its controls, then its
+    // popups, each followed by the decorations of what it holds.
+    private static void PaintOver(UIRoot3D plate, List<IUIComponent> roots, List<IUIComponent> painted)
+    {
+        var popups = plate.PopupLayer.Roots;
+        var adorners = plate.AdornerLayer.Adorners;
+        foreach (var adorner in adorners)
+        {
+            if (!popups.Any(popup => PopupRenderProcessor.AdornsSomethingIn(adorner, popup)))
+            {
+                roots.Add(adorner);
+                AdornerRenderProcessor.Collect(adorner, painted);
+            }
+        }
+
+        foreach (var popup in popups)
+        {
+            roots.Add(popup);
+            RenderCache.FlattenInPaintOrder(popup, painted);
+            foreach (var adorner in adorners)
+            {
+                if (PopupRenderProcessor.AdornsSomethingIn(adorner, popup))
+                {
+                    roots.Add(adorner);
+                    AdornerRenderProcessor.Collect(adorner, painted);
+                }
+            }
+        }
     }
 
     // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
