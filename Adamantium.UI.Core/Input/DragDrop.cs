@@ -1,33 +1,14 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using Adamantium.Core.Commands;
-using Adamantium.UI.Core.Controls;
-using Adamantium.UI.Core.Dispatcher;
-using Adamantium.Mathematics;
-using Adamantium.ProceduralGeometry;
-using Adamantium.UI.Controls;
-using Adamantium.UI.Controls.Adorners;
-using Adamantium.UI.Controls.DataGrid;
-using Adamantium.UI.Controls.Primitives;
-using Adamantium.UI.Controls.Text;
-using Adamantium.UI.Controls.Decorators;
-using Adamantium.UI.Controls.Panels;
-using Adamantium.UI.Core;
-using Adamantium.UI.Core.Collections;
-using Adamantium.UI.Core.Input;
-using Adamantium.UI.Core.Media;
-using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 
-namespace Adamantium.UI.Input;
+namespace Adamantium.UI.Core.Input;
 
 /// <summary>
 /// Attached drag-drop: <c>AllowDrag</c> + <c>DragData</c> on a source, <c>AllowDrop</c> + <c>DropCommand</c> on a target;
 /// the dragged element follows the cursor as an <see cref="IDragGhost"/>. The drag itself is its context's
-/// (<see cref="DragSession"/>).
+/// (<see cref="IUIContext.Drag"/>).
 /// </summary>
 public static class DragDrop
 {
@@ -184,32 +165,10 @@ public static class DragDrop
     static DragDrop()
     {
         Keyboard.PreviewKeyDownEvent.RegisterClassHandler<IRootVisualComponent>(new KeyEventHandler(OnGlobalKeyDown));
-        TreeDataGrid.CanUserDragRowsProperty.Changed += OnCanUserDragRowsChanged;
     }
 
-    /// <summary>Starts following what is dragged before any element asks for it: a table's
-    /// <see cref="TreeDataGrid.CanUserDragRows"/> is heard as it is set, which may be before anything touches this
-    /// class.</summary>
-    internal static void Start()
-    {
-    }
-
-    private static readonly PointerPressedEventHandler RowPressHandler = OnRowPressed;
-
-    // A table whose rows the user drags is told of the presses its rows took - handled ones too: the row has picked its
-    // cells by then, and a press it gave to a column's line or a cell's editor holds the pointer or the editor.
-    private static void OnCanUserDragRowsChanged(object sender, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (sender is not TreeDataGrid grid) return;
-
-        grid.RemoveHandler(PointerEvents.PointerPressedEvent, RowPressHandler);
-        if (e.NewValue is true) grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
-    }
-
-    private static void OnRowPressed(object sender, PointerPressedEventArgs e)
-    {
-        if (sender is IInputComponent input) DragOf(input)?.PressRow(input, e);
-    }
+    /// <summary>A press on a row of a table whose rows the user drags: arms the row's drag.</summary>
+    public static void PressRow(IInputComponent table, PointerPressedEventArgs e) => DragOf(table)?.PressRow(table, e);
 
     private static void OnGlobalKeyDown(object sender, KeyEventArgs e) =>
         DragOf(sender as IUIComponent)?.KeyDown(e);
