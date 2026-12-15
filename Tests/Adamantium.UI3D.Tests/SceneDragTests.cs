@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
@@ -71,6 +72,24 @@ public class SceneDragTests
         {
             Assert.That(_dropped, Is.EqualTo("apple"));
             Assert.That(DragDrop.GetIsDragOver(_target), Is.False, "nothing is over it any more");
+        });
+    }
+
+    // The cursor says what a drop would do: a move over the target, nothing off it - shown by the scene's output.
+    [Test]
+    public void TheCursor_SaysWhetherTheDropWouldLand()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+        var onItsOwnPlate = _output.Cursor;
+        Frame(Move(200, 250, 4));
+        var offThePlates = _output.Cursor;
+        Frame(Move(300, 80, 5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(onItsOwnPlate, Is.EqualTo(OutputCursor.No));
+            Assert.That(offThePlates, Is.EqualTo(OutputCursor.No));
+            Assert.That(_output.Cursor, Is.EqualTo(OutputCursor.SizeAll));
         });
     }
 
