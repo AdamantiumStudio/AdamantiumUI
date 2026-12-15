@@ -11,3 +11,5 @@
   changes.
 - Text no longer works out on every pointer move whether a press would drag it. Finding a source's grips takes one walk,
   not a nested iterator per element.
+- A context whose services have no drag ghost window, as in a test harness, drags without one again instead of
+  throwing "IDragGhost is not registered".
