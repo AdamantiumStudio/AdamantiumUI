@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Adamantium.UI3D.Tests" />
+    <InternalsVisibleTo Include="Adamantium.UI.Sandbox.Tests" />
   </ItemGroup>
 
 </Project>
