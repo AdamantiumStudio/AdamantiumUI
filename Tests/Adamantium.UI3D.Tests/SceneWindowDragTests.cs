@@ -72,7 +72,7 @@ public class SceneWindowDragTests
     [Test]
     public void ADragLeavingTheScene_GoesOnInTheWindow_WithItsDataAndPicture()
     {
-        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(450, 80, 4));
+        LiftAndLeaveTheScene();
 
         Assert.That(_output.CarriedOnCount, Is.EqualTo(1));
         Assert.That(_output.CarriedData.Get<object>(), Is.EqualTo("apple"));
@@ -83,7 +83,7 @@ public class SceneWindowDragTests
     [Test]
     public void TheWindowsEnd_IsTheSourcesEnd()
     {
-        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(450, 80, 4));
+        LiftAndLeaveTheScene();
 
         _output.EndCarriedDrag(DragDropEffects.Move);
         Frame();
@@ -110,7 +110,7 @@ public class SceneWindowDragTests
     [Test]
     public void BroughtBackAndDropped_OnAPlate_TheSourceHearsOnce()
     {
-        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(450, 80, 4));
+        LiftAndLeaveTheScene();
         var carried = _output.CarriedData;
 
         _ui.UIContext.Drag.DragOver(_overlay, carried, new PixelPoint(300, 80), DragDropEffects.Move);
@@ -122,6 +122,55 @@ public class SceneWindowDragTests
 
         Assert.That(_dropped, Is.EqualTo("apple"));
         Assert.That((_completions, _completedWith), Is.EqualTo((1, DragDropEffects.Move)));
+    }
+
+    // As the window sends them at a release over the panel: its drag-over asked once more, the drop, then the leave.
+    [Test]
+    public void AWindowsDropOnAPlatesList_ClosesTheGap()
+    {
+        var package = new DataPackage("plum");
+        _ui.UIContext.Drag.DragOver(_overlay, package, new PixelPoint(300, 80), DragDropEffects.Move);
+        Frame();
+        Assert.That(GapOfTheList, Is.GreaterThanOrEqualTo(0), "the gap opens");
+
+        _ui.UIContext.Drag.DragOver(_overlay, package, new PixelPoint(300, 80), DragDropEffects.Move);
+        _ui.UIContext.Drag.Drop(_overlay, package, new PixelPoint(300, 80), DragDropEffects.Move);
+        _ui.UIContext.Drag.DragLeave(_overlay);
+        Frame();
+
+        Assert.That(GapOfTheList, Is.EqualTo(-1));
+    }
+
+    // Released elsewhere in the window: the panel hears only that the drag left.
+    [Test]
+    public void AWindowsDragLeavingThePanel_ClosesTheGap()
+    {
+        var package = new DataPackage("plum");
+        _ui.UIContext.Drag.DragOver(_overlay, package, new PixelPoint(300, 80), DragDropEffects.Move);
+        Frame();
+        _ui.UIContext.Drag.DragOver(_overlay, package, new PixelPoint(301, 80), DragDropEffects.Move);
+        _ui.UIContext.Drag.DragLeave(_overlay);
+        Frame();
+
+        Assert.That(GapOfTheList, Is.EqualTo(-1));
+    }
+
+    private int GapOfTheList => ((Adamantium.UI.Controls.Panels.VirtualizingPanel)_list.ItemsHostPanel).DropGapIndex;
+
+    [Test]
+    public void ADragOverTheScene_StaysInIt()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(200, 250, 4));
+
+        Assert.That(_output.CarriedOnCount, Is.Zero);
+    }
+
+    // Lifts the source and moves over the window's controls drawn above the scene, inside the scene's bounds.
+    private void LiftAndLeaveTheScene()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+        _output.IsPointerOverRoot = false;
+        Frame(Move(200, 250, 4));
     }
 
     private void Frame(params MouseInput[] events)

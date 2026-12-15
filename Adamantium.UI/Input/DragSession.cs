@@ -237,12 +237,13 @@ public sealed partial class DragSession : IDragSession
         UpdateDragOver();
     }
 
-    // A drag that left the scene it started in goes on in the window the scene is shown in, once its picture is baked.
+    // A drag that left the scene it started in - off it, or over the window's controls above it - goes on in the window
+    // the scene is shown in, once its picture is baked.
     private bool LeavesThroughBridge(out IDragBridge bridge)
     {
         bridge = null;
         return _source.RootVisual is { KeepsDrags: true } root && _ghostBgra != null &&
-               !Holds(root, PointerOnScreen()) && root.TryGetDragBridge(out bridge);
+               root.TryGetDragBridge(out bridge) && !bridge.IsPointerOverRoot;
     }
 
     // The window carries the drag on from here; this session waits to hear how it ended and tells the source.

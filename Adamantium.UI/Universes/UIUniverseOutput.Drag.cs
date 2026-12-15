@@ -12,16 +12,20 @@ namespace Adamantium.UI.Universes
         private IRootVisualComponent dragRoot;
         private Action<DragDropEffects> carriedOnCompleted;
 
+        // As a drop target's commands: the window's session runs them only while the surface itself is the target, so a
+        // drag over the window's controls on it stays theirs.
         public void Connect(IRootVisualComponent root) => InputComponent.RunOnUIThread(() =>
         {
             Unhook();
             dragRoot = root;
             InputComponent.SetValue(DragDrop.AllowDropProperty, true);
-            InputComponent.AddHandler(DragDropEvents.DragEnterEvent, (DragDropEventHandler)OnDragOverSurface, true);
-            InputComponent.AddHandler(DragDropEvents.DragOverEvent, (DragDropEventHandler)OnDragOverSurface, true);
-            InputComponent.AddHandler(DragDropEvents.DragLeaveEvent, (DragDropEventHandler)OnDragLeftSurface, true);
-            InputComponent.AddHandler(DragDropEvents.DropEvent, (DragDropEventHandler)OnDroppedOnSurface, true);
+            InputComponent.SetValue(DragDrop.DragOverCommandProperty, new SurfaceDragCommand(PassDragOver));
+            InputComponent.SetValue(DragDrop.DragLeaveCommandProperty, new SurfaceDragCommand(PassDragLeave));
+            InputComponent.SetValue(DragDrop.DropCommandProperty, new SurfaceDragCommand(PassDrop));
         });
+
+        // The window's hit test says what is topmost under its pointer, the surface or a control drawn above it.
+        public bool IsPointerOverRoot => InputComponent.IsPointerDirectlyOver;
 
         public void Disconnect() => InputComponent.RunOnUIThread(Unhook);
 
@@ -40,28 +44,21 @@ namespace Adamantium.UI.Universes
         {
             if (dragRoot == null) return;
 
-            InputComponent.RemoveHandler(DragDropEvents.DragEnterEvent, (DragDropEventHandler)OnDragOverSurface);
-            InputComponent.RemoveHandler(DragDropEvents.DragOverEvent, (DragDropEventHandler)OnDragOverSurface);
-            InputComponent.RemoveHandler(DragDropEvents.DragLeaveEvent, (DragDropEventHandler)OnDragLeftSurface);
-            InputComponent.RemoveHandler(DragDropEvents.DropEvent, (DragDropEventHandler)OnDroppedOnSurface);
             InputComponent.ClearValue(DragDrop.AllowDropProperty);
+            InputComponent.ClearValue(DragDrop.DragOverCommandProperty);
+            InputComponent.ClearValue(DragDrop.DragLeaveCommandProperty);
+            InputComponent.ClearValue(DragDrop.DropCommandProperty);
             dragRoot = null;
         }
 
         // The scene answers with the effect it last settled on, as an application under an OS drag does.
-        private void OnDragOverSurface(object sender, DragDropEventArgs e)
-        {
+        private void PassDragOver(DragDropEventArgs e) =>
             e.Effects = dragRoot.UIContext.Drag.DragOver(dragRoot, e.Data, InScene(e), e.Effects);
-            e.Handled = true;
-        }
 
-        private void OnDragLeftSurface(object sender, DragDropEventArgs e) => dragRoot.UIContext.Drag.DragLeave(dragRoot);
+        private void PassDragLeave(DragDropEventArgs e) => dragRoot.UIContext.Drag.DragLeave(dragRoot);
 
-        private void OnDroppedOnSurface(object sender, DragDropEventArgs e)
-        {
+        private void PassDrop(DragDropEventArgs e) =>
             e.Effects = dragRoot.UIContext.Drag.Drop(dragRoot, e.Data, InScene(e), e.Effects);
-            e.Handled = true;
-        }
 
         private void OnCarriedOnCompleted(object sender, DragDropEventArgs e) => Complete(e.Effects);
 

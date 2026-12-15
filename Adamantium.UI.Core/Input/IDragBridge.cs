@@ -9,6 +9,10 @@ public interface IDragBridge
     /// <summary>Drags of the window over the bridge go on in <paramref name="root"/>, with the same data.</summary>
     void Connect(IRootVisualComponent root);
 
+    /// <summary>The window's pointer is on the root itself, not off it or over the window's own controls drawn above it.
+    /// Read from any thread.</summary>
+    bool IsPointerOverRoot { get; }
+
     /// <summary>The root is shown here no more: drags pass neither way.</summary>
     void Disconnect();
 

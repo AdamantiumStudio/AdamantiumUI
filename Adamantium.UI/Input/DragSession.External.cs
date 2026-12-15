@@ -248,10 +248,11 @@ public sealed partial class DragSession : INativeDropSink
     private void ClearExternalFeedback()
     {
         _externalActive = false;
+        // The target hears the leave on the root's pointer, so the root is forgotten after.
+        ResetDropFeedback();
         _externalRoot = null;
         _externalData = null;
         _externalEffect = DragDropEffects.None;
-        ResetDropFeedback();
         if (!_carriedOn) _data = null;
     }
 

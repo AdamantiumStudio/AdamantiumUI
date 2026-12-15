@@ -16,6 +16,9 @@ public sealed class BridgedOutput : TestOutput, IDragBridge
 
     public int CarriedOnCount { get; private set; }
 
+    /// <summary>Set by the test: false while the pointer is off the scene or over the window's controls above it.</summary>
+    public bool IsPointerOverRoot { get; set; } = true;
+
     private Action<DragDropEffects> _completed = _ => { };
 
     public void Connect(IRootVisualComponent root) => Root = root;
