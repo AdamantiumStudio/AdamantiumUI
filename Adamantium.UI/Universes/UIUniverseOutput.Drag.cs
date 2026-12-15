@@ -10,18 +10,22 @@ namespace Adamantium.UI.Universes
     {
         // The scene's root drags over the surface go on in; touched on the surface's thread only.
         private IRootVisualComponent dragRoot;
-        private Action<DragDropEffects> carriedOnCompleted;
+        // Who hears how the drag the window carries on ends; nobody while none is.
+        private Action<DragDropEffects> carriedOnCompleted = _ => { };
 
         // As a drop target's commands: the window's session runs them only while the surface itself is the target, so a
-        // drag over the window's controls on it stays theirs.
+        // drag over the window's controls on it stays theirs. Under any value the app gives the surface, which wins.
         public void Connect(IRootVisualComponent root) => InputComponent.RunOnUIThread(() =>
         {
             Unhook();
             dragRoot = root;
-            InputComponent.SetValue(DragDrop.AllowDropProperty, true);
-            InputComponent.SetValue(DragDrop.DragOverCommandProperty, new SurfaceDragCommand(PassDragOver));
-            InputComponent.SetValue(DragDrop.DragLeaveCommandProperty, new SurfaceDragCommand(PassDragLeave));
-            InputComponent.SetValue(DragDrop.DropCommandProperty, new SurfaceDragCommand(PassDrop));
+            InputComponent.SetValue(DragDrop.AllowDropProperty, true, ValuePriority.TypeDefault);
+            InputComponent.SetValue(DragDrop.DragOverCommandProperty, new SurfaceDragCommand(PassDragOver),
+                ValuePriority.TypeDefault);
+            InputComponent.SetValue(DragDrop.DragLeaveCommandProperty, new SurfaceDragCommand(PassDragLeave),
+                ValuePriority.TypeDefault);
+            InputComponent.SetValue(DragDrop.DropCommandProperty, new SurfaceDragCommand(PassDrop),
+                ValuePriority.TypeDefault);
         });
 
         // The window's hit test says what is topmost under its pointer, the surface or a control drawn above it.
@@ -40,14 +44,16 @@ namespace Adamantium.UI.Universes
             }
         });
 
+        // A drag still carried on for the root ends for it with nothing done, so its scene is free to drag again.
         private void Unhook()
         {
             if (dragRoot == null) return;
 
-            InputComponent.ClearValue(DragDrop.AllowDropProperty);
-            InputComponent.ClearValue(DragDrop.DragOverCommandProperty);
-            InputComponent.ClearValue(DragDrop.DragLeaveCommandProperty);
-            InputComponent.ClearValue(DragDrop.DropCommandProperty);
+            InputComponent.ClearValue(DragDrop.AllowDropProperty, ValuePriority.TypeDefault);
+            InputComponent.ClearValue(DragDrop.DragOverCommandProperty, ValuePriority.TypeDefault);
+            InputComponent.ClearValue(DragDrop.DragLeaveCommandProperty, ValuePriority.TypeDefault);
+            InputComponent.ClearValue(DragDrop.DropCommandProperty, ValuePriority.TypeDefault);
+            Complete(DragDropEffects.None);
             dragRoot = null;
         }
 
@@ -66,7 +72,7 @@ namespace Adamantium.UI.Universes
         {
             InputComponent.RemoveHandler(DragDropEvents.DragCompletedEvent, (DragDropEventHandler)OnCarriedOnCompleted);
             var completed = carriedOnCompleted;
-            carriedOnCompleted = null;
+            carriedOnCompleted = _ => { };
             completed(effects);
         }
 

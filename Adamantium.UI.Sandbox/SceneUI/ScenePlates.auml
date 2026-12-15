@@ -8,6 +8,7 @@
     <scene:DetachLight x:Key="DetachLight"/>
     <!-- What is dropped on a plate's list comes in where the gap was. -->
     <scene:AddDroppedToList x:Key="AddDroppedToList"/>
+    <scene:OfferLightName x:Key="OfferLightName"/>
     <!-- In the scene's theme and variant, as its controls are: a window's surface and its text, a hairline round it. -->
     <Style Selector="Border.ScenePlate">
         <Setter Property="Background" Value="{ResourceReference SolidBackgroundFillColorBase}"/>

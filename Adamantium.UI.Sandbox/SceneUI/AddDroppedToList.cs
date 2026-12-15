@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Adamantium.Core.Commands;
-using Adamantium.ECS;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -28,7 +27,8 @@ public class AddDroppedToList : ICommand
             return;
         }
 
-        var name = drop.Data.Get<Entity>() is { } entity ? entity.Name : drop.Data.Get<string>();
+        // A light carries its name as text from its plate: no entity is read off the scene's thread.
+        var name = drop.Data.Get<string>();
         if (string.IsNullOrEmpty(name))
         {
             return;
