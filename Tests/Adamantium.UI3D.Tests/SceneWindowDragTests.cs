@@ -115,9 +115,11 @@ public class SceneWindowDragTests
 
         _ui.UIContext.Drag.DragOver(_overlay, carried, new PixelPoint(300, 80), DragDropEffects.Move);
         Frame();
-        _ui.UIContext.Drag.Drop(_overlay, carried, new PixelPoint(300, 80), DragDropEffects.Move);
-        Frame();
+        // As the window's release sends them: the source's end first, then the drop, then the leave.
+        _ui.UIContext.Drag.DragOver(_overlay, carried, new PixelPoint(300, 80), DragDropEffects.Move);
         _output.EndCarriedDrag(DragDropEffects.Move);
+        _ui.UIContext.Drag.Drop(_overlay, carried, new PixelPoint(300, 80), DragDropEffects.Move);
+        _ui.UIContext.Drag.DragLeave(_overlay);
         Frame();
 
         Assert.That(_dropped, Is.EqualTo("apple"));

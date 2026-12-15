@@ -1053,6 +1053,8 @@ public sealed partial class DragSession : IDragSession
     /// with the scene's data and picture; it ends as any drag of ours, and the source hears how.</summary>
     public bool CarryOn(IInputComponent source, IDataPackage data, DragDropEffects allowedEffects, DragGhostPicture picture)
     {
+        // Released before the hand-over reached this thread: nothing is left to carry, and the scene hears None.
+        if (source == null || Mouse.PointerOf(source).Properties.Buttons == MouseButtons.None) return false;
         if (!Arm(source, allowedEffects)) return false;
         Lift(data);
         _ghostBgra = picture.PremultipliedBgra;
