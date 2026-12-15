@@ -8,6 +8,9 @@ namespace Adamantium.UI.Core;
 public interface IUIComponent : IFundamentalUIComponent
 {
     event EventHandler<VisualParentChangedEventArgs> VisualParentChanged;
+
+    /// <summary>The cursor shown over it: its own or one it inherits, or the open hand where a press would drag it.</summary>
+    Cursor ShownCursor { get; }
     
     Guid RenderId { get; }
     Boolean ClipToBounds { get; set; }
