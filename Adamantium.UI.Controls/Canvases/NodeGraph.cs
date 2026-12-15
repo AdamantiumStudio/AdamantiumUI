@@ -285,11 +285,8 @@ public class NodeGraph : InfiniteCanvas
         base.OnRemoveTemplate();
     }
 
-    // Only a drag over the plane ITSELF is the graph's to answer: one bubbling up from a target inside a node is that
-    // target's, and its position is not the plane's. A kind of this graph's own is taken in, as a copy - the list keeps
-    // it. Anything else - and a kind over a pane standing on the plane, where its node would land hidden - is refused, so
-    // its source does not give it up for a move nothing took; but left unhandled, for a command set on the plane to
-    // answer.
+    // A drag over the plane itself takes a kind of this graph's own in, as a copy; one from inside a node is not the
+    // graph's. Anything else, or a kind over a pane, is refused but left unhandled for the plane's own command.
     private void OnKindDraggedOver(object sender, DragDropEventArgs e)
     {
         if (e.Handled || !IsOffered(e)) return;

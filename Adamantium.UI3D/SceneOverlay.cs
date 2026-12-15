@@ -49,28 +49,33 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     {
         get
         {
-            var plates = new List<UIRoot3D>();
-            foreach (var child in Children)
-            {
-                if (child is UIRoot3D { Visibility: Visibility.Visible, PopupLayer.HasPopups: true } plate)
-                {
-                    plates.Add(plate);
-                }
-            }
-
-            if (plates.Count == 0)
-            {
-                return [];
-            }
-
-            plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
             var roots = new List<IUIComponent>();
-            foreach (var plate in plates)
+            foreach (var plate in PlatesBackToFront)
             {
                 roots.AddRange(plate.PopupLayer.Roots);
             }
 
             return roots;
+        }
+    }
+
+    /// <summary>Its plates shown, back to front as they are drawn: what is drawn over them - their decorations and popups -
+    /// goes in this order too.</summary>
+    public IReadOnlyList<UIRoot3D> PlatesBackToFront
+    {
+        get
+        {
+            var plates = new List<UIRoot3D>();
+            foreach (var child in Children)
+            {
+                if (child is UIRoot3D { Visibility: Visibility.Visible } plate)
+                {
+                    plates.Add(plate);
+                }
+            }
+
+            plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
+            return plates;
         }
     }
 

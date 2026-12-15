@@ -650,9 +650,8 @@ public class TreeView : ItemsControl
     protected internal override IUIComponent GetContainerForItem(object item) =>
         TreeViewItem.CreateContainer(item is TreeRow row ? LevelStyle(row.Depth) : ContainerStyle());
 
-    // EACH LEVEL ITS OWN TEMPLATE AND STYLE, as a nested tree reads them: a HierarchicalDataTemplate names what its
-    // children are drawn with (ItemTemplate) and how their rows are styled (ItemContainerStyle); a level that names
-    // neither takes its parent's.
+    // Each level's template and row style, as a nested tree reads them from its parent's HierarchicalDataTemplate
+    // (ItemTemplate, ItemContainerStyle); a level that names neither takes its parent's.
     private DataTemplate LevelTemplate(int depth)
     {
         var template = ItemTemplate;
