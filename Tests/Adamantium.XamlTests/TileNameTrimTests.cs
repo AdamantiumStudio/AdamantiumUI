@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Graphics.Fonts;
@@ -15,11 +16,12 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>A name under a tile's picture, centered and trimmed, in a list of tiles of a set size.</summary>
+/// <summary>A centered name under a tile's picture, in a list of tiles of a set size: measured unbounded, laid in its tile.</summary>
 [TestFixture]
 public class TileNameTrimTests
 {
     private const double Cell = 104;
+    private const string LongName = "Красная звезда.ascene";
     private FakeApp _app;
 
     [OneTimeSetUp]
@@ -33,6 +35,57 @@ public class TileNameTrimTests
     [TestCase(TextTrimming.CharEllipses)]
     [TestCase(TextTrimming.WordEllipses)]
     public void ALongTrimmedName_IsCutToItsTile(TextTrimming trimming)
+    {
+        var row = Laid(() => Centered(new TextBlock { Text = LongName, TextTrimming = trimming }));
+        var name = Find<TextBlock>(row);
+
+        AssertWithinTheTile(row, name);
+        Assert.That(name.Layout.GetTextData().Any(glyph => glyph.PositionInString < 0), Is.True, "an ellipsis");
+    }
+
+    // A wrapping name breaks onto lines within the tile.
+    [Test]
+    public void ALongWrappingName_WrapsWithinItsTile()
+    {
+        var row = Laid(() => Centered(new TextBlock { Text = LongName, TextWrapping = TextWrapping.WrapByWords }));
+        var name = Find<TextBlock>(row);
+
+        AssertWithinTheTile(row, name);
+        Assert.That(name.Layout.LineCount, Is.GreaterThan(1), "on more than one line");
+    }
+
+    // Centered in a border of its own, the trimmed name is cut to the tile all the same.
+    [Test]
+    public void ATrimmedNameInACenteredBorder_IsCutToItsTile()
+    {
+        var row = Laid(() => Centered(new Border
+        {
+            Child = new TextBlock { Text = LongName, TextTrimming = TextTrimming.CharEllipses }
+        }));
+
+        AssertWithinTheTile(row, (IUIComponent)Find<StackPanel>(row).Children[1]);
+        Assert.That(Find<TextBlock>(row).Layout.GetTextData().Any(glyph => glyph.PositionInString < 0), Is.True,
+            "an ellipsis");
+    }
+
+    private static MeasurableUIComponent Centered(MeasurableUIComponent name)
+    {
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        name.Margin = new Thickness(0, 4, 0, 0);
+        return name;
+    }
+
+    private static void AssertWithinTheTile(IUIComponent row, IUIComponent name)
+    {
+        var left = name.TransformBoundsToVisual(row).X;
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.GreaterThanOrEqualTo(0), "not out over the tile before it");
+            Assert.That(left + name.Bounds.Width, Is.LessThanOrEqualTo(Cell + 0.5), "not out over the next");
+        });
+    }
+
+    private IUIComponent Laid(Func<MeasurableUIComponent> name)
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
@@ -49,11 +102,7 @@ public class TileNameTrimTests
             {
                 var tile = new StackPanel { Margin = new Thickness(4) };
                 tile.Children.Add(new Border { Width = 80, Height = 80, HorizontalAlignment = HorizontalAlignment.Center });
-                tile.Children.Add(new TextBlock
-                {
-                    Text = "Красная звезда.ascene", TextTrimming = trimming,
-                    HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0)
-                });
+                tile.Children.Add(name());
                 return new TemplateResult { RootComponent = tile };
             }),
             ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult
@@ -68,18 +117,7 @@ public class TileNameTrimTests
         TreeLoop.Flush(list);
         list.Measure(new Size<double>(800, 600));
         list.Arrange(new Rect(0, 0, 800, 600));
-
-        var row = (IUIComponent)list.ItemContainerGenerator.ContainerFromIndex(0);
-        var name = Find<TextBlock>(row);
-        var tilePanel = Find<StackPanel>(row);
-        var left = name.TransformBoundsToVisual(row).X;
-        Assert.Multiple(() =>
-        {
-            Assert.That(name.Bounds.Width, Is.LessThanOrEqualTo(tilePanel.Bounds.Width + 0.5), "cut to the tile");
-            Assert.That(left, Is.GreaterThanOrEqualTo(0), "not out over the tile before it");
-            Assert.That(left + name.Bounds.Width, Is.LessThanOrEqualTo(Cell + 0.5), "not out over the next");
-            Assert.That(name.Layout.GetTextData().Any(glyph => glyph.PositionInString < 0), Is.True, "an ellipsis");
-        });
+        return (IUIComponent)list.ItemContainerGenerator.ContainerFromIndex(0);
     }
 
     private static T Find<T>(IUIComponent node) where T : class

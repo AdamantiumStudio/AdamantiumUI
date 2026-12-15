@@ -2059,8 +2059,6 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
     public override bool IsMeasureBoundary => base.IsMeasureBoundary && _hosted.Count == 0;
 
-    protected override bool ShrinksToItsSlot => TextTrimming != TextTrimming.None;
-
     // The language picks the letter forms and the line breaks.
     protected override void OnLanguageChanged(string previous) => InvalidateMeasure();
 
