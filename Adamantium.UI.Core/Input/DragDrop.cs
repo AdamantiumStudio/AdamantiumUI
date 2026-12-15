@@ -78,7 +78,7 @@ public static class DragDrop
     // drags by its whole body, exactly as every existing markup expects. One property, so there is no "marked the grip
     // but forgot the flag" state to debug.
     public static readonly AdamantiumProperty IsDragHandleProperty = AdamantiumProperty.RegisterAttached(
-        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false));
+        "IsDragHandle", typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnIsDragHandleChanged));
 
     public static bool GetIsDragHandle(AdamantiumComponent e) => e.GetValue<bool>(IsDragHandleProperty);
     public static void SetIsDragHandle(AdamantiumComponent e, bool value) => e.SetValue(IsDragHandleProperty, value);
@@ -139,6 +139,16 @@ public static class DragDrop
         if (a is not IInputComponent input) return;
         input.PreviewPointerPressed -= OnSourceDown;   // idempotent
         if (e.NewValue is true) input.PreviewPointerPressed += OnSourceDown;
+        PressChanged(input);
+    }
+
+    /// <summary>What a press inside <paramref name="element"/> drags changed - a source or a grip came or went: the
+    /// cursor under a pointer that stands still is shown again.</summary>
+    public static void PressChanged(IUIComponent element) => CursorState.Of(element)?.ShowAgain();
+
+    private static void OnIsDragHandleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is IUIComponent element) PressChanged(element);
     }
 
     private static void OnSourceDown(object sender, PointerPressedEventArgs e)
@@ -151,13 +161,17 @@ public static class DragDrop
     /// marked with <see cref="IsDragHandleProperty"/>.</summary>
     public static IEnumerable<IUIComponent> GetDragHandles(IUIComponent element)
     {
-        foreach (var child in element.VisualChildren)
+        // One walk with its own stack, not an iterator per element at every level: the cursor asks this on a move.
+        var pending = new Stack<IUIComponent>(element.VisualChildren.Reverse());
+        while (pending.Count > 0)
         {
+            var child = pending.Pop();
             if (IsGrip(child))
             {
                 yield return child;
             }
-            foreach (var nested in GetDragHandles(child)) yield return nested;
+
+            foreach (var nested in child.VisualChildren.Reverse()) pending.Push(nested);
         }
     }
 

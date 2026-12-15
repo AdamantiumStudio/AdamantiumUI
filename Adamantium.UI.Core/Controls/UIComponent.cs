@@ -1116,7 +1116,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
 
     /// <summary>The cursor shown over this element: its own or one it inherits; where it would show only the default and
     /// a press would drag it, the open hand.</summary>
-    protected internal virtual Cursor ShownCursor =>
+    public virtual Cursor ShownCursor =>
         HasNoCursorOfItsOwn && Equals(Cursor, Cursor.Default) && DragDrop.PressDrags(this) ? Cursors.Grab : Cursor;
 
     /// <summary>Whether its cursor is only the inherited or default one, set on nothing of its own.</summary>

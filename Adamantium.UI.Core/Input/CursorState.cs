@@ -16,6 +16,9 @@ public sealed class CursorState
     /// <summary>The cursor the element under the pointer asks for.</summary>
     public Cursor Cursor => _cursor;
 
+    /// <summary>The element whose cursor <see cref="Cursor"/> is.</summary>
+    public IUIComponent AskedBy => _askedBy;
+
     /// <summary>A cursor that wins over the elements' while set - a drag's feedback; null gives theirs back.</summary>
     public Cursor Override
     {
@@ -41,6 +44,16 @@ public sealed class CursorState
         }
 
         ShowOnRoot();
+    }
+
+    /// <summary>Shows again the cursor of the element under the pointer: what decides it changed while the pointer stood
+    /// still - a source or a grip came or went.</summary>
+    public void ShowAgain()
+    {
+        if (_askedBy is IInputComponent { IsPointerOver: true })
+        {
+            Show(_askedBy, _askedBy.ShownCursor);
+        }
     }
 
     private void ShowOnRoot()

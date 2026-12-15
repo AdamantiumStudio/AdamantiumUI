@@ -2850,8 +2850,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
-    /// <summary>Over text to select, the I-beam, unless the text sets a cursor of its own.</summary>
-    protected internal override Cursor ShownCursor => CanSelect && HasNoCursorOfItsOwn ? Cursors.IBeam : base.ShownCursor;
+    /// <summary>Over a link, the hand; over text to select, the I-beam, unless the text sets a cursor of its own.</summary>
+    public override Cursor ShownCursor =>
+        _overLink ? Cursors.Of(CursorType.Hand) : CanSelect && HasNoCursorOfItsOwn ? Cursors.IBeam : base.ShownCursor;
 
     private static void OnTextSelectionEnabledChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -2988,12 +2989,13 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         if (overLink != _overLink)
         {
             _overLink = overLink;
-            CursorState.Of(this)?.Show(this, overLink ? Cursors.Of(CursorType.Hand) : ShownCursor);
-        }
-        else if (!overLink && Shows(e.OriginalSource) && e.Pointer.Type != PointerType.Touch &&
-                 !ReferenceEquals(CursorState.Of(this)?.Cursor, ShownCursor))
-        {
             CursorState.Of(this)?.Show(this, ShownCursor);
+        }
+        // Back from something that showed its own cursor; while the block's is shown, whatever changes it shows it again.
+        else if (!overLink && Shows(e.OriginalSource) && e.Pointer.Type != PointerType.Touch &&
+                 CursorState.Of(this) is { } state && !ReferenceEquals(state.AskedBy, this))
+        {
+            state.Show(this, ShownCursor);
         }
 
         if (Drag(e))
