@@ -16,6 +16,9 @@ internal sealed class UIRoot3DPlacement
     private readonly EntityManager _entities;
     private readonly List<UIRoot3DMapEntry> _entries = [];
     private readonly List<UIRoot3DMap> _maps = [];
+    // The map each entry is of, for the words of its kind.
+    private readonly Dictionary<UIRoot3DMapEntry, UIRoot3DMap> _mapOf = [];
+    private readonly UIRoot3DKinds _kinds;
     // What gave each resource key - a linked dictionary's type, or a map's own entries - for telling of a key two give.
     private readonly Dictionary<string, KeySource> _keysGiven = [];
     // The roots put on each entity, to take off those of code that goes.
@@ -30,8 +33,9 @@ internal sealed class UIRoot3DPlacement
     // Heard only while a plate is chosen by a component: heard, every component change of the world makes its arguments.
     private bool _hearsComponents;
 
-    public UIRoot3DPlacement(EntityManager entities)
+    public UIRoot3DPlacement(EntityManager entities, UIRoot3DKinds kinds = null)
     {
+        _kinds = kinds ?? new UIRoot3DKinds();
         _putOn = PutOn;
         _forget = Forget;
         _entities = entities;
@@ -53,6 +57,7 @@ internal sealed class UIRoot3DPlacement
         TakeOffAll();
         _entries.Clear();
         _maps.Clear();
+        _mapOf.Clear();
         HearComponents(false);
         _entities.EntityAdded -= OnEntityAdded;
         _entities.EntityRemoved -= OnEntityRemoved;
@@ -89,6 +94,7 @@ internal sealed class UIRoot3DPlacement
         TakeOffAll();
         _entries.Clear();
         _maps.Clear();
+        _mapOf.Clear();
         _keysGiven.Clear();
         foreach (var assembly in code)
         {
@@ -178,6 +184,7 @@ internal sealed class UIRoot3DPlacement
             }
 
             _entries.Add(entry);
+            _mapOf[entry] = map;
         }
     }
 
@@ -292,7 +299,7 @@ internal sealed class UIRoot3DPlacement
 
         foreach (var plate in plates)
         {
-            entity.RemoveComponent(plate);
+            TakeOff(entity, plate);
         }
     }
 
@@ -309,7 +316,7 @@ internal sealed class UIRoot3DPlacement
             var plate = plates[index];
             if (!GoesOn(plate.GetType(), entity))
             {
-                entity.RemoveComponent(plate);
+                TakeOff(entity, plate);
                 plates.RemoveAt(index);
             }
         }
@@ -366,6 +373,11 @@ internal sealed class UIRoot3DPlacement
             try
             {
                 plate = (UIRoot3D)Activator.CreateInstance(entry.Root);
+                if (entry.Kind != null)
+                {
+                    plate.Kind = entry.Kind;
+                }
+
                 entity.AddComponent(plate);
             }
             catch (Exception exception)
@@ -388,6 +400,20 @@ internal sealed class UIRoot3DPlacement
             }
 
             plates.Add(plate);
+            if (plate.Kind is { } kind)
+            {
+                _kinds.Count(kind, _mapOf[entry].Phrases, 1);
+            }
+        }
+    }
+
+    // A plate this placement put taken off its entity, and out of its kind's count.
+    private void TakeOff(Entity entity, UIRoot3D plate)
+    {
+        entity.RemoveComponent(plate);
+        if (plate.Kind is { } kind)
+        {
+            _kinds.Count(kind, null, -1);
         }
     }
 
@@ -397,7 +423,7 @@ internal sealed class UIRoot3DPlacement
         {
             foreach (var plate in placed.Value)
             {
-                placed.Key.RemoveComponent(plate);
+                TakeOff(placed.Key, plate);
             }
         }
 

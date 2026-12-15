@@ -1,6 +1,7 @@
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core.Media;
@@ -36,6 +37,15 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
 
     public static readonly AdamantiumProperty ComponentProperty = AdamantiumProperty.Register(nameof(Component), typeof(Type),
         typeof(UIRoot3D), new PropertyMetadata(null, OnComponentChanged));
+
+    public static readonly AdamantiumProperty KindProperty = AdamantiumProperty.Register(nameof(Kind), typeof(string),
+        typeof(UIRoot3D), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty CameraDistanceProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(CameraDistance), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
+
+    public static readonly AdamantiumProperty PointsPerMetreProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(PointsPerMetre), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
     private Entity _owner;
 
@@ -102,6 +112,34 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
         get => GetValue<float>(FarthestDistanceProperty);
         set => SetValue(FarthestDistanceProperty, value);
     }
+
+    /// <summary>The kind of root it is - a label of planets, say: the roots of a kind are shown or hidden together
+    /// (<see cref="UIRoot3DKinds"/>). Given by the map entry that put it on its entity, when the entry names one
+    /// (<see cref="UIRoot3DMapEntry.Kind"/>). None, it is always shown.</summary>
+    public string Kind
+    {
+        get => GetValue<string>(KindProperty);
+        set => SetValue(KindProperty, value);
+    }
+
+    /// <summary>How far its entity's point is from the camera of the view showing it, in meters: followed each frame it is
+    /// shown, for what it says to say it.</summary>
+    public double CameraDistance
+    {
+        get => GetValue<double>(CameraDistanceProperty);
+        internal set => SetReadOnlyValue(CameraDistanceProperty, value);
+    }
+
+    /// <summary>How many points of the view showing it a metre across the screen covers at its entity's point: how big
+    /// the thing it marks looks there. Followed each frame it is shown.</summary>
+    public double PointsPerMetre
+    {
+        get => GetValue<double>(PointsPerMetreProperty);
+        internal set => SetReadOnlyValue(PointsPerMetreProperty, value);
+    }
+
+    /// <summary>The output showing it - one at a time, as an element stands in one tree; null while none does.</summary>
+    public UniverseOutput Output { get; internal set; }
 
     /// <summary>The entity whose component it is.</summary>
     public Entity Owner

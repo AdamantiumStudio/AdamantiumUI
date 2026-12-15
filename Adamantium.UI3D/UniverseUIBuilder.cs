@@ -1,3 +1,4 @@
+using System.Reflection;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 
@@ -18,7 +19,24 @@ public static class UniverseUIBuilder
         var input = new SceneControlsInput(ui);
         universe.Satellites.Add<IInputOverlay>(input);
         universe.Satellites.Add(input);
+        universe.Satellites.Add(new UIRoot3DKinds());
+        universe.Satellites.Add(new UIRoot3DLibraries());
         universe.EntityWorld.AddServices(new UniverseUIService(universe.EntityWorld, ui));
+        return universe;
+    }
+
+    /// <summary>Has <paramref name="universe"/>, given its instance of the UI first (<c>WithUI</c>), put the roots the map
+    /// of <paramref name="library"/> maps to entities, besides those of its world's code: the labels a library brings for
+    /// its own components.</summary>
+    public static TUniverse WithMapOf<TUniverse>(this TUniverse universe, Assembly library) where TUniverse : Universe
+    {
+        ArgumentNullException.ThrowIfNull(universe);
+        if (!universe.Satellites.TryGet(out UIRoot3DLibraries libraries))
+        {
+            throw new InvalidOperationException("Give the universe its instance of the UI (WithUI) before a library's map");
+        }
+
+        libraries.Add(library);
         return universe;
     }
 
