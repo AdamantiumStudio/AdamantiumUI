@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse.Input;
+using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -27,6 +28,7 @@ public class SceneDragTests
     private TestOutput _output;
     private SceneControlsInput _input;
     private object _dropped;
+    private TestSnapshots _snapshots;
 
     [SetUp]
     public void ShowTwoPlates()
@@ -42,7 +44,8 @@ public class SceneDragTests
         DragDrop.SetDropCommand(_target, new TestCommand(e => _dropped = ((DragDropEventArgs)e).Data.Get<string>()));
         var from = new UIRoot3D { Content = _source };
         _to = new UIRoot3D { Content = _target };
-        _overlay = new SceneOverlay { UIContext = _ui.UIContext };
+        _snapshots = new TestSnapshots();
+        _overlay = new SceneOverlay { UIContext = _ui.UIContext, Snapshots = _snapshots };
         _overlay.Children.Add(from);
         _overlay.Children.Add(_to);
         _overlay.UpdateLayout(400, 300);
@@ -118,6 +121,42 @@ public class SceneDragTests
             Assert.That(ghost?.IsHitTestVisible, Is.False, "the pointer finds what is under it");
             Assert.That(ghost?.ZIndex, Is.EqualTo(int.MaxValue), "drawn over every plate");
             Assert.That(ghost?.Place.TranslateX, Is.GreaterThan(first), "it went after the pointer");
+        });
+    }
+
+    // The ghost is the dragged element's picture, taken by the overlay's own renderer, as big as the element.
+    [Test]
+    public void TheGhost_IsThePictureOfTheDragged_AsBigAsItIs()
+    {
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3));
+
+        var picture = Ghost()?.Content as Image;
+        Assert.Multiple(() =>
+        {
+            Assert.That(_snapshots.Taken, Is.EqualTo(1), "taken by the overlay's renderer");
+            Assert.That(picture?.Width, Is.EqualTo(100));
+            Assert.That(picture?.Height, Is.EqualTo(60));
+        });
+    }
+
+    // At two of the camera's pixels to a point the drag finds its target where the plates show, and its ghost - a picture
+    // of twice as many pixels - is as big as the element, its corner past the pointer by the ghost's offset in pixels.
+    [Test]
+    public void AtTwoPixelsAPoint_TheDropLands_AndTheGhostKeepsItsSize()
+    {
+        _overlay.RenderScale = 2;
+
+        Frame(Move(100, 80, 1), Press(100, 80, 2), Move(150, 80, 3), Move(300, 80, 4));
+        var ghost = Ghost();
+        var picture = ghost?.Content as Image;
+        var corner = ghost?.Place.TranslateX;
+        Frame(Release(300, 80, 5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_dropped, Is.EqualTo("apple"));
+            Assert.That(picture?.Width, Is.EqualTo(100));
+            Assert.That(corner, Is.EqualTo(300 + DragDropOptions.GhostCursorOffset / 2.0).Within(0.5));
         });
     }
 

@@ -1,9 +1,10 @@
 using Adamantium.Mathematics;
-using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Universes;
 
 namespace Adamantium.UI3D;
@@ -14,7 +15,7 @@ namespace Adamantium.UI3D;
 /// layout.</summary>
 internal sealed class SceneOverlay : Panel, IRootVisualComponent
 {
-    private UIRoot3D _dragGhost;
+    private SceneDragGhost _dragGhost;
 
     /// <summary>Lays the roots out at a view of <paramref name="width"/> by <paramref name="height"/> points: the styles
     /// and templates they have yet to take, then each measured without bounds. On the thread the scene's controls live
@@ -280,40 +281,18 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     // Its plates are not on the desktop: a drag started on one finds its target among them.
     public bool KeepsDrags => true;
 
-    // The ghost: a plate of its own facing the camera at the nearest depth, over every other, past the pointer's reach.
-    public void ShowDragGhost(IUIComponent dragged, Vector2<double> corner)
-    {
-        if (_dragGhost == null)
-        {
-            // An element of no tree - a drag template - is shown itself; one standing in a plate, painted again.
-            object picture = dragged.VisualParent == null
-                ? dragged
-                : new Border
-                {
-                    Width = dragged.RenderSize.Width, Height = dragged.RenderSize.Height, Background = new VisualBrush(dragged)
-                };
-            _dragGhost = new UIRoot3D { IsHitTestVisible = false, ZIndex = int.MaxValue, Content = picture };
-            Children.Add(_dragGhost);
-        }
+    /// <summary>Its drags' ghost, on a plate of its own.</summary>
+    public IDragGhost DragGhost => _dragGhost ??= new SceneDragGhost(this);
 
-        _dragGhost.StandAt(corner.X, corner.Y, ControlProcessor.NearestDepthIn(this.GetProjectionMatrix()),
-            Matrix4x4<double>.Identity);
-    }
+    /// <summary>What takes the pictures of its elements, drawn in the scene's frames: its processor's.</summary>
+    public IVisualRenderer Snapshots { get; internal set; }
 
-    public void HideDragGhost()
-    {
-        if (_dragGhost == null)
-        {
-            return;
-        }
+    /// <summary>The camera's pixels to a point, as its processor last laid it out.</summary>
+    public double RenderScale { get; internal set; } = 1;
 
-        Children.Remove(_dragGhost);
-        _dragGhost.Content = null;
-        _dragGhost = null;
-    }
+    // No window of the system: its points are the camera's view, its pixels the camera's.
+    public Vector2<double> PointToClient(PixelPoint point) => new(point.X / RenderScale, point.Y / RenderScale);
 
-    // No window of the system: its points are the camera's view.
-    public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);
-
-    public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
+    public PixelPoint PointToScreen(Vector2<double> point) =>
+        new((int)Math.Round(point.X * RenderScale), (int)Math.Round(point.Y * RenderScale));
 }

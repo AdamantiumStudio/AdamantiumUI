@@ -112,9 +112,7 @@ public sealed partial class DragSession : IDragSession
     private Badge _badge;   // the count badge until its snapshot is in - themed through the source, so let go after
 
     private IDragGhost _ghost;   // the ghost of the drag in flight, its source root's
-    private IRootVisualComponent _ghostRoot;   // the root that shows the ghost itself, as it keeps its drags
-    private IUIComponent _ghostBody;   // what that root shows
-    private IVisualRenderer Renderer => _source?.UIContext?.Resolve<IVisualRenderer>();
+    private IVisualRenderer Renderer => _source?.RootVisual?.Snapshots;
     private IDragGhost Ghost => _ghost ??= _source?.RootVisual?.DragGhost;
 
     public void Press(IInputComponent input, PointerPressedEventArgs e)
@@ -1077,15 +1075,6 @@ public sealed partial class DragSession : IDragSession
             ? SourceClientPoint(_startScreen)
             : null;
         _badgePart = default;
-        // A root that keeps its drags shows the dragged element itself, live: nothing to bake.
-        if (_source.RootVisual is { KeepsDrags: true } keeping)
-        {
-            _ghostRoot = keeping;
-            _ghostBody = body[0];
-            ShowOrMoveGhost();
-            return;
-        }
-
         var badge = _dragCount > 1 ? BuildCountBadge(_dragCount) : null;
 
         _ghostParts = new (byte[], int, int)[body.Count];
@@ -1115,15 +1104,10 @@ public sealed partial class DragSession : IDragSession
         package.SetDeferred(DataFormats.Files, () => DragImageFile.Write(package.Get(DataFormats.Image) as byte[]));
     }
 
-    // The device scale the snapshot bakes at = the source window's RenderScale (BuildLiveCache records at that density), so the
+    // The device scale the snapshot bakes at = the source root's RenderScale (BuildLiveCache records at that density), so the
     // ghost bitmap is ALREADY physical-pixel sized. A monitor crossing re-scales RELATIVE to this, so it must be known - else
     // the re-scale double-applies the source density (ghost ends up bake x monitor too big on an already-high-DPI window).
-    private double SourceRenderScale(IUIComponent source)
-    {
-        for (IUIComponent n = source; n != null; n = n.VisualParent)
-            if (n is IWindow { Renderer: { } r }) return r.RenderScale;
-        return 1.0;
-    }
+    private static double SourceRenderScale(IUIComponent source) => source?.RootVisual?.RenderScale ?? 1.0;
 
     // A press on a record's row arms its drag. One does not that something took for itself - a column's line dragged in
     // the row, a slider or a text box in a cell holding the pointer - nor one on a button in a cell (an expander, a check
@@ -1311,16 +1295,6 @@ public sealed partial class DragSession : IDragSession
 
     private void ShowOrMoveGhost()
     {
-        if (_ghostRoot is { } root)
-        {
-            var at = root.PointToClient(PointerOnScreen());
-            var corner = _grabPoint is { } grab
-                ? new Vector2<double>(at.X - grab.X, at.Y - grab.Y)
-                : new Vector2<double>(at.X + DragDropOptions.GhostCursorOffset, at.Y + DragDropOptions.GhostCursorOffset);
-            root.ShowDragGhost(_ghostBody, corner);
-            return;
-        }
-
         if (_ghostBgra == null) return;
         var (x, y) = GhostCorner(_ghostShown ? _presentedScale : _ghostBakeScale);
         if (_ghostShown)
@@ -1339,16 +1313,7 @@ public sealed partial class DragSession : IDragSession
         OnGhostDpiChanged(Ghost?.Dpi ?? 96);
     }
 
-    private void HideGhost()
-    {
-        if (_ghostRoot is { } root)
-        {
-            root.HideDragGhost();
-            return;
-        }
-
-        Ghost?.Hide();
-    }
+    private void HideGhost() => Ghost?.Hide();
 
     // Re-scale the ghost the instant it crosses onto a monitor of a different DPI (driven by IDragGhost.DpiChanged, event-based
     // - no per-frame polling). Re-uploads the resampled bitmap at the current cursor so the ghost keeps its physical size.
@@ -1556,8 +1521,6 @@ public sealed partial class DragSession : IDragSession
         if (_ghostShown) _ghost.DpiChanged -= OnGhostDpiChanged;
         _ghostShown = false;
         _ghost = null;
-        _ghostRoot = null;
-        _ghostBody = null;
         _presentedScale = _ghostBakeScale;   // next drag re-bakes _ghostBakeScale; keep them in step so first show doesn't resample
         _ghostParts = null;
         _ghostPending = 0;

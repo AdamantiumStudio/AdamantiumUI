@@ -1,5 +1,6 @@
 ﻿using Adamantium.Mathematics;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Rendering;
 
 namespace Adamantium.UI.Core;
 
@@ -49,16 +50,16 @@ public interface IRootVisualComponent : IUIComponent
    /// pointer.</summary>
    bool KeepsDrags => false;
 
-   /// <summary>What shows the dragged element under the pointer of a drag started in a window: the platform's ghost window
-   /// on the desktop.</summary>
+   /// <summary>What shows the dragged element under the pointer of a drag started here: a window's is the platform's
+   /// ghost window on the desktop; the scene's overlay shows it on a plate of its own.</summary>
    IDragGhost DragGhost => UIContext?.Resolve<IDragGhost>();
 
-   /// <summary>A root that keeps its drags shows their ghost itself: <paramref name="dragged"/> drawn flat over the rest,
-   /// its corner at <paramref name="corner"/> of this root. A window's ghost is the platform's.</summary>
-   void ShowDragGhost(IUIComponent dragged, Vector2<double> corner) { }
+   /// <summary>What takes pictures of this root's elements - a drag's ghost: a window's is the application's, drawn by
+   /// its loop; the scene's overlay has its own, drawn in the scene's frames.</summary>
+   IVisualRenderer Snapshots => UIContext?.Resolve<IVisualRenderer>();
 
-   /// <summary>Takes away the ghost <see cref="ShowDragGhost"/> showed.</summary>
-   void HideDragGhost() { }
+   /// <summary>Device pixels to a point of this root: a window's scale; the scene's overlay's, its camera's.</summary>
+   double RenderScale => Window?.Renderer?.RenderScale ?? 1;
 
    /// <summary>Where this root sits in what holds it: a window on the DESKTOP, in physical pixels; an overlay window in
    /// the window it is shown in. <see cref="Left"/>/<see cref="Top"/> are the same place as bindable numbers - a

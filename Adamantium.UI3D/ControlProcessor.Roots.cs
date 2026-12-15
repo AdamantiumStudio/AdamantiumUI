@@ -42,6 +42,8 @@ public sealed partial class ControlProcessor
     private RenderDirtyScope _popupMarks = new();
     private PopupDrawing _popupDrawing;
     private volatile bool _drawsPopups;
+    // The pictures of the roots' elements - a drag's ghost -, recorded and drawn in this frame's pass before rendering.
+    private VisualRenderer _snapshots;
 
     // The instance of the UI the universe was given as it was made (WithUI), taken as the processor is attached.
     private void TakeUniverseUI()
@@ -70,6 +72,11 @@ public sealed partial class ControlProcessor
         _rootMarks.MarkStructural();
         _popupDrawing = new PopupDrawing(new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
             UIDepthTest.Scene), _popupMarks);
+        _snapshots = new VisualRenderer(GraphicsDeviceService, new ResourceFactory(GraphicsDeviceService));
+        if (_overlay != null)
+        {
+            _overlay.Snapshots = _snapshots;
+        }
     }
 
     private void DisposeRootResources()
@@ -83,6 +90,8 @@ public sealed partial class ControlProcessor
         _popupDrawing?.Dispose();
         _popupDrawing = null;
         _drawsPopups = false;
+        _snapshots?.Dispose();
+        _snapshots = null;
     }
 
     // The roots let go of, on the universe's thread - they can stand in another drawing - and the marks with them: attached
@@ -158,6 +167,9 @@ public sealed partial class ControlProcessor
             try
             {
                 LayOut(camera, ui);
+                // Outside the render pass, on the thread the trees live on: a picture asked for is taken in this frame.
+                _snapshots?.RecordPendingSnapshots();
+                _snapshots?.DrawPendingSnapshots();
             }
             finally
             {
@@ -214,6 +226,7 @@ public sealed partial class ControlProcessor
 
         // Laid out even with nothing in it: a theme swap waits for the layout of what it restyles to settle.
         var scale = camera.PixelsPerPoint;
+        _overlay.RenderScale = scale;
         _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
         if (!shows)
         {
@@ -269,7 +282,7 @@ public sealed partial class ControlProcessor
             }
 
             // A root of the universe's instance: the trees under it take its dispatcher.
-            _overlay = new SceneOverlay { UIContext = ui.UIContext };
+            _overlay = new SceneOverlay { UIContext = ui.UIContext, Snapshots = _snapshots };
             _overlay.ClaimRenderScope(_rootMarks);
             ui.Show(_overlay);
             _input?.Show(_overlay, Window);
