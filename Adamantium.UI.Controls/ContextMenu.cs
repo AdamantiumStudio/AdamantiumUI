@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
@@ -43,6 +44,9 @@ public class ContextMenu : ItemsControl, IContextMenu
 
     public static readonly AdamantiumProperty RangeFormatProperty = AdamantiumProperty.Register(nameof(RangeFormat),
         typeof(string), typeof(ContextMenu), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty OpeningCommandProperty = AdamantiumProperty.Register(nameof(OpeningCommand),
+        typeof(ICommand), typeof(ContextMenu), new PropertyMetadata(null));
 
     private Popup _popup;
 
@@ -102,6 +106,12 @@ public class ContextMenu : ItemsControl, IContextMenu
         set => SetValue(RangeFormatProperty, value);
     }
 
+    public ICommand OpeningCommand
+    {
+        get => GetValue<ICommand>(OpeningCommandProperty);
+        set => SetValue(OpeningCommandProperty, value);
+    }
+
     /// <summary>Extra offset of the popup from its placement (used to open AT the cursor for a right-click menu:
     /// Placement=Relative + the click point).</summary>
     public double HorizontalOffset { get; set; }
@@ -155,7 +165,7 @@ public class ContextMenu : ItemsControl, IContextMenu
     /// again before it is drawn: an empty card offers nothing.</summary>
     public void Open(UIComponent target)
     {
-        Opening?.Invoke(this, new ContextMenuOpeningEventArgs(target, null));
+        TellOpening(new ContextMenuOpeningEventArgs(target, null));
         PlacementTarget = target;
         IsOpen = true;
     }
@@ -173,12 +183,21 @@ public class ContextMenu : ItemsControl, IContextMenu
 
     private void OpenAt(UIComponent target, Vector2<double> point, Vector2<double>? pointed)
     {
-        Opening?.Invoke(this, new ContextMenuOpeningEventArgs(target, pointed));
+        TellOpening(new ContextMenuOpeningEventArgs(target, pointed));
         Placement = PlacementMode.Relative;
         HorizontalOffset = point.X;
         VerticalOffset = point.Y;
         PlacementTarget = target;
         IsOpen = true;
+    }
+
+    private void TellOpening(ContextMenuOpeningEventArgs e)
+    {
+        Opening?.Invoke(this, e);
+        if (OpeningCommand is { } command && command.CanExecute(e))
+        {
+            command.Execute(e);
+        }
     }
 
     // Every data row is a MenuItem, whatever the template: the template draws its header. A node flagged ISeparatorItem
