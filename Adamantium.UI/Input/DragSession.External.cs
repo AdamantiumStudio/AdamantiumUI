@@ -14,15 +14,18 @@ public sealed partial class DragSession : INativeDropSink
     private INativeDragDrop _native;
     private bool _nativeResolved;
 
-    // Source side: this gesture was handed to the OS (AllowExternalDrag), and the platform loop is running.
+    // Source side: this gesture goes to the OS (AllowExternalDrag); once carried on, another loop runs it - the OS's,
+    // or that of the window the scene is shown in - and says how it ended.
     private bool _externalCapable;
-    private bool _nativeDragActive;
-    private bool _sourceCompleted;   // the source's DragCompleted already ran (the drop landed on one of OUR windows)
+    private bool _carriedOn;
+    private bool _sourceCompleted;   // the source's DragCompleted already ran (the drop landed on one of OUR roots)
 
-    // Target side: an OS-driven drag is currently over one of our windows. Written by the platform thread, read by the loop.
+    // Target side: a drag of another loop - the OS's, or another instance's of this process - is over one of our roots.
+    // Written by that loop's thread, read by ours.
     private bool _externalActive;
-    private IWindow _externalWindow;
+    private IRootVisualComponent _externalRoot;
     private IDataPackage _externalData;
+    private ExternalDragOrigin _externalOrigin;
     // The drag point PACKED into one 64-bit slot (screen X in the high half, Y in the low): written by the platform
     // thread, read by the loop thread, and a Vector2 written field by field could be read half-updated.
     private long _externalPointPacked;
@@ -96,7 +99,7 @@ public sealed partial class DragSession : INativeDropSink
     /// </summary>
     private IRootVisualComponent RootUnderPointer(PixelPoint screen)
     {
-        if (_externalActive) return _externalWindow;
+        if (_externalActive) return _externalRoot;
         if (_source?.RootVisual is { KeepsDrags: true } root) return Holds(root, screen) ? root : null;
         return WindowUnderCursor(screen);
     }
@@ -111,22 +114,36 @@ public sealed partial class DragSession : INativeDropSink
     public void RefuseNativeDrops(IWindow window) => Native?.UnregisterDropTarget(window);
 
     DragDropEffects INativeDropSink.DragEnter(IWindow window, IDataPackage data, PixelPoint screenPoint,
-        InputModifiers modifiers, DragDropEffects allowed) => ExternalDragOver(window, data, screenPoint, modifiers, allowed);
+        InputModifiers modifiers, DragDropEffects allowed) =>
+        ExternalDragOver(ExternalDragOrigin.AnotherApplication, window, data, screenPoint, modifiers, allowed);
 
     DragDropEffects INativeDropSink.DragOver(IWindow window, PixelPoint screenPoint, InputModifiers modifiers,
-        DragDropEffects allowed) => ExternalDragOver(window, _externalData, screenPoint, modifiers, allowed);
+        DragDropEffects allowed) =>
+        ExternalDragOver(ExternalDragOrigin.AnotherApplication, window, _externalData, screenPoint, modifiers, allowed);
 
     void INativeDropSink.DragLeave(IWindow window) => ExternalDragLeave(window);
 
     DragDropEffects INativeDropSink.Drop(IWindow window, IDataPackage data, PixelPoint screenPoint,
-        InputModifiers modifiers, DragDropEffects allowed) => ExternalDrop(window, data, screenPoint, modifiers, allowed);
+        InputModifiers modifiers, DragDropEffects allowed) =>
+        ExternalDrop(ExternalDragOrigin.AnotherApplication, window, data, screenPoint, modifiers, allowed);
 
-    // Platform thread. Record the state and schedule ONE update - a move storm collapses into a single pass, since
+    public DragDropEffects DragOver(IRootVisualComponent root, IDataPackage data, PixelPoint point,
+        DragDropEffects offered) =>
+        ExternalDragOver(ExternalDragOrigin.ThisProcess, root, data, point, InputModifiers.None, offered);
+
+    public void DragLeave(IRootVisualComponent root) => ExternalDragLeave(root);
+
+    public DragDropEffects Drop(IRootVisualComponent root, IDataPackage data, PixelPoint point,
+        DragDropEffects offered) =>
+        ExternalDrop(ExternalDragOrigin.ThisProcess, root, data, point, InputModifiers.None, offered);
+
+    // Another loop's thread. Record the state and schedule ONE update - a move storm collapses into a single pass, since
     // drag-over is idempotent state, not a stream of events. The answer is the last effect the engine settled on.
-    private DragDropEffects ExternalDragOver(IWindow window, IDataPackage data, PixelPoint screenPoint,
-        InputModifiers modifiers, DragDropEffects allowed)
+    private DragDropEffects ExternalDragOver(ExternalDragOrigin origin, IRootVisualComponent root, IDataPackage data,
+        PixelPoint screenPoint, InputModifiers modifiers, DragDropEffects allowed)
     {
-        _externalWindow = window;
+        _externalOrigin = origin;
+        _externalRoot = root;
         _externalData = data;
         ExternalPoint = screenPoint;
         _externalModifiers = modifiers;
@@ -136,20 +153,20 @@ public sealed partial class DragSession : INativeDropSink
         if (!_externalUpdatePending)
         {
             _externalUpdatePending = true;
-            Post(window, RunExternalUpdate);
+            Post(root, RunExternalUpdate);
         }
         return _externalEffect;
     }
 
-    private void ExternalDragLeave(IWindow window)
+    private void ExternalDragLeave(IRootVisualComponent root)
     {
-        // Already over another window of ours.
-        if (_externalWindow != null && !ReferenceEquals(window, _externalWindow))
+        // Already over another root of ours.
+        if (_externalRoot != null && !ReferenceEquals(root, _externalRoot))
             return;
 
         _externalActive = false;
         _externalEffect = DragDropEffects.None;
-        Post(window, ClearAfterLeave);
+        Post(root, ClearAfterLeave);
     }
 
     // Unless it has come over another window since.
@@ -161,16 +178,17 @@ public sealed partial class DragSession : INativeDropSink
 
     // Platform thread. The drop is delivered on the loop thread a frame later; what we answer here is what the SOURCE
     // application is told happened - and it is the last DragOver's effect, which by release time names the real target.
-    private DragDropEffects ExternalDrop(IWindow window, IDataPackage data, PixelPoint screenPoint,
-        InputModifiers modifiers, DragDropEffects allowed)
+    private DragDropEffects ExternalDrop(ExternalDragOrigin origin, IRootVisualComponent root, IDataPackage data,
+        PixelPoint screenPoint, InputModifiers modifiers, DragDropEffects allowed)
     {
-        _externalWindow = window;
+        _externalOrigin = origin;
+        _externalRoot = root;
         _externalData = data;
         ExternalPoint = screenPoint;
         _externalModifiers = modifiers;
         _externalAllowed = allowed;
         var effect = _externalEffect;
-        Post(window, CompleteExternalDrop);
+        Post(root, CompleteExternalDrop);
         return effect;
     }
 
@@ -180,9 +198,9 @@ public sealed partial class DragSession : INativeDropSink
     private void RunExternalUpdate()
     {
         _externalUpdatePending = false;
-        if (!_externalActive || _externalWindow == null) return;
+        if (!_externalActive || _externalRoot == null) return;
         _data = _externalData;
-        if (_externalWindow is IInputComponent window)
+        if (_externalRoot is IInputComponent window)
             window.UIContext.Pointers.SetExternalMousePosition(window, ExternalPoint);
         UpdateDragOver();
     }
@@ -209,7 +227,7 @@ public sealed partial class DragSession : INativeDropSink
             OriginalSource = _hit,
         };
 
-        if (_nativeDragActive && _source != null && effects != DragDropEffects.None)
+        if (_carriedOn && _source != null && effects != DragDropEffects.None)
         {
             RunDragCompleted(args);
             _sourceCompleted = true;
@@ -230,11 +248,11 @@ public sealed partial class DragSession : INativeDropSink
     private void ClearExternalFeedback()
     {
         _externalActive = false;
-        _externalWindow = null;
+        _externalRoot = null;
         _externalData = null;
         _externalEffect = DragDropEffects.None;
         ResetDropFeedback();
-        if (!_nativeDragActive) _data = null;
+        if (!_carriedOn) _data = null;
     }
 
     /// <summary>Everything the drag-over pass lit up: the hovered target's highlight, the insertion cue, the dwell and
@@ -268,10 +286,10 @@ public sealed partial class DragSession : INativeDropSink
         var wanted = control && shift ? DragDropEffects.Link
             : control ? DragDropEffects.Copy
             : shift ? DragDropEffects.Move
-            : _nativeDragActive ? DragDropEffects.Move : DragDropEffects.Copy;
+            : _carriedOn || _externalOrigin == ExternalDragOrigin.ThisProcess ? DragDropEffects.Move : DragDropEffects.Copy;
 
         // Our OWN native drag also honors what its source allowed; a drag from another app is bounded only by that app.
-        if (_nativeDragActive) wanted = Narrow(wanted);
+        if (_carriedOn) wanted = Narrow(wanted);
         if ((wanted & _externalAllowed) != 0) return wanted;
         if ((_externalAllowed & DragDropEffects.Copy) != 0) return DragDropEffects.Copy;
         if ((_externalAllowed & DragDropEffects.Move) != 0) return DragDropEffects.Move;
@@ -296,19 +314,19 @@ public sealed partial class DragSession : INativeDropSink
         // ptOffset (0,0): the cursor sits at the image's top-left, so the ghost trails down-right of it - the same
         // relationship our own floating ghost has.
         var ghost = new DragGhostImage(_ghostBgra, _ghostW, _ghostH, 0, 0);
-        _nativeDragActive = true;
+        _carriedOn = true;
         var external = GetAllowExternalDrag((AdamantiumComponent)source);
-        if (Native?.BeginDrag(SourceWindow(source as IUIComponent), _data, _allowedEffects, ghost, OnNativeDragCompleted, external) == true) return;
+        if (Native?.BeginDrag(SourceWindow(source as IUIComponent), _data, _allowedEffects, ghost, OnCarriedOnCompleted, external) == true) return;
 
-        _nativeDragActive = false;
+        _carriedOn = false;
         CancelDrag();   // the platform refused to start - end the gesture cleanly instead of leaving it half-armed
     }
 
-    // Loop thread (posted by the platform when its modal loop ends). The effect is what the OS reports the target did -
-    // for a drop into ANOTHER application that is the only word we get on whether it was a copy or a move.
-    private void OnNativeDragCompleted(DragDropEffects effects)
+    // Loop thread, posted when the loop that carried the drag on ends it: the OS's, or the window's the scene is shown in.
+    // The effect is what that loop's target did - for another application, the only word on a copy or a move.
+    private void OnCarriedOnCompleted(DragDropEffects effects)
     {
-        _nativeDragActive = false;
+        _carriedOn = false;
         if (!_sourceCompleted && _source != null)
         {
             RunDragCompleted(new DragDropEventArgs(_data, _source, default) { Effects = effects });
@@ -344,7 +362,7 @@ public sealed partial class DragSession : INativeDropSink
         return UIApplication.Current?.ActiveWindow;
     }
 
-    /// <summary>Runs work on the thread of <paramref name="window"/>'s trees. The platform's drag callbacks use it to get
-    /// off their own thread before touching the trees.</summary>
-    private static void Post(IWindow window, Action action) => window.UIContext?.Dispatcher.Post(action);
+    /// <summary>Runs work on the thread of <paramref name="root"/>'s trees. Another loop's drag calls use it to get off
+    /// their own thread before touching the trees.</summary>
+    private static void Post(IRootVisualComponent root, Action action) => root.UIContext?.Dispatcher.Post(action);
 }

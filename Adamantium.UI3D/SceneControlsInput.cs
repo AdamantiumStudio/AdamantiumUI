@@ -34,6 +34,8 @@ internal sealed class SceneControlsInput : IInputOverlay
         }
 
         overlay.Output = output;
+        // Shown in a window of this process, drags pass between the window and the plates.
+        if (overlay.TryGetDragBridge(out var bridge)) bridge.Connect(overlay);
     }
 
     /// <summary>The overlay is shown no more: what the pointer was over or held in it lets go of it. On the thread the
@@ -54,6 +56,7 @@ internal sealed class SceneControlsInput : IInputOverlay
         }
 
         forgotten.LetGo(_ui.UIContext);
+        if (overlay.TryGetDragBridge(out var bridge)) bridge.Disconnect();
     }
 
     /// <inheritdoc />

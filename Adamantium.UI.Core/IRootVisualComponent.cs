@@ -50,6 +50,14 @@ public interface IRootVisualComponent : IUIComponent
    /// pointer.</summary>
    bool KeepsDrags => false;
 
+   /// <summary>The bridge to the window this root is shown in, which a drag leaving it goes on through; a window has none.
+   /// </summary>
+   bool TryGetDragBridge(out IDragBridge bridge)
+   {
+      bridge = null;
+      return false;
+   }
+
    /// <summary>What shows the dragged element under the pointer of a drag started here: a window's is the platform's
    /// ghost window on the desktop; the scene's overlay shows it on a plate of its own.</summary>
    IDragGhost DragGhost => UIContext?.Resolve<IDragGhost>();

@@ -286,6 +286,14 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     // Its plates are not on the desktop: a drag started on one finds its target among them.
     public bool KeepsDrags => true;
 
+    /// <summary>The output it is drawn over, when that is a window's panel of this process: a drag leaving a plate goes on
+    /// in that window.</summary>
+    public bool TryGetDragBridge(out IDragBridge bridge)
+    {
+        bridge = Output as IDragBridge;
+        return bridge != null;
+    }
+
     /// <summary>Its drags' ghost, on a plate of its own.</summary>
     public IDragGhost DragGhost => _dragGhost ??= new SceneDragGhost(this);
 
