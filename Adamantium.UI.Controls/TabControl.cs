@@ -29,10 +29,10 @@ public class TabControl : Selector
         typeof(object), typeof(TabControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty ContentTemplateProperty = AdamantiumProperty.Register(nameof(ContentTemplate),
-        typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
+        typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null, OnContentTemplateChanged));
 
     public static readonly AdamantiumProperty ContentTemplateSelectorProperty = AdamantiumProperty.Register(nameof(ContentTemplateSelector),
-        typeof(DataTemplateSelector), typeof(TabControl), new PropertyMetadata(null));
+        typeof(DataTemplateSelector), typeof(TabControl), new PropertyMetadata(null, OnContentTemplateChanged));
 
     public static readonly AdamantiumProperty SelectedContentTemplateProperty = AdamantiumProperty.Register(
         nameof(SelectedContentTemplate), typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
@@ -693,11 +693,24 @@ public class TabControl : Selector
         SelectedContent = tab != null ? tab.Content : item;
         if (!ReferenceEquals(previous, tab)) previous?.ShowPage(this, false);
 
-        // Nothing chosen, no page: the template is the chosen tab's, so there is none to build.
+        ChooseSelectedTemplate();
+        SyncSelectedTabBusy();
+    }
+
+    // Nothing chosen, no page: the template is the chosen tab's, so there is none to build.
+    internal void ChooseSelectedTemplate()
+    {
+        var item = SelectedItem;
+        var tab = item as TabItem;
         var chosen = item != null;
         SelectedContentTemplate = chosen ? tab?.ContentTemplate ?? ContentTemplate : null;
         SelectedContentTemplateSelector = chosen ? tab?.ContentTemplateSelector ?? ContentTemplateSelector : null;
-        SyncSelectedTabBusy();
+    }
+
+    // A template set after a tab was chosen - a style's, applied once the tabs had arrived - reaches the shown page.
+    private static void OnContentTemplateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        ((TabControl)component).ChooseSelectedTemplate();
     }
 
     // A CURRENT value: a tab picked by hand must not mask what SelectedIndex is bound to.

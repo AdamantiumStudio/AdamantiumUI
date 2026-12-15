@@ -21,8 +21,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
 {
     public NodeGraphViewModel() : base("NodeGraph", "node-graph-layout.json")
     {
-        Tools.Add(NodeTool);
-
         // A GRAPH THAT WORKS, there from the start: two colors and an amount go into a mix, the mix is dimmed, and the
         // output shows what came out. Not behind a switch, because it is the point - a graph that computes something is
         // the difference between this page and a picture of a node editor.
@@ -32,10 +30,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
 
         Restore();
     }
-
-    /// <summary>The graph's node tool: a press asks which kind from the page's list, and the pick adds the node to the
-    /// page's collection.</summary>
-    public ICanvasTool NodeTool { get; } = new NodeTool { Description = "put a node on the plane" };
 
     /// <summary>THE GRAPH: this page's own objects. The graph shows them and writes into them - a node made on the plane
     /// arrives here, one deleted leaves - so this is the whole account of the graph and there is no second copy of it

@@ -209,6 +209,40 @@ public class TabControlTests
         });
     }
 
+    // Data tabs chosen before the strip's template for them arrives - a style's, applied after the tabs were bound: the
+    // page shown is built with it, not left as the data's text.
+    [Test]
+    public void ATemplateSetAfterATabWasChosen_ReachesThePageShown()
+    {
+        var tc = new TabControl { UIContext = _loop.UIContext, ItemsSource = new[] { "a", "b" } };
+        Assume.That(tc.SelectedItem, Is.EqualTo("a"));
+        Assume.That(tc.SelectedContentTemplate, Is.Null);
+
+        var page = new DataTemplate();
+        tc.ContentTemplate = page;
+
+        Assert.That(tc.SelectedContentTemplate, Is.SameAs(page));
+
+        var choice = new DataTemplateSelector();
+        tc.ContentTemplateSelector = choice;
+        Assert.That(tc.SelectedContentTemplateSelector, Is.SameAs(choice));
+    }
+
+    // The chosen tab's own template, set after it was chosen, is its page's.
+    [Test]
+    public void ATabsOwnTemplateSetAfterItWasChosen_ReachesThePageShown()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"));
+        tc.UIContext = _loop.UIContext;
+        var chosen = (TabItem)tc.SelectedItem;
+        Assume.That(tc.SelectedContentTemplate, Is.Null);
+
+        var page = new DataTemplate();
+        chosen.ContentTemplate = page;
+
+        Assert.That(tc.SelectedContentTemplate, Is.SameAs(page));
+    }
+
     private sealed class TabsVm
     {
         public System.Collections.ObjectModel.ObservableCollection<string> Tabs { get; } = new();

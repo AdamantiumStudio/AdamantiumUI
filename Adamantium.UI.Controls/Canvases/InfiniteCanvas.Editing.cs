@@ -1865,10 +1865,14 @@ public partial class InfiniteCanvas
         return false;
     }
 
+    /// <summary>Whether <paramref name="source"/> is the plane or what is drawn on it - not a pane, the panel or a bar
+    /// standing over it, which would hide what is put down under it.</summary>
+    internal bool IsOnPlane(object source) => !FromGlass(source, elementsAreGlass: false);
+
     // Whether an event came from something the canvas CARRIES rather than from the plane. Their events bubble through
     // here and the ones that matter are not marked handled by whoever answered them, so where the event came from is
     // the only thing to go on.
-    private bool FromGlass(object source)
+    private bool FromGlass(object source, bool elementsAreGlass = true)
     {
         if (_overlayRoot == null && _layers == null && _chromeLayer == null) return false;
 
@@ -1884,7 +1888,7 @@ public partial class InfiniteCanvas
 
             // A LAYER THAT HOSTS CONTROLS, whichever of them it is: a press on any of them came from something standing
             // on the plane rather than from the plane.
-            if (ReferenceEquals(at, _overlayRoot) || at is CanvasElementLayer) return true;
+            if (ReferenceEquals(at, _overlayRoot) || (elementsAreGlass && at is CanvasElementLayer)) return true;
         }
 
         return false;

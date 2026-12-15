@@ -92,6 +92,19 @@ public static class DragDrop
     public static bool GetAllowDrop(AdamantiumComponent e) => e.GetValue<bool>(AllowDropProperty);
     public static void SetAllowDrop(AdamantiumComponent e, bool value) => e.SetValue(AllowDropProperty, value);
 
+    /// <summary>The drop target a drag over <paramref name="hit"/> is offered to: the nearest element at or above it that
+    /// allows the drop. What a handler on an outer element asks to tell a drag over itself from one over a target inside
+    /// it - an event's <c>OriginalSource</c> is what is under the pointer.</summary>
+    public static IUIComponent TargetOf(IUIComponent hit)
+    {
+        for (var at = hit; at != null; at = at.VisualParent)
+        {
+            if (at is AdamantiumComponent component && GetAllowDrop(component)) return at;
+        }
+
+        return null;
+    }
+
     public static DragGhostAnchor GetGhostAnchor(AdamantiumComponent e) => e.GetValue<DragGhostAnchor>(GhostAnchorProperty);
     public static void SetGhostAnchor(AdamantiumComponent e, DragGhostAnchor value) => e.SetValue(GhostAnchorProperty, value);
     public static DropInsertionCue GetInsertionCue(AdamantiumComponent e) => e.GetValue<DropInsertionCue>(InsertionCueProperty);

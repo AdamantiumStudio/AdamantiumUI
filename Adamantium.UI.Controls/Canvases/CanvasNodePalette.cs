@@ -9,8 +9,8 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Canvases;
 
-/// <summary>The searchable list of <see cref="NodeGraph.NodeKinds"/>, the Nodes face of a graph's panel; picking one
-/// places the node where it was asked for, else in the middle of the view.</summary>
+/// <summary>The searchable list of <see cref="NodeGraph.NodeKinds"/>, the Nodes face of a graph's panel; a kind dragged
+/// out of it onto the plane places its node where it is let go. A click only selects it.</summary>
 public class CanvasNodePalette : Control, ICanvasPart
 {
     public static readonly AdamantiumProperty CanvasProperty = AdamantiumProperty.Register(nameof(Canvas),
@@ -24,18 +24,6 @@ public class CanvasNodePalette : Control, ICanvasPart
     /// <summary>The families to show, already narrowed - see <see cref="CanvasNodeGroup"/>.</summary>
     public static readonly AdamantiumProperty GroupsProperty = AdamantiumProperty.Register(nameof(Groups),
         typeof(IEnumerable), typeof(CanvasNodePalette), new PropertyMetadata(null));
-
-    /// <summary>The catalog entry picked, handed straight to the canvas; held here because a two-way binding through
-    /// <c>Canvas.PickedKind</c> never wrote back.</summary>
-    public static readonly AdamantiumProperty PickedKindProperty = AdamantiumProperty.Register(nameof(PickedKind),
-        typeof(ICanvasNodeKind), typeof(CanvasNodePalette),
-        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnPickedKindChanged));
-
-    public ICanvasNodeKind PickedKind
-    {
-        get => GetValue<ICanvasNodeKind>(PickedKindProperty);
-        set => SetValue(PickedKindProperty, value);
-    }
 
     /// <summary>The plane this palette puts nodes on.</summary>
     public InfiniteCanvas Canvas
@@ -66,35 +54,6 @@ public class CanvasNodePalette : Control, ICanvasPart
     }
 
     private void OnNodeListAsked(object sender, EventArgs e) => PostToLoop(() => _search?.Focus());
-
-    // One answer at a time: handing the kind on writes here again to let the row go, and that must not read as a
-    // second pick.
-    private bool _answering;
-
-    private static void OnPickedKindChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (component is not CanvasNodePalette palette || palette._answering) return;
-        if (e.NewValue is not ICanvasNodeKind picked) return;
-
-        palette._answering = true;
-        try
-        {
-            if (palette.Canvas is NodeGraph graph)
-            {
-                graph.SetCurrentValue(NodeGraph.PickedKindProperty, picked);
-
-                // ...and the graph lets go of it too, or the SAME kind picked a second time is not a change and the
-                // list answers nothing at all.
-                graph.SetCurrentValue(NodeGraph.PickedKindProperty, null);
-            }
-
-            palette.SetCurrentValue(PickedKindProperty, null);
-        }
-        finally
-        {
-            palette._answering = false;
-        }
-    }
 
     private static void OnCanvasChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {

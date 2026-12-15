@@ -73,8 +73,6 @@
     <Phrase Key="EraseStrokeDescription" Text="Takes the whole stroke it touches"/>
     <Phrase Key="Texture" Text="Texture"/>
     <Phrase Key="TextureDescription" Text="Place a surface to paint a picture on"/>
-    <Phrase Key="Node" Text="Node"/>
-    <Phrase Key="NodeDescription" Text="Put a node on the plane"/>
     <Phrase Key="CurveDescription" Text="Click to place points, double click to finish"/>
     <Phrase Key="Control" Text="Control"/>
     <Phrase Key="Controls" Text="Controls"/>

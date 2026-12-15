@@ -193,6 +193,33 @@ public class CanvasChromeThemeTests
         });
     }
 
+    // A GRAPH is worked by hand - nodes from the palette, wires from the sockets - so it wears no tool rail unless asked;
+    // a drawing does.
+    [Test]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void AGraphWearsNoToolRail_UnlessAsked(string theme)
+    {
+        var graph = Built<NodeGraph>(theme);
+        var drawing = Built(theme);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(graph.ShowsToolRail, Is.False);
+            Assert.That(Panes(graph).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+                Is.EqualTo(Visibility.Collapsed), "a graph wears a tool rail");
+            Assert.That(Panes(drawing).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+                Is.EqualTo(Visibility.Visible), "a drawing lost its tool rail");
+        });
+
+        graph.ShowsToolRail = true;
+        TreeLoop.Flush(graph);
+
+        Assert.That(Panes(graph).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+            Is.EqualTo(Visibility.Visible), "a graph asked for its rail did not show it");
+    }
+
     // The tool rail scrolls the way it runs, with no bar: up and down standing, across once turned on its side - on a
     // canvas too narrow for the turned rail its tools are scrolled to, not cut off.
     [Test]
@@ -207,7 +234,7 @@ public class CanvasChromeThemeTests
         canvas.Tools.Add(new CurveTool());
         canvas.Tools.Add(new TextTool());
         canvas.Tools.Add(new EraseTool());
-        canvas.Tools.Add(new NodeTool());
+        canvas.Tools.Add(new ShapeTool(CanvasShape.Rectangle));
         var rail = Panes(canvas).Find(pane => pane.Kind == CanvasPaneKind.Rail);
         Assert.That(rail, Is.Not.Null, "no tool rail");
 
