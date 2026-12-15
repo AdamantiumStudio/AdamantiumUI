@@ -25,6 +25,9 @@ internal static class OutputCursorExtensions
         OutputCursor.Wait => Cursors.Wait,
         OutputCursor.Grab => Cursors.Grab,
         OutputCursor.Grabbing => Cursors.Grabbing,
+        OutputCursor.DragMove => Cursors.DragMove,
+        OutputCursor.DragCopy => Cursors.DragCopy,
+        OutputCursor.DragLink => Cursors.DragLink,
         _ => Cursors.Arrow
     };
 
@@ -48,6 +51,9 @@ internal static class OutputCursorExtensions
         CursorType.Wait => OutputCursor.Wait,
         CursorType.Grab => OutputCursor.Grab,
         CursorType.Grabbing => OutputCursor.Grabbing,
+        CursorType.DragMove => OutputCursor.DragMove,
+        CursorType.DragCopy => OutputCursor.DragCopy,
+        CursorType.DragLink => OutputCursor.DragLink,
         _ => OutputCursor.Arrow
     };
 }

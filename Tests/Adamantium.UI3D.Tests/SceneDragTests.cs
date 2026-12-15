@@ -89,7 +89,7 @@ public class SceneDragTests
         {
             Assert.That(onItsOwnPlate, Is.EqualTo(OutputCursor.No));
             Assert.That(offThePlates, Is.EqualTo(OutputCursor.No));
-            Assert.That(_output.Cursor, Is.EqualTo(OutputCursor.Grabbing));
+            Assert.That(_output.Cursor, Is.EqualTo(OutputCursor.DragMove));
         });
     }
 

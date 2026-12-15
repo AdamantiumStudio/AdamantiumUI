@@ -2,6 +2,8 @@
 
 - `CursorType.DragMove` / `Cursors.DragMove`: drag feedback for a move, an arrow with a move badge, of one family with
   `DragCopy` and `DragLink`.
+- A universe's output carries the drag cursors (`OutputCursor.DragMove`, `DragCopy`, `DragLink`): a drag over a 3D
+  scene's controls shows what a drop would do, as a window does, instead of the arrow.
 
 ### Changed
 
