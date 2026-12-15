@@ -23,8 +23,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private readonly HashSet<MouseButton> _buttonsDown = [];
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Action _frameTaken;
-    // Input for the host kept, in order, while it is held back.
-    private readonly Queue<Action> _heldBack = new();
+    // Input for the host not sent yet, in order: kept while it is held back.
+    private readonly Queue<Action> _unsent = new();
     private RenderTargetPanel _panel;
     private UniverseInputListener _input;
     private UniverseInputMethod _inputMethod;
@@ -68,11 +68,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         set
         {
             _holdsBackInput = value;
-            // One at a time: what a sent one's PointerSent does may hold it back again.
-            while (!_holdsBackInput && _heldBack.TryDequeue(out var send))
-            {
-                send();
-            }
+            SendUnsent();
         }
     }
 
@@ -204,7 +200,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         LeavePanel(tellHost: false);
-        _heldBack.Clear();
+        _unsent.Clear();
         UniverseHostConnection connection;
         lock (_sync)
         {
@@ -631,16 +627,20 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         });
     }
 
-    // Input given to the host at once, or kept in order while it is held back.
+    // Input given to the host behind any not sent yet: at once, or once it is no longer held back.
     private void Give(Action send)
     {
-        if (_holdsBackInput)
-        {
-            _heldBack.Enqueue(send);
-            return;
-        }
+        _unsent.Enqueue(send);
+        SendUnsent();
+    }
 
-        send();
+    // One at a time: one that throws leaves the rest in order, and a sent one's PointerSent may hold input back again.
+    private void SendUnsent()
+    {
+        while (!_holdsBackInput && _unsent.TryDequeue(out var send))
+        {
+            send();
+        }
     }
 
     private void OnKeyboardFocusChanged(object sender, RoutedEventArgs e) => TellFocus();
