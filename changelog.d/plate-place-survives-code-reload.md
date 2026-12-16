@@ -8,7 +8,8 @@
 
 - The scene's controls can be looked into as a visual tree explorer looks into a window (`IControlsInspection`, a
   satellite of a universe given its UI): while it picks, the pointer over a plate frames the control under it and a
-  press chooses it, the control itself never pressed; the one chosen stays framed in its plate.
+  press chooses it, the control itself never pressed; the one chosen stays framed in its plate while it picks, and
+  is framed again once it picks again.
 - `IUniverseUI.SourceThread`: where a binding on another thread - a window's inspector - writes the scene's controls.
 - `ElementPropertiesBuilder` and `PropertyGrid.DefinitionBuilder`: an element inspected by its registered properties,
   grouped by the type that declares them, then what its data context holds.

@@ -10,11 +10,11 @@ public interface IControlsInspection
     /// untouched; beside the plates the pointer stays the game's.</summary>
     bool IsPicking { get; set; }
 
-    /// <summary>The control framed as hovered - by the pointer while picking, or by <see cref="Hover"/>; null for none.
+    /// <summary>The control framed as hovered while picking - by the pointer, or by <see cref="Hover"/>; null for none.
     /// </summary>
     IUIComponent Hovered { get; }
 
-    /// <summary>The control chosen, framed in its plate; null for none.</summary>
+    /// <summary>The control chosen, framed in its plate while picking and remembered after; null for none.</summary>
     IUIComponent Chosen { get; }
 
     /// <summary><see cref="Chosen"/> changed, by a press while picking or by <see cref="Choose"/>; raised on the thread

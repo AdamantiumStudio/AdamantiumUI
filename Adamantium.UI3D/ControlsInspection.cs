@@ -5,7 +5,7 @@ using Adamantium.UI.Core.Dispatcher;
 namespace Adamantium.UI3D;
 
 /// <summary>The scene's controls looked into: the hovered and the chosen framed in the decorations of their plates, as a
-/// window's designer frames them (<see cref="AdornerLayer"/>).</summary>
+/// window's designer frames them (<see cref="AdornerLayer"/>), only while it picks.</summary>
 internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInspection
 {
     private volatile bool _isPicking;
@@ -19,10 +19,7 @@ internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInsp
         set
         {
             _isPicking = value;
-            if (!value)
-            {
-                Hover(null);
-            }
+            dispatcher.Post(Reframe);
         }
     }
 
@@ -41,21 +38,34 @@ internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInsp
     /// <inheritdoc />
     public void Hover(IUIComponent control) => dispatcher.Post(() => Frame(control));
 
-    // The hover frame moved to the control, or taken down for null.
+    // Picking started or stopped: the chosen framed again, or both frames taken down.
+    private void Reframe()
+    {
+        var picking = _isPicking;
+        if (!picking)
+        {
+            Frame(null);
+        }
+
+        FrameIn(_chosen, layer => layer.SetSelection(picking ? [_chosen] : null));
+    }
+
+    // The hover frame moved to the control, or taken down for null; none while not picking.
     private void Frame(IUIComponent control)
     {
         var hovered = _hovered;
-        if (ReferenceEquals(control, hovered))
+        var shown = _isPicking ? control : null;
+        if (ReferenceEquals(shown, hovered))
         {
             return;
         }
 
         FrameIn(hovered, layer => layer.SetHover(null));
-        _hovered = control;
-        FrameIn(control, layer => layer.SetHover(control));
+        _hovered = shown;
+        FrameIn(shown, layer => layer.SetHover(shown));
     }
 
-    // The selection frame moved to the control, or taken down for null; told.
+    // The control remembered as chosen, framed while picking; told.
     private void Take(IUIComponent control)
     {
         var chosen = _chosen;
@@ -69,7 +79,11 @@ internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInsp
         Frame(null);
         FrameIn(chosen, layer => layer.SetSelection(null));
         _chosen = control;
-        FrameIn(control, layer => layer.SetSelection([control]));
+        if (_isPicking)
+        {
+            FrameIn(control, layer => layer.SetSelection([control]));
+        }
+
         Frame(hovered);
         ChosenChanged?.Invoke(this, EventArgs.Empty);
     }

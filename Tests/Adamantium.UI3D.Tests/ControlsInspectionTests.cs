@@ -132,6 +132,31 @@ public class ControlsInspectionTests
         });
     }
 
+    [Test]
+    public void PickingStopped_TheChosenFrameIsGone_TheChoiceKept_AndFramedAgainOnceItPicks()
+    {
+        Frame(Move(150, 120, 1), Press(150, 120, 2));
+        Frame(Release(150, 120, 3));
+        var framed = Framed<SelectionAdorner>();
+        _inspection.IsPicking = false;
+        Flush();
+        var stopped = Framed<SelectionAdorner>();
+        _inspection.Choose(_button);
+        Flush();
+        var chosenStopped = Framed<SelectionAdorner>();
+        _inspection.IsPicking = true;
+        Flush();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(framed, Is.EqualTo(new[] { _swatch }));
+            Assert.That(stopped, Is.Empty, "no frame stays once the picking stops");
+            Assert.That(chosenStopped, Is.Empty, "a choice made then is not framed");
+            Assert.That(_inspection.Chosen, Is.SameAs(_button));
+            Assert.That(Framed<SelectionAdorner>(), Is.EqualTo(new[] { _button }));
+        });
+    }
+
     // The frame's events read, then the frame the UI runs what they posted in.
     private bool Frame(params MouseInput[] events)
     {
