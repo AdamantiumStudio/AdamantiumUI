@@ -46,7 +46,7 @@ public class TopLayerInputTests
         // Taken in as a frame takes in the services added before it.
         universe.EntityWorld.ServiceManager.SyncServices();
         _output = new TestOutput { Universe = universe };
-        _input = new SceneControlsInput(ui);
+        _input = new SceneControlsInput(ui, new ControlsInspection(ui.Dispatcher));
         _input.Show(overlay, _output);
         _clicked = null;
     }

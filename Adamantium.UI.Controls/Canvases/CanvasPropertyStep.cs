@@ -53,7 +53,7 @@ public sealed class CanvasPropertyStep : ICanvasStep
     {
         foreach (var (target, was, now) in _values)
         {
-            _grid.WriteTo(target, _definition, _definition?.Remembered(forward ? now : was));
+            _grid.WriteTo(target, _definition, forward ? now : was);
         }
 
         // Plane objects say only where they are and how big, so tell both the drawing and the panel; the rows are

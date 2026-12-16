@@ -84,7 +84,7 @@ public class LocalizeMarkupTests
         var project = Project("""
             <PropertyGrid>
                 <PropertySection>
-                    <StringProperty Binding="{Localize Strings.Close}"/>
+                    <StringDefinition Binding="{Localize Strings.Close}"/>
                 </PropertySection>
             </PropertyGrid>
             """);

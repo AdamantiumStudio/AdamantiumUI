@@ -26,7 +26,6 @@ public sealed class ConicGradientBrush : GradientBrush
         get => GetValue<Vector2<double>>(CenterProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(CenterProperty, value);
         }
     }
@@ -37,7 +36,6 @@ public sealed class ConicGradientBrush : GradientBrush
         get => GetValue<double>(StartAngleProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(StartAngleProperty, value);
         }
     }

@@ -36,7 +36,7 @@ public class ControlsPickingTests
         plate.StandAt(100, 100, 0, Matrix4x4<double>.Identity);
         _camera = Eye();
         var output = new TestOutput(PixelsPerPoint) { Camera = _camera };
-        _input = new SceneControlsInput(ui);
+        _input = new SceneControlsInput(ui, new ControlsInspection(ui.Dispatcher));
         _input.Show(overlay, output);
     }
 

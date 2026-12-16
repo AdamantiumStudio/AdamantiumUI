@@ -342,7 +342,7 @@ public class CanvasHistoryTests
         scene.Add(item);
 
         var grid = new PropertyGrid();
-        var definition = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        var definition = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
         var history = new CanvasHistory();
 
         var was = grid.ValueOf(item, definition);
@@ -423,7 +423,7 @@ public class CanvasHistoryTests
         var item = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 10, 10), new SolidColorBrush(red), 1);
         scene.Add(item);
         var canvas = Sized(scene);
-        var stroke = new SolidColorBrushProperty { Header = "Stroke", Binding = new Binding("Stroke") };
+        var stroke = new SolidColorBrushDefinition { Header = "Stroke", Binding = new Binding("Stroke") };
         var grid = new PropertyGrid { Template = Chrome() };
         var section = new PropertySection { Header = "Shape", Target = item, IsExpanded = true };
         section.Properties.Add(stroke);
@@ -459,9 +459,9 @@ public class CanvasHistoryTests
         Assert.That(Held(), Is.EqualTo(blue), "an edit after a redo changed what the history keeps");
     }
 
-    private static PropertyGrid Built(object target, out NumericProperty thickness)
+    private static PropertyGrid Built(object target, out NumericDefinition thickness)
     {
-        thickness = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        thickness = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
 
         var grid = new PropertyGrid { Template = Chrome() };
         var section = new PropertySection { Header = "Shape", Target = target, IsExpanded = true };
@@ -506,7 +506,7 @@ public class CanvasHistoryTests
     {
         var item = Box(0, 0);
         var grid = new PropertyGrid();
-        var definition = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        var definition = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
         var history = new CanvasHistory();
 
         history.Push(new CanvasPropertyStep(grid, definition, [(item, 1.0, 1.0)]));

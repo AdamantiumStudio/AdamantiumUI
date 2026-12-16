@@ -27,7 +27,7 @@ public class SceneControlsCursorTests
         overlay.UpdateLayout(400, 300);
         root.StandAt(100, 100, 0, Matrix4x4<double>.Identity);
         var output = new TestOutput { Cursor = OutputCursor.CrossHair };
-        var input = new SceneControlsInput(ui);
+        var input = new SceneControlsInput(ui, new ControlsInspection(ui.Dispatcher));
         input.Show(overlay, output);
 
         Move(output, input, 150, 120, 1);

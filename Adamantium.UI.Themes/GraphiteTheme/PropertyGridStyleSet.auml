@@ -9,7 +9,7 @@
          width to an ancestor's property is not something a template can say. -->
 
     <!-- A picture line's own "..." - see Fluent's set. -->
-    <Style Selector="ImageSourceProperty">
+    <Style Selector="ImageSourceDefinition">
         <Setter Property="ActionTip" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="DialogTitle" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="PicturesName" Value="{Localize PropertyGridStrings.Pictures}"/>
@@ -23,6 +23,8 @@
         <!-- Denser than the other two, like everything in this theme - see Fluent's set. -->
         <Setter Property="EditorHeight" Value="19"/>
         <Setter Property="MixedText" Value="{Localize PropertyGridStrings.MultipleValues}"/>
+        <Setter Property="NoneText" Value="{Localize PropertyGridStrings.None}"/>
+        <Setter Property="RemoveText" Value="{Localize PropertyGridStrings.Remove}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PropertyGrid">
@@ -193,11 +195,21 @@
                                      level line up whether or not that row has children. -->
                                 <Border Grid.Column="0" x:Name="PART_Expander"
                                         Width="14" Background="Transparent" Cursor="Hand">
-                                    <Image x:Name="Glyph"
+                                    <Grid>
+                                        <Image x:Name="Glyph"
                                            Source="{ResourceReference ChevronRightIcon}"
                                            Width="8" Height="8"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
+                                        <!-- Where the value comes from, a letter in the strip a row with no children leaves
+                                             empty - L local, B binding, S style... - its words in the tip. Into the
+                                             row's left margin, so it stands clear of the name. -->
+                                        <Border x:Name="OriginBadge" Visibility="Collapsed" Width="13" Height="13"
+                                                CornerRadius="2" HorizontalAlignment="Left" Margin="-5 0 0 0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="OriginLetter" FontSize="9" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
                                 </Border>
                                 <ContentPresenter Grid.Column="1"
                                         x:Name="PART_Name"
@@ -252,6 +264,50 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- The origin's letter: B binding in yellow, S style, T template, Tr trigger in blue, L local in
+                             green, A animation in red; inherited, default and read-only values say nothing. -->
+                        <PropertyTrigger Property="Origin" Value="Binding">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginBinding}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="B"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorCaution}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Style">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginStyle}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="S"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Template">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="T"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Trigger">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="Tr"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Local">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginLocal}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="L"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Animation">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorCriticalBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="A"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorCritical}"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="ShowActionButton" Value="true">
                             <Setter TargetName="PART_Action" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
@@ -274,6 +330,7 @@
                         <!-- ...AND NEVER ON THE LINE THAT OPENS A GROUP - see Fluent's set: a group is not a value,
                              and the lines it holds carry their own buttons. -->
                         <PropertyTrigger Property="HasChildren" Value="true">
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PART_Reset" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>

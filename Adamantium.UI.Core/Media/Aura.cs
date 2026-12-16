@@ -8,7 +8,7 @@ using Adamantium.UI.Core.RoutedEvents;
 public sealed class Aura : AdamantiumComponent
 {
     public static readonly AdamantiumProperty IsEnabledProperty = AdamantiumProperty.Register(nameof(IsEnabled),
-        typeof(bool), typeof(Aura), new PropertyMetadata(true, OnChanged));
+        typeof(bool), typeof(Aura), new PropertyMetadata(true, OnLivingChanged));
 
     public static readonly AdamantiumProperty RadiusProperty = AdamantiumProperty.Register(nameof(Radius),
         typeof(double), typeof(Aura), new PropertyMetadata(8.0, OnChanged));
@@ -31,12 +31,7 @@ public sealed class Aura : AdamantiumComponent
     public bool IsEnabled
     {
         get => GetValue<bool>(IsEnabledProperty);
-        set
-        {
-            var wasLiving = IsLiving;
-            SetValue(IsEnabledProperty, value);
-            UpdateClock(wasLiving);
-        }
+        set => SetValue(IsEnabledProperty, value);
     }
 
     /// <summary>How far the glow REACHES past the outline, in pixels, before it has faded to nothing.</summary>
@@ -80,7 +75,7 @@ public sealed class Aura : AdamantiumComponent
     // cheap band above, drawn by the plain pass, paying nothing for a feature it is not using.
 
     public static readonly AdamantiumProperty TurbulenceProperty = AdamantiumProperty.Register(nameof(Turbulence),
-        typeof(double), typeof(Aura), new PropertyMetadata(0.0, OnChanged));
+        typeof(double), typeof(Aura), new PropertyMetadata(0.0, OnLivingChanged));
 
     public static readonly AdamantiumProperty FlowProperty = AdamantiumProperty.Register(nameof(Flow),
         typeof(double), typeof(Aura), new PropertyMetadata(0.5, OnChanged));
@@ -96,12 +91,7 @@ public sealed class Aura : AdamantiumComponent
     public double Turbulence
     {
         get => GetValue<double>(TurbulenceProperty);
-        set
-        {
-            var wasLiving = IsLiving;
-            SetValue(TurbulenceProperty, value);
-            UpdateClock(wasLiving);
-        }
+        set => SetValue(TurbulenceProperty, value);
     }
 
     // HOLD the flow clock of each instance drawing it while alive. A clock is reference-counted and only ticks for whoever
@@ -110,10 +100,17 @@ public sealed class Aura : AdamantiumComponent
     // ticker for nothing.
     private readonly FlowClockHolds _clocks = new(static animations => animations.NoiseClock);
 
-    private void UpdateClock(bool wasLiving)
+    // On the property, not its setter: a style, a binding or an inspector writes it without the setter, and the aura
+    // they bring to life must breathe as well.
+    private static void OnLivingChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
-        if (IsLiving == wasLiving) return;
-        _clocks.Flow(IsLiving);
+        if (component is not Aura aura) return;
+
+        var wasLiving = e.Property == TurbulenceProperty
+            ? aura.IsEnabled && (double)e.OldValue > 0.0
+            : (bool)e.OldValue && aura.Turbulence > 0.0;
+        if (aura.IsLiving != wasLiving) aura._clocks.Flow(aura.IsLiving);
+        OnChanged(component, e);
     }
 
     /// <summary><paramref name="element"/> glows with this aura now.</summary>

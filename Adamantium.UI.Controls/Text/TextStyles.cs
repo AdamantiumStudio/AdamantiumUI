@@ -279,6 +279,15 @@ public abstract class TextFormat : AdamantiumComponent
         }
     }
 
+    // A style's BasedOn, however it is written - code, markup, a binding - refuses a base whose chain comes round to it.
+    internal static void RefuseBasingOnItself(AdamantiumComponent style, object value)
+    {
+        if (value is TextFormat based && style is TextFormat format && based.Reaches(format))
+        {
+            throw new ArgumentException("A style cannot be based on itself.", nameof(value));
+        }
+    }
+
     // Whether basing a style on this one would bring the chain round to the style itself: followed to its end, or to a
     // loop that does not hold the style.
     internal bool Reaches(TextFormat style)
@@ -323,21 +332,14 @@ internal interface ITextStyleUser
 public class CharacterStyle : TextFormat, ITextStyleUser
 {
     public static readonly AdamantiumProperty BasedOnProperty = AdamantiumProperty.Register(nameof(BasedOn),
-        typeof(CharacterStyle), typeof(CharacterStyle), new PropertyMetadata(null));
+        typeof(CharacterStyle), typeof(CharacterStyle),
+        new PropertyMetadata(null) { WriteCheckCallback = TextFormat.RefuseBasingOnItself });
 
     /// <summary>The style this one starts from: it sets over that one. Never one based on this.</summary>
     public CharacterStyle BasedOn
     {
         get => GetValue<CharacterStyle>(BasedOnProperty);
-        set
-        {
-            if (value != null && value.Reaches(this))
-            {
-                throw new ArgumentException("A style cannot be based on itself.", nameof(value));
-            }
-
-            SetValue(BasedOnProperty, value);
-        }
+        set => SetValue(BasedOnProperty, value);
     }
 
     private protected override TextFormat BaseFormat => BasedOn;
@@ -361,7 +363,8 @@ public class CharacterStyle : TextFormat, ITextStyleUser
 public class ParagraphStyle : TextFormat, ITextStyleUser
 {
     public static readonly AdamantiumProperty BasedOnProperty = AdamantiumProperty.Register(nameof(BasedOn),
-        typeof(ParagraphStyle), typeof(ParagraphStyle), new PropertyMetadata(null));
+        typeof(ParagraphStyle), typeof(ParagraphStyle),
+        new PropertyMetadata(null) { WriteCheckCallback = TextFormat.RefuseBasingOnItself });
 
     public static readonly AdamantiumProperty HorizontalTextAlignmentProperty = AdamantiumProperty.Register(
         nameof(HorizontalTextAlignment), typeof(HorizontalTextAlignment?), typeof(ParagraphStyle), new PropertyMetadata(null));
@@ -379,15 +382,7 @@ public class ParagraphStyle : TextFormat, ITextStyleUser
     public ParagraphStyle BasedOn
     {
         get => GetValue<ParagraphStyle>(BasedOnProperty);
-        set
-        {
-            if (value != null && value.Reaches(this))
-            {
-                throw new ArgumentException("A style cannot be based on itself.", nameof(value));
-            }
-
-            SetValue(BasedOnProperty, value);
-        }
+        set => SetValue(BasedOnProperty, value);
     }
 
     /// <summary>How the paragraph's lines stand between its edges; null sets none.</summary>

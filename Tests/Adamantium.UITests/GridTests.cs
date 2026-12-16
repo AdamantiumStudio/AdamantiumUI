@@ -258,7 +258,8 @@ namespace Adamantium.UITests
 
          grid.Measure(new Size<double>(double.PositiveInfinity, double.PositiveInfinity));
          
-         Assert.AreEqual(new Size<double>(2124, 604), grid.DesiredSize);
+         // Both star rows as tall as the one of 150 needs: they are shared alike.
+         Assert.AreEqual(new Size<double>(2124, 654), grid.DesiredSize);
 
          /*WPF code for check
           * 

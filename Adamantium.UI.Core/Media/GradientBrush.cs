@@ -63,7 +63,7 @@ public abstract class GradientBrush : Brush
     public GradientSpreadMethod SpreadMethod
     {
         get => GetValue<GradientSpreadMethod>(SpreadMethodProperty);
-        set { if (IsFrozen) return; SetValue(SpreadMethodProperty, value); }
+        set { SetValue(SpreadMethodProperty, value); }
     }
 
     /// <summary>How to interpolate between stops - sRGB (default, WPF-like) or perceptual OKLab.</summary>
@@ -72,7 +72,6 @@ public abstract class GradientBrush : Brush
         get => GetValue<ColorInterpolationMode>(ColorInterpolationModeProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(ColorInterpolationModeProperty, value);
         }
     }

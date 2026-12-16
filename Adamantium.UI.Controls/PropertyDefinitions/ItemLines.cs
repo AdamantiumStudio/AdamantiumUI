@@ -1,6 +1,6 @@
 namespace Adamantium.UI.Controls;
 
-/// <summary>One item's lines in an <see cref="ItemsProperty"/>: its heading and its own copies of the list's lines,
+/// <summary>One item's lines in an <see cref="ItemsDefinition"/>: its heading and its own copies of the list's lines,
 /// pointed at it for as long as it is listed.</summary>
 internal sealed class ItemLines
 {

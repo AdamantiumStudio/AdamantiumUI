@@ -61,7 +61,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<ImageSource>(SourceProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(SourceProperty, value);
         }
     }
@@ -71,7 +70,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<Thickness>(SliceProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(SliceProperty, value);
         }
     }
@@ -81,7 +79,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<Thickness>(BorderProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(BorderProperty, value);
         }
     }
@@ -91,7 +88,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<NineSliceEdgeMode>(EdgeModeProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(EdgeModeProperty, value);
         }
     }
@@ -101,7 +97,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<bool>(TileCenterProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(TileCenterProperty, value);
         }
     }
@@ -111,7 +106,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<bool>(DrawCenterProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(DrawCenterProperty, value);
         }
     }
@@ -121,7 +115,6 @@ public sealed class NineSliceBrush : Brush
         get => GetValue<Color>(TintProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(TintProperty, value);
         }
     }

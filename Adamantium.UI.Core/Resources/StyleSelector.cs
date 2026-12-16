@@ -124,17 +124,13 @@ public class StyleSelector
 
     private bool ContainsClassGroup(IFundamentalUIComponent control)
     {
-        // Answer without building the collection - and answer EXACTLY what the loop below answers for an empty one:
-        // `All` over an empty sequence is true, so a class-less component matches the first group there is. That reads
-        // like a bug (a group selector matching everything that names no class at all), but changing it is not this
-        // change's business, so the shortcut reproduces it rather than quietly fixing it.
-        if (!control.HasClassNames) return ClassGroups.Count > 0;
+        // A component with no classes has no group's - answer without building its collection.
+        if (!control.HasClassNames) return false;
 
         var classes = control.ClassNames;
         foreach (var group in ClassGroups)
         {
-            var result = classes.All(x => group.GetElements().Contains(x));
-            if (result)
+            if (group.GetElements().All(classes.Contains))
             {
                 return true;
             }

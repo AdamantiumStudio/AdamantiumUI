@@ -247,12 +247,12 @@ public class DateTimeGridEditorTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(((DateTimeProperty)lines[nameof(Record.Due)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
-            Assert.That(((DateTimeProperty)lines[nameof(Record.Day)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDate));
-            Assert.That(((DateTimeProperty)lines[nameof(Record.At)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortTime));
-            Assert.That(((DateTimeProperty)lines[nameof(Record.Stamp)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
-            Assert.That(((DateTimeProperty)lines[nameof(Record.Maybe)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
-            Assert.That(lines[nameof(Record.Length)], Is.InstanceOf<DurationProperty>());
+            Assert.That(((DateTimeDefinition)lines[nameof(Record.Due)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
+            Assert.That(((DateTimeDefinition)lines[nameof(Record.Day)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDate));
+            Assert.That(((DateTimeDefinition)lines[nameof(Record.At)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortTime));
+            Assert.That(((DateTimeDefinition)lines[nameof(Record.Stamp)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
+            Assert.That(((DateTimeDefinition)lines[nameof(Record.Maybe)]).Format, Is.EqualTo(DateTimeFieldFormat.ShortDateTime));
+            Assert.That(lines[nameof(Record.Length)], Is.InstanceOf<DurationDefinition>());
         });
     }
 
@@ -551,7 +551,7 @@ public class DateTimeGridEditorTests
     {
         var record = new Record { Length = TimeSpan.FromMinutes(30) };
         var section = new PropertySection { Header = "Times", Target = record, IsExpanded = true };
-        section.Properties.Add(new DurationProperty
+        section.Properties.Add(new DurationDefinition
         {
             Header = "Length", Binding = new Binding(nameof(Record.Length)), DefaultValue = "00:30:00",
         });
@@ -735,8 +735,8 @@ public class DateTimeGridEditorTests
     [Test]
     public void AnInspectorLineWrittenItsOwnText_KeepsWhatTheTextDoesNotShow()
     {
-        var line = new DateTimeProperty { Format = DateTimeFieldFormat.ShortDate };
-        var length = new DurationProperty();
+        var line = new DateTimeDefinition { Format = DateTimeFieldFormat.ShortDate };
+        var length = new DurationDefinition();
         var held = new DateTime(2026, 10, 20, 10, 30, 45);
         var shown = line.AutomationTextOf(held);
 
@@ -764,8 +764,8 @@ public class DateTimeGridEditorTests
         try
         {
             Languages.Current = "ru-RU";
-            var line = new DateTimeProperty { Format = DateTimeFieldFormat.Custom, CustomFormat = "dd.MM.yyyy HH:mm zzz" };
-            var time = new DateTimeProperty { Format = DateTimeFieldFormat.ShortTime };
+            var line = new DateTimeDefinition { Format = DateTimeFieldFormat.Custom, CustomFormat = "dd.MM.yyyy HH:mm zzz" };
+            var time = new DateTimeDefinition { Format = DateTimeFieldFormat.ShortTime };
 
             Assert.Multiple(() =>
             {
@@ -799,7 +799,7 @@ public class DateTimeGridEditorTests
     {
         var record = new Record { Length = new TimeSpan(0, 1, 0, 0, 250) };
         var section = new PropertySection { Header = "Times", Target = record, IsExpanded = true };
-        section.Properties.Add(new DurationProperty
+        section.Properties.Add(new DurationDefinition
         {
             Header = "Length", Binding = new Binding(nameof(Record.Length)), DefaultValue = "01:30:00",
         });
@@ -831,7 +831,7 @@ public class DateTimeGridEditorTests
         try
         {
             Languages.Current = "ru-RU";
-            var line = new DateTimeProperty();
+            var line = new DateTimeDefinition();
 
             Assert.Multiple(() =>
             {
@@ -1016,7 +1016,7 @@ public class DateTimeGridEditorTests
     private PropertyGrid AtTheDefaultMoment(Record first, Record second)
     {
         var section = new PropertySection { Header = "Times", IsExpanded = true };
-        section.Properties.Add(new DateTimeProperty
+        section.Properties.Add(new DateTimeDefinition
         {
             Header = "Stamp", Binding = new Binding(nameof(Record.Stamp)),
             DefaultValue = new DateTimeOffset(2026, 1, 1, 6, 0, 0, TimeSpan.Zero),
@@ -1189,7 +1189,7 @@ public class DateTimeGridEditorTests
         var first = new Record { Stamp = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.FromHours(3)) };
         var second = new Record { Stamp = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.FromHours(5)) };
         var section = new PropertySection { Header = "Times", IsExpanded = true };
-        section.Properties.Add(new DateTimeProperty
+        section.Properties.Add(new DateTimeDefinition
         {
             Header = "Stamp", Binding = new Binding(nameof(Record.Stamp)), DefaultValue = "2026-01-01T10:00",
         });
@@ -1280,7 +1280,7 @@ public class DateTimeGridEditorTests
             var first = new Record { Stamp = new DateTimeOffset(2026, 5, 1, 8, 0, 0, TimeSpan.FromHours(3)) };
             var second = new Record { Stamp = new DateTimeOffset(2026, 5, 1, 9, 0, 0, TimeSpan.FromHours(5)) };
             var section = new PropertySection { Header = "Times", IsExpanded = true };
-            section.Properties.Add(new DateTimeProperty
+            section.Properties.Add(new DateTimeDefinition
             {
                 Header = "Stamp", Binding = new Binding(nameof(Record.Stamp)), DefaultValue = fallback,
             });
@@ -1418,7 +1418,7 @@ public class DateTimeGridEditorTests
     [Test]
     public void AnEmptyDefault_IsReadByItsLine()
     {
-        var line = new ImageSourceProperty { DefaultValue = "" };
+        var line = new ImageSourceDefinition { DefaultValue = "" };
 
         Assert.That(line.TryReadDefault(null, out var value) ? value : "refused", Is.Null);
     }
@@ -1451,7 +1451,7 @@ public class DateTimeGridEditorTests
         try
         {
             Languages.Current = "de-DE";
-            var line = new NumericProperty { DefaultValue = "2.5" };
+            var line = new NumericDefinition { DefaultValue = "2.5" };
 
             Assert.That(line.TryReadDefault(typeof(double), out var value) ? value : null, Is.EqualTo(2.5));
         }

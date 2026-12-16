@@ -83,10 +83,9 @@ public class InstanceFollowsTests
         var border = new Border { Background = Brushes.Red };
         root.Add(border);
 
-        Brushes.Red.Color = Colors.Blue;
-
         Assert.Multiple(() =>
         {
+            Assert.That(() => Brushes.Red.Color = Colors.Blue, Throws.InvalidOperationException, "a frozen brush refuses it");
             Assert.That(Brushes.Red.IsFrozen, Is.True);
             Assert.That(Brushes.Red.Color, Is.EqualTo(Colors.Red), "no instance repaints what every instance shows");
             Assert.That(Brushes.Red.IsOwnedBy(border), Is.False, "nothing to tell its owners, so none are kept");

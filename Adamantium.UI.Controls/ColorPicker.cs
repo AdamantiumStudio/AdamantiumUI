@@ -247,6 +247,12 @@ public class ColorPicker : Control
 
     private void UpdateFromPointer(PointerEventArgs e)
     {
+        // A color picked over a fully transparent one is picked to be seen.
+        if (_alpha == 0 && _drag is DragTarget.SaturationValue or DragTarget.Hue)
+        {
+            _alpha = 1;
+        }
+
         switch (_drag)
         {
             case DragTarget.SaturationValue when _svArea != null:

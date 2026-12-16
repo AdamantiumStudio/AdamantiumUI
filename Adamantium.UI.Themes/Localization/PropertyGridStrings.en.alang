@@ -8,4 +8,12 @@
     <Phrase Key="PickPicture" Text="Pick a picture"/>
     <Phrase Key="Pictures" Text="Pictures"/>
     <Phrase Key="AllFiles" Text="All files"/>
+    <Phrase Key="OriginLocal" Text="Local"/>
+    <Phrase Key="OriginBinding" Text="Binding"/>
+    <Phrase Key="OriginStyle" Text="Style"/>
+    <Phrase Key="OriginTemplate" Text="Template"/>
+    <Phrase Key="OriginTrigger" Text="Trigger"/>
+    <Phrase Key="OriginAnimation" Text="Animation"/>
+    <Phrase Key="None" Text="None"/>
+    <Phrase Key="Remove" Text="Remove"/>
 </Language>

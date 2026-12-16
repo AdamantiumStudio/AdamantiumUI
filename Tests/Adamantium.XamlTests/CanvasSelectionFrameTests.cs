@@ -115,7 +115,7 @@ public class CanvasSelectionFrameTests
         {
             Assert.That(framed, Has.Count.EqualTo(1), "no section reads the frame");
             Assert.That(framed.FirstOrDefault()?.Target, Is.SameAs(canvas.SelectionFrame), "the section reads something else");
-            Assert.That(Rows(grid).Where(r => r.Definition is CompositeProperty && r.Targets.Count > 1), Is.Empty,
+            Assert.That(Rows(grid).Where(r => r.Definition is CompositeDefinition && r.Targets.Count > 1), Is.Empty,
                 "a place or a size is still read item by item");
         });
     }
@@ -141,7 +141,7 @@ public class CanvasSelectionFrameTests
 
         canvas.Select(strokes[0], false);
         Settle(canvas);
-        var alone = Rows(canvas.Inspector).Count(r => r.Definition is CompositeProperty);
+        var alone = Rows(canvas.Inspector).Count(r => r.Definition is CompositeDefinition);
 
         canvas.SelectMany(strokes, false);
         Settle(canvas);
@@ -151,7 +151,7 @@ public class CanvasSelectionFrameTests
         Assert.Multiple(() =>
         {
             Assert.That(alone, Is.GreaterThan(0), "one thing selected had no place and size lines to begin with");
-            Assert.That(Rows(canvas.Inspector).Count(r => r.Definition is CompositeProperty), Is.EqualTo(alone),
+            Assert.That(Rows(canvas.Inspector).Count(r => r.Definition is CompositeDefinition), Is.EqualTo(alone),
                 "after several were selected, the one selected again lost its place and size");
         });
     }

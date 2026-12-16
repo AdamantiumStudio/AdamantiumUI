@@ -1,6 +1,6 @@
 ### Changed
 
-- An `ItemsProperty` gives each listed item its own copies of its lines (`PropertyDefinition.CopyFor`), pointed at that
+- An `ItemsDefinition` gives each listed item its own copies of its lines (`PropertyDefinition.CopyFor`), pointed at that
   item for as long as it is listed, with bindings of their own; a copy names the line it was made from
   (`PropertyDefinition.Original`, `PropertyDefinition.AsWritten`). One line used to stand for every item, pointed at
   each in turn and left at the last. A kind of line has to be made without arguments to be listed.

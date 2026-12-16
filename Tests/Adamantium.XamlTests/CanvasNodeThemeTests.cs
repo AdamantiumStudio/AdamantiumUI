@@ -241,8 +241,8 @@ public class CanvasNodeThemeTests
         var node = Built(new CanvasNode());
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
         var grid = new PropertyGrid();
-        var accent = new SolidColorBrushProperty { Binding = new Binding("Element.Accent") };
-        var sockets = new SolidColorBrushProperty { Binding = new Binding("Element.PinColor") };
+        var accent = new SolidColorBrushDefinition { Binding = new Binding("Element.Accent") };
+        var sockets = new SolidColorBrushDefinition { Binding = new Binding("Element.PinColor") };
 
         Assert.Multiple(() =>
         {

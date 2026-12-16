@@ -45,8 +45,8 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     public static readonly AdamantiumProperty CameraDistanceProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(CameraDistance), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
-    public static readonly AdamantiumProperty PointsPerMetreProperty = AdamantiumProperty.RegisterReadOnly(
-        nameof(PointsPerMetre), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
+    public static readonly AdamantiumProperty PointsPerMeterProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(PointsPerMeter), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
     private Entity _owner;
     private Entity _anchor;
@@ -70,7 +70,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
 
     /// <summary>Whether it faces the camera whichever way the camera looks: its canvas in the screen's plane. Not, it is
     /// turned as its entity is and by <see cref="Rotation"/>. How big it is is <see cref="WorldSize"/>'s: the same on the
-    /// screen near and far, or metres of the world.</summary>
+    /// screen near and far, or meters of the world.</summary>
     public bool FacesCamera
     {
         get => GetValue<bool>(FacesCameraProperty);
@@ -132,12 +132,12 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         internal set => SetReadOnlyValue(CameraDistanceProperty, value);
     }
 
-    /// <summary>How many points of the view showing it a metre across the screen covers at its entity's point: how big
+    /// <summary>How many points of the view showing it a meter across the screen covers at its entity's point: how big
     /// the thing it marks looks there. Followed each frame it is shown.</summary>
-    public double PointsPerMetre
+    public double PointsPerMeter
     {
-        get => GetValue<double>(PointsPerMetreProperty);
-        internal set => SetReadOnlyValue(PointsPerMetreProperty, value);
+        get => GetValue<double>(PointsPerMeterProperty);
+        internal set => SetReadOnlyValue(PointsPerMeterProperty, value);
     }
 
     /// <summary>The output showing it - one at a time, as an element stands in one tree; null while none does.</summary>

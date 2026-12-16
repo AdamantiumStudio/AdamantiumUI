@@ -16,27 +16,27 @@
                 <!-- What it is called and a note about it - a short name a list shows and a search finds, the note apart.
                      The one line a name is written in, a frame's too: not for a wire, named by what it joins, nor for
                      a node, whose own Title line names it - two lines writing one name disagree. -->
-                <StringProperty Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"
+                <StringDefinition Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"
                                 IsVisible="{Self Inspected.TakesName, FallbackValue=False}"/>
-                <StringProperty Header="{Localize InspectorStrings.Comment}" Binding="{Binding Comment}" IsMultiline="True"
+                <StringDefinition Header="{Localize InspectorStrings.Comment}" Binding="{Binding Comment}" IsMultiline="True"
                                 IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Index}" Binding="{Binding Order}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Index}" Binding="{Binding Order}"
                                  Minimum="0" Maximum="100000" Step="1"/>
             </PropertySection>
 
             <!-- SEVERAL THINGS AT ONCE are placed by the frame round them: one line, however many are selected. -->
             <PropertySection Header="{Localize InspectorStrings.Selection}" IsExpanded="True"
                              CanvasInspector.ReadsSelectionFrame="True">
-                <CompositeProperty Header="{Localize InspectorStrings.Position}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
                                      Minimum="0.01"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
                                      Minimum="0.01"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -45,22 +45,22 @@
              piece of text - and a new kind gets them by copying four lines. -->
         <CanvasSectionSet For="StrokeItem">
             <PropertySection Header="{Localize InspectorStrings.StrokeItem}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Color}" Binding="{Binding Brush}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Color}" Binding="{Binding Brush}"/>
                 <!-- Step and floor come from the CAMERA: thickness is in world units, so a fixed step is a hair at
                      1:1 and a white blob at seventeen thousand. See InfiniteCanvas.ThicknessStep. -->
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
                                  Minimum="{Ancestor CanvasInspector, Canvas.ThicknessLeast}" Maximum="400"
                                  Step="{Ancestor CanvasInspector, Canvas.ThicknessStep}" Decimals="6"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
                                      Minimum="0.01"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
                                      Minimum="0.01"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -68,35 +68,35 @@
              written under that form below. -->
         <CanvasSectionSet For="ShapeItem">
             <PropertySection Header="{Localize InspectorStrings.Shape}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Fill}" Binding="{Binding Fill}"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Fill}" Binding="{Binding Fill}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
                 <!-- Down to ZERO, unlike a stroke's: a filled shape with no edge at all is a perfectly ordinary thing
                      to want, while a line of no thickness is nothing. -->
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
                                  Minimum="0" Maximum="400"
                                  Step="{Ancestor CanvasInspector, Canvas.ThicknessStep}" Decimals="6"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
                                      Minimum="0.01"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
                                      Minimum="0.01"/>
-                </CompositeProperty>
+                </CompositeDefinition>
                 <!-- ONE transform, not two tools: a turn and a lean are the same kind of statement about a shape, and
                      kept apart they would be two coordinate systems in one item. About the MIDDLE of its own box,
                      which is what turning means to a hand. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Transform}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Angle}" Binding="{Binding Angle}" DefaultValue="0"
+                <CompositeDefinition Header="{Localize InspectorStrings.Transform}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Angle}" Binding="{Binding Angle}" DefaultValue="0"
                                      Minimum="-360" Maximum="360" Step="5"
                                      Description="{Localize InspectorStrings.AngleShapeHint}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewX}" Binding="{Binding SkewX}" DefaultValue="0"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewX}" Binding="{Binding SkewX}" DefaultValue="0"
                                      Minimum="-89" Maximum="89" Step="5"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewY}" Binding="{Binding SkewY}" DefaultValue="0"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewY}" Binding="{Binding SkewY}" DefaultValue="0"
                                      Minimum="-89" Maximum="89" Step="5"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -104,20 +104,20 @@
              the panel kept; here it is simply written where it belongs, and an ellipse never meets it. -->
         <CanvasSectionSet For="Rectangle">
             <PropertySection Header="{Localize InspectorStrings.Corner}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopLeft}" Binding="{Binding CornerTopLeft}" DefaultValue="0"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopLeft}" Binding="{Binding CornerTopLeft}" DefaultValue="0"
                                  Minimum="0" Maximum="2000" Step="1"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopRight}" Binding="{Binding CornerTopRight}" DefaultValue="0"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopRight}" Binding="{Binding CornerTopRight}" DefaultValue="0"
                                  Minimum="0" Maximum="2000" Step="1"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomRight}" Binding="{Binding CornerBottomRight}" DefaultValue="0"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomRight}" Binding="{Binding CornerBottomRight}" DefaultValue="0"
                                  Minimum="0" Maximum="2000" Step="1"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomLeft}" Binding="{Binding CornerBottomLeft}" DefaultValue="0"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomLeft}" Binding="{Binding CornerBottomLeft}" DefaultValue="0"
                                  Minimum="0" Maximum="2000" Step="1"/>
             </PropertySection>
         </CanvasSectionSet>
 
         <CanvasSectionSet For="Polygon">
             <PropertySection Header="{Localize InspectorStrings.Polygon}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Sides}" Binding="{Binding Sides}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Sides}" Binding="{Binding Sides}"
                                  Minimum="3" Maximum="64" Step="1" Decimals="0"/>
             </PropertySection>
         </CanvasSectionSet>
@@ -125,14 +125,14 @@
         <!-- A head is measured in LINE THICKNESSES, so it stays part of its own line however thick that line is made. -->
         <CanvasSectionSet For="Arrow">
             <PropertySection Header="{Localize InspectorStrings.Head}" IsExpanded="True">
-                <SelectorProperty Header="{Localize InspectorStrings.Start}" Binding="{Binding StartHead}"
+                <SelectorDefinition Header="{Localize InspectorStrings.Start}" Binding="{Binding StartHead}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.ArrowHeads}"/>
-                <SelectorProperty Header="{Localize InspectorStrings.End}" Binding="{Binding EndHead}"
+                <SelectorDefinition Header="{Localize InspectorStrings.End}" Binding="{Binding EndHead}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.ArrowHeads}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Length}" Binding="{Binding HeadLength}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Length}" Binding="{Binding HeadLength}"
                                  Minimum="0.5" Maximum="200" Step="0.5"
                                  Description="{Localize InspectorStrings.HeadLengthHint}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding HeadWidth}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding HeadWidth}"
                                  Minimum="0.5" Maximum="200" Step="0.5"
                                  Description="{Localize InspectorStrings.HeadWidthHint}"/>
             </PropertySection>
@@ -140,14 +140,14 @@
 
         <CanvasSectionSet For="TextItem">
             <PropertySection Header="{Localize InspectorStrings.Text}" IsExpanded="True">
-                <StringProperty Header="{Localize InspectorStrings.Text}" Binding="{Binding Text}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Size}" Binding="{Binding FontSize}"
+                <StringDefinition Header="{Localize InspectorStrings.Text}" Binding="{Binding Text}"/>
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Size}" Binding="{Binding FontSize}"
                                  Minimum="4" Maximum="400" Step="1"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Color}" Binding="{Binding Brush}"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Color}" Binding="{Binding Brush}"/>
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -155,13 +155,13 @@
              on it documents nothing. -->
         <CanvasSectionSet For="CanvasFrameItem">
             <PropertySection Header="{Localize InspectorStrings.Frame}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Outline}" Binding="{Binding Stroke}"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Wash}" Binding="{Binding Fill}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Outline}" Binding="{Binding Stroke}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Wash}" Binding="{Binding Fill}"
                                          Description="{Localize InspectorStrings.WashHint}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
                                  Minimum="0" Maximum="20"
                                  Step="{Ancestor CanvasInspector, Canvas.ThicknessStep}" Decimals="6"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TitleBar}" Binding="{Binding TitleHeight}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TitleBar}" Binding="{Binding TitleHeight}"
                                  Minimum="8" Maximum="120" Step="1"
                                  Description="{Localize InspectorStrings.TitleBarHint}"/>
             </PropertySection>
@@ -171,19 +171,19 @@
              paint it. -->
         <CanvasSectionSet For="PathItem">
             <PropertySection Header="{Localize InspectorStrings.Path}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Fill}" Binding="{Binding Fill}"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Fill}" Binding="{Binding Fill}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
                                  Minimum="0" Maximum="400"
                                  Step="{Ancestor CanvasInspector, Canvas.ThicknessStep}" Decimals="6"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Minimum="0.1" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Minimum="0.1" Step="1"/>
-                </CompositeProperty>
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Minimum="0.1" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Minimum="0.1" Step="1"/>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -191,18 +191,18 @@
              looking at it, not before drawing it. -->
         <CanvasSectionSet For="CurveItem">
             <PropertySection Header="{Localize InspectorStrings.Curve}" IsExpanded="True">
-                <SelectorProperty Header="{Localize InspectorStrings.CurveKind}" Binding="{Binding Kind}"
+                <SelectorDefinition Header="{Localize InspectorStrings.CurveKind}" Binding="{Binding Kind}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Curves}"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Stroke}"/>
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding Thickness}"
                                  Minimum="{Ancestor CanvasInspector, Canvas.ThicknessLeast}" Maximum="400"
                                  Step="{Ancestor CanvasInspector, Canvas.ThicknessStep}" Decimals="6"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Points}" Binding="{Binding Count}" IsReadOnly="True"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Points}" Binding="{Binding Count}" IsReadOnly="True"
                                  Decimals="0"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding Bounds.X}" IsReadOnly="True"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Bounds.Y}" IsReadOnly="True"/>
-                </CompositeProperty>
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding Bounds.X}" IsReadOnly="True"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Bounds.Y}" IsReadOnly="True"/>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -210,7 +210,7 @@
              else. -->
         <CanvasSectionSet For="Bezier">
             <PropertySection Header="{Localize InspectorStrings.Bezier}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Order}" Binding="{Binding Degree}" IsReadOnly="True"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Order}" Binding="{Binding Degree}" IsReadOnly="True"
                                  Decimals="0"
                                  Description="{Localize InspectorStrings.BezierOrderHint}"/>
             </PropertySection>
@@ -218,10 +218,10 @@
 
         <CanvasSectionSet For="Nurbs">
             <PropertySection Header="{Localize InspectorStrings.Nurbs}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Degree}" Binding="{Binding Degree}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Degree}" Binding="{Binding Degree}"
                                  Minimum="0" Maximum="16" Step="1" Decimals="0"
                                  Description="{Localize InspectorStrings.NurbsDegreeHint}"/>
-                <BooleanProperty Header="{Localize InspectorStrings.Even}" Binding="{Binding IsUniform}"
+                <BooleanDefinition Header="{Localize InspectorStrings.Even}" Binding="{Binding IsUniform}"
                                  Description="{Localize InspectorStrings.EvenHint}"/>
             </PropertySection>
         </CanvasSectionSet>
@@ -230,18 +230,18 @@
              the panel went blank the moment anything was grouped, which reads as something broken. -->
         <CanvasSectionSet For="GroupItem">
             <PropertySection Header="{Localize InspectorStrings.Group}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Holds}" Binding="{Binding Count}" IsReadOnly="True"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Holds}" Binding="{Binding Count}" IsReadOnly="True"
                                  Decimals="0"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}" Step="1"
                                      Minimum="0.01"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}" Step="1"
                                      Minimum="0.01"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -251,55 +251,55 @@
             <PropertySection Header="{Localize InspectorStrings.Control}" IsExpanded="True">
                 <!-- Hidden for a NODE, which has a Title line of its own: two lines writing one name disagree the
                      moment one of them is used. Asked of the ITEM, which knows whether it stands for something. -->
-                <StringProperty Header="{Localize InspectorStrings.Label}" Binding="{Binding Label}"
+                <StringDefinition Header="{Localize InspectorStrings.Label}" Binding="{Binding Label}"
                                 IsVisible="{Self Inspected.HasLabel, FallbackValue=False}"/>
-                <CompositeProperty Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
-                </CompositeProperty>
-                <CompositeProperty Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Position}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Y}" Step="1"/>
+                </CompositeDefinition>
+                <CompositeDefinition Header="{Localize InspectorStrings.Size}" IsVisible="{Self Inspected.IsPlaced, FallbackValue=False}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding Width}"
                                      Minimum="1" Maximum="4000" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding Height}"
                                      Minimum="1" Maximum="4000" Step="1"/>
-                </CompositeProperty>
+                </CompositeDefinition>
 
                 <!-- A CONTROL TURNS TOO, and says so the same way a shape does - the same three numbers about the
                      middle of its own box. A render transform, so the turn costs no layout and a turned button is
                      still pressed where it is seen. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Transform}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Angle}" Binding="{Binding Angle}" DefaultValue="0"
+                <CompositeDefinition Header="{Localize InspectorStrings.Transform}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Angle}" Binding="{Binding Angle}" DefaultValue="0"
                                      Minimum="-360" Maximum="360" Step="5"
                                      Description="{Localize InspectorStrings.AngleControlHint}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewX}" Binding="{Binding SkewX}" DefaultValue="0"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewX}" Binding="{Binding SkewX}" DefaultValue="0"
                                      Minimum="-89" Maximum="89" Step="5"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewY}" Binding="{Binding SkewY}" DefaultValue="0"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.SkewY}" Binding="{Binding SkewY}" DefaultValue="0"
                                      Minimum="-89" Maximum="89" Step="5"/>
-                </CompositeProperty>
+                </CompositeDefinition>
 
                 <!-- THROUGH to the control itself: what is selected on the plane is the item, so the lines about the
                      control reach it by name and one row list holds both. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Look}">
-                    <SolidColorBrushProperty Header="{Localize InspectorStrings.Background}" Binding="{Binding Painted.Background}"/>
-                    <SolidColorBrushProperty Header="{Localize InspectorStrings.Foreground}" Binding="{Binding Painted.Foreground}"/>
-                    <SolidColorBrushProperty Header="{Localize InspectorStrings.Border}" Binding="{Binding Painted.BorderBrush}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Opacity}" Binding="{Binding Painted.Opacity}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Look}">
+                    <SolidColorBrushDefinition Header="{Localize InspectorStrings.Background}" Binding="{Binding Painted.Background}"/>
+                    <SolidColorBrushDefinition Header="{Localize InspectorStrings.Foreground}" Binding="{Binding Painted.Foreground}"/>
+                    <SolidColorBrushDefinition Header="{Localize InspectorStrings.Border}" Binding="{Binding Painted.BorderBrush}"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Opacity}" Binding="{Binding Painted.Opacity}"
                                      Minimum="0" Maximum="1" Step="0.05"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Z" Binding="{Binding Element.ZIndex}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Z" Binding="{Binding Element.ZIndex}"
                                      Minimum="-1000" Maximum="1000" Step="1"/>
-                    <CompositeProperty Header="{Localize InspectorStrings.Corner}">
-                        <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopLeft}" Binding="{Binding CornerTopLeft}" DefaultValue="0"
+                    <CompositeDefinition Header="{Localize InspectorStrings.Corner}">
+                        <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopLeft}" Binding="{Binding CornerTopLeft}" DefaultValue="0"
                                          Minimum="0" Maximum="200" Step="1"/>
-                        <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopRight}" Binding="{Binding CornerTopRight}" DefaultValue="0"
+                        <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopRight}" Binding="{Binding CornerTopRight}" DefaultValue="0"
                                          Minimum="0" Maximum="200" Step="1"/>
-                        <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomRight}" Binding="{Binding CornerBottomRight}" DefaultValue="0"
+                        <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomRight}" Binding="{Binding CornerBottomRight}" DefaultValue="0"
                                          Minimum="0" Maximum="200" Step="1"/>
-                        <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomLeft}" Binding="{Binding CornerBottomLeft}" DefaultValue="0"
+                        <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.BottomLeft}" Binding="{Binding CornerBottomLeft}" DefaultValue="0"
                                          Minimum="0" Maximum="200" Step="1"/>
-                    </CompositeProperty>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Border}" Binding="{Binding BorderWidth}" DefaultValue="0"
+                    </CompositeDefinition>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Border}" Binding="{Binding BorderWidth}" DefaultValue="0"
                                      Minimum="0" Maximum="40" Step="1"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -309,60 +309,60 @@
                 <!-- THE FILE, in plain sight rather than folded away: for a texture it is the whole point of the
                      object, and a line that has to be unfolded to be found is a line nobody finds. The row carries its
                      own "..." and repeats the path in its tip, since a file two folders deep does not fit the cell. -->
-                <ImageSourceProperty Header="{Localize InspectorStrings.Source}"
+                <ImageSourceDefinition Header="{Localize InspectorStrings.Source}"
                                      Binding="{Binding Painted.Source}"
                                      Description="{Localize InspectorStrings.SourceHint}"/>
-                <SelectorProperty Header="{Localize InspectorStrings.PictureFill}" Binding="{Binding Painted.Stretch}"
+                <SelectorDefinition Header="{Localize InspectorStrings.PictureFill}" Binding="{Binding Painted.Stretch}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Fills}"
                                 Description="{Localize InspectorStrings.PictureFillHint}"/>
-                <SelectorProperty Header="{Localize InspectorStrings.Repeat}" Binding="{Binding Painted.TileMode}"
+                <SelectorDefinition Header="{Localize InspectorStrings.Repeat}" Binding="{Binding Painted.TileMode}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Tilings}"
                                 Description="{Localize InspectorStrings.RepeatHint}"/>
 
                 <!-- ONE TILE's rectangle, as a fraction of the element: a quarter across and a quarter down is sixteen
                      copies. Four lines because a Rect is a struct and cannot be written a side at a time - the same
                      reason the corners are four. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Tile}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding TileX}" DefaultValue="0"
+                <CompositeDefinition Header="{Localize InspectorStrings.Tile}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding TileX}" DefaultValue="0"
                                      Minimum="-10" Maximum="10" Step="0.05"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding TileY}" DefaultValue="0"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding TileY}" DefaultValue="0"
                                      Minimum="-10" Maximum="10" Step="0.05"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding TileWidth}" DefaultValue="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding TileWidth}" DefaultValue="1"
                                      Minimum="0.01" Maximum="10" Step="0.05"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding TileHeight}" DefaultValue="1"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding TileHeight}" DefaultValue="1"
                                      Minimum="0.01" Maximum="10" Step="0.05"/>
-                </CompositeProperty>
+                </CompositeDefinition>
 
                 <!-- THE PICTURE ITSELF, on or off. Off keeps the file and everything set about how it is laid out, and
                      simply stops painting it - which is how a texture is put aside for its plain ground without
                      choosing the file again to bring it back. -->
-                <BooleanProperty Header="{Localize InspectorStrings.ShowPicture}" Binding="{Binding Painted.ShowsForeground}"
+                <BooleanDefinition Header="{Localize InspectorStrings.ShowPicture}" Binding="{Binding Painted.ShowsForeground}"
                                  Description="{Localize InspectorStrings.ShowPictureHint}"/>
 
                 <!-- WHEN THE GROUND SHOWS. A picture that leaves room - fitted by Uniform, or not chosen yet - has
                      something behind it, and whether that something is seen is not a decision to make once for
                      everybody: a placeholder gets out of the way when the picture arrives, a letterbox color must
                      not. -->
-                <SelectorProperty Header="{Localize InspectorStrings.Ground}" Binding="{Binding Painted.BackgroundState}"
+                <SelectorDefinition Header="{Localize InspectorStrings.Ground}" Binding="{Binding Painted.BackgroundState}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.Grounds}"
                                 Description="{Localize InspectorStrings.GroundHint}"/>
 
                 <!-- Multiplied into every pixel, so one gray skin serves several themes. -->
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Tint}" Binding="{Binding Painted.FilterBrush}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Tint}" Binding="{Binding Painted.FilterBrush}"
                                          Description="{Localize InspectorStrings.TintHint}"/>
 
                 <!-- ITS OWN SIZE, which is the one thing about a picture nobody can type: a file is 1024 by 768 and
                      there is no way to know that until it is on the plane. The lines read it; the button takes it. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Pixels}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Pixels}"
                                    ShowActionButton="True"
                                    ActionCommand="{Ancestor CanvasInspector, ActualSizeCommand}"
                                    ActionIcon="CanvasFitIcon"
                                    ActionTip="{Localize InspectorStrings.ActualSize}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" IsReadOnly="True"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" IsReadOnly="True"
                                      Binding="{Binding Painted.Source.Width}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" IsReadOnly="True"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" IsReadOnly="True"
                                      Binding="{Binding Painted.Source.Height}"/>
-                </CompositeProperty>
+                </CompositeDefinition>
             </PropertySection>
         </CanvasSectionSet>
 
@@ -375,25 +375,25 @@
                 <!-- Picked from the catalog rather than typed: a kind is a key the loader looks up, so a typo in it
                      is a node that comes back with its behavior gone. The list is the same one the palette offers, so
                      the two cannot drift apart. -->
-                <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Model.Kind}"
+                <SelectorDefinition Header="{Localize InspectorStrings.Kind}" Binding="{Binding Model.Kind}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.NodeKinds}" ValuePath="Kind"
                                 Description="{Localize InspectorStrings.NodeKindHint}"/>
                 <!-- ...and what it is CALLED, which is a label a person writes for themselves. The two are separate on
                      purpose: renaming a node must not change what it is. -->
-                <StringProperty Header="{Localize InspectorStrings.Title}" Binding="{Binding Model.Title}"/>
+                <StringDefinition Header="{Localize InspectorStrings.Title}" Binding="{Binding Model.Title}"/>
                 <!-- A VALUE, not a brush: what a person picks is a paint the node keeps and the file saves, and the
                      brush that paints the strip is made by the canvas. The line picks one color; a gradient shows its
                      first. -->
-                <ColorProperty Header="{Localize InspectorStrings.Accent}"
+                <ColorDefinition Header="{Localize InspectorStrings.Accent}"
                                Binding="{Binding Model.Accent, Converter={CanvasPaintToColorConverter}}"/>
-                <BooleanProperty Header="{Localize InspectorStrings.Folded}" Binding="{Binding Model.IsCollapsed}"
+                <BooleanDefinition Header="{Localize InspectorStrings.Folded}" Binding="{Binding Model.IsCollapsed}"
                                  Description="{Localize InspectorStrings.FoldedHint}"/>
 
                 <!-- THE SOCKETS THEMSELVES, one group of lines each. A count can say how many there are and nothing
                      else - what each one is CALLED and what it carries are the things a graph is read by, and they are
                      per socket. The bin beside a name drops THAT one: asked through a count, "drop the second of
                      three" takes the third. -->
-                <ItemsProperty Header="{Localize InspectorStrings.In}" IsExpanded="True"
+                <ItemsDefinition Header="{Localize InspectorStrings.In}" IsExpanded="True"
                                Binding="{Binding Model.Inputs}"
                                ItemHeader="{Binding Name}"
                                ItemAction="{Ancestor CanvasInspector, RemoveSocketCommand}"
@@ -404,16 +404,16 @@
                                ActionCommandParameter="In"
                                ActionIcon="CanvasToolAddIcon"
                                ActionTip="{Localize InspectorStrings.AddInput}">
-                    <StringProperty Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
-                    <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
+                    <StringDefinition Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
+                    <SelectorDefinition Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
                                     ItemsSource="{Ancestor CanvasInspector, Canvas.SocketKinds}" ValuePath="Kind"
                                     Description="{Localize InspectorStrings.SocketKindHint}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
                                      Minimum="0" Maximum="32" Step="1"
                                      Description="{Localize InspectorStrings.TakesHint}"/>
-                </ItemsProperty>
+                </ItemsDefinition>
 
-                <ItemsProperty Header="{Localize InspectorStrings.Out}" IsExpanded="True"
+                <ItemsDefinition Header="{Localize InspectorStrings.Out}" IsExpanded="True"
                                Binding="{Binding Model.Outputs}"
                                ItemHeader="{Binding Name}"
                                ItemAction="{Ancestor CanvasInspector, RemoveSocketCommand}"
@@ -424,14 +424,14 @@
                                ActionCommandParameter="Out"
                                ActionIcon="CanvasToolAddIcon"
                                ActionTip="{Localize InspectorStrings.AddOutput}">
-                    <StringProperty Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
-                    <SelectorProperty Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
+                    <StringDefinition Header="{Localize InspectorStrings.Name}" Binding="{Binding Name}"/>
+                    <SelectorDefinition Header="{Localize InspectorStrings.Kind}" Binding="{Binding Kind}"
                                     ItemsSource="{Ancestor CanvasInspector, Canvas.SocketKinds}" ValuePath="Kind"
                                     Description="{Localize InspectorStrings.SocketKindHint}"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Takes}" Binding="{Binding Capacity}"
                                      Minimum="0" Maximum="32" Step="1"
                                      Description="{Localize InspectorStrings.TakesHint}"/>
-                </ItemsProperty>
+                </ItemsDefinition>
             </PropertySection>
         </CanvasSectionSet>
     </CanvasInspectorSections>
@@ -442,32 +442,32 @@
 
         <CanvasSectionSet For="PenTool">
             <PropertySection Header="{Localize InspectorStrings.Pen}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Color}" Binding="{Binding Ink}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding InkThickness}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Color}" Binding="{Binding Ink}"/>
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding InkThickness}"
                                  Minimum="0.1" Maximum="24" Step="0.1"/>
             </PropertySection>
         </CanvasSectionSet>
 
         <CanvasSectionSet For="EraseTool">
             <PropertySection Header="{Localize InspectorStrings.Eraser}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Diameter}" Binding="{Binding EraserSize}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Diameter}" Binding="{Binding EraserSize}"
                                  Minimum="2" Maximum="240" Step="2"/>
             </PropertySection>
         </CanvasSectionSet>
 
         <CanvasSectionSet For="TextTool">
             <PropertySection Header="{Localize InspectorStrings.Text}" IsExpanded="True">
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Size}" Binding="{Binding TextSize}"
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Size}" Binding="{Binding TextSize}"
                                  Minimum="6" Maximum="96" Step="1"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Color}" Binding="{Binding Ink}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Color}" Binding="{Binding Ink}"/>
             </PropertySection>
         </CanvasSectionSet>
 
         <CanvasSectionSet For="ShapeTool">
             <PropertySection Header="{Localize InspectorStrings.Shape}" IsExpanded="True">
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Fill}" Binding="{Binding ShapeFill}"/>
-                <SolidColorBrushProperty Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Ink}"/>
-                <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding InkThickness}"
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Fill}" Binding="{Binding ShapeFill}"/>
+                <SolidColorBrushDefinition Header="{Localize InspectorStrings.Stroke}" Binding="{Binding Ink}"/>
+                <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Thickness}" Binding="{Binding InkThickness}"
                                  Minimum="0.1" Maximum="24" Step="0.1"/>
             </PropertySection>
         </CanvasSectionSet>
@@ -476,59 +476,59 @@
              the paper rather than the pen - which is what an empty For says. -->
         <CanvasSectionSet>
             <PropertySection Header="{Localize InspectorStrings.Canvas}" IsExpanded="True">
-                <SelectorProperty Header="{Localize InspectorStrings.Grid}" Binding="{Binding GridStyle}"
+                <SelectorDefinition Header="{Localize InspectorStrings.Grid}" Binding="{Binding GridStyle}"
                                 ItemsSource="{Ancestor CanvasInspector, Canvas.GridStyles}"/>
                 <!-- A graph snaps to nothing, so the switch does not belong there: one that changes nothing is worse
                      than one that is not offered. Asked of the CANVAS, which is what this page is about. -->
-                <BooleanProperty Header="{Localize InspectorStrings.Snap}" Binding="{Binding SnapToGrid}"
+                <BooleanDefinition Header="{Localize InspectorStrings.Snap}" Binding="{Binding SnapToGrid}"
                                  IsVisible="{Self Inspected.IsDrawing, FallbackValue=False}"/>
-                <BooleanProperty Header="{Localize InspectorStrings.Readout}" Binding="{Binding ShowsPointerReadout}"/>
+                <BooleanDefinition Header="{Localize InspectorStrings.Readout}" Binding="{Binding ShowsPointerReadout}"/>
                 <!-- Typed rather than only wheeled: a drawing worked at 40x needs a way to say 40. The ceiling is what
                      a PERSON may type, not what the camera can do - zoom costs no precision, see InfiniteCanvas.MinScale. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Zoom}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Now}" Binding="{Binding Scale}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Zoom}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Now}" Binding="{Binding Scale}"
                                      Minimum="0.001" Maximum="65536" Step="0.1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Least}" Binding="{Binding MinScale}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Least}" Binding="{Binding MinScale}"
                                      Minimum="0.0001" Maximum="1" Step="0.01"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Most}" Binding="{Binding MaxScale}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Most}" Binding="{Binding MaxScale}"
                                      Minimum="1" Maximum="65536" Step="1"/>
-                </CompositeProperty>
+                </CompositeDefinition>
                 <!-- Where the world's origin sits on screen - typed as well as read: a plane with no edges cannot be
                      looked at to find out where it is being looked at. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Origin}" IsExpanded="True">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding Offset.X}" Step="1"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Offset.Y}" Step="1"/>
-                </CompositeProperty>
-                <SelectorProperty Header="{Localize InspectorStrings.Wheel}" Binding="{Binding WheelMode}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Origin}" IsExpanded="True">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding Offset.X}" Step="1"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding Offset.Y}" Step="1"/>
+                </CompositeDefinition>
+                <SelectorDefinition Header="{Localize InspectorStrings.Wheel}" Binding="{Binding WheelMode}"
                                 EnumType="{x:Type CanvasWheelMode}"/>
                 <!-- The plane's edges: a width or a height of 0 leaves it endless, as it is by default. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Edges}" Description="{Localize InspectorStrings.EdgesHint}">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding PlaneBounds.X}" Step="10" DefaultValue="0"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding PlaneBounds.Y}" Step="10" DefaultValue="0"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding PlaneBounds.Width}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Edges}" Description="{Localize InspectorStrings.EdgesHint}">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding PlaneBounds.X}" Step="10" DefaultValue="0"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding PlaneBounds.Y}" Step="10" DefaultValue="0"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Width}" Binding="{Binding PlaneBounds.Width}"
                                      Minimum="0" Step="100" DefaultValue="0"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding PlaneBounds.Height}"
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Height}" Binding="{Binding PlaneBounds.Height}"
                                      Minimum="0" Step="100" DefaultValue="0"/>
-                </CompositeProperty>
+                </CompositeDefinition>
                 <!-- Where Home goes - what the bookmark keeps, in numbers, so it can be typed and put back. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Home}" IsExpanded="True">
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding HomeAt.X}" Step="1" DefaultValue="0"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding HomeAt.Y}" Step="1" DefaultValue="0"/>
-                    <NumericProperty ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Zoom}" Binding="{Binding HomeScale}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Home}" IsExpanded="True">
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="X" Binding="{Binding HomeAt.X}" Step="1" DefaultValue="0"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="Y" Binding="{Binding HomeAt.Y}" Step="1" DefaultValue="0"/>
+                    <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Zoom}" Binding="{Binding HomeScale}"
                                      Minimum="0.001" Maximum="65536" Step="0.1" DefaultValue="1"/>
-                </CompositeProperty>
+                </CompositeDefinition>
                 <!-- What comes back next time. The zoom has a switch of its own: it is wanted apart from the place. -->
-                <CompositeProperty Header="{Localize InspectorStrings.Remember}" IsExpanded="True">
-                    <BooleanProperty Header="{Localize InspectorStrings.Panels}" Binding="{Binding RemembersPanes}"
+                <CompositeDefinition Header="{Localize InspectorStrings.Remember}" IsExpanded="True">
+                    <BooleanDefinition Header="{Localize InspectorStrings.Panels}" Binding="{Binding RemembersPanes}"
                                      Description="{Localize InspectorStrings.PanelsHint}"/>
-                    <BooleanProperty Header="{Localize InspectorStrings.Camera}" Binding="{Binding RemembersCamera}"
+                    <BooleanDefinition Header="{Localize InspectorStrings.Camera}" Binding="{Binding RemembersCamera}"
                                      Description="{Localize InspectorStrings.CameraHint}"/>
-                    <BooleanProperty Header="{Localize InspectorStrings.Zoom}" Binding="{Binding RemembersZoom}"/>
-                    <BooleanProperty Header="{Localize InspectorStrings.Tool}" Binding="{Binding RemembersTool}"/>
-                </CompositeProperty>
+                    <BooleanDefinition Header="{Localize InspectorStrings.Zoom}" Binding="{Binding RemembersZoom}"/>
+                    <BooleanDefinition Header="{Localize InspectorStrings.Tool}" Binding="{Binding RemembersTool}"/>
+                </CompositeDefinition>
                 <!-- Only for ONE object. Clearing the whole scene always asks, and that is not a setting: nothing does
                      it by accident. -->
-                <BooleanProperty Header="{Localize InspectorStrings.Confirm}" Binding="{Binding ConfirmsDelete}"
+                <BooleanDefinition Header="{Localize InspectorStrings.Confirm}" Binding="{Binding ConfirmsDelete}"
                                  Description="{Localize InspectorStrings.ConfirmHint}"/>
             </PropertySection>
         </CanvasSectionSet>

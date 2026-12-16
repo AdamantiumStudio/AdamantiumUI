@@ -746,6 +746,47 @@ public class UIRoot3DPlacementTests
     }
 
     // The code given and its roots put on, as the UI service does in two steps around giving the maps' resources.
+    // The world's code given again - the editor building the game's code: the plate put back stands at its place, still
+    // under its entity once the world has removed what it was asked to, and the place keeps where it was moved.
+    [Test]
+    public void TheCodeGivenAgain_PutsThePlateBackAtItsPlace_StillUnderItsEntity()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+        place.Transform.Position = new WorldPosition(3, 0, 0);
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+        _world.ForceUpdate();
+
+        var plate = goblin.GetComponent<GoblinPlate>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Anchor, Is.SameAs(place), "the same place");
+            Assert.That(place.Owner, Is.SameAs(goblin), "still under its entity");
+            Assert.That(goblin.Dependencies, Does.Contain(place));
+            Assert.That(place.Transform.Position, Is.EqualTo(new WorldPosition(3, 0, 0)), "where it was moved");
+        });
+    }
+
+    // Code that puts the plate no more: its place goes with it, as the plate does.
+    [Test]
+    public void CodeWithoutThePlate_TakesItsPlaceAway()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+
+        UseCode([]);
+        _world.ForceUpdate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
+            Assert.That(goblin.Dependencies, Does.Not.Contain(place));
+        });
+    }
+
     private void UseCode(IReadOnlyList<System.Reflection.Assembly> code)
     {
         _plates.Use(code);

@@ -1,4 +1,5 @@
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Media;
 
@@ -51,10 +52,10 @@ public sealed class NoiseBrush : Brush
     // in place (the classic animated-Voronoi look). The other noise types slowly drift instead. No re-bake - the shader
     // reads the clock each frame while the retained draw replays (like FractalBrush.Animate).
     public static readonly AdamantiumProperty AnimateProperty = AdamantiumProperty.Register(nameof(Animate),
-        typeof(bool), typeof(NoiseBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint));
+        typeof(bool), typeof(NoiseBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
 
     public static readonly AdamantiumProperty FlowSpeedProperty = AdamantiumProperty.Register(nameof(FlowSpeed),
-        typeof(double), typeof(NoiseBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnFlowSpeedChanged));
 
     // CombustibleVoronoi only: true = the built-in blackbody FIRE palette; false = color it through this brush's own
     // Color1 -> MidColor -> Color2 ramp (so any palette - ice, toxic, etc.). Ignored by every other noise type.
@@ -67,7 +68,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<double>(ScaleProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(ScaleProperty, value);
         }
     }
@@ -78,7 +78,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<int>(OctavesProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(OctavesProperty, value);
         }
     }
@@ -89,7 +88,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<double>(SeedProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(SeedProperty, value);
         }
     }
@@ -100,7 +98,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<double>(LacunarityProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(LacunarityProperty, value);
         }
     }
@@ -111,7 +108,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<double>(GainProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(GainProperty, value);
         }
     }
@@ -122,7 +118,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<Color>(Color1Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color1Property, value);
         }
     }
@@ -133,7 +128,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<Color>(Color2Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color2Property, value);
         }
     }
@@ -144,7 +138,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<Color>(MidColorProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(MidColorProperty, value);
         }
     }
@@ -155,7 +148,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<NoiseType>(NoiseTypeProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(NoiseTypeProperty, value);
         }
     }
@@ -176,37 +168,36 @@ public sealed class NoiseBrush : Brush
         get => GetValue<bool>(AnimateProperty);
         set
         {
-            if (IsFrozen) return;
-            var was = GetValue<bool>(AnimateProperty);
-            // Capture BEFORE SetValue fires the paint change (which triggers the re-bake that reads these).
-            if (!_suppressClock && was != value)
-            {
-                if (!value)
-                {
-                    // Pausing: remember the phase THIS brush was at - the shared clock minus its own offset.
-                    FrozenPhase = FlowTime - PhaseOffset;
-                }
-                else
-                {
-                    // Resuming: the shared clock has kept running all this time (other animating brushes hold it alive),
-                    // so continuing to read it raw would jump the field forward by the whole length of the pause. Take
-                    // the offset that puts this brush back exactly where it stopped.
-                    PhaseOffset = FlowTime - FrozenPhase;
-                    _phaseAnchored = HasClock;
-                }
-            }
             SetValue(AnimateProperty, value);
-            if (_suppressClock || value == was) return;
-            if (value)
-            {
-                GiveSpeed(FlowSpeed);   // seed the flow speed before the phase starts advancing
-                _clocks.Flow(true);
-            }
-            else
-            {
-                _clocks.Flow(false);
-            }
         }
+    }
+
+    // On the property, not its setter: a style, a binding or an inspector writes it without the setter. Runs before the
+    // paint change, whose re-bake reads the phase settled here.
+    private static void OnAnimateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not NoiseBrush brush || brush._suppressClock) return;
+
+        if ((bool)e.NewValue)
+        {
+            // Resuming: the shared clock kept running (other brushes hold it), so read raw it would jump the field ahead
+            // by the whole pause - the offset puts this brush back exactly where it stopped.
+            brush.PhaseOffset = brush.FlowTime - brush.FrozenPhase;
+            brush._phaseAnchored = brush.HasClock;
+            brush.GiveSpeed(brush.FlowSpeed);
+            brush._clocks.Flow(true);
+        }
+        else
+        {
+            // Pausing: the phase THIS brush was at - the shared clock minus its own offset.
+            brush.FrozenPhase = brush.FlowTime - brush.PhaseOffset;
+            brush._clocks.Flow(false);
+        }
+    }
+
+    private static void OnFlowSpeedChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is NoiseBrush { _suppressClock: false, Animate: true } brush) brush.GiveSpeed((double)e.NewValue);
     }
 
     /// <summary>How fast the flow advances. Default 1. Changing it while animating accelerates/decelerates the current flow
@@ -216,9 +207,7 @@ public sealed class NoiseBrush : Brush
         get => GetValue<double>(FlowSpeedProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(FlowSpeedProperty, value);
-            if (!_suppressClock && Animate) GiveSpeed(value);
         }
     }
 
@@ -229,7 +218,6 @@ public sealed class NoiseBrush : Brush
         get => GetValue<bool>(UseFirePaletteProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(UseFirePaletteProperty, value);
         }
     }
@@ -271,10 +259,17 @@ public sealed class NoiseBrush : Brush
         if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
-    protected override Brush CreateClone() =>
-        new NoiseBrush
+    /// <inheritdoc />
+    /// <remarks>It flows on from the phase this one is at.</remarks>
+    public override Brush Copy() => MakeCopy(suppressClock: false);
+
+    // The frozen snapshot must not ref-count the shared flow clock.
+    protected override Brush CreateClone() => MakeCopy(suppressClock: true);
+
+    private NoiseBrush MakeCopy(bool suppressClock) =>
+        new()
         {
-            _suppressClock = true,   // the frozen snapshot must not ref-count the shared flow clock
+            _suppressClock = suppressClock,
             Scale = Scale,
             Octaves = Octaves,
             Seed = Seed,
@@ -288,6 +283,7 @@ public sealed class NoiseBrush : Brush
             FlowSpeed = FlowSpeed,
             FrozenPhase = FrozenPhase,
             PhaseOffset = PhaseOffset,
+            _phaseAnchored = _phaseAnchored,
             UseFirePalette = UseFirePalette,
             Opacity = Opacity
         };

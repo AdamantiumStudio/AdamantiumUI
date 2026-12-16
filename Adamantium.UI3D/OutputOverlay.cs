@@ -5,9 +5,9 @@ namespace Adamantium.UI3D;
 
 /// <summary>The scene's controls shown over one output (<see cref="SceneControlsInput"/>): its mouse and its keyboard
 /// handed to them.</summary>
-internal sealed class OutputOverlay(SceneOverlay overlay, UniverseOutput output)
+internal sealed class OutputOverlay(SceneOverlay overlay, UniverseOutput output, IControlsInspection inspection)
 {
-    private readonly OutputPointer _pointer = new(overlay, output);
+    private readonly OutputPointer _pointer = new(overlay, output, inspection);
     private readonly OutputKeyboard _keyboard = new(overlay, output);
 
     public SceneOverlay Overlay => overlay;

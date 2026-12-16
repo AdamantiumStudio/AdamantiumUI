@@ -16,7 +16,9 @@ public static class UniverseUIBuilder
         ArgumentNullException.ThrowIfNull(ui);
         ui.RunIn(universe);
         universe.Satellites.Add(ui);
-        var input = new SceneControlsInput(ui);
+        var inspection = new ControlsInspection(ui.Dispatcher);
+        var input = new SceneControlsInput(ui, inspection);
+        universe.Satellites.Add<IControlsInspection>(inspection);
         universe.Satellites.Add<IInputOverlay>(input);
         universe.Satellites.Add<IControlsPicking>(input);
         universe.Satellites.Add(input);

@@ -52,6 +52,11 @@ public class PropertyRow : Control
         typeof(ResetButtonState), typeof(PropertyRow),
         new PropertyMetadata(ResetButtonState.Always, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Where the value comes from, when the grid tells it (<see cref="PropertyGrid.ShowValueOrigins"/>): the
+    /// theme draws it as a tag beside the value, kept current as the value changes.</summary>
+    public static readonly AdamantiumProperty OriginProperty = AdamantiumProperty.Register(nameof(Origin),
+        typeof(ValuePriority), typeof(PropertyRow), new PropertyMetadata(ValuePriority.Default, PropertyMetadataOptions.AffectsRender));
+
     private readonly List<BoundValue> _values = new();
     private int _agreeing;
     private int _edited;
@@ -181,6 +186,12 @@ public class PropertyRow : Control
         set => SetValue(IsModifiedProperty, value);
     }
 
+    public ValuePriority Origin
+    {
+        get => GetValue<ValuePriority>(OriginProperty);
+        set => SetValue(OriginProperty, value);
+    }
+
     /// <summary>The live editor in the value half, or null on a read-only row.</summary>
     public IInputComponent Editor => _editor;
 
@@ -204,8 +215,8 @@ public class PropertyRow : Control
         Targets = targets ?? Array.Empty<object>();
         Indent = indent;
 
-        HasChildren = definition is CompositeProperty composite && composite.Children.Count > 0;
-        IsExpanded = definition is CompositeProperty { IsExpanded: true };
+        HasChildren = definition is CompositeDefinition composite && composite.Children.Count > 0;
+        IsExpanded = definition is CompositeDefinition { IsExpanded: true };
         IsReadOnly = definition.IsReadOnly || owner is { IsReadOnly: true };
         // A grid only showing offers no action either: an action writes as an editor does.
         ShowActionButton = definition.ShowActionButton && owner is not { IsReadOnly: true };
@@ -274,10 +285,24 @@ public class PropertyRow : Control
         if (_values.Count == 0 || Definition == null) return false;
 
         var all = true;
+        var definition = Definition;
+        var dispatcher = Dispatcher;
 
         foreach (var bound in _values)
         {
-            if (!Definition.WriteInto(bound.Value, edited)) all = false;
+            var current = bound.Value;
+            if (!definition.CanWriteInto(current, edited))
+            {
+                all = false;
+                continue;
+            }
+
+            // Where the object lives, as its binding writes it; the row reads it again on its own loop once written.
+            bound.ChangeSource(() =>
+            {
+                definition.WriteInto(current, edited);
+                dispatcher?.Post(ShowHeld);
+            });
         }
 
         return all;
@@ -456,6 +481,7 @@ public class PropertyRow : Control
             Value = null;
             IsMixed = false;
             IsModified = false;
+            Origin = ValuePriority.Default;
             return;
         }
 
@@ -505,6 +531,7 @@ public class PropertyRow : Control
 
     private void Settle(object first)
     {
+        Origin = Owner is { ShowValueOrigins: true } && Definition != null ? Definition.ReadOrigin(Targets) : ValuePriority.Default;
         var atDefault = _agreeing < _values.Count && AllAtDefault();
         if (_agreeing < _values.Count && !atDefault)
         {
@@ -709,7 +736,9 @@ public class PropertyRow : Control
         // keeps it - the editor is the row, not a state of it. An editor with no empty state shows nothing for objects
         // that disagree; an unset value still gets an editor.
         Definition.Meet(ValueType);
-        var shown = !HasChildren && (Definition.EditorCanShowNothing || !IsMixed);
+        Definition.MeetValue(Value);
+        var summarized = HasChildren && !Definition.EditsWhole;
+        var shown = !summarized && (Definition.EditorCanShowNothing || !IsMixed);
         var template = !shown
             ? null
             : IsReadOnly ? Definition.ValueFor() : Definition.EditorFor() ?? Definition.ValueFor();
@@ -718,11 +747,14 @@ public class PropertyRow : Control
         if (rebuilt) UnhookEditor();
 
         _valueHost.ContentTemplate = template;
-        _valueHost.Content = HasChildren ? (Definition as CompositeProperty)?.Summary : Value;
+        _valueHost.Content = summarized ? (Definition as CompositeDefinition)?.Summary : Shown(Value);
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();
     }
+
+    // An element held by the object is shown by its type's name: given to the presenter it would be taken out of its tree.
+    private static object Shown(object value) => value is IUIComponent element ? element.GetType().Name : value;
 
     private void Fill()
     {
@@ -803,7 +835,7 @@ public class PropertyRow : Control
         if (_editor is Selector chooser) chooser.SelectionChanged += OnEditorChosen;
         if (_editor is ToggleButton toggle) toggle.PropertyChanged += OnTogglePropertyChanged;
         if (_editor is ColorPickerButton swatch) swatch.PropertyChanged += OnSwatchPropertyChanged;
-        if (_editor is DateTimeField or DurationField && Definition is DateTimeProperty or DurationProperty)
+        if (_editor is DateTimeField or DurationField && Definition is DateTimeDefinition or DurationDefinition)
         {
             ((AdamantiumComponent)_editor).PropertyChanged += OnFieldPropertyChanged;
             _editor.LostFocus += OnFieldLeft;

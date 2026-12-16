@@ -17,7 +17,7 @@ public class HoverAdorner : Adorner
 {
     private const double FrameThickness = 3.0;
 
-    public HoverAdorner(UIComponent adornedElement) : base(adornedElement)
+    public HoverAdorner(IUIComponent adornedElement) : base(adornedElement)
     {
     }
 

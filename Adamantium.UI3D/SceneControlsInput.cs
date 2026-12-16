@@ -18,14 +18,18 @@ namespace Adamantium.UI3D;
 internal sealed class SceneControlsInput : IInputOverlay, IControlsPicking
 {
     private readonly IUniverseUI _ui;
+    private readonly IControlsInspection _inspection;
     private readonly List<OutputOverlay> _outputs = [];
     private readonly Lock _gate = new();
     // The outputs read this frame, copied out of the gate: an overlay may be shown or forgotten from another thread.
     private readonly List<OutputOverlay> _reading = [];
 
-    public SceneControlsInput(IUniverseUI ui)
+    /// <summary>While <paramref name="inspection"/> picks, the pointer over the controls frames and chooses them there.
+    /// </summary>
+    public SceneControlsInput(IUniverseUI ui, IControlsInspection inspection)
     {
         _ui = ui;
+        _inspection = inspection;
     }
 
     /// <summary>The controls of <paramref name="overlay"/> are shown over <paramref name="output"/>: its mouse and keyboard
@@ -34,7 +38,7 @@ internal sealed class SceneControlsInput : IInputOverlay, IControlsPicking
     {
         lock (_gate)
         {
-            _outputs.Add(new OutputOverlay(overlay, output));
+            _outputs.Add(new OutputOverlay(overlay, output, _inspection));
         }
 
         overlay.Output = output;

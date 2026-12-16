@@ -69,11 +69,6 @@ public abstract class TileBrush : Brush
         get => GetValue<double>(RotationAngleProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(RotationAngleProperty, value);
         }
     }
@@ -83,11 +78,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Vector2<double>>(RotationCenterProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(RotationCenterProperty, value);
         }
     }
@@ -97,11 +87,6 @@ public abstract class TileBrush : Brush
         get => GetValue<TileMode>(TileModeProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(TileModeProperty, value);
         }
     }
@@ -111,11 +96,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Stretch>(StretchProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(StretchProperty, value);
         }
     }
@@ -125,11 +105,6 @@ public abstract class TileBrush : Brush
         get => GetValue<AlignmentX>(AlignmentXProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(AlignmentXProperty, value);
         }
     }
@@ -139,11 +114,6 @@ public abstract class TileBrush : Brush
         get => GetValue<AlignmentY>(AlignmentYProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(AlignmentYProperty, value);
         }
     }
@@ -153,11 +123,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Rect>(ViewportProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(ViewportProperty, value);
         }
     }
@@ -167,11 +132,6 @@ public abstract class TileBrush : Brush
         get => GetValue<BrushMappingMode>(ViewportUnitsProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(ViewportUnitsProperty, value);
         }
     }
@@ -181,11 +141,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Rect>(ViewboxProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(ViewboxProperty, value);
         }
     }
@@ -195,11 +150,6 @@ public abstract class TileBrush : Brush
         get => GetValue<BrushMappingMode>(ViewboxUnitsProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(ViewboxUnitsProperty, value);
         }
     }
@@ -209,11 +159,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Color>(TintProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(TintProperty, value);
         }
     }
@@ -227,11 +172,6 @@ public abstract class TileBrush : Brush
         get => GetValue<Vector4F>(ColorAdjustmentProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(ColorAdjustmentProperty, value);
         }
     }

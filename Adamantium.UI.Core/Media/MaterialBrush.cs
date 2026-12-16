@@ -247,11 +247,6 @@ public sealed class MaterialBrush : Brush
         get => GetValue<Imaging.ImageSource>(SourceProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(SourceProperty, value);
         }
     }

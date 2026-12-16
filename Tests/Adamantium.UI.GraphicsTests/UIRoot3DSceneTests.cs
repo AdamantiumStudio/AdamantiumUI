@@ -126,19 +126,19 @@ public class UIRoot3DSceneTests
         Assert.That(plate.CameraDistance, Is.EqualTo(Math.Sqrt(3 * 3 + 10 * 10)).Within(1e-9));
     }
 
-    // Twice as far, a metre is half as long on the screen; the output's pixels are its points.
+    // Twice as far, a meter is half as long on the screen; the output's pixels are its points.
     [Test]
-    public void AShownPlate_KnowsHowLongAMetreIsOnTheScreenAtItsPoint()
+    public void AShownPlate_KnowsHowLongAMeterIsOnTheScreenAtItsPoint()
     {
         var near = AddPlate(WorldPosition.Zero, Red);
         var far = AddPlate(new WorldPosition(0, 0, 10), Red);
 
-        Draw("root3d-points-per-metre.png");
+        Draw("root3d-points-per-meter.png");
 
         Assert.Multiple(() =>
         {
-            Assert.That(near.PointsPerMetre, Is.EqualTo(PixelsPerMeter(WorldPosition.Zero)).Within(1), "near");
-            Assert.That(far.PointsPerMetre, Is.EqualTo(near.PointsPerMetre / 2).Within(0.5).Percent, "far");
+            Assert.That(near.PointsPerMeter, Is.EqualTo(PixelsPerMeter(WorldPosition.Zero)).Within(1), "near");
+            Assert.That(far.PointsPerMeter, Is.EqualTo(near.PointsPerMeter / 2).Within(0.5).Percent, "far");
         });
     }
 
@@ -890,7 +890,7 @@ public class UIRoot3DSceneTests
         return right < 0 ? new RectangleF(0, 0, 0, 0) : new RectangleF(left, top, right - left + 1, bottom - top + 1);
     }
 
-    // A screen of the world stands in it as the scene does: a metre wide, half a metre tall, its middle at its entity -
+    // A screen of the world stands in it as the scene does: a meter wide, half a meter tall, its middle at its entity -
     // its edges where the camera puts those points of the world, smaller farther off, hidden past the view.
     [Test]
     public void AScreenOfTheWorld_StandsWhereTheCameraSeesItsPoints()
@@ -919,8 +919,8 @@ public class UIRoot3DSceneTests
         {
             Assert.That(Shows(pixels, middle, Green), Is.True, "its middle at its entity");
             Assert.That(Shows(pixels, inside, Green), Is.True, "and as far as its corner reaches in the world");
-            Assert.That(Shows(pixels, outside, Green), Is.False, "not past its half a metre to the side");
-            Assert.That(Shows(pixels, below, Green), Is.False, "nor past its quarter of a metre down");
+            Assert.That(Shows(pixels, outside, Green), Is.False, "not past its half a meter to the side");
+            Assert.That(Shows(pixels, below, Green), Is.False, "nor past its quarter of a meter down");
         });
     }
 

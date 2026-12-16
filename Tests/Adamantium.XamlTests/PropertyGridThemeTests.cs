@@ -54,13 +54,13 @@ public class PropertyGridThemeTests
     {
         var target = new Target();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
-        section.Properties.Add(new StringProperty { Header = "Name", Binding = Bind("Name") });
-        section.Properties.Add(new NumericProperty { Header = "Scale", Binding = Bind("Scale") });
-        section.Properties.Add(new BooleanProperty { Header = "Enabled", Binding = Bind("IsEnabled") });
+        section.Properties.Add(new StringDefinition { Header = "Name", Binding = Bind("Name") });
+        section.Properties.Add(new NumericDefinition { Header = "Scale", Binding = Bind("Scale") });
+        section.Properties.Add(new BooleanDefinition { Header = "Enabled", Binding = Bind("IsEnabled") });
 
         // A list nobody filled: it must stand as tall as everything else. Collapsing to nothing when it happens to be
         // empty is what makes an inspector look broken.
-        if (withEmptyChoice) section.Properties.Add(new SelectorProperty { Header = "Material", Binding = Bind("Name") });
+        if (withEmptyChoice) section.Properties.Add(new SelectorDefinition { Header = "Material", Binding = Bind("Name") });
 
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
@@ -300,7 +300,7 @@ public class PropertyGridThemeTests
         grid.Arrange(new Rect(0, 0, 420, 400));
 
         var later = new PropertySection { Header = "Spin", Target = new Target(), IsExpanded = true };
-        later.Properties.Add(new NumericProperty { Header = "Axial tilt", Binding = Bind("Scale") });
+        later.Properties.Add(new NumericDefinition { Header = "Axial tilt", Binding = Bind("Scale") });
         grid.Sections.Add(later);
         for (var pass = 0; pass < 3; pass++)
         {
@@ -404,7 +404,7 @@ public class PropertyGridThemeTests
         Use(named switch { "MacOs" => MacOs(), "Fluent" => Fluent(), _ => Graphite() });
 
         var target = new Target();
-        var choice = new SelectorProperty
+        var choice = new SelectorDefinition
         {
             Header = "Kind",
             Binding = Bind("Name"),

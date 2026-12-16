@@ -89,6 +89,26 @@ public class FluentColorPickerRingTests
         Assert.That(picker.SelectedColor, Is.Not.EqualTo(gray), "the press on the ring did not start a drag");
     }
 
+    // Nothing shows through a transparent color: one dragged over it is picked opaque.
+    [Test]
+    public void AColorDraggedOverATransparentOne_IsOpaque()
+    {
+        var picker = Built(new Color(0, 0, 0, 0));
+        var area = (MeasurableUIComponent)picker.GetTemplateChild("PART_SVArea");
+        var window = (Adamantium.UI.Core.IInputComponent)picker.RootVisual;
+        var corner = Origin(area, null);
+
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(corner.X + area.ActualWidth / 2, corner.Y + area.ActualHeight / 2));
+        ((IObservableComponent)picker).RaiseEvent(new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
+            InputModifiers.LeftMouseButton, 0)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent,
+            Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton)
+        });
+
+        Assert.That(picker.SelectedColor.A, Is.EqualTo(255));
+    }
+
     private static Vector2<double> Origin(IUIComponent element, IUIComponent within)
     {
         var origin = Vector2<double>.Zero;

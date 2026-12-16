@@ -57,6 +57,16 @@ public class BindingExpression : BindingExpressionBase
    }
 
    /// <inheritdoc/>
+   /// <remarks>Where this binding writes its source: on the source's thread when it works there.</remarks>
+   public override void ChangeSource(Action change)
+   {
+      if (SourceThread() is { } thread)
+         thread.Run(change);
+      else
+         change();
+   }
+
+   /// <inheritdoc/>
    public override bool ResetSource()
    {
       var (component, property) = SourceSlot();

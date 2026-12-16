@@ -84,8 +84,6 @@
     <PaletteColor Key="SliderKnobFillPressed" Color="#D6D6D8"/>
     <PaletteColor Key="SliderKnobRimColor" Color="#BFBFC4"/>
 
-    <!-- Stays light here too - see MacOsLight. -->
-    <PaletteColor Key="SelectionHandleFill" Color="#FFFFFF"/>
     <PaletteColor Key="PinLightColor" Color="#8E8E93"/>
 
     <!-- On the accent: a Mac presses a control by DARKENING it rather than by veiling it in white. -->

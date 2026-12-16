@@ -124,7 +124,7 @@
         <Setter Property="DayUnit" Value="{Localize DateTimeFieldStrings.DayUnit}"/>
     </Style>
 
-    <Style Selector="DurationProperty">
+    <Style Selector="DurationDefinition">
         <Setter Property="DayUnit" Value="{Localize DateTimeFieldStrings.DayUnit}"/>
     </Style>
 

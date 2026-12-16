@@ -49,7 +49,7 @@ public class TurnedPlatePopupInputTests
         popup.IsOpen = true;
         overlay.LayoutPopups();
         _output = new TestOutput();
-        _input = new SceneControlsInput(_ui);
+        _input = new SceneControlsInput(_ui, new ControlsInspection(_ui.Dispatcher));
         _input.Show(overlay, _output);
         _clicked = null;
     }

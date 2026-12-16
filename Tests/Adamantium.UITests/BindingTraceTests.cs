@@ -101,7 +101,7 @@ public class BindingTraceTests
     public void AnAncestorOfANonVisualPartWithAnUnrootedHost_IsNotReported()
     {
         var host = new Border();
-        var definition = new NumericProperty();
+        var definition = new NumericDefinition();
         host.AddLogicalChild(definition);
 
         var e = definition.SetBinding("Minimum", new Ancestor { AncestorType = typeof(Grid), Path = "Width" });

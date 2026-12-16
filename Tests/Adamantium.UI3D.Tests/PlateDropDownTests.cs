@@ -28,7 +28,7 @@ public class PlateDropDownTests
         overlay.UpdateLayout(400, 300);
         plate.StandAt(100, 50, 0, Matrix4x4<double>.Identity);
         var output = new TestOutput();
-        var input = new SceneControlsInput(ui);
+        var input = new SceneControlsInput(ui, new ControlsInspection(ui.Dispatcher));
         input.Show(overlay, output);
 
         Click(output, input, Middle(dropDown), 1);
