@@ -8,8 +8,8 @@ public enum MouseLookMode
     /// <summary>No mouse-look: the cursor is a normal pointer and the universe gets no relative delta (default).</summary>
     None,
 
-    /// <summary>Look only WHILE a mouse button is held on the panel (editor-style drag-to-look); the cursor is hidden for
-    /// the duration of the drag and restored on release.</summary>
+    /// <summary>Look only while the right button is dragged on the panel (editor-style); the cursor is hidden from the
+    /// moment the drag starts, not on a click, and restored on release.</summary>
     Drag,
 
     /// <summary>Look CONTINUOUSLY while the panel is focused (shooter-style): click to engage, then any mouse movement

@@ -288,11 +288,7 @@ public class RenderTargetPanel : Grid
             _rightLooked = Vector2<double>.Zero;
             _rightTurned = false;
             e.Pointer.Capture(this);
-            if (MouseLookMode == MouseLookMode.Drag)
-            {
-               Engage();
-            }
-            else if (MouseLookMode == MouseLookMode.Continuous)
+            if (MouseLookMode == MouseLookMode.Continuous)
             {
                Engage();
             }
@@ -307,6 +303,11 @@ public class RenderTargetPanel : Grid
       if (_rightDown && !_looking && !_rightTurned)
       {
          _rightTurned = PlatformSettings.ExceedsDragThreshold(e.GetPosition(this) - _rightPressedAt, this);
+         // Not at the press: a click would blink the cursor.
+         if (_rightTurned && MouseLookMode == MouseLookMode.Drag)
+         {
+            Engage();
+         }
       }
    }
 
