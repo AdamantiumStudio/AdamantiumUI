@@ -18,3 +18,8 @@
 ### Changed
 
 - `AdornerLayer.SetHover`, `SetSelection` and the hover and selection adorners take any element (`IUIComponent`).
+
+### Fixed
+
+- An inspector row showing an element the object holds - a border's child, a content control's content - no longer takes
+  it out of its tree: the row shows the element's type name, and the element stays where it was.

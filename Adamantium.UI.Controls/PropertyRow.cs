@@ -717,11 +717,14 @@ public class PropertyRow : Control
         if (rebuilt) UnhookEditor();
 
         _valueHost.ContentTemplate = template;
-        _valueHost.Content = HasChildren ? (Definition as CompositeProperty)?.Summary : Value;
+        _valueHost.Content = HasChildren ? (Definition as CompositeProperty)?.Summary : Shown(Value);
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();
     }
+
+    // An element held by the object is shown by its type's name: given to the presenter it would be taken out of its tree.
+    private static object Shown(object value) => value is IUIComponent element ? element.GetType().Name : value;
 
     private void Fill()
     {
