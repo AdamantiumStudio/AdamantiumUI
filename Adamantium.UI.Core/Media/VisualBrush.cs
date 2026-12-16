@@ -9,7 +9,7 @@ public sealed class VisualBrush : TileBrush
 {
     // PAINT: the picture fills the shape it is given, so a different source re-colors the same pixels.
     public static readonly AdamantiumProperty VisualProperty = AdamantiumProperty.Register(nameof(Visual),
-        typeof(IUIComponent), typeof(VisualBrush), new BrushMetadata(null, PropertyMetadataOptions.AffectsPaint, OnVisualChanged));
+        typeof(IUIComponent), typeof(VisualBrush), new PropertyMetadata(null, PropertyMetadataOptions.AffectsPaint, OnVisualChanged));
 
     // The brush this one is a frozen clone OF, or null in the original. The render path reads a SNAPSHOT, and a fresh
     // snapshot is published on every property change - so the bake has to belong to the original, or each change would

@@ -19,48 +19,48 @@ public sealed class NoiseBrush : Brush
     // PAINT, all of them: the noise field is fill-relative, so changing any of these re-colors the same pixels - never the
     // element's shape or its layout (see Brush.Opacity).
     public static readonly AdamantiumProperty ScaleProperty = AdamantiumProperty.Register(nameof(Scale),
-        typeof(double), typeof(NoiseBrush), new BrushMetadata(40.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(40.0, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty OctavesProperty = AdamantiumProperty.Register(nameof(Octaves),
-        typeof(int), typeof(NoiseBrush), new BrushMetadata(4, PropertyMetadataOptions.AffectsPaint));
+        typeof(int), typeof(NoiseBrush), new PropertyMetadata(4, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty SeedProperty = AdamantiumProperty.Register(nameof(Seed),
-        typeof(double), typeof(NoiseBrush), new BrushMetadata(0.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(0.0, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty LacunarityProperty = AdamantiumProperty.Register(nameof(Lacunarity),
-        typeof(double), typeof(NoiseBrush), new BrushMetadata(2.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(2.0, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty GainProperty = AdamantiumProperty.Register(nameof(Gain),
-        typeof(double), typeof(NoiseBrush), new BrushMetadata(0.5, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(0.5, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color1Property = AdamantiumProperty.Register(nameof(Color1),
-        typeof(Color), typeof(NoiseBrush), new BrushMetadata(new Color(15, 23, 42, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(NoiseBrush), new PropertyMetadata(new Color(15, 23, 42, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color2Property = AdamantiumProperty.Register(nameof(Color2),
-        typeof(Color), typeof(NoiseBrush), new BrushMetadata(new Color(148, 163, 184, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(NoiseBrush), new PropertyMetadata(new Color(148, 163, 184, 255), PropertyMetadataOptions.AffectsPaint));
 
     // Optional MID color: with a non-zero alpha the noise maps through a 3-color gradient-map ramp (Color1 -> MidColor ->
     // Color2) instead of the plain two-color duotone - terrain / heat-map / lava looks. Default transparent = off.
     public static readonly AdamantiumProperty MidColorProperty = AdamantiumProperty.Register(nameof(MidColor),
-        typeof(Color), typeof(NoiseBrush), new BrushMetadata(new Color(0, 0, 0, 0), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(NoiseBrush), new PropertyMetadata(new Color(0, 0, 0, 0), PropertyMetadataOptions.AffectsPaint));
 
     // The base noise function FBM layers - swaps the whole look (smooth simplex/perlin vs blockier value vs cellular Worley).
     public static readonly AdamantiumProperty NoiseTypeProperty = AdamantiumProperty.Register(nameof(NoiseType),
-        typeof(NoiseType), typeof(NoiseBrush), new BrushMetadata(NoiseType.Simplex, PropertyMetadataOptions.AffectsPaint));
+        typeof(NoiseType), typeof(NoiseBrush), new PropertyMetadata(NoiseType.Simplex, PropertyMetadataOptions.AffectsPaint));
 
     // Flow animation: with Animate on, the Worley feature points orbit over the flow clock's time so the cells "flow"
     // in place (the classic animated-Voronoi look). The other noise types slowly drift instead. No re-bake - the shader
     // reads the clock each frame while the retained draw replays (like FractalBrush.Animate).
     public static readonly AdamantiumProperty AnimateProperty = AdamantiumProperty.Register(nameof(Animate),
-        typeof(bool), typeof(NoiseBrush), new BrushMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
+        typeof(bool), typeof(NoiseBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
 
     public static readonly AdamantiumProperty FlowSpeedProperty = AdamantiumProperty.Register(nameof(FlowSpeed),
-        typeof(double), typeof(NoiseBrush), new BrushMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnFlowSpeedChanged));
+        typeof(double), typeof(NoiseBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnFlowSpeedChanged));
 
     // CombustibleVoronoi only: true = the built-in blackbody FIRE palette; false = color it through this brush's own
     // Color1 -> MidColor -> Color2 ramp (so any palette - ice, toxic, etc.). Ignored by every other noise type.
     public static readonly AdamantiumProperty UseFirePaletteProperty = AdamantiumProperty.Register(nameof(UseFirePalette),
-        typeof(bool), typeof(NoiseBrush), new BrushMetadata(true, PropertyMetadataOptions.AffectsPaint));
+        typeof(bool), typeof(NoiseBrush), new PropertyMetadata(true, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The base noise cell in logical px (bigger = coarser). Default 40.</summary>
     public double Scale

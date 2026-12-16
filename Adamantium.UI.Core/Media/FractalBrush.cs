@@ -17,40 +17,40 @@ public sealed class FractalBrush : Brush
     // PAINT, all of them: the fractal is fill-relative, so changing any of these re-colors the same pixels - never a
     // shape or layout change (see Brush.Opacity).
     public static readonly AdamantiumProperty FractalProperty = AdamantiumProperty.Register(nameof(Fractal),
-        typeof(FractalType), typeof(FractalBrush), new BrushMetadata(FractalType.Julia, PropertyMetadataOptions.AffectsPaint));
+        typeof(FractalType), typeof(FractalBrush), new PropertyMetadata(FractalType.Julia, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty CenterProperty = AdamantiumProperty.Register(nameof(Center),
-        typeof(Vector2<double>), typeof(FractalBrush), new BrushMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
+        typeof(Vector2<double>), typeof(FractalBrush), new PropertyMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty CenterFineProperty = AdamantiumProperty.Register(nameof(CenterFine),
-        typeof(Vector2<double>), typeof(FractalBrush), new BrushMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
+        typeof(Vector2<double>), typeof(FractalBrush), new PropertyMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty ZoomProperty = AdamantiumProperty.Register(nameof(Zoom),
-        typeof(double), typeof(FractalBrush), new BrushMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(FractalBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty IterationsProperty = AdamantiumProperty.Register(nameof(Iterations),
-        typeof(int), typeof(FractalBrush), new BrushMetadata(120, PropertyMetadataOptions.AffectsPaint));
+        typeof(int), typeof(FractalBrush), new PropertyMetadata(120, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty CProperty = AdamantiumProperty.Register(nameof(C),
-        typeof(Vector2<double>), typeof(FractalBrush), new BrushMetadata(new Vector2<double>(-0.8f, 0.156f), PropertyMetadataOptions.AffectsPaint));
+        typeof(Vector2<double>), typeof(FractalBrush), new PropertyMetadata(new Vector2<double>(-0.8f, 0.156f), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color1Property = AdamantiumProperty.Register(nameof(Color1),
-        typeof(Color), typeof(FractalBrush), new BrushMetadata(new Color(11, 18, 43, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(FractalBrush), new PropertyMetadata(new Color(11, 18, 43, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color2Property = AdamantiumProperty.Register(nameof(Color2),
-        typeof(Color), typeof(FractalBrush), new BrushMetadata(new Color(34, 211, 238, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(FractalBrush), new PropertyMetadata(new Color(34, 211, 238, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty AnimateProperty = AdamantiumProperty.Register(nameof(Animate),
-        typeof(bool), typeof(FractalBrush), new BrushMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
+        typeof(bool), typeof(FractalBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
 
     public static readonly AdamantiumProperty MorphSpeedProperty = AdamantiumProperty.Register(nameof(MorphSpeed),
-        typeof(double), typeof(FractalBrush), new BrushMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnMorphSpeedChanged));
+        typeof(double), typeof(FractalBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnMorphSpeedChanged));
 
     public static readonly AdamantiumProperty FormulaProperty = AdamantiumProperty.Register(nameof(Formula),
-        typeof(FractalFormula), typeof(FractalBrush), new BrushMetadata(FractalFormula.Quadratic, PropertyMetadataOptions.AffectsPaint));
+        typeof(FractalFormula), typeof(FractalBrush), new PropertyMetadata(FractalFormula.Quadratic, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty PowerProperty = AdamantiumProperty.Register(nameof(Power),
-        typeof(double), typeof(FractalBrush), new BrushMetadata(2.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(FractalBrush), new PropertyMetadata(2.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The C-mode: Julia (C = a constant, the fragment is z0) or Mandelbrot (C = the fragment, z0 = 0). Orthogonal
     /// to <see cref="Formula"/>. Default Julia (the one that morphs). Ignored by <see cref="FractalFormula.Newton"/>.</summary>

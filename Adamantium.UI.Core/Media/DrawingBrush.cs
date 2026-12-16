@@ -10,7 +10,7 @@ public sealed class DrawingBrush : TileBrush
 {
     // PAINT: the drawing fills the shape it is given, so swapping it re-colors the same pixels and never touches layout.
     public static readonly AdamantiumProperty DrawingProperty = AdamantiumProperty.Register(nameof(Drawing),
-        typeof(Drawing), typeof(DrawingBrush), new BrushMetadata(null, PropertyMetadataOptions.AffectsPaint, OnDrawingChanged));
+        typeof(Drawing), typeof(DrawingBrush), new PropertyMetadata(null, PropertyMetadataOptions.AffectsPaint, OnDrawingChanged));
 
     // SHARED with every frozen clone of this brush (see CreateClone): the raster fallback keys its bake cache by this
     // object's identity, so a clone with a fresh one would miss the cache for ever - and, because a snapshot is rebuilt

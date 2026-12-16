@@ -11,7 +11,7 @@ public sealed class ImageBrush : TileBrush
 {
     // PAINT: the image fills the shape it is given, so swapping it re-colors the same pixels and never touches layout.
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
-        typeof(ImageSource), typeof(ImageBrush), new BrushMetadata(null, PropertyMetadataOptions.AffectsPaint, OnSourceChanged));
+        typeof(ImageSource), typeof(ImageBrush), new PropertyMetadata(null, PropertyMetadataOptions.AffectsPaint, OnSourceChanged));
 
     public ImageBrush() { }
 

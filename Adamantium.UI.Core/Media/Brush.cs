@@ -30,8 +30,6 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    // The immutable appearance the render path reads - see Snapshot.
    private volatile Brush _snapshot;
 
-   private bool _isFrozen;
-
    private int _bakedHolds;
 
    // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
@@ -42,7 +40,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    // it can also be recognized as composited (run on the render thread) without the renderer keeping a hardcoded list of
    // "known" brush properties. The loading-skeleton pulse animates exactly this.
    public static readonly AdamantiumProperty OpacityProperty = AdamantiumProperty.Register(nameof(Opacity),
-      typeof (Double), typeof (Brush), new BrushMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
+      typeof (Double), typeof (Brush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
 
    protected Brush()
    {
@@ -66,7 +64,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
    }
 
-   public bool IsFrozen => _isFrozen;
+   public bool IsFrozen => IsSealed;
 
    /// <summary>How a print puts this brush on paper: a picture unless the brush says otherwise, so a brush no print knows
    /// is printed as what it paints and never left out.</summary>
@@ -79,7 +77,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// <summary>The immutable snapshot of this brush's CURRENT appearance - what the bake/draw path reads. A frozen brush is
    /// its own snapshot. Null until the brush has been prepared for rendering, which every payload does in its constructor
    /// (see <see cref="ForRendering"/>), so a brush that can be drawn always has one.</summary>
-   public Brush Snapshot => _isFrozen ? this : _snapshot;
+   public Brush Snapshot => IsFrozen ? this : _snapshot;
 
    private static long _paintEpoch;
 
@@ -177,7 +175,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       // Never painted otherwise: nothing to tell its owners, and nothing to sweep - shared by every instance as it is.
-      if (_isFrozen)
+      if (IsFrozen)
           return;
 
       var joined = false;
@@ -429,7 +427,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// that owns the brush (recording), never on the render thread.</summary>
    public Brush ForRendering()
    {
-      if (!_isFrozen) _snapshot ??= CreateFrozenCore();
+      if (!IsFrozen)
+         _snapshot ??= CreateFrozenCore();
       return this;
    }
 
@@ -473,10 +472,10 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    internal static T Frozen<T>(T brush) where T : Brush => AsFrozen(brush);
 
    // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) writes it freely; from here on
-   // every property refuses a value (BrushMetadata), so the clone can never change.
+   // every property refuses a value, so the clone can never change.
    protected static T AsFrozen<T>(T clone) where T : Brush
    {
-      clone._isFrozen = true;
+      clone.Seal();
       return clone;
    }
 }

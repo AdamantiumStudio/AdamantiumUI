@@ -13,10 +13,10 @@ public sealed class LinearGradientBrush : GradientBrush
 
     // PAINT: the axis is RELATIVE to the filled bounds, so turning it re-colors the same pixels (see Brush.Opacity).
     public static readonly AdamantiumProperty StartPointProperty = AdamantiumProperty.Register(nameof(StartPoint),
-        typeof(Vector2<double>), typeof(LinearGradientBrush), new BrushMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
+        typeof(Vector2<double>), typeof(LinearGradientBrush), new PropertyMetadata(new Vector2<double>(0, 0), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty EndPointProperty = AdamantiumProperty.Register(nameof(EndPoint),
-        typeof(Vector2<double>), typeof(LinearGradientBrush), new BrushMetadata(new Vector2<double>(1, 1), PropertyMetadataOptions.AffectsPaint));
+        typeof(Vector2<double>), typeof(LinearGradientBrush), new PropertyMetadata(new Vector2<double>(1, 1), PropertyMetadataOptions.AffectsPaint));
 
     public Vector2<double> StartPoint
     {

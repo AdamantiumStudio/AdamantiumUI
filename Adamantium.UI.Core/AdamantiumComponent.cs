@@ -10,6 +10,12 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
 {
     public UInt128 Uid { get; set; }
 
+    /// <summary>Whether every property of this component refuses a value, however it is written.</summary>
+    protected bool IsSealed { get; private set; }
+
+    /// <summary>Makes this component read-only for good.</summary>
+    protected void Seal() => IsSealed = true;
+
     // Only the properties actually GIVEN a value, created on first write: a control registers ~65 and is given ~5, and
     // seeding all of them cost 533 MB on a 60 000-component grid. Concurrent because it grows while worker threads read
     // it (parallel arrange), with concurrency 1 - the map belongs to one component. Keyed by the property OBJECT:
@@ -1328,6 +1334,11 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     private void RunSetValueSequence(AdamantiumProperty property, object value, ValuePriority priority,
         bool raiseValueChangedEvent, InheritedChange? inherited = null)
     {
+        if (IsSealed)
+        {
+            throw new InvalidOperationException($"{GetType().Name} is read-only, '{property.Name}' cannot be set: change a copy of it.");
+        }
+
         var metadata = property.GetDefaultMetadata(GetType());
         if (value != AdamantiumProperty.UnsetValue && property.ValidateValueCallBack?.Invoke(value) == false)
         {
