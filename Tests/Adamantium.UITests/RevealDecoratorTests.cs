@@ -75,7 +75,7 @@ public class RevealDecoratorTests
     }
 
     [Test]
-    public void ItClipsByDefault_WhatItHidesIsNotDrawnOverItsNeighbours()
+    public void ItClipsByDefault_WhatItHidesIsNotDrawnOverItsNeighbors()
     {
         Assert.That(new RevealDecorator().ClipToBounds, Is.True);
     }

@@ -80,7 +80,7 @@ public class ClipPlacementRenderTests
         }
     }
 
-    private sealed class Neighbour : MeasurableUIComponent
+    private sealed class Neighbor : MeasurableUIComponent
     {
         public Color Shade = new(40, 40, 40);
 
@@ -93,7 +93,7 @@ public class ClipPlacementRenderTests
     private OffscreenTestRenderer _renderer;
     private VisualRoot _root;
     private MarkedSheet _sheet;
-    private Neighbour _neighbour;
+    private Neighbor _neighbor;
     private byte[] _pixels;
 
     [SetUp]
@@ -103,12 +103,12 @@ public class ClipPlacementRenderTests
         _renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)),
             Width, Height) { ClearColor = Colors.Black };
         _sheet = new MarkedSheet { Width = Width, Height = Height };
-        _neighbour = new Neighbour { Width = 10, Height = 10 };
-        Canvas.SetLeft(_neighbour, Width - 10);
-        Canvas.SetTop(_neighbour, Height - 10);
+        _neighbor = new Neighbor { Width = 10, Height = 10 };
+        Canvas.SetLeft(_neighbor, Width - 10);
+        Canvas.SetTop(_neighbor, Height - 10);
         var canvas = new Canvas();
         canvas.Children.Add(_sheet);
-        canvas.Children.Add(_neighbour);
+        canvas.Children.Add(_neighbor);
         _root = new VisualRoot(canvas, Width, Height);
     }
 
@@ -279,8 +279,8 @@ public class ClipPlacementRenderTests
         _sheet.Camera.Matrix = At(10, 10);
         Draw();
 
-        _neighbour.Shade = new Color(60, 60, 60);
-        _neighbour.InvalidateRender(false);
+        _neighbor.Shade = new Color(60, 60, 60);
+        _neighbor.InvalidateRender(false);
         _sheet.Camera.Matrix = TurnedAnyAngle;
         Draw();
 

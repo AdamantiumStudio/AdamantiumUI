@@ -3204,9 +3204,9 @@ public class PropertyGridTests
         });
     }
 
-    // The button SAYS so before it is pressed: greyed while its command cannot run, back as soon as it can.
+    // The button SAYS so before it is pressed: grayed while its command cannot run, back as soon as it can.
     [Test]
-    public void TheActionButtonIsGreyedWhileItsCommandCannotRun()
+    public void TheActionButtonIsGrayedWhileItsCommandCannotRun()
     {
         var target = new Target();
         var command = new Recording { CanRun = false };
@@ -3229,7 +3229,7 @@ public class PropertyGridTests
         row.Measure(new Size<double>(400, 40), force: true);
         row.Arrange(new Rect(0, 0, 400, 40));
 
-        var greyed = action.IsEnabled;
+        var grayed = action.IsEnabled;
         command.CanRun = true;
         command.RaiseCanExecuteChanged();
         var back = action.IsEnabled;
@@ -3238,9 +3238,9 @@ public class PropertyGridTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(greyed, Is.False, "greyed while the command cannot run");
+            Assert.That(grayed, Is.False, "grayed while the command cannot run");
             Assert.That(back, Is.True, "back once it can");
-            Assert.That(action.IsEnabled, Is.False, "greyed again");
+            Assert.That(action.IsEnabled, Is.False, "grayed again");
         });
     }
 

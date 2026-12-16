@@ -109,13 +109,13 @@ public class UniverseService : IUniverseService
         }, cancellationToken);
 
         bool closed;
-        // Read once under the lock: one cancelled after it gets the universe kept, not dropped with no one to remove it.
-        bool cancelled;
+        // Read once under the lock: one canceled after it gets the universe kept, not dropped with no one to remove it.
+        bool canceled;
         lock (_locker)
         {
             closed = _closed;
-            cancelled = cancellationToken.IsCancellationRequested;
-            if (!closed && cancelled)
+            canceled = cancellationToken.IsCancellationRequested;
+            if (!closed && canceled)
             {
                 _retired.Add(universe);
             }
@@ -131,7 +131,7 @@ public class UniverseService : IUniverseService
             throw new OperationCanceledException("The application is shutting down.");
         }
 
-        if (cancelled)
+        if (canceled)
         {
             throw new OperationCanceledException(cancellationToken);
         }

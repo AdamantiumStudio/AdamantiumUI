@@ -133,7 +133,7 @@ public class WindowKeyBindingTests
 
         Press(field, Key.Escape);
 
-        Assert.That(data.Cancelled, Is.EqualTo(1));
+        Assert.That(data.Canceled, Is.EqualTo(1));
     }
 
     [Test]
@@ -325,8 +325,8 @@ public class WindowKeyBindingTests
         var cancel = new Button { IsCancel = true };
         var side = new StackPanel { Children = { new Button() } };
         var window = new Window { UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()), Width = 400, Height = 300,Content = new StackPanel { Children = { field, cancel, side } } };
-        var cancelled = 0;
-        cancel.Click += (_, _) => cancelled++;
+        var canceled = 0;
+        cancel.Click += (_, _) => canceled++;
         var ran = 0;
         side.InputBindings.Add(new KeyBinding(new AdamantiumCommand(() => ran++), KeyGesture.Parse("Escape")));
         side.InputBindings.Add(new KeyBinding(new AdamantiumCommand(() => ran++), KeyGesture.Parse("Tab")));
@@ -336,7 +336,7 @@ public class WindowKeyBindingTests
         Press(field, Key.Escape);
         Press(field, Key.Tab);
 
-        Assert.That((cancelled, ran), Is.EqualTo((1, 0)));
+        Assert.That((canceled, ran), Is.EqualTo((1, 0)));
     }
 
     [Test]
@@ -355,9 +355,9 @@ public class WindowKeyBindingTests
 
     private sealed class Commands
     {
-        public int Cancelled { get; private set; }
+        public int Canceled { get; private set; }
 
-        public AdamantiumCommand Cancel => new(() => Cancelled++);
+        public AdamantiumCommand Cancel => new(() => Canceled++);
     }
 
     // An overlay window answers Enter with its default button, as a window does - its card is a tree of its own, which
@@ -419,15 +419,15 @@ public class WindowKeyBindingTests
     public void EscapeInAnOverlayWindowThatKeepsOpenOnIt_PressesNoCancelButton()
     {
         var (window, _, _) = Layout();
-        var (dialog, field) = Dialog(window, out _, out var cancelled);
+        var (dialog, field) = Dialog(window, out _, out var canceled);
         dialog.CloseByEscape = false;
 
         FromTheKeyboard(field, Key.Escape);
 
-        Assert.That((cancelled(), dialog.IsOpen), Is.EqualTo((0, true)));
+        Assert.That((canceled(), dialog.IsOpen), Is.EqualTo((0, true)));
     }
 
-    private static (OverlayWindow Dialog, TextBox Field) Dialog(Window window, out Func<int> made, out Func<int> cancelled)
+    private static (OverlayWindow Dialog, TextBox Field) Dialog(Window window, out Func<int> made, out Func<int> canceled)
     {
         var field = new TextBox();
         var makes = 0;
@@ -450,7 +450,7 @@ public class WindowKeyBindingTests
         window.PopupLayer.UpdateLayout(new Size<double>(400, 300));
         Settle(window);
         made = () => makes;
-        cancelled = () => cancels;
+        canceled = () => cancels;
         return (dialog, field);
     }
 

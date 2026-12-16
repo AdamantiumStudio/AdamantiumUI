@@ -91,7 +91,7 @@ public class CanvasItemNamesTests
     }
 
     [Test]
-    public void SomethingSvgLeavesOut_LeavesItsNameOut_TooRatherThanOnItsNeighbour()
+    public void SomethingSvgLeavesOut_LeavesItsNameOut_TooRatherThanOnItsNeighbor()
     {
         var shape = Box("Bolts");
         shape.Order = 0;

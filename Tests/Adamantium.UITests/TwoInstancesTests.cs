@@ -57,7 +57,7 @@ public class TwoInstancesTests
     }
 
     // What both instances show of one view model: converted by each, for itself.
-    private sealed class Labelled : IValueConverter
+    private sealed class Labeled : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
             $"width {value}";
@@ -135,7 +135,7 @@ public class TwoInstancesTests
 
             SharedText = new TextBlock();
             SharedText.SetBinding(TextBlock.TextProperty,
-                new Binding(nameof(Row.Width)) { Source = shared, Converter = new Labelled() });
+                new Binding(nameof(Row.Width)) { Source = shared, Converter = new Labeled() });
             _stack.Children.Add(SharedText);
 
             Root.Add(_stack);

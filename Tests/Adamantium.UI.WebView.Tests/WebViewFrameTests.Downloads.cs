@@ -10,7 +10,7 @@ namespace Adamantium.UI.WebView.Tests;
 
 /// <summary>
 /// A file the page downloads is asked of the view and saved where the application says - its bytes as sent, followed
-/// as they come; refused, nothing is saved; paused, it waits, and goes on or is cancelled.
+/// as they come; refused, nothing is saved; paused, it waits, and goes on or is canceled.
 /// </summary>
 public partial class WebViewFrameTests
 {
@@ -108,13 +108,13 @@ public partial class WebViewFrameTests
     }
 
     [Test]
-    public void ADownloadPaused_Waits_GoesOnWhenResumed_AndIsCancelled()
+    public void ADownloadPaused_Waits_GoesOnWhenResumed_AndIsCanceled()
     {
         using var site = new LocalSite("<title>files</title>", fileBytes: 4_000_000, pieceDelayMs: 20);
         var folder = Path.Combine(Path.GetTempPath(), "AdamantiumDownloads", Guid.NewGuid().ToString("N"));
         var target = Path.Combine(folder, "slow.bin");
         WebDownload asked = null;
-        WebDownloadState paused = default, resumed = default, cancelled = default;
+        WebDownloadState paused = default, resumed = default, canceled = default;
         long atPause = 0, afterPause = 0, afterResume = 0;
         try
         {
@@ -146,7 +146,7 @@ public partial class WebViewFrameTests
 
                 asked.Cancel();
                 Pump(() => asked.IsFinished, TimeSpan.FromSeconds(5));
-                cancelled = asked.State;
+                canceled = asked.State;
             }));
 
             Assert.Multiple(() =>
@@ -156,9 +156,9 @@ public partial class WebViewFrameTests
                 Assert.That(afterPause, Is.EqualTo(atPause), "nothing comes in while paused");
                 Assert.That(resumed, Is.EqualTo(WebDownloadState.InProgress));
                 Assert.That(afterResume, Is.GreaterThan(afterPause), "it goes on");
-                Assert.That(cancelled, Is.EqualTo(WebDownloadState.Cancelled));
+                Assert.That(canceled, Is.EqualTo(WebDownloadState.Cancelled));
                 Assert.That(Directory.Exists(folder) ? Directory.GetFiles(folder) : [], Is.Empty,
-                    "a cancelled download leaves no file, nor the part come in");
+                    "a canceled download leaves no file, nor the part come in");
             });
         }
         finally
@@ -349,7 +349,7 @@ public partial class WebViewFrameTests
             Assert.Multiple(() =>
             {
                 Assert.That(receiving, Is.True, $"bytes came within 10 s of saving ({asked.State})");
-                Assert.That(finished, Is.True, $"finished within 10 s of cancelling ({asked.State})");
+                Assert.That(finished, Is.True, $"finished within 10 s of canceling ({asked.State})");
                 Assert.That(relativeThrew, Is.True, "a relative path is refused");
                 Assert.That(savedAt, Is.EqualTo(Path.Combine(folder, "first.bin")), "the first answer holds");
                 Assert.That(forgottenUnfinished, Is.False, "one coming in is not forgotten");
@@ -411,7 +411,7 @@ public partial class WebViewFrameTests
                 Assert.That(state, Is.EqualTo(WebDownloadState.Interrupted));
                 Assert.That(reason, Is.EqualTo(WebDownloadInterruption.Server), "it sent less than it said");
                 Assert.That(finished, Is.False, "it may still go on");
-                Assert.That(asked?.State, Is.EqualTo(WebDownloadState.Cancelled), "and cancelled, it is done");
+                Assert.That(asked?.State, Is.EqualTo(WebDownloadState.Cancelled), "and canceled, it is done");
                 Assert.That(Directory.Exists(folder) ? Directory.GetFiles(folder) : [], Is.Empty, "its part with it");
                 Assert.That(forgotten, Is.True);
             });
