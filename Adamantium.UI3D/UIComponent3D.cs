@@ -98,8 +98,8 @@ public abstract class UIComponent3D : FundamentalUIComponent, IUIComponent3D, IE
     }
 
     /// <summary>How it stands across the room it is given: at its left, in the middle, at its right, or stretched over
-    /// all of it - unless given its own <see cref="Width"/>, when it stands at the left. A root stands so against its
-    /// entity's point: to the right of it, centered on it, to the left of it; stretched, centered.</summary>
+    /// all of it - unless given its own <see cref="Width"/>, when it stands at the left. A root stands on
+    /// that side of its entity's point: to the left of it, centered on it, to the right of it; stretched, centered.</summary>
     public HorizontalAlignment HorizontalAlignment
     {
         get => GetValue<HorizontalAlignment>(HorizontalAlignmentProperty);
@@ -107,8 +107,8 @@ public abstract class UIComponent3D : FundamentalUIComponent, IUIComponent3D, IE
     }
 
     /// <summary>How it stands down the room it is given: at its top, in the middle, at its bottom, or stretched over all
-    /// of it - unless given its own <see cref="Height"/>, when it stands at the top. A root stands so against its
-    /// entity's point: below it, centered on it, above it; stretched, above it.</summary>
+    /// of it - unless given its own <see cref="Height"/>, when it stands at the top. A root stands on that
+    /// side of its entity's point: above it, centered on it, below it; stretched, above it.</summary>
     public VerticalAlignment VerticalAlignment
     {
         get => GetValue<VerticalAlignment>(VerticalAlignmentProperty);

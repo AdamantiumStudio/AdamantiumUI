@@ -598,8 +598,8 @@ public sealed partial class ControlProcessor
     // Where along its width the alignment puts the point it stands at, its margin keeping it off the point.
     private static double Along(HorizontalAlignment alignment, double width, Thickness margin) => alignment switch
     {
-        HorizontalAlignment.Left => -margin.Left,
-        HorizontalAlignment.Right => width + margin.Right,
+        HorizontalAlignment.Left => width + margin.Right,
+        HorizontalAlignment.Right => -margin.Left,
         _ => (width - margin.Left + margin.Right) / 2
     };
 
@@ -607,7 +607,7 @@ public sealed partial class ControlProcessor
     // a plate does (ScreenPlacement.Against).
     private static double AlongDown(VerticalAlignment alignment, double height, Thickness margin) => alignment switch
     {
-        VerticalAlignment.Top => -margin.Top,
+        VerticalAlignment.Bottom => -margin.Top,
         VerticalAlignment.Center => (height - margin.Top + margin.Bottom) / 2,
         _ => height + margin.Bottom
     };
