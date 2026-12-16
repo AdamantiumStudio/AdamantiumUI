@@ -23,6 +23,9 @@
         <!-- Denser than the other two, like everything in this theme - see Fluent's set. -->
         <Setter Property="EditorHeight" Value="19"/>
         <Setter Property="MixedText" Value="{Localize PropertyGridStrings.MultipleValues}"/>
+        <Setter Property="NoneText" Value="{Localize PropertyGridStrings.None}"/>
+        <Setter Property="OwnCopyText" Value="{Localize PropertyGridStrings.OwnCopy}"/>
+        <Setter Property="RemoveText" Value="{Localize PropertyGridStrings.Remove}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PropertyGrid">

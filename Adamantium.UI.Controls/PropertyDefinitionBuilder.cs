@@ -16,6 +16,8 @@ namespace Adamantium.UI.Controls;
 public class PropertyDefinitionBuilder
 {
     private readonly ConditionalWeakTable<Type, StrongBox<object>> _pristine = new();
+    private readonly Dictionary<Type, IReadOnlyList<Type>> _kinds = new();
+    private List<Type> _madeTypes;
 
     /// <summary>How deep a nested object is opened into properties of its own. One level by default: a transform inside
     /// a component is worth showing, a whole object graph is not - and a cycle would never end.</summary>
@@ -109,6 +111,59 @@ public class PropertyDefinitionBuilder
     /// while there is depth left (<see cref="MaxDepth"/>).</summary>
     protected virtual bool Opens(Type type, int depth) => depth < MaxDepth && !type.IsPrimitive;
 
+    /// <summary>Whether a property of <paramref name="type"/> is an object line - its kind chosen, then opened into the
+    /// lines of the kind held - instead of lines fixed by the type. None here.</summary>
+    protected virtual bool ChoosesKind(Type type) => false;
+
+    /// <summary>Whether a property of <paramref name="type"/> is a list line - items added by kind and taken out - when its
+    /// items are objects some kind makes. None here.</summary>
+    protected virtual bool ListsItems(Type type) => false;
+
+    // The type of the items a list holds: T of the IList<T> it is.
+    private static Type ItemTypeOf(Type list) =>
+        list.GetInterfaces().Append(list)
+            .FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IList<>))
+            ?.GetGenericArguments()[0];
+
+    /// <summary>The kinds a value of <paramref name="declared"/> can be made of: the public concrete types of the loaded
+    /// assemblies it takes that a parameterless constructor makes.</summary>
+    protected IReadOnlyList<Type> ListKinds(Type declared)
+    {
+        if (!_kinds.TryGetValue(declared, out var kinds))
+        {
+            kinds = ListMadeTypes().Where(declared.IsAssignableFrom).OrderBy(kind => kind.Name, StringComparer.Ordinal).ToList();
+            _kinds.Add(declared, kinds);
+        }
+
+        return kinds;
+    }
+
+    // Every public concrete type a parameterless constructor makes, read once from the assemblies loaded.
+    private List<Type> ListMadeTypes()
+    {
+        if (_madeTypes != null) return _madeTypes;
+
+        _madeTypes = [];
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies().Where(assembly => !assembly.IsDynamic))
+        {
+            Type[] types;
+            try
+            {
+                types = assembly.GetExportedTypes();
+            }
+            catch (ReflectionTypeLoadException partly)
+            {
+                // An assembly with a type that will not load still offers those that do.
+                types = partly.Types.Where(type => type != null).ToArray();
+            }
+
+            _madeTypes.AddRange(types.Where(type => type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false }
+                                                    && type.GetConstructor(Type.EmptyTypes) != null));
+        }
+
+        return _madeTypes;
+    }
+
     /// <summary>The line of one property, bound by its name; null for one an inspector cannot show.</summary>
     protected PropertyDefinition Describe(PropertyInfo property) => DefinitionFor(property, 0);
 
@@ -125,8 +180,7 @@ public class PropertyDefinitionBuilder
         // A property with no setter is read-only whatever anything else says - the inspector must not offer an edit
         // that cannot land. And one that ALREADY said it cannot be edited (an object shown as text because there was
         // no depth left to open it) keeps that: a writable property does not make a line that has no editor editable.
-        definition.IsReadOnly |= !property.CanWrite
-                                || property.SetMethod is not { IsPublic: true }
+        definition.IsReadOnly |= definition.WritesThroughSetter && (!property.CanWrite || property.SetMethod is not { IsPublic: true })
                                 || property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly == true;
 
         if (!definition.IsReadOnly) ReadDefault(definition, property);
@@ -178,9 +232,13 @@ public class PropertyDefinitionBuilder
         if (DateTimeValues.IsDate(type)) return new DateTimeProperty { Format = DateTimeValues.FormatFor(type) };
         if (type == typeof(TimeSpan)) return new DurationProperty();
         if (type == typeof(Color)) return new ColorProperty();
-        if (typeof(Brush).IsAssignableFrom(type)) return new SolidColorBrushProperty();
+        if (typeof(Brush).IsAssignableFrom(type))
+            return new BrushProperty { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
         if (type == typeof(Thickness)) return new ThicknessProperty();
         if (type == typeof(CornerRadius)) return new CornerRadiusProperty();
+        if (ListsItems(type) && ItemTypeOf(type) is { } item && ListKinds(item) is { Count: > 0 } items)
+            return new ListProperty { Kinds = items, Builder = this, IsExpanded = true };
+        if (ChoosesKind(type)) return new ObjectProperty { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
 
         // Anything else is an object: opened into lines of its own while there is depth left, and shown as plain text
         // when there is not. Text rather than nothing, because "Material: Steel" still tells the reader something.

@@ -9,6 +9,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -112,6 +113,141 @@ public class InspectedElementTreeTests
             Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("Padding").And.Contain("Width"));
         });
     }
+
+    [Test]
+    public void AnObjectNotThere_IsMadeByItsKind_AndOpensIntoItsLines()
+    {
+        var plate = new Border();
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+        var shadow = RowOf(grid, "Shadow");
+        var choices = (shadow?.Editor as DropDown)?.ItemsSource?.Cast<ObjectKind>().Select(kind => kind.Name).ToList();
+
+        Choose(shadow, nameof(Shadow));
+        Settle();
+        var lines = Within<PropertyRow>(grid).Select(row => (row.Definition.Binding as Binding)?.Path?.Path).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(choices, Is.EqualTo(new[] { grid.NoneText, nameof(Shadow) }), "nothing, or the one kind there is");
+            Assert.That(plate.Shadow, Is.Not.Null, "made");
+            Assert.That(lines, Does.Contain("Shadow.BlurRadius").And.Contain("Shadow.Color"), "opened into its lines");
+        });
+    }
+
+    [Test]
+    public void ABrush_IsChosenAmongEveryKind_AndASolidOneTurnedGradientKeepsItsColor()
+    {
+        var plate = new Border { Background = new SolidColorBrush(Colors.Red) };
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+        var background = RowOf(grid, "Background");
+        var kinds = (background?.Editor as DropDown)?.ItemsSource?.Cast<ObjectKind>().Select(kind => kind.Name).ToList();
+
+        Choose(background, nameof(LinearGradientBrush));
+        Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds, Is.SupersetOf(new[] { nameof(SolidColorBrush), nameof(LinearGradientBrush),
+                nameof(RadialGradientBrush), nameof(ConicGradientBrush), nameof(ImageBrush), nameof(NoiseBrush),
+                nameof(MeshGradientBrush), nameof(VisualBrush) }), "every kind of brush");
+            Assert.That(plate.Background, Is.InstanceOf<LinearGradientBrush>());
+            Assert.That((plate.Background as LinearGradientBrush)?.GradientStops.First().Color, Is.EqualTo(Colors.Red),
+                "from the color it had");
+        });
+    }
+
+    [Test]
+    public void AThemesBrush_OnlyShowsItsLines_AndOffersACopyOfItsOwn()
+    {
+        var plate = new Border { Background = Brushes.Red };
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+        var color = RowAt(grid, "Background.Color")?.IsReadOnly;
+
+        Choose(RowOf(grid, "Background"), grid.OwnCopyText);
+        Settle();
+        var lines = Within<PropertyRow>(grid).Select(row => (row.Definition.Binding as Binding)?.Path?.Path).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(color, Is.True, "a frozen brush is not changed in place");
+            Assert.That(plate.Background, Is.Not.SameAs(Brushes.Red).And.InstanceOf<SolidColorBrush>());
+            Assert.That(plate.Background.IsFrozen, Is.False, "its own");
+            Assert.That(RowAt(grid, "Background.Color")?.IsReadOnly, Is.False, "now written");
+            Assert.That(lines, Does.Not.Contain("Background.InheritanceParent"), "only what the brush registers");
+        });
+    }
+
+    [Test]
+    public void AList_TakesAnItemOfAKind_AndGivesOneBackFromItsOwnLine()
+    {
+        var plate = new Border();
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+
+        Choose(RowOf(grid, "Transitions"), $"+ {nameof(Adamantium.UI.Core.Media.Animation.DoubleTransition)}");
+        Settle();
+        var made = plate.Transitions?.Count;
+        Choose(RowOf(grid, "Transitions"), $"+ {nameof(Adamantium.UI.Core.Media.Animation.DoubleTransition)}");
+        Settle();
+        var added = plate.Transitions?.Count;
+        var item = RowAt(grid, "Transitions[1]");
+        var duration = RowAt(grid, "Transitions[1].Duration") != null;
+
+        Choose(item, grid.RemoveText);
+        Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(made, Is.EqualTo(1), "no list yet: one made with the item");
+            Assert.That(added, Is.EqualTo(2), "added into the list there");
+            Assert.That(duration, Is.True, "an item opens into its lines");
+            Assert.That(plate.Transitions?.Count, Is.EqualTo(1), "taken out from its own line");
+            Assert.That(RowAt(grid, "Transitions[1]"), Is.Null, "its line gone");
+        });
+    }
+
+    [Test]
+    public void AGradientsStops_AreAListOfItsLines()
+    {
+        var plate = new Border
+        {
+            Background = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1) } }
+        };
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+
+        Choose(RowAt(grid, "Background.GradientStops"), $"+ {nameof(GradientStop)}");
+        Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((plate.Background as GradientBrush)?.GradientStops.Count, Is.EqualTo(3));
+            Assert.That(RowAt(grid, "Background.GradientStops[2].Color"), Is.Not.Null, "the new stop's color, to pick");
+        });
+    }
+
+    // Chooses the kind named in the row's list, as a pick from the drop-down does.
+    private static void Choose(PropertyRow row, string name)
+    {
+        var drop = (DropDown)row.Editor;
+        drop.SelectedItem = drop.ItemsSource.Cast<ObjectKind>().First(kind => kind.Name == name);
+    }
+
+    private static PropertyRow RowAt(PropertyGrid grid, string path) =>
+        Within<PropertyRow>(grid).FirstOrDefault(row => (row.Definition?.Binding as Binding)?.Path?.Path == path);
 
     private static PropertyRow RowOf(PropertyGrid grid, string header) =>
         Within<PropertyRow>(grid).FirstOrDefault(row => Equals(row.Definition?.Header, header));

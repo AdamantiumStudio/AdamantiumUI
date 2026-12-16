@@ -21,6 +21,9 @@
              row is not a button. One number for every editor in it. -->
         <Setter Property="EditorHeight" Value="24"/>
         <Setter Property="MixedText" Value="{Localize PropertyGridStrings.MultipleValues}"/>
+        <Setter Property="NoneText" Value="{Localize PropertyGridStrings.None}"/>
+        <Setter Property="OwnCopyText" Value="{Localize PropertyGridStrings.OwnCopy}"/>
+        <Setter Property="RemoveText" Value="{Localize PropertyGridStrings.Remove}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PropertyGrid">

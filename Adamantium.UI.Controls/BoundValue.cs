@@ -82,6 +82,19 @@ internal sealed class BoundValue : FundamentalUIComponent
     internal Type DeclaredType =>
         _converting == null && _expression?.SourceType is { } type && type != typeof(object) ? type : null;
 
+    /// <summary>Runs a change made inside the value held - an item added to a list - where the object lives, as a value
+    /// written here would go.</summary>
+    internal void ChangeSource(Action change)
+    {
+        if (_expression == null)
+        {
+            change();
+            return;
+        }
+
+        _expression.ChangeSource(change);
+    }
+
     internal int Slot { get; set; }
 
     internal bool Agrees { get; set; }

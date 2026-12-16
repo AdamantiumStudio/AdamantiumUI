@@ -243,6 +243,10 @@ public abstract class BindingExpressionBase
    public virtual void UpdateSource()
    { }
 
+   /// <summary>Runs a change made inside the source's value - an item added to a list it holds - where the source lives,
+   /// as a write of it would go: here, at once.</summary>
+   public virtual void ChangeSource(Action change) => change();
+
    public virtual void UpdateTarget()
    { }
 

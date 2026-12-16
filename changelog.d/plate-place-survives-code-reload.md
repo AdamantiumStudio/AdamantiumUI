@@ -22,6 +22,15 @@
 - Editors chosen by type when lines are built by reflection: a color swatch for a `Color` and a `Brush`, a field typed
   as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessProperty`, `CornerRadiusProperty`,
   `MarkupTextProperty`), read by the type's own parser.
+- An object a property holds - an aura, a shadow, a brush - is chosen by its kind from a drop-down of every concrete
+  kind loaded (`ObjectProperty`, `BrushProperty`, `ObjectKind`) and opens into its own lines. A brush offers all its
+  kinds; a solid one turned into a gradient keeps its color. A theme's brush is shown read-only, with "Own copy" to edit
+  a copy of it. `PropertyGrid.NoneText`, `OwnCopyText` and `RemoveText` name the choices.
+- A list of objects - transitions, a gradient's stops - is a line of its own (`ListProperty`): an item of any kind is
+  added from its drop-down, a list made when there was none, and each item opens into its lines and can be removed
+  (`ListItemProperty`).
+- `PropertyDefinition.EditsWhole`, `MeetValue`, `CanWriteInto` and `WritesThroughSetter`;
+  `BindingExpressionBase.ChangeSource` runs a change inside the source's value where the source lives.
 
 ### Changed
 

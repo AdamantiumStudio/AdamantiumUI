@@ -284,10 +284,24 @@ public class PropertyRow : Control
         if (_values.Count == 0 || Definition == null) return false;
 
         var all = true;
+        var definition = Definition;
+        var dispatcher = Dispatcher;
 
         foreach (var bound in _values)
         {
-            if (!Definition.WriteInto(bound.Value, edited)) all = false;
+            var current = bound.Value;
+            if (!definition.CanWriteInto(current, edited))
+            {
+                all = false;
+                continue;
+            }
+
+            // Where the object lives, as its binding writes it; the row reads it again on its own loop once written.
+            bound.ChangeSource(() =>
+            {
+                definition.WriteInto(current, edited);
+                dispatcher?.Post(ShowHeld);
+            });
         }
 
         return all;
@@ -721,7 +735,9 @@ public class PropertyRow : Control
         // keeps it - the editor is the row, not a state of it. An editor with no empty state shows nothing for objects
         // that disagree; an unset value still gets an editor.
         Definition.Meet(ValueType);
-        var shown = !HasChildren && (Definition.EditorCanShowNothing || !IsMixed);
+        Definition.MeetValue(Value);
+        var summarized = HasChildren && !Definition.EditsWhole;
+        var shown = !summarized && (Definition.EditorCanShowNothing || !IsMixed);
         var template = !shown
             ? null
             : IsReadOnly ? Definition.ValueFor() : Definition.EditorFor() ?? Definition.ValueFor();
@@ -730,7 +746,7 @@ public class PropertyRow : Control
         if (rebuilt) UnhookEditor();
 
         _valueHost.ContentTemplate = template;
-        _valueHost.Content = HasChildren ? (Definition as CompositeProperty)?.Summary : Shown(Value);
+        _valueHost.Content = summarized ? (Definition as CompositeProperty)?.Summary : Shown(Value);
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();

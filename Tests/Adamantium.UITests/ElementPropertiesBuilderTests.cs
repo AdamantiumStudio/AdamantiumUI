@@ -61,7 +61,7 @@ public class ElementPropertiesBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(LineOf(sections, "Background"), Is.InstanceOf<SolidColorBrushProperty>(), "a brush, a swatch");
+            Assert.That(LineOf(sections, "Background"), Is.InstanceOf<BrushProperty>(), "a brush, chosen by its kind");
             Assert.That(LineOf(sections, "BorderThickness"), Is.InstanceOf<ThicknessProperty>(), "a thickness, typed");
             Assert.That(LineOf(sections, "CornerRadius"), Is.InstanceOf<CornerRadiusProperty>(), "a radius, typed");
             Assert.That(LineOf(sections, "Width"), Is.InstanceOf<NumericProperty>());

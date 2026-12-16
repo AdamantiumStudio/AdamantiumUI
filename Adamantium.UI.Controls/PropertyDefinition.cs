@@ -369,6 +369,17 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     /// depends on it. A line shown in several rows is told before each.</summary>
     protected internal virtual void Meet(Type valueType) { }
 
+    /// <summary>Whether the line shows an editor of its own beside the lines under it: an object's kind, chosen where
+    /// its own lines are listed.</summary>
+    protected internal virtual bool EditsWhole => false;
+
+    /// <summary>Whether an edit replaces the value through the property's setter, so a property without one is read-only;
+    /// a list edited inside the one held needs none.</summary>
+    protected internal virtual bool WritesThroughSetter => true;
+
+    /// <summary>Meets the value the row reads: a line whose lines follow the value's kind lists them here.</summary>
+    protected internal virtual void MeetValue(object value) { }
+
     protected internal DataTemplate ValueFor() => ValueTemplate ?? DefaultValueTemplate;
 
     /// <summary>A converter showing a value as <see cref="TextOf"/> words it, for a value template made of text.</summary>
@@ -426,7 +437,11 @@ public abstract class PropertyDefinition : FundamentalUIComponent
 
     /// <summary>Writes the edit into the current value in place (e.g. recolors a shared brush) and returns true; false
     /// means the value is replaced.</summary>
-    protected internal virtual bool WriteInto(object current, object edited) => false;
+    protected internal virtual bool WriteInto(object current, object edited) => CanWriteInto(current, edited);
+
+    /// <summary>Whether <see cref="WriteInto"/> takes the edit into <paramref name="current"/>: asked on the UI's thread,
+    /// so the write itself can go where the object lives.</summary>
+    protected internal virtual bool CanWriteInto(object current, object edited) => false;
 
     /// <summary>What an undo keeps of a value: the value itself, or a copy of it where <see cref="WriteInto"/> edits it
     /// in place - kept as it is, the value would hold the edit by the time it is put back.</summary>
@@ -894,16 +909,15 @@ public class SolidColorBrushProperty : PropertyDefinition
             ? first.Color == second.Color
             : base.SameValue(left, right);
 
+    // Never into a shared (theme) brush, which would recolor everything using it; that edit gets a new brush.
+    protected internal override bool CanWriteInto(object current, object edited) =>
+        current is SolidColorBrush { IsFrozen: false, IsShared: false } && edited is Color;
+
     protected internal override bool WriteInto(object current, object edited)
     {
-        // Never into a shared (theme) brush, which would recolor everything using it; that edit gets a new brush.
-        if (current is not SolidColorBrush { IsFrozen: false, IsShared: false } brush ||
-            edited is not Color color)
-        {
-            return false;
-        }
+        if (!CanWriteInto(current, edited)) return false;
 
-        brush.Color = color;
+        ((SolidColorBrush)current).Color = (Color)edited;
         return true;
     }
 

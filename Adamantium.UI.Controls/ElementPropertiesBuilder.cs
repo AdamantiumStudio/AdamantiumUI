@@ -17,6 +17,20 @@ public class ElementPropertiesBuilder : PropertyDefinitionBuilder
     protected override bool Opens(Type type, int depth) => type.IsValueType && base.Opens(type, depth);
 
     /// <inheritdoc />
+    /// <remarks>A list of the objects that make up its look and motion - transitions, a gradient's stops; not of elements,
+    /// nor of plain values.</remarks>
+    protected override bool ListsItems(Type type) =>
+        typeof(System.Collections.IList).IsAssignableFrom(type) && !typeof(IUIComponent).IsAssignableFrom(type);
+
+    /// <inheritdoc />
+    /// <remarks>An object an element holds as a value of its look - an aura, a shadow, an easing - that some kind can be
+    /// made of; not an element, a list, text markup reads, or any object at all.</remarks>
+    protected override bool ChoosesKind(Type type) =>
+        (type.IsClass || type.IsInterface) && type != typeof(string) && type != typeof(object)
+        && !typeof(IUIComponent).IsAssignableFrom(type) && !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+        && type.GetCustomAttribute<Adamantium.Core.TypeParsing.TypeParserAttribute>() == null && ListKinds(type).Count > 0;
+
+    /// <inheritdoc />
     protected override IReadOnlyList<PropertySection> BuildSectionsFor(object target)
     {
         if (target is not IAdamantiumComponent)

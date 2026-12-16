@@ -126,6 +126,15 @@ public class PropertyGrid : Control
     public static readonly AdamantiumProperty MixedTextProperty = AdamantiumProperty.Register(nameof(MixedText),
         typeof(String), typeof(PropertyGrid), new PropertyMetadata(null, OnMixedTextChanged));
 
+    public static readonly AdamantiumProperty NoneTextProperty = AdamantiumProperty.Register(nameof(NoneText),
+        typeof(String), typeof(PropertyGrid), new PropertyMetadata("None"));
+
+    public static readonly AdamantiumProperty OwnCopyTextProperty = AdamantiumProperty.Register(nameof(OwnCopyText),
+        typeof(String), typeof(PropertyGrid), new PropertyMetadata("Own copy"));
+
+    public static readonly AdamantiumProperty RemoveTextProperty = AdamantiumProperty.Register(nameof(RemoveText),
+        typeof(String), typeof(PropertyGrid), new PropertyMetadata("Remove"));
+
     /// <summary>Whether every line only shows its value, as a line whose property is read-only does: nothing is written,
     /// reset or toggled from the grid.</summary>
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(nameof(IsReadOnly),
@@ -437,6 +446,27 @@ public class PropertyGrid : Control
         set => SetValue(MixedTextProperty, value);
     }
 
+    /// <summary>What an object line's list of kinds calls holding nothing; the theme gives it in the user's language.</summary>
+    public String NoneText
+    {
+        get => GetValue<String>(NoneTextProperty);
+        set => SetValue(NoneTextProperty, value);
+    }
+
+    /// <summary>What it calls making an object of its own of one shared - a theme's brush - so it can be edited.</summary>
+    public String OwnCopyText
+    {
+        get => GetValue<String>(OwnCopyTextProperty);
+        set => SetValue(OwnCopyTextProperty, value);
+    }
+
+    /// <summary>What a list item's choices call taking it out of its list.</summary>
+    public String RemoveText
+    {
+        get => GetValue<String>(RemoveTextProperty);
+        set => SetValue(RemoveTextProperty, value);
+    }
+
     public ResetButtonState ResetButton
     {
         get => GetValue<ResetButtonState>(ResetButtonProperty);
@@ -530,19 +560,25 @@ public class PropertyGrid : Control
             return;
         }
 
-        _rebuilding = true;
-        _answeredReading.Clear();
-
         // This build reads every line as it is now: one asked of the next measure is not needed.
         _rowsStale = false;
+        RunPass(RebuildCore);
+    }
+
+    // One pass over the rows at a time: what the lines ask of it meanwhile - built again - is done once it ends.
+    private void RunPass(Action pass)
+    {
+        _rebuilding = true;
+        _answeredReading.Clear();
         try
         {
-            do
+            _rebuildAgain = false;
+            pass();
+            while (_rebuildAgain)
             {
                 _rebuildAgain = false;
                 RebuildCore();
             }
-            while (_rebuildAgain);
         }
         finally
         {
@@ -941,6 +977,14 @@ public class PropertyGrid : Control
     /// item's copy of it - the line an edit is reported as.</summary>
     public void Refresh(object target = null, PropertyDefinition definition = null)
     {
+        // A value read again may change a line's own lines - a list given an item: read in a pass, the build it asks
+        // for runs once every row is read.
+        if (!_rebuilding)
+        {
+            RunPass(() => Refresh(target, definition));
+            return;
+        }
+
         foreach (var row in _rows)
         {
             if (definition != null && !ReferenceEquals(row.Definition, definition)
