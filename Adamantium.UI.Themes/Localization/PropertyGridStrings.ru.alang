@@ -15,6 +15,5 @@
     <Phrase Key="OriginTrigger" Text="Триггер"/>
     <Phrase Key="OriginAnimation" Text="Анимация"/>
     <Phrase Key="None" Text="Нет"/>
-    <Phrase Key="OwnCopy" Text="Своя копия"/>
     <Phrase Key="Remove" Text="Убрать"/>
 </Language>

@@ -46,10 +46,16 @@ public sealed class DrawingBrush : TileBrush
         brush._content.Drawing = e.NewValue as Drawing;
     }
 
-    protected override Brush CreateClone()
+    /// <inheritdoc />
+    /// <remarks>With an image of its own: another drawing given to the copy is not shown by this one.</remarks>
+    public override Brush Copy() => MakeCopy(new DrawingImage());
+
+    protected override Brush CreateClone() => MakeCopy(_content);
+
+    private DrawingBrush MakeCopy(DrawingImage content)
     {
         var clone = new DrawingBrush();
-        clone._content = _content;   // BEFORE Drawing, so the setter below writes the shared image, not the fresh one
+        clone._content = content;   // BEFORE Drawing, so the setter below writes this image, not the fresh one
         clone.Drawing = Drawing;
         CopyTilingTo(clone);
         return clone;

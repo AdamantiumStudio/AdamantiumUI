@@ -58,6 +58,17 @@ internal sealed class BoundValue : FundamentalUIComponent
         return true;
     }
 
+    /// <summary>Takes away what was written to <paramref name="target"/> where <paramref name="binding"/> points, once;
+    /// false when nothing was.</summary>
+    public static bool ResetOnce(object target, BindingBase binding)
+    {
+        var probe = new BoundValue();
+        probe.PointAt(target, binding);
+        var dropped = probe.Reset();
+        probe.Release();
+        return dropped;
+    }
+
     /// <summary>Whether the object this was pointed at HAS what the binding asks for. False is not "the value is
     /// empty" - it is "this is not one of the objects the line is about", which is what a wire is to a line about
     /// nodes.</summary>

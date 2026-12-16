@@ -21,7 +21,6 @@
         <Setter Property="EditorHeight" Value="22"/>
         <Setter Property="MixedText" Value="{Localize PropertyGridStrings.MultipleValues}"/>
         <Setter Property="NoneText" Value="{Localize PropertyGridStrings.None}"/>
-        <Setter Property="OwnCopyText" Value="{Localize PropertyGridStrings.OwnCopy}"/>
         <Setter Property="RemoveText" Value="{Localize PropertyGridStrings.Remove}"/>
         <Setter Property="Template">
             <Setter.Value>

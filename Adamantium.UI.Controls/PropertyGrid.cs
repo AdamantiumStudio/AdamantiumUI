@@ -8,6 +8,7 @@ using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -128,9 +129,6 @@ public class PropertyGrid : Control
 
     public static readonly AdamantiumProperty NoneTextProperty = AdamantiumProperty.Register(nameof(NoneText),
         typeof(String), typeof(PropertyGrid), new PropertyMetadata("None"));
-
-    public static readonly AdamantiumProperty OwnCopyTextProperty = AdamantiumProperty.Register(nameof(OwnCopyText),
-        typeof(String), typeof(PropertyGrid), new PropertyMetadata("Own copy"));
 
     public static readonly AdamantiumProperty RemoveTextProperty = AdamantiumProperty.Register(nameof(RemoveText),
         typeof(String), typeof(PropertyGrid), new PropertyMetadata("Remove"));
@@ -451,13 +449,6 @@ public class PropertyGrid : Control
     {
         get => GetValue<String>(NoneTextProperty);
         set => SetValue(NoneTextProperty, value);
-    }
-
-    /// <summary>What it calls making an object of its own of one shared - a theme's brush - so it can be edited.</summary>
-    public String OwnCopyText
-    {
-        get => GetValue<String>(OwnCopyTextProperty);
-        set => SetValue(OwnCopyTextProperty, value);
     }
 
     /// <summary>What a list item's choices call taking it out of its list.</summary>
@@ -839,6 +830,16 @@ public class PropertyGrid : Control
 
         if (row?.Definition == null || row.IsReadOnly) return false;
 
+        // A line of a brush: the brush's own line is written, with a new brush - the one held stays as it is.
+        if (FindBrushRow(row) is { } whole)
+        {
+            var made = CopyBrush(whole, row, (brush, binding) => row.Definition.WriteOn(brush, binding, edited, row.ValueType));
+            if (made != null) return Write(whole, made, keepUnshown, interactive);
+
+            if (edited == null) row.ShowHeld();
+            return false;
+        }
+
         var about = Describe(row);
         about.IsInteractive = interactive;
         about.ValueToWrite = edited;
@@ -872,6 +873,14 @@ public class PropertyGrid : Control
         RefreshWritten(row);
         return true;
     }
+
+    // The row of the brush that the row shows a part of - its color, a stop of its gradient; none for any other row.
+    private PropertyRow FindBrushRow(PropertyRow row) =>
+        _rows.FirstOrDefault(other => ReferenceEquals(other.Targets, row.Targets)
+                                      && other.Definition is BrushProperty brush && brush.Shows(row.Definition));
+
+    private static Brush CopyBrush(PropertyRow whole, PropertyRow part, Func<object, BindingBase, bool> change) =>
+        (whole.Definition as BrushProperty)?.CopyWith(whole.Value as Brush, part.Definition, change);
 
     // The rows of what was written read again: the line's, or for an item's copy, every copy of its line showing that
     // item - an object listed twice shows the write twice.
@@ -930,6 +939,9 @@ public class PropertyGrid : Control
     public bool Reset(PropertyRow row)
     {
         if (row?.Definition == null || row.IsReadOnly) return false;
+
+        if (FindBrushRow(row) is { } whole)
+            return CopyBrush(whole, row, BoundValue.ResetOnce) is { } made && Write(whole, made);
 
         var about = Describe(row);
 

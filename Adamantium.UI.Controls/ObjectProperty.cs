@@ -13,7 +13,6 @@ public class ObjectProperty : CompositeProperty
 {
     private DataTemplate _editor;
     private Type _listed;
-    private bool _locked;
 
     /// <summary>The kinds a value can be made of: the concrete types the property takes.</summary>
     public IReadOnlyList<Type> Kinds { get; set; } = [];
@@ -36,7 +35,7 @@ public class ObjectProperty : CompositeProperty
         }
 
         var none = MakeEmptyChoice(grid);
-        var choices = ListChoices(value, grid, none);
+        var choices = ListChoices(none);
         drop.ItemsSource = choices;
         drop.SelectedItem = value == null ? none : choices.FirstOrDefault(choice => choice.Type == value.GetType());
     }
@@ -57,14 +56,12 @@ public class ObjectProperty : CompositeProperty
     protected internal override void MeetValue(object value)
     {
         var kind = value?.GetType();
-        var locked = value != null && IsLocked(value);
-        if (kind == _listed && locked == _locked)
+        if (kind == _listed)
         {
             return;
         }
 
         _listed = kind;
-        _locked = locked;
         Summary = kind?.Name;
         Children.Clear();
         if (kind == null || Builder == null || Binding is not Binding { Path.Path: { Length: > 0 } holder })
@@ -79,7 +76,6 @@ public class ObjectProperty : CompositeProperty
         foreach (var line in Builder.Build(kind).Where(line => !line.IsReadOnly && Belongs(line, registered)))
         {
             ReadThrough(holder, line);
-            line.IsReadOnly = locked;
             Children.Add(line);
         }
     }
@@ -101,27 +97,14 @@ public class ObjectProperty : CompositeProperty
         return null;
     }
 
-    /// <summary>Whether the value held is not this line's to change - shared, frozen - so its lines only show it and a
-    /// copy of its own is offered.</summary>
-    protected virtual bool IsLocked(object value) => false;
-
-    /// <summary>An object of its own, the same as <paramref name="value"/>, which the line can change.</summary>
-    protected virtual object CopyOf(object value) => value;
-
     /// <summary>A new value of <paramref name="kind"/> in place of <paramref name="current"/>: made by its parameterless
     /// constructor; a kind may carry over what the two share.</summary>
     protected virtual object MakeAnew(Type kind, object current) => Activator.CreateInstance(kind);
 
-    // A copy of its own first where the value held is locked, then nothing, then each kind.
-    private List<ObjectKind> ListChoices(object value, PropertyGrid grid, ObjectKind none)
+    // Nothing first, then each kind.
+    private List<ObjectKind> ListChoices(ObjectKind none)
     {
-        var choices = new List<ObjectKind>();
-        if (value != null && IsLocked(value))
-        {
-            choices.Add(new ObjectKind(grid.OwnCopyText, null, CopyOf));
-        }
-
-        choices.Add(none);
+        var choices = new List<ObjectKind> { none };
         foreach (var kind in Kinds)
         {
             choices.Add(new ObjectKind(kind.Name, kind, current => MakeAnew(kind, current)));

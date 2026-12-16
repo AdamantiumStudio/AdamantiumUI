@@ -24,8 +24,14 @@
   `MarkupTextProperty`), read by the type's own parser.
 - An object a property holds - an aura, a shadow, a brush - is chosen by its kind from a drop-down of every concrete
   kind loaded (`ObjectProperty`, `BrushProperty`, `ObjectKind`) and opens into its own lines. A brush offers all its
-  kinds; a solid one turned into a gradient keeps its color. A theme's brush is shown read-only, with "Own copy" to edit
-  a copy of it. `PropertyGrid.NoneText`, `OwnCopyText` and `RemoveText` name the choices.
+  kinds; a solid one turned into a gradient keeps its color. `PropertyGrid.NoneText` and `RemoveText` name the choices.
+- A brush edited in a `PropertyGrid` is replaced, never changed: the property gets a new brush with the edit in it, and
+  the one it held - a theme's, or one other elements paint with - stays as it was. `SolidColorBrushProperty` did so for a
+  theme's or a frozen brush only, and recolored any other for everyone holding it; it needs a property with a setter now,
+  and keeps the brush's opacity. `PropertyDefinition.Remembered` is gone with it.
+- `Brush.Copy()` of a flowing noise or fractal flows on instead of standing still, and that of a `DrawingBrush` has a
+  picture of its own.
+- A color dragged in the `ColorPicker` over a fully transparent one is picked opaque: it stayed transparent, unseen.
 - A list of objects - transitions, a gradient's stops - is a line of its own (`ListProperty`): an item of any kind is
   added from its drop-down, a list made when there was none, and each item opens into its lines and can be removed
   (`ListItemProperty`).

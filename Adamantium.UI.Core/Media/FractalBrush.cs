@@ -216,10 +216,17 @@ public sealed class FractalBrush : Brush
         if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
-    protected override Brush CreateClone() =>
-        new FractalBrush
+    /// <inheritdoc />
+    /// <remarks>It morphs on, as this one does.</remarks>
+    public override Brush Copy() => MakeCopy(suppressClock: false);
+
+    // The frozen snapshot must not ref-count the shared morph clock.
+    protected override Brush CreateClone() => MakeCopy(suppressClock: true);
+
+    private FractalBrush MakeCopy(bool suppressClock) =>
+        new()
         {
-            _suppressClock = true,   // the frozen snapshot must not ref-count the shared morph clock
+            _suppressClock = suppressClock,
             Fractal = Fractal,
             Formula = Formula,
             Power = Power,

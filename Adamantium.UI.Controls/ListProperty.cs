@@ -89,11 +89,22 @@ public class ListProperty : CompositeProperty
             return;
         }
 
+        // As many items in another list - a gradient copied for an edit: the lines stay, the one being edited with them.
+        _listed.Clear();
+        _listed.AddRange(items);
+        if (value is IList held && items.Count > 0 && items.Count == Children.Count)
+        {
+            foreach (var line in Children.OfType<ListItemProperty>())
+            {
+                line.List = held;
+            }
+
+            return;
+        }
+
         _listing = true;
         try
         {
-            _listed.Clear();
-            _listed.AddRange(items);
             Summary = $"{items.Count} × {ItemName()}";
             Children.Clear();
             if (value is not IList list || Binding is not Binding { Path.Path: { Length: > 0 } holder })

@@ -72,7 +72,7 @@ public class PropertyGridTests
 
         /// <summary>A brush the line paints INTO. Get-only on purpose: the property is never written, which is the
         /// whole claim - and a setter would let a test pass that had quietly replaced it.</summary>
-        public Brush Fill { get; } = new SolidColorBrush(Colors.Tomato);
+        public Brush Fill { get; set; } =new SolidColorBrush(Colors.Tomato);
 
         public Brush Frozen { get; set; } = Snapshot(new SolidColorBrush(Colors.Tomato));
 
@@ -642,10 +642,6 @@ public class PropertyGridTests
         Assert.That(swatch.SelectedColor, Is.EqualTo(Colors.Red));
     }
 
-    // A color row writes INTO the brush it finds, so that everything painting with that brush follows - right when the
-    // object owns it, and wrong when it is the theme's. The theme hands one brush to everything that asks for that
-    // color, so recoloring one node's title strip repainted every accent in the application. An edit there means the
-    // object OVERRIDES the theme: a new brush on the object, and the theme's left alone.
     // A grid only showing writes nothing, and its lines say so - as a line of a read-only property does.
     [Test]
     public void AReadOnlyGrid_WritesNothing_UntilItIsNotAnyMore()
@@ -692,13 +688,13 @@ public class PropertyGridTests
         });
     }
 
-    // ...and a brush the object owns is still written into, which is what lets two shapes deliberately sharing one
-    // brush be recolored together.
+    // ...and so is a brush two nodes share: the one edited is given its own, the other keeps its color.
     [Test]
-    public void EditingAnOwnedBrushStillWritesIntoIt()
+    public void EditingABrushTwoNodesShare_RecolorsOnlyTheOneEdited()
     {
         var own = new SolidColorBrush(Colors.Blue);
         var node = new CanvasNode { Accent = own };
+        var other = new CanvasNode { Accent = own };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
         var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
@@ -707,8 +703,8 @@ public class PropertyGridTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(node.Accent, Is.SameAs(own));
-            Assert.That(own.Color, Is.EqualTo(Colors.Red));
+            Assert.That((node.Accent as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red));
+            Assert.That((other.Accent as SolidColorBrush)?.Color, Is.EqualTo(Colors.Blue));
         });
     }
 
@@ -3075,33 +3071,25 @@ public class PropertyGridTests
         Assert.That(target.Tint, Is.EqualTo(Colors.Goldenrod));
     }
 
-    // The point of the brush line: it does NOT put a new brush on the object, it changes the color inside the one
-    // already there. Everything else painting with that brush follows, and nothing had to be told. Note the binding is
-    // one-way and the write still lands - nothing is written back through it.
+    // The line writes the object's property, never the brush it finds there: others may paint with that one.
     [Test]
-    public void ABrushLineChangesTheColorInsideTheBrushItWasGiven()
+    public void ABrushLinePutsANewBrushInTheProperty_AsStrongAsTheOneHeld()
     {
-        var target = new Target();
-        var before = target.Fill;
-
-        var fill = new SolidColorBrushProperty
-        {
-            Header = "Fill",
-            Binding = new Binding("Fill") { Mode = BindingMode.OneWay }
-        };
+        var held = new SolidColorBrush(Colors.Tomato, 0.5);
+        var target = new Target { Fill = held };
+        var fill = new SolidColorBrushProperty { Header = "Fill", Binding = new Binding("Fill") };
         var grid = Built(Section(target, fill));
 
         Assert.That(grid.Write(RowOf(grid, fill), Colors.Goldenrod), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(target.Fill, Is.SameAs(before), "the SAME brush - nobody was handed a new one");
+            Assert.That(held.Color, Is.EqualTo(Colors.Tomato), "the brush held stays as it was");
             Assert.That(((SolidColorBrush)target.Fill).Color, Is.EqualTo(Colors.Goldenrod));
+            Assert.That(target.Fill.Opacity, Is.EqualTo(0.5));
         });
     }
 
-    // A frozen brush is shared and cannot be painted into. Then the line falls back to putting a new brush there, which
-    // is the only thing left that can work - silently doing nothing would leave the inspector showing a color the
-    // object never took.
+    // A frozen brush is replaced as any other is.
     [Test]
     public void AFrozenBrushIsReplacedRatherThanPainted()
     {

@@ -31,7 +31,7 @@ public partial class InspectedEntity
     /// <summary>A BRUSH, not a color, and the same instance the swatch beside the inspector paints with. The line for
     /// it changes the color INSIDE it rather than putting a new brush here - which is why the swatch follows without
     /// being told anything: it is holding that brush.</summary>
-    public Brush Fill { get; } = new SolidColorBrush(Colors.Tomato);
+    public Brush Fill { get; set; } =new SolidColorBrush(Colors.Tomato);
 
     public string Guid { get; } = "8f14e45f-ceea-467a-9d3f-1b2c3d4e5f60";
 }

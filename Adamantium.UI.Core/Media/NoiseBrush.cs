@@ -259,10 +259,17 @@ public sealed class NoiseBrush : Brush
         if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
-    protected override Brush CreateClone() =>
-        new NoiseBrush
+    /// <inheritdoc />
+    /// <remarks>It flows on from the phase this one is at.</remarks>
+    public override Brush Copy() => MakeCopy(suppressClock: false);
+
+    // The frozen snapshot must not ref-count the shared flow clock.
+    protected override Brush CreateClone() => MakeCopy(suppressClock: true);
+
+    private NoiseBrush MakeCopy(bool suppressClock) =>
+        new()
         {
-            _suppressClock = true,   // the frozen snapshot must not ref-count the shared flow clock
+            _suppressClock = suppressClock,
             Scale = Scale,
             Octaves = Octaves,
             Seed = Seed,
@@ -276,6 +283,7 @@ public sealed class NoiseBrush : Brush
             FlowSpeed = FlowSpeed,
             FrozenPhase = FrozenPhase,
             PhaseOffset = PhaseOffset,
+            _phaseAnchored = _phaseAnchored,
             UseFirePalette = UseFirePalette,
             Opacity = Opacity
         };

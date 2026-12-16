@@ -2,8 +2,7 @@ using System;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>One choice of an object line's kind: a type to make anew, none, or a copy of what is held, named as the
-/// list shows it.</summary>
+/// <summary>One choice of an object line's kind: a type to make anew or none, named as the list shows it.</summary>
 public sealed class ObjectKind
 {
     private readonly Func<object, object> _make;
@@ -18,7 +17,7 @@ public sealed class ObjectKind
     /// <summary>What the list shows.</summary>
     public string Name { get; }
 
-    /// <summary>The type a value of this kind has; none for the choices that make no new type - nothing, a copy.</summary>
+    /// <summary>The type a value of this kind has; none for the choices that make nothing new.</summary>
     public Type Type { get; }
 
     /// <summary>The value this choice puts in place of <paramref name="current"/>.</summary>

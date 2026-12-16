@@ -75,6 +75,46 @@ public class FlowWrittenWithoutSetterTests
         });
     }
 
+    // An inspector edits a brush by putting a changed copy in its place: the noise must not stop or jump for that.
+    [Test]
+    public void ACopyPutInPlaceOfAFlowingNoise_FlowsOnFromTheSamePhase()
+    {
+        var clock = TreeLoop.Animations.NoiseClock;
+        Assume.That(clock.Advancing, Is.False, "precondition: nothing else holds the clock");
+        var element = Shown();
+        var noise = new NoiseBrush { Animate = true, FlowSpeed = 2 };
+        element.Background = noise;
+        TreeLoop.Animations.Tick(0.5);
+
+        var copy = (NoiseBrush)noise.Copy();
+        element.Background = copy;
+        TreeLoop.Animations.Tick(0.1);
+        var flowing = clock.Advancing;
+        var speed = clock.Speed;
+        copy.Animate = false;
+        TreeLoop.Animations.Tick(0.1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(flowing, Is.True);
+            Assert.That(speed, Is.EqualTo(2.0));
+            Assert.That(copy.PhaseOffset, Is.EqualTo(noise.PhaseOffset), "the same phase");
+            Assert.That(clock.Advancing, Is.False, "stopped, the copy lets the clock go");
+        });
+    }
+
+    [Test]
+    public void AnotherDrawingGivenToACopy_IsNotShownByTheBrushCopied()
+    {
+        var drawing = new Adamantium.UI.Core.Media.Drawings.DrawingGroup();
+        var brush = new DrawingBrush(drawing);
+
+        var copy = (DrawingBrush)brush.Copy();
+        copy.Drawing = new Adamantium.UI.Core.Media.Drawings.DrawingGroup();
+
+        Assert.That(((Adamantium.UI.Core.Media.Imaging.DrawingImage)brush.ContentSource).Drawing, Is.SameAs(drawing));
+    }
+
     [Test]
     public void AFrozenBrush_RefusesAValueWrittenWithoutTheSetter()
     {

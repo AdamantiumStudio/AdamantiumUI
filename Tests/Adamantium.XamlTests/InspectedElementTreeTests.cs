@@ -166,26 +166,64 @@ public class InspectedElementTreeTests
     }
 
     [Test]
-    public void AThemesBrush_OnlyShowsItsLines_AndOffersACopyOfItsOwn()
+    public void ABrushesLineEdited_PutsANewBrushInTheProperty_AndLeavesTheOneHeldAlone()
     {
-        var plate = new Border { Background = Brushes.Red };
+        var held = new SolidColorBrush(Colors.Red);
+        var plate = new Border { Background = held, BorderBrush = Brushes.Transparent };
         var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
         Shown(new StackPanel { Children = { plate, grid } });
         grid.SectionsSource = new object[] { plate };
         Settle();
-        var color = RowAt(grid, "Background.Color")?.IsReadOnly;
+        var row = RowAt(grid, "Background.Color");
+        object written = null;
+        grid.ValueChanging += (_, about) => written ??= about.Property.ReadValue(plate);
 
-        Choose(RowOf(grid, "Background"), grid.OwnCopyText);
+        var same = grid.Write(row, Colors.Red);
+        grid.Write(row, Colors.Blue);
+        grid.Write(RowAt(grid, "BorderBrush.Color"), Colors.Green);
         Settle();
-        var lines = Within<PropertyRow>(grid).Select(row => (row.Definition.Binding as Binding)?.Path?.Path).ToList();
+        var lines = Within<PropertyRow>(grid).Select(line => (line.Definition.Binding as Binding)?.Path?.Path).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(color, Is.True, "a frozen brush is not changed in place");
-            Assert.That(plate.Background, Is.Not.SameAs(Brushes.Red).And.InstanceOf<SolidColorBrush>());
-            Assert.That(plate.Background.IsFrozen, Is.False, "its own");
-            Assert.That(RowAt(grid, "Background.Color")?.IsReadOnly, Is.False, "now written");
+            Assert.That(same, Is.False, "the color it has already: nothing to write");
+            Assert.That(written, Is.SameAs(held), "an undo puts the brush itself back");
+            Assert.That(held.Color, Is.EqualTo(Colors.Red), "the brush itself untouched");
+            Assert.That((plate.Background as SolidColorBrush)?.Color, Is.EqualTo(Colors.Blue));
+            Assert.That(RowAt(grid, "Background.Color"), Is.SameAs(row), "the line edited stays, its editor open");
+            Assert.That(row.Value, Is.EqualTo(Colors.Blue));
+            Assert.That((plate.BorderBrush as SolidColorBrush)?.Color, Is.EqualTo(Colors.Green), "a frozen one as any");
+            Assert.That(plate.BorderBrush.Opacity, Is.EqualTo(1), "and seen");
             Assert.That(lines, Does.Not.Contain("Background.InheritanceParent"), "only what the brush registers");
+        });
+    }
+
+    [Test]
+    public void AGradientsStopEditedOrTakenOut_LeavesTheGradientHeldAlone()
+    {
+        var held = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1) } };
+        var plate = new Border { Background = held };
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+        var row = RowAt(grid, "Background.GradientStops[1].Color");
+
+        grid.Write(row, Colors.Green);
+        Settle();
+        var edited = (plate.Background as GradientBrush)?.GradientStops[1].Color;
+        var kept = ReferenceEquals(RowAt(grid, "Background.GradientStops[1].Color"), row);
+        Choose(RowAt(grid, "Background.GradientStops[0]"), grid.RemoveText);
+        Settle();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(edited, Is.EqualTo(Colors.Green));
+            Assert.That(kept, Is.True, "the line edited stays");
+            Assert.That((plate.Background as GradientBrush)?.GradientStops.Select(stop => stop.Color),
+                Is.EqualTo(new[] { Colors.Green }));
+            Assert.That(RowAt(grid, "Background.GradientStops[1]"), Is.Null, "its line gone");
+            Assert.That(held.GradientStops.Select(stop => stop.Color), Is.EqualTo(new[] { Colors.Red, Colors.Blue }));
         });
     }
 

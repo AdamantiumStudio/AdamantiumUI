@@ -443,9 +443,15 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     /// so the write itself can go where the object lives.</summary>
     protected internal virtual bool CanWriteInto(object current, object edited) => false;
 
-    /// <summary>What an undo keeps of a value: the value itself, or a copy of it where <see cref="WriteInto"/> edits it
-    /// in place - kept as it is, the value would hold the edit by the time it is put back.</summary>
-    protected internal virtual object Remembered(object value) => value;
+    /// <summary>Writes the edit to <paramref name="owner"/> - a new brush no row reads yet - where
+    /// <paramref name="binding"/> finds what the line shows; false when it is refused or changes nothing.</summary>
+    internal virtual bool WriteOn(object owner, BindingBase binding, object edited, Type type)
+    {
+        var current = BoundValue.ReadOnce(owner, binding);
+        return WriteInto(current, edited)
+            || TryConvert(edited, type, current, out var value) && !SameValue(current, value)
+                && BoundValue.WriteOnce(owner, binding, value, null);
+    }
 
     /// <summary>Where the value of this line comes from on <paramref name="targets"/>: a line bound straight to an
     /// element's registered property asks the element; anything else, or objects that disagree, tells nothing.</summary>
@@ -876,8 +882,8 @@ public class ColorProperty : PropertyDefinition
     protected internal override object ReadEditor(IUIComponent editor) => (editor as ColorPickerButton)?.SelectedColor;
 }
 
-/// <summary>A <see cref="SolidColorBrush"/> edited with the color swatch. The color is written into the object's own
-/// brush; a frozen or shared one is replaced instead.</summary>
+/// <summary>A <see cref="SolidColorBrush"/> edited with the color swatch: a color picked puts a new brush in the property,
+/// and the one it held, which others may hold too, stays as it was.</summary>
 public class SolidColorBrushProperty : PropertyDefinition
 {
     private DataTemplate _editor;
@@ -909,34 +915,16 @@ public class SolidColorBrushProperty : PropertyDefinition
             ? first.Color == second.Color
             : base.SameValue(left, right);
 
-    // Never into a shared (theme) brush, which would recolor everything using it; that edit gets a new brush.
-    protected internal override bool CanWriteInto(object current, object edited) =>
-        current is SolidColorBrush { IsFrozen: false, IsShared: false } && edited is Color;
-
-    protected internal override bool WriteInto(object current, object edited)
-    {
-        if (!CanWriteInto(current, edited)) return false;
-
-        ((SolidColorBrush)current).Color = (Color)edited;
-        return true;
-    }
-
-    protected internal override object Remembered(object value) =>
-        value is SolidColorBrush { IsFrozen: false, IsShared: false } brush
-            ? brush.Copy()
-            : value;
-
-    // Reached only when the brush would not take the color - it is frozen, it belongs to the theme, or there was no
-    // brush there at all. A new one then, because refusing here would be the line quietly doing nothing.
-    protected internal override bool TryConvert(object edited, Type target, out object value)
+    // As strong as the brush held, which the swatch does not show - unless that one was not seen at all.
+    protected internal override bool TryConvert(object edited, Type target, object current, out object value)
     {
         if (edited is Color color)
         {
-            value = new SolidColorBrush(color);
+            value = new SolidColorBrush(color, current is SolidColorBrush { Opacity: > 0 } held ? held.Opacity : 1);
             return true;
         }
 
-        return base.TryConvert(edited, target, out value);
+        return base.TryConvert(edited, target, current, out value);
     }
 }
 

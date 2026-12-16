@@ -437,7 +437,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    /// <summary>A live, editable copy of this brush, so recoloring the copy does not affect other users of the
    /// original.</summary>
-   public Brush Copy() => CreateClone();
+   public virtual Brush Copy() => CreateClone();
 
    /// <summary>A fresh, UNFROZEN clone of this brush's current values (same runtime type). Subclasses copy their own
    /// properties; the base freezes it. Split out from freezing so the compositor can override an animated value on the
