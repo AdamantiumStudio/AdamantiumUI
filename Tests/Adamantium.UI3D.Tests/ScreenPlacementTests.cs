@@ -1,4 +1,5 @@
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using NUnit.Framework;
 
@@ -71,6 +72,39 @@ public class ScreenPlacementTests
         var placed = ScreenPlacement.Against(new Vector2F(100, 50), new SizeF(60, 20), horizontal, vertical);
 
         Assert.That(placed.Bounds, Is.EqualTo(new RectangleF(x, y, 60, 20)));
+    }
+
+    [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 92f, 53f)]
+    [TestCase(HorizontalAlignment.Right, VerticalAlignment.Bottom, 36f, 25f)]
+    [TestCase(HorizontalAlignment.Center, VerticalAlignment.Center, 64f, 39f)]
+    public void ARootsMargin_MovesItOffThePoint_OrOverIt_AndIsNoPartOfIt(HorizontalAlignment horizontal,
+        VerticalAlignment vertical, float x, float y)
+    {
+        var placed = ScreenPlacement.Against(new Vector2F(100, 50), new SizeF(60, 20), horizontal, vertical,
+            new Thickness(-8, 3, 4, 5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(placed.Bounds, Is.EqualTo(new RectangleF(x, y, 60, 20)));
+            Assert.That(placed.Anchor, Is.EqualTo(new Vector2F(100 - x, 50 - y)), "the point as it falls in the root itself");
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(-8)]
+    [TestCase(30)]
+    public void ARoot_StandsByItsOwnCorner_WhateverItsMargin(double margin)
+    {
+        var ui = new UniverseUI();
+        ui.BeginFrame();
+        var plate = new UIRoot3D { Content = new Border { Width = 60, Height = 20 }, Margin = new Thickness(margin) };
+        var overlay = new SceneOverlay { UIContext = ui.UIContext };
+        overlay.Children.Add(plate);
+        overlay.UpdateLayout(400, 300);
+
+        plate.StandAt(100, 50, 0, Matrix4x4<double>.Identity);
+
+        Assert.That(plate.TransformBoundsToVisual(overlay), Is.EqualTo(new Rect(100, 50, 60, 20)));
     }
 
     [TestCase(5f, 0f, 10f, ExpectedResult = 0.5f)]

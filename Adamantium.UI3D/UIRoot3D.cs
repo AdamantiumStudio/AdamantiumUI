@@ -207,8 +207,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
             Place.Turn = place;
         }
 
-        Place.TranslateX = 0;
-        Place.TranslateY = 0;
+        // Back from where the layout put its corner: off the overlay's by its margin.
+        Place.TranslateX = -Bounds.X;
+        Place.TranslateY = -Bounds.Y;
         Place.TranslateZ = 0;
     }
 
@@ -222,8 +223,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
             Place.Turn = turn;
         }
 
-        Place.TranslateX = x;
-        Place.TranslateY = y;
+        // Moved from where the layout put its corner: off the overlay's by its margin.
+        Place.TranslateX = x - Bounds.X;
+        Place.TranslateY = y - Bounds.Y;
         Place.TranslateZ = depth;
     }
 }
