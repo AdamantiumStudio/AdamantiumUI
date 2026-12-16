@@ -211,10 +211,13 @@
                                            Width="8" Height="8"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
-                                        <!-- Where the value comes from, in the strip a row with no children leaves empty:
-                                             no width taken from the editors; its words in the tip. -->
-                                        <Border x:Name="OriginDot" Visibility="Collapsed" Width="6" Height="6"
-                                                CornerRadius="3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <!-- Where the value comes from, a letter in the strip a row with no children leaves
+                                             empty - L local, B binding, S style... - its words in the tip. -->
+                                        <Border x:Name="OriginBadge" Visibility="Collapsed" Width="13" Height="13"
+                                                CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock x:Name="OriginLetter" FontSize="9" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
                                     </Grid>
                                 </Border>
                                 <ContentPresenter Grid.Column="1"
@@ -268,37 +271,49 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <!-- The origin's dot: a binding yellow, a style's blue, a value written on the element green;
-                             the rest - inherited, default, read-only - say nothing and take no room. -->
+                        <!-- The origin's letter: B binding in yellow, S style, T template, Tr trigger in blue, L local in
+                             green, A animation in red; inherited, default and read-only values say nothing. -->
                         <PropertyTrigger Property="Origin" Value="Binding">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorCaution}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginBinding}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginBinding}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="B"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorCaution}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Style">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginStyle}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginStyle}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="S"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Template">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="T"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Trigger">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="Tr"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Local">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorSuccess}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginLocal}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginLocal}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="L"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Animation">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorCritical}"/>
-                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorCriticalBackground}"/>
+                            <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
+                            <Setter TargetName="OriginLetter" Property="Text" Value="A"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorCritical}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="ShowActionButton" Value="true">
                             <Setter TargetName="PART_Action" Property="Visibility" Value="Visible"/>
@@ -328,7 +343,7 @@
                              something that was never there, and a person reading the panel has to work out what a
                              revert arrow beside the word "Position" would even mean. -->
                         <PropertyTrigger Property="HasChildren" Value="true">
-                            <Setter TargetName="OriginDot" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="OriginBadge" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PART_Reset" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>

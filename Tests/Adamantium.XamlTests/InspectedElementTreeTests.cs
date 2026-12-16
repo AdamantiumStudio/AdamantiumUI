@@ -89,10 +89,11 @@ public class InspectedElementTreeTests
         // Read now: the rows are re-aimed, not replaced, when the filter changes what is shown.
         var padding = RowOf(grid, "Padding")?.Origin;
         var width = RowOf(grid, "Width")?.Origin;
-        var dot = Within<Border>(RowOf(grid, "Padding")).FirstOrDefault(mark => mark.Name == "OriginDot");
-        var shown = dot?.Visibility;
-        var tag = dot == null ? null : ToolTipService.GetToolTip(dot) as string;
-        var quiet = Within<Border>(RowOf(grid, "BorderThickness")).FirstOrDefault(mark => mark.Name == "OriginDot")?.Visibility;
+        var badge = Within<Border>(RowOf(grid, "Padding")).FirstOrDefault(mark => mark.Name == "OriginBadge");
+        var shown = badge?.Visibility;
+        var tag = badge == null ? null : ToolTipService.GetToolTip(badge) as string;
+        var letter = badge == null ? null : Within<TextBlock>(badge).FirstOrDefault()?.Text;
+        var quiet = Within<Border>(RowOf(grid, "BorderThickness")).FirstOrDefault(mark => mark.Name == "OriginBadge")?.Visibility;
 
         grid.HideDefaultValues = true;
         Settle();
@@ -102,7 +103,8 @@ public class InspectedElementTreeTests
         {
             Assert.That(padding, Is.EqualTo(ValueOrigin.Local));
             Assert.That(width, Is.EqualTo(ValueOrigin.Binding));
-            Assert.That(shown, Is.EqualTo(Visibility.Visible), "a dot marks a value set");
+            Assert.That(shown, Is.EqualTo(Visibility.Visible), "a letter marks a value set");
+            Assert.That(letter, Is.EqualTo("L"), "local");
             Assert.That(tag, Is.Not.Empty, "its tip says where from");
             Assert.That(quiet, Is.EqualTo(Visibility.Collapsed), "none on a value at its default");
             Assert.That(rows.Count, Is.LessThan(all), "fewer rows");
