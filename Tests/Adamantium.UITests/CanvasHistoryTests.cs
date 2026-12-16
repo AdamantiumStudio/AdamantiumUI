@@ -587,6 +587,28 @@ public class CanvasHistoryTests
             Assert.That(canvas.History.NextUndo, Is.EqualTo("Move kept"));
             Assert.That(canvas.Undo(), Is.True);
             Assert.That(canvas.History.CanUndo, Is.False, "steps holding what has no copy were kept");
+            Assert.That(canvas.History.ForgottenSteps, Is.EqualTo(2));
         });
+    }
+
+    // Undone to the end is not the drawing as it was at first once the oldest steps are gone: the history says so.
+    [Test]
+    public void StepsPastTheLimit_AreCountedAsForgotten()
+    {
+        var scene = new CanvasScene();
+        var item = Box(0, 0);
+        scene.Add(item);
+        var history = new CanvasHistory { Limit = 3 };
+        for (var step = 0; step < 5; step++)
+        {
+            history.Record(scene, "Move", () => item.Move(new Vector2<double>(1, 0)));
+        }
+
+        while (history.Undo(scene)) { }
+
+        Assert.That((history.ForgottenSteps, item.Bounds.X), Is.EqualTo((2, 2.0)));
+
+        history.Clear();
+        Assert.That(history.ForgottenSteps, Is.Zero);
     }
 }
