@@ -5,7 +5,7 @@ using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Sandbox.Converters;
 
-/// <summary>A check for a screen of the world: checked, the size the parameter names in metres ("1.2" wide, as tall as
+/// <summary>A check for a screen of the world: checked, the size the parameter names in meters ("1.2" wide, as tall as
 /// its canvas is shaped); unchecked, none - a plate facing the camera.</summary>
 public class WorldScreenConverter : ValueConverter
 {

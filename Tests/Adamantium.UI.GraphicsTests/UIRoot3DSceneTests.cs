@@ -177,7 +177,7 @@ public class UIRoot3DSceneTests
         Draw("root3d-state-none.png");
         var before = probe.State;
 
-        var entity = new Entity(null, "Labelled");
+        var entity = new Entity(null, "Labeled");
         var ring = new Border
         {
             Width = 16, Height = 16, CornerRadius = new Adamantium.ProceduralGeometry.CornerRadius(8), BorderThickness = new Thickness(1.5, 1.5),

@@ -30,7 +30,7 @@ public static class DragDropEvents
     public static readonly RoutedEvent DragCompletedEvent = EventManager.RegisterRoutedEvent("DragCompleted",
         RoutingStrategy.Direct, typeof(DragDropEventHandler), typeof(DragDropEvents));
 
-    // The tunnelling half: a CONTAINER sees the drag before the element it contains does, which is the only way to veto
+    // The tunneling half: a CONTAINER sees the drag before the element it contains does, which is the only way to veto
     // from above (a locked panel refusing every drop inside it, a parent that answers for its children).
     /// <summary>Tunnels ahead of <see cref="DragEnterEvent"/>.</summary>
     public static readonly RoutedEvent PreviewDragEnterEvent = EventManager.RegisterRoutedEvent("PreviewDragEnter",

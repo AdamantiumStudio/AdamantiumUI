@@ -94,7 +94,7 @@ public partial class MainViewModel
         }
     }
 
-    // Open until the switch closes it - cancelling the token it was shown with - or its own close button does.
+    // Open until the switch closes it - canceling the token it was shown with - or its own close button does.
     private async Task ShowDiagnosticsWindow()
     {
         using var shown = new System.Threading.CancellationTokenSource();

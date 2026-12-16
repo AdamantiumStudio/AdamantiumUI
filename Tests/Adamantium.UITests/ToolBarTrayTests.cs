@@ -1259,7 +1259,7 @@ public class ToolBarTrayTests
         Assert.That(bar.IsOverflowOpen, Is.True);
     }
 
-    // The room between bars is the tray's, only between neighbours: a bar alone down the side stands in the middle of
+    // The room between bars is the tray's, only between neighbors: a bar alone down the side stands in the middle of
     // its tray, and along a row the last bar ends where the tray's padding begins.
     [TestCaseSource(nameof(StyleSets))]
     public void TheRoomBetweenBars_IsOnlyBetweenThem(System.Type styleSet)

@@ -19,7 +19,7 @@ public class MarkupSingletonTests
     {
         var project = AumlCodegenHarness.Project(new Dictionary<string, string>
         {
-            ["Routes.auml"] = $"<RouteMap {Header}><Stop Name=\"Harbour\"/><Stop Name=\"Mill\"/></RouteMap>",
+            ["Routes.auml"] = $"<RouteMap {Header}><Stop Name=\"Harbor\"/><Stop Name=\"Mill\"/></RouteMap>",
         });
         Assert.That(project.Errors, Is.Empty, AumlCodegenHarness.Errors(project.Errors));
 

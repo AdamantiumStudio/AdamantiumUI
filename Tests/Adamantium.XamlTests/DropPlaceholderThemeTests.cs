@@ -46,7 +46,7 @@ public class DropPlaceholderThemeTests
         Assert.That(outline, Is.Not.Null, "the gap holds the outline");
         Assert.That(outline.StrokeDashArray, Is.Not.Empty, "dashed");
         Assert.That(outline.StrokeThickness, Is.GreaterThan(0), "a line one can see");
-        Assert.That(outline.Stroke, Is.InstanceOf<SolidColorBrush>(), "in a colour");
+        Assert.That(outline.Stroke, Is.InstanceOf<SolidColorBrush>(), "in a color");
         Assert.That(((SolidColorBrush)outline.Stroke).Color.A, Is.GreaterThan(0), "the theme's accent, seen");
         Assert.That(outline.RenderSize.Width * outline.RenderSize.Height, Is.GreaterThan(0), "round the gap");
         Assert.That(outline.Visibility, Is.EqualTo(Visibility.Visible));

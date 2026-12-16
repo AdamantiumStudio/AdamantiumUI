@@ -222,7 +222,7 @@ float4 GradientPS(GradPSInput input) : SV_Target
                           float4(it.Stop6) * (1.0 / 255.0), float4(it.Stop7) * (1.0 / 255.0) };
     float4 grad = GradColor(it, sdfCols, gt, min(fwidth(gt), fwidth(frac(gt + 0.5))), (packedW >> 3) & 1);
     // MESH gradient (type 4): four CORNER colors blended bilinearly across the shape - no axis, no stops, so the
-    // gradient maths above has nothing meaningful to chew on for it (GradientBake packs zero geometry). The corners ride
+    // gradient math above has nothing meaningful to chew on for it (GradientBake packs zero geometry). The corners ride
     // the stop slots. Selected BRANCH-FREE: this pass has a history of device-losing on a ?:, so both are computed.
     float4 mesh = lerp(lerp(float4(it.Stop0) * (1.0 / 255.0), float4(it.Stop1) * (1.0 / 255.0), uv.x),
                        lerp(float4(it.Stop2) * (1.0 / 255.0), float4(it.Stop3) * (1.0 / 255.0), uv.x), uv.y);
@@ -338,7 +338,7 @@ float4 GradGeomColor(GradGeomData it, float2 local)
                            float4(it.Stop4) * (1.0 / 255.0), float4(it.Stop5) * (1.0 / 255.0),
                            float4(it.Stop6) * (1.0 / 255.0), float4(it.Stop7) * (1.0 / 255.0) };
     float4 grad = GradColor(gd, meshCols, gt, min(fwidth(gt), fwidth(frac(gt + 0.5))), GradGeomInterp(it));   // wrap-aware AA (conic/repeat seam)
-    // MESH (type 4) here too: a mesh brush has NO axis geometry, so without this branch the maths above runs on zeros and
+    // MESH (type 4) here too: a mesh brush has NO axis geometry, so without this branch the math above runs on zeros and
     // walks the stop table with a meaningless parameter. Same branch-free select as the rect pass.
     float4 mesh = lerp(lerp(meshCols[0], meshCols[1], uv.x), lerp(meshCols[2], meshCols[3], uv.x), uv.y);
     float4 color = lerp(grad, mesh, step(3.5, gd.Params.y) * step(gd.Params.y, 4.5));
@@ -928,7 +928,7 @@ float4 TexCurvePS(TexFillPSInput input) : SV_Target
     TextureGeomData* items = TextureGeometries;
     TextureGeomData it = items[input.InstId];
 
-    // Clamped to the box, as the fringe is: a pixel the edge cuts can have its centre just past the box, and unclamped
+    // Clamped to the box, as the fringe is: a pixel the edge cuts can have its center just past the box, and unclamped
     // the single-copy clip would erase what of it the fill covers.
     float2 t = saturate((input.Local - it.LocalBounds.xy) / max(it.LocalBounds.zw, float2(1e-4, 1e-4)));
     float inside;

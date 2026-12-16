@@ -45,7 +45,7 @@ internal sealed class SplashScreen : ISplashScreen
         _startupPlacement = startupPlacement;
     }
 
-    /// <summary>Raised when the window is closed before the application handed over: the start is cancelled. A splash
+    /// <summary>Raised when the window is closed before the application handed over: the start is canceled. A splash
     /// shown while the application runs has nobody listening, and closing it cancels nothing.</summary>
     public event Action Canceled;
 

@@ -211,7 +211,7 @@ public static class DragDrop
     internal static bool IsGrip(IUIComponent element) =>
         element is IDragHandle { IsDragHandleActive: true } || element.GetValue<bool>(IsDragHandleProperty);
 
-    // Esc cancels ANY in-progress drag. A class handler on every root's tunnelling PreviewKeyDown - a window's, the scene's
+    // Esc cancels ANY in-progress drag. A class handler on every root's tunneling PreviewKeyDown - a window's, the scene's
     // overlay's - catches it before a control consumes the key. Registered once.
     static DragDrop()
     {

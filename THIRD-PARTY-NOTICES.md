@@ -1,15 +1,15 @@
 # Third-party notices
 
-Parts of this project are derived from other people's work, each under the licence its section below names — most of
-it the MIT licence, which permits use, modification and distribution, including inside a closed product, on one
-condition: the copyright notice and the licence text travel with the code. The per-file headers in the sources are that
-notice and must not be removed; this file carries the licence texts they refer to.
+Parts of this project are derived from other people's work, each under the license its section below names — most of
+it the MIT license, which permits use, modification and distribution, including inside a closed product, on one
+condition: the copyright notice and the license text travel with the code. The per-file headers in the sources are that
+notice and must not be removed; this file carries the license texts they refer to.
 
 Listed here is what was *taken in*, edited or, where its section says so, unchanged. Packages consumed as dependencies
-are not listed: they carry their own licences with them. Code the engine took in is listed in the engine repository's
+are not listed: they carry their own licenses with them. Code the engine took in is listed in the engine repository's
 own notices.
 
-**On modifications.** The code taken in has been changed, some of it heavily; what a section calls unchanged has not. That is what the licence allows, and it does not
+**On modifications.** The code taken in has been changed, some of it heavily; what a section calls unchanged has not. That is what the license allows, and it does not
 transfer anything: the original notice stays with a derived file for as long as any of the original remains in it, and
 the changes themselves belong to this project. Both statements are meant to be read together — the header says whose
 work it started as, this file says it did not stay that way.
@@ -18,7 +18,7 @@ work it started as, this file says it did not stay that way.
 
 ## Color test fonts
 
-Not code, but files shipped beside it, unchanged, each with its licence text in the same folder:
+Not code, but files shipped beside it, unchanged, each with its license text in the same folder:
 
 - `Adamantium.UI.Sandbox.Content/Fonts/` and `Tests/Adamantium.UITests/Fonts/` — `NotoColorEmoji.subset.ttf`, the
   subset of Noto Color Emoji HarfBuzz's tests carry (https://github.com/harfbuzz/harfbuzz/tree/main/test/api/fonts),
@@ -34,7 +34,7 @@ Not code, but files shipped beside it, unchanged, each with its licence text in 
 
 ## Script sample fonts
 
-Shown on the sandbox's text page, unchanged, each with its licence text in the same folder:
+Shown on the sandbox's text page, unchanged, each with its license text in the same folder:
 
 - `Adamantium.UI.Sandbox.Content/Fonts/NotoNastaliqUrdu-Regular.ttf`, from https://github.com/notofonts/nastaliq,
   copyright 2022 The Noto Project Authors, under the SIL Open Font License 1.1 (`LICENSE-NotoNastaliqUrdu.txt`).
@@ -51,7 +51,7 @@ Shown on the sandbox's text page, unchanged, each with its licence text in the s
 minimal distribution at https://cef-builds.spotifycdn.com, unchanged; and `Adamantium.UI.WebView/Generated/`, generated
 from them.
 
-Copyright (c) Marshall A. Greenblatt, portions copyright Google Inc., under the BSD 3-Clause licence
+Copyright (c) Marshall A. Greenblatt, portions copyright Google Inc., under the BSD 3-Clause license
 (`native/cef/LICENSE.txt`). CEF itself, which the
 WebView loads at run time, is downloaded by `native/fetch-cef` and not part of this repository: our build of it from
 this repository's releases, made by `native/cef-build` (its patches to Chromium and CEF are under their BSD licenses;

@@ -28,7 +28,7 @@
     </DrawingImage>
 
     <!-- A menu row's check mark, in the row's own color: dark on the card, the on-accent color on a lit row. Drawn in a
-         14 by 12 box, stated by the empty frame first, so the stroke and its mitred corner fit it at their own size. -->
+         14 by 12 box, stated by the empty frame first, so the stroke and its mitered corner fit it at their own size. -->
     <DrawingImage x:Key="MenuCheckIcon">
         <DrawingGroup>
             <GeometryDrawing>
@@ -175,9 +175,9 @@
                          Brush="{ResourceReference TextFillColorSecondary}"/>
     </DrawingImage>
 
-    <!-- An InfoBar's severities: each its own shape as well as colour - a disc with a cross, a triangle with a mark, a
-         disc with an i, a disc with a tick - so they are told apart without the colour. The mark is in the palette's
-         colour for it, which reads on every fill; a dot is a filled disc, not a stroke too short to show. -->
+    <!-- An InfoBar's severities: each its own shape as well as color - a disc with a cross, a triangle with a mark, a
+         disc with an i, a disc with a tick - so they are told apart without the color. The mark is in the palette's
+         color for it, which reads on every fill; a dot is a filled disc, not a stroke too short to show. -->
     <DrawingImage x:Key="InfoBarErrorIcon">
         <DrawingGroup>
             <GeometryDrawing Geometry="M0,8 A8,8 0 1,1 16,8 A8,8 0 1,1 0,8 Z"

@@ -529,7 +529,7 @@ public partial class RenderCache
 
     // A component's subtree in paint order, as the full walk orders it: COLLAPSED leaves, HIDDEN stays - inherited by
     // what is under it, and marked in _plannedHidden so it is ranked but draws nothing. A hidden part keeps its rank to
-    // come back in place, and that place is among the neighbours of the subtree it is placed with now. Iterative with a
+    // come back in place, and that place is among the neighbors of the subtree it is placed with now. Iterative with a
     // reused stack (the recursive version allocated an array per node per structural frame).
     private void CollectSubtreeInPaintOrder(IUIComponent root, List<IUIComponent> into)
     {

@@ -265,7 +265,7 @@ public class MovedElementPatchRenderTests
         }
     }
 
-    // The same tab after a slide of its own - a reorder settling it - which the compositor ran and the drag cancelled.
+    // The same tab after a slide of its own - a reorder settling it - which the compositor ran and the drag canceled.
     [Test]
     public void DraggingByRenderTransform_AfterACompositedSlide_TakesItsStrokesAlong()
     {

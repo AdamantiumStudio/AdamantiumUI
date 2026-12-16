@@ -47,7 +47,7 @@ public class ConvertBackUnsetTests
     }
 
     // Written into the source, the UnsetValue threw inside the target's change report, and every listener after the
-    // binding missed the change: a ribbon tool unchecked by its neighbour kept its checked look.
+    // binding missed the change: a ribbon tool unchecked by its neighbor kept its checked look.
     [Test]
     public void UncheckingWritesNothing_AndEveryListenerHearsIt()
     {
