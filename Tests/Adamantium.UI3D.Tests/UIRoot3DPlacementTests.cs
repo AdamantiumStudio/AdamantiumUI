@@ -714,6 +714,26 @@ public class UIRoot3DPlacementTests
     }
 
     [Test]
+    public void TheCodeGivenAnew_StandsThePlateAtItsEntity_AsItDid()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = new Entity(null, "Goblin");
+        goblin.Transform.Position = new WorldPosition(10, 0, 0);
+        Add(goblin);
+        var stood = goblin.GetComponent<GoblinPlate>().Anchor.Transform.WorldPosition;
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+        _world.ForceUpdate();
+
+        var place = goblin.GetComponent<GoblinPlate>().Anchor;
+        Assert.Multiple(() =>
+        {
+            Assert.That(place.Transform.WorldPosition, Is.EqualTo(stood));
+            Assert.That(goblin.Dependencies, Is.EqualTo(new[] { place }), "one place, of the plate it has now");
+        });
+    }
+
+    [Test]
     public void APlace_TakesNoPlateOfItsOwn_WhatItIsCalled()
     {
         UseCode([typeof(GoblinPlate).Assembly]);

@@ -9,3 +9,4 @@
   row kept the state it was built with.
 - A `PropertyGrid` line whose own property - `IsReadOnly`, `IsVisible` - is bound to the view model with a
   `FallbackValue` shows the view model's value: every build of the rows read the fallback.
+- A plate of the scene stands at its entity after the world's code is built anew: it was put at the world's origin.
