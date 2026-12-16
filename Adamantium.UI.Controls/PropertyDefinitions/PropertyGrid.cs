@@ -15,75 +15,6 @@ using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>What was written, and to what. A null <see cref="Property"/> means every property of that object.</summary>
-public class PropertyValuesChangedEventArgs : EventArgs
-{
-    public PropertyValuesChangedEventArgs(object target = null, PropertyDefinition property = null,
-        IReadOnlyList<object> targets = null)
-    {
-        Target = target;
-        Property = property;
-        Targets = targets ?? (target == null ? Array.Empty<object>() : new[] { target });
-    }
-
-    public object Target { get; }
-
-    public PropertyDefinition Property { get; }
-
-    /// <summary>EVERY object the write goes to. One line of an inspector can be pointed at a whole selection, and
-    /// something recording the change - undo - has to know about all of them, not only the first.</summary>
-    public IReadOnlyList<object> Targets { get; }
-
-    /// <summary>Whether <see cref="Value"/> is known: a value written through the line's binding, once written. Not for
-    /// a value taken back, nor for one written into the parts of the object the property holds.</summary>
-    public bool HasValue { get; private set; }
-
-    /// <summary>The value written to every target. Reading the targets back says the same only once they have taken it:
-    /// a target living on another thread (<see cref="Binding.WorkOnSourceThread"/>) takes it there, later.</summary>
-    public object Value { get; private set; }
-
-    /// <summary>The object each target's write sets a property of, in the order of <see cref="Targets"/>: the target
-    /// itself, or the object its line's path leads to - <c>Body.Mass</c> writes the body. Null for a target the line
-    /// writes nothing on.</summary>
-    public IReadOnlyList<object> WrittenObjects =>
-        _writtenObjects ??= RowStillHere() ? Row.WrittenObjects() : Array.Empty<object>();
-
-    /// <summary>The property of the <see cref="WrittenObjects"/> the write sets: <c>Mass</c> for <c>Body.Mass</c>, the
-    /// struct's own for a path into one - <c>Size</c> for <c>Box.Size.X</c>.</summary>
-    public string WrittenProperty => _writtenProperty ??= RowStillHere() ? Row.WrittenProperty : null;
-
-    // The row written, which says both when asked: paths are walked only for whoever reads them.
-    internal PropertyRow Row { get; init; }
-
-    /// <summary>The line the edited row showed: <see cref="Property"/> itself, or the item's own copy of it in a list -
-    /// what to read words off that are the item's, such as a header bound to it. <see cref="Property"/> is what to
-    /// write back through.</summary>
-    public PropertyDefinition Line { get; init; }
-
-    // The row still stands for this line: one reused for another since has nothing to say about it.
-    private bool RowStillHere() =>
-        Row != null && ReferenceEquals(Row.Definition, Line ?? Property) && ReferenceEquals(Row.Targets, Targets);
-
-    private IReadOnlyList<object> _writtenObjects;
-    private string _writtenProperty;
-
-    /// <summary>Whether the value is still being moved - a spinner held, dragged or turned - and another write of the
-    /// same line follows; <see cref="PropertyGrid.ValueCommitted"/> says when it is settled. What is costly to keep - a
-    /// file written - waits for that.</summary>
-    public bool IsInteractive { get; internal set; }
-
-    /// <summary>What the editor gave to be written, told already before the write (<see cref="PropertyGrid.ValueChanging"/>)
-    /// - so whatever the value names can be readied before the targets take it: a file it names made first. What is
-    /// written may still differ, converted on its way (<see cref="Value"/>); null for a value taken back.</summary>
-    public object ValueToWrite { get; internal set; }
-
-    internal void Wrote(object value)
-    {
-        Value = value;
-        HasValue = true;
-    }
-}
-
 /// <summary>An inspector: names and values split by a draggable grip, in folding sections. Declared as
 /// <see cref="PropertyDefinition"/>s, drawn as <see cref="PropertyRow"/>s; one definition serves every selected object.</summary>
 public class PropertyGrid : Control
@@ -264,9 +195,9 @@ public class PropertyGrid : Control
 
     // The lists among the lines, and those a pass showed: one not shown lets go of its items' lines.
     // A list in a section no longer shown - another object selected - lets go of them too.
-    private HashSet<ItemsProperty> _lists = new(ReferenceEqualityComparer.Instance);
-    private HashSet<ItemsProperty> _lastLists = new(ReferenceEqualityComparer.Instance);
-    private readonly HashSet<ItemsProperty> _listsShown = new(ReferenceEqualityComparer.Instance);
+    private HashSet<ItemsDefinition> _lists = new(ReferenceEqualityComparer.Instance);
+    private HashSet<ItemsDefinition> _lastLists = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<ItemsDefinition> _listsShown = new(ReferenceEqualityComparer.Instance);
     private readonly List<PropertyDefinition> _letGo = new();
 
     // What a build ran one more pass for, for what its own reading of the lines brought.
@@ -772,7 +703,7 @@ public class PropertyGrid : Control
     private static bool Answers(PropertyDefinition definition, String wanted)
     {
         if (Carries(definition.Header as String, wanted)) return true;
-        if (definition is not CompositeProperty composite) return false;
+        if (definition is not CompositeDefinition composite) return false;
 
         foreach (var child in composite.Children)
         {
@@ -881,10 +812,10 @@ public class PropertyGrid : Control
     // The row of the brush that the row shows a part of - its color, a stop of its gradient; none for any other row.
     private PropertyRow FindBrushRow(PropertyRow row) =>
         _rows.FirstOrDefault(other => ReferenceEquals(other.Targets, row.Targets)
-                                      && other.Definition is BrushProperty brush && brush.Shows(row.Definition));
+                                      && other.Definition is BrushDefinition brush && brush.Shows(row.Definition));
 
     private static Brush CopyBrush(PropertyRow whole, PropertyRow part, Func<object, BindingBase, bool> change) =>
-        (whole.Definition as BrushProperty)?.CopyWith(whole.Value as Brush, part.Definition, change);
+        (whole.Definition as BrushDefinition)?.CopyWith(whole.Value as Brush, part.Definition, change);
 
     // The rows of what was written read again: the line's, or for an item's copy, every copy of its line showing that
     // item - an object listed twice shows the write twice.
@@ -972,17 +903,17 @@ public class PropertyGrid : Control
     /// <summary>Opens or folds a composite row, showing or hiding its children.</summary>
     public void ToggleComposite(PropertyRow row)
     {
-        if (row?.Definition is not CompositeProperty composite) return;
+        if (row?.Definition is not CompositeDefinition composite) return;
 
-        var written = (CompositeProperty)composite.AsWritten;
+        var written = (CompositeDefinition)composite.AsWritten;
         if (!ReferenceEquals(written, composite)
-            && BindingEngine.GetBindingExpression(composite, CompositeProperty.IsExpandedProperty) is { } folding)
+            && BindingEngine.GetBindingExpression(composite, CompositeDefinition.IsExpandedProperty) is { } folding)
         {
             // An item's copy that reads its folding off its item folds that item alone: through its binding when that
             // writes back, over it otherwise - read again, a one-way binding would put the folding back.
             if (folding.BindingBase is Binding { Mode: BindingMode.TwoWay } or Self { Mode: BindingMode.TwoWay }
                 or Ancestor { Mode: BindingMode.TwoWay } or MultiBinding { Mode: BindingMode.TwoWay })
-                composite.SetCurrentValue(CompositeProperty.IsExpandedProperty, !composite.IsExpanded);
+                composite.SetCurrentValue(CompositeDefinition.IsExpandedProperty, !composite.IsExpanded);
             else
                 composite.IsExpanded = !composite.IsExpanded;
         }
@@ -1405,7 +1336,7 @@ public class PropertyGrid : Control
         var searching = !String.IsNullOrEmpty(wanted);
 
         // A list with no line of its own: its items stand where it would, each line asked by the search itself.
-        if (definition is ItemsProperty { ShowOwnLine: false } bare)
+        if (definition is ItemsDefinition { ShowOwnLine: false } bare)
         {
             AddItemRows(host, bare, targets, depth - 1, wanted, ref at);
             return;
@@ -1433,7 +1364,7 @@ public class PropertyGrid : Control
         _rows.Add(row);
         if (definition.Original != null || definition is ItemHeaderLine) _rowOfItemLine[definition] = row;
 
-        if (definition is not CompositeProperty composite) return;
+        if (definition is not CompositeDefinition composite) return;
 
         // A folded composite opens while a search is running: its children are where the answer is, and leaving it shut
         // would hide what the search just found. A composite whose OWN name is the answer keeps all of its children.
@@ -1441,7 +1372,7 @@ public class PropertyGrid : Control
 
         var inside = searching && Carries(composite.Header as String, wanted) ? null : wanted;
 
-        if (definition is ItemsProperty items)
+        if (definition is ItemsDefinition items)
         {
             AddItemRows(host, items, targets, depth, inside, ref at);
             return;
@@ -1451,9 +1382,9 @@ public class PropertyGrid : Control
     }
 
     // A group of rows PER ELEMENT, each from the item's own lines: copies of the list's, pointed at that item for as long
-    // as it is listed (ItemsProperty.LinesFor). A line shared by all the items would say for every item what the last
+    // as it is listed (ItemsDefinition.LinesFor). A line shared by all the items would say for every item what the last
     // one it was pointed at holds, and hear that one alone.
-    private void AddItemRows(Panel host, ItemsProperty items, IReadOnlyList<object> targets, int depth, String wanted,
+    private void AddItemRows(Panel host, ItemsDefinition items, IReadOnlyList<object> targets, int depth, String wanted,
         ref int at)
     {
         // ONE object's list, not several. Two selected nodes have two lists of sockets and no common one, and showing
@@ -1485,7 +1416,7 @@ public class PropertyGrid : Control
         items.EndPass();
     }
 
-    // The collections an ItemsProperty is showing, for as long as it is showing them. A socket added or dropped is a
+    // The collections an ItemsDefinition is showing, for as long as it is showing them. A socket added or dropped is a
     // ROW appearing or going, which no amount of re-reading values can do - the rows have to be built again.
     private void FollowItems(IEnumerable source)
     {
@@ -1549,7 +1480,7 @@ public class PropertyGrid : Control
     {
         _watching.Add(definition);
 
-        if (definition is not ItemsProperty list)
+        if (definition is not ItemsDefinition list)
         {
             foreach (var child in definition.Children) Collect(child);
             return;
@@ -1590,12 +1521,12 @@ public class PropertyGrid : Control
     {
         definition.LayoutChanged += OnDefinitionLayoutChanged;
         definition.WordsChanged += OnDefinitionWordsChanged;
-        if (definition is ImageSourceProperty picture) picture.Picked += OnPicturePicked;
+        if (definition is ImageSourceDefinition picture) picture.Picked += OnPicturePicked;
         Follow((nameof(_watched), definition), () =>
         {
             definition.LayoutChanged -= OnDefinitionLayoutChanged;
             definition.WordsChanged -= OnDefinitionWordsChanged;
-            if (definition is ImageSourceProperty shown)
+            if (definition is ImageSourceDefinition shown)
             {
                 shown.Picked -= OnPicturePicked;
             }
@@ -1612,7 +1543,7 @@ public class PropertyGrid : Control
         if (line.IsReleased) return;
 
         // A list's line as written is not shown; built once by the next measure, with the copies it reached, the pass
-        // finds a binding it was given since they were made (ItemsProperty.BeginPass). A copy standing as a list inside
+        // finds a binding it was given since they were made (ItemsDefinition.BeginPass). A copy standing as a list inside
         // an item's line is only settling its own bindings: nothing to build for.
         if (_listLines.Contains(line))
         {
@@ -1669,7 +1600,7 @@ public class PropertyGrid : Control
 
     // A file chosen through the line's own button is written exactly as a typed path is: the same before/after report,
     // so an edit made by pointing at a file can be taken back like any other.
-    private void OnPicturePicked(ImageSourceProperty definition, String path)
+    private void OnPicturePicked(ImageSourceDefinition definition, String path)
     {
         // THE FIRST ROW THIS LINE HAS, and then out. Writing a picture can change which lines apply - a plain surface
         // becomes one painted with a picture - so the panel is rebuilt from under this very walk, and every row after

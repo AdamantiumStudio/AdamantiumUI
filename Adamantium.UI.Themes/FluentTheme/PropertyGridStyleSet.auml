@@ -6,7 +6,7 @@
          first PART_Layout column. -->
 
     <!-- A picture line's own "...": what it says, and what the dialog it opens asks. -->
-    <Style Selector="ImageSourceProperty">
+    <Style Selector="ImageSourceDefinition">
         <Setter Property="ActionTip" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="DialogTitle" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="PicturesName" Value="{Localize PropertyGridStrings.Pictures}"/>

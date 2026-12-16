@@ -405,7 +405,7 @@ public class CanvasChromeThemeTests
             TreeLoop.Flush(window);
         }
 
-        var numbers = new List<NumericProperty>();
+        var numbers = new List<NumericDefinition>();
         Numbers(Piece<CanvasInspector>(canvas), numbers);
 
         Assert.That(numbers, Is.Not.Empty, "the panel has no number rows at all");
@@ -458,7 +458,7 @@ public class CanvasChromeThemeTests
             TreeLoop.Flush(window);
         }
 
-        var numbers = new List<NumericProperty>();
+        var numbers = new List<NumericDefinition>();
         Numbers(Piece<CanvasInspector>(canvas), numbers);
 
         Assert.That(numbers, Is.Not.Empty, "the panel has no number rows at all");
@@ -645,7 +645,7 @@ public class CanvasChromeThemeTests
         var set = new CanvasSectionSet { For = "Image" };
 
         set.Sections.Add(new PropertySection { Header = "Mine", IsExpanded = true });
-        set.Sections[0].Properties.Add(new StringProperty
+        set.Sections[0].Properties.Add(new StringDefinition
         {
             Header = "Note",
             Binding = new Adamantium.UI.Core.Data.Binding("Label")
@@ -730,7 +730,7 @@ public class CanvasChromeThemeTests
         var sections = new CanvasInspectorSections();
         var set = new CanvasSectionSet { For = kind };
         set.Sections.Add(new PropertySection { Header = header, IsExpanded = true });
-        set.Sections[0].Properties.Add(new StringProperty
+        set.Sections[0].Properties.Add(new StringDefinition
         {
             Header = "Note",
             Binding = new Adamantium.UI.Core.Data.Binding("Label")
@@ -866,7 +866,7 @@ public class CanvasChromeThemeTests
             {
                 foreach (var definition in section.Properties)
                 {
-                    if (definition is ImageSourceProperty) return true;
+                    if (definition is ImageSourceDefinition) return true;
                 }
             }
         }
@@ -968,7 +968,7 @@ public class CanvasChromeThemeTests
         }
     }
 
-    private static void Numbers(IUIComponent within, List<NumericProperty> into)
+    private static void Numbers(IUIComponent within, List<NumericDefinition> into)
     {
         if (within is PropertyGrid grid)
         {
@@ -984,9 +984,9 @@ public class CanvasChromeThemeTests
         }
     }
 
-    private static void Numbers(PropertyDefinition definition, List<NumericProperty> into)
+    private static void Numbers(PropertyDefinition definition, List<NumericDefinition> into)
     {
-        if (definition is NumericProperty number) into.Add(number);
+        if (definition is NumericDefinition number) into.Add(number);
 
         foreach (var child in definition.Children) Numbers(child, into);
     }
@@ -1166,7 +1166,7 @@ public class CanvasChromeThemeTests
         // children to look through.
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is CompositeProperty && (row.Definition.Header as string) == "Zoom") zoom = row.Definition;
+            if (row.Definition is CompositeDefinition && (row.Definition.Header as string) == "Zoom") zoom = row.Definition;
         }
 
         var under = new List<string>();
@@ -1206,7 +1206,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && row.Definition.Header is string header) rows[header] = row;
+            if (row.Definition is SolidColorBrushDefinition && row.Definition.Header is string header) rows[header] = row;
         }
 
         Assert.That(rows.Keys, Does.Contain("Stroke").And.Contain("Fill"),
@@ -1256,7 +1256,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill, Is.Not.Null, $"{theme}: no fill line for a selection of shapes");
@@ -1305,7 +1305,7 @@ public class CanvasChromeThemeTests
         foreach (var row in Rows<PropertyRow>(canvas))
         {
             seen.Add(row.Definition?.Header?.ToString() ?? "?");
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill, Is.Not.Null,
@@ -1343,7 +1343,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill?.IsMixed, Is.False, "two shapes of one color were read as disagreeing");
@@ -1440,7 +1440,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is CompositeProperty && (row.Definition.Header as string) == "Home") home = row.Definition;
+            if (row.Definition is CompositeDefinition && (row.Definition.Header as string) == "Home") home = row.Definition;
         }
 
         Assert.That(home, Is.Not.Null, $"{theme}: the canvas page does not say where home is");
@@ -1519,11 +1519,11 @@ public class CanvasChromeThemeTests
         canvas.Select(shape, false);
         Settle(window);
 
-        NumericProperty Thickness()
+        NumericDefinition Thickness()
         {
             foreach (var row in Rows<PropertyRow>(canvas))
             {
-                if (row.Definition is NumericProperty number && (number.Header as string) == "Thickness") return number;
+                if (row.Definition is NumericDefinition number && (number.Header as string) == "Thickness") return number;
             }
 
             return null;

@@ -20,21 +20,21 @@
   a `ValuePriority`). A value edited by hand is the element's own, not a binding's.
 - `PropertyGrid.HideDefaultValues`: the rows of properties nothing gave a value are left out.
 - Editors chosen by type when lines are built by reflection: a color swatch for a `Color` and a `Brush`, a field typed
-  as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessProperty`, `CornerRadiusProperty`,
-  `MarkupTextProperty`), read by the type's own parser.
+  as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessDefinition`, `CornerRadiusDefinition`,
+  `MarkupTextDefinition`), read by the type's own parser.
 - An object a property holds - an aura, a shadow, a brush - is chosen by its kind from a drop-down of every concrete
-  kind loaded (`ObjectProperty`, `BrushProperty`, `ObjectKind`) and opens into its own lines. A brush offers all its
+  kind loaded (`ObjectDefinition`, `BrushDefinition`, `ObjectKind`) and opens into its own lines. A brush offers all its
   kinds; a solid one turned into a gradient keeps its color. `PropertyGrid.NoneText` and `RemoveText` name the choices.
 - A brush edited in a `PropertyGrid` is replaced, never changed: the property gets a new brush with the edit in it, and
-  the one it held - a theme's, or one other elements paint with - stays as it was. `SolidColorBrushProperty` did so for a
+  the one it held - a theme's, or one other elements paint with - stays as it was. `SolidColorBrushDefinition` did so for a
   theme's or a frozen brush only, and recolored any other for everyone holding it; it needs a property with a setter now,
   and keeps the brush's opacity. `PropertyDefinition.Remembered` is gone with it.
 - `Brush.Copy()` of a flowing noise or fractal flows on instead of standing still, and that of a `DrawingBrush` has a
   picture of its own.
 - A color dragged in the `ColorPicker` over a fully transparent one is picked opaque: it stayed transparent, unseen.
-- A list of objects - transitions, a gradient's stops - is a line of its own (`ListProperty`): an item of any kind is
+- A list of objects - transitions, a gradient's stops - is a line of its own (`ListDefinition`): an item of any kind is
   added from its drop-down, a list made when there was none, and each item opens into its lines and can be removed
-  (`ListItemProperty`).
+  (`ListItemDefinition`).
 - `PropertyDefinition.EditsWhole`, `MeetValue`, `CanWriteInto` and `WritesThroughSetter`;
   `BindingExpressionBase.ChangeSource` runs a change inside the source's value where the source lives.
 
@@ -43,6 +43,9 @@
 - `AdornerLayer.SetHover`, `SetSelection` and the hover and selection adorners take any element (`IUIComponent`).
 - The selection adorner has no corner handles: nothing drags them, and they hid the control's edges. The macOS themes'
   selection frame is 2 px, apart from the hover hairline.
+- **Breaking:** the inspector's lines are named definitions, as what they are: `StringProperty` is `StringDefinition`,
+  `NumericProperty` is `NumericDefinition`, and so with every other kind, in code and in markup. The namespace is the
+  same. `SelectorProperty.Choices()` is `SelectorDefinition.GetChoices()`.
 - `UIRoot3D.PointsPerMetre` is `PointsPerMeter` and `ScreenPlacement.PixelsPerMetre` is `PixelsPerMeter`: American
   spelling.
 

@@ -133,7 +133,7 @@ public class CanvasItemChangesTests
         return grid;
     }
 
-    private static NumericProperty Line(string name) => new() { Header = name, Binding = new Binding(name) };
+    private static NumericDefinition Line(string name) => new() { Header = name, Binding = new Binding(name) };
 
     // What the LINE shows - not what the object holds: asked of the object, the answer is right whether or not the line
     // ever heard of the change.

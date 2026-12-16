@@ -10,7 +10,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A list the property holds - transitions, a gradient's stops - its items each a line of their own: an item of
 /// a kind added from its line's list, one taken out from the item's own.</summary>
-public class ListProperty : CompositeProperty
+public class ListDefinition : CompositeDefinition
 {
     private DataTemplate _editor;
     private readonly List<object> _listed = [];
@@ -94,7 +94,7 @@ public class ListProperty : CompositeProperty
         _listed.AddRange(items);
         if (value is IList held && items.Count > 0 && items.Count == Children.Count)
         {
-            foreach (var line in Children.OfType<ListItemProperty>())
+            foreach (var line in Children.OfType<ListItemDefinition>())
             {
                 line.List = held;
             }
@@ -114,7 +114,7 @@ public class ListProperty : CompositeProperty
 
             for (var index = 0; index < items.Count; index++)
             {
-                Children.Add(new ListItemProperty(this, list, index)
+                Children.Add(new ListItemDefinition(this, list, index)
                 {
                     Header = index.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     Binding = new Binding($"{holder}[{index}]"),

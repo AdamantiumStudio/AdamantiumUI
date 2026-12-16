@@ -5,7 +5,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A <see cref="CornerRadius"/>, typed as markup writes it: one number for all corners, or top left, top right,
 /// bottom right, bottom left.</summary>
-public class CornerRadiusProperty : MarkupTextProperty
+public class CornerRadiusDefinition : MarkupTextDefinition
 {
     protected internal override String TextOf(object value) => value is CornerRadius corners
         ? IsEven(corners)

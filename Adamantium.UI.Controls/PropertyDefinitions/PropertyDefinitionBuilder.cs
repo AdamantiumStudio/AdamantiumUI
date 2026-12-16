@@ -225,26 +225,26 @@ public class PropertyDefinitionBuilder
 
     private PropertyDefinition Create(PropertyInfo property, Type type, int depth)
     {
-        if (type == typeof(string)) return new StringProperty();
-        if (type == typeof(bool)) return new BooleanProperty();
-        if (type.IsEnum) return new SelectorProperty { EnumType = type };
+        if (type == typeof(string)) return new StringDefinition();
+        if (type == typeof(bool)) return new BooleanDefinition();
+        if (type.IsEnum) return new SelectorDefinition { EnumType = type };
         if (IsNumber(type)) return Number(type);
-        if (DateTimeValues.IsDate(type)) return new DateTimeProperty { Format = DateTimeValues.FormatFor(type) };
-        if (type == typeof(TimeSpan)) return new DurationProperty();
-        if (type == typeof(Color)) return new ColorProperty();
+        if (DateTimeValues.IsDate(type)) return new DateTimeDefinition { Format = DateTimeValues.FormatFor(type) };
+        if (type == typeof(TimeSpan)) return new DurationDefinition();
+        if (type == typeof(Color)) return new ColorDefinition();
         if (typeof(Brush).IsAssignableFrom(type))
-            return new BrushProperty { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
-        if (type == typeof(Thickness)) return new ThicknessProperty();
-        if (type == typeof(CornerRadius)) return new CornerRadiusProperty();
+            return new BrushDefinition { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
+        if (type == typeof(Thickness)) return new ThicknessDefinition();
+        if (type == typeof(CornerRadius)) return new CornerRadiusDefinition();
         if (ListsItems(type) && ItemTypeOf(type) is { } item && ListKinds(item) is { Count: > 0 } items)
-            return new ListProperty { Kinds = items, Builder = this, IsExpanded = true };
-        if (ChoosesKind(type)) return new ObjectProperty { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
+            return new ListDefinition { Kinds = items, Builder = this, IsExpanded = true };
+        if (ChoosesKind(type)) return new ObjectDefinition { Kinds = ListKinds(type), Builder = this, IsExpanded = true };
 
         // Anything else is an object: opened into lines of its own while there is depth left, and shown as plain text
         // when there is not. Text rather than nothing, because "Material: Steel" still tells the reader something.
-        if (!Opens(type, depth)) return new StringProperty { IsReadOnly = true };
+        if (!Opens(type, depth)) return new StringDefinition { IsReadOnly = true };
 
-        var composite = new CompositeProperty();
+        var composite = new CompositeDefinition();
         foreach (var nested in ListProperties(type))
         {
             if (DefinitionFor(nested, depth + 1) is not { } child) continue;
@@ -257,16 +257,16 @@ public class PropertyDefinitionBuilder
             composite.Children.Add(child);
         }
 
-        return composite.Children.Count > 0 ? composite : new StringProperty { IsReadOnly = true };
+        return composite.Children.Count > 0 ? composite : new StringDefinition { IsReadOnly = true };
     }
 
-    private static NumericProperty Number(Type type)
+    private static NumericDefinition Number(Type type)
     {
         var integral = type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(byte)
                        || type == typeof(sbyte) || type == typeof(uint) || type == typeof(ulong)
                        || type == typeof(ushort);
 
-        return new NumericProperty
+        return new NumericDefinition
         {
             Decimals = integral ? 0 : 3,
             Step = integral ? 1 : 0.1,

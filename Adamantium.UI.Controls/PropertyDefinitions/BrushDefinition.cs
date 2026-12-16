@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A brush of any kind: solid, gradients, image, noise... chosen on its line and opened into the lines of the
 /// kind held. The brush held is never changed itself: a line edited puts a new brush in the property.</summary>
-public class BrushProperty : ObjectProperty
+public class BrushDefinition : ObjectDefinition
 {
     /// <summary>Whether <paramref name="line"/> shows a part of the brush: one of the lines under this one, at any depth.</summary>
     internal bool Shows(PropertyDefinition line) => Stands(Children, line);

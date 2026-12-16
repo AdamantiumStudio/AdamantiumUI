@@ -89,7 +89,7 @@ public class CanvasElementLookTests
 
     private static void Unfold(PropertyDefinition definition)
     {
-        if (definition is CompositeProperty composite) composite.IsExpanded = true;
+        if (definition is CompositeDefinition composite) composite.IsExpanded = true;
 
         foreach (var child in definition.Children) Unfold(child);
     }

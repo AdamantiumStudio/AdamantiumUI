@@ -28,10 +28,9 @@ public partial class InspectedEntity
     [Bindable] private string _material = "Steel";
     [Bindable] private Color _tint = Colors.CornflowerBlue;
 
-    /// <summary>A BRUSH, not a color, and the same instance the swatch beside the inspector paints with. The line for
-    /// it changes the color INSIDE it rather than putting a new brush here - which is why the swatch follows without
-    /// being told anything: it is holding that brush.</summary>
-    public Brush Fill { get; set; } =new SolidColorBrush(Colors.Tomato);
+    /// <summary>A BRUSH, not a color: the line for it puts a new brush here with every edit, and the one it held stays
+    /// as it was.</summary>
+    public Brush Fill { get; set; } = new SolidColorBrush(Colors.Tomato);
 
     public string Guid { get; } = "8f14e45f-ceea-467a-9d3f-1b2c3d4e5f60";
 }

@@ -48,7 +48,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new SolidColorBrushProperty
+        section.Properties.Add(new SolidColorBrushDefinition
         {
             Header = "Background",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Button.Background))
@@ -172,7 +172,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Opacity",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Button.Opacity)),
@@ -264,7 +264,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new StringProperty
+        section.Properties.Add(new StringDefinition
         {
             Header = "Kind",
             IsReadOnly = true,
@@ -299,7 +299,7 @@ public class PropertyGridResetTests
         var target = new Plain();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Scale",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
@@ -317,7 +317,7 @@ public class PropertyGridResetTests
         var editor = Editor(row);
 
         Assert.That(editor, Is.Not.Null, "the line has no number editor");
-        Assert.That(((NumericProperty)row.Definition).Decimals, Is.EqualTo(3), "three is what a panel wants");
+        Assert.That(((NumericDefinition)row.Definition).Decimals, Is.EqualTo(3), "three is what a panel wants");
 
         grid.Write(row, 182.99999999999997);
         Settle(window);
@@ -354,7 +354,7 @@ public class PropertyGridResetTests
         var target = new Plain();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Scale",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))

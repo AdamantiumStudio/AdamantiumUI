@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>An object held by the property - an aura, a shadow, a brush - chosen by its kind on its own line and opened
 /// into the lines of the kind it is: none makes it nothing, another kind makes one anew.</summary>
-public class ObjectProperty : CompositeProperty
+public class ObjectDefinition : CompositeDefinition
 {
     private DataTemplate _editor;
     private Type _listed;
@@ -115,7 +115,7 @@ public class ObjectProperty : CompositeProperty
 
     // A list it holds belongs too, registered or not: its items are what it is made of - a gradient's stops.
     private static bool Belongs(PropertyDefinition line, HashSet<string> registered) =>
-        registered == null || line is ListProperty
+        registered == null || line is ListDefinition
                            || line.Binding is Binding { Path.Path: { } member } && registered.Contains(member);
 
     // The line and the lines under it read through the property that holds the object.

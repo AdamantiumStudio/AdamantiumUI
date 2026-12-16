@@ -133,7 +133,7 @@ public class CanvasInspectorChoiceTests
 
         foreach (var row in Rows(Found<CanvasInspector>(canvas)))
         {
-            if (row.Definition is SelectorProperty && Equals(row.Definition.Header, "Kind")) found.Add(row);
+            if (row.Definition is SelectorDefinition && Equals(row.Definition.Header, "Kind")) found.Add(row);
         }
 
         return found;
@@ -155,7 +155,7 @@ public class CanvasInspectorChoiceTests
         PropertyRow accent = null;
         foreach (var row in Rows(Found<CanvasInspector>(canvas)))
         {
-            if (row.Definition is ColorProperty && Equals(row.Definition.Header, "Accent")) accent = row;
+            if (row.Definition is ColorDefinition && Equals(row.Definition.Header, "Accent")) accent = row;
         }
 
         Assume.That(accent, Is.Not.Null, "the node's color line is not in the inspector");
@@ -261,9 +261,9 @@ public class CanvasInspectorChoiceTests
         {
             foreach (var row in rows)
             {
-                var choice = (SelectorProperty)row.Definition;
+                var choice = (SelectorDefinition)row.Definition;
 
-                Assert.That(choice.Choices(), Is.Not.Null, $"the line holding [{row.Value}] offers nothing");
+                Assert.That(choice.GetChoices(), Is.Not.Null, $"the line holding [{row.Value}] offers nothing");
 
                 // ...and the drop-down built over it SHOWS what the object holds: a list nothing is picked out of
                 // leaves the line standing blank beside a node that plainly has a kind.
@@ -377,13 +377,13 @@ public class CanvasInspectorChoiceTests
         PropertyRow wheel = null;
         foreach (var row in Rows(Found<CanvasInspector>(canvas)))
         {
-            if (row.Definition is SelectorProperty && Equals(row.Definition.Header, "Wheel")) wheel = row;
+            if (row.Definition is SelectorDefinition && Equals(row.Definition.Header, "Wheel")) wheel = row;
         }
 
         Assert.That(wheel, Is.Not.Null, "the canvas's lines have no wheel line");
 
         var offered = new List<object>();
-        foreach (var mode in ((SelectorProperty)wheel.Definition).Choices()) offered.Add(mode);
+        foreach (var mode in ((SelectorDefinition)wheel.Definition).GetChoices()) offered.Add(mode);
 
         Assert.Multiple(() =>
         {

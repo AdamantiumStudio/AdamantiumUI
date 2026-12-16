@@ -181,8 +181,8 @@ public class PropertyGridTests
     public void RowsReadTheirValueThroughTheirBinding()
     {
         var target = new Target();
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, name, scale));
 
         Assert.Multiple(() =>
@@ -198,8 +198,8 @@ public class PropertyGridTests
     {
         var first = new Target { Name = "one" };
         var second = new Target { Name = "two" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         var section = Section(first, name, scale);
         var grid = Built(section);
@@ -223,8 +223,8 @@ public class PropertyGridTests
     public void RebuildingWithFewerLinesDropsTheExtraRows()
     {
         var target = new Target();
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         var section = Section(target, name, scale);
         var grid = Built(section);
@@ -545,7 +545,7 @@ public class PropertyGridTests
         var open = new Folding { IsExpanded = true };
         var source = new ObservableCollection<object> { folded };
         var section = new PropertySection { DataType = typeof(Folding), Header = "Folding" };
-        section.Properties.Add(new StringProperty { Header = "Offset", Binding = new Binding("Name") });
+        section.Properties.Add(new StringDefinition { Header = "Offset", Binding = new Binding("Name") });
         section.SetBinding(nameof(PropertySection.IsExpanded), new Self { Path = "Target.IsExpanded", Mode = BindingMode.TwoWay });
         var grid = new PropertyGrid { Template = Chrome(), SectionsSource = source };
         grid.Sections.Add(section);
@@ -599,7 +599,7 @@ public class PropertyGridTests
         try
         {
             Design.IsDesignMode = true;
-            var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+            var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
             var grid = Built(Section(new Target(), name));
 
             Assert.That(Design.AuthoredOf(RowOf(grid, name)), Is.SameAs(name));
@@ -618,7 +618,7 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Accent = Brushes.Red };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
+        var accent = new SolidColorBrushDefinition { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
 
         Assert.That(RowOf(grid, accent)?.Value, Is.SameAs(node.Accent));
@@ -631,7 +631,7 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Accent = Brushes.Red };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
+        var accent = new SolidColorBrushDefinition { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
 
         TemplateRows(grid);
@@ -648,7 +648,7 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Accent = new SolidColorBrush(Colors.Blue) };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
+        var accent = new SolidColorBrushDefinition { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
 
         grid.IsReadOnly = true;
@@ -675,7 +675,7 @@ public class PropertyGridTests
 
         var node = new CanvasNode { Accent = shared };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
+        var accent = new SolidColorBrushDefinition { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
 
         grid.Write(RowOf(grid, accent), Colors.Red);
@@ -696,7 +696,7 @@ public class PropertyGridTests
         var node = new CanvasNode { Accent = own };
         var other = new CanvasNode { Accent = own };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var accent = new SolidColorBrushProperty { Header = "Accent", Binding = new Binding("Element.Accent") };
+        var accent = new SolidColorBrushDefinition { Header = "Accent", Binding = new Binding("Element.Accent") };
         var grid = Built(Section(item, accent));
 
         grid.Write(RowOf(grid, accent), Colors.Red);
@@ -715,8 +715,8 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Inputs = 3, Outputs = 0, Phrases = CanvasStrings.Current };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var sockets = new ItemsProperty
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -749,8 +749,8 @@ public class PropertyGridTests
         node.Inputs.Add(new Graph.GraphSocket { Name = "B" });
 
         var item = new ElementItem(new CanvasNode(), new Rect(0, 0, 190, 110)) { Model = node };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var sockets = new ItemsProperty
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -784,14 +784,14 @@ public class PropertyGridTests
         var node = new CanvasNode { Inputs = 2, Outputs = 0 };
         node.InputPins[0].Name = "Base";
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var sockets = new ItemsProperty
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
             Binding = new Binding("Element.InputPins"),
             ItemHeader = new Binding("Name")
         };
-        sockets.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        sockets.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
 
         var grid = Built(Section(item, sockets));
 
@@ -806,14 +806,14 @@ public class PropertyGridTests
         var node = new CanvasNode { Inputs = 2, Outputs = 0 };
         node.InputPins[0].Name = "Base";
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var sockets = new ItemsProperty
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
             Binding = new Binding("Element.InputPins"),
             ItemHeader = new Binding("Name")
         };
-        sockets.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        sockets.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
         var grid = Built(Section(item, sockets));
         var before = RowsWhoseHeaderIs(grid, "Base").Definition.ShowActionButton;
 
@@ -838,7 +838,7 @@ public class PropertyGridTests
         var node = new CanvasNode { Inputs = 2, Outputs = 0 };
         node.InputPins[0].Name = "Base";
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var sockets = new ItemsProperty
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -846,7 +846,7 @@ public class PropertyGridTests
             ItemHeader = new Binding("Name"),
             ItemAction = new Doing()
         };
-        sockets.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        sockets.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
         var grid = Built(Section(item, sockets));
 
         var replaced = new Doing();
@@ -1113,8 +1113,8 @@ public class PropertyGridTests
     {
         var shelves = new Shelves();
         var list = Listed("Shelved", "Remove");
-        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Self { Path = "Inspected.Options" });
+        var kind = new SelectorDefinition { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorDefinition.ItemsSourceProperty, new Self { Path = "Inspected.Options" });
         list.Children.Add(kind);
         var grid = Built(Section(shelves, list));
         var before = PropertyGrid.Rebuilds;
@@ -1266,9 +1266,9 @@ public class PropertyGridTests
     public void AListOfValues_KeepsItsLinesAndRests()
     {
         var values = new Values();
-        var list = new ItemsProperty { Header = "Sizes", IsExpanded = true, Binding = new Binding("Sizes") };
+        var list = new ItemsDefinition { Header = "Sizes", IsExpanded = true, Binding = new Binding("Sizes") };
         list.ItemAction = new Doing();
-        list.Children.Add(new StringProperty { Header = "Size", Binding = new Binding(".") });
+        list.Children.Add(new StringDefinition { Header = "Size", Binding = new Binding(".") });
         var grid = Built(Section(values, list));
         Settled(grid);
         var lines = list.Items.Select(item => item.Heading).ToList();
@@ -1373,7 +1373,7 @@ public class PropertyGridTests
         shelves.Shelved.Clear();
         Settled(grid);
 
-        var note = new StringProperty { Header = "Note", Binding = new Binding("Name") };
+        var note = new StringDefinition { Header = "Note", Binding = new Binding("Name") };
         list.Children.Add(note);
         foreach (var shelf in all) shelves.Shelved.Add(shelf);
         Settled(grid);
@@ -1393,7 +1393,7 @@ public class PropertyGridTests
         var grid = Built(Section(shelves, list));
         Settled(grid);
 
-        var note = new StringProperty { Header = "Note", Binding = new Binding("Name") };
+        var note = new StringDefinition { Header = "Note", Binding = new Binding("Name") };
         list.Children.Add(note);
         Settled(grid);
 
@@ -1443,8 +1443,8 @@ public class PropertyGridTests
     {
         var shelves = new Shelves();
         var list = Listed("Shelved", "Remove");
-        var inner = new CompositeProperty { Header = "Inner" };
-        inner.Children.Add(new StringProperty { Header = "Box", Binding = new Binding("Inner.Name") });
+        var inner = new CompositeDefinition { Header = "Inner" };
+        inner.Children.Add(new StringDefinition { Header = "Box", Binding = new Binding("Inner.Name") });
         list.Children.Add(inner);
         var grid = Built(Section(shelves, list));
         Settled(grid);
@@ -1523,9 +1523,9 @@ public class PropertyGridTests
     public void AListOfNewObjectsOnEveryRead_Rests()
     {
         var fresh = new FreshShelves();
-        var list = new ItemsProperty { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
-        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Kinds"));
+        var list = new ItemsDefinition { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
+        var kind = new SelectorDefinition { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorDefinition.ItemsSourceProperty, new Binding("Kinds"));
         list.Children.Add(kind);
         var grid = Built(Section(fresh, list));
 
@@ -1542,12 +1542,12 @@ public class PropertyGridTests
     public void AListWithAButtonInsideAListOfNewObjects_Rests()
     {
         var fresh = new FreshShelves();
-        var inner = new ItemsProperty { Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name") };
-        inner.SetBinding(ItemsProperty.ItemActionProperty, new Self { Path = "Inspected.Remove" });
-        var box = new StringProperty { Header = "Box", Binding = new Binding("Name") };
+        var inner = new ItemsDefinition { Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name") };
+        inner.SetBinding(ItemsDefinition.ItemActionProperty, new Self { Path = "Inspected.Remove" });
+        var box = new StringDefinition { Header = "Box", Binding = new Binding("Name") };
         box.SetBinding(nameof(PropertyDefinition.IsVisible), new Self { Path = "Inspected.Shown" });
         inner.Children.Add(box);
-        var outer = new ItemsProperty { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
+        var outer = new ItemsDefinition { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
         outer.Children.Add(inner);
         var grid = Built(Section(fresh, outer));
 
@@ -1563,11 +1563,11 @@ public class PropertyGridTests
     public void AListInsideAListOfNewObjects_Rests()
     {
         var fresh = new FreshShelves();
-        var inner = new ItemsProperty { Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name") };
-        var kind = new SelectorProperty { Header = "Kind", Binding = new Binding("Name") };
-        kind.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Kinds"));
+        var inner = new ItemsDefinition { Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name") };
+        var kind = new SelectorDefinition { Header = "Kind", Binding = new Binding("Name") };
+        kind.SetBinding(SelectorDefinition.ItemsSourceProperty, new Binding("Kinds"));
         inner.Children.Add(kind);
-        var outer = new ItemsProperty { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
+        var outer = new ItemsDefinition { Header = "Fresh", IsExpanded = true, Binding = new Binding("Fresh"), ItemHeader = new Binding("Name") };
         outer.Children.Add(inner);
         var grid = Built(Section(fresh, outer));
 
@@ -1671,9 +1671,9 @@ public class PropertyGridTests
     {
         var shelves = new Shelves();
         var list = Listed("Shelved", "Remove");
-        var inner = new CompositeProperty { Header = "Inner" };
-        inner.SetBinding(CompositeProperty.IsExpandedProperty, new Self { Path = "Inspected.Open", Mode = BindingMode.TwoWay });
-        inner.Children.Add(new StringProperty { Header = "Box", Binding = new Binding("Inner.Name") });
+        var inner = new CompositeDefinition { Header = "Inner" };
+        inner.SetBinding(CompositeDefinition.IsExpandedProperty, new Self { Path = "Inspected.Open", Mode = BindingMode.TwoWay });
+        inner.Children.Add(new StringDefinition { Header = "Box", Binding = new Binding("Inner.Name") });
         list.Children.Add(inner);
         var grid = Built(Section(shelves, list));
         Settled(grid);
@@ -1694,15 +1694,15 @@ public class PropertyGridTests
     public void AListWithoutHeadings_LetsEachItemsCompositeStandForIt()
     {
         var shelves = new Shelves();
-        var list = new ItemsProperty
+        var list = new ItemsDefinition
         {
             Header = "Shelved", IsExpanded = true, Binding = new Binding("Shelved"), ItemHeader = new Binding("Name"),
             ShowItemHeadings = false
         };
-        var shelf = new CompositeProperty();
+        var shelf = new CompositeDefinition();
         shelf.SetBinding(PropertyDefinition.HeaderProperty, new Self { Path = "Inspected.Name" });
-        shelf.SetBinding(CompositeProperty.IsExpandedProperty, new Self { Path = "Inspected.Open", Mode = BindingMode.TwoWay });
-        var box = new StringProperty { Header = "Box", Binding = new Binding("Inner.Name") };
+        shelf.SetBinding(CompositeDefinition.IsExpandedProperty, new Self { Path = "Inspected.Open", Mode = BindingMode.TwoWay });
+        var box = new StringDefinition { Header = "Box", Binding = new Binding("Inner.Name") };
         shelf.Children.Add(box);
         list.Children.Add(shelf);
         var grid = Built(Section(shelves, list));
@@ -1732,12 +1732,12 @@ public class PropertyGridTests
     public void AListWithoutItsOwnLine_PutsItsItemsWhereItWouldStand()
     {
         var shelves = new Shelves();
-        var title = new StringProperty { Header = "Count", Binding = new Binding("Shelved.Count") };
-        var list = new ItemsProperty
+        var title = new StringDefinition { Header = "Count", Binding = new Binding("Shelved.Count") };
+        var list = new ItemsDefinition
         {
             Header = "Shelved", Binding = new Binding("Shelved"), ShowItemHeadings = false, ShowOwnLine = false
         };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         list.Children.Add(name);
         var grid = Built(Section(shelves, title, list));
         Settled(grid);
@@ -1764,8 +1764,8 @@ public class PropertyGridTests
     public void AValueReplacedByAnEqualOne_ShowsWhatTheNewOneHolds()
     {
         var slots = new Slots();
-        var list = new ItemsProperty { Header = "Slots", IsExpanded = true, Binding = new Binding("Items") };
-        var label = new StringProperty { Header = "Label", Binding = new Binding("Label") };
+        var list = new ItemsDefinition { Header = "Slots", IsExpanded = true, Binding = new Binding("Items") };
+        var label = new StringDefinition { Header = "Label", Binding = new Binding("Label") };
         list.Children.Add(label);
         var grid = Built(Section(slots, list));
         Settled(grid);
@@ -1782,9 +1782,9 @@ public class PropertyGridTests
     {
         var shelves = new Shelves();
         var list = Listed("Shelved", "Remove");
-        var inner = new CompositeProperty { Header = "Inner" };
-        inner.SetBinding(CompositeProperty.IsExpandedProperty, new Self { Path = "Inspected.Open" });
-        inner.Children.Add(new StringProperty { Header = "Box", Binding = new Binding("Inner.Name") });
+        var inner = new CompositeDefinition { Header = "Inner" };
+        inner.SetBinding(CompositeDefinition.IsExpandedProperty, new Self { Path = "Inspected.Open" });
+        inner.Children.Add(new StringDefinition { Header = "Box", Binding = new Binding("Inner.Name") });
         list.Children.Add(inner);
         var grid = Built(Section(shelves, list));
         Settled(grid);
@@ -1832,7 +1832,7 @@ public class PropertyGridTests
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static WeakReference LetOneGo(Shelves shelves, ItemsProperty list, PropertyGrid grid)
+    private static WeakReference LetOneGo(Shelves shelves, ItemsDefinition list, PropertyGrid grid)
     {
         var taken = shelves.Shelved[1];
         var copy = list.Items.First(lines => ReferenceEquals(lines.Item, taken)).Lines[0];
@@ -1930,27 +1930,27 @@ public class PropertyGridTests
         return PropertyGrid.Rebuilds;
     }
 
-    private static ItemsProperty Listed(string path, string command)
+    private static ItemsDefinition Listed(string path, string command)
     {
-        var list = new ItemsProperty
+        var list = new ItemsDefinition
         {
             Header = path, IsExpanded = true, Binding = new Binding(path), ItemHeader = new Binding("Name")
         };
-        list.SetBinding(ItemsProperty.ItemActionProperty, new Binding(command));
-        list.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        list.SetBinding(ItemsDefinition.ItemActionProperty, new Binding(command));
+        list.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
         return list;
     }
 
-    private static ItemsProperty Nested()
+    private static ItemsDefinition Nested()
     {
-        var inner = new ItemsProperty
+        var inner = new ItemsDefinition
         {
             Header = "Items", IsExpanded = true, Binding = new Binding("Items"), ItemHeader = new Binding("Name")
         };
-        inner.SetBinding(ItemsProperty.ItemActionProperty, new Self { Path = "Inspected.Remove" });
-        inner.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        inner.SetBinding(ItemsDefinition.ItemActionProperty, new Self { Path = "Inspected.Remove" });
+        inner.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
 
-        var outer = new ItemsProperty
+        var outer = new ItemsDefinition
         {
             Header = "Shelved", IsExpanded = true, Binding = new Binding("Shelved"), ItemHeader = new Binding("Name")
         };
@@ -2069,8 +2069,8 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Inputs = 2, Outputs = 0, Phrases = CanvasStrings.Current };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var sockets = new ItemsProperty
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -2097,8 +2097,8 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Inputs = 2, Outputs = 0 };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var sockets = new ItemsProperty
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -2122,7 +2122,7 @@ public class PropertyGridTests
     {
         var node = new CanvasNode { Inputs = 1, Outputs = 0, Phrases = CanvasStrings.Current };
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
-        var sockets = new ItemsProperty
+        var sockets = new ItemsDefinition
         {
             Header = "In",
             IsExpanded = true,
@@ -2132,7 +2132,7 @@ public class PropertyGridTests
             ItemActionIcon = "CanvasBinIcon",
             ItemActionTip = "Remove this socket"
         };
-        sockets.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        sockets.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
 
         var grid = Built(Section(item, sockets));
         var header = RowsWhoseHeaderIs(grid, "In 1");
@@ -2154,7 +2154,7 @@ public class PropertyGridTests
         var node = new Graph.GraphNode { Kind = "Add", Title = "Add" };
         var item = new ElementItem(new CanvasNode(), new Rect(0, 0, 190, 110)) { Model = node };
 
-        var accent = new ColorProperty { Header = "Accent", Binding = new Binding("Model.Accent") };
+        var accent = new ColorDefinition { Header = "Accent", Binding = new Binding("Model.Accent") };
         var grid = Built(Section(item, accent));
         TemplateRows(grid);
 
@@ -2176,11 +2176,11 @@ public class PropertyGridTests
     public void AColorKeptAsAVector_IsPickedAsAColor()
     {
         var tinted = new Tinted();
-        var light = new ColorProperty
+        var light = new ColorDefinition
         {
             Header = "Light", Binding = new Binding("Light") { Converter = new VectorToColorConverter() }
         };
-        var diffuse = new ColorProperty
+        var diffuse = new ColorDefinition
         {
             Header = "Diffuse", Binding = new Binding("Diffuse") { Converter = new VectorToColorConverter() }
         };
@@ -2208,7 +2208,7 @@ public class PropertyGridTests
         var node = new Graph.GraphNode { Kind = "Add", Title = "Add" };
         var item = new ElementItem(new CanvasNode(), new Rect(0, 0, 190, 110)) { Model = node };
 
-        var folded = new BooleanProperty { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
+        var folded = new BooleanDefinition { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
         var grid = Built(Section(item, folded));
 
         // The EDITOR built, which is what showing the line actually does - a row with no parts has nowhere to build one
@@ -2228,7 +2228,7 @@ public class PropertyGridTests
         var second = new Graph.GraphNode { Kind = "Mix", Title = "Mix" };
         var third = new Graph.GraphNode { Kind = "Out", Title = "Out", IsCollapsed = true };
 
-        var folded = new BooleanProperty { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
+        var folded = new BooleanDefinition { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
 
         // TWO THAT DISAGREE first: one folded, one not. The line cannot show either, so it goes mixed - which is the
         // state whose rule is "true for all".
@@ -2269,7 +2269,7 @@ public class PropertyGridTests
         var first = new Graph.GraphNode { Kind = "Add", Title = "Add" };
         var second = new Graph.GraphNode { Kind = "Mix", Title = "Mix" };
 
-        var folded = new BooleanProperty { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
+        var folded = new BooleanDefinition { Header = "Folded", Binding = new Binding("Model.IsCollapsed") };
         var section = new PropertySection { Header = "Node", IsExpanded = true };
         section.Properties.Add(folded);
 
@@ -2322,9 +2322,9 @@ public class PropertyGridTests
         Assert.That(RowsWhoseHeaderIs(grid, "In 2")?.Value, Is.Null, "the line is wearing the value of what it was");
     }
 
-    private static ItemsProperty Sockets(string header, string path)
+    private static ItemsDefinition Sockets(string header, string path)
     {
-        var sockets = new ItemsProperty
+        var sockets = new ItemsDefinition
         {
             Header = header,
             IsExpanded = true,
@@ -2332,7 +2332,7 @@ public class PropertyGridTests
             ItemHeader = new Binding("Name")
         };
 
-        sockets.Children.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
+        sockets.Children.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
 
         return sockets;
     }
@@ -2438,8 +2438,8 @@ public class PropertyGridTests
     public void AWrite_SaysTheObjectAndPropertyItSets()
     {
         var holder = new Holder();
-        var mass = new NumericProperty { Header = "Mass", Binding = new Binding("Part.Mass") };
-        var width = new NumericProperty { Header = "Width", Binding = new Binding("Part.Size.Width") };
+        var mass = new NumericDefinition { Header = "Mass", Binding = new Binding("Part.Mass") };
+        var width = new NumericDefinition { Header = "Width", Binding = new Binding("Part.Size.Width") };
         var grid = Built(Section(holder, mass, width));
         var seen = new List<PropertyValuesChangedEventArgs>();
         grid.ValueChanged += (_, about) => seen.Add(about);
@@ -2462,7 +2462,7 @@ public class PropertyGridTests
     public void AWrite_IsSettledAtOnce_AMove_WhenItEnds()
     {
         var holder = new Holder();
-        var mass = new NumericProperty { Header = "Mass", Binding = new Binding("Part.Mass") };
+        var mass = new NumericDefinition { Header = "Mass", Binding = new Binding("Part.Mass") };
         var grid = Built(Section(holder, mass));
         var committed = new List<PropertyValuesChangedEventArgs>();
         grid.ValueCommitted += (_, about) => committed.Add(about);
@@ -2487,7 +2487,7 @@ public class PropertyGridTests
     public void AValueBindingCarriesItsConverter()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty
+        var scale = new NumericDefinition
         {
             Header = "Scale",
             Binding = new Binding("Scale") { Converter = new Doubling() }
@@ -2507,7 +2507,7 @@ public class PropertyGridTests
     public void AOneWayValueIsNotWritten()
     {
         var target = new Target();
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") { Mode = BindingMode.OneWay } };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") { Mode = BindingMode.OneWay } };
         var grid = Built(Section(target, name));
 
         Assert.Multiple(() =>
@@ -2524,7 +2524,7 @@ public class PropertyGridTests
     public void ARowFollowsTheObjectWhenSomethingElseChangesIt()
     {
         var target = new Target();
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = Built(Section(target, name));
 
         target.Name = "moved elsewhere";
@@ -2538,7 +2538,7 @@ public class PropertyGridTests
     [Test]
     public void WritingConvertsToTheMembersType()
     {
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         Languages.Current = "ru";
 
         Assert.Multiple(() =>
@@ -2558,7 +2558,7 @@ public class PropertyGridTests
     public void AFlagFlipsOnOneClick()
     {
         var target = new Target();
-        var flag = new BooleanProperty { Header = "Enabled", Binding = new Binding("IsEnabled") };
+        var flag = new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") };
         var grid = Built(Section(target, flag));
 
         Assert.That(grid.ToggleRow(RowOf(grid, flag)), Is.True);
@@ -2579,8 +2579,8 @@ public class PropertyGridTests
     public void AReadOnlyRowShowsTextAndRefusesWrites()
     {
         var target = new Target();
-        var locked = new StringProperty { Header = "Locked", Binding = new Binding("Locked"), IsReadOnly = true };
-        var open = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var locked = new StringDefinition { Header = "Locked", Binding = new Binding("Locked"), IsReadOnly = true };
+        var open = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = Built(Section(target, locked, open));
 
         Assert.Multiple(() =>
@@ -2598,7 +2598,7 @@ public class PropertyGridTests
     public void AReadOnlyNumberShowsItsDecimalsInTheLanguage()
     {
         var target = new Target { Scale = 523.5987755 };
-        var mass = new NumericProperty { Header = "Mass used", Binding = new Binding("Scale"), IsReadOnly = true };
+        var mass = new NumericDefinition { Header = "Mass used", Binding = new Binding("Scale"), IsReadOnly = true };
         Languages.Current = "ru";
         var grid = Built(Section(target, mass));
         TemplateRows(grid);
@@ -2611,7 +2611,7 @@ public class PropertyGridTests
     [Test]
     public void AReadOnlyNumberOfObjectsThatDisagreeShowsNothing()
     {
-        var mass = new NumericProperty { Header = "Mass used", Binding = new Binding("Scale"), IsReadOnly = true };
+        var mass = new NumericDefinition { Header = "Mass used", Binding = new Binding("Scale"), IsReadOnly = true };
         var section = new PropertySection { Header = "Transform", IsExpanded = true };
         section.Properties.Add(mass);
         var grid = new PropertyGrid { Template = Chrome() };
@@ -2654,13 +2654,13 @@ public class PropertyGridTests
     [Test]
     public void AnEnumPropertyFillsItsOwnChoices()
     {
-        var choice = new SelectorProperty
+        var choice = new SelectorDefinition
         {
             Header = "Visibility", Binding = new Binding("Visibility"), EnumType = typeof(Visibility)
         };
 
-        Assert.That(choice.Choices(), Is.Not.Null);
-        Assert.That(choice.Choices(), Does.Contain(Visibility.Collapsed));
+        Assert.That(choice.GetChoices(), Is.Not.Null);
+        Assert.That(choice.GetChoices(), Does.Contain(Visibility.Collapsed));
     }
 
     // An enum's values named in the application's words: the list shows each through the line's template, and a line
@@ -2669,7 +2669,7 @@ public class PropertyGridTests
     public void AnEnumPropertysTemplate_ShowsItsChoices_AndItsValueWhenReadOnly()
     {
         var named = new DataTemplate(() => new TemplateResult { RootComponent = new TextBlock() });
-        var choice = new SelectorProperty
+        var choice = new SelectorDefinition
         {
             Header = "Visibility", Binding = new Binding("Visibility"), EnumType = typeof(Visibility), ItemTemplate = named
         };
@@ -2695,7 +2695,7 @@ public class PropertyGridTests
     {
         var choices = new[] { "Steel", "Glass" };
         var target = new Target();
-        var material = new SelectorProperty { Header = "Material", Binding = new Binding("Name") };
+        var material = new SelectorDefinition { Header = "Material", Binding = new Binding("Name") };
 
         var section = new PropertySection { Header = "General", Target = target, IsExpanded = true };
         section.Properties.Add(material);
@@ -2704,7 +2704,7 @@ public class PropertyGridTests
         grid.DataContext = new Model { Materials = choices };
         TreeLoop.Flush(grid);
 
-        material.SetBinding(SelectorProperty.ItemsSourceProperty, new Binding("Materials"));
+        material.SetBinding(SelectorDefinition.ItemsSourceProperty, new Binding("Materials"));
         TreeLoop.Flush(grid);
 
         Assert.That(material.ItemsSource, Is.EquivalentTo(choices),
@@ -2716,9 +2716,9 @@ public class PropertyGridTests
     [Test]
     public void ALineReadOnlyByTheViewModel_FollowsIt_NotItsFallback()
     {
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         name.SetBinding(nameof(PropertyDefinition.IsReadOnly), new Binding("Shown") { FallbackValue = false });
-        var over = new CompositeProperty { Header = "Over", IsExpanded = true };
+        var over = new CompositeDefinition { Header = "Over", IsExpanded = true };
         over.Children.Add(name);
         var model = new Shelf { Shown = true };
         var grid = Built(Section(new Target(), over));
@@ -2747,7 +2747,7 @@ public class PropertyGridTests
     public void ADefinitionCanBeWrittenToDependOnWhatItIsPointedAt()
     {
         var target = new Target { IsEnabled = true };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         scale.SetBinding(nameof(PropertyDefinition.IsVisible), new Self { Path = "Inspected.IsEnabled" });
 
@@ -2770,7 +2770,7 @@ public class PropertyGridTests
     {
         var one = new Target { IsEnabled = true };
         var two = new Target { IsEnabled = true };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         scale.SetBinding(nameof(PropertyDefinition.IsVisible), new Self { Path = "Inspected.IsEnabled", FallbackValue = false });
 
@@ -2793,8 +2793,8 @@ public class PropertyGridTests
     public void AnInvisibleDefinitionGetsNoRow()
     {
         var target = new Target();
-        var shown = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var hidden = new NumericProperty { Header = "Scale", Binding = new Binding("Scale"), IsVisible = false };
+        var shown = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var hidden = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale"), IsVisible = false };
         var grid = Built(Section(target, shown, hidden));
 
         Assert.Multiple(() =>
@@ -2811,7 +2811,7 @@ public class PropertyGridTests
     public void ALineTurnedVisibleGetsItsRow()
     {
         var target = new Target();
-        var hidden = new NumericProperty { Header = "Scale", Binding = new Binding("Scale"), IsVisible = false };
+        var hidden = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale"), IsVisible = false };
         var grid = Built(Section(target, hidden));
 
         Assert.That(RowOf(grid, hidden), Is.Null);
@@ -2827,7 +2827,7 @@ public class PropertyGridTests
     public void LinesChangingTogether_AreBuiltOnce()
     {
         var lines = Enumerable.Range(0, 3)
-            .Select(at => new NumericProperty { Header = "Scale " + at, Binding = new Binding("Scale") }).ToArray();
+            .Select(at => new NumericDefinition { Header = "Scale " + at, Binding = new Binding("Scale") }).ToArray();
         var grid = Built(Section(new Target(), lines));
         var stood = RowOf(grid, lines[0]);
 
@@ -2872,8 +2872,8 @@ public class PropertyGridTests
     public void ARebuildAskedForFromInsideOneDoesNotDoubleTheSections()
     {
         var target = new Tripwire();
-        var shown = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var late = new StringProperty { Header = "Late", Binding = new Binding("Name"), IsVisible = false };
+        var shown = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var late = new StringDefinition { Header = "Late", Binding = new Binding("Name"), IsVisible = false };
         target.Flip = late;
 
         var grid = Built(Section(target, shown, late));
@@ -2911,11 +2911,11 @@ public class PropertyGridTests
     public void PressingTheNameOpensAComposite()
     {
         var target = new Target();
-        var x = new NumericProperty { Header = "X", Binding = new Binding("Scale") };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Scale") };
         // The header IS the label, so the press can be raised on the very element the name presenter holds - which is
         // where a real press lands, and the whole point of the test.
         var label = new TextBlock { Text = "Position" };
-        var composite = new CompositeProperty { Header = label };
+        var composite = new CompositeDefinition { Header = label };
         composite.Children.Add(x);
 
         var grid = Built(Section(target, composite));
@@ -2947,8 +2947,8 @@ public class PropertyGridTests
     public void PressingTheValueHalfOpensACompositeToo()
     {
         var target = new Target();
-        var x = new NumericProperty { Header = "X", Binding = new Binding("Scale") };
-        var composite = new CompositeProperty { Header = "Position" };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Scale") };
+        var composite = new CompositeDefinition { Header = "Position" };
         composite.Children.Add(x);
 
         var grid = Built(Section(target, composite));
@@ -2977,8 +2977,8 @@ public class PropertyGridTests
     public void PressingAButtonOnACompositeDoesNotOpenIt()
     {
         var target = new Target();
-        var x = new NumericProperty { Header = "X", Binding = new Binding("Scale") };
-        var composite = new CompositeProperty { Header = "Position" };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Scale") };
+        var composite = new CompositeDefinition { Header = "Position" };
         composite.Children.Add(x);
 
         var grid = Built(Section(target, composite));
@@ -3003,11 +3003,11 @@ public class PropertyGridTests
 
     // A composite row is a node: folded it shows one line, opened it adds its children, indented one level.
     [Test]
-    public void ACompositePropertyOpensIntoItsChildren()
+    public void ACompositeDefinitionOpensIntoItsChildren()
     {
         var target = new Target();
-        var x = new NumericProperty { Header = "X", Binding = new Binding("Scale") };
-        var composite = new CompositeProperty { Header = "Position" };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Scale") };
+        var composite = new CompositeDefinition { Header = "Position" };
         composite.Children.Add(x);
 
         var grid = Built(Section(target, composite));
@@ -3031,8 +3031,8 @@ public class PropertyGridTests
     public void TheNameWidthIsOneNumberForEveryRow()
     {
         var target = new Target();
-        var first = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var second = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var first = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var second = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, first, second));
 
         grid.NameColumnWidth = 200;
@@ -3065,7 +3065,7 @@ public class PropertyGridTests
     [Test]
     public void SeveralObjectsShowTheirCommonValue()
     {
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = MultiGrid(name, new Target { Name = "same" }, new Target { Name = "same" });
 
         var row = RowOf(grid, name);
@@ -3079,7 +3079,7 @@ public class PropertyGridTests
     [Test]
     public void SeveralObjectsThatDisagreeSaySo()
     {
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = MultiGrid(name, new Target { Name = "one" }, new Target { Name = "two" });
 
         var row = RowOf(grid, name);
@@ -3093,7 +3093,7 @@ public class PropertyGridTests
     [Test]
     public void WritingReachesEverySelectedObject()
     {
-        var flag = new BooleanProperty { Header = "Enabled", Binding = new Binding("IsEnabled") };
+        var flag = new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") };
         var first = new Target { IsEnabled = false };
         var second = new Target { IsEnabled = true };
         var grid = MultiGrid(flag, first, second);
@@ -3115,7 +3115,7 @@ public class PropertyGridTests
     {
         var first = new Target { Name = "one" };
         var second = new Target { Name = "two" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
 
         var section = new PropertySection { Header = "General", IsExpanded = true };
         section.Properties.Add(name);
@@ -3133,7 +3133,7 @@ public class PropertyGridTests
     public void AColorLineReadsAndWritesAColor()
     {
         var target = new Target();
-        var tint = new ColorProperty { Header = "Tint", Binding = new Binding("Tint") };
+        var tint = new ColorDefinition { Header = "Tint", Binding = new Binding("Tint") };
         var grid = Built(Section(target, tint));
 
         Assert.That(RowOf(grid, tint).Value, Is.EqualTo(Colors.CornflowerBlue));
@@ -3148,7 +3148,7 @@ public class PropertyGridTests
     {
         var held = new SolidColorBrush(Colors.Tomato, 0.5);
         var target = new Target { Fill = held };
-        var fill = new SolidColorBrushProperty { Header = "Fill", Binding = new Binding("Fill") };
+        var fill = new SolidColorBrushDefinition { Header = "Fill", Binding = new Binding("Fill") };
         var grid = Built(Section(target, fill));
 
         Assert.That(grid.Write(RowOf(grid, fill), Colors.Goldenrod), Is.True);
@@ -3167,7 +3167,7 @@ public class PropertyGridTests
         var target = new Target();
         var before = target.Frozen;
 
-        var frozen = new SolidColorBrushProperty { Header = "Frozen", Binding = new Binding("Frozen") };
+        var frozen = new SolidColorBrushDefinition { Header = "Frozen", Binding = new Binding("Frozen") };
         var grid = Built(Section(target, frozen));
 
         Assert.That(grid.Write(RowOf(grid, frozen), Colors.Goldenrod), Is.True);
@@ -3185,8 +3185,8 @@ public class PropertyGridTests
     public void TheActionButtonIsOffUnlessTheLineAsksForIt()
     {
         var target = new Target();
-        var plain = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var offering = new StringProperty
+        var plain = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var offering = new StringDefinition
         {
             Header = "Tag",
             Binding = new Binding("Name"),
@@ -3208,7 +3208,7 @@ public class PropertyGridTests
     {
         var target = new Target();
         var command = new Recording();
-        var tag = new StringProperty
+        var tag = new StringDefinition
         {
             Header = "Tag",
             Binding = new Binding("Name"),
@@ -3227,7 +3227,7 @@ public class PropertyGridTests
         var first = new Target();
         var second = new Target();
         var command = new Recording();
-        var tag = new StringProperty
+        var tag = new StringDefinition
         {
             Header = "Tag",
             Binding = new Binding("Name"),
@@ -3247,7 +3247,7 @@ public class PropertyGridTests
     {
         var target = new Target();
         var command = new Recording { CanRun = false };
-        var tag = new StringProperty
+        var tag = new StringDefinition
         {
             Header = "Tag",
             Binding = new Binding("Name"),
@@ -3269,7 +3269,7 @@ public class PropertyGridTests
     {
         var target = new Target();
         var command = new Recording { CanRun = false };
-        var tag = new StringProperty
+        var tag = new StringDefinition
         {
             Header = "Tag",
             Binding = new Binding("Name"),
@@ -3308,7 +3308,7 @@ public class PropertyGridTests
     public void AButtonWithNoCommandDoesNothing()
     {
         var target = new Target();
-        var tag = new StringProperty { Header = "Tag", Binding = new Binding("Name"), ShowActionButton = true };
+        var tag = new StringDefinition { Header = "Tag", Binding = new Binding("Name"), ShowActionButton = true };
         var grid = Built(Section(target, tag));
 
         Assert.That(RowOf(grid, tag).RunAction(), Is.False);
@@ -3320,7 +3320,7 @@ public class PropertyGridTests
     [Test]
     public void TwoBrushesOfOneColorAreNotADifference()
     {
-        var fill = new SolidColorBrushProperty { Header = "Fill", Binding = new Binding("Fill") };
+        var fill = new SolidColorBrushDefinition { Header = "Fill", Binding = new Binding("Fill") };
         var grid = MultiGrid(fill, new Target(), new Target());
 
         var row = RowOf(grid, fill);
@@ -3339,7 +3339,7 @@ public class PropertyGridTests
         var second = new Target();
         ((SolidColorBrush)second.Fill).Color = Colors.Goldenrod;
 
-        var fill = new SolidColorBrushProperty { Header = "Fill", Binding = new Binding("Fill") };
+        var fill = new SolidColorBrushDefinition { Header = "Fill", Binding = new Binding("Fill") };
         var grid = MultiGrid(fill, new Target(), second);
 
         Assert.That(RowOf(grid, fill).IsMixed, Is.True);
@@ -3352,7 +3352,7 @@ public class PropertyGridTests
     {
         var first = new Target { Name = "one" };
         var second = new Target { Name = "two" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = MultiGrid(name, first, second);
 
         TemplateRows(grid);
@@ -3377,7 +3377,7 @@ public class PropertyGridTests
     {
         var first = new Target { Scale = 1 };
         var second = new Target { Scale = 2 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = MultiGrid(scale, first, second);
 
         var row = RowOf(grid, scale);
@@ -3398,7 +3398,7 @@ public class PropertyGridTests
     public void AColorRowTheObjectsDisagreeOnStaysBlank()
     {
         var second = new Target { Tint = Colors.Goldenrod };
-        var tint = new ColorProperty { Header = "Tint", Binding = new Binding("Tint") };
+        var tint = new ColorDefinition { Header = "Tint", Binding = new Binding("Tint") };
         var grid = MultiGrid(tint, new Target(), second);
 
         TemplateRows(grid);
@@ -3418,7 +3418,7 @@ public class PropertyGridTests
     {
         var first = new Target { Scale = 1 };
         var second = new Target { Scale = 2 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = MultiGrid(scale, first, second);
 
         TemplateRows(grid);
@@ -3437,7 +3437,7 @@ public class PropertyGridTests
     {
         var first = new Target { Name = string.Empty };
         var second = new Target { Name = string.Empty };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name"), Placeholder = "From the system" };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name"), Placeholder = "From the system" };
         var grid = MultiGrid(name, first, second);
         TemplateRows(grid);
         var agreed = ((TextBox)RowOf(grid, name).Editor).Placeholder;
@@ -3465,8 +3465,8 @@ public class PropertyGridTests
         var first = new Target { Name = "Player", Scale = 1 };
         var second = new Target { Name = "Enemy", Scale = 1 };
 
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         var section = new PropertySection { Header = "General", IsExpanded = true };
         section.Properties.Add(name);
@@ -3497,7 +3497,7 @@ public class PropertyGridTests
         var targets = new Target[100];
         for (var i = 0; i < targets.Length; i++) targets[i] = new Target { Name = "shared" };
 
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = MultiGrid(name, targets);
 
         TemplateRows(grid);
@@ -3519,7 +3519,7 @@ public class PropertyGridTests
         var targets = new Target[100];
         for (var i = 0; i < targets.Length; i++) targets[i] = new Target { Name = $"object {i}" };
 
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = MultiGrid(name, targets);
 
         TemplateRows(grid);
@@ -3539,7 +3539,7 @@ public class PropertyGridTests
     {
         var first = new Target { IsEnabled = true };
         var second = new Target { IsEnabled = false };
-        var enabled = new BooleanProperty { Header = "Enabled", Binding = new Binding("IsEnabled") };
+        var enabled = new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") };
         var grid = MultiGrid(enabled, first, second);
 
         TemplateRows(grid);
@@ -3577,13 +3577,13 @@ public class PropertyGridTests
         var target = new Target();
 
         var general = new PropertySection { Header = "General", Target = target, IsExpanded = true };
-        general.Properties.Add(new StringProperty { Header = "Name", Binding = new Binding("Name") });
-        general.Properties.Add(new BooleanProperty { Header = "Enabled", Binding = new Binding("IsEnabled") });
+        general.Properties.Add(new StringDefinition { Header = "Name", Binding = new Binding("Name") });
+        general.Properties.Add(new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") });
 
         var transform = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
-        var position = new CompositeProperty { Header = "Position", IsExpanded = true };
-        position.Children.Add(new NumericProperty { Header = "Scale X", Binding = new Binding("Scale") });
-        position.Children.Add(new NumericProperty { Header = "Offset", Binding = new Binding("Scale") });
+        var position = new CompositeDefinition { Header = "Position", IsExpanded = true };
+        position.Children.Add(new NumericDefinition { Header = "Scale X", Binding = new Binding("Scale") });
+        position.Children.Add(new NumericDefinition { Header = "Offset", Binding = new Binding("Scale") });
         transform.Properties.Add(position);
 
         return Built(general, transform);
@@ -3706,7 +3706,7 @@ public class PropertyGridTests
     public void ARowMarksItselfWhenItHoldsSomethingOtherThanTheDefault()
     {
         var target = new Target { Name = "entity" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name"), DefaultValue = "entity" };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name"), DefaultValue = "entity" };
         var grid = Built(Section(target, name));
 
         var row = RowOf(grid, name);
@@ -3728,7 +3728,7 @@ public class PropertyGridTests
     public void ARowWithNoDefaultOffersNoReset()
     {
         var target = new Target { Name = "anything" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
         var grid = Built(Section(target, name));
 
         var row = RowOf(grid, name);
@@ -3744,7 +3744,7 @@ public class PropertyGridTests
     public void ADefaultOfNothingIsStillADefault()
     {
         var target = new Target { Name = "something" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name"), DefaultValue = null };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name"), DefaultValue = null };
         var grid = Built(Section(target, name));
 
         var row = RowOf(grid, name);
@@ -3759,7 +3759,7 @@ public class PropertyGridTests
     public void AReadOnlyRowIsNeverMarkedModified()
     {
         var target = new Target();
-        var locked = new StringProperty
+        var locked = new StringDefinition
         {
             Header = "Locked",
             Binding = new Binding("Locked"),
@@ -3784,7 +3784,7 @@ public class PropertyGridTests
     {
         var first = new Target { Name = "one" };
         var second = new Target { Name = "two" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name"), DefaultValue = "entity" };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name"), DefaultValue = "entity" };
         var grid = MultiGrid(name, first, second);
 
         var row = RowOf(grid, name);
@@ -3891,12 +3891,12 @@ public class PropertyGridTests
         var target = new Target();
         var source = new TrackingCollection<PropertySection>
         {
-            Section(target, new StringProperty { Header = "Name", Binding = new Binding("Name") })
+            Section(target, new StringDefinition { Header = "Name", Binding = new Binding("Name") })
         };
         var grid = Built();
         grid.SectionsSource = source;
 
-        source.Add(Section(target, new NumericProperty { Header = "Scale", Binding = new Binding("Scale") }));
+        source.Add(Section(target, new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") }));
 
         Assert.That(DisplayedHeaders(grid), Does.Contain("Name").And.Contain("Scale"));
     }
@@ -3910,7 +3910,7 @@ public class PropertyGridTests
         grid.SectionsSource = new TrackingCollection<PropertySection>();
         var rebuilds = PropertyGrid.Rebuilds;
 
-        old.Add(Section(new Target(), new StringProperty { Header = "Name", Binding = new Binding("Name") }));
+        old.Add(Section(new Target(), new StringDefinition { Header = "Name", Binding = new Binding("Name") }));
 
         Assert.That(PropertyGrid.Rebuilds, Is.EqualTo(rebuilds));
     }
@@ -3939,7 +3939,7 @@ public class PropertyGridTests
     }
 
     private static PropertySection TypedSection(Type type, string header) =>
-        new() { DataType = type, Header = header, Properties = { new StringProperty { Header = header, Binding = new Binding("Name") } } };
+        new() { DataType = type, Header = header, Properties = { new StringDefinition { Header = header, Binding = new Binding("Name") } } };
 
     [Test]
     public void SectionsForATypeStandInTheirWrittenOrder_WhateverOrderTheItemsComeIn()
@@ -4128,8 +4128,8 @@ public class PropertyGridTests
     [Test]
     public void TheRowsOfAFoldedComposite_AreDiscarded()
     {
-        var part = new StringProperty { Header = "X", Binding = new Binding("Name") };
-        var composite = new CompositeProperty { Header = "Position", IsExpanded = true };
+        var part = new StringDefinition { Header = "X", Binding = new Binding("Name") };
+        var composite = new CompositeDefinition { Header = "Position", IsExpanded = true };
         composite.Children.Add(part);
         var grid = Built(Section(new Target(), composite));
         var row = RowOf(grid, part);
@@ -4258,11 +4258,11 @@ public class PropertyGridTests
             for (var i = 0; i < count; i++) targets[i] = new Target { Name = "shared", Scale = 1 };
 
             var section = new PropertySection { Header = "General", IsExpanded = true };
-            var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+            var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
             section.Properties.Add(name);
-            section.Properties.Add(new StringProperty { Header = "Locked", Binding = new Binding("Locked") });
-            section.Properties.Add(new NumericProperty { Header = "Scale", Binding = new Binding("Scale") });
-            section.Properties.Add(new BooleanProperty { Header = "Enabled", Binding = new Binding("IsEnabled") });
+            section.Properties.Add(new StringDefinition { Header = "Locked", Binding = new Binding("Locked") });
+            section.Properties.Add(new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") });
+            section.Properties.Add(new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") });
 
             var grid = Built(section);
 
@@ -4294,7 +4294,7 @@ public class PropertyGridTests
     public void AWriteIsAnnouncedBeforeAndAfter()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         var grid = Built(Section(target, scale));
 
@@ -4315,7 +4315,7 @@ public class PropertyGridTests
     public void AWriteTellsTheValueToWrite_BeforeItIsWritten()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale"), DefaultValue = 1.0 };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale"), DefaultValue = 1.0 };
         var grid = Built(Section(target, scale));
         var told = new List<object>();
         grid.ValueChanging += (_, about) => told.Add(about.ValueToWrite);
@@ -4330,7 +4330,7 @@ public class PropertyGridTests
     public void AWriteRunsTheValueChangedCommand()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, scale));
         var command = new Recording();
         grid.ValueChangedCommand = command;
@@ -4345,7 +4345,7 @@ public class PropertyGridTests
     public void AWriteRunsTheValueChangingCommand_BeforeTheValueIsReplaced()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, scale));
         object before = null;
         grid.ValueChangingCommand = new Recording { Running = _ => before = scale.ReadValue(target) };
@@ -4360,7 +4360,7 @@ public class PropertyGridTests
     public void ADefinition_ReadsAndWritesAValue_WithNoGrid()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
 
         var read = scale.ReadValue(target);
         var written = scale.WriteValue(target, 7.0);
@@ -4379,7 +4379,7 @@ public class PropertyGridTests
     public void UnderASourceThread_AnEditAndAnUndo_AreWrittenOnThatThread()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, scale));
         var thread = new QueuedSourceThread();
         BindingEngine.SetSourceThread(grid, thread);
@@ -4407,7 +4407,7 @@ public class PropertyGridTests
     public void UnderASourceThread_AnUndoBeforeTheEditIsTaken_IsWrittenAfterIt()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, scale));
         var thread = new QueuedSourceThread();
         BindingEngine.SetSourceThread(grid, thread);
@@ -4425,7 +4425,7 @@ public class PropertyGridTests
     public void AWrite_TellsTheValueWritten()
     {
         var target = new Target { Scale = 3 };
-        var scale = new NumericProperty { Header = "Scale", Binding = new Binding("Scale") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
         var grid = Built(Section(target, scale));
         BindingEngine.SetSourceThread(grid, new QueuedSourceThread());
         PropertyValuesChangedEventArgs told = null;
@@ -4447,7 +4447,7 @@ public class PropertyGridTests
     public void UnderASourceThread_AStructOfAnObjectPassedOn_IsWrittenWhereThatObjectLives()
     {
         var held = new WorldView { Placed = new WorldObject { Offset = new Vector2<double>(1, 2) } };
-        var x = new NumericProperty { Header = "X", Binding = new Binding("Placed.Offset.X") };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Placed.Offset.X") };
         var grid = Built(Section(held, x));
         var thread = new QueuedSourceThread { Holding = source => source is WorldObject };
         BindingEngine.SetSourceThread(grid, thread);
@@ -4479,7 +4479,7 @@ public class PropertyGridTests
     {
         var target = new Target { Scale = 3 };
         var own = new Target { Name = "own" };
-        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") { Source = own } };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") { Source = own } };
         var grid = Built(Section(target, name));
         var thread = new QueuedSourceThread();
         BindingEngine.SetSourceThread(grid, thread);

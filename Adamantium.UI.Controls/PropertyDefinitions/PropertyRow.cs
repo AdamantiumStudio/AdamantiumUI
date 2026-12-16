@@ -215,8 +215,8 @@ public class PropertyRow : Control
         Targets = targets ?? Array.Empty<object>();
         Indent = indent;
 
-        HasChildren = definition is CompositeProperty composite && composite.Children.Count > 0;
-        IsExpanded = definition is CompositeProperty { IsExpanded: true };
+        HasChildren = definition is CompositeDefinition composite && composite.Children.Count > 0;
+        IsExpanded = definition is CompositeDefinition { IsExpanded: true };
         IsReadOnly = definition.IsReadOnly || owner is { IsReadOnly: true };
         // A grid only showing offers no action either: an action writes as an editor does.
         ShowActionButton = definition.ShowActionButton && owner is not { IsReadOnly: true };
@@ -747,7 +747,7 @@ public class PropertyRow : Control
         if (rebuilt) UnhookEditor();
 
         _valueHost.ContentTemplate = template;
-        _valueHost.Content = summarized ? (Definition as CompositeProperty)?.Summary : Shown(Value);
+        _valueHost.Content = summarized ? (Definition as CompositeDefinition)?.Summary : Shown(Value);
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();
@@ -835,7 +835,7 @@ public class PropertyRow : Control
         if (_editor is Selector chooser) chooser.SelectionChanged += OnEditorChosen;
         if (_editor is ToggleButton toggle) toggle.PropertyChanged += OnTogglePropertyChanged;
         if (_editor is ColorPickerButton swatch) swatch.PropertyChanged += OnSwatchPropertyChanged;
-        if (_editor is DateTimeField or DurationField && Definition is DateTimeProperty or DurationProperty)
+        if (_editor is DateTimeField or DurationField && Definition is DateTimeDefinition or DurationDefinition)
         {
             ((AdamantiumComponent)_editor).PropertyChanged += OnFieldPropertyChanged;
             _editor.LostFocus += OnFieldLeft;

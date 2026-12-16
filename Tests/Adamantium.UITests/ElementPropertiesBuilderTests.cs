@@ -48,7 +48,7 @@ public class ElementPropertiesBuilderTests
             Assert.That(headers.Select(header => chain.IndexOf(header)), Is.Ordered, "the more derived first");
             Assert.That(sections.All(section => ReferenceEquals(section.Target, border)), Is.True, "each about the element");
             Assert.That(sections.All(section => section.IsExpanded), Is.True, "opened");
-            Assert.That(sections.SelectMany(section => section.Properties).Any(line => line is CompositeProperty
+            Assert.That(sections.SelectMany(section => section.Properties).Any(line => line is CompositeDefinition
                 { Header: nameof(Border) }), Is.False, "a type is a section, not a line holding others");
             Assert.That(SectionOf(sections, widthDeclarer)?.Properties.Any(line => PathOf(line) == "Width"), Is.True,
                 "under the type declaring it");
@@ -62,10 +62,10 @@ public class ElementPropertiesBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(LineOf(sections, "Background"), Is.InstanceOf<BrushProperty>(), "a brush, chosen by its kind");
-            Assert.That(LineOf(sections, "BorderThickness"), Is.InstanceOf<ThicknessProperty>(), "a thickness, typed");
-            Assert.That(LineOf(sections, "CornerRadius"), Is.InstanceOf<CornerRadiusProperty>(), "a radius, typed");
-            Assert.That(LineOf(sections, "Width"), Is.InstanceOf<NumericProperty>());
+            Assert.That(LineOf(sections, "Background"), Is.InstanceOf<BrushDefinition>(), "a brush, chosen by its kind");
+            Assert.That(LineOf(sections, "BorderThickness"), Is.InstanceOf<ThicknessDefinition>(), "a thickness, typed");
+            Assert.That(LineOf(sections, "CornerRadius"), Is.InstanceOf<CornerRadiusDefinition>(), "a radius, typed");
+            Assert.That(LineOf(sections, "Width"), Is.InstanceOf<NumericDefinition>());
             Assert.That(LineOf(sections, "Background")?.Header, Is.EqualTo("Background"), "named as declared");
         });
     }
@@ -143,7 +143,7 @@ public class ElementPropertiesBuilderTests
     [Test]
     public void AThickness_IsTypedAsMarkupWritesIt_AndReadBack()
     {
-        var line = new ThicknessProperty();
+        var line = new ThicknessDefinition();
 
         Assert.Multiple(() =>
         {
@@ -158,7 +158,7 @@ public class ElementPropertiesBuilderTests
     [Test]
     public void ACornerRadius_IsTypedAsMarkupWritesIt_AndReadBack()
     {
-        var line = new CornerRadiusProperty();
+        var line = new CornerRadiusDefinition();
 
         Assert.Multiple(() =>
         {

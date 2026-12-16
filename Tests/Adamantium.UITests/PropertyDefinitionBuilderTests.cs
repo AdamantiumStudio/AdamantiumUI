@@ -53,11 +53,11 @@ public class PropertyDefinitionBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Definition(builder, "Name"), Is.InstanceOf<StringProperty>());
-            Assert.That(Definition(builder, "IsEnabled"), Is.InstanceOf<BooleanProperty>());
-            Assert.That(Definition(builder, "Order"), Is.InstanceOf<NumericProperty>());
-            Assert.That(Definition(builder, "Visibility"), Is.InstanceOf<SelectorProperty>());
-            Assert.That(Definition(builder, "Offset"), Is.InstanceOf<CompositeProperty>(),
+            Assert.That(Definition(builder, "Name"), Is.InstanceOf<StringDefinition>());
+            Assert.That(Definition(builder, "IsEnabled"), Is.InstanceOf<BooleanDefinition>());
+            Assert.That(Definition(builder, "Order"), Is.InstanceOf<NumericDefinition>());
+            Assert.That(Definition(builder, "Visibility"), Is.InstanceOf<SelectorDefinition>());
+            Assert.That(Definition(builder, "Offset"), Is.InstanceOf<CompositeDefinition>(),
                 "an object opens into properties of its own");
         });
     }
@@ -76,10 +76,10 @@ public class PropertyDefinitionBuilderTests
     [Test]
     public void AnEnumPropertyKnowsItsOwnValues()
     {
-        var choice = (SelectorProperty)Definition(new PropertyDefinitionBuilder(), "Visibility");
+        var choice = (SelectorDefinition)Definition(new PropertyDefinitionBuilder(), "Visibility");
 
         Assert.That(choice.EnumType, Is.EqualTo(typeof(Visibility)));
-        Assert.That(choice.Choices(), Does.Contain(Visibility.Collapsed));
+        Assert.That(choice.GetChoices(), Does.Contain(Visibility.Collapsed));
     }
 
     // A nested binding has to be qualified by the property that HOLDS it, or reading it off the target finds nothing:
@@ -87,7 +87,7 @@ public class PropertyDefinitionBuilderTests
     [Test]
     public void NestedPropertiesCarryTheWholePath()
     {
-        var composite = (CompositeProperty)Definition(new PropertyDefinitionBuilder(), "Offset");
+        var composite = (CompositeDefinition)Definition(new PropertyDefinitionBuilder(), "Offset");
 
         Assert.That(composite.Children.Select(PathOf), Is.EquivalentTo(new[] { "Offset.X", "Offset.Y" }));
     }
@@ -100,7 +100,7 @@ public class PropertyDefinitionBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(definition, Is.Not.InstanceOf<CompositeProperty>(), "not opened");
+            Assert.That(definition, Is.Not.InstanceOf<CompositeDefinition>(), "not opened");
             Assert.That(definition.IsReadOnly, Is.True, "and shown as text nobody can edit, rather than left out");
         });
     }

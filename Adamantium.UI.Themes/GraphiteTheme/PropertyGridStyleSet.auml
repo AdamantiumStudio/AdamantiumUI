@@ -9,7 +9,7 @@
          width to an ancestor's property is not something a template can say. -->
 
     <!-- A picture line's own "..." - see Fluent's set. -->
-    <Style Selector="ImageSourceProperty">
+    <Style Selector="ImageSourceDefinition">
         <Setter Property="ActionTip" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="DialogTitle" Value="{Localize PropertyGridStrings.PickPicture}"/>
         <Setter Property="PicturesName" Value="{Localize PropertyGridStrings.Pictures}"/>

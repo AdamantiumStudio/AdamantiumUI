@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A value typed as markup writes it - "4, 0, 4, 0" for a thickness - and read by the type's own parser, the one
 /// markup uses (<see cref="TypeParserAttribute"/>); text that does not parse is refused.</summary>
-public abstract class MarkupTextProperty : PropertyDefinition
+public abstract class MarkupTextDefinition : PropertyDefinition
 {
     private DataTemplate _editor;
 

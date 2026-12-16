@@ -6,9 +6,9 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>One item of a list line: its kind chosen as an object line's is, and taken out of the list instead of made
 /// nothing.</summary>
-public class ListItemProperty : ObjectProperty
+public class ListItemDefinition : ObjectDefinition
 {
-    private readonly ListProperty _line;
+    private readonly ListDefinition _line;
     private readonly int _index;
     private ObjectKind _removal;
 
@@ -16,7 +16,7 @@ public class ListItemProperty : ObjectProperty
     /// which is read again only through it.</param>
     /// <param name="list">The list the item stands in, which taking it out changes.</param>
     /// <param name="index">Where it stands.</param>
-    public ListItemProperty(ListProperty line, IList list, int index)
+    public ListItemDefinition(ListDefinition line, IList list, int index)
     {
         _line = line;
         List = list;
