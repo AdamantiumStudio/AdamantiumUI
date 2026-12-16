@@ -17,9 +17,6 @@ public class Path : Shape
         AdamantiumProperty.Register(nameof(FillRule), typeof(FillRule), typeof(Path),
             new PropertyMetadata(FillRule.EvenOdd, PropertyMetadataOptions.AffectsRender, FillRuleChangedCallback));
 
-    // Whether FillRule was set explicitly (via the CLR setter); only then does it override the geometry's own rule.
-    private bool _fillRuleSet;
-
     private static void DataChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is Path path)
@@ -43,11 +40,11 @@ public class Path : Shape
         if (a is Path path) path.ApplyFillRule(path.Data);
     }
 
-    // Push an explicitly-set FillRule into the geometry that actually carries it (StreamGeometry from SVG Data, or
-    // a GeometryGroup). Other geometry types have no fill rule, so they're left untouched.
+    // Push a FillRule given anyhow - code, markup, a style, a binding - into the geometry that actually carries it
+    // (StreamGeometry from SVG Data, or a GeometryGroup); left at its default, the geometry's own rule stands.
     private void ApplyFillRule(Geometry geometry)
     {
-        if (!_fillRuleSet || geometry == null) return;
+        if (GetValueSource(FillRuleProperty) == ValuePriority.Default || geometry == null) return;
 
         switch (geometry)
         {
@@ -79,7 +76,7 @@ public class Path : Shape
     public FillRule FillRule
     {
         get => GetValue<FillRule>(FillRuleProperty);
-        set { _fillRuleSet = true; SetValue(FillRuleProperty, value); }
+        set => SetValue(FillRuleProperty, value);
     }
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)

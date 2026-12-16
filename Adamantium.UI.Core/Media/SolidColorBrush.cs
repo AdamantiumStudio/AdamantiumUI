@@ -26,12 +26,12 @@ public sealed class SolidColorBrush: Brush
 
    // PAINT: recoloring a brush re-bakes the units that paint with it; it never changes their shape (see Brush.Opacity).
    public static readonly AdamantiumProperty ColorProperty = AdamantiumProperty.Register(nameof(Color),
-      typeof(Color), typeof(SolidColorBrush), new PropertyMetadata(Colors.Transparent, PropertyMetadataOptions.AffectsPaint));
+      typeof(Color), typeof(SolidColorBrush), new BrushMetadata(Colors.Transparent, PropertyMetadataOptions.AffectsPaint));
 
    public Color Color
    {
       get => GetValue<Color>(ColorProperty);
-      set { if (IsFrozen) return; SetValue(ColorProperty, value); }
+      set { SetValue(ColorProperty, value); }
    }
 
    public override PrintForm PrintForm => PrintForm.Vector;

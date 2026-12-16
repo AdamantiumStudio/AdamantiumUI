@@ -42,7 +42,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    // it can also be recognized as composited (run on the render thread) without the renderer keeping a hardcoded list of
    // "known" brush properties. The loading-skeleton pulse animates exactly this.
    public static readonly AdamantiumProperty OpacityProperty = AdamantiumProperty.Register(nameof(Opacity),
-      typeof (Double), typeof (Brush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
+      typeof (Double), typeof (Brush), new BrushMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
 
    protected Brush()
    {
@@ -62,11 +62,6 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       get => GetValue<Double>(OpacityProperty);
       set
       {
-         if (IsFrozen)
-         {
-            return;
-         }
-
          SetValue(OpacityProperty, value);
       }
    }
@@ -477,8 +472,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// <summary>Made immutable at once - a named color every instance shares (<see cref="Brushes"/>).</summary>
    internal static T Frozen<T>(T brush) where T : Brush => AsFrozen(brush);
 
-   // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) runs with the setters OPEN;
-   // this closes them afterwards (each subclass setter early-returns when IsFrozen), so the clone can never change.
+   // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) writes it freely; from here on
+   // every property refuses a value (BrushMetadata), so the clone can never change.
    protected static T AsFrozen<T>(T clone) where T : Brush
    {
       clone._isFrozen = true;

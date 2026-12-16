@@ -13,21 +13,21 @@ public sealed class PatternBrush : Brush
     // PAINT, all of them: a pattern's geometry is fill-relative, so changing the type/colors/cell re-colors the same
     // pixels - never the element's shape or its layout (see Brush.Opacity).
     public static readonly AdamantiumProperty PatternProperty = AdamantiumProperty.Register(nameof(Pattern),
-        typeof(PatternType), typeof(PatternBrush), new PropertyMetadata(PatternType.Checkerboard, PropertyMetadataOptions.AffectsPaint));
+        typeof(PatternType), typeof(PatternBrush), new BrushMetadata(PatternType.Checkerboard, PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color1Property = AdamantiumProperty.Register(nameof(Color1),
-        typeof(Color), typeof(PatternBrush), new PropertyMetadata(new Color(255, 255, 255, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(PatternBrush), new BrushMetadata(new Color(255, 255, 255, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty Color2Property = AdamantiumProperty.Register(nameof(Color2),
-        typeof(Color), typeof(PatternBrush), new PropertyMetadata(new Color(191, 191, 191, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(PatternBrush), new BrushMetadata(new Color(191, 191, 191, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty CellSizeProperty = AdamantiumProperty.Register(nameof(CellSize),
-        typeof(double), typeof(PatternBrush), new PropertyMetadata(8.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(PatternBrush), new BrushMetadata(8.0, PropertyMetadataOptions.AffectsPaint));
 
     // The line direction for PatternType.Hatch, in degrees (0 = vertical, 45 = the classic diagonal). Ignored by the other
     // pattern types.
     public static readonly AdamantiumProperty HatchAngleProperty = AdamantiumProperty.Register(nameof(HatchAngle),
-        typeof(double), typeof(PatternBrush), new PropertyMetadata(45.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(PatternBrush), new BrushMetadata(45.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Which procedural pattern to tile. Default <see cref="PatternType.Checkerboard"/>.</summary>
     public PatternType Pattern
@@ -35,7 +35,6 @@ public sealed class PatternBrush : Brush
         get => GetValue<PatternType>(PatternProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(PatternProperty, value);
         }
     }
@@ -46,7 +45,6 @@ public sealed class PatternBrush : Brush
         get => GetValue<Color>(Color1Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color1Property, value);
         }
     }
@@ -57,7 +55,6 @@ public sealed class PatternBrush : Brush
         get => GetValue<Color>(Color2Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color2Property, value);
         }
     }
@@ -68,7 +65,6 @@ public sealed class PatternBrush : Brush
         get => GetValue<double>(CellSizeProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(CellSizeProperty, value);
         }
     }
@@ -79,7 +75,6 @@ public sealed class PatternBrush : Brush
         get => GetValue<double>(HatchAngleProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(HatchAngleProperty, value);
         }
     }

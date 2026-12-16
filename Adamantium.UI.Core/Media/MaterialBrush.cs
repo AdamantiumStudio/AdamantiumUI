@@ -12,34 +12,34 @@ public sealed class MaterialBrush : Brush
     /// <summary>Which material. Changes the SOURCE and the pass, so unlike the numbers below it is not a paint-only
     /// tweak: a switch to or from Mica changes what is captured at all.</summary>
     public static readonly AdamantiumProperty MaterialProperty = AdamantiumProperty.Register(nameof(Material),
-        typeof(MaterialType), typeof(MaterialBrush), new PropertyMetadata(MaterialType.Acrylic, PropertyMetadataOptions.AffectsPaint));
+        typeof(MaterialType), typeof(MaterialBrush), new BrushMetadata(MaterialType.Acrylic, PropertyMetadataOptions.AffectsPaint));
 
     // PAINT, all of them: they re-color the same pixels and never touch shape or layout (see Brush.Opacity).
 
     /// <summary>Color laid over the blurred capture. Without it a material is just a smeared copy of the wall behind
     /// it - the tint is what gives the pane its own identity and keeps text on top readable.</summary>
     public static readonly AdamantiumProperty TintColorProperty = AdamantiumProperty.Register(nameof(TintColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(32, 34, 40, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(32, 34, 40, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How strongly the tint covers the capture, 0..1. Low values read as glass, high as painted plastic.
     /// </summary>
     public static readonly AdamantiumProperty TintOpacityProperty = AdamantiumProperty.Register(nameof(TintOpacity),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.6, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(0.6, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Extra blur on top of what the capture's downscale already gives, in device pixels. 0 keeps the capture
     /// as-is, which for Smoked/Tinted looks is exactly right.</summary>
     public static readonly AdamantiumProperty BlurAmountProperty = AdamantiumProperty.Register(nameof(BlurAmount),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(8.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(8.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Film grain over the result, 0..1. A tiny amount, around 0.03, is what stops a large blurred pane from
     /// banding - the same reason acrylic has noise in it at all.</summary>
     public static readonly AdamantiumProperty NoiseAmountProperty = AdamantiumProperty.Register(nameof(NoiseAmount),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.03, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(0.03, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How far the capture is displaced at the shape's edge, in device pixels - the LENS strength. Ignored
     /// unless <see cref="Material"/> is LiquidGlass; zero there gives plain frosting.</summary>
     public static readonly AdamantiumProperty RefractionProperty = AdamantiumProperty.Register(nameof(Refraction),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(12.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(12.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>A picture for MICA to use instead of the desktop wallpaper; null leaves it reading the real one.
     ///
@@ -47,86 +47,86 @@ public sealed class MaterialBrush : Brush
     /// picture from elsewhere would not make them a variant of themselves. Needs no platform support - the picture is
     /// yours, so nothing is asked of the desktop.</para></summary>
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
-        typeof(Imaging.ImageSource), typeof(MaterialBrush), new PropertyMetadata(null, PropertyMetadataOptions.AffectsPaint, OnSourceChanged));
+        typeof(Imaging.ImageSource), typeof(MaterialBrush), new BrushMetadata(null, PropertyMetadataOptions.AffectsPaint, OnSourceChanged));
 
     /// <summary>What <see cref="Source"/> is pinned to. Ignored without one - the real wallpaper is pinned to the
     /// desktop by nature.</summary>
     public static readonly AdamantiumProperty AnchorProperty = AdamantiumProperty.Register(nameof(Anchor),
-        typeof(MaterialAnchor), typeof(MaterialBrush), new PropertyMetadata(MaterialAnchor.Desktop, PropertyMetadataOptions.AffectsPaint));
+        typeof(MaterialAnchor), typeof(MaterialBrush), new BrushMetadata(MaterialAnchor.Desktop, PropertyMetadataOptions.AffectsPaint));
 
     // ---- THE NAP: velvet only, and the first material properties that describe a SURFACE rather than a capture ----
 
     /// <summary>The cloth's own color - what velvet looks like where no light is grazing it. Deep and desaturated is
     /// what reads as fabric; the sheen supplies all the brightness.</summary>
     public static readonly AdamantiumProperty NapColorProperty = AdamantiumProperty.Register(nameof(NapColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(38, 20, 54, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(38, 20, 54, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The color of the grazing-angle sheen - the light caught on the tips of the fibers. Keeping it apart
     /// from <see cref="NapColor"/> is what separates dyed silk velvet from wool: the same cloth lit differently.
     /// </summary>
     public static readonly AdamantiumProperty SheenColorProperty = AdamantiumProperty.Register(nameof(SheenColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(228, 214, 255, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(228, 214, 255, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How coarse the surface's grain is, in device pixels. For velvet it is the fiber clump - small is silk,
     /// large is wool; for brushed metal it is the width of the grinding. One property for the whole surface branch,
     /// because it is one thing: the scale of the noise field whose gradient becomes the normal.</summary>
     public static readonly AdamantiumProperty GrainScaleProperty = AdamantiumProperty.Register(nameof(GrainScale),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(6.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(6.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Which way the grain runs, in degrees - the pile combed for velvet, the grinding for metal. Velvet
     /// brushed one way is darker than the same cloth brushed the other, and a brushed metal's highlight stretches
     /// ACROSS its grinding: the same asymmetry, and most of what makes either look real.</summary>
     public static readonly AdamantiumProperty GrainDirectionProperty = AdamantiumProperty.Register(nameof(GrainDirection),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(0.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How rough the surface is, 0..1. On velvet it sets how far the sheen spreads (low over the whole fold,
     /// high in a band along the rim); on metal it is roughness in the ordinary sense - 0 is a mirror, high is cast
     /// iron. Defaulted to a POLISHED face, which is the plainest thing a metal can be.</summary>
     public static readonly AdamantiumProperty RoughnessProperty = AdamantiumProperty.Register(nameof(Roughness),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.08, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(0.08, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The metal itself, as the color it reflects at face-on incidence (F0). Gray is steel and aluminium;
     /// warm yellows are gold and brass; pink-orange is copper. Metal only.</summary>
     public static readonly AdamantiumProperty MetalColorProperty = AdamantiumProperty.Register(nameof(MetalColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(196, 200, 208, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(196, 200, 208, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The color of the procedural studio environment a metal reflects. Neutral by default, since a tint stains
     /// every metal toward it.</summary>
     public static readonly AdamantiumProperty EnvironmentColorProperty = AdamantiumProperty.Register(nameof(EnvironmentColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(226, 228, 231, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(226, 228, 231, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Spring growth: the broad PALE band that makes up most of an annual ring, laid down while the tree is
     /// growing fast and its cells are wide and thin-walled. Wood only.</summary>
     public static readonly AdamantiumProperty EarlyWoodColorProperty = AdamantiumProperty.Register(nameof(EarlyWoodColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(186, 140, 92, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(186, 140, 92, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Summer growth: the narrow DARK band that closes each ring, dense and thick-walled. The ring line
     /// everybody sees is the sharp step from this back to the next year's spring growth, and the contrast between the
     /// two is what tells oak from walnut. Wood only.</summary>
     public static readonly AdamantiumProperty LateWoodColorProperty = AdamantiumProperty.Register(nameof(LateWoodColor),
-        typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(104, 62, 34, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MaterialBrush), new BrushMetadata(new Color(104, 62, 34, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How the board was sawn out of the log - see <see cref="WoodCut"/>. Not a choice of texture but of
     /// VIEWPOINT: the rings are the same either way, and the cut decides where the plane crossed them. Wood only.
     /// </summary>
     public static readonly AdamantiumProperty CutProperty = AdamantiumProperty.Register(nameof(Cut),
-        typeof(WoodCut), typeof(MaterialBrush), new PropertyMetadata(WoodCut.Flat, PropertyMetadataOptions.AffectsPaint));
+        typeof(WoodCut), typeof(MaterialBrush), new BrushMetadata(WoodCut.Flat, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Whether the wood has a clear coat (reflecting mostly at grazing angles); <see cref="Roughness"/> then sets
     /// the finish from satin to mirror.</summary>
     public static readonly AdamantiumProperty VarnishedProperty = AdamantiumProperty.Register(nameof(Varnished),
-        typeof(bool), typeof(MaterialBrush), new PropertyMetadata(true, PropertyMetadataOptions.AffectsPaint));
+        typeof(bool), typeof(MaterialBrush), new BrushMetadata(true, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Where the light comes from, in degrees around the surface. A brush property and not a scene light on
     /// purpose: the view here is fixed and orthographic, so a whole lighting rig would be a pretence - one direction
     /// is the honest amount of state.</summary>
     public static readonly AdamantiumProperty LightAngleProperty = AdamantiumProperty.Register(nameof(LightAngle),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(315.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(315.0, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>How high the light sits, 0 (grazing) to 1 (straight on). Grazing is what lights the nap; overhead
     /// flattens it, which is a useful thing to be able to see.</summary>
     public static readonly AdamantiumProperty LightElevationProperty = AdamantiumProperty.Register(nameof(LightElevation),
-        typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.45, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(MaterialBrush), new BrushMetadata(0.45, PropertyMetadataOptions.AffectsPaint));
 
     public MaterialType Material
     {
@@ -247,11 +247,6 @@ public sealed class MaterialBrush : Brush
         get => GetValue<Imaging.ImageSource>(SourceProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(SourceProperty, value);
         }
     }

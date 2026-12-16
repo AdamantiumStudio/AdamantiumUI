@@ -329,15 +329,16 @@ public class TextStyleTests
     }
 
     [Test]
-    public void ALoopClosedByMarkup_AndOpenedAgain_StillTellsTheText()
+    public void ALoopClosedByMarkup_IsRefused_AndTheTextStillFollowsItsBase()
     {
         var a = new CharacterStyle { FontSize = 20 };
         var b = new CharacterStyle { BasedOn = a };
         b.SetValue(CharacterStyle.BasedOnProperty, a);
-        a.SetValue(CharacterStyle.BasedOnProperty, b);
+
+        Assert.That(() => a.SetValue(CharacterStyle.BasedOnProperty, b), Throws.ArgumentException,
+            "written as markup writes it, a loop is refused all the same");
+
         var (text, window) = Hosted(new Run { Text = "x", CharacterStyle = b });
-        a.ClearValue(CharacterStyle.BasedOnProperty);
-        Update(window);
         a.FontSize = 30;
         Update(window);
 
@@ -345,7 +346,7 @@ public class TextStyleTests
     }
 
     [Test]
-    public void ALongLoopClosedByMarkup_LaysOut()
+    public void ALongLoopClosedByMarkup_IsRefused()
     {
         var styles = Enumerable.Range(0, 70).Select(_ => new CharacterStyle()).ToArray();
         for (var i = 1; i < styles.Length; i++)
@@ -353,11 +354,11 @@ public class TextStyleTests
             styles[i].BasedOn = styles[i - 1];
         }
 
-        styles[0].SetValue(CharacterStyle.BasedOnProperty, styles[^1]);
+        Assert.That(() => styles[0].SetValue(CharacterStyle.BasedOnProperty, styles[^1]), Throws.ArgumentException);
         styles[35].FontSize = 21;
         var (text, _) = Hosted(new Run { Text = "x", CharacterStyle = styles[^1] });
 
-        Assert.That(First(text, 0).FontSize, Is.EqualTo(16), "a style in a loop stands alone");
+        Assert.That(First(text, 0).FontSize, Is.EqualTo(21), "the chain stands as it was, open");
     }
 
     [Test]

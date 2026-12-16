@@ -42,5 +42,11 @@
 
 - An inspector row showing an element the object holds - a border's child, a content control's content - no longer takes
   it out of its tree: the row shows the element's type name, and the element stays where it was.
-- A living aura given its turbulence by a style, a binding or an inspector - anything but the setter - stood frozen: its
-  clock is now taken and let go when `Turbulence` or `IsEnabled` change, however they are written.
+- Logic sat in the CLR wrappers of dependency properties, so a value written by a style, a binding, an animation or an
+  inspector - anything but the setter - skipped it. It now runs on the property itself:
+  - a living aura stood frozen: its clock follows `Turbulence` and `IsEnabled`;
+  - `NoiseBrush.Animate` / `FlowSpeed` and `FractalBrush.Animate` / `MorphSpeed` did not start the flow;
+  - a frozen brush took such a value and changed every place painting with it: every brush property now refuses a
+    value while the brush is frozen (`BrushMetadata`, through `WriteCheckCallback`), the setters' own checks removed;
+  - `Path.FillRule` given in markup or a style never reached the geometry;
+  - `CharacterStyle.BasedOn` / `ParagraphStyle.BasedOn` let a style be based on itself.

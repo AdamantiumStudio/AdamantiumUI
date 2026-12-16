@@ -47,11 +47,11 @@ public abstract class GradientBrush : Brush
 
     // PAINT: how the gradient extends past its ends is evaluated per-fragment; the shape is untouched (see Brush.Opacity).
     public static readonly AdamantiumProperty SpreadMethodProperty = AdamantiumProperty.Register(nameof(SpreadMethod),
-        typeof(GradientSpreadMethod), typeof(GradientBrush), new PropertyMetadata(GradientSpreadMethod.Pad, PropertyMetadataOptions.AffectsPaint));
+        typeof(GradientSpreadMethod), typeof(GradientBrush), new BrushMetadata(GradientSpreadMethod.Pad, PropertyMetadataOptions.AffectsPaint));
 
     // PAINT: how the stops are interpolated (sRGB vs OKLab) is a per-fragment color choice, never a shape/layout change.
     public static readonly AdamantiumProperty ColorInterpolationModeProperty = AdamantiumProperty.Register(nameof(ColorInterpolationMode),
-        typeof(ColorInterpolationMode), typeof(GradientBrush), new PropertyMetadata(ColorInterpolationMode.Srgb, PropertyMetadataOptions.AffectsPaint));
+        typeof(ColorInterpolationMode), typeof(GradientBrush), new BrushMetadata(ColorInterpolationMode.Srgb, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>The color stops, ordered by the author; the renderer reads them sorted by <see cref="GradientStop.Offset"/>,
     /// no more than <see cref="MaxRenderedStops"/> of them.
@@ -63,7 +63,7 @@ public abstract class GradientBrush : Brush
     public GradientSpreadMethod SpreadMethod
     {
         get => GetValue<GradientSpreadMethod>(SpreadMethodProperty);
-        set { if (IsFrozen) return; SetValue(SpreadMethodProperty, value); }
+        set { SetValue(SpreadMethodProperty, value); }
     }
 
     /// <summary>How to interpolate between stops - sRGB (default, WPF-like) or perceptual OKLab.</summary>
@@ -72,7 +72,6 @@ public abstract class GradientBrush : Brush
         get => GetValue<ColorInterpolationMode>(ColorInterpolationModeProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(ColorInterpolationModeProperty, value);
         }
     }

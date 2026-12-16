@@ -11,28 +11,28 @@ public sealed class MeshGradientBrush : GradientBrush
     public MeshGradientBrush() { }
 
     public static readonly AdamantiumProperty TopLeftProperty = AdamantiumProperty.Register(nameof(TopLeft),
-        typeof(Color), typeof(MeshGradientBrush), new PropertyMetadata(new Color(239, 68, 68, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MeshGradientBrush), new BrushMetadata(new Color(239, 68, 68, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty TopRightProperty = AdamantiumProperty.Register(nameof(TopRight),
-        typeof(Color), typeof(MeshGradientBrush), new PropertyMetadata(new Color(59, 130, 246, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MeshGradientBrush), new BrushMetadata(new Color(59, 130, 246, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty BottomLeftProperty = AdamantiumProperty.Register(nameof(BottomLeft),
-        typeof(Color), typeof(MeshGradientBrush), new PropertyMetadata(new Color(234, 179, 8, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MeshGradientBrush), new BrushMetadata(new Color(234, 179, 8, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty BottomRightProperty = AdamantiumProperty.Register(nameof(BottomRight),
-        typeof(Color), typeof(MeshGradientBrush), new PropertyMetadata(new Color(34, 197, 94, 255), PropertyMetadataOptions.AffectsPaint));
+        typeof(Color), typeof(MeshGradientBrush), new BrushMetadata(new Color(34, 197, 94, 255), PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Top-left corner color.</summary>
-    public Color TopLeft { get => GetValue<Color>(TopLeftProperty); set { if (IsFrozen) return; SetValue(TopLeftProperty, value); } }
+    public Color TopLeft { get => GetValue<Color>(TopLeftProperty); set { SetValue(TopLeftProperty, value); } }
 
     /// <summary>Top-right corner color.</summary>
-    public Color TopRight { get => GetValue<Color>(TopRightProperty); set { if (IsFrozen) return; SetValue(TopRightProperty, value); } }
+    public Color TopRight { get => GetValue<Color>(TopRightProperty); set { SetValue(TopRightProperty, value); } }
 
     /// <summary>Bottom-left corner color.</summary>
-    public Color BottomLeft { get => GetValue<Color>(BottomLeftProperty); set { if (IsFrozen) return; SetValue(BottomLeftProperty, value); } }
+    public Color BottomLeft { get => GetValue<Color>(BottomLeftProperty); set { SetValue(BottomLeftProperty, value); } }
 
     /// <summary>Bottom-right corner color.</summary>
-    public Color BottomRight { get => GetValue<Color>(BottomRightProperty); set { if (IsFrozen) return; SetValue(BottomRightProperty, value); } }
+    public Color BottomRight { get => GetValue<Color>(BottomRightProperty); set { SetValue(BottomRightProperty, value); } }
 
     protected override Brush CreateClone() =>
         new MeshGradientBrush { TopLeft = TopLeft, TopRight = TopRight, BottomLeft = BottomLeft, BottomRight = BottomRight, Opacity = Opacity };
