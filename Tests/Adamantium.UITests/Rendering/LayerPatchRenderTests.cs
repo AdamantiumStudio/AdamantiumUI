@@ -235,6 +235,34 @@ public class LayerPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "and after all that the scene must still be drawn correctly");
     }
 
+    // A stroke is one record a point: the wire a node graph let go of stayed on screen, all but its last point.
+    [Test]
+    public void AnInkStrokeVanishing_LeavesNoneOfItsPoints()
+    {
+        using var scene = NewScene();
+        var ink = new InkBrush
+        {
+            Points = [new Vector2F(4, 4), new Vector2F(40, 12), new Vector2F(80, 4), new Vector2F(120, 12)],
+            Count = 4,
+            Color = Colors.White,
+            Thickness = 3
+        };
+        var empty = Pixels(scene.Renderer);
+
+        Show(scene.Backdrops[2], ink);
+        scene.Draw();
+        Assert.That(DifferingPixels(empty, Pixels(scene.Renderer)), Is.GreaterThan(50), "the stroke is drawn");
+
+        Show(scene.Backdrops[2], null);
+        scene.Draw();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.True, "a vanishing stroke is patched, not walked");
+            Assert.That(DifferingPixels(empty, Pixels(scene.Renderer)), Is.Zero, "nothing of the stroke is left");
+        });
+    }
+
     private sealed class StubResourceFactory : IResourceFactory
     {
         public uint MaxTextureDimension => uint.MaxValue;
