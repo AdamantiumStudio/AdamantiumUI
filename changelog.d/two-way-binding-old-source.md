@@ -4,3 +4,5 @@
   writes into the one it showed before. Its bindings move to the new object in turn: a new `Minimum` cut the value still
   shown, and the two-way binding wrote the cut value to the old object; a list given the new items let go of its
   selection and cleared the old object's.
+- The star columns of a `TreeDataGrid` share the width its rows are seen in: its border and the column chooser's rail
+  were counted in, and a table of star columns scrolled sideways by as much.
