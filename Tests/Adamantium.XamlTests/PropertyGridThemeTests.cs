@@ -287,6 +287,38 @@ public class PropertyGridThemeTests
         }
     }
 
+    // The width written in the markup stands before there is a row, and later lines come to a grid already laid out.
+    [TestCase("MacOs")]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void ARowComingLater_TakesTheWidthTheGridHasAlready(string named)
+    {
+        Use(named switch { "MacOs" => MacOs(), "Fluent" => Fluent(), _ => Graphite() });
+        var grid = Built();
+        grid.NameColumnWidth = 180;
+        grid.Measure(new Size<double>(420, 400), force: true);
+        grid.Arrange(new Rect(0, 0, 420, 400));
+
+        var later = new PropertySection { Header = "Spin", Target = new Target(), IsExpanded = true };
+        later.Properties.Add(new NumericProperty { Header = "Axial tilt", Binding = Bind("Scale") });
+        grid.Sections.Add(later);
+        for (var pass = 0; pass < 3; pass++)
+        {
+            TreeLoop.Of(grid);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
+            TreeLoop.Flush(grid);
+            grid.Measure(new Size<double>(420, 400), force: true);
+            grid.Arrange(new Rect(0, 0, 420, 400));
+        }
+
+        var grips = grid.Sections
+            .SelectMany(section => ((IUIComponent)section.Content).VisualChildren.OfType<PropertyRow>())
+            .Select(row => ((IUIComponent)row.GetTemplateChild("PART_Grip")).Bounds.X)
+            .ToList();
+        Assert.That(grips, Has.Count.EqualTo(4));
+        Assert.That(grips, Is.All.EqualTo(180).Within(1));
+    }
+
     // A docked inspector narrower than its names were given: every row narrows its name by the same amount - the row
     // with the most buttons decides - and the value keeps its minimum. Taken per row, the grip zig-zagged.
     [Test]
