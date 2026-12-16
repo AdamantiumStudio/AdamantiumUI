@@ -37,9 +37,9 @@ internal static class ScreenPlacement
         return pixels > 0 ? (back.Z - at.Z) / pixels : 0;
     }
 
-    /// <summary>How many pixels a metre across the screen covers at <paramref name="inRender"/>: how big a thing there
+    /// <summary>How many pixels a meter across the screen covers at <paramref name="inRender"/>: how big a thing there
     /// looks.</summary>
-    public static float PixelsPerMetre(Vector3F inRender, Vector3F right, Matrix4x4F viewProjection, float width,
+    public static float PixelsPerMeter(Vector3F inRender, Vector3F right, Matrix4x4F viewProjection, float width,
         float height)
     {
         var step = MathF.Max(inRender.Length() * 0.01f, 0.001f);

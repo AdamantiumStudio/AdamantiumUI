@@ -365,7 +365,7 @@ public sealed partial class ControlProcessor
             {
                 root.CameraDistance = (owner.Transform.WorldPosition - camera.WorldPosition).Length();
                 var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
-                root.PointsPerMetre = ScreenPlacement.PixelsPerMetre(inRender, right, viewProjection, camera.Width,
+                root.PointsPerMeter = ScreenPlacement.PixelsPerMeter(inRender, right, viewProjection, camera.Width,
                     camera.Height) / camera.PixelsPerPoint;
             }
         }
@@ -481,10 +481,10 @@ public sealed partial class ControlProcessor
             return null;
         }
 
-        var metresPerPoint = size.X / canvas.Width;
-        var tall = size.Y > 0 ? size.Y / canvas.Height : metresPerPoint;
+        var metersPerPoint = size.X / canvas.Width;
+        var tall = size.Y > 0 ? size.Y / canvas.Height : metersPerPoint;
         var toWorld = Matrix4x4.CreateTranslation<double>(-pivot.X, -pivot.Y, 0) *
-                      Matrix4x4.CreateScale<double>(metresPerPoint, tall, metresPerPoint) * turn *
+                      Matrix4x4.CreateScale<double>(metersPerPoint, tall, metersPerPoint) * turn *
                       Matrix4x4.CreateTranslation<double>(at.X, at.Y, at.Z);
         var toClip = toWorld * camera.ViewProjectionMatrix.As<double>();
         if (NearestSeen(toClip, canvas) is not { } nearest)

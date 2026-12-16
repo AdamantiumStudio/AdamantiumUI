@@ -37,6 +37,8 @@
 - `AdornerLayer.SetHover`, `SetSelection` and the hover and selection adorners take any element (`IUIComponent`).
 - The selection adorner has no corner handles: nothing drags them, and they hid the control's edges. The macOS themes'
   selection frame is 2 px, apart from the hover hairline.
+- `UIRoot3D.PointsPerMetre` is `PointsPerMeter` and `ScreenPlacement.PixelsPerMetre` is `PixelsPerMeter`: American
+  spelling.
 
 ### Fixed
 
