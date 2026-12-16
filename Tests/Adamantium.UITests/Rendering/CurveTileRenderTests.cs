@@ -96,7 +96,7 @@ public class CurveTileRenderTests
 
     private static int Alpha(byte[] pixels, int x, int y) => pixels[(y * Dim + x) * 4 + 3];
 
-    // Whether a pixel lies on an edge of the walked picture: it or a neighbour is partly covered, or its neighbours
+    // Whether a pixel lies on an edge of the walked picture: it or a neighbor is partly covered, or its neighbors
     // disagree. The two ways soften an edge alike but not to the step - along a turned edge the walk's rays run the
     // fill's own axes and the tiles' the screen's - while a winding the tiles got wrong would flip a pixel inside.
     private static bool OnEdge(byte[] pixels, int x, int y)
@@ -257,9 +257,9 @@ public class CurveTileRenderTests
             mixed: true,
             clip: Star(160, 160, 140, 9, FillRule.EvenOdd));
 
-    // An edge through pixel centres: the tiles soften it to half, as the walk does, on both sides.
+    // An edge through pixel centers: the tiles soften it to half, as the walk does, on both sides.
     [Test]
-    public void AnEdgeThroughPixelCentres_CoversAsItsWalkDoes() =>
+    public void AnEdgeThroughPixelCenters_CoversAsItsWalkDoes() =>
         AssertSameCoverage(() =>
         {
             var g = new StreamGeometry();

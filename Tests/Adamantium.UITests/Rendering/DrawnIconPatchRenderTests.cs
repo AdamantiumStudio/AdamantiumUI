@@ -172,7 +172,7 @@ public class DrawnIconPatchRenderTests
     }
 
     [Test]
-    public void AfterAnEarlierControlGrows_ANeighboursRecolor_LandsOnItsOwnIcon()
+    public void AfterAnEarlierControlGrows_ANeighborsRecolor_LandsOnItsOwnIcon()
     {
         using var scene = NewScene(1, 1);
         scene.Grow(scene.Toolbar);
@@ -187,7 +187,7 @@ public class DrawnIconPatchRenderTests
     }
 
     [Test]
-    public void AfterAnEarlierControlGrows_ANeighbourUnderAnotherClip_GrowsWhereItsIconsAre()
+    public void AfterAnEarlierControlGrows_ANeighborUnderAnotherClip_GrowsWhereItsIconsAre()
     {
         using var scene = NewScene(1, 1, clipMargin: true);
         scene.Grow(scene.Toolbar);

@@ -40,7 +40,7 @@
     <Phrase Key="StyledRuns" Text="Run с фоном, линиями и размером:"/>
     <Phrase Key="Highlighted" Text="выделено"/>
     <Phrase Key="Underlined" Text="подчёркнуто"/>
-    <Phrase Key="Misspelt" Text="ашибка"/>
+    <Phrase Key="Misspelled" Text="ашибка"/>
     <Phrase Key="Struck" Text="зачёркнуто"/>
     <Phrase Key="Large" Text="и крупно"/>
     <Phrase Key="WeightsTitle" Text="Веса и наклоны одного семейства:"/>

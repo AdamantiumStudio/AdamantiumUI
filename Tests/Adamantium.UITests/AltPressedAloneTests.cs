@@ -80,7 +80,7 @@ public class AltPressedAloneTests
     }
 
     [Test]
-    public void Cancelled_APointerPressedUnderAlt_DoesNotComplete()
+    public void Canceled_APointerPressedUnderAlt_DoesNotComplete()
     {
         var alt = new AltPressedAlone();
 

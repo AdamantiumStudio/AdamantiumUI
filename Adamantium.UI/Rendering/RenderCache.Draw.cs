@@ -1351,13 +1351,15 @@ public partial class RenderCache
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
 
                 var inkBakeWorld = ResolveBake(device, unit, wt, out var slot4Ink);
+                var inkFirst = _inkBatch.RetainedCount;
                 FadeBySlot(unit);
                 if (_inkBatch.TryAdd(iru.RectPayload, inkBakeWorld, iru.FillOpacity, scissor, inkBounds, slot4Ink,
                         iru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
                     if (_recording)
                     {
-                        NoteBatched(group, _inkBatch, _inkBatch.LastSlot);
+                        // Every record of the stroke: one left out is not taken off when the element stops drawing.
+                        for (var s = inkFirst; s < _inkBatch.RetainedCount; s++) NoteBatched(group, _inkBatch, s);
                         IndexUnitBrush(unit.Component, unit, iru.RectPayload.LiveBrush);
                     }
                     _batchScissor = scissor;

@@ -52,7 +52,7 @@
                      Background="#7C3AED"/>
                 <Run Text="{Localize TextStrings.Underlined}"
                      TextDecorations="Underline"/>
-                <Run Text="{Localize TextStrings.Misspelt}"
+                <Run Text="{Localize TextStrings.Misspelled}"
                      TextDecorations="Squiggle"
                      Foreground="#F87171"/>
                 <Run Text="{Localize TextStrings.Struck}"

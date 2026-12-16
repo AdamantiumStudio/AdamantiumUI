@@ -19,7 +19,7 @@ using Rectangle = Adamantium.UI.Controls.Shapes.Rectangle;
 
 namespace Adamantium.UITests.Rendering;
 
-/// <summary>The gap a drag opens in a themed list shows the theme's dashed outline in its accent colour: a 64 by 64
+/// <summary>The gap a drag opens in a themed list shows the theme's dashed outline in its accent color: a 64 by 64
 /// list of three 20-high black rows on black, in an instance of its own as an application's.</summary>
 [TestFixture]
 [Category("Gpu")]
@@ -66,7 +66,7 @@ public class DropPlaceholderRenderTests
 
         var card = list.ItemsHostPanel.VisualChildren.OfType<Rectangle>().Single();
         var top = (int)card.TranslatePoint(new Vector2<double>(), list).Y;
-        Assert.That(ColouredIn(Pixels(renderer), top, top + Row), Is.GreaterThan(20),
+        Assert.That(ColoredIn(Pixels(renderer), top, top + Row), Is.GreaterThan(20),
             $"the outline round the gap's slot: {card.Stroke} x{card.StrokeThickness}");
     }
 
@@ -90,8 +90,8 @@ public class DropPlaceholderRenderTests
         return pixels;
     }
 
-    // Pixels away from grey - the accent outline, not the black ground - between two rows of the target.
-    private static int ColouredIn(byte[] pixels, int top, int bottom)
+    // Pixels away from gray - the accent outline, not the black ground - between two rows of the target.
+    private static int ColoredIn(byte[] pixels, int top, int bottom)
     {
         var count = 0;
         for (var y = Math.Max(top, 0); y < Math.Min(bottom, Dim); y++)

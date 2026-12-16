@@ -19,11 +19,11 @@ namespace Adamantium.UI.Controls;
 /// <summary>A picture to point at - a map, a chart, a texture: a press on it chooses <see cref="Point"/> there, a drag
 /// moves it, and a double click activates it (<see cref="ActivateCommand"/>). Every point is a share of the picture's
 /// width across from its left and of its height down from its top - nought to one. Over the picture stand
-/// <see cref="Marks"/> (<see cref="IPointMark"/>), each as <see cref="MarkTemplate"/> shows it, centred on its place, and
+/// <see cref="Marks"/> (<see cref="IPointMark"/>), each as <see cref="MarkTemplate"/> shows it, centered on its place, and
 /// the point chosen; <see cref="PointerPoint"/> is where the pointer is over it. The arrows move the point too, farther
 /// with Shift. As wide as it is given, it is as high as its picture is for that width.</summary>
 /// <remarks>The theme's template holds the picture's area, <c>PART_Area</c>, over which the pointer chooses; the canvas
-/// the marks stand on, <c>PART_Marks</c>; and the mark of the point chosen, <c>PART_Point</c>, centred on it.</remarks>
+/// the marks stand on, <c>PART_Marks</c>; and the mark of the point chosen, <c>PART_Point</c>, centered on it.</remarks>
 public class PointPicker : Control
 {
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
@@ -92,7 +92,7 @@ public class PointPicker : Control
         set => SetValue(MarksProperty, value);
     }
 
-    /// <summary>How each mark is shown, centred on its place.</summary>
+    /// <summary>How each mark is shown, centered on its place.</summary>
     public DataTemplate MarkTemplate
     {
         get => GetValue<DataTemplate>(MarkTemplateProperty);
@@ -282,7 +282,7 @@ public class PointPicker : Control
             picker.Unzoom(picker._pointMark);
     }
 
-    // Shown as much smaller as the picture is zoomed, about its centre - where it is placed.
+    // Shown as much smaller as the picture is zoomed, about its center - where it is placed.
     private void Unzoom(MeasurableUIComponent shown)
     {
         var scale = PictureZoom > 0 && double.IsFinite(PictureZoom) ? 1 / PictureZoom : 1;
@@ -375,7 +375,7 @@ public class PointPicker : Control
         PlacePoint();
     }
 
-    // Each mark centred on its place on the picture's area.
+    // Each mark centered on its place on the picture's area.
     private void PlaceMarks()
     {
         if (_area == null)
@@ -384,7 +384,7 @@ public class PointPicker : Control
         foreach (var shown in _shownMarks)
         {
             if (shown.Content is IPointMark mark)
-                Centre(shown, mark.Position);
+                Center(shown, mark.Position);
         }
     }
 
@@ -395,10 +395,10 @@ public class PointPicker : Control
 
         _pointMark.Visibility = Point.HasValue ? Visibility.Visible : Visibility.Collapsed;
         if (Point is { } point && _area != null)
-            Centre(_pointMark, point);
+            Center(_pointMark, point);
     }
 
-    private void Centre(MeasurableUIComponent shown, Vector2<double> at)
+    private void Center(MeasurableUIComponent shown, Vector2<double> at)
     {
         Canvas.SetLeft(shown, at.X * _area.ActualWidth - shown.DesiredSize.Width / 2);
         Canvas.SetTop(shown, at.Y * _area.ActualHeight - shown.DesiredSize.Height / 2);

@@ -4117,8 +4117,8 @@ public partial class TreeDataGrid : Selector
 
         // ONE width pass for the whole grid, before anything is measured against it: the header and every row read these
         // same numbers. Two calculations are how a table's header and body drift apart. The width is the one the rows
-        // are seen in - less the strip a vertical bar beside them takes.
-        var seen = Math.Max(0, availableSize.Width - _barStrip);
+        // are seen in - less what the template keeps beside them: its border, a vertical bar, the column chooser's rail.
+        var seen = Math.Max(0, availableSize.Width - BesideRows());
         ColumnsWidth = DataGridColumnLayout.Arrange(Columns, seen, out var frozen, out var pinnedRight,
             LeftStripsLeading);
         FrozenWidth = frozen;
@@ -4159,6 +4159,14 @@ public partial class TreeDataGrid : Selector
         }
 
         return desired;
+    }
+
+    private double BesideRows()
+    {
+        var rail = GetTemplateChild("PART_ChooserRail") is MeasurableUIComponent { Visibility: Visibility.Visible } shown
+            ? shown.Width
+            : 0;
+        return BorderThickness.Left + BorderThickness.Right + (double.IsNaN(rail) ? 0 : rail) + _barStrip;
     }
 
     protected internal override bool IsItemItsOwnContainer(object item) => false;

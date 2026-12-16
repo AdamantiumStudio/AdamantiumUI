@@ -60,6 +60,8 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
 
     public ICanvasStep StepToRedo => _undone.Count > 0 ? _undone[^1] : null;
 
+    public int ForgottenSteps { get; private set; }
+
     /// <summary>The step pushed, undone or redone last - what the latest <see cref="Changed"/> is about, for a listener
     /// that follows what a step touched; null once the history is cleared.</summary>
     public ICanvasStep LastStep { get; private set; }
@@ -77,7 +79,9 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
 
         var last = LastStep;
         LastStep = null;
+        var done = _done.Count;
         Carry(_done, remap, last);
+        ForgottenSteps += done - _done.Count;
         Carry(_undone, remap, last);
         LastChange = CanvasHistoryChange.Remapped;
         Announce();
@@ -112,6 +116,7 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
 
         _done.Clear();
         _undone.Clear();
+        ForgottenSteps = 0;
         LastStep = null;
         LastChange = CanvasHistoryChange.Cleared;
         Announce();
@@ -181,6 +186,10 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
 
     private void Trim()
     {
-        while (_done.Count > _limit) _done.RemoveAt(0);
+        while (_done.Count > _limit)
+        {
+            _done.RemoveAt(0);
+            ForgottenSteps++;
+        }
     }
 }
