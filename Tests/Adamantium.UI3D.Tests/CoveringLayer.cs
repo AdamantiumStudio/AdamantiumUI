@@ -25,6 +25,10 @@ internal sealed class CoveringLayer : EntityService, ITopLayer
     /// <summary>Whether it is shown: an orientation cube comes and goes with the camera it turns.</summary>
     public bool IsShown { get; set; } = true;
 
-    public bool Covers(UniverseOutput output, Vector2F pixel) =>
-        IsShown && pixel.X >= _covered.X && pixel.X <= _covered.Right && pixel.Y >= _covered.Y && pixel.Y <= _covered.Bottom;
+    /// <summary>The keys that, held with the pointer, uncover the controls: as an editor's plates are pressed with Alt.
+    /// </summary>
+    public ModifierKeys GivesWayTo { get; set; }
+
+    public bool Covers(UniverseOutput output, Vector2F pixel, ModifierKeys held) =>
+        IsShown && (GivesWayTo == ModifierKeys.None || (held & GivesWayTo) != GivesWayTo) && pixel.X >= _covered.X && pixel.X <= _covered.Right && pixel.Y >= _covered.Y && pixel.Y <= _covered.Bottom;
 }

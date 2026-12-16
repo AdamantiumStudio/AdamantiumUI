@@ -6,6 +6,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using NUnit.Framework;
 using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
+using ModifierKeys = Adamantium.Multiverse.Input.ModifierKeys;
 
 namespace Adamantium.UI3D.Tests;
 
@@ -66,6 +67,19 @@ public class TopLayerInputTests
             Assert.That(_clicked, Is.Null, "not pressed");
             Assert.That(taken, Is.False, "the pointer left to the tools");
         });
+    }
+
+    // The keys come with the pointer's events, not from the keyboard: the keyboard may be another view's.
+    [Test]
+    public void APressWithTheKeysTheTopLayerGivesWayTo_IsTheControls()
+    {
+        _layer.GivesWayTo = ModifierKeys.Alt;
+
+        Point(InputType.Move, 275, 120, 1, ModifierKeys.Alt);
+        Point(InputType.Down, 275, 120, 2, ModifierKeys.Alt);
+        Point(InputType.Up, 275, 120, 3, ModifierKeys.Alt);
+
+        Assert.That(_clicked, Is.EqualTo("Right"));
     }
 
     [Test]
@@ -182,12 +196,13 @@ public class TopLayerInputTests
         Assert.That(_right.IsPointerOver, Is.True);
     }
 
-    private void Point(InputType type, float x, float y, uint timestamp)
+    private void Point(InputType type, float x, float y, uint timestamp, ModifierKeys held = ModifierKeys.None)
     {
         _output.Point(new MouseInput
         {
             InputType = type, Button = type == InputType.Move ? UniverseMouseButton.None : UniverseMouseButton.Left,
-            Position = new Vector2F(x, y), Timestamp = timestamp, ClickCount = type == InputType.Down ? 1 : 0
+            Position = new Vector2F(x, y), Timestamp = timestamp, ClickCount = type == InputType.Down ? 1 : 0,
+            Modifiers = held
         });
         _output.Frame();
         _input.ReadInput();
