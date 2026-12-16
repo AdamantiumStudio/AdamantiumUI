@@ -409,6 +409,50 @@ public class DockingRegionTests
         });
     }
 
+    // Opened one after another, then arranged as they were left: the last one opened is behind, and saving or playing
+    // "the document" would take it and not the one on screen.
+    [Test]
+    public void ALayoutLoaded_TheDocumentInFrontIsTheActiveOne()
+    {
+        var (area, region, docking, _, _) = Docking();
+        var first = new Script("first");
+        var second = new Script("second");
+        region.Add(new Output());
+        region.Add(first);
+        region.Add(second);
+        area.Activate("first");
+        area.Activate("output");
+        var saved = area.SaveLayout();
+        area.Activate("second");
+        var told = new List<object>();
+        docking.ActivePaneChanged += (_, _) => told.Add(docking.ActiveDocument);
+
+        Assert.That(area.LoadLayout(saved), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.ActivePane, Is.InstanceOf<Output>(), "a tool is worked in, as it was left");
+            Assert.That(docking.ActiveDocument, Is.SameAs(first));
+            Assert.That(docking.RecentDocuments[0], Is.SameAs(first));
+            Assert.That(told, Is.Not.Empty);
+            Assert.That(told.Last(), Is.SameAs(first));
+        });
+    }
+
+    // Another panel's document worked in last stays the active one, whatever is in front elsewhere.
+    [Test]
+    public void ADocumentInFrontInAnotherPanel_DoesNotTakeThePlaceOfTheOneWorkedIn()
+    {
+        var (area, region, docking, scene, _) = Docking();
+        region.Add(new Output());
+        region.Add(new Script("first"));
+        area.DockBeside("first", "scene", DockZone.Right);
+        area.Activate("scene");
+        area.Activate("output");
+
+        Assert.That(docking.ActiveDocument, Is.SameAs(scene));
+    }
+
     [Test]
     public async Task CloseAll_ClosesWhatMatches_AndAsksAboutEach()
     {
