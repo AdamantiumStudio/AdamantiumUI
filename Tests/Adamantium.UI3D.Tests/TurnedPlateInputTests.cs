@@ -41,7 +41,7 @@ public class TurnedPlateInputTests
                    Matrix4x4.CreateScale<double>(1, 1, 0.001);
         root.StandAt(100, 100, 0, turn);
         _output = new TestOutput();
-        _input = new SceneControlsInput(_ui);
+        _input = new SceneControlsInput(_ui, new ControlsInspection(_ui.Dispatcher));
         _input.Show(overlay, _output);
         _clicked = null;
     }

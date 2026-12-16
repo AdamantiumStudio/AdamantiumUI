@@ -30,21 +30,25 @@ public class PropertyDefinitionBuilder
 
         foreach (var target in targets)
         {
-            if (target == null) continue;
-
-            var section = new PropertySection
-            {
-                Header = Caption(target.GetType().Name),
-                Category = target.GetType().Name,
-                Target = target,
-                IsExpanded = true
-            };
-
-            foreach (var definition in Build(target.GetType())) section.Properties.Add(definition);
-            sections.Add(section);
+            if (target != null) sections.Add(BuildSection(target));
         }
 
         return sections;
+    }
+
+    /// <summary>The section of one object, named by its type, its properties found by reflection.</summary>
+    protected virtual PropertySection BuildSection(object target)
+    {
+        var section = new PropertySection
+        {
+            Header = Caption(target.GetType().Name),
+            Category = target.GetType().Name,
+            Target = target,
+            IsExpanded = true
+        };
+
+        foreach (var definition in Build(target.GetType())) section.Properties.Add(definition);
+        return section;
     }
 
     /// <summary>The sections a single type asks for: one per <c>[Category]</c>, or one for everything when the type
@@ -54,7 +58,7 @@ public class PropertyDefinitionBuilder
         var sections = new List<PropertySection>();
         if (type == null) return sections;
 
-        foreach (var group in Properties(type).GroupBy(CategoryOf))
+        foreach (var group in ListProperties(type).GroupBy(CategoryOf))
         {
             var section = new PropertySection
             {
@@ -81,7 +85,7 @@ public class PropertyDefinitionBuilder
         var definitions = new List<PropertyDefinition>();
         if (type == null) return definitions;
 
-        foreach (var property in Properties(type))
+        foreach (var property in ListProperties(type))
         {
             if (DefinitionFor(property, 0) is { } definition) definitions.Add(definition);
         }
@@ -89,12 +93,17 @@ public class PropertyDefinitionBuilder
         return definitions;
     }
 
-    private IEnumerable<PropertyInfo> Properties(Type type) =>
+    /// <summary>The properties of <paramref name="type"/> an inspector shows: public, readable, not indexed, browsable
+    /// and not in <see cref="Skip"/>.</summary>
+    protected IEnumerable<PropertyInfo> ListProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.GetIndexParameters().Length == 0)
             .Where(p => p.CanRead)
             .Where(p => !Skip.Contains(p.Name))
             .Where(p => p.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false);
+
+    /// <summary>The line of one property, bound by its name; null for one an inspector cannot show.</summary>
+    protected PropertyDefinition Describe(PropertyInfo property) => DefinitionFor(property, 0);
 
     private PropertyDefinition DefinitionFor(PropertyInfo property, int depth)
     {
@@ -118,8 +127,9 @@ public class PropertyDefinitionBuilder
         return definition;
     }
 
-    // The default is the value on a fresh instance; a type without a parameterless constructor gets no defaults.
-    private void ReadDefault(PropertyDefinition definition, PropertyInfo property)
+    /// <summary>Gives <paramref name="definition"/> its default: the value on a fresh instance; a type without a
+    /// parameterless constructor gets none.</summary>
+    protected virtual void ReadDefault(PropertyDefinition definition, PropertyInfo property)
     {
         if (property.DeclaringType is not { } owner) return;
 
@@ -166,7 +176,7 @@ public class PropertyDefinitionBuilder
         if (depth >= MaxDepth || type.IsPrimitive) return new StringProperty { IsReadOnly = true };
 
         var composite = new CompositeProperty();
-        foreach (var nested in Properties(type))
+        foreach (var nested in ListProperties(type))
         {
             if (DefinitionFor(nested, depth + 1) is not { } child) continue;
 

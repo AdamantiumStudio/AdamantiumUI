@@ -14,6 +14,9 @@ internal sealed class OutputPointer
 {
     private readonly SceneOverlay _overlay;
     private readonly UniverseOutput _output;
+    private readonly IControlsInspection _inspection;
+    // The control the pointer frames while the inspection picks: the pointer stays off the game while it rests there.
+    private IUIComponent _pointed;
     // Sees the wheel's event reach the overlay, handled or not: whether a control used it.
     private readonly PointerWheelEventHandler _wheelSeen;
     private PressHolder _holder;
@@ -30,11 +33,13 @@ internal sealed class OutputPointer
     // Whether this frame's wheel is the controls'.
     private bool _wheelTaken;
 
-    /// <summary>Listens to the overlay for the wheel's events, handled or not.</summary>
-    public OutputPointer(SceneOverlay overlay, UniverseOutput output)
+    /// <summary>Listens to the overlay for the wheel's events, handled or not; while <paramref name="inspection"/> picks,
+    /// the pointer frames and chooses the controls instead of reaching them.</summary>
+    public OutputPointer(SceneOverlay overlay, UniverseOutput output, IControlsInspection inspection)
     {
         _overlay = overlay;
         _output = output;
+        _inspection = inspection;
         _wheelSeen = (_, args) => _wheelUsed |= args.Handled;
         overlay.AddHandler(PointerEvents.PointerWheelChangedEvent, _wheelSeen, handledEventsToo: true);
     }
@@ -61,6 +66,14 @@ internal sealed class OutputPointer
             return;
         }
 
+        // A press the inspection took stays its own to the release, picking or not.
+        if (_inspection.IsPicking || _holder == PressHolder.Inspection)
+        {
+            Pick(pointers, input);
+            return;
+        }
+
+        _pointed = null;
         var taken = false;
         _wheelTaken = false;
         // A frame the game held a press in is the game's: its release too, wherever it was let go.
@@ -93,10 +106,107 @@ internal sealed class OutputPointer
         }
     }
 
+    // While the inspection picks: the controls let go of the pointer, and its events frame and choose them instead.
+    private void Pick(PointerDevice pointers, InputWormhole input)
+    {
+        if (_holder == PressHolder.Controls)
+        {
+            pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Cancel, _overlay, _at, InputModifiers.None, _time));
+            _buttons = InputModifiers.None;
+            _holder = PressHolder.None;
+        }
+
+        Leave(pointers, InputModifiers.None, _time);
+        if (IsControl(pointers.MousePointer.Captured))
+        {
+            pointers.MousePointer.Capture(null);
+        }
+
+        var taken = false;
+        foreach (var e in input.PointerEvents)
+        {
+            taken |= PickWith(e);
+        }
+
+        // Resting over a control, the pointer is the inspection's: no tool hovers what is under it.
+        if (taken || _pointed != null || _holder == PressHolder.Inspection)
+        {
+            input.TakePointer();
+        }
+    }
+
+    // One event while picking; whether it was the inspection's. Over the controls neither they nor the game see it.
+    private bool PickWith(MouseInput e)
+    {
+        if (e.Position is { } pixel)
+        {
+            var scale = _output.PixelsPerPoint;
+            _at = new Vector2<double>(pixel.X / scale, pixel.Y / scale);
+        }
+
+        _time = e.Timestamp;
+        switch (e.InputType)
+        {
+            case InputType.Move when _holder == PressHolder.None:
+                Point(ControlAt(_at));
+                return _pointed != null;
+
+            case InputType.Move:
+                return _holder == PressHolder.Inspection;
+
+            case InputType.Leave:
+                Point(null);
+                return _holder == PressHolder.Inspection;
+
+            case InputType.Down when ButtonOf(e.Button) is var button and not MouseButtons.None:
+                if (_holder == PressHolder.None)
+                {
+                    var control = ControlAt(_at);
+                    _holder = control != null ? PressHolder.Inspection : PressHolder.Game;
+                    PressedBeside = _holder == PressHolder.Game;
+                    if (control != null && button == MouseButtons.Left)
+                    {
+                        _inspection.Choose(control);
+                    }
+                }
+
+                _buttons |= Held(button);
+                return _holder == PressHolder.Inspection;
+
+            case InputType.Up when ButtonOf(e.Button) is var button and not MouseButtons.None:
+                _buttons &= ~Held(button);
+                var holder = _holder;
+                if (_buttons == InputModifiers.None)
+                {
+                    _holder = PressHolder.None;
+                }
+
+                return holder == PressHolder.Inspection;
+
+            default:
+                return false;
+        }
+    }
+
+    // The pointer framing the control, or none for null.
+    private void Point(IUIComponent control)
+    {
+        if (!ReferenceEquals(control, _pointed))
+        {
+            _pointed = control;
+            _inspection.Hover(control);
+        }
+    }
+
+    // The control a press at the point would reach; null for none there, or under what is drawn on top.
+    private IUIComponent ControlAt(Vector2<double> at) =>
+        !IsUnderTopLayer(at) && PointerDevice.HitTestTopmost(_overlay, at) is { } hit && IsControl(hit) ? hit : null;
+
     // The overlay forgotten: the controls see the pointer gone, and one holding it lets go.
     public void LetGo(PointerDevice pointers)
     {
         _overlay.RemoveHandler(PointerEvents.PointerWheelChangedEvent, _wheelSeen);
+        Point(null);
         Leave(pointers, InputModifiers.None, _time);
         if (IsControl(pointers.MousePointer.Captured))
         {

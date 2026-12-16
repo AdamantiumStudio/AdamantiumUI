@@ -53,7 +53,7 @@ public class SceneDragTests
         from.StandAt(50, 50, 0, Matrix4x4<double>.Identity);
         _to.StandAt(250, 50, 0, Matrix4x4<double>.Identity);
         _output = new TestOutput();
-        _input = new SceneControlsInput(_ui);
+        _input = new SceneControlsInput(_ui, new ControlsInspection(_ui.Dispatcher));
         _input.Show(_overlay, _output);
     }
 

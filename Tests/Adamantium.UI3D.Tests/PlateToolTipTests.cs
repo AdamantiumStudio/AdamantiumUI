@@ -39,7 +39,7 @@ public class PlateToolTipTests
         _overlay.UpdateLayout(400, 300);
         _plate.StandAt(100, 100, 0, Matrix4x4<double>.Identity);
         _output = new TestOutput();
-        _input = new SceneControlsInput(_ui);
+        _input = new SceneControlsInput(_ui, new ControlsInspection(_ui.Dispatcher));
         _input.Show(_overlay, _output);
     }
 

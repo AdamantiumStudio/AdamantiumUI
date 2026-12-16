@@ -81,7 +81,7 @@ public class AdornerLayer
 
     /// <summary>Replaces the persistent selection with one frame per element (the designer calls this on click).
     /// Null/empty clears the selection.</summary>
-    public void SetSelection(IEnumerable<UIComponent> elements)
+    public void SetSelection(IEnumerable<IUIComponent> elements)
     {
         DropSelection();
         if (elements == null) return;
@@ -91,7 +91,7 @@ public class AdornerLayer
 
     /// <summary>Sets the transient hover frame (the designer calls this on mouse move); null clears it. Skipped when the
     /// element is already selected, so a hovered+selected element isn't double-framed.</summary>
-    public void SetHover(UIComponent element)
+    public void SetHover(IUIComponent element)
     {
         Drop(_hover);
         _hover = element != null && !IsSelected(element) ? new HoverAdorner(element) : null;
@@ -124,7 +124,7 @@ public class AdornerLayer
         }
     }
 
-    private bool IsSelected(UIComponent element)
+    private bool IsSelected(IUIComponent element)
     {
         foreach (var a in _selection)
             if (ReferenceEquals(a.AdornedElement, element)) return true;

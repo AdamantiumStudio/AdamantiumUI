@@ -169,6 +169,13 @@ public class PropertyGrid : Control
         nameof(AutoGenerateSectionsForMarked), typeof(Type), typeof(PropertyGrid),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnSelectedObjectChanged));
 
+    /// <summary>What builds the sections the grid builds itself; unset, one reading each object's public properties
+    /// (<see cref="PropertyDefinitionBuilder"/>) - an element's registered ones by <see cref="ElementPropertiesBuilder"/>.
+    /// </summary>
+    public static readonly AdamantiumProperty DefinitionBuilderProperty = AdamantiumProperty.Register(
+        nameof(DefinitionBuilder), typeof(PropertyDefinitionBuilder), typeof(PropertyGrid),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, OnDefinitionBuilderChanged));
+
     /// <summary>A style given to every section the grid builds itself - from <see cref="AutoGenerateSections"/>,
     /// <see cref="AutoGenerateSectionsFor"/> or <see cref="AutoGenerateSectionsForMarked"/> - as an items control gives
     /// its containers theirs: no markup writes those
@@ -316,6 +323,12 @@ public class PropertyGrid : Control
     {
         get => GetValue<Type>(AutoGenerateSectionsForMarkedProperty);
         set => SetValue(AutoGenerateSectionsForMarkedProperty, value);
+    }
+
+    public PropertyDefinitionBuilder DefinitionBuilder
+    {
+        get => GetValue<PropertyDefinitionBuilder>(DefinitionBuilderProperty);
+        set => SetValue(DefinitionBuilderProperty, value);
     }
 
     public Style GeneratedSectionStyle
@@ -1117,13 +1130,29 @@ public class PropertyGrid : Control
     {
         if (!_built.TryGetValue(item, out var section))
         {
-            _builder ??= new PropertyDefinitionBuilder();
-            section = _builder.BuildSections([item])[0];
+            section = ChooseBuilder().BuildSections([item])[0];
             Restyle(section, null, GeneratedSectionStyle);
             _built.Add(item, section);
         }
 
         return section;
+    }
+
+    // The builder given, or the grid's own reading public properties.
+    private PropertyDefinitionBuilder ChooseBuilder() => DefinitionBuilder ?? (_builder ??= new PropertyDefinitionBuilder());
+
+    private static void OnDefinitionBuilderChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        // The sections built go, to be built again by the builder now given.
+        var grid = (PropertyGrid)d;
+        foreach (var built in grid._built.Where(pair => !grid._templated.Contains(pair.Value)).ToList())
+        {
+            grid._dropped.Add(built.Value);
+            grid._built.Remove(built.Key);
+        }
+
+        grid._generatedFor = null;
+        grid.Rebuild();
     }
 
     /// <summary>Whether the grid keeps <paramref name="section"/> as one made from a section template.</summary>
@@ -1218,8 +1247,7 @@ public class PropertyGrid : Control
         {
             _generatedFor = type;
             _dropped.AddRange(_generated);
-            _builder ??= new PropertyDefinitionBuilder();
-            _generated = type == null ? [] : _builder.BuildSections(type);
+            _generated = type == null ? [] : ChooseBuilder().BuildSections(type);
             foreach (var section in _generated)
             {
                 Restyle(section, null, GeneratedSectionStyle);

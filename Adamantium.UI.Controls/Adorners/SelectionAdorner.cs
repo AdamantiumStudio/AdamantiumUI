@@ -14,7 +14,7 @@ public class SelectionAdorner : Adorner
     private const double FrameThickness = 4;
     private const double HandleSize = 6.0;    // corner handle square (side length)
 
-    public SelectionAdorner(UIComponent adornedElement) : base(adornedElement)
+    public SelectionAdorner(IUIComponent adornedElement) : base(adornedElement)
     {
     }
 

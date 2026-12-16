@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Adamantium.ECS;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Input;
@@ -51,6 +52,7 @@ public class UniverseUI : IUniverseUI
     {
         _tickerWake = new Timer(_ => WakeForTickers());
         _dispatcher = new UIDispatcher(AskForAFrame);
+        SourceThread = new ControlsSourceThread(_dispatcher);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
         UIContext = IUIContext.Create(_dispatcher, _themes, resources, new DragSession(), _services);
@@ -131,6 +133,9 @@ public class UniverseUI : IUniverseUI
 
     /// <inheritdoc />
     public IDispatcher Dispatcher => _dispatcher;
+
+    /// <inheritdoc />
+    public ISourceThread SourceThread { get; }
 
     /// <inheritdoc />
     /// <remarks>As the application begins a frame of its loop: the universe's thread takes the loop on the first one, then,

@@ -1,4 +1,5 @@
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
 
@@ -28,6 +29,10 @@ public interface IUniverseUI
 
     /// <summary>The dispatcher of the scene's controls: what joins the scene's overlay takes it.</summary>
     IDispatcher Dispatcher { get; }
+
+    /// <summary>Where a binding on another thread - a window's inspector - writes the scene's controls: on
+    /// <see cref="Dispatcher"/>.</summary>
+    ISourceThread SourceThread { get; }
 
     /// <summary>Begins a frame of the universe, on its thread, before its scene controls are laid out and recorded.
     /// </summary>
