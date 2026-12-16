@@ -26,7 +26,7 @@ public class PlatePopupTests
         Assert.Multiple(() =>
         {
             Assert.That(scene.Card.RenderParent, Is.SameAs(scene.Plate), "drawn in the plate");
-            Assert.That(corner.X, Is.EqualTo(100 + (100 - 80) / 2.0).Within(0.5), "centred under the target");
+            Assert.That(corner.X, Is.EqualTo(100 + (100 - 80) / 2.0).Within(0.5), "centered under the target");
             Assert.That(corner.Y, Is.EqualTo(50 + 40).Within(0.5), "right below the target");
         });
     }

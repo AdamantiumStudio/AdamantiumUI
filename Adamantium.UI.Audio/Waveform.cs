@@ -185,7 +185,7 @@ public class Waveform : RangeBase
     }
 
     // Bars of whole pixels, apart from each other: at a scale of 1.5 a bar of 1 DIP would fall on half pixels, and the
-    // neighbours run into each other.
+    // neighbors run into each other.
     private void DrawBars(IDrawingSession session, SoundWaveform peaks, double across, double high, double playedTo)
     {
         var width = Math.Max(this.SnapLength(Math.Max(0.1, BarWidth)), 0.1);

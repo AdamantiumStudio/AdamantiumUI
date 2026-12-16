@@ -359,7 +359,7 @@ public class DateTimeGridEditorTests
         Assert.That(grid.BeginEdit(0, 0), Is.True);
         Settle();
         Assert.That(grid.CommitEdit(), Is.True);
-        Assert.That(row.Length, Is.EqualTo(TimeSpan.FromHours(1)), "a key cancelled is not typed into the next edit");
+        Assert.That(row.Length, Is.EqualTo(TimeSpan.FromHours(1)), "a key canceled is not typed into the next edit");
     }
 
     [Test]

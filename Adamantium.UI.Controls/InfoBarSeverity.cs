@@ -1,7 +1,7 @@
 namespace Adamantium.UI.Controls;
 
-/// <summary>How much an <see cref="InfoBar"/>'s message matters. The theme gives each its own colour and icon, so it is
-/// told apart without the colour too.</summary>
+/// <summary>How much an <see cref="InfoBar"/>'s message matters. The theme gives each its own color and icon, so it is
+/// told apart without the color too.</summary>
 public enum InfoBarSeverity
 {
     /// <summary>Something worth knowing: a file not made yet.</summary>

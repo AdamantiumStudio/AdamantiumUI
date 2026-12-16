@@ -63,7 +63,7 @@ public class WindowsPlatform : IApplicationPlatform
     /// <summary>Whether this is the application's loop, not the splash window's own.</summary>
     internal bool IsApplication { get; }
 
-    /// <summary>Runs the message loop until <paramref name="token"/> is cancelled: the splash window's, which has no frame
+    /// <summary>Runs the message loop until <paramref name="token"/> is canceled: the splash window's, which has no frame
     /// loop of its own here.</summary>
     public void Run(CancellationToken token)
     {

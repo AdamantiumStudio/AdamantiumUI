@@ -185,7 +185,7 @@ public class PdfPathDetailTests
         });
     }
 
-    // Its farthest points, not the first three: three neighbours along one side would fill a sliver, an area of nothing.
+    // Its farthest points, not the first three: three neighbors along one side would fill a sliver, an area of nothing.
     [Test]
     public void AClosedAreaSmallerThanTheTolerance_IsFilledByItsFarthestPoints()
     {

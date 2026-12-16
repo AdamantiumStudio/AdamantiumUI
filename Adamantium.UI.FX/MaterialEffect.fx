@@ -41,7 +41,7 @@ struct MaterialRectData
 // ---------------------------------------------------------------------------------------------------------------
 // THE SURFACES. Three rules for the whole branch: the normal comes from a NOISE FIELD (a flat rectangle has one normal,
 // so any lighting model over it collapses into a flat fill), the light is a BRUSH property (the view is fixed and
-// orthographic, so a scene light would be a pretence), and nothing is CAPTURED - these say what a thing is made of,
+// orthographic, so a scene light would be a pretense), and nothing is CAPTURED - these say what a thing is made of,
 // not what shows through it.
 //
 /// Value noise with its DERIVATIVE from one evaluation: the four corner hashes that give the height also give the
@@ -444,7 +444,7 @@ float4 WoodSurface(float2 p, float2 halfExtent, float3 bevel, float4 surface, fl
     float3 blurred = StudioEnvironment(0.0, float3(0.86, 0.87, 0.9));
     float3 room = lerp(sharp, blurred, saturate(perceptual * 1.6));
 
-    // Schlick over the coat: four per cent head-on, nearly everything edge-on. That is why a polished table looks like
+    // Schlick over the coat: four percent head-on, nearly everything edge-on. That is why a polished table looks like
     // wood from above and like a mirror from across the room, and it is what lights the chamfer up.
     float3 fres = MetalFresnel(coatF0, NoV);
 

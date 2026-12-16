@@ -951,7 +951,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     });
 
     /// <summary>A finger or a pen, <paramref name="id"/> while it touches, at <paramref name="x"/>, <paramref name="y"/>
-    /// in the view's units: put down, moved, lifted or cancelled.</summary>
+    /// in the view's units: put down, moved, lifted or canceled.</summary>
     public void SendTouch(uint id, double x, double y, CefTouchEventType type, CefPointerType pointerType,
         PointerPointProperties properties, InputModifiers modifiers) => engine.OnCef(() =>
     {
@@ -1532,7 +1532,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     internal void OnTooltip(string text) => view.TooltipChanged(this, text);
 
-    /// <summary>A dialog the page's script asks: the view asks it over the page, or answers it at once as cancelled.
+    /// <summary>A dialog the page's script asks: the view asks it over the page, or answers it at once as canceled.
     /// </summary>
     internal bool OnScriptDialog(WebViewScriptDialogRequest request)
     {

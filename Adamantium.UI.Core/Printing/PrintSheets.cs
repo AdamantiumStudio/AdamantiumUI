@@ -267,7 +267,7 @@ public sealed class PrintSheets : IPrintDocument
     /// <summary>The matrix that puts a page into <paramref name="cell"/>: fitted, at its own size, or by the scale asked
     /// for, always upright - a page is never turned on the sheet; the sheet's way up is chosen. A page laid out on the
     /// sheet, alone at its own size or a scale of its own, keeps its place on the sheet; a page of its
-    /// <paramref name="own"/> size is centred.</summary>
+    /// <paramref name="own"/> size is centered.</summary>
     private Matrix4x4F Place(Rect cell, bool alone, Size<double>? own, PrintPage sheet)
     {
         var size = own ?? sheet.Size;

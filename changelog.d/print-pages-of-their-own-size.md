@@ -1,7 +1,7 @@
 ### Added
 
 - `IPrintDocument.PageSize`: a document whose pages keep their own sizes - a PDF's - says each one's; the print
-  dialog's scale, place and pages to a sheet work from it, and such a page is centred at its own size or a scale of its
+  dialog's scale, place and pages to a sheet work from it, and such a page is centered at its own size or a scale of its
   own. Null, as before, for a document laid out on the sheet.
 - A page of its own size lying across on a sheet standing up, or the other way, is turned a quarter where it prints
   larger so - its top to the left - in the preview and on paper; at its own size or a scale of its own, only where it

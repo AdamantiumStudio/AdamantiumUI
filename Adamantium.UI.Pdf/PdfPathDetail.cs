@@ -349,7 +349,7 @@ internal sealed class PdfPathDetail
 
         private int[] FarthestPoints()
         {
-            // Round an area, its last point and its first are neighbours, not two ends far apart.
+            // Round an area, its last point and its first are neighbors, not two ends far apart.
             var ring = IsClosed || isFilled;
             var kept = new List<int> { 0 };
             if (!ring && points.Count > 1)

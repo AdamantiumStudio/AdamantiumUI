@@ -85,7 +85,7 @@ public sealed class MaterialBrush : Brush
     public static readonly AdamantiumProperty RoughnessProperty = AdamantiumProperty.Register(nameof(Roughness),
         typeof(double), typeof(MaterialBrush), new PropertyMetadata(0.08, PropertyMetadataOptions.AffectsPaint));
 
-    /// <summary>The metal itself, as the color it reflects at face-on incidence (F0). Gray is steel and aluminium;
+    /// <summary>The metal itself, as the color it reflects at face-on incidence (F0). Gray is steel and aluminum;
     /// warm yellows are gold and brass; pink-orange is copper. Metal only.</summary>
     public static readonly AdamantiumProperty MetalColorProperty = AdamantiumProperty.Register(nameof(MetalColor),
         typeof(Color), typeof(MaterialBrush), new PropertyMetadata(new Color(196, 200, 208, 255), PropertyMetadataOptions.AffectsPaint));
@@ -118,7 +118,7 @@ public sealed class MaterialBrush : Brush
         typeof(bool), typeof(MaterialBrush), new PropertyMetadata(true, PropertyMetadataOptions.AffectsPaint));
 
     /// <summary>Where the light comes from, in degrees around the surface. A brush property and not a scene light on
-    /// purpose: the view here is fixed and orthographic, so a whole lighting rig would be a pretence - one direction
+    /// purpose: the view here is fixed and orthographic, so a whole lighting rig would be a pretense - one direction
     /// is the honest amount of state.</summary>
     public static readonly AdamantiumProperty LightAngleProperty = AdamantiumProperty.Register(nameof(LightAngle),
         typeof(double), typeof(MaterialBrush), new PropertyMetadata(315.0, PropertyMetadataOptions.AffectsPaint));

@@ -1,5 +1,5 @@
 // ARROW - a shaft and up to two heads drawn analytically as one shape: one instance per arrow, no geometry, crisp at
-// any zoom, and no mitre spike at the tip.
+// any zoom, and no miter spike at the tip.
 
 #include "Includes/CommonData.fxh"
 #include "Includes/ClipMath.fxh"

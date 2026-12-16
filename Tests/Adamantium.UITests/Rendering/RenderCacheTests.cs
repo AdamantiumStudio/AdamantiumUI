@@ -321,7 +321,7 @@ public class RenderCacheTests
     }
 
     // A map draws its tiles' geometries one after another; a tile coming in before the others must not hand every
-    // following geometry to its neighbour's unit, which would rebuild them all.
+    // following geometry to its neighbor's unit, which would rebuild them all.
     [Test]
     public void AGeometryDrawnInAnotherPlace_KeepsItsUnit()
     {

@@ -135,7 +135,7 @@ jobs:
           merge-multiple: true
 
       # Printed, because the things worth checking before an irreversible push are all in here: the version, the
-      # licence, the dependencies, and that analyzers, build files and content landed where a consumer looks for them.
+      # license, the dependencies, and that analyzers, build files and content landed where a consumer looks for them.
       - name: Show what was packed
         shell: bash
         run: |

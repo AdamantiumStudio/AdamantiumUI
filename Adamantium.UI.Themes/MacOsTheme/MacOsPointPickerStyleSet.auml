@@ -3,7 +3,7 @@
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
     <!-- PointPicker: a picture in a rounded frame. The point chosen is a white ring with this theme's knob shadow - the
-         grip its colour wheel uses - so it stays visible over pale and dark pixels alike; marks are accent dots with a
+         grip its color wheel uses - so it stays visible over pale and dark pixels alike; marks are accent dots with a
          white rim and the same shadow. The control places both on their canvases. -->
     <Style Selector="PointPicker">
         <Setter Property="Focusable" Value="True"/>

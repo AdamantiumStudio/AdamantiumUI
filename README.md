@@ -71,7 +71,7 @@ A docking workspace in the manner of Visual Studio:
 - panes torn off into floating windows and docked back;
 - groups collapsed to the window edge and revealed on demand;
 - layouts saved and restored;
-- events for closing, restoring and tearing off panes; closing and tearing off can be cancelled.
+- events for closing, restoring and tearing off panes; closing and tearing off can be canceled.
 
 ### Ribbon
 

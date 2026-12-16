@@ -129,7 +129,7 @@ public class DockingUnsavedTests
     }
 
     // The window the area is in closing: its workspace hears of it - the last moment to save the arrangement - once what
-    // was not saved is answered for, before the window goes; a cancelled answer leaves the window open and says nothing.
+    // was not saved is answered for, before the window goes; a canceled answer leaves the window open and says nothing.
     [TestCase(true, UnsavedAnswer.Discard, 1)]
     [TestCase(true, UnsavedAnswer.Cancel, 0)]
     [TestCase(false, UnsavedAnswer.Cancel, 1)]

@@ -111,7 +111,7 @@
     <PaletteColor Key="SystemFillColorSuccess" Color="#32D74B"/>
     <PaletteColor Key="SystemFillColorCaution" Color="#FFD60A"/>
     <PaletteColor Key="SystemFillColorCritical" Color="#FF453A"/>
-    <!-- A message's own colour and the ground it is written on - an InfoBar of each severity. -->
+    <!-- A message's own color and the ground it is written on - an InfoBar of each severity. -->
     <PaletteColor Key="SystemFillColorAttention" Color="#0A84FF"/>
     <PaletteColor Key="SystemFillColorAttentionBackground" Color="#1A2A3D"/>
     <PaletteColor Key="SystemFillColorSuccessBackground" Color="#1B3322"/>

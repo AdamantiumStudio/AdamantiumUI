@@ -76,7 +76,7 @@ internal sealed unsafe class WebViewDownloadHandler : CefObject
         {
             if (owner.IsDownloadGivenUp(seen.Id))
             {
-                // Given up here while Chromium kept it to resume: not going on is the cancel it honours.
+                // Given up here while Chromium kept it to resume: not going on is the cancel it honors.
                 taken = false;
             }
             else if ((download = owner.Download(seen.Id)).Ended)
