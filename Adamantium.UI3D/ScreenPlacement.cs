@@ -48,8 +48,8 @@ internal static class ScreenPlacement
         return new Vector2F(across.X - at.X, across.Y - at.Y).Length() / step;
     }
 
-    /// <summary>Where a root of <paramref name="size"/> stands against <paramref name="anchor"/>, by its alignment: to
-    /// the right of the point, centered on it or to the left of it; below it, centered on it or above it. Stretched stands
+    /// <summary>Where a root of <paramref name="size"/> stands against <paramref name="anchor"/>, on the side of the
+    /// point its alignment names - left, right, above for top, below for bottom - or centered on it. Stretched stands
     /// centered across and above it. Its <paramref name="margin"/> keeps it off the point, or over it when negative. On
     /// whole pixels, so text and edges stay sharp; the point as it falls in the root.</summary>
     public static RootPlace Against(Vector2F anchor, SizeF size, HorizontalAlignment horizontal,
@@ -57,13 +57,13 @@ internal static class ScreenPlacement
     {
         var x = horizontal switch
         {
-            HorizontalAlignment.Left => anchor.X + (float)margin.Left,
-            HorizontalAlignment.Right => anchor.X - size.Width - (float)margin.Right,
+            HorizontalAlignment.Left => anchor.X - size.Width - (float)margin.Right,
+            HorizontalAlignment.Right => anchor.X + (float)margin.Left,
             _ => anchor.X - size.Width / 2 + (float)(margin.Left - margin.Right) / 2,
         };
         var y = vertical switch
         {
-            VerticalAlignment.Top => anchor.Y + (float)margin.Top,
+            VerticalAlignment.Bottom => anchor.Y + (float)margin.Top,
             VerticalAlignment.Center => anchor.Y - size.Height / 2 + (float)(margin.Top - margin.Bottom) / 2,
             _ => anchor.Y - size.Height - (float)margin.Bottom,
         };

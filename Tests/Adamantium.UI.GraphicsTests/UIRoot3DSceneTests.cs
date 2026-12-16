@@ -979,7 +979,7 @@ public class UIRoot3DSceneTests
         entity.Transform.Position = WorldPosition.Zero;
         entity.AddComponent(new UIRoot3D
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(-30, 0, 0, 0),
             Content = new Border { Width = 100, Height = 20, Background = new SolidColorBrush(Red) }
@@ -1008,7 +1008,7 @@ public class UIRoot3DSceneTests
         entity.AddComponent(new UIRoot3D
         {
             FacesCamera = false,
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(-50, 0, 0, 0),
             WorldSize = new Vector2F(1f, 0.5f),

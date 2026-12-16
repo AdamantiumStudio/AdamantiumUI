@@ -63,8 +63,8 @@ public class ScreenPlacementTests
         });
     }
 
-    [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 100f, 50f)]
-    [TestCase(HorizontalAlignment.Right, VerticalAlignment.Bottom, 40f, 30f)]
+    [TestCase(HorizontalAlignment.Right, VerticalAlignment.Bottom, 100f, 50f)]
+    [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 40f, 30f)]
     [TestCase(HorizontalAlignment.Center, VerticalAlignment.Center, 70f, 40f)]
     public void ARoot_StandsAgainstThePoint_ByItsAlignment(HorizontalAlignment horizontal, VerticalAlignment vertical,
         float x, float y)
@@ -74,8 +74,8 @@ public class ScreenPlacementTests
         Assert.That(placed.Bounds, Is.EqualTo(new RectangleF(x, y, 60, 20)));
     }
 
-    [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 92f, 53f)]
-    [TestCase(HorizontalAlignment.Right, VerticalAlignment.Bottom, 36f, 25f)]
+    [TestCase(HorizontalAlignment.Right, VerticalAlignment.Bottom, 92f, 53f)]
+    [TestCase(HorizontalAlignment.Left, VerticalAlignment.Top, 36f, 25f)]
     [TestCase(HorizontalAlignment.Center, VerticalAlignment.Center, 64f, 39f)]
     public void ARootsMargin_MovesItOffThePoint_OrOverIt_AndIsNoPartOfIt(HorizontalAlignment horizontal,
         VerticalAlignment vertical, float x, float y)
