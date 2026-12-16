@@ -20,6 +20,7 @@ public sealed class DockingRegion : IDockingRegion
     // host leaving, off screen, so the control that replaces it opens and closes only what really changed.
     private Dictionary<object, DockedPane> _known = new(ReferenceEqualityComparer.Instance);
     private object _active;
+    private object _activeDocument;
     private readonly List<object> _recent = [];
 
     // Raised in order even when a handler changes the docking: its changes queue behind the rest of this report.
@@ -302,22 +303,39 @@ public sealed class DockingRegion : IDockingRegion
 
         // The documents worked in, most recent first; a closed one leaves the list.
         var active = now.Values.FirstOrDefault(pane => pane.Placement.IsActive);
-        if (active is { Kind: PaneKind.Document })
-        {
-            _recent.Remove(active.ViewModel);
-            _recent.Insert(0, active.ViewModel);
-        }
         _recent.RemoveAll(document => !now.ContainsKey(document));
+        // One put behind another by no work in either - a saved layout loaded - gives way to the one seen: what is done
+        // to "the document" is never done to one out of sight.
+        if (active is { Kind: PaneKind.Document }) PutFirst(active.ViewModel);
+        else if (FindCoverOf(RecentDocuments.FirstOrDefault()) is { } cover) PutFirst(cover);
 
-        if (!ReferenceEquals(active?.ViewModel, _active))
+        var document = ActiveDocument;
+        var changed = !ReferenceEquals(active?.ViewModel, _active);
+        if (changed)
         {
             _active = active?.ViewModel;
             if (active != null) Tell(active.ViewModel, aware => aware.OnActivated());
+        }
+
+        if (changed || !ReferenceEquals(document, _activeDocument))
+        {
+            _activeDocument = document;
             _pending.Enqueue(() => ActivePaneChanged?.Invoke(this, EventArgs.Empty));
         }
 
         Drain();
     }
+
+    private void PutFirst(object document)
+    {
+        _recent.Remove(document);
+        _recent.Insert(0, document);
+    }
+
+    private object FindCoverOf(object document) =>
+        GroupOf(document)?.Front is { Kind: PaneKind.Document, ViewModel: { } front } && !ReferenceEquals(front, document)
+            ? front
+            : null;
 
     private void Tell(object viewModel, Action<IDockingAware> call)
     {

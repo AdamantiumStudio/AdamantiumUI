@@ -418,11 +418,12 @@ internal sealed class UIRoot3DPlacement
 
     // The plate's place under its entity: the one its model's edits keep, or one made where the plate's markup puts it.
     // The place carries that now, so the plate's own Offset and Rotation are cleared.
-    private static Entity PlaceOf(Entity entity, UIRoot3D plate)
+    private Entity PlaceOf(Entity entity, UIRoot3D plate)
     {
         var key = plate.GetType().FullName;
         var place = ControlsPlace.Find(entity, key);
-        if (place == null)
+        // The place of a plate just taken off is still under its entity, and leaves it with the next frame.
+        if (place == null || _entities.IsBeingRemoved(place))
         {
             place = ControlsPlace.MakeUnder(entity, key);
             var toOwn = Matrix4x4<double>.Invert(entity.Transform.GetWorldMatrix());

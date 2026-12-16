@@ -1165,6 +1165,30 @@ public class PropertyGridTests
         Assert.That(RowsOf(grid, name).Select(row => row.IsReadOnly), Is.EqualTo(new[] { true, false, false }));
     }
 
+    // An item whose line is read-only only for now: the line follows it, one way and back.
+    [Test]
+    public void ALineReadOnlyForAnItem_FollowsItLater()
+    {
+        var shelves = new Shelves();
+        var list = Listed("Shelved", "Remove");
+        var name = list.Children[0];
+        name.SetBinding(nameof(PropertyDefinition.IsReadOnly), new Self { Path = "Inspected.Shown", Converter = new Not() });
+        var grid = Built(Section(shelves, list));
+        Settled(grid);
+
+        shelves.Shelved[1].Shown = false;
+        Settled(grid);
+        var held = RowsOf(grid, name).Select(row => row.IsReadOnly).ToList();
+        shelves.Shelved[1].Shown = true;
+        Settled(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo(new[] { false, true, false }));
+            Assert.That(RowsOf(grid, name).Select(row => row.IsReadOnly), Is.All.False);
+        });
+    }
+
     // A line's own button read off its item runs that item's command, on every item's row.
     [Test]
     public void ALinesButtonReadOffEachItem_RunsThatItemsCommand()
@@ -2691,6 +2715,35 @@ public class PropertyGridTests
             "the definition reached the view-model through the tree it stands in");
     }
 
+    // ...and with a value to fall back on it still shows the view-model's: the rows are built with the section in the
+    // tree, where the view-model is, not while it is taken out to be laid again.
+    [Test]
+    public void ALineReadOnlyByTheViewModel_FollowsIt_NotItsFallback()
+    {
+        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        name.SetBinding(nameof(PropertyDefinition.IsReadOnly), new Binding("Shown") { FallbackValue = false });
+        var over = new CompositeProperty { Header = "Over", IsExpanded = true };
+        over.Children.Add(name);
+        var model = new Shelf { Shown = true };
+        var grid = Built(Section(new Target(), over));
+        grid.DataContext = model;
+        Settled(grid);
+        var held = RowOf(grid, name).IsReadOnly;
+
+        model.Shown = false;
+        Settled(grid);
+        var freed = RowOf(grid, name).IsReadOnly;
+        model.Shown = true;
+        Settled(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(freed, Is.False);
+            Assert.That(RowOf(grid, name).IsReadOnly, Is.True);
+        });
+    }
+
     // ...AND THE OBJECT IT IS POINTED AT is reachable too, through Inspected. Two different questions on one line - the
     // panel's own view-model and the thing being edited - so they are two different ways in, and neither takes the
     // other's slot.
@@ -2768,8 +2821,26 @@ public class PropertyGridTests
         Assert.That(RowOf(grid, hidden), Is.Null);
 
         hidden.IsVisible = true;
+        Settled(grid);
 
         Assert.That(RowOf(grid, hidden), Is.Not.Null, "the grid has to rebuild when a line says it is shown again");
+    }
+
+    // Three axes read-only by one value of the view model: the rows are built once for them, not once for each.
+    [Test]
+    public void LinesChangingTogether_AreBuiltOnce()
+    {
+        var lines = Enumerable.Range(0, 3)
+            .Select(at => new NumericProperty { Header = "Scale " + at, Binding = new Binding("Scale") }).ToArray();
+        var grid = Built(Section(new Target(), lines));
+        var stood = RowOf(grid, lines[0]);
+
+        foreach (var line in lines)
+            line.IsReadOnly = true;
+
+        Assert.That(RowOf(grid, lines[0]), Is.SameAs(stood), "nothing is built before the next layout");
+        Settled(grid);
+        Assert.That(lines.Select(line => RowOf(grid, line).IsReadOnly), Is.All.True);
     }
 
     // A rebuild requested during a rebuild must not re-enter (it would add sections twice). Reading this property makes

@@ -552,7 +552,7 @@
                                                  CONTENT, and it comes from a resource the panel looks up. -->
                                             <PropertyGrid x:Name="PART_Tool"
                                                           SelectedObject="{TemplateBinding Canvas}"
-                                                          NameColumnWidth="92" ShowSearch="False"
+                                                          NameColumnWidth="140" ShowSearch="False"
                                                           ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
                                         </ScrollViewer>
 
@@ -561,7 +561,7 @@
                                         <PropertyGrid x:Name="PART_Selected"
                                                       Visibility="{TemplateBinding SelectionFace}"
                                                       SelectedObjects="{TemplateBinding Selection}"
-                                                      NameColumnWidth="92" ShowSearch="False"
+                                                      NameColumnWidth="140" ShowSearch="False"
                                                       ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
                                     </Grid>
                                 </DockPanel>
