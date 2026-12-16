@@ -1165,6 +1165,30 @@ public class PropertyGridTests
         Assert.That(RowsOf(grid, name).Select(row => row.IsReadOnly), Is.EqualTo(new[] { true, false, false }));
     }
 
+    // An item whose line is read-only only for now: the line follows it, one way and back.
+    [Test]
+    public void ALineReadOnlyForAnItem_FollowsItLater()
+    {
+        var shelves = new Shelves();
+        var list = Listed("Shelved", "Remove");
+        var name = list.Children[0];
+        name.SetBinding(nameof(PropertyDefinition.IsReadOnly), new Self { Path = "Inspected.Shown", Converter = new Not() });
+        var grid = Built(Section(shelves, list));
+        Settled(grid);
+
+        shelves.Shelved[1].Shown = false;
+        Settled(grid);
+        var held = RowsOf(grid, name).Select(row => row.IsReadOnly).ToList();
+        shelves.Shelved[1].Shown = true;
+        Settled(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo(new[] { false, true, false }));
+            Assert.That(RowsOf(grid, name).Select(row => row.IsReadOnly), Is.All.False);
+        });
+    }
+
     // A line's own button read off its item runs that item's command, on every item's row.
     [Test]
     public void ALinesButtonReadOffEachItem_RunsThatItemsCommand()
@@ -2689,6 +2713,35 @@ public class PropertyGridTests
 
         Assert.That(material.ItemsSource, Is.EquivalentTo(choices),
             "the definition reached the view-model through the tree it stands in");
+    }
+
+    // ...and with a value to fall back on it still shows the view-model's: the rows are built with the section in the
+    // tree, where the view-model is, not while it is taken out to be laid again.
+    [Test]
+    public void ALineReadOnlyByTheViewModel_FollowsIt_NotItsFallback()
+    {
+        var name = new StringProperty { Header = "Name", Binding = new Binding("Name") };
+        name.SetBinding(nameof(PropertyDefinition.IsReadOnly), new Binding("Shown") { FallbackValue = false });
+        var over = new CompositeProperty { Header = "Over", IsExpanded = true };
+        over.Children.Add(name);
+        var model = new Shelf { Shown = true };
+        var grid = Built(Section(new Target(), over));
+        grid.DataContext = model;
+        Settled(grid);
+        var held = RowOf(grid, name).IsReadOnly;
+
+        model.Shown = false;
+        Settled(grid);
+        var freed = RowOf(grid, name).IsReadOnly;
+        model.Shown = true;
+        Settled(grid);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(freed, Is.False);
+            Assert.That(RowOf(grid, name).IsReadOnly, Is.True);
+        });
     }
 
     // ...AND THE OBJECT IT IS POINTED AT is reachable too, through Inspected. Two different questions on one line - the

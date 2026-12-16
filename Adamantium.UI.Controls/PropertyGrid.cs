@@ -561,6 +561,8 @@ public class PropertyGrid : Control
             var at = 0;
             GiveIcon(section, targets.Count > 0 ? targets[0] : null);
 
+            // In the tree before its lines are read: one bound to the grid's view model reads a fallback out of it.
+            _host.Children.Add(section);
             foreach (var definition in section.Properties)
             {
                 AddRow(rows, definition, targets, 0, whole ? null : wanted, ref at);
@@ -577,9 +579,11 @@ public class PropertyGrid : Control
 
             // A section with nothing in it is not an empty section, it is one the search has no answer from - and a
             // column of empty headers reads as a result.
-            if (searching && rows.Children.Count == 0) continue;
-
-            _host.Children.Add(section);
+            if (searching && rows.Children.Count == 0)
+            {
+                _host.Children.Remove(section);
+                continue;
+            }
 
             // SetCurrentValue, not the setter: folding state is two-way bindable, and a Local value written from here
             // would outrank the binding and leave the section deaf to its own view-model ever after. A bound one rests

@@ -1,0 +1,6 @@
+### Fixed
+
+- A `PropertyGrid` line whose `IsReadOnly` changes while it is shown turns read-only, or editable again, at once: the
+  row kept the state it was built with.
+- A `PropertyGrid` line whose own property - `IsReadOnly`, `IsVisible` - is bound to the view model with a
+  `FallbackValue` shows the view model's value: every build of the rows read the fallback.
