@@ -103,6 +103,8 @@ public class BindingExpression : BindingExpressionBase
    private bool _targetMoved;
    private IUIComponent _awaitingAttach;
    private IFundamentalUIComponent _contextOwner;
+   private IFundamentalUIComponent _contextElement;
+   private object _context;
    private bool _sourceAhead;
    private object _syncedSource;
    private object _lastRead;
@@ -347,14 +349,18 @@ public class BindingExpression : BindingExpressionBase
    private object ContextRoot()
    {
       var element = DataContextSource;
-      if (element == null || !ReferenceEquals(element, Target) || !ReadsInheritedContext)
+      if (element != null && ReferenceEquals(element, Target) && ReadsInheritedContext)
       {
-         return element?.DataContext;
+         WatchContextOwner(NearestElement(element.InheritanceParent));
+         element = _contextOwner;
       }
 
-      WatchContextOwner(NearestElement(element.InheritanceParent));
-      return _contextOwner?.DataContext;
+      _contextElement = element;
+      _context = element?.DataContext;
+      return _context;
    }
+
+   private bool IsContextAhead() => _contextElement != null && !ReferenceEquals(_contextElement.DataContext, _context);
 
    private void WatchContextOwner(IFundamentalUIComponent owner)
    {
@@ -504,6 +510,8 @@ public class BindingExpression : BindingExpressionBase
    private void ForgetResolution()
    {
       ResolvedSource = null;
+      _contextElement = null;
+      _context = null;
       _source = null;
       SourcePropertyName = null;
       _bindToSource = false;
@@ -937,7 +945,10 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      if (IsSourceAheadOfTarget())
+      // An element's bindings follow another object - its new DataContext, or one replaced on their path - one by one: a
+      // target that one of them moved - a maximum the value was over, a list given other items - is not an edit of the
+      // object the next one still holds.
+      if (_reconnectPending || IsContextAhead() || IsSourceAheadOfTarget())
       {
          return;
       }
