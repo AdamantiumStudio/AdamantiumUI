@@ -55,7 +55,7 @@ public class PropertyRow : Control
     /// <summary>Where the value comes from, when the grid tells it (<see cref="PropertyGrid.ShowValueOrigins"/>): the
     /// theme draws it as a tag beside the value, kept current as the value changes.</summary>
     public static readonly AdamantiumProperty OriginProperty = AdamantiumProperty.Register(nameof(Origin),
-        typeof(ValueOrigin), typeof(PropertyRow), new PropertyMetadata(ValueOrigin.None, PropertyMetadataOptions.AffectsRender));
+        typeof(ValuePriority), typeof(PropertyRow), new PropertyMetadata(ValuePriority.Default, PropertyMetadataOptions.AffectsRender));
 
     private readonly List<BoundValue> _values = new();
     private int _agreeing;
@@ -186,9 +186,9 @@ public class PropertyRow : Control
         set => SetValue(IsModifiedProperty, value);
     }
 
-    public ValueOrigin Origin
+    public ValuePriority Origin
     {
-        get => GetValue<ValueOrigin>(OriginProperty);
+        get => GetValue<ValuePriority>(OriginProperty);
         set => SetValue(OriginProperty, value);
     }
 
@@ -481,7 +481,7 @@ public class PropertyRow : Control
             Value = null;
             IsMixed = false;
             IsModified = false;
-            Origin = ValueOrigin.None;
+            Origin = ValuePriority.Default;
             return;
         }
 
@@ -531,7 +531,7 @@ public class PropertyRow : Control
 
     private void Settle(object first)
     {
-        Origin = Owner is { ShowValueOrigins: true } && Definition != null ? Definition.ReadOrigin(Targets) : ValueOrigin.None;
+        Origin = Owner is { ShowValueOrigins: true } && Definition != null ? Definition.ReadOrigin(Targets) : ValuePriority.Default;
         var atDefault = _agreeing < _values.Count && AllAtDefault();
         if (_agreeing < _values.Count && !atDefault)
         {

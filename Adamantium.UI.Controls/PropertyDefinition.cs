@@ -454,46 +454,50 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     }
 
     /// <summary>Where the value of this line comes from on <paramref name="targets"/>: a line bound straight to an
-    /// element's registered property asks the element; anything else, or objects that disagree, tells nothing.</summary>
-    internal ValueOrigin ReadOrigin(IReadOnlyList<object> targets)
+    /// element's registered property asks the element; <see cref="ValuePriority.Default"/> when no one slot gave it.</summary>
+    internal ValuePriority ReadOrigin(IReadOnlyList<object> targets)
     {
-        if (this is ItemsProperty || Binding is not Binding { Path.Path: { Length: > 0 } member } || member.Contains('.')
-            || targets.Count == 0)
-        {
-            return ValueOrigin.None;
-        }
-
-        var origin = ValueOrigin.None;
-        for (var i = 0; i < targets.Count; i++)
-        {
-            var one = targets[i] is IAdamantiumComponent element && element.GetProperty(member) is { } property
-                ? OriginOf(element, property)
-                : ValueOrigin.None;
-            if (i > 0 && one != origin) return ValueOrigin.None;
-            origin = one;
-        }
-
-        return origin;
+        var origins = ListOrigins(targets);
+        return origins.Count == targets.Count && origins.Distinct().Count() == 1 ? origins[0] : ValuePriority.Default;
     }
 
-    private static ValueOrigin OriginOf(IAdamantiumComponent element, AdamantiumProperty property)
+    /// <summary>Whether this line is a property that could be given a value on each of <paramref name="targets"/> and was
+    /// on none.</summary>
+    internal bool IsLeftAtDefault(IReadOnlyList<object> targets)
     {
-        if (property.ReadOnly) return ValueOrigin.ReadOnly;
+        var origins = ListOrigins(targets);
+        return origins.Count > 0 && origins.Count == targets.Count && origins.All(origin => origin == ValuePriority.Default);
+    }
 
-        return element.GetValueSource(property) switch
+    // One for each target whose registered, writable property this line shows.
+    private List<ValuePriority> ListOrigins(IReadOnlyList<object> targets)
+    {
+        var origins = new List<ValuePriority>();
+        if (this is ItemsProperty || Binding is not Binding { Path.Path: { Length: > 0 } member } || member.Contains('.'))
         {
-            ValuePriority.Animation => ValueOrigin.Animation,
-            ValuePriority.Local => ValueOrigin.Local,
+            return origins;
+        }
+
+        foreach (var target in targets)
+        {
+            if (target is IAdamantiumComponent element && element.GetProperty(member) is { ReadOnly: false } property)
+            {
+                origins.Add(FindOrigin(element, property));
+            }
+        }
+
+        return origins;
+    }
+
+    private static ValuePriority FindOrigin(IAdamantiumComponent element, AdamantiumProperty property) =>
+        element.GetValueSource(property) switch
+        {
             // An edit lands in the binding's slot (SetCurrentValue) with no binding there: a value written by hand.
-            ValuePriority.Binding when BindingEngine.GetBindingExpression(element, property) == null => ValueOrigin.Local,
-            ValuePriority.Binding => ValueOrigin.Binding,
-            ValuePriority.Trigger => ValueOrigin.Trigger,
-            ValuePriority.Template => ValueOrigin.Template,
-            ValuePriority.Style => ValueOrigin.Style,
-            ValuePriority.Inherited => ValueOrigin.Inherited,
-            _ => ValueOrigin.Default
+            ValuePriority.Binding when BindingEngine.GetBindingExpression(element, property) == null => ValuePriority.Local,
+            // A type's default is a default too.
+            ValuePriority.TypeDefault => ValuePriority.Default,
+            var source => source
         };
-    }
 
     private static void OnIsVisibleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.LayoutChanged?.Invoke(component, EventArgs.Empty);

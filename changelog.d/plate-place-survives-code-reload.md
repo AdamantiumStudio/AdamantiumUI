@@ -17,7 +17,7 @@
 - `PropertyGrid.ShowValueOrigins`: a row of an element's registered property marks where its value comes from with a
   letter in a small square, in the strip left of its name - B binding, S style, T template, Tr trigger, L the element
   itself, A animation - its words in the tip; inherited, default and read-only values have none (`PropertyRow.Origin`,
-  `ValueOrigin`). A value edited by hand is the element's own, not a binding's.
+  a `ValuePriority`). A value edited by hand is the element's own, not a binding's.
 - `PropertyGrid.HideDefaultValues`: the rows of properties nothing gave a value are left out.
 - Editors chosen by type when lines are built by reflection: a color swatch for a `Color` and a `Brush`, a field typed
   as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessProperty`, `CornerRadiusProperty`,

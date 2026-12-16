@@ -228,7 +228,7 @@ public class PropertyGrid : Control
         new PropertyMetadata(true, PropertyMetadataOptions.AffectsMeasure, OnShowSearchChanged));
 
     /// <summary>Whether each row of an inspected element tells where its value comes from - a binding, a style, the
-    /// element itself (<see cref="ValueOrigin"/>) - beside the value.</summary>
+    /// element itself (<see cref="PropertyRow.Origin"/>) - beside the value.</summary>
     public static readonly AdamantiumProperty ShowValueOriginsProperty = AdamantiumProperty.Register(
         nameof(ShowValueOrigins), typeof(Boolean), typeof(PropertyGrid),
         new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure, OnRowsFilterChanged));
@@ -1412,7 +1412,7 @@ public class PropertyGrid : Control
         }
 
         if (searching && !Answers(definition, wanted)) return;
-        if (HideDefaultValues && definition.ReadOrigin(targets) == ValueOrigin.Default) return;
+        if (HideDefaultValues && definition.IsLeftAtDefault(targets)) return;
 
         // The row already at this place, if there is one. Re-aimed rather than replaced - see the note where the panel
         // is kept.

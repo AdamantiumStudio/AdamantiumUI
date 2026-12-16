@@ -4,6 +4,7 @@ using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media;
 using NUnit.Framework;
@@ -79,11 +80,15 @@ public class ElementPropertiesBuilderTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(LineOf(sections, "Background").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Local));
-            Assert.That(LineOf(sections, "Width").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Binding));
-            Assert.That(LineOf(sections, "BorderThickness").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Default));
-            Assert.That(LineOf(sections, "CornerRadius").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Local),
+            Assert.That(LineOf(sections, "Background").ReadOrigin([border]), Is.EqualTo(ValuePriority.Local));
+            Assert.That(LineOf(sections, "Width").ReadOrigin([border]), Is.EqualTo(ValuePriority.Binding));
+            Assert.That(LineOf(sections, "BorderThickness").ReadOrigin([border]), Is.EqualTo(ValuePriority.Default));
+            Assert.That(LineOf(sections, "CornerRadius").ReadOrigin([border]), Is.EqualTo(ValuePriority.Local),
                 "an edit - written as the inspector writes - is no binding");
+            Assert.That(LineOf(sections, "Background").ReadOrigin([border, new Border()]), Is.EqualTo(ValuePriority.Default),
+                "objects that disagree");
+            Assert.That(LineOf(sections, "Background").IsLeftAtDefault([border, new Border()]), Is.False, "given on one");
+            Assert.That(LineOf(sections, "BorderThickness").IsLeftAtDefault([border, new Border()]), Is.True);
         });
     }
 
@@ -98,7 +103,8 @@ public class ElementPropertiesBuilderTests
             Assert.That(held.Header, Is.EqualTo($"DataContext · {nameof(InspectedShip)}"), "named by the type it holds");
             Assert.That(held.Target, Is.SameAs(border));
             Assert.That(held.Properties.Select(PathOf), Is.EquivalentTo(new[] { "DataContext.Speed", "DataContext.Callsign" }));
-            Assert.That(held.Properties.First().ReadOrigin([border]), Is.EqualTo(ValueOrigin.None), "no origin to tell");
+            Assert.That(held.Properties.First().ReadOrigin([border]), Is.EqualTo(ValuePriority.Default), "no origin to tell");
+            Assert.That(held.Properties.First().IsLeftAtDefault([border]), Is.False, "not left out with the defaults");
         });
     }
 

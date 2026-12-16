@@ -104,16 +104,17 @@ public class InspectedElementTreeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(padding, Is.EqualTo(ValueOrigin.Local));
-            Assert.That(width, Is.EqualTo(ValueOrigin.Binding));
+            Assert.That(padding, Is.EqualTo(ValuePriority.Local));
+            Assert.That(width, Is.EqualTo(ValuePriority.Binding));
             Assert.That(shown, Is.EqualTo(Visibility.Visible), "a letter marks a value set");
             Assert.That(letter, Is.EqualTo("L"), "local");
             Assert.That(tag, Is.Not.Empty, "its tip says where from");
             Assert.That(quiet, Is.EqualTo(Visibility.Collapsed), "none on a value at its default");
             Assert.That(gap, Is.GreaterThanOrEqualTo(5), "the letter stands clear of the name");
             Assert.That(rows.Count, Is.LessThan(all), "fewer rows");
-            Assert.That(rows.Any(row => row.Origin == ValueOrigin.Default), Is.False, "none at its default");
+            Assert.That(rows.Select(row => row.Definition.Header), Does.Not.Contain("BorderThickness"), "none at its default");
             Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("Padding").And.Contain("Width"));
+            Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("ActualWidth"), "a read-only value stays");
         });
     }
 
