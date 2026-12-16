@@ -2,6 +2,7 @@ using Adamantium.Mathematics;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Controls.Text;
 using NUnit.Framework;
@@ -215,7 +216,7 @@ public class UIRoot3DPlacementTests
             Assert.That(Shown(plate, "PlateName"), Is.EqualTo("Goblin"), "the entity, through the component's owner");
             Assert.That(Shown(plate, "PlateHealth"), Is.EqualTo("30"), "the plate's component");
             Assert.That(Shown(plate, "PlateMana"), Is.EqualTo("7"), "the component its binding names instead");
-            Assert.That(plate.Offset.Y, Is.EqualTo(-2f), "the markup's offset");
+            Assert.That(plate.Anchor.Transform.Position.ToVector().Y, Is.EqualTo(-2d), "the markup's offset, on its place");
         });
     }
 
@@ -644,6 +645,84 @@ public class UIRoot3DPlacementTests
             Assert.That(shown?.FontSize, Is.EqualTo(17), "the map's style, on a root it put");
             Assert.That(ui.ResourceManager.FindResource("SceneAccent"), Is.Null, "gone with the code");
         });
+    }
+
+    // A plate put on stands at a place of its own under its entity, made where its markup puts it - the offset along the
+    // world's axes, whichever way the entity is turned and scaled - which an editor moves as an entity.
+    [Test]
+    public void APlatePutOn_StandsAtAPlaceOfItsOwn_MadeWhereItsMarkupPutsIt()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = new Entity(null, "Goblin");
+        goblin.Transform.Position = new WorldPosition(10, 0, 0);
+        goblin.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(Math.PI / 2, 0d, 0d);
+        goblin.Transform.ScaleFactor = new Vector3F(2);
+        Add(goblin);
+
+        var plate = goblin.GetComponent<GoblinPlate>();
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+        var stands = place.Transform.WorldPosition.OffsetFrom(goblin.Transform.WorldPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Anchor, Is.SameAs(place));
+            Assert.That(place.GetComponent<ControlsPlace>().IsKept, Is.False, "made where the code puts it");
+            Assert.That(stands.X, Is.EqualTo(0).Within(1e-4));
+            Assert.That(stands.Y, Is.EqualTo(-2).Within(1e-4));
+            Assert.That(stands.Z, Is.EqualTo(0).Within(1e-4));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero), "the place carries it");
+        });
+    }
+
+    [Test]
+    public void APlaceTheModelKeeps_IsStoodAt_AsItStands()
+    {
+        var goblin = new Entity(null, "Goblin");
+        var kept = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
+        Add(goblin);
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin.GetComponent<GoblinPlate>().Anchor, Is.SameAs(kept));
+            Assert.That(goblin.Dependencies, Has.Count.EqualTo(1), "no second place");
+            Assert.That(kept.Transform.Position.ToVector().X, Is.EqualTo(1d));
+        });
+    }
+
+    [Test]
+    public void TheCodeGone_APlaceMadeForItGoesWithIt_AndOneTheModelKeepsStays()
+    {
+        var kept = new Entity(null, "Goblin");
+        var keptPlace = ControlsPlace.Stand(kept, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits());
+        Add(kept);
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var made = Add(new Entity(null, "Goblin"));
+        var madePlace = made.GetComponent<GoblinPlate>().Anchor;
+
+        UseCode([]);
+        _world.ForceUpdate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(madePlace, Is.Not.SameAs(made));
+            Assert.That(made.Dependencies, Is.Empty, "made for the code, gone with it");
+            Assert.That(kept.Dependencies, Is.EqualTo(new[] { keptPlace }), "kept by the model");
+        });
+    }
+
+    [Test]
+    public void APlace_TakesNoPlateOfItsOwn_WhatItIsCalled()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var orc = new Entity(null, "Orc");
+        var place = ControlsPlace.MakeUnder(orc, "Goblin");
+
+        Add(orc);
+
+        Assert.That(place.GetComponent<GoblinPlate>(), Is.Null);
     }
 
     // The code given and its roots put on, as the UI service does in two steps around giving the maps' resources.

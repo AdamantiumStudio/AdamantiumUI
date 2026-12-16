@@ -18,6 +18,7 @@ public static class UniverseUIBuilder
         universe.Satellites.Add(ui);
         var input = new SceneControlsInput(ui);
         universe.Satellites.Add<IInputOverlay>(input);
+        universe.Satellites.Add<IControlsPicking>(input);
         universe.Satellites.Add(input);
         universe.Satellites.Add(new UIRoot3DKinds());
         universe.Satellites.Add(new UIRoot3DLibraries());

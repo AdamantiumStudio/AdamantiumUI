@@ -206,7 +206,7 @@ public sealed partial class ControlProcessor
         foreach (var root in scene.Components.Of<UIRoot3D>())
         {
             // A root of a kind switched off is not of the view: it leaves the overlay, and the pointer, with it.
-            if (root.Owner is not { } owner || !IsShown(owner) || _kinds?.IsShown(root.Kind) == false)
+            if (root.Anchor is not { } owner || !IsShown(owner) || _kinds?.IsShown(root.Kind) == false)
             {
                 continue;
             }
@@ -361,7 +361,7 @@ public sealed partial class ControlProcessor
         foreach (var root in _roots)
         {
             root.Output = Window;
-            if (root.Owner is { } owner)
+            if (root.Anchor is { } owner)
             {
                 root.CameraDistance = (owner.Transform.WorldPosition - camera.WorldPosition).Length();
                 var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
@@ -453,7 +453,7 @@ public sealed partial class ControlProcessor
         depth = 0;
         var canvas = root.DesiredSize;
         var size = root.WorldSize;
-        if (canvas.Width <= 0 || canvas.Height <= 0 || root.Owner is not { } owner)
+        if (canvas.Width <= 0 || canvas.Height <= 0 || root.Anchor is not { } owner)
         {
             return null;
         }
@@ -513,7 +513,7 @@ public sealed partial class ControlProcessor
     // entity, as worked out for the camera this frame - none for an entity scaled to nothing, which has no turn to give.
     private static Matrix4x4<double>? TurnInWorld(UIRoot3D root, CameraBase camera)
     {
-        if (root.Owner is not { } owner)
+        if (root.Anchor is not { } owner)
         {
             return OwnTurn(root);
         }

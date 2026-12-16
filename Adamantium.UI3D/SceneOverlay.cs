@@ -1,3 +1,4 @@
+using Adamantium.ECS;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.Multiverse;
@@ -88,6 +89,40 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
             if (child is UIRoot3D plate)
             {
                 plate.PopupLayer.PressedOutside();
+            }
+        }
+    }
+
+    /// <summary>Whether a plate is drawn at <paramref name="point"/>, in points, and the topmost one there - through its
+    /// popups too.</summary>
+    internal bool TryGetPlateAt(Vector2<double> point, out UIRoot3D plate)
+    {
+        for (var at = PointerDevice.HitTestTopmost(this, point) as IUIComponent; at != null; at = at.RenderParent)
+        {
+            if (at is UIRoot3D found)
+            {
+                plate = found;
+                return true;
+            }
+        }
+
+        plate = default;
+        return false;
+    }
+
+    /// <summary>The entities its plates stand at (<see cref="UIRoot3D.Anchor"/>) inside <paramref name="frame"/>, in
+    /// points, or touching it when <paramref name="crossing"/>, each once into <paramref name="into"/>.</summary>
+    internal void CollectAnchorsIn(Rect frame, bool crossing, List<Entity> into)
+    {
+        foreach (var plate in PlatesBackToFront)
+        {
+            var bounds = plate.TransformBoundsToVisual(this);
+            var taken = crossing
+                ? frame.Intersects(bounds)
+                : frame.Contains(bounds.TopLeft) && frame.Contains(bounds.BottomRight);
+            if (taken && !into.Contains(plate.Anchor))
+            {
+                into.Add(plate.Anchor);
             }
         }
     }
