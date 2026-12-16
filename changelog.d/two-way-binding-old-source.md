@@ -1,3 +1,8 @@
+### Added
+
+- `CanvasHistory.ForgottenSteps` counts the oldest steps gone, past its `Limit` or in a `Remap`: undone to the end, a
+  drawing is then not as it was at first, and what tells unsaved changes by the history can tell.
+
 ### Fixed
 
 - An element shown another object - its `DataContext` changed, or an object on its bindings' path replaced - no longer
