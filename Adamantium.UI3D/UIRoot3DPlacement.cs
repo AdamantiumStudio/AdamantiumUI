@@ -27,6 +27,9 @@ internal sealed class UIRoot3DPlacement
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
     // The kind each plate was counted in as it was put on: its Kind set otherwise since, it comes out of that one.
     private readonly Dictionary<UIRoot3D, string> _countedIn = new(ReferenceEqualityComparer.Instance);
+    // Places of plates taken off, removed once plates are put back unless one takes its place again: the world removes
+    // only in its next update, so a place removed at once is still found, and a plate put back stands at nothing.
+    private readonly HashSet<Entity> _left = [];
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
     // Renamed, regrouped or given other components on whatever thread, an editor's say: their plates matched again on the
@@ -61,6 +64,7 @@ internal sealed class UIRoot3DPlacement
     public void Detach()
     {
         TakeOffAll();
+        RemoveLeftPlaces();
         _entries.Clear();
         _maps.Clear();
         _mapOf.Clear();
@@ -90,6 +94,8 @@ internal sealed class UIRoot3DPlacement
             TakeOffStale(entity);
             PutOn(entity);
         }
+
+        RemoveLeftPlaces();
     }
 
     /// <summary>The maps of <paramref name="code"/> from now on: the roots of code gone taken off their entities, the new
@@ -110,21 +116,22 @@ internal sealed class UIRoot3DPlacement
         HearComponents(_entries.Exists(static entry => entry.ChoosesByComponent));
     }
 
-    /// <summary>The maps' roots put on every entity they go on in the world.</summary>
+    /// <summary>The maps' roots put on every entity they go on in the world; a plate put back stands at the place its
+    /// code's plate left, and the places no plate took back are removed.</summary>
     public void PutOnAll()
     {
-        if (_entries.Count == 0)
+        if (_entries.Count > 0)
         {
-            return;
-        }
-
-        foreach (var scene in _entities.Scenes)
-        {
-            foreach (var root in scene.RootEntities)
+            foreach (var scene in _entities.Scenes)
             {
-                root.TraverseByLayer(_putOn);
+                foreach (var root in scene.RootEntities)
+                {
+                    root.TraverseByLayer(_putOn);
+                }
             }
         }
+
+        RemoveLeftPlaces();
     }
 
     /// <summary>Whether it hears the world's component changes: only while a plate is chosen by a component.</summary>
@@ -416,13 +423,17 @@ internal sealed class UIRoot3DPlacement
         }
     }
 
-    // The plate's place under its entity: the one its model's edits keep, or one made where the plate's markup puts it.
-    // The place carries that now, so the plate's own Offset and Rotation are cleared.
-    private static Entity PlaceOf(Entity entity, UIRoot3D plate)
+    // The plate's place under its entity: the one its model's edits keep or its code's plate left, or one made where the
+    // plate's markup puts it. The place carries that now, so the plate's own Offset and Rotation are cleared.
+    private Entity PlaceOf(Entity entity, UIRoot3D plate)
     {
         var key = plate.GetType().FullName;
         var place = ControlsPlace.Find(entity, key);
-        if (place == null)
+        if (place != null)
+        {
+            _left.Remove(place);
+        }
+        else
         {
             place = ControlsPlace.MakeUnder(entity, key);
             var toOwn = Matrix4x4<double>.Invert(entity.Transform.GetWorldMatrix());
@@ -452,8 +463,19 @@ internal sealed class UIRoot3DPlacement
     {
         if (plate.Anchor.GetComponent<ControlsPlace>() is { IsKept: false })
         {
-            _entities.RemoveEntity(plate.Anchor);
+            _left.Add(plate.Anchor);
         }
+    }
+
+    // The places left that no plate put back took again, removed.
+    private void RemoveLeftPlaces()
+    {
+        foreach (var place in _left)
+        {
+            _entities.RemoveEntity(place);
+        }
+
+        _left.Clear();
     }
 
     private void TakeOffAll()
