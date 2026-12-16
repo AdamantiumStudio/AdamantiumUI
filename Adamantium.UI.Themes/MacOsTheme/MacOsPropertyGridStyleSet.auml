@@ -202,9 +202,10 @@
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
                                         <!-- Where the value comes from, a letter in the strip a row with no children leaves
-                                             empty - L local, B binding, S style... - its words in the tip. -->
+                                             empty - L local, B binding, S style... - its words in the tip. Into the
+                                             row's left margin, so it stands clear of the name. -->
                                         <Border x:Name="OriginBadge" Visibility="Collapsed" Width="13" Height="13"
-                                                CornerRadius="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                CornerRadius="2" HorizontalAlignment="Left" Margin="-5 0 0 0" VerticalAlignment="Center">
                                             <TextBlock x:Name="OriginLetter" FontSize="9" FontWeight="SemiBold"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>

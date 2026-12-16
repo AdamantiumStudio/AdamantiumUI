@@ -95,6 +95,8 @@ public class InspectedElementTreeTests
         var tag = badge == null ? null : ToolTipService.GetToolTip(badge) as string;
         var letter = badge == null ? null : Within<TextBlock>(badge).FirstOrDefault()?.Text;
         var quiet = Within<Border>(RowOf(grid, "BorderThickness")).FirstOrDefault(mark => mark.Name == "OriginBadge")?.Visibility;
+        var name = Within<TextBlock>(RowOf(grid, "Padding")).First(text => text.Text == "Padding");
+        var gap = badge == null ? 0 : name.TranslatePoint(new Vector2<double>(0, 0), badge).X - badge.RenderSize.Width;
 
         grid.HideDefaultValues = true;
         Settle();
@@ -108,6 +110,7 @@ public class InspectedElementTreeTests
             Assert.That(letter, Is.EqualTo("L"), "local");
             Assert.That(tag, Is.Not.Empty, "its tip says where from");
             Assert.That(quiet, Is.EqualTo(Visibility.Collapsed), "none on a value at its default");
+            Assert.That(gap, Is.GreaterThanOrEqualTo(5), "the letter stands clear of the name");
             Assert.That(rows.Count, Is.LessThan(all), "fewer rows");
             Assert.That(rows.Any(row => row.Origin == ValueOrigin.Default), Is.False, "none at its default");
             Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("Padding").And.Contain("Width"));
@@ -240,6 +243,26 @@ public class InspectedElementTreeTests
     }
 
     // Chooses the kind named in the row's list, as a pick from the drop-down does.
+    [Test]
+    public void EveryKindOfEveryObjectLine_IsChosenWithoutTheGridFalling()
+    {
+        var plate = new Border();
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder() };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+
+        foreach (var line in new[] { "Background", "BorderBrush", "Aura", "Shadow" })
+        {
+            var names = ((DropDown)RowOf(grid, line).Editor).ItemsSource.Cast<ObjectKind>().Select(kind => kind.Name).ToList();
+            foreach (var name in names)
+            {
+                Assert.DoesNotThrow(() => Choose(RowOf(grid, line), name), $"{line}: {name}");
+                Settle();
+            }
+        }
+    }
+
     private static void Choose(PropertyRow row, string name)
     {
         var drop = (DropDown)row.Editor;

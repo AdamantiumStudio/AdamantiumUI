@@ -50,3 +50,6 @@
     value while the brush is frozen (`BrushMetadata`, through `WriteCheckCallback`), the setters' own checks removed;
   - `Path.FillRule` given in markup or a style never reached the geometry;
   - `CharacterStyle.BasedOn` / `ParagraphStyle.BasedOn` let a style be based on itself.
+- Choosing another kind on an object line could throw "Collection was modified": the line's own lines rebuilt the grid
+  under the row still writing. A write now runs as a pass of the grid; the build it asks for follows it.
+- A value's origin letter stands in the row's left margin, clear of the name.

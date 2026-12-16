@@ -828,6 +828,15 @@ public class PropertyGrid : Control
 
     internal bool Write(PropertyRow row, object edited, bool keepUnshown, bool interactive = false)
     {
+        // In a pass: a value written may change a line's own lines - another kind chosen - and the build that asks for
+        // runs once the write is over, not under the row still writing it.
+        if (!_rebuilding)
+        {
+            var wrote = false;
+            RunPass(() => wrote = Write(row, edited, keepUnshown, interactive));
+            return wrote;
+        }
+
         if (row?.Definition == null || row.IsReadOnly) return false;
 
         var about = Describe(row);
