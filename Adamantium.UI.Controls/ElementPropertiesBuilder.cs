@@ -7,14 +7,21 @@ using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>Builds the inspector of an element as a live visual tree explorer shows it: its registered properties grouped
-/// by the type that declares them, its own type first, then what its data context holds.</summary>
+/// <summary>An element's inspector as a live visual tree explorer shows it: properties given a value by declaring type,
+/// those at their default in one closed group, then its data context; an object value is one line, never opened.</summary>
 public class ElementPropertiesBuilder : PropertyDefinitionBuilder
 {
+    private const string DefaultsHeader = "Default";
+
+    public ElementPropertiesBuilder()
+    {
+        MaxDepth = 0;
+    }
+
     /// <inheritdoc />
     protected override PropertySection BuildSection(object target)
     {
-        if (target is not IAdamantiumComponent)
+        if (target is not IAdamantiumComponent element)
         {
             return base.BuildSection(target);
         }
@@ -22,25 +29,30 @@ public class ElementPropertiesBuilder : PropertyDefinitionBuilder
         var type = target.GetType();
         var section = new PropertySection { Header = type.Name, Category = type.Name, Target = target, IsExpanded = true };
         var wrappers = FindWrappers(type);
-        var first = true;
+        var registered = AdamantiumPropertyMap.GetRegistered(type).ToList();
+        var defaults = new CompositeProperty { Header = DefaultsHeader };
         for (var declaring = type; declaring != null; declaring = declaring.BaseType)
         {
-            var group = new CompositeProperty { Header = declaring.Name, IsExpanded = first };
-            foreach (var property in AdamantiumPropertyMap.GetRegistered(type))
+            var group = new CompositeProperty { Header = declaring.Name, IsExpanded = true };
+            foreach (var property in registered)
             {
                 if (wrappers.TryGetValue(property.Name, out var wrapper) && wrapper.DeclaringType == declaring
                     && Describe(wrapper) is { } definition)
                 {
                     definition.Header = property.Name;
-                    group.Children.Add(definition);
+                    (element.IsSet(property) ? group : defaults).Children.Add(definition);
                 }
             }
 
             if (group.Children.Count > 0)
             {
                 section.Properties.Add(group);
-                first = false;
             }
+        }
+
+        if (defaults.Children.Count > 0)
+        {
+            section.Properties.Add(defaults);
         }
 
         if (target is IFundamentalUIComponent { DataContext: { } data } && BuildDataGroup(data) is { } held)

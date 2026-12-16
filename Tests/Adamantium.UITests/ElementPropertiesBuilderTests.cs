@@ -2,6 +2,7 @@ using System.Linq;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Media;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -19,10 +20,11 @@ public class ElementPropertiesBuilderTests
         section.Properties.OfType<CompositeProperty>().FirstOrDefault(group => Equals(group.Header, header));
 
     [Test]
-    public void AnElement_IsShownByItsRegisteredProperties_GroupedByTheTypeDeclaringThem_ItsOwnFirst()
+    public void AnElement_IsShownByThePropertiesGivenAValue_GroupedByTheTypeDeclaringThem_ItsOwnFirst()
     {
-        var section = SectionOf(new Border());
-        var groups = section.Properties.OfType<CompositeProperty>().Select(group => group.Header).ToList();
+        var section = SectionOf(new Border { Width = 100, Background = Brushes.Red });
+        var groups = section.Properties.OfType<CompositeProperty>().Select(group => group.Header)
+            .Where(header => !Equals(header, "Default")).ToList();
         var chain = new System.Collections.Generic.List<object>();
         for (var type = typeof(Border); type != null; type = type.BaseType)
         {
@@ -41,8 +43,25 @@ public class ElementPropertiesBuilderTests
             Assert.That(GroupOf(section, nameof(Border)).IsExpanded, Is.True, "its own opened");
             Assert.That(background, Is.Not.Null, "bound by the name of the property");
             Assert.That(background?.Header, Is.EqualTo("Background"), "named as declared");
+            Assert.That(background, Is.Not.InstanceOf<CompositeProperty>(), "an object value is one line, never opened");
             Assert.That(GroupOf(section, widthDeclarer)?.Children.Any(line => PathOf(line) == "Width"), Is.True,
                 "under the type declaring it");
+        });
+    }
+
+    [Test]
+    public void ThePropertiesAtTheirDefault_StandInOneClosedGroup_AfterTheTypes()
+    {
+        var section = SectionOf(new Border { Background = Brushes.Red });
+        var defaults = GroupOf(section, "Default");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(defaults, Is.Not.Null);
+            Assert.That(defaults?.IsExpanded, Is.False, "closed");
+            Assert.That(defaults?.Children.Any(line => PathOf(line) == "BorderThickness"), Is.True, "one left as it was");
+            Assert.That(defaults?.Children.Any(line => PathOf(line) == "Background"), Is.False, "one given a value is not");
+            Assert.That(section.Properties.Last(), Is.SameAs(defaults), "after the types, with no data");
         });
     }
 
@@ -79,7 +98,7 @@ public class ElementPropertiesBuilderTests
     [Test]
     public void AGridGivenTheBuilder_BuildsItsSectionsWithIt()
     {
-        var border = new Border();
+        var border = new Border { Background = Brushes.Red };
         var grid = new PropertyGrid { SectionsSource = new object[] { border } };
         var before = GroupOf(grid.Displayed.Single(), nameof(Border));
         grid.DefinitionBuilder = new ElementPropertiesBuilder();

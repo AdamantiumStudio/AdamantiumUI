@@ -14,7 +14,8 @@ public interface IControlsInspection
     /// </summary>
     IUIComponent Hovered { get; }
 
-    /// <summary>The control chosen, framed in its plate while picking and remembered after; null for none.</summary>
+    /// <summary>The control chosen, framed in its plate as it is chosen until picking stops, and remembered after; null
+    /// for none.</summary>
     IUIComponent Chosen { get; }
 
     /// <summary><see cref="Chosen"/> changed, by a press while picking or by <see cref="Choose"/>; raised on the thread

@@ -5,7 +5,7 @@ using Adamantium.UI.Core.Dispatcher;
 namespace Adamantium.UI3D;
 
 /// <summary>The scene's controls looked into: the hovered and the chosen framed in the decorations of their plates, as a
-/// window's designer frames them (<see cref="AdornerLayer"/>), only while it picks.</summary>
+/// window's designer frames them (<see cref="AdornerLayer"/>); picking stopped takes both frames down.</summary>
 internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInspection
 {
     private volatile bool _isPicking;
@@ -65,7 +65,7 @@ internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInsp
         FrameIn(shown, layer => layer.SetHover(shown));
     }
 
-    // The control remembered as chosen, framed while picking; told.
+    // The control chosen framed - from the scene or from a tree of the controls -; told.
     private void Take(IUIComponent control)
     {
         var chosen = _chosen;
@@ -79,11 +79,7 @@ internal sealed class ControlsInspection(IDispatcher dispatcher) : IControlsInsp
         Frame(null);
         FrameIn(chosen, layer => layer.SetSelection(null));
         _chosen = control;
-        if (_isPicking)
-        {
-            FrameIn(control, layer => layer.SetSelection([control]));
-        }
-
+        FrameIn(control, layer => layer.SetSelection([control]));
         Frame(hovered);
         ChosenChanged?.Invoke(this, EventArgs.Empty);
     }
