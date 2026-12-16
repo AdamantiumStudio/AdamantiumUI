@@ -42,3 +42,5 @@
 
 - An inspector row showing an element the object holds - a border's child, a content control's content - no longer takes
   it out of its tree: the row shows the element's type name, and the element stays where it was.
+- A living aura given its turbulence by a style, a binding or an inspector - anything but the setter - stood frozen: its
+  clock is now taken and let go when `Turbulence` or `IsEnabled` change, however they are written.
