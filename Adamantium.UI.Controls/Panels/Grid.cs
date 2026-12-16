@@ -743,7 +743,17 @@ public class Grid: Panel
       }
       MeasureCells(1, availableSize);
       MeasureCells(2, availableSize);
-      
+
+      if (replaceRowStarsWithAuto)
+      {
+         WidenStarsToWeights(rowSegments);
+      }
+
+      if (replaceColStarsWithAuto)
+      {
+         WidenStarsToWeights(colSegments);
+      }
+
       double desiredX = CalculateTotalSize(colSegments);
       double desiredY = CalculateTotalSize(rowSegments);
       //Debug.WriteLine("Grid measure time = " + measureTimer.ElapsedMilliseconds);
@@ -983,6 +993,28 @@ public class Grid: Panel
       if (finalAvailableSize > 0 && allStars > 0 && !Double.IsInfinity(availableSize))
       {
          ShareAmongStars(segment, finalAvailableSize, intoMeasured: true);
+      }
+   }
+
+   // Stars measured with no limit, each as its content, brought to their weights: arranging shares the size asked for by
+   // weight, and the content of the one needing most would not fit its share. One at its own minimum asks for no more.
+   private static void WidenStarsToWeights(GridSegment[] segments)
+   {
+      double share = 0;
+      foreach (var segment in segments)
+      {
+         if (segment.IsStar && segment.Stars > 0 && segment.Min > segment.Floor)
+         {
+            share = Math.Max(share, segment.Min / segment.Stars);
+         }
+      }
+
+      foreach (var segment in segments)
+      {
+         if (segment.IsStar)
+         {
+            segment.Min = Math.Max(segment.Min, Math.Min(share * segment.Stars, segment.Max));
+         }
       }
    }
 

@@ -55,3 +55,5 @@
 - Choosing another kind on an object line could throw "Collection was modified": the line's own lines rebuilt the grid
   under the row still writing. A write now runs as a pass of the grid; the build it asks for follows it.
 - A value's origin letter stands in the row's left margin, clear of the name.
+- A `Grid` measured with no limit asks for its star tracks by their weights: it asked only for their content, then shared
+  that size by weight, and the content of one ran out of the grid - a body label's plate out of its root and its frame.
