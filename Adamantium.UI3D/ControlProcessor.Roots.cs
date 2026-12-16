@@ -411,10 +411,13 @@ public sealed partial class ControlProcessor
                 continue;
             }
 
-            var size = root.DesiredSize;
+            // The root itself, its margin apart: that only moves it off its point, and is no part of what stands there.
+            var size = root.Bounds.Size;
+            var margin = root.EffectiveMargin;
             var place = ScreenPlacement.Against(pixel,
                 new SizeF((float)size.Width * scale, (float)size.Height * scale), root.HorizontalAlignment,
-                root.VerticalAlignment).InPoints(scale);
+                root.VerticalAlignment, new Thickness(margin.Left * scale, margin.Top * scale, margin.Right * scale,
+                    margin.Bottom * scale)).InPoints(scale);
             // Short of the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not
             // clipped.
             var depth = MathF.Min(point.Depth, NearestDepth);
@@ -451,7 +454,8 @@ public sealed partial class ControlProcessor
         out float depth)
     {
         depth = 0;
-        var canvas = root.DesiredSize;
+        var canvas = root.Bounds.Size;
+        var margin = root.EffectiveMargin;
         var size = root.WorldSize;
         if (canvas.Width <= 0 || canvas.Height <= 0 || root.Anchor is not { } owner)
         {
@@ -464,8 +468,8 @@ public sealed partial class ControlProcessor
             return null;
         }
 
-        var pivot = new Vector2<double>(Along(root.HorizontalAlignment, canvas.Width),
-            AlongDown(root.VerticalAlignment, canvas.Height));
+        var pivot = new Vector2<double>(Along(root.HorizontalAlignment, canvas.Width, margin),
+            AlongDown(root.VerticalAlignment, canvas.Height, margin));
         // Facing the camera, its canvas lies in the screen's plane, as near or far as its entity; else turned as it stands.
         Matrix4x4<double> turn;
         if (root.FacesCamera)
@@ -591,21 +595,21 @@ public sealed partial class ControlProcessor
         return behind || left || right || above || below || !double.IsFinite(nearest.W) ? null : nearest;
     }
 
-    // Where along its width the alignment puts the point it stands at.
-    private static double Along(HorizontalAlignment alignment, double width) => alignment switch
+    // Where along its width the alignment puts the point it stands at, its margin keeping it off the point.
+    private static double Along(HorizontalAlignment alignment, double width, Thickness margin) => alignment switch
     {
-        HorizontalAlignment.Left => 0,
-        HorizontalAlignment.Right => width,
-        _ => width / 2
+        HorizontalAlignment.Left => -margin.Left,
+        HorizontalAlignment.Right => width + margin.Right,
+        _ => (width - margin.Left + margin.Right) / 2
     };
 
     // Where down its height the alignment puts the point it stands at: stretched, its bottom, standing above the point as
     // a plate does (ScreenPlacement.Against).
-    private static double AlongDown(VerticalAlignment alignment, double height) => alignment switch
+    private static double AlongDown(VerticalAlignment alignment, double height, Thickness margin) => alignment switch
     {
-        VerticalAlignment.Top => 0,
-        VerticalAlignment.Center => height / 2,
-        _ => height
+        VerticalAlignment.Top => -margin.Top,
+        VerticalAlignment.Center => (height - margin.Top + margin.Bottom) / 2,
+        _ => height + margin.Bottom
     };
 
     /// <summary>The nearest depth a plate stands at in the overlay's <paramref name="projection"/>.</summary>

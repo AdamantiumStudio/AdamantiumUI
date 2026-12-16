@@ -971,6 +971,68 @@ public class UIRoot3DSceneTests
         });
     }
 
+    // Standing right of its entity's point, moved back over it: a mark at its start is on the point.
+    [Test]
+    public void ARootsNegativeMargin_MovesItOverItsPoint()
+    {
+        var entity = new Entity(null, "Label");
+        entity.Transform.Position = WorldPosition.Zero;
+        entity.AddComponent(new UIRoot3D
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(-30, 0, 0, 0),
+            Content = new Border { Width = 100, Height = 20, Background = new SolidColorBrush(Red) }
+        });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var box = RedBox(Draw("root3d-margin.png"));
+        var point = AnchorPixel(WorldPosition.Zero);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(box.X, Is.EqualTo(point.X - 30).Within(1));
+            Assert.That(box.Width, Is.EqualTo(100).Within(1));
+            Assert.That(box.Y, Is.EqualTo(point.Y - 10).Within(1));
+        });
+    }
+
+    // Its 200 points a meter wide, its margin of -50 points is a quarter of a meter: in its own plane, turned with it.
+    [Test]
+    public void AScreenOfTheWorld_IsMovedByItsMargin_InItsOwnPlane()
+    {
+        var entity = new Entity(null, "Console");
+        entity.Transform.Position = WorldPosition.Zero;
+        var turn = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(40), 0f, 0f);
+        entity.Transform.Rotation = turn.As<double>();
+        entity.AddComponent(new UIRoot3D
+        {
+            FacesCamera = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(-50, 0, 0, 0),
+            WorldSize = new Vector2F(1f, 0.5f),
+            Content = new Border { Width = 200, Height = 100, Background = new SolidColorBrush(Green) }
+        });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-world-margin.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShowsAt(-0.2f), Is.True, "over its point as far as the margin moves it");
+            Assert.That(ShowsAt(-0.35f), Is.False, "not farther");
+            Assert.That(ShowsAt(0.65f), Is.True, "a meter wide all the same");
+            Assert.That(ShowsAt(0.9f), Is.False, "not wider");
+        });
+
+        bool ShowsAt(float along)
+        {
+            var point = Vector3F.Transform(new Vector3F(along, 0, 0), turn);
+            return Shows(pixels, AnchorPixel(new WorldPosition(point.X, point.Y, point.Z)), Green);
+        }
+    }
+
     // A screen of the world behind a cube is hidden by it, as the scene's own surfaces are; a part that clears it shows.
     [Test]
     public void AScreenOfTheWorld_BehindACube_IsHiddenWhereTheCubeIs()
