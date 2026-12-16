@@ -6,7 +6,6 @@ using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Universes;
 using UniverseMouseButton = Adamantium.Multiverse.Input.MouseButton;
-using UniverseModifierKeys = Adamantium.Multiverse.Input.ModifierKeys;
 
 namespace Adamantium.UI3D;
 
@@ -22,8 +21,6 @@ internal sealed class OutputPointer
     private InputModifiers _buttons;
     // Where the pointer last was, in the overlay's points.
     private Vector2<double> _at;
-    // The modifier keys held as the pointer's last event happened: the keyboard may be another view's.
-    private UniverseModifierKeys _held;
     // Whether the controls were told the pointer is over the overlay: leaving, they are told once.
     private bool _isIn;
     // When the last event happened, for what the controls are told between events.
@@ -160,7 +157,6 @@ internal sealed class OutputPointer
         }
 
         _time = e.Timestamp;
-        _held = e.Modifiers;
         var keys = UniverseKeys.ModifiersOf(e.Modifiers);
         switch (e.InputType)
         {
@@ -282,7 +278,7 @@ internal sealed class OutputPointer
         var pixel = new Vector2F((float)(at.X * scale), (float)(at.Y * scale));
         foreach (var layer in universe.EntityWorld.GetServices<ITopLayer>())
         {
-            if (layer.Covers(_output, pixel, _held))
+            if (layer.Covers(_output, pixel))
             {
                 return true;
             }
