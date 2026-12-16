@@ -7,60 +7,56 @@ using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>An element's inspector as a live visual tree explorer shows it: properties given a value by declaring type,
-/// those at their default in one closed group, then its data context; an object value is one line, never opened.</summary>
+/// <summary>An element's inspector as a live visual tree explorer shows it: a section per type that declares its
+/// properties, most derived first, then one of its data context; an object held is one line, never opened.</summary>
 public class ElementPropertiesBuilder : PropertyDefinitionBuilder
 {
-    private const string DefaultsHeader = "Default";
-
-    public ElementPropertiesBuilder()
-    {
-        MaxDepth = 0;
-    }
+    /// <inheritdoc />
+    /// <remarks>A value with no editor of its own opens into lines that write it; an object never: an element held, a
+    /// cursor or a context is a line of text.</remarks>
+    protected override bool Opens(Type type, int depth) => type.IsValueType && base.Opens(type, depth);
 
     /// <inheritdoc />
-    protected override PropertySection BuildSection(object target)
+    protected override IReadOnlyList<PropertySection> BuildSectionsFor(object target)
     {
-        if (target is not IAdamantiumComponent element)
+        if (target is not IAdamantiumComponent)
         {
-            return base.BuildSection(target);
+            return base.BuildSectionsFor(target);
         }
 
         var type = target.GetType();
-        var section = new PropertySection { Header = type.Name, Category = type.Name, Target = target, IsExpanded = true };
         var wrappers = FindWrappers(type);
         var registered = AdamantiumPropertyMap.GetRegistered(type).ToList();
-        var defaults = new CompositeProperty { Header = DefaultsHeader };
+        var sections = new List<PropertySection>();
         for (var declaring = type; declaring != null; declaring = declaring.BaseType)
         {
-            var group = new CompositeProperty { Header = declaring.Name, IsExpanded = true };
+            var section = new PropertySection
+            {
+                Header = declaring.Name, Category = declaring.Name, Target = target, IsExpanded = true
+            };
+
             foreach (var property in registered)
             {
                 if (wrappers.TryGetValue(property.Name, out var wrapper) && wrapper.DeclaringType == declaring
                     && Describe(wrapper) is { } definition)
                 {
                     definition.Header = property.Name;
-                    (element.IsSet(property) ? group : defaults).Children.Add(definition);
+                    section.Properties.Add(definition);
                 }
             }
 
-            if (group.Children.Count > 0)
+            if (section.Properties.Count > 0)
             {
-                section.Properties.Add(group);
+                sections.Add(section);
             }
         }
 
-        if (defaults.Children.Count > 0)
+        if (target is IFundamentalUIComponent { DataContext: { } data } && BuildDataSection(target, data) is { } held)
         {
-            section.Properties.Add(defaults);
+            sections.Add(held);
         }
 
-        if (target is IFundamentalUIComponent { DataContext: { } data } && BuildDataGroup(data) is { } held)
-        {
-            section.Properties.Add(held);
-        }
-
-        return section;
+        return sections;
     }
 
     /// <inheritdoc />
@@ -97,12 +93,13 @@ public class ElementPropertiesBuilder : PropertyDefinitionBuilder
         return depth;
     }
 
-    // What the data context holds, by its own type, each line read through the element's DataContext.
-    private CompositeProperty BuildDataGroup(object data)
+    // What the data context holds, headed by its type, each line read through the element's DataContext.
+    private PropertySection BuildDataSection(object element, object data)
     {
-        var group = new CompositeProperty
+        var section = new PropertySection
         {
-            Header = nameof(IFundamentalUIComponent.DataContext), Summary = data.GetType().Name, IsExpanded = true
+            Header = $"{nameof(IFundamentalUIComponent.DataContext)} · {data.GetType().Name}",
+            Category = nameof(IFundamentalUIComponent.DataContext), Target = element, IsExpanded = true
         };
 
         foreach (var property in ListProperties(data.GetType()))
@@ -111,11 +108,11 @@ public class ElementPropertiesBuilder : PropertyDefinitionBuilder
             {
                 definition.Header = property.Name;
                 ReadThrough(nameof(IFundamentalUIComponent.DataContext), definition);
-                group.Children.Add(definition);
+                section.Properties.Add(definition);
             }
         }
 
-        return group.Children.Count > 0 ? group : null;
+        return section.Properties.Count > 0 ? section : null;
     }
 
     // The line and the lines under it bound through the element's property named so.

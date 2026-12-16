@@ -76,6 +76,39 @@ public class InspectedElementTreeTests
         });
     }
 
+    [Test]
+    public void AnInspectorTellingOrigins_TagsEachRow_AndAskedForTheSetOnes_LeavesTheDefaultsOut()
+    {
+        var plate = new Border { Padding = new Thickness(4) };
+        plate.SetBinding(nameof(Border.Width), new Binding("Size") { Source = new { Size = 80.0 } });
+        var grid = new PropertyGrid { DefinitionBuilder = new ElementPropertiesBuilder(), ShowValueOrigins = true };
+        Shown(new StackPanel { Children = { plate, grid } });
+        grid.SectionsSource = new object[] { plate };
+        Settle();
+        var all = Within<PropertyRow>(grid).Count();
+        // Read now: the rows are re-aimed, not replaced, when the filter changes what is shown.
+        var padding = RowOf(grid, "Padding")?.Origin;
+        var width = RowOf(grid, "Width")?.Origin;
+        var tag = Within<TextBlock>(RowOf(grid, "Padding")).FirstOrDefault(text => text.Name == "OriginText")?.Text;
+
+        grid.HideDefaultValues = true;
+        Settle();
+        var rows = Within<PropertyRow>(grid).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(padding, Is.EqualTo(ValueOrigin.Local));
+            Assert.That(width, Is.EqualTo(ValueOrigin.Binding));
+            Assert.That(tag, Is.Not.Empty, "the tag says it");
+            Assert.That(rows.Count, Is.LessThan(all), "fewer rows");
+            Assert.That(rows.Any(row => row.Origin == ValueOrigin.Default), Is.False, "none at its default");
+            Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("Padding").And.Contain("Width"));
+        });
+    }
+
+    private static PropertyRow RowOf(PropertyGrid grid, string header) =>
+        Within<PropertyRow>(grid).FirstOrDefault(row => Equals(row.Definition?.Header, header));
+
     private void Shown(UIComponent content)
     {
         _window = new Window { Width = 900, Height = 600, ClientWidth = 900, ClientHeight = 600, Content = content };

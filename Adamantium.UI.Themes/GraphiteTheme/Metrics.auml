@@ -205,7 +205,6 @@
     <!-- ── Designer adorners ──────────────────────────────────────────────────────────────────────────────────────
          The frame drawn around a selected or hovered element on the design surface, and the square handle at each of
          a selection's corners. -->
-    <sys:Double x:Key="AdornerHandleSize">5</sys:Double>
     <!-- THICKNESSES, because that is what BorderThickness is: as Doubles they were a wrong TYPE, and drew nothing. -->
     <Thickness x:Key="AdornerSelectionThickness">1</Thickness>
     <Thickness x:Key="AdornerHoverThickness">1</Thickness>

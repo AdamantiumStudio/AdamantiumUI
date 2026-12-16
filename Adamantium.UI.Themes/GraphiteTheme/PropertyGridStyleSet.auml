@@ -227,6 +227,15 @@
 
                             <!-- Square, the editors' height, and its inherited minimum zeroed - see Fluent's set. -->
                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Where the value comes from - a binding, a style, the element itself - when the grid
+                                     is asked to tell it (ShowValueOrigins); collapsed otherwise, costing no width. -->
+                                <Border x:Name="PART_Origin" Visibility="Collapsed" MinWidth="76"
+                                        CornerRadius="3" Padding="6 1 6 1" Margin="0 0 4 0" VerticalAlignment="Center"
+                                        Background="{ObservableResource SubtleFillColorSecondary}">
+                                    <TextBlock x:Name="OriginText" HorizontalAlignment="Center"
+                                               FontSize="{ResourceReference FontSizeCaption}"
+                                               Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                </Border>
                                 <!-- Put the default back, only where there is something to put back - see Fluent's
                                      set. -->
                                 <!-- ALWAYS THERE and disabled until there is something to put back - see Fluent's set:
@@ -252,6 +261,56 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- The origin's tag: a binding in caution yellow, what styles give in blue, a value written on
+                             the element in green - what a person looks for first; the rest stay grey. -->
+                        <PropertyTrigger Property="Origin" Value="Binding">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginBinding}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorCaution}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Style">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginStyle}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Template">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Trigger">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Local">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginLocal}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Animation">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
+                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorCriticalBackground}"/>
+                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorCritical}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Inherited">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginInherited}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="Default">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginDefault}"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Origin" Value="ReadOnly">
+                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginReadOnly}"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="ShowActionButton" Value="true">
                             <Setter TargetName="PART_Action" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>

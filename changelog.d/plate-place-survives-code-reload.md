@@ -11,13 +11,22 @@
   press chooses it, the control itself never pressed. The one chosen - by a press or by a tree of the controls - is
   framed in its plate; picking stopped takes the frames down and keeps the choice.
 - `IUniverseUI.SourceThread`: where a binding on another thread - a window's inspector - writes the scene's controls.
-- `ElementPropertiesBuilder` and `PropertyGrid.DefinitionBuilder`: an element inspected by the registered properties
-  given a value, grouped by the type that declares them, those at their default in one closed group, then what its data
-  context holds; an object value is one line, never opened.
+- `ElementPropertiesBuilder` and `PropertyGrid.DefinitionBuilder`: an element inspected in a section per type that
+  declares its registered properties, the most derived first, then a section of what its data context holds; an object
+  value is one line, never opened. A builder may give one object several sections (`BuildSectionsFor`).
+- `PropertyGrid.ShowValueOrigins`: each row of an element's registered property tags where its value comes from - a
+  binding, a style, a template, a trigger, an animation, the element itself, an ancestor, the default, or none, read-only
+  (`PropertyRow.Origin`, `ValueOrigin`); the three themes color the tags.
+- `PropertyGrid.HideDefaultValues`: the rows of properties nothing gave a value are left out.
+- Editors chosen by type when lines are built by reflection: a color swatch for a `Color` and a `Brush`, a field typed
+  as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessProperty`, `CornerRadiusProperty`,
+  `MarkupTextProperty`), read by the type's own parser.
 
 ### Changed
 
 - `AdornerLayer.SetHover`, `SetSelection` and the hover and selection adorners take any element (`IUIComponent`).
+- The selection adorner has no corner handles: nothing drags them, and they hid the control's edges. The macOS themes'
+  selection frame is 2 px, apart from the hover hairline.
 
 ### Fixed
 

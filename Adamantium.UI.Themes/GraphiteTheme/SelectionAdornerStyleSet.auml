@@ -2,8 +2,8 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The selection frame: a square hairline with corner handles set inside the corners, light enough to show
-         constantly and distinct from a real border. -->
+    <!-- The selection frame: a square accent hairline, light enough to show constantly and distinct from a real
+         border; no corner handles - nothing here is dragged by its corners. -->
 
     <Style Selector="SelectionAdorner">
         <Setter Property="Template">
@@ -13,22 +13,6 @@
                         <Border BorderThickness="{ResourceReference AdornerSelectionThickness}"
                                 CornerRadius="0"
                                 BorderBrush="{ThemeResource AccentFillColorDefault}"/>
-                        <Border Width="{ResourceReference AdornerHandleSize}"
-                                Height="{ResourceReference AdornerHandleSize}"
-                                Background="{ThemeResource AccentFillColorDefault}"
-                                HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                        <Border Width="{ResourceReference AdornerHandleSize}"
-                                Height="{ResourceReference AdornerHandleSize}"
-                                Background="{ThemeResource AccentFillColorDefault}"
-                                HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                        <Border Width="{ResourceReference AdornerHandleSize}"
-                                Height="{ResourceReference AdornerHandleSize}"
-                                Background="{ThemeResource AccentFillColorDefault}"
-                                HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-                        <Border Width="{ResourceReference AdornerHandleSize}"
-                                Height="{ResourceReference AdornerHandleSize}"
-                                Background="{ThemeResource AccentFillColorDefault}"
-                                HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

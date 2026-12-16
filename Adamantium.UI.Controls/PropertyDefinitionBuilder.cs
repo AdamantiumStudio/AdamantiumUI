@@ -4,7 +4,10 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Adamantium.Mathematics;
+using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls;
 
@@ -30,14 +33,14 @@ public class PropertyDefinitionBuilder
 
         foreach (var target in targets)
         {
-            if (target != null) sections.Add(BuildSection(target));
+            if (target != null) sections.AddRange(BuildSectionsFor(target));
         }
 
         return sections;
     }
 
-    /// <summary>The section of one object, named by its type, its properties found by reflection.</summary>
-    protected virtual PropertySection BuildSection(object target)
+    /// <summary>The sections of one object: here one, named by its type, its properties found by reflection.</summary>
+    protected virtual IReadOnlyList<PropertySection> BuildSectionsFor(object target)
     {
         var section = new PropertySection
         {
@@ -48,7 +51,7 @@ public class PropertyDefinitionBuilder
         };
 
         foreach (var definition in Build(target.GetType())) section.Properties.Add(definition);
-        return section;
+        return [section];
     }
 
     /// <summary>The sections a single type asks for: one per <c>[Category]</c>, or one for everything when the type
@@ -101,6 +104,10 @@ public class PropertyDefinitionBuilder
             .Where(p => p.CanRead)
             .Where(p => !Skip.Contains(p.Name))
             .Where(p => p.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false);
+
+    /// <summary>Whether an object of <paramref name="type"/> at <paramref name="depth"/> is opened into lines of its own:
+    /// while there is depth left (<see cref="MaxDepth"/>).</summary>
+    protected virtual bool Opens(Type type, int depth) => depth < MaxDepth && !type.IsPrimitive;
 
     /// <summary>The line of one property, bound by its name; null for one an inspector cannot show.</summary>
     protected PropertyDefinition Describe(PropertyInfo property) => DefinitionFor(property, 0);
@@ -170,10 +177,14 @@ public class PropertyDefinitionBuilder
         if (IsNumber(type)) return Number(type);
         if (DateTimeValues.IsDate(type)) return new DateTimeProperty { Format = DateTimeValues.FormatFor(type) };
         if (type == typeof(TimeSpan)) return new DurationProperty();
+        if (type == typeof(Color)) return new ColorProperty();
+        if (typeof(Brush).IsAssignableFrom(type)) return new SolidColorBrushProperty();
+        if (type == typeof(Thickness)) return new ThicknessProperty();
+        if (type == typeof(CornerRadius)) return new CornerRadiusProperty();
 
         // Anything else is an object: opened into lines of its own while there is depth left, and shown as plain text
         // when there is not. Text rather than nothing, because "Material: Steel" still tells the reader something.
-        if (depth >= MaxDepth || type.IsPrimitive) return new StringProperty { IsReadOnly = true };
+        if (!Opens(type, depth)) return new StringProperty { IsReadOnly = true };
 
         var composite = new CompositeProperty();
         foreach (var nested in ListProperties(type))

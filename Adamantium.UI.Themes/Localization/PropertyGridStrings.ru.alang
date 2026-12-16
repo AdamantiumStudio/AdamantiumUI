@@ -8,4 +8,13 @@
     <Phrase Key="PickPicture" Text="Выбрать изображение"/>
     <Phrase Key="Pictures" Text="Изображения"/>
     <Phrase Key="AllFiles" Text="Все файлы"/>
+    <Phrase Key="OriginLocal" Text="Локально"/>
+    <Phrase Key="OriginBinding" Text="Привязка"/>
+    <Phrase Key="OriginStyle" Text="Стиль"/>
+    <Phrase Key="OriginTemplate" Text="Шаблон"/>
+    <Phrase Key="OriginTrigger" Text="Триггер"/>
+    <Phrase Key="OriginAnimation" Text="Анимация"/>
+    <Phrase Key="OriginInherited" Text="Наследовано"/>
+    <Phrase Key="OriginDefault" Text="По умолч."/>
+    <Phrase Key="OriginReadOnly" Text="Только чтение"/>
 </Language>

@@ -52,6 +52,11 @@ public class PropertyRow : Control
         typeof(ResetButtonState), typeof(PropertyRow),
         new PropertyMetadata(ResetButtonState.Always, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Where the value comes from, when the grid tells it (<see cref="PropertyGrid.ShowValueOrigins"/>): the
+    /// theme draws it as a tag beside the value, kept current as the value changes.</summary>
+    public static readonly AdamantiumProperty OriginProperty = AdamantiumProperty.Register(nameof(Origin),
+        typeof(ValueOrigin), typeof(PropertyRow), new PropertyMetadata(ValueOrigin.None, PropertyMetadataOptions.AffectsRender));
+
     private readonly List<BoundValue> _values = new();
     private int _agreeing;
     private int _edited;
@@ -179,6 +184,12 @@ public class PropertyRow : Control
     {
         get => GetValue<bool>(IsModifiedProperty);
         set => SetValue(IsModifiedProperty, value);
+    }
+
+    public ValueOrigin Origin
+    {
+        get => GetValue<ValueOrigin>(OriginProperty);
+        set => SetValue(OriginProperty, value);
     }
 
     /// <summary>The live editor in the value half, or null on a read-only row.</summary>
@@ -455,6 +466,7 @@ public class PropertyRow : Control
             Value = null;
             IsMixed = false;
             IsModified = false;
+            Origin = ValueOrigin.None;
             return;
         }
 
@@ -504,6 +516,7 @@ public class PropertyRow : Control
 
     private void Settle(object first)
     {
+        Origin = Owner is { ShowValueOrigins: true } && Definition != null ? Definition.ReadOrigin(Targets) : ValueOrigin.None;
         var atDefault = _agreeing < _values.Count && AllAtDefault();
         if (_agreeing < _values.Count && !atDefault)
         {

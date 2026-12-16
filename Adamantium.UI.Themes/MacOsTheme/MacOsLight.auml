@@ -84,8 +84,6 @@
     <PaletteColor Key="SliderKnobFillPressed" Color="#E6E6E8"/>
     <PaletteColor Key="SliderKnobRimColor" Color="#C7C7CC"/>
 
-    <!-- Light on both variants, like the slider knob: a handle is read against the CONTENT, not against the window. -->
-    <PaletteColor Key="SelectionHandleFill" Color="#FFFFFF"/>
     <PaletteColor Key="PinLightColor" Color="#B4B4B8"/>
 
     <PaletteColor Key="OnAccentOverlayPointerOver" Color="#1AFFFFFF"/>

@@ -220,6 +220,18 @@ public class PropertyGrid : Control
         typeof(Boolean), typeof(PropertyGrid),
         new PropertyMetadata(true, PropertyMetadataOptions.AffectsMeasure, OnShowSearchChanged));
 
+    /// <summary>Whether each row of an inspected element tells where its value comes from - a binding, a style, the
+    /// element itself (<see cref="ValueOrigin"/>) - beside the value.</summary>
+    public static readonly AdamantiumProperty ShowValueOriginsProperty = AdamantiumProperty.Register(
+        nameof(ShowValueOrigins), typeof(Boolean), typeof(PropertyGrid),
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure, OnRowsFilterChanged));
+
+    /// <summary>Whether the rows of an inspected element's properties nothing gave a value - at their default - are
+    /// left out, the ones set shown.</summary>
+    public static readonly AdamantiumProperty HideDefaultValuesProperty = AdamantiumProperty.Register(
+        nameof(HideDefaultValues), typeof(Boolean), typeof(PropertyGrid),
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure, OnRowsFilterChanged));
+
     /// <summary>Executed after each value written or taken back, with the change as its parameter: what
     /// <see cref="ValueChanged"/> says, for a view model bound from markup.</summary>
     public static readonly AdamantiumProperty ValueChangedCommandProperty = AdamantiumProperty.Register(
@@ -263,7 +275,8 @@ public class PropertyGrid : Control
 
     // Items' lines changed outside a build: the rows are built again by the next measure, once for however many changed.
     private bool _rowsStale;
-    private readonly Dictionary<object, PropertySection> _built = new(ReferenceEqualityComparer.Instance);
+    // The sections made for each item of the source: a builder may give one item several - an element, one per type.
+    private readonly Dictionary<object, IReadOnlyList<PropertySection>> _built = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<PropertySection> _templated = new(ReferenceEqualityComparer.Instance);
     private readonly List<PropertySection> _dropped = [];
     private readonly List<object> _sourceItems = [];
@@ -466,6 +479,18 @@ public class PropertyGrid : Control
         set => SetValue(ShowSearchProperty, value);
     }
 
+    public Boolean ShowValueOrigins
+    {
+        get => GetValue<Boolean>(ShowValueOriginsProperty);
+        set => SetValue(ShowValueOriginsProperty, value);
+    }
+
+    public Boolean HideDefaultValues
+    {
+        get => GetValue<Boolean>(HideDefaultValuesProperty);
+        set => SetValue(HideDefaultValuesProperty, value);
+    }
+
     /// <summary>Drops the search and shows every property again. What Escape does, wherever the focus is in the
     /// inspector.</summary>
     public void ClearSearch()
@@ -590,7 +615,7 @@ public class PropertyGrid : Control
 
             // A section with nothing in it is not an empty section, it is one the search has no answer from - and a
             // column of empty headers reads as a result.
-            if (searching && rows.Children.Count == 0) continue;
+            if ((searching || HideDefaultValues) && rows.Children.Count == 0) continue;
 
             _host.Children.Add(section);
 
@@ -674,7 +699,7 @@ public class PropertyGrid : Control
         _lists.Clear();
         _lastLists.Clear();
 
-        _dropped.AddRange(_built.Values);
+        _dropped.AddRange(_built.Values.SelectMany(sections => sections));
         _dropped.AddRange(_generated);
         _built.Clear();
         _generated = [];
@@ -992,6 +1017,10 @@ public class PropertyGrid : Control
         if (component is PropertyGrid grid && e.NewValue is false) grid.ClearSearch();
     }
 
+    // The rows are built again: which are shown, and what each tells beside its value.
+    private static void OnRowsFilterChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+        (component as PropertyGrid)?.Rebuild();
+
     private static void OnSearchTextChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is not PropertyGrid grid) return;
@@ -1077,14 +1106,14 @@ public class PropertyGrid : Control
             else if (item != null && !_claimed.Contains(item) && (!typed || AutoGenerateSections ||
                          AutoGenerateSectionsFor?.IsInstanceOfType(item) == true || IsMarkedToGenerate(item)))
             {
-                many.Add(SectionFor(item));
+                many.AddRange(SectionsFor(item));
                 seen.Add(item);
             }
         }
 
         foreach (var gone in _built.Keys.Where(item => !seen.Contains(item)).ToList())
         {
-            _dropped.Add(_built[gone]);
+            _dropped.AddRange(_built[gone]);
             _built.Remove(gone);
         }
 
@@ -1126,16 +1155,21 @@ public class PropertyGrid : Control
         return ofType;
     }
 
-    private PropertySection SectionFor(object item)
+    // The sections the builder makes for the item, made once and kept while the item is in the source.
+    private IReadOnlyList<PropertySection> SectionsFor(object item)
     {
-        if (!_built.TryGetValue(item, out var section))
+        if (!_built.TryGetValue(item, out var sections))
         {
-            section = ChooseBuilder().BuildSections([item])[0];
-            Restyle(section, null, GeneratedSectionStyle);
-            _built.Add(item, section);
+            sections = ChooseBuilder().BuildSections([item]);
+            foreach (var section in sections)
+            {
+                Restyle(section, null, GeneratedSectionStyle);
+            }
+
+            _built.Add(item, sections);
         }
 
-        return section;
+        return sections;
     }
 
     // The builder given, or the grid's own reading public properties.
@@ -1145,9 +1179,9 @@ public class PropertyGrid : Control
     {
         // The sections built go, to be built again by the builder now given.
         var grid = (PropertyGrid)d;
-        foreach (var built in grid._built.Where(pair => !grid._templated.Contains(pair.Value)).ToList())
+        foreach (var built in grid._built.Where(pair => !pair.Value.Any(grid._templated.Contains)).ToList())
         {
-            grid._dropped.Add(built.Value);
+            grid._dropped.AddRange(built.Value);
             grid._built.Remove(built.Key);
         }
 
@@ -1160,9 +1194,9 @@ public class PropertyGrid : Control
 
     private PropertySection TemplatedSectionFor(object item)
     {
-        if (_built.TryGetValue(item, out var section))
+        if (_built.TryGetValue(item, out var built))
         {
-            return _templated.Contains(section) ? section : null;
+            return built is [var only] && _templated.Contains(only) ? only : null;
         }
 
         if (SectionTemplateSelector?.SelectTemplate(item, this) is not { } template)
@@ -1170,13 +1204,13 @@ public class PropertyGrid : Control
             return null;
         }
 
-        section = template.Build(null).RootComponent as PropertySection ??
+        var section = template.Build(null).RootComponent as PropertySection ??
                   throw new InvalidOperationException(
                       $"The section template for {item.GetType().Name} must make a {nameof(PropertySection)}.");
         section.DataContext = item;
         section.Target = item;
         section.Targets = [item];
-        _built.Add(item, section);
+        _built.Add(item, [section]);
         _templated.Add(section);
         return section;
     }
@@ -1185,7 +1219,7 @@ public class PropertyGrid : Control
     {
         // Every section made for an item goes: one the grid built may now have a template picked for it, and the other way.
         var grid = (PropertyGrid)d;
-        grid._dropped.AddRange(grid._built.Values);
+        grid._dropped.AddRange(grid._built.Values.SelectMany(sections => sections));
         grid._built.Clear();
         grid.Rebuild();
     }
@@ -1208,7 +1242,8 @@ public class PropertyGrid : Control
         var grid = (PropertyGrid)d;
         var old = e.OldValue as Style;
         var style = e.NewValue as Style;
-        foreach (var section in grid._built.Values.Where(section => !grid._templated.Contains(section)).Concat(grid._generated))
+        foreach (var section in grid._built.Values.SelectMany(sections => sections)
+                     .Where(section => !grid._templated.Contains(section)).Concat(grid._generated))
         {
             Restyle(section, old, style);
         }
@@ -1308,6 +1343,7 @@ public class PropertyGrid : Control
         }
 
         if (searching && !Answers(definition, wanted)) return;
+        if (HideDefaultValues && definition.ReadOrigin(targets) == ValueOrigin.Default) return;
 
         // The row already at this place, if there is one. Re-aimed rather than replaced - see the note where the panel
         // is kept.

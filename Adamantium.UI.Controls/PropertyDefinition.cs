@@ -432,6 +432,46 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     /// in place - kept as it is, the value would hold the edit by the time it is put back.</summary>
     protected internal virtual object Remembered(object value) => value;
 
+    /// <summary>Where the value of this line comes from on <paramref name="targets"/>: a line bound straight to an
+    /// element's registered property asks the element; anything else, or objects that disagree, tells nothing.</summary>
+    internal ValueOrigin ReadOrigin(IReadOnlyList<object> targets)
+    {
+        if (this is ItemsProperty || Binding is not Binding { Path.Path: { Length: > 0 } member } || member.Contains('.')
+            || targets.Count == 0)
+        {
+            return ValueOrigin.None;
+        }
+
+        var origin = ValueOrigin.None;
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var one = targets[i] is IAdamantiumComponent element && element.GetProperty(member) is { } property
+                ? OriginOf(element, property)
+                : ValueOrigin.None;
+            if (i > 0 && one != origin) return ValueOrigin.None;
+            origin = one;
+        }
+
+        return origin;
+    }
+
+    private static ValueOrigin OriginOf(IAdamantiumComponent element, AdamantiumProperty property)
+    {
+        if (property.ReadOnly) return ValueOrigin.ReadOnly;
+
+        return element.GetValueSource(property) switch
+        {
+            ValuePriority.Animation => ValueOrigin.Animation,
+            ValuePriority.Local => ValueOrigin.Local,
+            ValuePriority.Binding => ValueOrigin.Binding,
+            ValuePriority.Trigger => ValueOrigin.Trigger,
+            ValuePriority.Template => ValueOrigin.Template,
+            ValuePriority.Style => ValueOrigin.Style,
+            ValuePriority.Inherited => ValueOrigin.Inherited,
+            _ => ValueOrigin.Default
+        };
+    }
+
     private static void OnIsVisibleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.LayoutChanged?.Invoke(component, EventArgs.Empty);
 

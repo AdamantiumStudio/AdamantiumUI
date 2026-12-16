@@ -499,7 +499,7 @@ public class GpuRenderUnitTests
     }
 
     // The framework adorner stage: a SelectionAdorner drawn as a SECOND pass on top of the content. Proves the
-    // overlay renders over the content (white corner handle sits outside the red box, on a cleared background) -
+    // overlay renders over the content (the frame covers the red box's edge, the background stays cleared) -
     // i.e. RenderBounds-driven tooling frames from the framework, not the host. Raw BGRA copied out avoids Image.Load.
     [Test]
     public void Adorner_DrawsSelectionFrame_OnTopOfContent()
@@ -514,7 +514,7 @@ public class GpuRenderUnitTests
         var root = new TestRoot(64, 64);
         root.Add(box);
 
-        // Selection frame on the box: drawn on top, a couple px outside its bounds, with white corner handles.
+        // Selection frame on the box: drawn on top, just inside its bounds, with no corner handles.
         renderer.Adorners = [new Adamantium.UI.Controls.Adorners.SelectionAdorner(box)];
 
         Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
@@ -532,7 +532,8 @@ public class GpuRenderUnitTests
             {
                 Assert.That(Red(30, 30), Is.True, "content (red box) must render");
                 Assert.That(Black(2, 2), Is.True, "background outside the adorned area stays cleared");
-                Assert.That(White(15, 15), Is.True, "selection handle must render ON TOP, tucked inside the box corner");
+                Assert.That(Red(12, 30), Is.False, "the selection frame renders ON TOP of the box's edge");
+                Assert.That(White(15, 15), Is.False, "no corner handle: nothing is dragged by its corners");
             });
         }
         finally { System.IO.File.Delete(path); }
@@ -758,7 +759,7 @@ public class GpuRenderUnitTests
             Assert.Multiple(() =>
             {
                 Assert.That(AnyFrameInLeftStrip(), Is.True, "frame is drawn INSIDE the left edge, not clipped off-window");
-                Assert.That(AnyWhiteInTopLeft(), Is.True, "a corner handle sits inside the top-left corner");
+                Assert.That(AnyWhiteInTopLeft(), Is.False, "no corner handle in the top-left corner");
                 Assert.That(Red(32, 32), Is.True, "the element still shows through the center");
             });
         }
