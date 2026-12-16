@@ -873,7 +873,7 @@
         <Setter Property="DisplayTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <!-- The title takes the room; of a station, its name at most a part of it, its song in grey after it -
+                    <!-- The title takes the room; of a station, its name at most a part of it, its song in gray after it -
                          running, where it does not fit -, "live", the codec, how long it is listened to. -->
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                         <!-- The row as high whatever plays, a title or none, marks or none: a hidden title, "live" and

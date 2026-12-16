@@ -416,7 +416,7 @@ and are put here at a release.
   unasked; `Resume` goes on with it, `Cancel` gives it up for good and deletes its part. Saved ones are listed in
   `WebViewEngine.Downloads` until `ForgetDownload`. A download outlives the page that started it: closed while one
   comes in, the page is kept - shown nowhere, silent, blank - until the last is done or given up, an interrupted one
-  keeping it until it is resumed or cancelled; one still asked when its page closes is refused, and `Save` coming too
+  keeping it until it is resumed or canceled; one still asked when its page closes is refused, and `Save` coming too
   late says so. The sandbox's Web tab lists them under the page.
 - `WebViewEngine.StartAhead()`: Chromium started before the first page - CEF, and its processes (the GPU's, the
   network's, a page's) kept up by a blank page shown nowhere until the first browser is made, which then shows its
@@ -953,7 +953,7 @@ and are put here at a release.
   tiles a curve fill is drawn from (`CurveTileTree`) were made on the loop thread, path after path.
   `Geometry.PrepareForDrawing` makes them and the outline on the calling thread - what recording the draw makes -
   and `PdfPageDrawing.PrepareForDrawing` does so for a page's paths, clips and soft masks on one worker to a core,
-  stopping when cancelled; a path that fails is left to its draw. The tree is made with every tile's list in one
+  stopping when canceled; a path that fails is left to its draw. The tree is made with every tile's list in one
   buffer, a worker's buffers kept from tree to tree: for that map's 3.8 million pieces on one thread 0.6 GB, not
   4 GB, the trees the same to the bit - the collections had stopped the whole process for 4.4 s; nothing is held
   once the page is prepared. The page, prepared on 24 cores, is ready 1.3 s after it is written, not 5.6 s;
@@ -1004,7 +1004,7 @@ and are put here at a release.
   own focus now.
 - `TreeDataGrid`: a cell selected in a branch that was shut landed on the row that moved up into its place; it goes
   with its row now. Cells selected below a branch opened or shut, the active cell, the Shift anchor and an open edit
-  move with their rows; an edit whose row went is cancelled, never written into another record. Rows made again -
+  move with their rows; an edit whose row went is canceled, never written into another record. Rows made again -
   sorted, a details panel opened, the source changed - find the selection, the active cell and the edit on their records.
 - A ribbon put away - collapsed, or in a collapsed part of the window, as when an application shows tool bars in its
   place - leaves Alt to the window: it showed key tips over the hidden strip and took the letters typed after Alt.
@@ -1018,7 +1018,7 @@ and are put here at a release.
   was owed by nothing recorded, so the window kept the frame before until something else changed - and with two
   frames unshown the loop stopped recording at all, an application under automation never going idle. Seen when
   many pictures came at once: a PDF viewer's page thumbnails as another document opened.
-- Adamantium.Vulkan 1.3.1 and Slang 1.1.2: an empty string in a structure's field no longer runs past the marshalling
+- Adamantium.Vulkan 1.3.1 and Slang 1.1.2: an empty string in a structure's field no longer runs past the marshaling
   buffer.
 - A canvas's viewport part (`PART_Viewport`) cuts what it holds at its edge, whatever the template says: beside a
   panel of the template's own, a drawing wider than the view - a PDF sheet turned or zoomed - was drawn over the panel.
@@ -1049,7 +1049,7 @@ and are put here at a release.
   tips, came back in the theme the application started with - a dark card on a light theme. Anything kept out of every
   window while another theme came in is restyled as it joins a window again.
 - A canvas tool from another library shows what it is making as the pointer moves: the canvas draws the glass again
-  after each pointer event, key or text a tool handled and after a tool or one of its pointers is cancelled, not only
+  after each pointer event, key or text a tool handled and after a tool or one of its pointers is canceled, not only
   when the tool asked. A
   change of the snap mark draws only the glass again, not every layer.
 - A routed command about to run asks its binding again from where it came (`OriginalSource`, `Source`): a binding that
@@ -1182,7 +1182,7 @@ and are put here at a release.
   outline had no contour for the combination to read.
 - `PathGeometry` and `StreamGeometry` stroke their figures as given. A ring passing one point twice was stroked
   without its second pass, closed by a side it never had. A filled `PathGeometry` figure was stroked twice, and in an
-  even-odd `GeometryGroup` it was laid in twice and cancelled out.
+  even-odd `GeometryGroup` it was laid in twice and canceled out.
 - `ZoomBox.Reset()` holds: a wheel zoom still easing, or one waiting for its extent, no longer undoes it.
 - A style `BasedOn` another keeps its own value of a property the base sets too: a base's `{ObservableResource}`
   setter wrote its resource over the derived style's value when the resource came in or moved - a theme swap took
@@ -1710,7 +1710,7 @@ and are put here at a release.
   (`Adamantium.UI.Themes.SplashTheme.Splash`, or one its markup names through `ThemeContext.Theme`), never the
   application's - its border does not take the application's accent either - and carries a close button
   (`ShowCloseButton`): closing it before the hand-over cancels the start - `UIApplication.StartupCancellation` is
-  cancelled (an `OperationCanceledException` for it ends the start quietly), the startup window is not shown and the
+  canceled (an `OperationCanceledException` for it ends the start quietly), the startup window is not shown and the
   application ends - and `Elapsed`, how long it has been up, for a ticking timer. It takes the keyboard while it is
   active, but it is never the application's `ActiveWindow`, so no dialog takes it for its owner. `UIApplication.HoldSplash` keeps it up until what it returns is
   disposed - for a start that opens its first window later, from work of its own - and `UIApplication.IsStarting`
@@ -3913,7 +3913,7 @@ and are put here at a release.
 - A bevel join kept room for a round one's disc - 48 vertices a point where it writes 6.
 - A batch of dashed contours let each reserve the batch's whole output; each now reserves no more than a contour alone
   may write.
-- A mitred GPU stroke lost both segments at a point where the line turned exactly back on itself; they now meet flat.
+- A mitered GPU stroke lost both segments at a point where the line turned exactly back on itself; they now meet flat.
 - A cut dash pattern of an odd count, offset by more than its length, started with its runs on and off the wrong way
   round.
 - A dash animated by its phase jumped once a loop where an entry was shorter than a pixel.
@@ -3925,14 +3925,14 @@ and are put here at a release.
   one from markup reach a `SelectedIndex` named before them without clearing it on the way, and a `SelectedItem` named
   before its list comes is chosen when its row does. Nobody picked anything, so its `Command` does not run; a command's value the new list lacks is shown
   as the command reports it.
-- A stroke drawn on the CPU threw a mitred corner out without end where the line turned nearly back on itself -
+- A stroke drawn on the CPU threw a mitered corner out without end where the line turned nearly back on itself -
   common in map data: a corner of a 10-pixel pen reached a thousand pixels past it. Its tip now reaches no farther than
   four half-thicknesses, as the GPU stroke already clamped it.
 - A card opened from a menu's item left the focus nowhere when it closed: the item it had the focus from was gone with
   its menu. `FocusReturn.Restore` takes the element the overlay stands on and, the opener gone, gives the focus to what
   had it last in that element's focus scope - the field the menu was opened from; a popup passes its place in the tree.
 - An element drawing many geometries - a map's tiles - that gained or lost one before the others handed every
-  geometry after it to its neighbour's unit, and each was frozen, edged and stroked anew: dragging a vector map
+  geometry after it to its neighbor's unit, and each was frozen, edged and stroked anew: dragging a vector map
   stalled the drawing thread for seconds. A geometry now goes back to the unit that already drew it, wherever it
   stands; the edge's hole test also skips contours whose box cannot hold the probe. A `MeshGeometry` with its
   `Boundary` gets its fill ready for drawing - vertices, edge, antialiasing ring - where it is processed, on the worker
@@ -3947,7 +3947,7 @@ and are put here at a release.
   of 20 points took 26 s to process and filled nothing. Only filled figures are cut now, as in `PathGeometry`; the
   others are stroked as given (about 50 ms for the same lines), an open figure staying open.
 - A closed contour of two points stroked with miter joins drew from NaN vertices; it is drawn open now.
-- The depth a translucent stroke clears for its union fell short of a mitred corner's tip when zoomed out.
+- The depth a translucent stroke clears for its union fell short of a mitered corner's tip when zoomed out.
 - A key that types into a focused text field ran the gestures of what holds the field: a minus typed into a field
   placed on a map zoomed the map out. The elements around a text entry no longer take its typing keys for their key
   bindings or command gestures; the field's own bindings, and Ctrl or function keys, reach them as before.
@@ -3993,7 +3993,7 @@ and are put here at a release.
   where it is: with no insertion point the drop took it out and appended it at the end. The drag over its own list
   shows that nothing would happen; dropped into it from another list, it lands as before.
 - A tab put into a `TabControl` before the selected one leaves the selection on that tab; the control kept the index,
-  which selected its neighbour.
+  which selected its neighbor.
 - A tab dragged along a strip that pans keeps its title and its bar: past the visible part, its container was parked
   from under the pointer, leaving the gap empty and the bar where it had been. Let go far from where it started, it
   settles straight into its new place: the settle was summed from the widths of the tabs it passed, and those the strip
@@ -4025,7 +4025,7 @@ and are put here at a release.
   application opening its first window from its own start had to hold it by hand. `IWindow.Displayed` is raised when
   the window comes on screen and `IWindow.Hidden` when it is hidden, and a window opened by window navigation is
   returned once it has come on screen or been hidden - so the window it replaces goes then, rather than leaving nothing
-  in its place meanwhile; one closed before it came on screen fails the opening, and a cancelled wait leaves the window
+  in its place meanwhile; one closed before it came on screen fails the opening, and a canceled wait leaves the window
   open. A splash left up does not keep an application that ends with its last window running.
 - Docking: a tab folded against a side has its icon above its turned label, upright, in Fluent, Graphite and MacOs;
   the icon stood beside the label in the row, as on a tab lying flat.
@@ -4089,7 +4089,7 @@ and are put here at a release.
   are sent to the compositor at once.
 - Waiting for the application to settle - an automation step, say - never ended while every window was minimized and
   glyphs waited to be uploaded: they land only in a frame, and no window drew one.
-- A misspelt weight or width of a run or a span (`FontWeight?`, `FontStretch?`) passed the build and threw where the
+- A misspelled weight or width of a run or a span (`FontWeight?`, `FontStretch?`) passed the build and threw where the
   view was built: the build checks values of a nullable property's type too now.
 - A finger or pen held still for the holding time could tap instead of hold - lifted, or joined by a second finger
   that took it into a manipulation: the hold's timer reaches the loop on its own, and a busy loop took the next event
@@ -4116,7 +4116,7 @@ and are put here at a release.
   floor its mirror image meets its own glow as a mirror would, fading from where the mirrored element begins.
 - Leaving a `NumericUpDown`, or pressing Enter in it, with its text as it was shown put the shown number in - 453.5433
   shown as 453.54 became 453.54. Text left as shown now puts nothing in.
-- A grid of labelled boxes in a ribbon's group showed to automation as a stand-in button that could do nothing, the
+- A grid of labeled boxes in a ribbon's group showed to automation as a stand-in button that could do nothing, the
   boxes in it out of reach. They are the group's children now (`ItemsControlAutomationPeer.ShowsWhatPanelsHold`).
 - A picture larger than the device's textures - past its maxImageDimension2D - went to the GPU as it was. It goes up
   shrunk to fit (`ImageDownscaler`), each texel the average of the pixels it covers, once for every device of that

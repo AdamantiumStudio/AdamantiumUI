@@ -158,7 +158,7 @@ public partial class RibbonShellViewModel : IWindowAware
 
     [Command] private void Extrude() => LastAction = RibbonAction.Extruded;
 
-    [Command] private void Bevel() => LastAction = RibbonAction.Bevelled;
+    [Command] private void Bevel() => LastAction = RibbonAction.Beveled;
 
     [Command] private void Subdivide() => LastAction = RibbonAction.Subdivided;
 
@@ -251,7 +251,7 @@ public partial class RibbonShellViewModel : IWindowAware
         }
     }
 
-    // Open until the switch closes it - cancelling the token it was shown with - or its own close button does.
+    // Open until the switch closes it - canceling the token it was shown with - or its own close button does.
     private async System.Threading.Tasks.Task ShowDiagnosticsWindow()
     {
         using var shown = new System.Threading.CancellationTokenSource();

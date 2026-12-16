@@ -24,7 +24,7 @@ public class SystemAppearanceReadTests
     [Test]
     public void ReadingItTwiceGivesTheSameAnswer()
     {
-        // Marshalling a by-ref size that the call REWRITES is the usual way this goes wrong: the first read succeeds,
+        // Marshaling a by-ref size that the call REWRITES is the usual way this goes wrong: the first read succeeds,
         // the second is handed a size of zero and fails. Asking twice is what catches it.
         var first = Win32Interop.SystemPrefersDarkAppearance();
         var second = Win32Interop.SystemPrefersDarkAppearance();

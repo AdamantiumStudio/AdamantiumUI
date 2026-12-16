@@ -50,7 +50,7 @@ public interface IRegion : INotifyPropertyChanged
     Task<NavigationResult> NavigateToInstanceAsync(object viewModel, string viewKey, NavigationParameters parameters = null, CancellationToken cancellationToken = default);
 
     /// <summary>Hands a view-model the region shows already new parameters: it hears them in OnNavigatedToAsync with
-    /// <see cref="NavigationMode.Refresh"/>. Nothing is left, journaled or cancelled - it is not a move.</summary>
+    /// <see cref="NavigationMode.Refresh"/>. Nothing is left, journaled or canceled - it is not a move.</summary>
     Task<NavigationResult> RefreshAsync(object viewModel, NavigationParameters parameters = null, CancellationToken cancellationToken = default);
     Task<NavigationResult> GoBackAsync(CancellationToken cancellationToken = default);
     Task<NavigationResult> GoForwardAsync(CancellationToken cancellationToken = default);

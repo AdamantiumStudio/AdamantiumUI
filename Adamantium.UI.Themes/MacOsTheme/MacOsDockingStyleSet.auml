@@ -444,7 +444,7 @@
                             <Setter TargetName="PART_TabStrip" Property="Orientation" Value="Vertical"/>
                             <Setter TargetName="StripRow" Property="Grid.Row" Value="1"/>
                             <Setter TargetName="StripRow" Property="Grid.Column" Value="0"/>
-                            <!-- Down the column: the ▾ goes under the tabs, centred and as small as the document
+                            <!-- Down the column: the ▾ goes under the tabs, centered and as small as the document
                                  strip's on a side. -->
                             <Setter TargetName="PART_TabOverflow" Property="Grid.Row" Value="1"/>
                             <Setter TargetName="PART_TabOverflow" Property="Grid.Column" Value="0"/>

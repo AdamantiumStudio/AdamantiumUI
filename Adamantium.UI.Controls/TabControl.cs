@@ -271,7 +271,7 @@ public class TabControl : Selector
     private readonly HashSet<object> _openOrderSet = new();
     private bool _evicting;
 
-    // Reconciled rather than journalled: a bound collection reports a Reset that names nothing.
+    // Reconciled rather than journaled: a bound collection reports a Reset that names nothing.
     private void SyncOpenOrder()
     {
         var open = OpenTabs();
@@ -543,7 +543,7 @@ public class TabControl : Selector
         var pending = TakePendingSelectionIndex();
 
         // The selected tab still there keeps the selection wherever it now stands: one inserted before it moved its
-        // index, and keeping the index selected its neighbour.
+        // index, and keeping the index selected its neighbor.
         var kept = SelectedItem != null ? IndexOfItem(SelectedItem) : -1;
 
         var index = Items.Count == 0 ? -1
@@ -1980,7 +1980,7 @@ public class TabControl : Selector
     public event EventHandler<TabCloseRequestedEventArgs> TabCloseRequested;
 
     /// <summary>Closes the tab of <paramref name="item"/> the way its close button does: <see cref="TabCloseRequested"/>,
-    /// which may cancel; then the tab is taken out, the selection going to its neighbour, and
+    /// which may cancel; then the tab is taken out, the selection going to its neighbor, and
     /// <see cref="CloseTabCommand"/> is told. For a key that closes a tab, or a page that closes itself.</summary>
     public void CloseTab(object item)
     {

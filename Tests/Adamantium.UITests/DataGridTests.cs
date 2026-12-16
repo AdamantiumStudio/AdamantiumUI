@@ -763,7 +763,7 @@ public class DataGridTests
     }
 
     // A flat list nests nothing: its first column keeps no expander strip and draws at its own edge, like the others -
-    // an icon column of a list stays centred in its width.
+    // an icon column of a list stays centered in its width.
     [Test]
     public void AFlatList_KeepsNoExpanderStrip_ATreeDoes()
     {
@@ -3702,7 +3702,7 @@ public class DataGridTests
         });
     }
 
-    // The same two modifiers the cells answer to, for the same reason: a person who has learnt them over the data does
+    // The same two modifiers the cells answer to, for the same reason: a person who has learned them over the data does
     // not learn them again over the strip.
     [Test]
     public void ShiftStretchesTheStrip_CtrlAddsAnotherRow()

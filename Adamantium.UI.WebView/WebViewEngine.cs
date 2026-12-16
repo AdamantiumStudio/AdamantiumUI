@@ -182,7 +182,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
     private void KeepDownloads()
     {
-        // Closing, what Chromium says - cancelled, every one - is not what the next run is to list.
+        // Closing, what Chromium says - canceled, every one - is not what the next run is to list.
         if (!shutDown)
         {
             downloadHistory.Save(downloads);
@@ -208,7 +208,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
 
     /// <summary>A download Chromium says no more of, not on <see cref="Downloads"/>, is not kept; the page closed while
     /// it came in goes once its last download is done. A listed one whose state or reason changed is written to the
-    /// profile - closing, only one that completed, the rest kept as they were before Chromium cancelled them.</summary>
+    /// profile - closing, only one that completed, the rest kept as they were before Chromium canceled them.</summary>
     internal void DownloadHeard(WebDownload download)
     {
         if (download.KeptDiffers && !shutDown)

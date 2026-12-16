@@ -436,7 +436,7 @@ public class TabStripScrollerTests
         });
     }
 
-    // A bound collection arrives ALL AT ONCE, which reports as a Reset and names nothing that was added. Journalling the
+    // A bound collection arrives ALL AT ONCE, which reports as a Reset and names nothing that was added. Journaling the
     // open order from the change args alone left it empty, the cap could not name an oldest tab, and a strip bound to
     // twelve items sat at twelve with a limit of five.
     [Test]

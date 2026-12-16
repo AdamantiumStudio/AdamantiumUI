@@ -204,7 +204,7 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         private set => Set(ref interruptReason, value);
     }
 
-    /// <summary>Whether it is done with - completed or cancelled. An interrupted one is not: it may go on.</summary>
+    /// <summary>Whether it is done with - completed or canceled. An interrupted one is not: it may go on.</summary>
     public bool IsFinished => state is WebDownloadState.Completed or WebDownloadState.Cancelled;
 
     public event PropertyChangedEventHandler PropertyChanged;

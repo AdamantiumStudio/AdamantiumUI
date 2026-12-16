@@ -69,7 +69,7 @@
                          AutomationProperties.AutomationId="WebPage"/>
         </Grid>
         <!-- The files the pages downloaded, where the user said to save them: how far each has come, paused, gone on,
-             cancelled, and taken off the list once done. -->
+             canceled, and taken off the list once done. -->
         <ItemsControl Grid.Row="2" ItemsSource="{Binding Downloads}" Margin="8,0,8,0"
                       AutomationProperties.AutomationId="WebDownloads">
             <ItemsControl.ItemTemplate>

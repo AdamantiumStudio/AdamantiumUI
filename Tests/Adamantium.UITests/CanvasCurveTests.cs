@@ -169,7 +169,7 @@ public class CanvasCurveTests
         });
     }
 
-    // Every kind draws: the three differ by one call to the maths and by nothing else around them.
+    // Every kind draws: the three differ by one call to the math and by nothing else around them.
     [TestCase(CanvasCurve.Bezier)]
     [TestCase(CanvasCurve.BSpline)]
     [TestCase(CanvasCurve.Nurbs)]

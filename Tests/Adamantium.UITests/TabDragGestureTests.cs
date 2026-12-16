@@ -12,7 +12,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// The GESTURE end of tab dragging - what the pointer has to be doing for a drag to begin at all. The reorder maths it
+// The GESTURE end of tab dragging - what the pointer has to be doing for a drag to begin at all. The reorder math it
 // leads to is covered by TabStripScrollerTests; here the question is only whether the strip picks a tab up, and along
 // which axis it then moves.
 [TestFixture]

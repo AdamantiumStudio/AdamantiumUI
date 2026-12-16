@@ -1485,7 +1485,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
 
     private Vector2<double> PointerAt(IntPtr lParam)
     {
-        // While looking, the messages tell of the centre the cursor is pinned to: the pointer stays where it vanished.
+        // While looking, the messages tell of the center the cursor is pinned to: the pointer stays where it vanished.
         if (!_relativeActive)
         {
             _pointerAt = ToLogical(Messages.PointFromLParam(lParam));
@@ -1598,7 +1598,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Win32Interop.ShowCursor(false);
             _recenterScreen = ClientCenterScreen();
             Win32Interop.SetCursorPos(_recenterScreen.X, _recenterScreen.Y);
-            // Held with no button down - by a game, say - the pointer is nobody's: at the centre, not over what was
+            // Held with no button down - by a game, say - the pointer is nobody's: at the center, not over what was
             // clicked last.
             if (!osMouseCaptured)
             {

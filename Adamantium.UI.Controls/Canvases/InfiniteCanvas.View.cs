@@ -546,7 +546,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     {
         var by = to - _travel;
 
-        // What the edge let through is what the camera travelled: a step it stops is no step, and a coast ends there.
+        // What the edge let through is what the camera traveled: a step it stops is no step, and a coast ends there.
         var before = Offset;
         SetCurrentValue(OffsetProperty, Offset + by);
         _travel += Offset - before;
@@ -618,7 +618,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     }
 
     /// <summary>Draws the glass again - what the tool is making and the pointer's marks - leaving the layers under it as
-    /// they are. The canvas does it after each pointer event a tool handled and after a tool is cancelled.</summary>
+    /// they are. The canvas does it after each pointer event a tool handled and after a tool is canceled.</summary>
     public void RepaintGlass() => _front?.InvalidateRender(false);
 
     /// <summary>Everything on the plane, wherever it is - what a whole graph is, as against what can be seen of one.

@@ -6,11 +6,11 @@ namespace Adamantium.UI.Rendering;
 
 /// <summary>Draws something whose pieces overlap so that each pixel is laid down once, by its nearest piece: the shared
 /// depth in a rectangle is scratch - <see cref="Settle"/> clears it and draws depth alone, <see cref="Lay"/> draws the
-/// colour where a piece is the nearest, <see cref="Finish"/> puts the state back. Both draws must give the same depth.
+/// color where a piece is the nearest, <see cref="Finish"/> puts the state back. Both draws must give the same depth.
 /// </summary>
 internal static class DepthUnion
 {
-    /// <summary>Every colour channel written.</summary>
+    /// <summary>Every color channel written.</summary>
     public const ColorComponentFlagBits AllColorComponents = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
                                                              ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
 
@@ -24,7 +24,7 @@ internal static class DepthUnion
         device.DepthWriteEnable = true;
     }
 
-    /// <summary>Sets the colour draw: only where the depth settled is this fragment's.</summary>
+    /// <summary>Sets the color draw: only where the depth settled is this fragment's.</summary>
     public static void Lay(IGraphicsDevice device)
     {
         device.ColorComponentFlags = AllColorComponents;

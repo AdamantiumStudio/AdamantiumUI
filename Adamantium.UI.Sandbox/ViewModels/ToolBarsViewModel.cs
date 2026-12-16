@@ -32,7 +32,7 @@ public partial class ToolBarsViewModel : TabPageViewModel
     /// <summary>Where the sections that do not fit on the picture's bar go: to its menu, or onto a new column.</summary>
     [Bindable] private Adamantium.UI.Controls.CommandWrapping _sideWrapping;
 
-    /// <summary>The picture's size, in centimetres, as its two number boxes show it.</summary>
+    /// <summary>The picture's size, in centimeters, as its two number boxes show it.</summary>
     [Bindable] private double? _pictureWidth = 5.08;
 
     [Bindable] private double? _pictureHeight = 3.49;

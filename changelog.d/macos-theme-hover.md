@@ -12,5 +12,5 @@
 
 ### Fixed
 
-- A three-state macOS checkbox pressed while mixed went grey under its accent border: it darkens the accent, as a
+- A three-state macOS checkbox pressed while mixed went gray under its accent border: it darkens the accent, as a
   checked one does.

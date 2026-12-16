@@ -663,7 +663,7 @@ public class PropertyRow : Control
         _action.Content = image;
     }
 
-    // The button greyed while its command cannot run, as a command's button is - listened to as a button listens.
+    // The button grayed while its command cannot run, as a command's button is - listened to as a button listens.
     private void FollowActionCommand()
     {
         var command = ShowActionButton ? Definition.ActionCommand : null;
