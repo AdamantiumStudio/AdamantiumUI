@@ -40,7 +40,7 @@
     <Phrase Key="StyledRuns" Text="Runs with backgrounds, lines and sizes:"/>
     <Phrase Key="Highlighted" Text="highlighted"/>
     <Phrase Key="Underlined" Text="underlined"/>
-    <Phrase Key="Misspelt" Text="mispelled"/>
+    <Phrase Key="Misspelled" Text="mispelled"/>
     <Phrase Key="Struck" Text="struck out"/>
     <Phrase Key="Large" Text="and large"/>
     <Phrase Key="WeightsTitle" Text="Weights and slants of one family:"/>

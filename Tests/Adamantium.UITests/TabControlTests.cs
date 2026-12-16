@@ -486,7 +486,7 @@ public class TabControlTests
     // Closed from code - a key, a page that closes itself - the tab shown gives way to the one after it, or the one
     // before when it was the last, as a click on its × does.
     [Test]
-    public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbour()
+    public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbor()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
         var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = list, SelectedItem = "B" };
@@ -654,7 +654,7 @@ public class TabControlTests
     }
 
     // A tab put in before the selected one - a torn-off tab carried back - moves the selected one's index, not the
-    // selection: keeping the index selected its neighbour.
+    // selection: keeping the index selected its neighbor.
     [Test]
     public void ATabInsertedBeforeTheSelectedOne_LeavesTheSelectionOnIt()
     {

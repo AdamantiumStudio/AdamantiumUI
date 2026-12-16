@@ -124,7 +124,7 @@ public class PrintSheetsTests
 
     // Laid out on the sheet with margins of its own, which the printer may not reach: fitted inside what it reaches.
     [Test]
-    public void APageWithItsOwnMargins_FitsTheSheetInsideThePrintersMargins_Centred()
+    public void APageWithItsOwnMargins_FitsTheSheetInsideThePrintersMargins_Centered()
     {
         var capabilities = new PrinterCapabilities
         {
@@ -141,7 +141,7 @@ public class PrintSheetsTests
         var scale = Math.Min((PaperSize.A4.Width - 40) / PaperSize.A4.Width, (PaperSize.A4.Height - 40) / PaperSize.A4.Height);
         Assert.That(landed.Width, Is.EqualTo(PaperSize.A4.Width * scale).Within(1e-2));
         Assert.That(landed.X, Is.EqualTo(20).Within(1e-2), "A4's width is what fits between the margins first");
-        Assert.That(landed.Y + landed.Height / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "centred down");
+        Assert.That(landed.Y + landed.Height / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "centered down");
         Assert.That(session.Groups.Single().Clip, Is.InstanceOf<RectangleGeometry>(), "cut to what the printer reaches");
     }
 
@@ -255,7 +255,7 @@ public class PrintSheetsTests
             corners[0]);
     }
 
-    // The centre of what the printer reaches of the sheet.
+    // The center of what the printer reaches of the sheet.
     private static Vector2<double> MiddleOf(PrintSheets sheets)
     {
         var size = sheets.Sheet.Size;
@@ -273,7 +273,7 @@ public class PrintSheetsTests
     }
 
     [Test]
-    public void APageOfItsOwnSize_IsPrintedAtThatSize_Centred()
+    public void APageOfItsOwnSize_IsPrintedAtThatSize_Centered()
     {
         var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(300, 400)),
             new PrintSettings { Scaling = PrintScaling.ActualSize }, PrinterCapabilities.Pdf);
@@ -284,8 +284,8 @@ public class PrintSheetsTests
         {
             Assert.That(box.Width, Is.EqualTo(300).Within(1e-2));
             Assert.That(box.Height, Is.EqualTo(400).Within(1e-2));
-            Assert.That(box.X + box.Width / 2, Is.EqualTo(middle.X).Within(1e-2), "not centred across");
-            Assert.That(box.Y + box.Height / 2, Is.EqualTo(middle.Y).Within(1e-2), "not centred down");
+            Assert.That(box.X + box.Width / 2, Is.EqualTo(middle.X).Within(1e-2), "not centered across");
+            Assert.That(box.Y + box.Height / 2, Is.EqualTo(middle.Y).Within(1e-2), "not centered down");
         });
     }
 
@@ -493,7 +493,7 @@ public class PrintSheetsTests
         {
             Assert.That(box.Width, Is.EqualTo(page.Width * scale).Within(1e-2), "turned: not as wide as it is");
             Assert.That(box.Height, Is.EqualTo(page.Height * scale).Within(1e-2), "turned: not as high as it is");
-            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "not centred across");
+            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "not centered across");
             Assert.That(topLeft.X, Is.EqualTo(box.X).Within(1e-2), "its top left corner is elsewhere");
             Assert.That(topLeft.Y, Is.EqualTo(box.Y).Within(1e-2), "its top left corner is elsewhere");
         });

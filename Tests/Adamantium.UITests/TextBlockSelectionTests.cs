@@ -556,7 +556,7 @@ public class TextBlockSelectionTests
         });
     }
 
-    private static (TextBlock Block, Border Other, Window Window) WithANeighbour(string text = "Hello world")
+    private static (TextBlock Block, Border Other, Window Window) WithANeighbor(string text = "Hello world")
     {
         var block = new TextBlock { Text = text };
         var other = new Border { Height = 20 };
@@ -576,7 +576,7 @@ public class TextBlockSelectionTests
     [Test]
     public void CtrlCCopiesTheSelection_WithTheKeyboardOnAButton()
     {
-        var (block, button, _) = WithANeighbour();
+        var (block, button, _) = WithANeighbor();
         button.Focusable = true;
         TextBlock.SetIsTextSelectionEnabled(button, false);
         PressAt(block, 0);
@@ -645,7 +645,7 @@ public class TextBlockSelectionTests
     [Test]
     public void CtrlInsertWithTheKeyboardElsewhereIsLeftAlone()
     {
-        var (block, other, _) = WithANeighbour();
+        var (block, other, _) = WithANeighbor();
         other.Focusable = true;
         block.SelectAll();
         FocusManager.Focus(other);
@@ -764,7 +764,7 @@ public class TextBlockSelectionTests
     [Test]
     public void APressIntoATextFieldLetsTheSelectionGo()
     {
-        var (block, other, _) = WithANeighbour();
+        var (block, other, _) = WithANeighbor();
         TextBlock.SetIsTextSelectionEnabled(other, false);
         var field = new TextBox { Width = 100, Height = 20 };
         other.Child = field;

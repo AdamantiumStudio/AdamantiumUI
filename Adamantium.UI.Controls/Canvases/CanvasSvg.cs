@@ -161,12 +161,12 @@ public static class CanvasSvg
 
         if (written == null) return null;
 
-        Labelled(written, item);
+        Labeled(written, item);
         into.Add(written);
         return written;
     }
 
-    private static void Labelled(XElement element, ICanvasItem item)
+    private static void Labeled(XElement element, ICanvasItem item)
     {
         var words = element.Name.LocalName == "text";
         if (!string.IsNullOrEmpty(item.Comment))
