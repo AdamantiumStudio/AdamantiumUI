@@ -158,7 +158,7 @@ internal sealed class DockingAreaHost : IDockingHost
         foreach (var id in e.PaneIds)
         {
             if (_area.PaneById(id) is not { } pane || ViewModelOf(pane) is not IDocument document) continue;
-            if (!await document.SaveAsync()) e.Failed = true;
+            if (!await document.SaveBeforeClosingAsync()) e.Failed = true;
         }
     }
 }

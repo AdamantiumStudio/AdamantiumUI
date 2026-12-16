@@ -561,6 +561,8 @@ public class PropertyGrid : Control
             var at = 0;
             GiveIcon(section, targets.Count > 0 ? targets[0] : null);
 
+            // In the tree before its lines are read: one bound to the grid's view model reads a fallback out of it.
+            _host.Children.Add(section);
             foreach (var definition in section.Properties)
             {
                 AddRow(rows, definition, targets, 0, whole ? null : wanted, ref at);
@@ -577,9 +579,11 @@ public class PropertyGrid : Control
 
             // A section with nothing in it is not an empty section, it is one the search has no answer from - and a
             // column of empty headers reads as a result.
-            if (searching && rows.Children.Count == 0) continue;
-
-            _host.Children.Add(section);
+            if (searching && rows.Children.Count == 0)
+            {
+                _host.Children.Remove(section);
+                continue;
+            }
 
             // SetCurrentValue, not the setter: folding state is two-way bindable, and a Local value written from here
             // would outrank the binding and leave the section deaf to its own view-model ever after. A bound one rests
@@ -1472,9 +1476,6 @@ public class PropertyGrid : Control
     // A line changing while the grid builds is the grid's own reading of it - a binding found late, settled as its row
     // is made: one more pass, once for each line. The same line asking again is a value handed out new on every read,
     // which would never let the build end.
-    // Outside a build, a change of an item's line is built by the next measure, once for all of them: a list's copies
-    // change together - their choices replaced, a setting of the line as written - and each building at once would be a
-    // build per item.
     private void OnDefinitionLayoutChanged(object sender, EventArgs e)
     {
         // A line let go of says what it gives back as it goes: nothing to build for.
@@ -1497,8 +1498,8 @@ public class PropertyGrid : Control
             return;
         }
 
-        if (line.Original != null || line is ItemHeaderLine) RebuildOnMeasure();
-        else Rebuild();
+        // Once for all that change together: a list's copies, or the lines one value of the view model has read-only.
+        RebuildOnMeasure();
     }
 
     // The layout's own "once a frame": the rows marked stale, built again when the grid is measured.
