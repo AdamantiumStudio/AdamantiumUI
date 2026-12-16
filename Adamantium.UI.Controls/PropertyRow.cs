@@ -226,6 +226,7 @@ public class PropertyRow : Control
         else Read();
 
         ApplyContent();
+        ApplyNameWidth();
     }
 
     /// <summary>Writes what the editor holds. What the editors' own signals call, and what a test can call directly.</summary>

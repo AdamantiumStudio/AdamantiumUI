@@ -65,7 +65,7 @@ public abstract class PropertyDefinition : FundamentalUIComponent
         typeof(bool), typeof(PropertyDefinition), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(nameof(IsReadOnly),
-        typeof(bool), typeof(PropertyDefinition), new PropertyMetadata(false));
+        typeof(bool), typeof(PropertyDefinition), new PropertyMetadata(false, OnRowStateChanged));
 
     /// <summary>Whether the line is shown at all. Bindable like everything else here, which is what an inspector with a
     /// "show advanced" switch is made of.</summary>
@@ -76,7 +76,7 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     /// a column of buttons that mostly do nothing, and a line that offers one had better mean it.</summary>
     public static readonly AdamantiumProperty ShowActionButtonProperty = AdamantiumProperty.Register(
         nameof(ShowActionButton), typeof(bool), typeof(PropertyDefinition),
-        new PropertyMetadata(false, OnShowActionButtonChanged));
+        new PropertyMetadata(false, OnRowStateChanged));
 
     /// <summary>What the "..." button runs. The editor in the value cell says what the property IS; this is for
     /// everything a cell cannot hold - a file to pick, a longer form to open, a value to be computed from elsewhere -
@@ -501,9 +501,7 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     private static void OnWordsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.WordsChanged?.Invoke(component, EventArgs.Empty);
 
-    // The row reads this when it is bound, so a line that gains its button while the inspector is open has to be told
-    // to look again - the same reason IsVisible says so.
-    private static void OnShowActionButtonChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+    private static void OnRowStateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.LayoutChanged?.Invoke(component, EventArgs.Empty);
 
     // Being ASSIGNED is what gives a property a default, whatever it was assigned - null included.

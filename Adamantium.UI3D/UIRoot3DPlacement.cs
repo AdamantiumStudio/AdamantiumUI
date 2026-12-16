@@ -429,7 +429,8 @@ internal sealed class UIRoot3DPlacement
     {
         var key = plate.GetType().FullName;
         var place = ControlsPlace.Find(entity, key);
-        if (place != null)
+        // A place already given up is still under its entity, and leaves it with the next frame.
+        if (place != null && !_entities.IsBeingRemoved(place))
         {
             _left.Remove(place);
         }

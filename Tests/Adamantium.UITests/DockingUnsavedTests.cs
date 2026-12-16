@@ -174,6 +174,7 @@ public class DockingUnsavedTests
 
         public string Key { get; private set; } = "untitled";
         public int Saves { get; private set; }
+        public bool InUse { get; set; }
         public bool Disposed { get; private set; }
         public int Line { get; private set; }
         public NavigationMode Mode { get; private set; }
@@ -197,9 +198,17 @@ public class DockingUnsavedTests
 
         public Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
+            if (InUse) return Task.FromResult(false);
+
             Saves++;
             IsDirty = false;
             return Task.FromResult(true);
+        }
+
+        public Task<bool> SaveBeforeClosingAsync(CancellationToken cancellationToken = default)
+        {
+            InUse = false;
+            return SaveAsync(cancellationToken);
         }
 
         public Task OnNavigatedToAsync(NavigationContext context, CancellationToken cancellationToken = default)
@@ -272,6 +281,24 @@ public class DockingUnsavedTests
             Assert.That(script.Disposed, Is.True, "a closed document is done with");
             Assert.That(docking.ViewModels, Does.Not.Contain(script));
         });
+    }
+
+    // Not to be saved while it is in use, it is closed all the same: told to save before closing, it ends that use first.
+    [Test]
+    public async Task ADocumentInUse_IsSavedAsItCloses_AndNotBySavingAlone()
+    {
+        var (area, _, docking, _) = Docking();
+        var script = await docking.OpenDocumentAsync<Script>("main.cs");
+        script.IsDirty = true;
+        script.InUse = true;
+        TreeLoop.Flush(area.PaneById("main.cs"));
+
+        Assert.That(await docking.SaveAllAsync(), Is.False);
+        Assert.That(script.InUse, Is.True);
+
+        AnswerWith(area, UnsavedAnswer.Save);
+        Assert.That(await docking.CloseAsync(script), Is.True);
+        Assert.That(script.Saves, Is.EqualTo(1));
     }
 
     [Test]

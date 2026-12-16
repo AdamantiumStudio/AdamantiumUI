@@ -107,5 +107,6 @@ public interface IDockingRegion
     /// <summary>A pane went to another zone, or folded away, or came back from its strip.</summary>
     event EventHandler<DockingPaneEventArgs> PlacementChanged;
 
+    /// <summary><see cref="ActivePane"/> or <see cref="ActiveDocument"/> is another one now.</summary>
     event EventHandler ActivePaneChanged;
 }
