@@ -2821,8 +2821,26 @@ public class PropertyGridTests
         Assert.That(RowOf(grid, hidden), Is.Null);
 
         hidden.IsVisible = true;
+        Settled(grid);
 
         Assert.That(RowOf(grid, hidden), Is.Not.Null, "the grid has to rebuild when a line says it is shown again");
+    }
+
+    // Three axes read-only by one value of the view model: the rows are built once for them, not once for each.
+    [Test]
+    public void LinesChangingTogether_AreBuiltOnce()
+    {
+        var lines = Enumerable.Range(0, 3)
+            .Select(at => new NumericProperty { Header = "Scale " + at, Binding = new Binding("Scale") }).ToArray();
+        var grid = Built(Section(new Target(), lines));
+        var stood = RowOf(grid, lines[0]);
+
+        foreach (var line in lines)
+            line.IsReadOnly = true;
+
+        Assert.That(RowOf(grid, lines[0]), Is.SameAs(stood), "nothing is built before the next layout");
+        Settled(grid);
+        Assert.That(lines.Select(line => RowOf(grid, line).IsReadOnly), Is.All.True);
     }
 
     // A rebuild requested during a rebuild must not re-enter (it would add sections twice). Reading this property makes

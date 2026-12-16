@@ -1,3 +1,8 @@
+### Changed
+
+- A `PropertyGrid` builds its rows once for all the lines that change together, by the next layout: each line turned
+  visible, given its "..." button or made read-only built them all again at once.
+
 ### Fixed
 
 - A `PropertyGrid` line whose `IsReadOnly` changes while it is shown turns read-only, or editable again, at once: the
