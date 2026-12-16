@@ -43,6 +43,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // RenderTargetPanel owns the saved cursor position.
     private bool _relativeActive;
     private NativePoint _recenterScreen;
+    private Vector2<double> _pointerAt;
     private char _highSurrogate;
     private bool _inputMethodOff;
 
@@ -1472,7 +1473,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             trackMouse = true;
             Win32Interop.TrackMouseEvent(ref tm);
         }
-        var eventArgs = new RawPointerEventArgs(RawPointerEventType.Move, window, ToLogical(Messages.PointFromLParam(lParam)),
+        var eventArgs = new RawPointerEventArgs(RawPointerEventType.Move, window, PointerAt(lParam),
             WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard), GetTimeStamp());
         DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         // A drag's override cursor: WM_SETCURSOR barely fires while the mouse is captured, so re-assert the override on
@@ -1480,6 +1481,17 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         if (UIContext.CursorState.Override is { } dragCursor) Cursor.Platform?.Apply(dragCursor);
         handled = true;
         return IntPtr.Zero;
+    }
+
+    private Vector2<double> PointerAt(IntPtr lParam)
+    {
+        // While looking, the messages tell of the centre the cursor is pinned to: the pointer stays where it vanished.
+        if (!_relativeActive)
+        {
+            _pointerAt = ToLogical(Messages.PointFromLParam(lParam));
+        }
+
+        return _pointerAt;
     }
 
     private IntPtr HandleMouseLeave(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
@@ -1496,7 +1508,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     {
         var modifiers = WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard);
         var eventType = WindowsMouseDeviceExtension.EventTypeFromMessage(windowMessage, wParam, out var button);
-        var eventArgs = new RawPointerEventArgs(eventType, window, ToLogical(Messages.PointFromLParam(lParam)),
+        var eventArgs = new RawPointerEventArgs(eventType, window, PointerAt(lParam),
             modifiers, GetTimeStamp()) { ChangedButton = button };
         DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
 
@@ -1586,6 +1598,13 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Win32Interop.ShowCursor(false);
             _recenterScreen = ClientCenterScreen();
             Win32Interop.SetCursorPos(_recenterScreen.X, _recenterScreen.Y);
+            // Held with no button down - by a game, say - the pointer is nobody's: at the centre, not over what was
+            // clicked last.
+            if (!osMouseCaptured)
+            {
+                var center = ScreenToClient(new PixelPoint(_recenterScreen.X, _recenterScreen.Y));
+                _pointerAt = ToLogical(new Vector2<double>(center.X, center.Y));
+            }
         }
         else if (!enable && _relativeActive)
         {
@@ -1667,7 +1686,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         var eventArgs = new RawPointerWheelEventArgs(
             Messages.GetWheelDelta(wParam),
             window,
-            window.PointToClient(ToPixel(Messages.PointFromLParam(lParam))),
+            _relativeActive ? _pointerAt : window.PointToClient(ToPixel(Messages.PointFromLParam(lParam))),
             WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard),
             GetTimeStamp(),
             windowMessage == WindowMessages.MouseHwheel);

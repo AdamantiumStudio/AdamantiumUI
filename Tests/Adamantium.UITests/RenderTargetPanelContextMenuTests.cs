@@ -59,8 +59,9 @@ public class RenderTargetPanelContextMenuTests
     public void ARightDragThatTurnedTheCamera_OpensNoMenu()
     {
         RightDown(50, 50);
+        Drag(80, 50);
         Look(30, 0);
-        RightUp(50, 50);
+        RightUp(80, 50);
 
         Assert.That(_menu.IsOpen, Is.False);
     }
@@ -69,8 +70,8 @@ public class RenderTargetPanelContextMenuTests
     public void AHandShakingUnderTheDragThreshold_StillClicks()
     {
         RightDown(50, 50);
-        Look(2, -1);
-        RightUp(50, 50);
+        Drag(52, 49);
+        RightUp(52, 49);
 
         Assert.That(_menu.IsOpen, Is.True);
     }
@@ -79,11 +80,24 @@ public class RenderTargetPanelContextMenuTests
     public void ATurnBackToWhereItStarted_IsStillATurn()
     {
         RightDown(50, 50);
-        Look(20, 0);
+        Drag(70, 50);
         Look(-20, 0);
         RightUp(50, 50);
 
         Assert.That(_menu.IsOpen, Is.False);
+    }
+
+    [TestCase(2, true)]
+    [TestCase(20, false)]
+    public void WhereThePanelAlwaysLooks_ARightClickIsToldByHowFarTheMouseWent(double moved, bool opens)
+    {
+        _panel.MouseLookMode = MouseLookMode.Continuous;
+
+        RightDown(50, 50);
+        Look(moved, 0);
+        RightUp(50, 50);
+
+        Assert.That(_menu.IsOpen, Is.EqualTo(opens));
     }
 
     [Test]
@@ -92,7 +106,7 @@ public class RenderTargetPanelContextMenuTests
         _panel.MouseLookMode = MouseLookMode.None;
 
         RightDown(50, 50);
-        Send(RawPointerEventType.Move, 90, 50, InputModifiers.RightMouseButton);
+        Drag(90, 50);
         RightUp(90, 50);
 
         Assert.That(_menu.IsOpen, Is.False);
@@ -105,8 +119,9 @@ public class RenderTargetPanelContextMenuTests
         using var listener = new UniverseInputListener(_panel, universe);
 
         RightDown(50, 50);
+        Drag(80, 50);
         Look(30, 0);
-        RightUp(50, 50);
+        RightUp(80, 50);
 
         Assert.That(universe.Mouse, Has.Some.Matches<MouseInput>(input =>
             input.InputType == InputType.Up && input.Button == Adamantium.Multiverse.Input.MouseButton.Right));
@@ -173,6 +188,9 @@ public class RenderTargetPanelContextMenuTests
 
     private void RightUp(double x, double y) =>
         Send(RawPointerEventType.Up, x, y, InputModifiers.None, MouseButtons.Right);
+
+    private void Drag(double x, double y) =>
+        Send(RawPointerEventType.Move, x, y, InputModifiers.RightMouseButton);
 
     private void Look(double x, double y) =>
         TreeLoop.Context.Pointers.ProcessDelta(new RawMouseDeltaEventArgs(new Vector2<double>(x, y), _window,
