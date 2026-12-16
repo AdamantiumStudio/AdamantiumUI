@@ -205,11 +205,17 @@
                                      level line up whether or not that row has children. -->
                                 <Border Grid.Column="0" x:Name="PART_Expander"
                                         Width="14" Background="Transparent" Cursor="Hand">
-                                    <Image x:Name="Glyph"
+                                    <Grid>
+                                        <Image x:Name="Glyph"
                                            Source="{ResourceReference ChevronRightIcon}"
                                            Width="8" Height="8"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Visibility="Collapsed"/>
+                                        <!-- Where the value comes from, in the strip a row with no children leaves empty:
+                                             no width taken from the editors; its words in the tip. -->
+                                        <Border x:Name="OriginDot" Visibility="Collapsed" Width="6" Height="6"
+                                                CornerRadius="3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
                                 </Border>
                                 <ContentPresenter Grid.Column="1"
                                         x:Name="PART_Name"
@@ -241,15 +247,6 @@
                             <!-- Square buttons at the editors' height (MinWidth/MinHeight zeroed, since a minimum beats
                                  Height). The action "..." is collapsed unless the definition asks. -->
                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                <!-- Where the value comes from - a binding, a style, the element itself - when the grid
-                                     is asked to tell it (ShowValueOrigins); collapsed otherwise, costing no width. -->
-                                <Border x:Name="PART_Origin" Visibility="Collapsed" MinWidth="76"
-                                        CornerRadius="3" Padding="6 1 6 1" Margin="0 0 4 0" VerticalAlignment="Center"
-                                        Background="{ObservableResource SubtleFillColorSecondary}">
-                                    <TextBlock x:Name="OriginText" HorizontalAlignment="Center"
-                                               FontSize="{ResourceReference FontSizeCaption}"
-                                               Foreground="{ObservableResource TextFillColorSecondary}"/>
-                                </Border>
                                 <!-- The reset comes last so it aligns on every line; always present and disabled until
                                      there is something to reset, so the row never changes shape. -->
                                 <Button x:Name="PART_Action"
@@ -271,55 +268,37 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <!-- The origin's tag: a binding in caution yellow, what styles give in blue, a value written on
-                             the element in green - what a person looks for first; the rest stay grey. -->
+                        <!-- The origin's dot: a binding yellow, a style's blue, a value written on the element green;
+                             the rest - inherited, default, read-only - say nothing and take no room. -->
                         <PropertyTrigger Property="Origin" Value="Binding">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginBinding}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorCautionBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorCaution}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorCaution}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginBinding}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Style">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginStyle}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginStyle}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Template">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTemplate}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Trigger">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorAttentionBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorAttention}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginTrigger}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Local">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginLocal}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorSuccess}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginLocal}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Animation">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
-                            <Setter TargetName="PART_Origin" Property="Background" Value="{ObservableResource SystemFillColorCriticalBackground}"/>
-                            <Setter TargetName="OriginText" Property="Foreground" Value="{ObservableResource SystemFillColorCritical}"/>
-                        </PropertyTrigger>
-                        <PropertyTrigger Property="Origin" Value="Inherited">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginInherited}"/>
-                        </PropertyTrigger>
-                        <PropertyTrigger Property="Origin" Value="Default">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginDefault}"/>
-                        </PropertyTrigger>
-                        <PropertyTrigger Property="Origin" Value="ReadOnly">
-                            <Setter TargetName="PART_Origin" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="OriginText" Property="Text" Value="{Localize PropertyGridStrings.OriginReadOnly}"/>
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="OriginDot" Property="Background" Value="{ObservableResource SystemFillColorCritical}"/>
+                            <Setter TargetName="OriginDot" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginAnimation}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="ShowActionButton" Value="true">
                             <Setter TargetName="PART_Action" Property="Visibility" Value="Visible"/>
@@ -349,6 +328,7 @@
                              something that was never there, and a person reading the panel has to work out what a
                              revert arrow beside the word "Position" would even mean. -->
                         <PropertyTrigger Property="HasChildren" Value="true">
+                            <Setter TargetName="OriginDot" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PART_Reset" Property="Visibility" Value="Collapsed"/>
                         </PropertyTrigger>

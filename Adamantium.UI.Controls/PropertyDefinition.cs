@@ -463,6 +463,8 @@ public abstract class PropertyDefinition : FundamentalUIComponent
         {
             ValuePriority.Animation => ValueOrigin.Animation,
             ValuePriority.Local => ValueOrigin.Local,
+            // An edit lands in the binding's slot (SetCurrentValue) with no binding there: a value written by hand.
+            ValuePriority.Binding when BindingEngine.GetBindingExpression(element, property) == null => ValueOrigin.Local,
             ValuePriority.Binding => ValueOrigin.Binding,
             ValuePriority.Trigger => ValueOrigin.Trigger,
             ValuePriority.Template => ValueOrigin.Template,

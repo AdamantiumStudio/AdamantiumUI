@@ -14,7 +14,4 @@
     <Phrase Key="OriginTemplate" Text="Template"/>
     <Phrase Key="OriginTrigger" Text="Trigger"/>
     <Phrase Key="OriginAnimation" Text="Animation"/>
-    <Phrase Key="OriginInherited" Text="Inherited"/>
-    <Phrase Key="OriginDefault" Text="Default"/>
-    <Phrase Key="OriginReadOnly" Text="Read-only"/>
 </Language>

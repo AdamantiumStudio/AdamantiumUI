@@ -14,9 +14,10 @@
 - `ElementPropertiesBuilder` and `PropertyGrid.DefinitionBuilder`: an element inspected in a section per type that
   declares its registered properties, the most derived first, then a section of what its data context holds; an object
   value is one line, never opened. A builder may give one object several sections (`BuildSectionsFor`).
-- `PropertyGrid.ShowValueOrigins`: each row of an element's registered property tags where its value comes from - a
-  binding, a style, a template, a trigger, an animation, the element itself, an ancestor, the default, or none, read-only
-  (`PropertyRow.Origin`, `ValueOrigin`); the three themes color the tags.
+- `PropertyGrid.ShowValueOrigins`: a row of an element's registered property marks where its value comes from with a
+  dot in the strip left of its name - a binding yellow, a style, template or trigger blue, the element itself green, an
+  animation red - its words in the tip; inherited, default and read-only values have none (`PropertyRow.Origin`,
+  `ValueOrigin`). A value edited by hand is the element's own, not a binding's.
 - `PropertyGrid.HideDefaultValues`: the rows of properties nothing gave a value are left out.
 - Editors chosen by type when lines are built by reflection: a color swatch for a `Color` and a `Brush`, a field typed
   as markup writes it for a `Thickness` and a `CornerRadius` (`ThicknessProperty`, `CornerRadiusProperty`,

@@ -74,6 +74,7 @@ public class ElementPropertiesBuilderTests
     {
         var border = new Border { Background = Brushes.Red };
         border.SetBinding(nameof(Border.Width), new Binding("Size") { Source = new { Size = 40.0 } });
+        border.SetCurrentValue(Border.CornerRadiusProperty, new CornerRadius(3));
         var sections = SectionsOf(border);
 
         Assert.Multiple(() =>
@@ -81,6 +82,8 @@ public class ElementPropertiesBuilderTests
             Assert.That(LineOf(sections, "Background").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Local));
             Assert.That(LineOf(sections, "Width").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Binding));
             Assert.That(LineOf(sections, "BorderThickness").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Default));
+            Assert.That(LineOf(sections, "CornerRadius").ReadOrigin([border]), Is.EqualTo(ValueOrigin.Local),
+                "an edit - written as the inspector writes - is no binding");
         });
     }
 

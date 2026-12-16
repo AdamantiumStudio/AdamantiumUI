@@ -26,7 +26,8 @@ public class ElementPropertiesBuilder : PropertyDefinitionBuilder
 
         var type = target.GetType();
         var wrappers = FindWrappers(type);
-        var registered = AdamantiumPropertyMap.GetRegistered(type).ToList();
+        // One line per name: an attached property registered under a public one's name is read through the same wrapper.
+        var registered = AdamantiumPropertyMap.GetRegistered(type).DistinctBy(property => property.Name).ToList();
         var sections = new List<PropertySection>();
         for (var declaring = type; declaring != null; declaring = declaring.BaseType)
         {

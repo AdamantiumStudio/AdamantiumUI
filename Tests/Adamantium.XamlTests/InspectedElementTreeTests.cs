@@ -89,7 +89,10 @@ public class InspectedElementTreeTests
         // Read now: the rows are re-aimed, not replaced, when the filter changes what is shown.
         var padding = RowOf(grid, "Padding")?.Origin;
         var width = RowOf(grid, "Width")?.Origin;
-        var tag = Within<TextBlock>(RowOf(grid, "Padding")).FirstOrDefault(text => text.Name == "OriginText")?.Text;
+        var dot = Within<Border>(RowOf(grid, "Padding")).FirstOrDefault(mark => mark.Name == "OriginDot");
+        var shown = dot?.Visibility;
+        var tag = dot == null ? null : ToolTipService.GetToolTip(dot) as string;
+        var quiet = Within<Border>(RowOf(grid, "BorderThickness")).FirstOrDefault(mark => mark.Name == "OriginDot")?.Visibility;
 
         grid.HideDefaultValues = true;
         Settle();
@@ -99,7 +102,9 @@ public class InspectedElementTreeTests
         {
             Assert.That(padding, Is.EqualTo(ValueOrigin.Local));
             Assert.That(width, Is.EqualTo(ValueOrigin.Binding));
-            Assert.That(tag, Is.Not.Empty, "the tag says it");
+            Assert.That(shown, Is.EqualTo(Visibility.Visible), "a dot marks a value set");
+            Assert.That(tag, Is.Not.Empty, "its tip says where from");
+            Assert.That(quiet, Is.EqualTo(Visibility.Collapsed), "none on a value at its default");
             Assert.That(rows.Count, Is.LessThan(all), "fewer rows");
             Assert.That(rows.Any(row => row.Origin == ValueOrigin.Default), Is.False, "none at its default");
             Assert.That(rows.Select(row => row.Definition.Header), Does.Contain("Padding").And.Contain("Width"));
