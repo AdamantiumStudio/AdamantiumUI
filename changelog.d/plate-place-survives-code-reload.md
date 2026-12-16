@@ -63,3 +63,5 @@
 - A value's origin letter stands in the row's left margin, clear of the name.
 - A `Grid` measured with no limit asks for its star tracks by their weights: it asked only for their content, then shared
   that size by weight, and the content of one ran out of the grid - a body label's plate out of its root and its frame.
+- A style's selector of classes alone (`.Link`, `.Link.Accent`) takes the elements that have them all: it took every
+  element with no class, and left out one with a class more.

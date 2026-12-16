@@ -200,6 +200,23 @@ public class StyleAncestorSelectorTests
             "the Button style it falls back to stays - its template and look - and the placed one comes after it");
     }
 
+    [TestCase(".Link", "", ExpectedResult = false, TestName = "AClassAlone_IsNotAnElementWithNone")]
+    [TestCase(".Link", "Accent", ExpectedResult = false, TestName = "AClassAlone_IsNotAnElementOfAnother")]
+    [TestCase(".Link", "Link", ExpectedResult = true, TestName = "AClassAlone_IsAnElementOfIt")]
+    [TestCase(".Link", "Link Accent", ExpectedResult = true, TestName = "AClassAlone_IsAnElementOfItAndMore")]
+    [TestCase(".Link.Accent", "Link", ExpectedResult = false, TestName = "ClassesTogether_AreNotAnElementOfOne")]
+    [TestCase(".Link.Accent", "Accent Big Link", ExpectedResult = true, TestName = "ClassesTogether_AreAnElementOfAll")]
+    public bool ASelectorWithoutAType(string selector, string classes)
+    {
+        var button = new Button();
+        foreach (var name in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            button.Classes.Add(name);
+        }
+
+        return Parse(selector).Match(button);
+    }
+
     [Test]
     public void AConditionOnAnAncestor_IsRefused()
     {
