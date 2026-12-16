@@ -30,6 +30,7 @@ public sealed class CompletionEngine
 {
     private const string FallbackXmlns = "http://adamantium/ui";
     private const string LocalizeExtension = "Localize";
+    private const string UniverseBinding = "UniverseBinding";
     private const string ContentFolder = "Content";
 
     private readonly AumlTypeModel _model;
@@ -320,8 +321,10 @@ public sealed class CompletionEngine
             // The nearest declared data type wins: inside a DataTemplate that states x:DataType the paths belong to the
             // ITEM, not to the view's x:ViewModel - and "nearest" is what tells the two apart.
             return CompleteBindingPath(partial,
-                FindNearestAttributeType(text, offset, "DataType", namespaces)
-                ?? FindNearestAttributeType(text, offset, "ViewModel", namespaces));
+                extLocal is UniverseBinding or UniverseBinding + "Extension"
+                    ? FindUniverseSource(text, offset, namespaces)
+                    : FindNearestAttributeType(text, offset, "DataType", namespaces)
+                      ?? FindNearestAttributeType(text, offset, "ViewModel", namespaces));
 
         // A System.Type-valued property -> type names.
         if (propType.Name == "Type")
@@ -472,6 +475,28 @@ public sealed class CompletionEngine
         var value = matches[^1].Groups[1].Value.Trim();   // nearest (last) such attribute before the caret
         var (prefix, local) = SplitName(UnwrapTypeExtension(value));
         return ResolveType(prefix, local, namespaces);
+    }
+
+    // What a UniverseBinding's path starts from: the component it names itself, before the caret or after it, else the
+    // plate's, else the entity the plate stands over.
+    private Adamantium.UI.Markup.CodeGeneration.IResolvedType FindUniverseSource(
+        string text, int offset, IReadOnlyDictionary<string, string> namespaces)
+    {
+        var caret = Math.Min(offset, text.Length);
+        var start = text.LastIndexOf('{', Math.Max(0, caret - 1));
+        var end = text.IndexOf('"', caret);
+        var named = Regex.Match(text[Math.Max(0, start)..(end < 0 ? text.Length : end)],
+            @"[,\s]Component\s*=\s*(\{[^}]*\}|[^,}\s]+)");
+        if (named.Success)
+        {
+            var (prefix, local) = SplitName(UnwrapTypeExtension(named.Groups[1].Value));
+            return ResolveType(prefix, local, namespaces);
+        }
+
+        return FindNearestAttributeType(text, offset, "Component", namespaces)
+               ?? (_model.FindElement("UIRoot3D") is { } plate
+                   ? _model.GetBindableProperties(plate).FirstOrDefault(property => property.Name == "Owner")?.Type
+                   : null);
     }
 
     // Accepts both "prefix:Type" and the x:Type markup-extension form "{x:Type prefix:Type}" (positional, space-

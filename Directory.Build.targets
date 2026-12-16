@@ -105,6 +105,16 @@
     </ItemGroup>
   </Target>
 
+  <!-- From source a generator hands over the assemblies it loads too, marked as no runtime dependency. A project hosting
+       it references those itself, and that mark would leave them out of its deps.json: the program would not find them. -->
+  <Target Name="AdamantiumHostedGeneratorAlone" AfterTargets="ResolveProjectReferences" Condition="'$(UseEngineSource)' == 'true'">
+    <ItemGroup>
+      <_ResolvedProjectReferencePaths Remove="@(_ResolvedProjectReferencePaths)"
+                                      Condition="'%(_ResolvedProjectReferencePaths.Role)' == 'HostedGenerator' And
+                                                 '%(_ResolvedProjectReferencePaths.IncludeRuntimeDependency)' == 'false'" />
+    </ItemGroup>
+  </Target>
+
   <!-- A hosted generator's assembly from its package: NuGet keeps a package in its id and version in lower case. -->
   <Target Name="AdamantiumHostedGeneratorReferences" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseEngineSource)' != 'true'">
     <ItemGroup>
