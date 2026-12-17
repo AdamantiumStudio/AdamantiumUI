@@ -570,13 +570,6 @@ public sealed class DesignerSession : IDisposable
         if (scale <= 0) scale = 1.0;
         var maxScale = Math.Max(1.0, Math.Min(_maxRenderDimension / designWidth, _maxRenderDimension / designHeight));
         var renderScale = Math.Min(scale, maxScale);
-        // TRUNCATE (not round): the renderer sizes the presenter/render-target with (uint)(ClientSize * scale) =
-        // truncation, so the frame file is truncate(design*scale) px. Reporting a rounded (1px larger) size makes the
-        // editor read width*height*4 bytes from a smaller file -> the read underruns -> a bogus "render failed". The
-        // reported size MUST equal the bytes actually written.
-        var targetWidth = (uint)Math.Max(1.0, Math.Floor(designWidth * renderScale));
-        var targetHeight = (uint)Math.Max(1.0, Math.Floor(designHeight * renderScale));
-
         var designW = (uint)Math.Round(designWidth);
         var designH = (uint)Math.Round(designHeight);
 
@@ -601,14 +594,15 @@ public sealed class DesignerSession : IDisposable
         service.SaveFrameRaw(request.OutPath);   // raw B8G8R8A8 - no PNG encode (the editor converts the bytes)
 
         _liveWindow = window;
-        _liveTargetWidth = targetWidth;
-        _liveTargetHeight = targetHeight;
+        // Asked of the frame itself, not worked out again: rounded another way, every row of the file is read askew.
+        _liveTargetWidth = service.FrameWidth;
+        _liveTargetHeight = service.FrameHeight;
         _liveScale = renderScale;
         _liveDesignWidth = designW;
         _liveDesignHeight = designH;
 
         var animating = request.Live && (Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
-        return RenderResult.Ok([request.OutPath], diagnostics, targetWidth, targetHeight, renderScale, designW, designH, animating)
+        return RenderResult.Ok([request.OutPath], diagnostics, _liveTargetWidth, _liveTargetHeight, renderScale, designW, designH, animating)
             with { FirstErrorAt = load.FirstErrorAt };
     }
 
