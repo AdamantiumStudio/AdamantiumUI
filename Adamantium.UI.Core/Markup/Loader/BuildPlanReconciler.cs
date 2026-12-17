@@ -14,6 +14,13 @@ internal sealed class BuildPlanReconciler
     private readonly ITypeResolver _resolver;
     private readonly List<string> _diagnostics;
     private readonly object _root;
+    private readonly Dictionary<AumlSourceSpan, AumlSourceSpan> _moved = [];
+
+    /// <summary>Where each element kept as it was stood in the old markup, and where it stands in the new.</summary>
+    public IReadOnlyDictionary<AumlSourceSpan, AumlSourceSpan> Moved => _moved;
+
+    /// <summary>Whether part of the edit could not be patched in and shows only once the tree is built anew.</summary>
+    public bool MissedChanges { get; private set; }
 
     public BuildPlanReconciler(BuildPlanExecutor executor, ITypeResolver resolver, List<string> diagnostics, object root)
     {
@@ -25,6 +32,7 @@ internal sealed class BuildPlanReconciler
 
     public void Reconcile(object live, ElementStep oldElement, ElementStep newElement)
     {
+        NoteMoved(oldElement, newElement);
         var oldProperties = PropertiesOf(oldElement);
         var newProperties = PropertiesOf(newElement);
         RemoveProperties(live, oldElement, oldProperties, newProperties);
@@ -54,6 +62,7 @@ internal sealed class BuildPlanReconciler
             oldProperties.TryGetValue(key, out var old);
             if (old != null && Signature(old.Node) == Signature(property.Node))
             {
+                NoteKept(old, property);
                 continue;
             }
 
@@ -69,6 +78,53 @@ internal sealed class BuildPlanReconciler
             }
 
             _executor.RunPart(property, _root, newElement.Variable, live);
+        }
+    }
+
+    private void NoteMoved(ElementStep oldElement, ElementStep newElement)
+    {
+        _moved[new AumlSourceSpan(oldElement.Node.Line, oldElement.Node.Position)] =
+            new AumlSourceSpan(newElement.Node.Line, newElement.Node.Position);
+    }
+
+    // Built of the same nodes, the two hold the same elements in the same order.
+    private void NoteKept(BuildScope old, BuildScope kept)
+    {
+        foreach (var (oldElement, newElement) in ElementsIn(old).Zip(ElementsIn(kept)))
+        {
+            NoteMoved(oldElement, newElement);
+        }
+    }
+
+    // Whether the children are the same nodes; those that are stay as they were built.
+    private bool KeepSame(List<ChildStep> oldKids, List<ChildStep> newKids)
+    {
+        if (!SameNodes(oldKids, newKids))
+        {
+            return false;
+        }
+
+        foreach (var (oldKid, newKid) in oldKids.Zip(newKids))
+        {
+            NoteKept(oldKid, newKid);
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<ElementStep> ElementsIn(BuildScope scope)
+    {
+        foreach (var inner in scope.Steps.OfType<BuildScope>())
+        {
+            if (inner is ElementStep element)
+            {
+                yield return element;
+            }
+
+            foreach (var deeper in ElementsIn(inner))
+            {
+                yield return deeper;
+            }
         }
     }
 
@@ -90,7 +146,7 @@ internal sealed class BuildPlanReconciler
             newElement);
 
         ChildPlacement[] others = [ChildPlacement.Owner, ChildPlacement.Resources, ChildPlacement.LoadSlot, ChildPlacement.None];
-        if (!SameNodes(oldKids.Where(k => others.Contains(k.Placement)).ToList(),
+        if (!KeepSame(oldKids.Where(k => others.Contains(k.Placement)).ToList(),
                 newKids.Where(k => others.Contains(k.Placement)).ToList()))
         {
             NeedsRebuild(newElement, "children of a style, a trigger, a resource file or behind x:Load cannot change in place");
@@ -114,7 +170,7 @@ internal sealed class BuildPlanReconciler
         var matched = MatchLive(oldKids, liveKids);
         if (matched == null)
         {
-            if (!SameNodes(oldKids, newKids))
+            if (!KeepSame(oldKids, newKids))
             {
                 NeedsRebuild(newElement, "its children are not the ones its markup made");
             }
@@ -168,7 +224,7 @@ internal sealed class BuildPlanReconciler
 
     private void Rebuild(object live, List<ChildStep> oldKids, List<ChildStep> newKids, ElementStep newElement)
     {
-        if (SameNodes(oldKids, newKids))
+        if (KeepSame(oldKids, newKids))
         {
             return;
         }
@@ -202,6 +258,7 @@ internal sealed class BuildPlanReconciler
 
     private void NeedsRebuild(ElementStep element, string why)
     {
+        MissedChanges = true;
         _diagnostics.Add($"Element '{element.Node.TypeReference?.Name}' (line {element.Node.Line}): {why} - rebuild to see the change");
     }
 

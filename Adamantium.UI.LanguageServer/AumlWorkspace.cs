@@ -13,6 +13,7 @@ public sealed class AumlWorkspace : IDisposable
     private readonly Dictionary<string, Timer> _debounce = new(StringComparer.OrdinalIgnoreCase);
     private readonly SyntaxTreeCache _syntaxCache = new();
     private readonly MetadataReferenceCache _metadataCache = MetadataReferenceCache.Shared;
+    private IReadOnlyList<string> _references = [];
 
     // A build writes/copies many dlls in a burst; collapse the burst into one refresh once it goes quiet.
     private static readonly TimeSpan DebounceDelay = TimeSpan.FromMilliseconds(800);
@@ -36,6 +37,11 @@ public sealed class AumlWorkspace : IDisposable
             if (_byProject.TryGetValue(project, out var cached))
                 return cached;
 
+            if (_references.Count > 0)
+            {
+                return TakeModel(project, SourceProjectGraph.BuildAgainst(_references, project, _syntaxCache, _metadataCache));
+            }
+
             var binDir = FindProjectBinDir(project);
             if (binDir is null)
             {
@@ -48,32 +54,47 @@ public sealed class AumlWorkspace : IDisposable
 
             // In-repo dependency projects are compiled from source (CompilationReference), so edits to control
             // types/properties anywhere in the engine show up on save without a build; the rest stay as dlls.
-            var (compilation, repoRoot, xmlnsMappings, dependencyDirs) = SourceProjectGraph.Build(project, binDir, _syntaxCache, _metadataCache);
-            var model = AumlTypeModel.FromCompilation(compilation, xmlnsMappings);
-            foreach (var dependencyDir in dependencyDirs)
-            {
-                model.TrackMarkupIn(dependencyDir);
-            }
-
-            model.RegisterResourceKeys(dependencyDirs.SelectMany(MarkupFiles));
-
-            // Pre-register the project's own AUML views so an embedded <ControlsView/> is recognized and its inherited
-            // properties complete - the source generator does the same when it builds. Parsed from the .auml files
-            // directly (obj/bin copies excluded), so it needs no build.
-            var projectDir = Path.GetDirectoryName(project);
-            if (projectDir is not null)
-            {
-                var aumlFiles = MarkupFiles(projectDir).ToList();
-                model.TrackMarkupIn(projectDir);
-                model.RegisterViews(aumlFiles, compilation.AssemblyName, projectDir);
-                model.RegisterResourceKeys(aumlFiles);
-            }
-
-            _byProject[project] = model;
+            var model = TakeModel(project, SourceProjectGraph.Build(project, binDir, _syntaxCache, _metadataCache));
             WatchBin(project, binDir);
-            WatchSources(project, repoRoot);
             return model;
         }
+    }
+
+    /// <summary>Takes the assemblies the host compiles the files' project against, the runtime's among them: types are
+    /// read from them and the project's source, not from a build output. Said before the first file is asked about.</summary>
+    public void UseReferences(IReadOnlyList<string> references)
+    {
+        lock (_gate)
+        {
+            _references = references;
+        }
+    }
+
+    private AumlTypeModel TakeModel(string project, SourceCompilation compiled)
+    {
+        var model = AumlTypeModel.FromCompilation(compiled.Root, compiled.XmlnsMappings);
+        foreach (var dependencyDir in compiled.DependencyDirectories)
+        {
+            model.TrackMarkupIn(dependencyDir);
+        }
+
+        model.RegisterResourceKeys(compiled.DependencyDirectories.SelectMany(MarkupFiles));
+
+        // Pre-register the project's own AUML views so an embedded <ControlsView/> is recognized and its inherited
+        // properties complete - the source generator does the same when it builds. Parsed from the .auml files
+        // directly (obj/bin copies excluded), so it needs no build.
+        var projectDir = Path.GetDirectoryName(project);
+        var aumlFiles = MarkupFiles(projectDir).ToList();
+        model.TrackMarkupIn(projectDir);
+        model.RegisterViews(aumlFiles, compiled.Root.AssemblyName, projectDir);
+        model.RegisterResourceKeys(aumlFiles);
+        _byProject[project] = model;
+        foreach (var directory in compiled.WatchedDirectories)
+        {
+            WatchSources(project, directory);
+        }
+
+        return model;
     }
 
     private static IEnumerable<string> MarkupFiles(string projectDir) =>
@@ -125,7 +146,7 @@ public sealed class AumlWorkspace : IDisposable
     // properties/types/classes and string tables show up in completion. One watcher per project, kept for the session.
     private void WatchSources(string project, string projectDir)
     {
-        var key = project + "|src";
+        var key = project + "|src|" + projectDir;
         if (_watchers.ContainsKey(key)) return;
         try
         {
@@ -251,6 +272,14 @@ public sealed class AumlWorkspace : IDisposable
         if (project is null)
         {
             return ServerMessages.NoProject();
+        }
+
+        lock (_gate)
+        {
+            if (_references.Count > 0)
+            {
+                return null;
+            }
         }
 
         return FindProjectBinDir(project) is null

@@ -447,18 +447,33 @@ public class ScrollViewer : ContentControl, IScrollViewer
     public event EventHandler ScrollChanged;
 
     /// <summary>Scroll the minimum amount so <paramref name="rect"/> (in CONTENT coordinates) is fully inside the viewport
-    /// - the caret-follow primitive for a TextBox hosting its surface here. No-op until the presenter exists.</summary>
+    /// - the caret-follow primitive for a TextBox hosting its surface here. One larger than the viewport that already
+    /// fills it stays as it is. No-op until the presenter exists.</summary>
     public void BringIntoView(Rect rect)
     {
         if (_presenter == null) return;
         var off = _presenter.Offset;
         var vp = _presenter.Viewport;
-        double x = off.X, y = off.Y;
-        if (rect.X < x) x = rect.X;
-        else if (rect.Right > x + vp.Width) x = rect.Right - vp.Width;
-        if (rect.Y < y) y = rect.Y;
-        else if (rect.Bottom > y + vp.Height) y = rect.Bottom - vp.Height;
-        if (x != off.X || y != off.Y) _presenter.SetOffset(new Vector2<double>(x, y));
+        var shown = new Vector2<double>(
+            ComputeOffset(rect.X, rect.Right, off.X, vp.Width), ComputeOffset(rect.Y, rect.Bottom, off.Y, vp.Height));
+        if (shown != off) _presenter.SetOffset(shown);
+    }
+
+    // Filling the viewport, it cannot be shown any better: aligned to an edge, it would go to the other one next time.
+    private static double ComputeOffset(double start, double end, double offset, double viewport)
+    {
+        var fillsViewport = start <= offset && end >= offset + viewport;
+        if (fillsViewport)
+        {
+            return offset;
+        }
+
+        if (start < offset)
+        {
+            return start;
+        }
+
+        return end > offset + viewport ? end - viewport : offset;
     }
 
     /// <summary>Scroll so a descendant element becomes visible. Its bounds are projected from its own local space into the

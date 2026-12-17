@@ -79,6 +79,12 @@ public sealed class LspServer
                 _refreshesSemanticTokens = msg["params"]?["capabilities"]?["workspace"]?["semanticTokens"]?["refreshSupport"]
                     ?.GetValue<bool>() == true;
                 SpeakLanguage(msg["params"]?["locale"]?.GetValue<string>());
+                // A host that builds the project itself says what it compiles it against: { "references": ["path", ...] }.
+                if (msg["params"]?["initializationOptions"]?["references"] is JsonArray references)
+                {
+                    _workspace.UseReferences([.. references.Select(path => path.GetValue<string>())]);
+                }
+
                 Reply(id, InitializeResult());
                 break;
 

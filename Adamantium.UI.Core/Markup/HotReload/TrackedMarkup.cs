@@ -52,7 +52,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     {
         lock (_sync)
         {
-            _built ??= AumlLoader.Lower(builtText, null, [], Path);
+            _built ??= AumlLoader.Lower(builtText, null, new ListDiagnosticSink([]), Path);
             return _built?.Plan != null;
         }
     }

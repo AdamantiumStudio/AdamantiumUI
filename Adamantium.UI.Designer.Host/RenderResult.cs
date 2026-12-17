@@ -1,9 +1,11 @@
+using Adamantium.UI.Core.Markup;
+
 namespace Adamantium.UI.Designer.Host;
 
 /// <summary>Outcome of a designer render: a single RAW B8G8R8A8 frame file (the current state of the live scene) or an
 /// error, with loader diagnostics. Animations are played as a live stream - the client calls the "frame" op repeatedly
 /// while <see cref="Animating"/> is true - rather than capturing a fixed sequence.</summary>
-public sealed class RenderResult
+public sealed record RenderResult
 {
     public bool Success { get; private init; }
 
@@ -27,19 +29,27 @@ public sealed class RenderResult
     /// image). The client keeps requesting the next frame (op "frame") at ~60fps while this is true, then stops.</summary>
     public bool Animating { get; private init; }
 
-    /// <summary>The element a selection (op "select") landed on - its markup line/column - so the editor can sync its
-    /// caret. Null for ordinary renders and for a selection that hit nothing (the selection was cleared).</summary>
-    public HitTestResult Hit { get; private init; }
+    /// <summary>The element a selection (op "select") landed on; <see cref="HitTestResult.None"/> for other renders and for
+    /// a selection that hit nothing (it was cleared).</summary>
+    public HitTestResult Hit { get; init; } = HitTestResult.None;
+
+    /// <summary>Where the first error in the markup is; default when there is none, or none with a known place. A frame
+    /// may come with one: the rest of the markup is shown.</summary>
+    public AumlSourceSpan FirstErrorAt { get; init; }
 
     /// <summary>Whether something in the preview took the wheel (op "scroll"); when nothing did, the editor scrolls its
     /// own view of the frame instead.</summary>
     public bool Handled { get; private init; }
 
     public static RenderResult Ok(List<string> frames, List<string> diagnostics, uint width, uint height, double scale,
-        uint designWidth, uint designHeight, bool animating = false, HitTestResult hit = null, bool handled = false) =>
+        uint designWidth, uint designHeight, bool animating = false, bool handled = false) =>
         new() { Success = true, Frames = frames, Diagnostics = diagnostics, Width = width, Height = height, Scale = scale,
-            DesignWidth = designWidth, DesignHeight = designHeight, Animating = animating, Hit = hit, Handled = handled };
+            DesignWidth = designWidth, DesignHeight = designHeight, Animating = animating, Handled = handled };
 
     public static RenderResult Fail(string error, List<string> diagnostics) =>
         new() { Success = false, Error = error, Diagnostics = diagnostics };
+
+    /// <summary>The markup of <paramref name="load"/> does not build, and <paramref name="why"/> says what stops it.</summary>
+    public static RenderResult FailToBuild(string why, AumlLoadResult load) =>
+        Fail($"the markup could not be built: {why}", load.Diagnostics) with { FirstErrorAt = load.FirstErrorAt };
 }
