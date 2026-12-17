@@ -106,14 +106,4 @@ public class ScreenPlacementTests
 
         Assert.That(plate.TransformBoundsToVisual(overlay), Is.EqualTo(new Rect(100, 50, 60, 20)));
     }
-
-    [TestCase(5f, 0f, 10f, ExpectedResult = 0.5f)]
-    [TestCase(-1f, 0f, 10f, ExpectedResult = 0f)]
-    [TestCase(12f, 0f, 10f, ExpectedResult = 1f)]
-    [TestCase(5f, 10f, 10f, ExpectedResult = 0f)]
-    public float ABar_IsFilled_AsFarAsItsValueIsFromItsMinimumTowardsItsMaximum(float value, float minimum,
-        float maximum)
-    {
-        return new ProgressBar3D { Value = value, Minimum = minimum, Maximum = maximum }.Filled;
-    }
 }

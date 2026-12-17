@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Description>Controls shown in a 3D scene over its entities - text, progress bars, icons, badges - as components of the entities, drawn by the scene's rendering after the scene itself.</Description>
+    <Description>The UI's ordinary 2D controls shown in a 3D scene over its entities: their root is a component of the entity, drawn by the scene's rendering after the scene itself.</Description>
     <PackageTags>adamantium;engine;ui;3d;scene</PackageTags>
   </PropertyGroup>
 
