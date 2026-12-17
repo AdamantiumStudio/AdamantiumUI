@@ -925,6 +925,12 @@
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </ToggleButton>
 
+                                            <TextBlock x:Name="PART_Badge" DockPanel.Dock="Right"
+                                                       Text="{TemplateBinding Badge}" MarginLeft="8" Opacity="0.8"
+                                                       FontSize="{TemplateBinding FontSize}"
+                                                       Foreground="{ThemeResource AccentForegroundColor}"
+                                                       VerticalAlignment="Center"/>
+
                                             <!-- The kind's mark before the title - see Fluent's set. -->
                                             <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
                                                            Icon="{ObservableResource Key={Ancestor CanvasNode, Icon}}"
@@ -1173,6 +1179,9 @@
                     </Grid>
 
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="Badge" Value="{x:Null}">
+                            <Setter TargetName="PART_Badge" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="Problem" Value="{x:Null}">
                             <Setter TargetName="PART_ProblemFrame" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PART_ProblemMark" Property="Visibility" Value="Collapsed"/>

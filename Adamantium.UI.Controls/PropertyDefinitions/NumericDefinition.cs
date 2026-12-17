@@ -36,6 +36,9 @@ public class NumericDefinition : PropertyDefinition
     public static readonly AdamantiumProperty UnitProperty = AdamantiumProperty.Register(nameof(Unit),
         typeof(String), typeof(NumericDefinition), new PropertyMetadata(null, OnWordsChanged));
 
+    public static readonly AdamantiumProperty SnapsToStepProperty = AdamantiumProperty.Register(nameof(SnapsToStep),
+        typeof(Boolean), typeof(NumericDefinition), new PropertyMetadata(false));
+
     private DataTemplate _editor;
     private DataTemplate _display;
     private String _numberFormat;
@@ -84,6 +87,12 @@ public class NumericDefinition : PropertyDefinition
         set => SetValue(UnitProperty, value);
     }
 
+    public Boolean SnapsToStep
+    {
+        get => GetValue<Boolean>(SnapsToStepProperty);
+        set => SetValue(SnapsToStepProperty, value);
+    }
+
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Number() });
 
@@ -126,6 +135,8 @@ public class NumericDefinition : PropertyDefinition
         numeric.Minimum = Minimum;
         numeric.Maximum = Maximum;
         numeric.SmallChange = Step;
+        numeric.LargeChange = Step * 10;
+        numeric.SnapsToSmallChange = SnapsToStep;
         numeric.AreButtonsVisible = ShowButtons;
         numeric.ButtonsPlacement = ButtonsPlacement;
         numeric.StringFormat = NumberFormat;

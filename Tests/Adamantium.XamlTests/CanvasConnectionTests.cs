@@ -6,7 +6,9 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UITests.Graph;
@@ -470,6 +472,54 @@ public class CanvasConnectionTests
             Assert.That(mark.Visibility, Is.EqualTo(Visibility.Collapsed), "the mark stayed");
             Assert.That(Paint(disc.BorderBrush), Is.EqualTo(ring), "the socket did not get its own color back");
         });
+    }
+
+    // What the application says in a word of a node stands at the far end of its strip, folded too, and takes no room
+    // when there is nothing to say.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ANodesBadge_StandsAtTheEndOfItsStrip(string theme)
+    {
+        Use(ThemeNamed(theme));
+
+        var canvas = new NodeGraph { Scene = new CanvasScene() };
+        var nodes = new Adamantium.Core.Collections.TrackingCollection<ICanvasNode>();
+        canvas.Nodes = nodes;
+
+        var node = new GraphNode { Kind = "Add", Title = "Add" };
+        node.Inputs.Add(new GraphSocket { Name = "In 1" });
+        nodes.Add(node);
+
+        var layer = new CanvasElementLayer { Owner = canvas };
+        var item = canvas.ItemOf(node);
+        layer.Sync(new List<ElementItem> { item });
+
+        var window = new Window { Width = 800, Height = 600, Content = layer };
+        Settle(window);
+
+        var shown = (CanvasNode)item.Element;
+        var badge = (TextBlock)shown.GetTemplateChild("PART_Badge");
+        var fold = (MeasurableUIComponent)shown.GetTemplateChild("PART_Fold");
+        Assert.That(badge.Visibility, Is.EqualTo(Visibility.Collapsed), "nothing is said, and it takes room");
+
+        node.Badge = "×16";
+        node.IsCollapsed = true;
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(badge.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(badge.Text, Is.EqualTo("×16"));
+            Assert.That(badge.ActualWidth, Is.GreaterThan(0));
+            Assert.That(badge.Bounds.X + badge.Bounds.Width, Is.LessThanOrEqualTo(fold.Bounds.X),
+                "it runs under the fold switch");
+        });
+
+        node.Badge = null;
+        Settle(window);
+
+        Assert.That(badge.Visibility, Is.EqualTo(Visibility.Collapsed), "the word stayed");
     }
 
     private static Color? Paint(Brush brush) => (brush as SolidColorBrush)?.Color;
