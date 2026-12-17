@@ -69,6 +69,16 @@ internal sealed class UniverseBindingExpression : BindingExpression
         return _component == null ? _entity : ComponentOf(_entity);
     }
 
+    // In the designer a plate stands over no entity: its text says what is bound there. A trigger or a converter waits
+    // for a value of its own kind and gets the fallback, as a number or a brush does.
+    protected override object ReadWithoutSource(Type targetType)
+    {
+        return Design.IsDesignMode && _entity == null && TargetProperty != null
+               && targetType.IsAssignableFrom(typeof(string)) && Binding.Path?.Path is { Length: > 0 } path
+            ? $"{{{path}}}"
+            : base.ReadWithoutSource(targetType);
+    }
+
     private IComponent ComponentOf(Entity entity)
     {
         var type = _component;

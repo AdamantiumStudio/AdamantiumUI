@@ -13,6 +13,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
@@ -67,6 +68,14 @@ public sealed class DesignerSession : IDisposable
     private AumlLoadResult _lastLoad;
     private object _liveAuthoredRoot;
     private string _lastUri;
+
+    // The project's assembly the live tree was built with; null for none.
+    private Assembly _lastProject;
+
+    // The markup shown: where in it a caret stands is told from it.
+    private string _lastText = string.Empty;
+
+    private readonly ProjectAssemblies _assemblies = new();
 
     // Every element the markup built for the window shown, by the first load and by each edit reconciled into it. Weak:
     // what an edit took out is released already and must not be kept for the next rebuild to release again.
@@ -142,27 +151,32 @@ public sealed class DesignerSession : IDisposable
         : SafeGetTypes(project).FirstOrDefault(t =>
             typeof(UIApplication).IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null);
 
-    /// <summary>
-    /// Loads the AUML text into a live tree, lays it out at the window's design size and renders it to
-    /// <paramref name="outPath"/> at design size × <paramref name="scale"/>. The window is always laid out at its
-    /// design size (declared Width/Height, else <paramref name="requestWidth"/>/<paramref name="requestHeight"/>,
-    /// else a default), and only the render target is scaled - so zooming re-rasterizes the same layout crisply
-    /// rather than reflowing it.
-    /// </summary>
-    public RenderResult Render(string aumlText, uint? requestWidth, uint? requestHeight, double scale, string outPath, string aumlSourcePath = null, bool live = false)
+    /// <summary>Whether the build of <paramref name="project"/> can be previewed only by another process.</summary>
+    public bool NeedsRestartFor(PreviewProject project) => _assemblies.NeedFreshHost(project);
+
+    /// <summary>Loads the markup into a live tree, lays it out at its design size - declared, else requested, else a
+    /// default - and renders it. Only the render target is scaled: zooming draws the same layout crisply.</summary>
+    public RenderResult Render(PreviewRequest request)
     {
+        var aumlText = request.Text;
+        var requestWidth = request.Width;
+        var requestHeight = request.Height;
+        var aumlSourcePath = request.SourcePath;
+        var live = request.Live;
+
         // Live preview lets design-mode animations run (a one-shot render keeps them settled). Set before layout below.
         Design.IsLivePreview = live;
 
         // Relative asset paths (e.g. <Image Source="Textures/foo.tga">) are loaded against the process working
         // directory, exactly as in the running app (which runs from its output dir). Point the CWD at the edited
         // file's project root so the live designer loads those assets straight from the project source.
-        var assetRoot = ResolveAssetRoot(aumlSourcePath);
+        var assetRoot = ProjectAssemblies.FindProjectFolder(aumlSourcePath);
         if (assetRoot != null) Directory.SetCurrentDirectory(assetRoot);
 
         // Load the edited file's own project assembly so its types (clr-namespace: controls, behaviors) resolve, not just
         // engine types, and the first render boots the engine as that project's application.
-        EnsureBooted(LoadProjectAssembly(aumlSourcePath));
+        var project = _assemblies.LoadProject(request.Project, aumlSourcePath);
+        EnsureBooted(project);
 
         // This thread is the preview's loop - the application's: what is posted to it - a timer's tick - comes back here.
         _app.Dispatcher.Claim();
@@ -170,17 +184,21 @@ public sealed class DesignerSession : IDisposable
 
         // Hot reload: an edit to a file we already have live -> reconcile the EXISTING tree in place (changed properties
         // re-applied so transitions ease, added/removed children spliced in) instead of rebuilding it. The animation
-        // clocks are NOT reset, so everything that was running keeps running. Only a full (first) build resets them.
-        if (live && _lastWindow != null && _lastLoad != null && _liveAuthoredRoot != null
+        // clocks are NOT reset, so everything that was running keeps running. Only a full (first) build resets them, and
+        // so does the project's assembly come since: what it could not resolve is not an edit.
+        if (live && _lastWindow != null && _lastLoad != null && _liveAuthoredRoot != null && ReferenceEquals(project, _lastProject)
             && string.Equals(aumlSourcePath, _lastUri, StringComparison.Ordinal))
         {
             var rec = AumlLoader.Reconcile(_liveAuthoredRoot, _lastLoad, aumlText,
                 AppDomain.CurrentDomain.GetAssemblies(),
                 t => typeof(IWindow).IsAssignableFrom(t) ? typeof(VirtualWindow) : t);
-            if (rec.Reconciled)
+            // What the edit built is released with the tree, also when that tree is now built anew.
+            RememberBuilt(rec);
+            if (rec.Reconciled && !rec.NeedsRebuild)
             {
                 _lastLoad = rec;
-                RememberBuilt(rec);
+                _lastSourceMap = rec.SourceMap;
+                _lastText = aumlText;
                 var win = _lastWindow;
                 var src = (_liveAuthoredRoot as IMeasurableComponent) ?? (win as IMeasurableComponent);
                 var dw = ResolveDimension(src?.Width, requestWidth, DefaultWidth);
@@ -192,7 +210,7 @@ public sealed class DesignerSession : IDisposable
                 // Reconcile keeps the SAME control instances (same RenderIds), so their cached render units are still
                 // valid - do NOT reset the cache (that would dispose every unit, and unchanged/clean controls record
                 // nothing to rebuild them -> white screen). The changed control re-renders itself via its invalidation.
-                var reconciled = RenderTail(win, dw, dh, scale, outPath, live, rec.Diagnostics, resetCache: false);
+                var reconciled = RenderTail(win, dw, dh, request, rec, resetCache: false);
                 // What the edit took out is released after the frame that drew it gone, as the loop releases after its frame.
                 _app.UIContext.Discards.DrainAll();
                 return reconciled;
@@ -201,9 +219,9 @@ public sealed class DesignerSession : IDisposable
             // The edit does not build - mid-typing, say: the live tree and its running animations stay as they were.
             if (!rec.Builds)
             {
-                return RenderResult.Fail($"the markup could not be built: {WhyNotBuilt(rec.Diagnostics)}", rec.Diagnostics);
+                return RenderResult.FailToBuild(WhyNotBuilt(rec.Diagnostics), rec);
             }
-            // reconcile declined (root element type changed) -> fall through to a full rebuild
+            // The root's type changed, or the edit is one that cannot be patched in: the tree is built anew.
         }
 
         // Full (re)build: drop any animations/images the previous tree left in the session's clocks so the fresh tree starts
@@ -251,7 +269,7 @@ public sealed class DesignerSession : IDisposable
                 break;
             case null:
                 // The markup did not build: say why, not that the file is of a kind that can't be previewed.
-                return RenderResult.Fail($"the markup could not be built: {WhyNotBuilt(load.Diagnostics)}", load.Diagnostics);
+                return RenderResult.FailToBuild(WhyNotBuilt(load.Diagnostics), load);
             default:
                 // A dictionary, a style set, a theme - nothing wrong with the file, it only has no look of its own.
                 var plate = NoPreviewPlate(load.Root.GetType().Name, requestWidth, requestHeight);
@@ -259,6 +277,11 @@ public sealed class DesignerSession : IDisposable
                 authoredVisual = plate;
                 noPreview = true;
                 break;
+        }
+
+        if (request.Transparent && window is WindowBase host && !ReferenceEquals(window, load.Root))
+        {
+            host.Background = Brushes.Transparent;
         }
 
         var sizeSource = authoredVisual as IMeasurableComponent;
@@ -312,8 +335,10 @@ public sealed class DesignerSession : IDisposable
         // A file shown as a plate is loaded afresh on its next edit too: there is nothing live to patch.
         _liveAuthoredRoot = load.Root is UiTemplate || noPreview ? null : load.Root;
         _lastUri = aumlSourcePath;
+        _lastProject = project;
+        _lastText = aumlText;
 
-        return RenderTail(window, designWidth, designHeight, scale, outPath, live, load.Diagnostics, resetCache: true);
+        return RenderTail(window, designWidth, designHeight, request, load, resetCache: true);
     }
 
     // The window shown before is done with. Closed as the application closes one, which lets go of the theme manager and
@@ -346,7 +371,7 @@ public sealed class DesignerSession : IDisposable
     }
 
     private static string WhyNotBuilt(List<string> diagnostics) =>
-        diagnostics.LastOrDefault(d => d.Contains("error", StringComparison.OrdinalIgnoreCase))
+        diagnostics.FirstOrDefault(d => d.Contains("error", StringComparison.OrdinalIgnoreCase))
         ?? diagnostics.LastOrDefault() ?? "unknown error";
 
     // What is not a window has no caption of its own: it is shown in a window without one.
@@ -531,8 +556,10 @@ public sealed class DesignerSession : IDisposable
     // The shared rendering tail: drives any design-time universe, picks the render scale/target, renders the current frame
     // and remembers the live session so the streaming "frame" op can advance it. Used by both the full build and the
     // hot-reload reconcile path.
-    private RenderResult RenderTail(IWindow window, double designWidth, double designHeight, double scale, string outPath, bool live, List<string> diagnostics, bool resetCache)
+    private RenderResult RenderTail(IWindow window, double designWidth, double designHeight, PreviewRequest request, AumlLoadResult load, bool resetCache)
     {
+        var scale = request.Scale;
+        var diagnostics = load.Diagnostics;
         if (_servicesNote != null) diagnostics.Add(_servicesNote);
 
         // Design-time universe preview: a design-aware behavior created+bound a universe to
@@ -559,6 +586,7 @@ public sealed class DesignerSession : IDisposable
         window.MSAALevel = MSAALevel.None;
 
         var service = GetRenderService(window);
+        service.GraphicsDevice.ClearColor = request.Transparent ? Colors.Transparent : Colors.White;
         // Only a full build needs to drop the previous tree's units (new instances/RenderIds). On a reconcile the
         // instances are unchanged, so their cached units stay valid - resetting here would white out every clean control.
         if (resetCache) service.ResetFrameCache();
@@ -570,7 +598,7 @@ public sealed class DesignerSession : IDisposable
         // recreation), renders content + adorner overlays (its processor), and the frame is read from the resolve texture.
         if (!service.RenderHeadlessFrame(window, renderScale, new AppTime()))
             return RenderResult.Fail("render failed", diagnostics);
-        service.SaveFrameRaw(outPath);   // raw B8G8R8A8 - no PNG encode (the editor converts the bytes)
+        service.SaveFrameRaw(request.OutPath);   // raw B8G8R8A8 - no PNG encode (the editor converts the bytes)
 
         _liveWindow = window;
         _liveTargetWidth = targetWidth;
@@ -579,8 +607,9 @@ public sealed class DesignerSession : IDisposable
         _liveDesignWidth = designW;
         _liveDesignHeight = designH;
 
-        var animating = live && (Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
-        return RenderResult.Ok([outPath], diagnostics, targetWidth, targetHeight, renderScale, designW, designH, animating);
+        var animating = request.Live && (Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
+        return RenderResult.Ok([request.OutPath], diagnostics, targetWidth, targetHeight, renderScale, designW, designH, animating)
+            with { FirstErrorAt = load.FirstErrorAt };
     }
 
     // The animations of the session's instance: its preview trees play in them.
@@ -612,218 +641,6 @@ public sealed class DesignerSession : IDisposable
         var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
             _liveDesignWidth, _liveDesignHeight, animating);
-    }
-
-    /// <summary>
-    /// The directory relative asset paths resolve against for the file being previewed: the nearest .csproj ancestor
-    /// (the project root, matching how the app finds assets relative to its output root), else the file's own folder.
-    /// Accepts a plain path or a file:// URI; null/blank yields null (CWD left unchanged).
-    /// </summary>
-    private static string ResolveAssetRoot(string sourcePath)
-    {
-        if (string.IsNullOrWhiteSpace(sourcePath)) return null;
-
-        string path;
-        try { path = sourcePath.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? new Uri(sourcePath).LocalPath : sourcePath; }
-        catch { path = sourcePath; }
-
-        string dir;
-        try { dir = Path.GetDirectoryName(Path.GetFullPath(path)); }
-        catch { return null; }
-        if (dir == null) return null;
-
-        for (var d = new DirectoryInfo(dir); d != null; d = d.Parent)
-            if (d.GetFiles("*.csproj").Length > 0) return d.FullName;
-
-        return Directory.Exists(dir) ? dir : null;
-    }
-
-    private static readonly Dictionary<string, Assembly> _loadedByName = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<string, (string Path, DateTime Written)> _loadedFrom = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>True when an assembly this session loaded from a project's output has been rebuilt since. A loaded
-    /// assembly cannot be replaced in the process, so only a fresh host previews the new build. A file written within the
-    /// last second may still be being written and does not count yet.</summary>
-    public static bool ProjectWasRebuilt()
-    {
-        var settled = DateTime.UtcNow - TimeSpan.FromSeconds(1);
-        lock (_loadedByName)
-        {
-            foreach (var (path, written) in _loadedFrom.Values)
-            {
-                if (!File.Exists(path))
-                {
-                    continue;
-                }
-
-                var now = File.GetLastWriteTimeUtc(path);
-                if (now > written && now < settled)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-#if DEBUG
-    private const string HostConfiguration = "Debug";
-#else
-    private const string HostConfiguration = "Release";
-#endif
-
-    /// <summary>
-    /// Loads the previewed file's own project assembly from its build output, so the designer can resolve the
-    /// project's own types (<c>clr-namespace:</c> controls, behaviors) - not only engine assemblies - and returns it.
-    /// Best-effort: no .csproj ancestor, an unbuilt project or an unloadable dll return null and just leave those types
-    /// unresolved, as before.
-    /// </summary>
-    private static Assembly LoadProjectAssembly(string aumlSourcePath)
-    {
-        var projectDir = ResolveAssetRoot(aumlSourcePath);
-        if (projectDir == null) return null;
-        var csproj = Directory.GetFiles(projectDir, "*.csproj").FirstOrDefault();
-        if (csproj == null) return null;   // ResolveAssetRoot fell back to a non-project folder
-
-        var dll = FindProjectAssembly(csproj);
-        if (dll == null) return null;
-
-        // Resolve missing assemblies from the project's output dir (e.g. Adamantium.MVVM); otherwise reflection silently
-        // drops view-model types.
-        _projectOutputDir = Path.GetDirectoryName(dll);
-        lock (_loadedByName)
-        {
-            if (!_resolverRegistered)
-            {
-                AppDomain.CurrentDomain.AssemblyResolve += ResolveFromProjectOutput;
-                _resolverRegistered = true;
-            }
-        }
-
-        return LoadOnce(dll);
-    }
-
-    // Load from a byte copy, not Assembly.LoadFrom: LoadFrom keeps the .dll file locked, which would stop the user
-    // rebuilding their project while this warm preview host has it open. Loaded once per session (a rebuild is picked up
-    // after a host restart; full hot-reload is a separate, deferred workstream).
-    private static Assembly LoadOnce(string path)
-    {
-        var name = Path.GetFileNameWithoutExtension(path);
-        lock (_loadedByName)
-        {
-            if (_loadedByName.TryGetValue(name, out var loaded))
-            {
-                return loaded;
-            }
-        }
-
-        var written = File.GetLastWriteTimeUtc(path);
-        Assembly assembly;
-        try { assembly = Assembly.Load(File.ReadAllBytes(path)); }
-        catch { return null; }
-
-        lock (_loadedByName)
-        {
-            if (_loadedByName.TryGetValue(name, out var first))
-            {
-                return first;
-            }
-
-            _loadedByName[name] = assembly;
-            _loadedFrom[name] = (path, written);
-        }
-
-        return assembly;
-    }
-
-    // Output dir of the last previewed project; probed by ResolveFromProjectOutput for the project's own dependencies.
-    private static string _projectOutputDir;
-    private static bool _resolverRegistered;
-
-    /// <summary>Resolves an assembly the host can't find on its own probing path from the previewed project's output
-    /// directory (where the project's dependencies, e.g. Adamantium.MVVM, sit). Loaded by bytes so the file isn't locked.</summary>
-    private static Assembly ResolveFromProjectOutput(object sender, ResolveEventArgs args)
-    {
-        var dir = _projectOutputDir;
-        if (dir == null) return null;
-        var path = Path.Combine(dir, new AssemblyName(args.Name).Name + ".dll");
-        if (!File.Exists(path)) return null;
-        return LoadOnce(path);
-    }
-
-    // The project's compiled assembly: the one its last build named in obj (the package's build targets write it). Without
-    // that, looked up in BaseOutputPath, bin and an artifacts/bin above it: a build in the host's own configuration
-    // first - a Release copy from days ago is not the project being worked on - then the newest.
-    private static string FindProjectAssembly(string csprojPath)
-    {
-        var built = LastBuiltAssembly(csprojPath);
-        if (built != null)
-        {
-            return built;
-        }
-
-        var dllName = Path.GetFileNameWithoutExtension(csprojPath) + ".dll";
-        var ownFolder = Path.DirectorySeparatorChar + Path.Combine("artifacts", "bin", Path.GetFileNameWithoutExtension(csprojPath)) + Path.DirectorySeparatorChar;
-
-        foreach (var binBase in CandidateOutputRoots(csprojPath))
-        {
-            if (!Directory.Exists(binBase)) continue;
-            var dll = Directory.EnumerateFiles(binBase, dllName, SearchOption.AllDirectories)
-                .OrderByDescending(IsHostConfiguration)
-                .ThenByDescending(File.GetLastWriteTimeUtc)
-                .ThenByDescending(found => found.Contains(ownFolder, StringComparison.OrdinalIgnoreCase))
-                .FirstOrDefault();
-            if (dll != null) return dll;
-        }
-        return null;
-    }
-
-    private static string LastBuiltAssembly(string csprojPath)
-    {
-        var manifest = Path.Combine(Path.GetDirectoryName(csprojPath), "obj", "adamantium.designer.json");
-        if (!File.Exists(manifest))
-        {
-            return null;
-        }
-
-        try
-        {
-            using var json = JsonDocument.Parse(File.ReadAllText(manifest));
-            var assembly = json.RootElement.GetProperty("assembly").GetString();
-            return File.Exists(assembly) ? assembly : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static bool IsHostConfiguration(string path) =>
-        path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            .Contains(HostConfiguration, StringComparer.OrdinalIgnoreCase);
-
-    private static IEnumerable<string> CandidateOutputRoots(string csprojPath)
-    {
-        var projectDir = Path.GetDirectoryName(csprojPath);
-
-        // 1. An explicit <BaseOutputPath> in the csproj.
-        string baseOutput = null;
-        try { baseOutput = System.Xml.Linq.XDocument.Load(csprojPath).Descendants("BaseOutputPath").FirstOrDefault()?.Value?.Trim(); }
-        catch { /* unreadable csproj - skip */ }
-        if (!string.IsNullOrEmpty(baseOutput))
-            yield return Path.GetFullPath(Path.Combine(projectDir, baseOutput));
-
-        // 2. The conventional per-project bin.
-        yield return Path.Combine(projectDir, "bin");
-
-        // 3. An artifacts/bin above the project (this repository's layout: a root Directory.Build.props redirects every
-        //    project's output there, a folder per project, so the project has no local bin). Walk up to find it.
-        for (var dir = new DirectoryInfo(projectDir); dir != null; dir = dir.Parent)
-        {
-            var artifactsBin = Path.Combine(dir.FullName, "artifacts", "bin");
-            if (Directory.Exists(artifactsBin)) { yield return artifactsBin; break; }
-        }
     }
 
     /// <summary>
@@ -961,12 +778,19 @@ public sealed class DesignerSession : IDisposable
     /// Maps a point in the rendered frame's design space to the authored element under it (designer go-to-source /
     /// hover frame): hit-tests the last rendered tree, walks up to the nearest element that came from the AUML
     /// (template-internal parts have no source position), and returns its markup line/column plus its rect in design
-    /// space. Null when nothing is rendered or nothing authored sits under the point.
+    /// space. None when nothing is rendered or nothing authored sits under the point.
     /// </summary>
     public HitTestResult HitTest(double x, double y)
     {
-        if (FindAuthoredAt(x, y) is not { } found) return null;
-        var (current, file, line, column) = found;
+        return FindAuthoredAt(x, y) is { } found
+            ? Describe(found.Component, found.File, found.Line, found.Column)
+            : HitTestResult.None;
+    }
+
+    // An element as the client is told of it: its place in markup, its type and its rectangle.
+    private static HitTestResult Describe(IUIComponent current, string file, int line, int column)
+    {
+        var type = current is VirtualWindow ? nameof(Window) : current.GetType().Name;
 
         // WorldTransform is already accumulated up the tree → its translation is the element's origin in design space;
         // most controls' rect is origin + RenderSize. A shape's layout box, though, spans from (0,0) to the geometry's
@@ -977,16 +801,39 @@ public sealed class DesignerSession : IDisposable
         {
             geometry.RecalculateBounds();
             var b = geometry.Bounds;
-            return new HitTestResult(line, column, pos.X + b.X, pos.Y + b.Y, b.Width, b.Height, file);
+            return new HitTestResult(line, column, pos.X + b.X, pos.Y + b.Y, b.Width, b.Height, type, file);
         }
         if (current is Adamantium.UI.Controls.Shapes.Line ln)
         {
             double minX = Math.Min(ln.X1, ln.X2), minY = Math.Min(ln.Y1, ln.Y2);
             return new HitTestResult(line, column,
-                pos.X + minX, pos.Y + minY, Math.Abs(ln.X2 - ln.X1), Math.Abs(ln.Y2 - ln.Y1), file);
+                pos.X + minX, pos.Y + minY, Math.Abs(ln.X2 - ln.X1), Math.Abs(ln.Y2 - ln.Y1), type, file);
         }
         var size = current.RenderSize;
-        return new HitTestResult(line, column, pos.X, pos.Y, size.Width, size.Height, file);
+        return new HitTestResult(line, column, pos.X, pos.Y, size.Width, size.Height, type, file);
+    }
+
+    /// <summary>Finds the innermost element shown that a caret in the markup is in, as <see cref="HitTest(double, double)"/>
+    /// does the one at a point.</summary>
+    public HitTestResult HitTest(AumlSourceSpan caret)
+    {
+        if (_lastWindow == null || _lastSourceMap == null)
+        {
+            return HitTestResult.None;
+        }
+
+        foreach (var place in AumlElementLocator.FindEnclosing(_lastText, caret.Line, caret.Position))
+        {
+            foreach (var (built, span) in _lastSourceMap)
+            {
+                if (span == place && built is IUIComponent { IsAttachedToVisualTree: true } element)
+                {
+                    return Describe(element, null, span.Line, span.Position);
+                }
+            }
+        }
+
+        return HitTestResult.None;
     }
 
     // Hit-tests the last rendered tree at (x,y) in design space and walks up to the nearest element with a place in
@@ -1036,17 +883,17 @@ public sealed class DesignerSession : IDisposable
 
         var found = FindAuthoredAt(x, y);
         SetWindowSelection(found?.Component as UIComponent);   // null clears the selection
+        var hit = found is { } f ? Describe(f.Component, f.File, f.Line, f.Column) : HitTestResult.None;
 
         if (!_renderService.RenderHeadlessFrame(_liveWindow, _liveScale, new AppTime()))
             return RenderResult.Fail("render failed", null);
         _renderService.SaveFrameRaw(outPath);
 
-        var hit = found is { } f ? new HitTestResult(f.Line, f.Column, 0, 0, 0, 0, f.File) : null;
         // Report the real animation state so the editor keeps streaming after a click - the selection frame persists on
         // the AdornerLayer, so the resumed stream's frames carry it; the preview doesn't freeze on selecting.
         var animating = Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia;
         return RenderResult.Ok([outPath], null, _liveTargetWidth, _liveTargetHeight, _liveScale,
-            _liveDesignWidth, _liveDesignHeight, animating: animating, hit: hit);
+            _liveDesignWidth, _liveDesignHeight, animating: animating) with { Hit = hit };
     }
 
     // Drives the previewed window's framework AdornerLayer via the IAdornerHost contract (works for the VirtualWindow
@@ -1142,7 +989,6 @@ public sealed class DesignerSession : IDisposable
         if (_renderService == null)
         {
             _renderService = new DesignerRenderService(_app.EntityWorld, window, _device);
-            _renderService.GraphicsDevice.ClearColor = Colors.White;   // designer canvas (matches the old OffscreenRenderer)
         }
         return _renderService;
     }
@@ -1155,5 +1001,6 @@ public sealed class DesignerSession : IDisposable
         _lastWindow = null;
         _liveWindow = null;
         _renderService?.UnloadContent();
+        _assemblies.Dispose();
     }
 }

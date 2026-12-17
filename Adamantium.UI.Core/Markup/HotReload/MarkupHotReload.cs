@@ -294,7 +294,7 @@ public static class MarkupHotReload
             }
 
             var text = ReadText(file.Path, SaveAttempts);
-            var edited = text == null ? null : AumlLoader.Lower(text, null, diagnostics, file.Path);
+            var edited = text == null ? null : AumlLoader.Lower(text, null, new ListDiagnosticSink(diagnostics), file.Path);
             if (text == null)
             {
                 diagnostics.Add("the file could not be read");
