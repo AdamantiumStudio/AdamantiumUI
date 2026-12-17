@@ -483,7 +483,7 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     private static void OnIsVisibleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.LayoutChanged?.Invoke(component, EventArgs.Empty);
 
-    private static void OnWordsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+    private protected static void OnWordsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyDefinition)?.WordsChanged?.Invoke(component, EventArgs.Empty);
 
     private static void OnRowStateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
