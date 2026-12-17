@@ -1146,7 +1146,7 @@ public class BindingExpression : BindingExpressionBase
       }
       if (_leaf != null)
       {
-         if (!Walk()) return Fallback() ?? AdamantiumProperty.UnsetValue;
+         if (!Walk()) return ReadWithoutSource(targetType) ?? AdamantiumProperty.UnsetValue;
 
          var read = Read(_leaf, _boxes[^1]);
          _lastRead = read;
@@ -1155,7 +1155,7 @@ public class BindingExpression : BindingExpressionBase
       }
       if (_source == null)
       {
-         return Fallback() ?? AdamantiumProperty.UnsetValue;
+         return ReadWithoutSource(targetType) ?? AdamantiumProperty.UnsetValue;
       }
 
       var value = Read(_source, ResolvedSource);
@@ -1167,7 +1167,9 @@ public class BindingExpression : BindingExpressionBase
       return value;
    }
 
-   private object Fallback() => Substitute(BindingBase.FallbackValue);
+   /// <summary>What the target gets while the path leads to no value: the fallback; null leaves the target as it is.
+   /// </summary>
+   protected virtual object ReadWithoutSource(Type targetType) => Substitute(BindingBase.FallbackValue);
 
    private object InPlaceOfNull() => Substitute(BindingBase.TargetNullValue ?? BindingBase.FallbackValue);
 

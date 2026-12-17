@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Adamantium.Core.Reflection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -370,7 +371,7 @@ public class Theme : AdamantiumComponent, ITheme
     // Concurrent because styling is no longer a one-thread affair: a subtree can be materialized off the loop thread
     // (deferred tab content) and a virtualizing panel rebinds its tiles across cores, so this memo is written from more
     // than one thread. The value is a pure function of the type, so two threads racing compute the same array.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Style[]> _typeStyleCache = new();
+    private readonly TypeCache<Style[]> _typeStyleCache = new();
 
     public Style[] FindStylesForComponent(IFundamentalUIComponent component)
     {
@@ -386,7 +387,7 @@ public class Theme : AdamantiumComponent, ITheme
             // A style that names ancestors holds by where the element stands, not by its type: never in the cache.
             styles = Ordered(MergedStyles.Styles.Where(x => !x.Selector.HasAncestors && x.Selector.Match(component)), type);
             if (cacheable)
-                _typeStyleCache[type] = styles;
+                _typeStyleCache.TryAdd(type, styles);
         }
 
         List<Style> placed = null;

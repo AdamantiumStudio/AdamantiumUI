@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -204,7 +205,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     // Types whose declared defaults have already been checked. The check is about the TYPE - a registration's default
     // against that registration's validator - and its answer cannot differ between two instances, so it belongs once per
     // type rather than ~65 delegate invocations per component built.
-    private static readonly ConcurrentDictionary<Type, bool> ValidatedDefaults = new();
+    private static readonly TypeCache<bool> ValidatedDefaults = new();
 
     protected AdamantiumComponent()
     {
@@ -340,7 +341,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
 
     // Does this type override OnPropertyChanged? Resolved once per type by reflection and remembered - the alternative is
     // to assume it does and keep building reports for the three types in the engine that actually care.
-    private static readonly ConcurrentDictionary<Type, bool> OverrideCache = new();
+    private static readonly TypeCache<bool> OverrideCache = new();
 
     private static bool OverridesOnPropertyChanged(Type type) => OverrideCache.GetOrAdd(type, static t =>
         t.GetMethod(nameof(OnPropertyChanged), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)

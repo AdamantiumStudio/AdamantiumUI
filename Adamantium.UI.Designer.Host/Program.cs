@@ -40,6 +40,9 @@ public static class Program
         return 2;
     }
 
+    private static PreviewRequest ReadPreview(string aumlPath, string outPath, double scale) =>
+        new() { Text = File.ReadAllText(aumlPath), SourcePath = aumlPath, OutPath = outPath, Scale = scale };
+
     private static int RenderToFile(string[] args)
     {
         var aumlPath = args[1];
@@ -47,7 +50,7 @@ public static class Program
         var scale = args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 1.0;
 
         using var session = new DesignerSession();
-        var result = session.Render(File.ReadAllText(aumlPath), null, null, scale, outPath, aumlPath);
+        var result = session.Render(ReadPreview(aumlPath, outPath, scale));
 
         foreach (var d in result.Diagnostics ?? Enumerable.Empty<string>())
             Console.Error.WriteLine($"[auml] {d}");
@@ -72,7 +75,7 @@ public static class Program
 
         using var session = new DesignerSession();
         var tmp = Path.Combine(Path.GetTempPath(), "auml-hittest.png");
-        var result = session.Render(File.ReadAllText(aumlPath), null, null, 1.0, tmp, aumlPath);
+        var result = session.Render(ReadPreview(aumlPath, tmp, 1.0));
         if (!result.Success)
         {
             Console.Error.WriteLine($"[auml] render failed: {result.Error}");
@@ -80,7 +83,7 @@ public static class Program
         }
 
         var hit = session.HitTest(x, y);
-        if (hit is null)
+        if (!hit.IsFound)
             Console.Error.WriteLine($"[auml] hittest ({x},{y}): nothing authored there");
         else
             Console.Error.WriteLine($"[auml] hittest ({x},{y}): {hit.File ?? "this file"} line {hit.Line} col {hit.Position} rect [{hit.X},{hit.Y} {hit.Width}x{hit.Height}]");
@@ -99,7 +102,7 @@ public static class Program
 
         using var session = new DesignerSession();
         var tmp = Path.Combine(Path.GetTempPath(), "auml-select-base.bgra");
-        var baseResult = session.Render(File.ReadAllText(aumlPath), null, null, 1.0, tmp, aumlPath);
+        var baseResult = session.Render(ReadPreview(aumlPath, tmp, 1.0));
         if (!baseResult.Success)
         {
             Console.Error.WriteLine($"[auml] render failed: {baseResult.Error}");
@@ -113,7 +116,7 @@ public static class Program
             return 1;
         }
 
-        if (result.Hit is null)
+        if (!result.Hit.IsFound)
             Console.Error.WriteLine($"[auml] select ({x},{y}): nothing authored there (cleared); wrote {outPath} ({result.Width}x{result.Height})");
         else
             Console.Error.WriteLine($"[auml] select ({x},{y}): {result.Hit.File ?? "this file"} line {result.Hit.Line} col {result.Hit.Position}; wrote {outPath} ({result.Width}x{result.Height})");
@@ -131,7 +134,7 @@ public static class Program
 
         using var session = new DesignerSession();
         var tmp = Path.Combine(Path.GetTempPath(), "auml-hover-base.bgra");
-        var baseResult = session.Render(File.ReadAllText(aumlPath), null, null, 1.0, tmp, aumlPath);
+        var baseResult = session.Render(ReadPreview(aumlPath, tmp, 1.0));
         if (!baseResult.Success)
         {
             Console.Error.WriteLine($"[auml] render failed: {baseResult.Error}");
@@ -160,7 +163,7 @@ public static class Program
 
         using var session = new DesignerSession();
         var tmp = Path.Combine(Path.GetTempPath(), "auml-scroll-base.bgra");
-        var baseResult = session.Render(File.ReadAllText(aumlPath), null, null, 1.0, tmp, aumlPath);
+        var baseResult = session.Render(ReadPreview(aumlPath, tmp, 1.0));
         if (!baseResult.Success)
         {
             Console.Error.WriteLine($"[auml] render failed: {baseResult.Error}");
@@ -197,7 +200,10 @@ public static class Program
         var seconds = double.Parse(args[3], CultureInfo.InvariantCulture);
 
         using var session = new DesignerSession();
-        var result = session.Render(File.ReadAllText(aumlPath), null, null, 1.0, outPath, aumlPath, live: true);
+        var result = session.Render(new PreviewRequest
+        {
+            Text = File.ReadAllText(aumlPath), SourcePath = aumlPath, OutPath = outPath, Live = true
+        });
         var frames = 0;
         var until = DateTime.UtcNow.AddSeconds(seconds);
         while (result.Success && result.Animating && DateTime.UtcNow < until)

@@ -17,6 +17,7 @@
     <Phrase Key="Position" Text="Position"/>
     <Phrase Key="Physics" Text="Physics"/>
     <Phrase Key="Mass" Text="Mass"/>
+    <Phrase Key="Kilograms" Text="kg"/>
     <Phrase Key="Visibility" Text="Visibility"/>
     <Phrase Key="Material" Text="Material"/>
     <Phrase Key="Tint" Text="Tint"/>

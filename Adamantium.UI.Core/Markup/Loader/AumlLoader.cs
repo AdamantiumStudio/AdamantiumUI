@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Xml;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Localization;
 using Adamantium.UI.Markup;
@@ -29,7 +30,9 @@ public static class AumlLoader
     public static AumlLoadResult Load(string aumlText, IEnumerable<Assembly> assemblies = null, Func<Type, Type> typeMapper = null)
     {
         var result = new AumlLoadResult();
-        var lowered = Lower(aumlText, assemblies, result.Diagnostics);
+        var sink = new ListDiagnosticSink(result.Diagnostics);
+        var lowered = Lower(aumlText, assemblies, sink);
+        result.FirstErrorAt = sink.FirstErrorAt;
         result.Ast = lowered?.Ast;
         result.Plan = lowered?.Plan;
         if (lowered?.Plan == null)
@@ -52,19 +55,23 @@ public static class AumlLoader
         return result;
     }
 
-    internal static LoweredDocument Lower(string aumlText, IEnumerable<Assembly> assemblies, List<string> diagnostics,
+    internal static LoweredDocument Lower(string aumlText, IEnumerable<Assembly> assemblies, ListDiagnosticSink sink,
         string sourceFilePath = null)
     {
         AumlDocument doc;
         try { doc = AumlParser.Parse(aumlText); }
-        catch (Exception e) { diagnostics.Add($"Parse error: {e.Message}"); return null; }
+        catch (XmlException e)
+        {
+            sink.ReportFailure($"Parse error: {e.Message}", new AumlSourceSpan(e.LineNumber, e.LinePosition));
+            return null;
+        }
+        catch (Exception e) { sink.ReportFailure($"Parse error: {e.Message}", default); return null; }
 
-        if (doc.Root == null) { diagnostics.Add("Empty / invalid AUML"); return null; }
+        if (doc.Root == null) { sink.ReportFailure("Empty / invalid AUML", default); return null; }
 
         // What the build reports and does not build, the preview reports and does not build either.
         if (doc.HasErrors)
         {
-            var sink = new ListDiagnosticSink(diagnostics);
             foreach (var error in doc.Errors)
             {
                 sink.ReportError(null, error.Message, error.At);
@@ -88,13 +95,13 @@ public static class AumlLoader
         var resolver = new ReflectionTypeResolver(asmList);
         try
         {
-            var container = Transformer(asmList).Transform(doc, resolver, new ListDiagnosticSink(diagnostics));
-            var plan = AumlLowering.Lower(container, new ListDiagnosticSink(diagnostics));
+            var container = Transformer(asmList).Transform(doc, resolver, sink);
+            var plan = AumlLowering.Lower(container, sink);
             return new LoweredDocument(doc.Root, container.RootEntityType, plan, resolver, asmList);
         }
         catch (Exception e)
         {
-            diagnostics.Add($"Resolve error: {e.Message}");
+            sink.ReportFailure($"Resolve error: {e.Message}", default);
             return new LoweredDocument(doc.Root, EntityType.Unknown, null, resolver, asmList);
         }
     }
@@ -113,7 +120,9 @@ public static class AumlLoader
             return result;
         }
 
-        var lowered = Lower(newAumlText, assemblies, result.Diagnostics);
+        var sink = new ListDiagnosticSink(result.Diagnostics);
+        var lowered = Lower(newAumlText, assemblies, sink);
+        result.FirstErrorAt = sink.FirstErrorAt;
         result.Ast = lowered?.Ast;
         result.Plan = lowered?.Plan;
         var newRoot = RootElementOf(lowered?.Plan);
@@ -124,9 +133,10 @@ public static class AumlLoader
         }
 
         var executor = new BuildPlanExecutor(lowered.Resolver, lowered.Assemblies, typeMapper, result.Diagnostics);
+        var reconciler = new BuildPlanReconciler(executor, lowered.Resolver, result.Diagnostics, liveRoot);
         try
         {
-            new BuildPlanReconciler(executor, lowered.Resolver, result.Diagnostics, liveRoot).Reconcile(liveRoot, oldRoot, newRoot);
+            reconciler.Reconcile(liveRoot, oldRoot, newRoot);
             result.Reconciled = true;
         }
         catch (Exception e)
@@ -134,8 +144,23 @@ public static class AumlLoader
             result.Diagnostics.Add($"Reconcile error: {e.Message}");
         }
 
+        result.NeedsRebuild = reconciler.MissedChanges;
+        AddKept(executor.SourceMap, previous.SourceMap, reconciler.Moved);
         result.SourceMap = executor.SourceMap;
         return result;
+    }
+
+    // What the edit kept was not built again: it stands where the edited markup has it now.
+    private static void AddKept(Dictionary<object, AumlSourceSpan> map, IReadOnlyDictionary<object, AumlSourceSpan> before,
+        IReadOnlyDictionary<AumlSourceSpan, AumlSourceSpan> moved)
+    {
+        foreach (var (element, was) in before)
+        {
+            if (moved.TryGetValue(was, out var now))
+            {
+                map.TryAdd(element, now);
+            }
+        }
     }
 
     private static ElementStep RootElementOf(BuildPlan plan)

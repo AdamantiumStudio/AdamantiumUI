@@ -97,8 +97,7 @@ public sealed class AumlTypeModel
     /// (where their constructor arguments are materialized) and injected, since they can't be read back through
     /// a CompilationReference.
     /// </summary>
-    public static AumlTypeModel FromCompilation(
-        Compilation compilation, IEnumerable<(string XmlNamespace, string ClrSpec)> xmlnsMappings = null)
+    public static AumlTypeModel FromCompilation(Compilation compilation, IEnumerable<XmlnsMapping> xmlnsMappings = null)
     {
         var resolver = new RoslynTypeResolver(compilation);
         resolver.ScanXmlnsAttributes();

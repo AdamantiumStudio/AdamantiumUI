@@ -8,6 +8,9 @@ public class AumlLoadResult
     public object Root { get; set; }
     public List<string> Diagnostics { get; } = new();
 
+    /// <summary>Where the first error in the markup is; default when there is none, or none with a known place.</summary>
+    public AumlSourceSpan FirstErrorAt { get; set; }
+
     /// <summary>Maps each authored element instance to its position in the AUML buffer (designer go-to-source /
     /// hover highlight). Reference-keyed; template-generated children are absent (walk up to the nearest entry).</summary>
     public IReadOnlyDictionary<object, AumlSourceSpan> SourceMap { get; set; }
@@ -19,6 +22,9 @@ public class AumlLoadResult
     /// <summary>True when a <see cref="AumlLoader.Reconcile"/> actually patched the live tree in place. False means it
     /// declined (e.g. the root element type changed) and the caller should do a full rebuild instead.</summary>
     public bool Reconciled { get; set; }
+
+    /// <summary>Whether part of the edit could not be patched in: the live tree shows it only once built anew.</summary>
+    public bool NeedsRebuild { get; set; }
 
     /// <summary>Whether the markup builds: false when it does not parse or resolve, and <see cref="Diagnostics"/>
     /// say why.</summary>

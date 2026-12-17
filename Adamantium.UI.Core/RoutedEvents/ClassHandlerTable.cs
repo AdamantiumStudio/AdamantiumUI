@@ -1,28 +1,28 @@
-using System.Collections.Concurrent;
+using Adamantium.Core.Reflection;
 
 namespace Adamantium.UI.Core.RoutedEvents;
 
 internal sealed class ClassHandlerTable
 {
     private readonly ClassEventSubscription[] all;
-    private readonly ConcurrentDictionary<Type, ClassEventSubscription[]> byType = new();
+    private readonly TypeCache<ClassEventSubscription[]> byType = new();
+    // Kept, so that asking - on every raise - makes no delegate.
+    private readonly Func<Type, ClassEventSubscription[]> select;
 
     public ClassHandlerTable(ClassEventSubscription[] all)
     {
         this.all = all;
+        select = Select;
     }
 
     public ClassEventSubscription[] All => all;
 
-    public ClassEventSubscription[] For(Type type)
-    {
-        return byType.GetOrAdd(type, static (key, subscriptions) => Select(key, subscriptions), all);
-    }
+    public ClassEventSubscription[] For(Type type) => byType.GetOrAdd(type, select);
 
-    private static ClassEventSubscription[] Select(Type type, ClassEventSubscription[] subscriptions)
+    private ClassEventSubscription[] Select(Type type)
     {
         List<ClassEventSubscription> selected = [];
-        foreach (var subscription in subscriptions)
+        foreach (var subscription in all)
         {
             if (subscription.TargetType.IsAssignableFrom(type))
             {

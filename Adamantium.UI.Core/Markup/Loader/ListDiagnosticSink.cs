@@ -13,10 +13,34 @@ internal sealed class ListDiagnosticSink : IDiagnosticSink
 
     public bool HasErrors { get; private set; }
 
-    public void ReportError(string hintName, string message, IAumlLineInfo at = null) { HasErrors = true; _messages.Add($"error: {message}{Where(at)}"); }
+    /// <summary>Where the first error with a known place is; default while there is none.</summary>
+    public AumlSourceSpan FirstErrorAt { get; private set; }
+
+    public void ReportError(string hintName, string message, IAumlLineInfo at = null)
+    {
+        HasErrors = true;
+        NotePlace(at is { Line: > 0 } ? new AumlSourceSpan(at.Line, at.Position) : default);
+        _messages.Add($"error: {message}{Where(at)}");
+    }
+
     public void ReportWarning(string hintName, string message, IAumlLineInfo at = null) => _messages.Add($"warning: {message}{Where(at)}");
     public void ReportInfo(string hintName, string message, IAumlLineInfo at = null) => _messages.Add($"info: {message}{Where(at)}");
     public void ReportLogMessage(string hintName, LogMessage message) => _messages.Add(message?.ToString());
+
+    /// <summary>Says what stopped the loading itself, and where; default for no known place.</summary>
+    public void ReportFailure(string message, AumlSourceSpan at)
+    {
+        NotePlace(at);
+        _messages.Add(message);
+    }
+
+    private void NotePlace(AumlSourceSpan at)
+    {
+        if (FirstErrorAt == default)
+        {
+            FirstErrorAt = at;
+        }
+    }
 
     private static string Where(IAumlLineInfo at) => at == null || at.Line <= 0 ? string.Empty : $" ({at.Line},{at.Position})";
 }

@@ -2607,6 +2607,30 @@ public class PropertyGridTests
         Assert.That(TextsIn(RowOf(grid, mass)), Does.Contain("523,599"));
     }
 
+    // What a number counts stands in its editor beside it, and after a read-only one; changed with the grid open, it shows.
+    [Test]
+    public void ANumbersUnitShowsWithIt()
+    {
+        var target = new Target { Scale = 5 };
+        var distance = new NumericDefinition { Header = "Distance", Binding = new Binding("Scale"), Unit = "m" };
+        var read = new NumericDefinition { Header = "Read", Binding = new Binding("Scale"), Unit = "m", IsReadOnly = true };
+        var grid = Built(Section(target, distance, read));
+        TemplateRows(grid);
+        TreeLoop.Flush(grid);
+        var editor = (NumericUpDown)RowOf(grid, distance).Editor;
+        var unit = editor.Unit;
+
+        distance.Unit = "м";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unit, Is.EqualTo("m"));
+            Assert.That(editor.Value, Is.EqualTo(5), "the unit is no part of the value");
+            Assert.That(((NumericUpDown)RowOf(grid, distance).Editor).Unit, Is.EqualTo("м"), "a switched language");
+            Assert.That(TextsIn(RowOf(grid, read)), Does.Contain("5 m"));
+        });
+    }
+
     // Objects that disagree leave a read-only number empty, not a crash on the empty text standing for no value.
     [Test]
     public void AReadOnlyNumberOfObjectsThatDisagreeShowsNothing()

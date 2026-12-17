@@ -17,7 +17,7 @@ public class TextBox : TextBoxBase
             PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.BindsTwoWayByDefault, OnTextChanged));
 
     public static readonly AdamantiumProperty AcceptsReturnProperty = AdamantiumProperty.Register(nameof(AcceptsReturn),
-        typeof(bool), typeof(TextBox), new PropertyMetadata(false));
+        typeof(bool), typeof(TextBox), new PropertyMetadata(false, OnLayoutAffectingChanged));
 
     public static readonly AdamantiumProperty AcceptsTabProperty = AdamantiumProperty.Register(nameof(AcceptsTab),
         typeof(bool), typeof(TextBox), new PropertyMetadata(false));

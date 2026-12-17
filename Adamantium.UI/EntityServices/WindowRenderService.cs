@@ -434,6 +434,12 @@ public class WindowRenderService : UiRenderService
         windowRenderer.Retarget(window);
     }
 
+    /// <summary>The width of the last rendered frame, in pixels: that of the rows <see cref="SaveFrameRaw"/> writes.</summary>
+    public uint FrameWidth => windowRenderer.Presenter.RenderTarget.ResolveTexture.Width;
+
+    /// <summary>The height of the last rendered frame, in pixels.</summary>
+    public uint FrameHeight => windowRenderer.Presenter.RenderTarget.ResolveTexture.Height;
+
     /// <summary>Writes the last rendered frame as raw B8G8R8A8 (no encode) - the designer's per-frame transport.</summary>
     public void SaveFrameRaw(string path) => windowRenderer.Presenter.RenderTarget.ResolveTexture.SaveRaw(path);
 
