@@ -7,24 +7,29 @@ namespace Adamantium.UI.Designer.Host;
 /// <summary>
 /// Long-running designer host: reads line-delimited JSON requests from stdin and writes line-delimited JSON
 /// responses to stdout, reusing a single warm <see cref="DesignerSession"/> across requests. This is what the
-/// Rider preview plugin talks to for live, rebuild-free updates.
+/// Rider preview plugin and the Adamantium editor talk to for live, rebuild-free updates.
 ///
 /// Protocol (one JSON object per line):
 ///   -&gt; {"op":"render","text":"&lt;auml&gt;","scale":1.0,"width":1280,"height":720,"uri":"&lt;optional&gt;","live":true}
 ///        (width/height are an optional design-size hint; scale (default 1) zooms the render. The window is laid out
-///         at its design size and the render target is design × scale. live=true captures the whole animation.)
-///   &lt;- {"frames":["&lt;path0&gt;",...],"frameMs":16.7,"looped":false,"width":1280,"height":720,"scale":1.0,"diagnostics":[...]}
-///        or {"error":"&lt;message&gt;","diagnostics":[...]},
+///         at its design size and the render target is design × scale. live=true lets animations run.)
+///        Also optional: "assembly" - the built assembly of the file's project - with "references", the files of those it
+///        loads, from a client that builds the project itself; without them the host looks for the last build.
+///        "transparent":true - a root that is no window stands on nothing.
+///   &lt;- {"frames":["&lt;path&gt;"],"animating":false,"width":1280,"height":720,"scale":1.0,"diagnostics":[...]}
+///        or {"error":"&lt;message&gt;","diagnostics":[...]}; either with "errorLine" and "errorColumn" when the markup has
+///        an error with a known place,
 ///        or {"restart":true} when the previewed project was rebuilt since the host loaded it: the host exits, and the
-///        client starts a fresh one and sends the render again. Frames are RAW B8G8R8A8 (width*height*4 bytes, no encode);
-///        a settled render returns one, a live render the full animation sequence the client plays at frameMs.
-///   -&gt; {"op":"hittest","x":..,"y":..}   &lt;- {"hit":{"line":..,"column":..,"x":..,"y":..,"width":..,"height":..,"file":..}}
+///        client starts a fresh one and sends the render again. A frame is RAW B8G8R8A8 (width*height*4 bytes, no encode).
+///   -&gt; {"op":"frame"}   &lt;- as for render: the next frame, asked for while the previous answer said animating
+///   -&gt; {"op":"hittest","x":..,"y":..}  or, for the element the caret is in,  {"op":"hittest","line":..,"column":..}
+///   &lt;- {"hit":{"line":..,"column":..,"x":..,"y":..,"width":..,"height":..,"type":"Button","file":..}}
 ///        (maps a design-space point to the authored element's markup position + rect; for hover / go-to-source. "file"
 ///         names the markup of an element a nested view built and is absent for one of the previewed file)
-///   -&gt; {"op":"select","x":..,"y":..}   &lt;- {"frames":[..],"hit":{"line":..,"column":..},..}
+///   -&gt; {"op":"select","x":..,"y":..}   &lt;- {"frames":[..],"hit":{..},..}
 ///        (selects the authored element at the point - the FRAMEWORK draws the selection frame - and returns the
-///         updated frame plus the element's markup line/col for editor caret sync; a miss clears the selection; a click
-///         on a tab header also shows that tab, and one on a section's header opens or folds it)
+///         updated frame plus the element, for editor caret sync; a miss clears the selection; a click on a tab header
+///         also shows that tab, and one on a section's header opens or folds it)
 ///   -&gt; {"op":"hover","x":..,"y":..}   &lt;- {"frames":[..],..}
 ///        (the transient hover frame, also drawn by the FRAMEWORK; returns the updated frame. Omit x/y to clear it)
 ///   -&gt; {"op":"scroll","x":..,"y":..,"delta":..,"horizontal":false}   &lt;- {"frames":[..],"animating":..,"handled":..,..}
@@ -98,11 +103,28 @@ public static class DesignerHost
         }
         catch (Exception e)
         {
-            WriteResponse(protocol, new Response { Error = $"init failed: {Describe(e)}" });
+            WriteResponse(protocol, new DesignerResponse { Error = $"init failed: {Describe(e)}" });
             return 1;
         }
 
-        var tempDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "adamantium-designer")).FullName;
+        // A folder of this host's own: several clients run one each at the same time.
+        var frames = Directory.CreateTempSubdirectory("adamantium-designer-").FullName;
+        try
+        {
+            Serve(session, protocol, frames);
+        }
+        finally
+        {
+            session.Dispose();
+            Directory.Delete(frames, recursive: true);
+        }
+
+        return 0;
+    }
+
+    // Answers the requests until the client shuts the host down, closes its end, or needs a fresh host.
+    private static void Serve(DesignerSession session, TextWriter protocol, string framesFolder)
+    {
         long counter = 0;
         var previousFrames = new List<string>();
 
@@ -112,66 +134,52 @@ public static class DesignerHost
             line = line.TrimStart((char)0xFEFF).Trim(); // tolerate a leading BOM / surrounding whitespace
             if (line.Length == 0) continue;
 
-            Request request;
-            try { request = JsonSerializer.Deserialize<Request>(line, JsonOptions); }
-            catch (Exception e) { WriteResponse(protocol, new Response { Error = $"bad request: {e.Message}" }); continue; }
+            DesignerRequest request;
+            try { request = JsonSerializer.Deserialize<DesignerRequest>(line, JsonOptions); }
+            catch (Exception e) { WriteResponse(protocol, new DesignerResponse { Error = $"bad request: {e.Message}" }); continue; }
 
             // Log everything except the high-frequency streaming "frame" op (would flood the log 60x/s).
             if (request?.Op != "frame")
                 Console.Error.WriteLine($"[req] op={request?.Op} scale={request?.Scale} x={request?.X} y={request?.Y}");
 
-            switch (request?.Op)
+            if (request?.Op == "shutdown")
             {
-                case "shutdown":
-                    session.Dispose();
-                    return 0;
-
-                case "render":
-                    if (DesignerSession.ProjectWasRebuilt())
-                    {
-                        WriteResponse(protocol, new Response { Restart = true });
-                        session.Dispose();
-                        return 0;
-                    }
-
-                    var outPath = Path.Combine(tempDir, $"preview-{counter++}.bgra");
-                    WriteResponse(protocol, RenderOne(session, request, outPath, previousFrames));
-                    break;
-
-                case "frame":
-                    // Advance the live preview one frame (real-time animation streaming). The client calls this in a
-                    // loop while the previous response said Animating; each frame is a fresh file (old ones cleaned up).
-                    var framePath = Path.Combine(tempDir, $"preview-{counter++}.bgra");
-                    WriteResponse(protocol, FrameOne(session, framePath, previousFrames));
-                    break;
-
-                case "hittest":
-                    WriteResponse(protocol, HitTestOne(session, request));
-                    break;
-
-                case "select":
-                    var selPath = Path.Combine(tempDir, $"preview-{counter++}.bgra");
-                    WriteResponse(protocol, SelectOne(session, request, selPath, previousFrames));
-                    break;
-
-                case "hover":
-                    var hovPath = Path.Combine(tempDir, $"preview-{counter++}.bgra");
-                    WriteResponse(protocol, HoverOne(session, request, hovPath, previousFrames));
-                    break;
-
-                case "scroll":
-                    var scrollPath = Path.Combine(tempDir, $"preview-{counter++}.bgra");
-                    WriteResponse(protocol, ScrollOne(session, request, scrollPath, previousFrames));
-                    break;
-
-                default:
-                    WriteResponse(protocol, new Response { Error = $"unknown op '{request?.Op}'" });
-                    break;
+                return;
             }
-        }
 
-        session.Dispose();
-        return 0;
+            if (request?.Op == "render" && session.NeedsRestartFor(request.Project))
+            {
+                WriteResponse(protocol, new DesignerResponse { Restart = true });
+                return;
+            }
+
+            // Each frame is a file of its own: the client may still be reading the one before.
+            var outPath = Path.Combine(framesFolder, $"preview-{counter++}.bgra");
+            WriteResponse(protocol, Answer(session, request, outPath, previousFrames));
+        }
+    }
+
+    private static DesignerResponse Answer(DesignerSession session, DesignerRequest request, string outPath, List<string> previousFrames)
+    {
+        try
+        {
+            return request?.Op switch
+            {
+                "render" => SendFrame(session.Render(request.ToPreview(outPath)), previousFrames),
+                "frame" => SendFrame(session.RenderNextFrame(outPath), previousFrames),
+                "hittest" when request.Caret != default => new DesignerResponse { Hit = DesignerHit.From(session.HitTest(request.Caret)) },
+                "hittest" => new DesignerResponse { Hit = DesignerHit.From(session.HitTest(request.X ?? 0, request.Y ?? 0)) },
+                "select" => SendFrame(session.SelectAt(request.X ?? 0, request.Y ?? 0, outPath), previousFrames),
+                "hover" => SendFrame(session.Hover(request.X, request.Y, outPath), previousFrames),
+                "scroll" => SendScrolled(session.ScrollAt(request.X ?? 0, request.Y ?? 0, request.Delta ?? 0,
+                    request.Horizontal ?? false, outPath), previousFrames),
+                _ => new DesignerResponse { Error = $"unknown op '{request?.Op}'" }
+            };
+        }
+        catch (Exception e)
+        {
+            return new DesignerResponse { Error = Describe(e) };
+        }
     }
 
     private static void TrySetUtf8Console()
@@ -181,256 +189,69 @@ public static class DesignerHost
         try { Console.OutputEncoding = utf8NoBom; } catch { /* stdout may be redirected */ }
     }
 
-    private static Response RenderOne(DesignerSession session, Request request, string outPath, List<string> previousFrames)
+    // A frame, or why there is none. The client has read the frames of the answer before by now: they are let go.
+    private static DesignerResponse SendFrame(RenderResult result, List<string> previousFrames)
+    {
+        var errorAt = result.FirstErrorAt;
+        var response = new DesignerResponse
+        {
+            Error = result.Error,
+            Diagnostics = result.Diagnostics is { Count: > 0 } ? result.Diagnostics : null,
+            ErrorLine = errorAt == default ? null : errorAt.Line,
+            ErrorColumn = errorAt == default ? null : errorAt.Position
+        };
+        if (!result.Success)
+        {
+            return response;
+        }
+
+        previousFrames.RemoveAll(TryDelete);
+        previousFrames.AddRange(result.Frames);
+
+        response.Frames = result.Frames.ToArray();
+        response.Animating = result.Animating;
+        response.Width = result.Width;
+        response.Height = result.Height;
+        response.DesignWidth = result.DesignWidth;
+        response.DesignHeight = result.DesignHeight;
+        response.Scale = result.Scale;
+        response.Hit = DesignerHit.From(result.Hit);
+        return response;
+    }
+
+    // A frame another program still has open stays listed, and is tried again after the next.
+    private static bool TryDelete(string frame)
     {
         try
         {
-            var result = session.Render(request.Text ?? string.Empty, request.Width, request.Height, request.Scale ?? 1.0, outPath, request.Uri, request.Live ?? false);
-            if (!result.Success)
-                return new Response { Error = result.Error, Diagnostics = NullIfEmpty(result.Diagnostics) };
-
-            // The plugin loads each frame fully on receipt, so the previous render's frames are safe to delete now.
-            foreach (var f in previousFrames)
-                if (File.Exists(f)) { try { File.Delete(f); } catch { /* best effort */ } }
-            previousFrames.Clear();
-            previousFrames.AddRange(result.Frames);
-
-            return new Response
-            {
-                Frames = result.Frames.ToArray(),
-                Animating = result.Animating,
-                Width = result.Width,
-                Height = result.Height,
-                DesignWidth = result.DesignWidth,
-                DesignHeight = result.DesignHeight,
-                Scale = result.Scale,
-                Diagnostics = NullIfEmpty(result.Diagnostics)
-            };
+            File.Delete(frame);
+            return true;
         }
-        catch (Exception e)
+        catch (IOException exception)
         {
-            return new Response { Error = Describe(e) };
+            Console.Error.WriteLine($"[frames] {frame} could not be deleted: {exception.Message}");
+            return false;
         }
     }
 
-    // Advances the live preview one frame for the animation stream (op "frame"). Deletes the previous frame file (the
-    // client has already loaded it) and returns the new one plus whether anything is still animating.
-    private static Response FrameOne(DesignerSession session, string outPath, List<string> previousFrames)
+    // A wheel nothing took leaves the frame as it is.
+    private static DesignerResponse SendScrolled(RenderResult result, List<string> previousFrames)
     {
-        try
+        if (result.Success && !result.Handled)
         {
-            var result = session.RenderNextFrame(outPath);
-            if (!result.Success)
-                return new Response { Error = result.Error };
-
-            foreach (var f in previousFrames)
-                if (File.Exists(f)) { try { File.Delete(f); } catch { /* best effort */ } }
-            previousFrames.Clear();
-            previousFrames.AddRange(result.Frames);
-
-            return new Response
-            {
-                Frames = result.Frames.ToArray(),
-                Animating = result.Animating,
-                Width = result.Width,
-                Height = result.Height,
-                DesignWidth = result.DesignWidth,
-                DesignHeight = result.DesignHeight,
-                Scale = result.Scale
-            };
+            return new DesignerResponse { Frames = [], Handled = false };
         }
-        catch (Exception e)
-        {
-            return new Response { Error = Describe(e) };
-        }
+
+        var response = SendFrame(result, previousFrames);
+        response.Handled = result.Success ? true : null;
+        return response;
     }
 
-    // Maps a point (in the last render's design space) to the authored element under it: its markup position
-    // (line/column) and rect, for the designer's go-to-source (click) and hover frame. 'hit' is omitted when
-    // nothing authored sits there.
-    private static Response HitTestOne(DesignerSession session, Request request)
-    {
-        try
-        {
-            var hit = session.HitTest(request.X ?? 0, request.Y ?? 0);
-            return hit is null
-                ? new Response()
-                : new Response
-                {
-                    Hit = new HitInfo
-                    {
-                        Line = hit.Line,
-                        Column = hit.Position,
-                        X = hit.X,
-                        Y = hit.Y,
-                        Width = hit.Width,
-                        Height = hit.Height,
-                        File = hit.File
-                    }
-                };
-        }
-        catch (Exception e)
-        {
-            return new Response { Error = Describe(e) };
-        }
-    }
-
-    // Selects the authored element at a design-space point: the FRAMEWORK draws the selection frame (the window's
-    // AdornerLayer), so the response carries the updated frame plus the element's markup line/col for editor caret
-    // sync. A miss clears the selection (frame returned without a Hit).
-    private static Response SelectOne(DesignerSession session, Request request, string outPath, List<string> previousFrames)
-    {
-        try
-        {
-            var result = session.SelectAt(request.X ?? 0, request.Y ?? 0, outPath);
-            if (!result.Success)
-                return new Response { Error = result.Error };
-
-            foreach (var f in previousFrames)
-                if (File.Exists(f)) { try { File.Delete(f); } catch { /* best effort */ } }
-            previousFrames.Clear();
-            previousFrames.AddRange(result.Frames);
-
-            return new Response
-            {
-                Frames = result.Frames.ToArray(),
-                Animating = result.Animating,
-                Width = result.Width,
-                Height = result.Height,
-                DesignWidth = result.DesignWidth,
-                DesignHeight = result.DesignHeight,
-                Scale = result.Scale,
-                Hit = result.Hit is { } h
-                    ? new HitInfo { Line = h.Line, Column = h.Position, X = h.X, Y = h.Y, Width = h.Width, Height = h.Height, File = h.File }
-                    : null
-            };
-        }
-        catch (Exception e)
-        {
-            return new Response { Error = Describe(e) };
-        }
-    }
-
-    // Hovers the authored element at a design-space point: the FRAMEWORK draws the (stroke-aware) hover frame, so the
-    // response carries the updated frame. An absent point (no x/y), a miss, or an already-selected element clears it.
-    private static Response HoverOne(DesignerSession session, Request request, string outPath, List<string> previousFrames)
-    {
-        try
-        {
-            var result = session.Hover(request.X, request.Y, outPath);
-            if (!result.Success)
-                return new Response { Error = result.Error };
-
-            foreach (var f in previousFrames)
-                if (File.Exists(f)) { try { File.Delete(f); } catch { /* best effort */ } }
-            previousFrames.Clear();
-            previousFrames.AddRange(result.Frames);
-
-            return new Response
-            {
-                Frames = result.Frames.ToArray(),
-                Animating = result.Animating,
-                Width = result.Width,
-                Height = result.Height,
-                DesignWidth = result.DesignWidth,
-                DesignHeight = result.DesignHeight,
-                Scale = result.Scale
-            };
-        }
-        catch (Exception e)
-        {
-            return new Response { Error = Describe(e) };
-        }
-    }
-
-    // Turns the wheel at a design-space point; the response carries the scrolled frame.
-    private static Response ScrollOne(DesignerSession session, Request request, string outPath, List<string> previousFrames)
-    {
-        try
-        {
-            var result = session.ScrollAt(request.X ?? 0, request.Y ?? 0, request.Delta ?? 0, request.Horizontal ?? false, outPath);
-            if (!result.Success)
-                return new Response { Error = result.Error };
-            if (!result.Handled)
-                return new Response { Frames = [], Handled = false };
-
-            foreach (var f in previousFrames)
-                if (File.Exists(f)) { try { File.Delete(f); } catch { /* best effort */ } }
-            previousFrames.Clear();
-            previousFrames.AddRange(result.Frames);
-
-            return new Response
-            {
-                Frames = result.Frames.ToArray(),
-                Animating = result.Animating,
-                Width = result.Width,
-                Height = result.Height,
-                DesignWidth = result.DesignWidth,
-                DesignHeight = result.DesignHeight,
-                Scale = result.Scale,
-                Handled = true
-            };
-        }
-        catch (Exception e)
-        {
-            return new Response { Error = Describe(e) };
-        }
-    }
-
-    private static List<string> NullIfEmpty(List<string> diagnostics) =>
-        diagnostics is { Count: > 0 } ? diagnostics : null;
-
-    private static void WriteResponse(TextWriter protocol, Response response)
+    private static void WriteResponse(TextWriter protocol, DesignerResponse response)
     {
         if (response.Error != null) Console.Error.WriteLine($"[resp] ERROR: {response.Error}");
         protocol.WriteLine(JsonSerializer.Serialize(response, JsonOptions));
         protocol.Flush();
     }
 
-    private sealed class Request
-    {
-        public string Op { get; set; }
-        public string Text { get; set; }
-        public uint? Width { get; set; }
-        public uint? Height { get; set; }
-        public double? Scale { get; set; }
-        public string Uri { get; set; }
-        // render: capture design-time animations (live preview) instead of the settled state.
-        public bool? Live { get; set; }
-        // hittest: a point in the last render's design space.
-        public double? X { get; set; }
-        public double? Y { get; set; }
-        // scroll: the wheel's turn, 120 a notch, positive away from the user (up); horizontal for a tilt or Shift.
-        public int? Delta { get; set; }
-        public bool? Horizontal { get; set; }
-    }
-
-    private sealed class Response
-    {
-        public string[] Frames { get; set; }
-        public bool? Animating { get; set; }
-        public uint? Width { get; set; }
-        public uint? Height { get; set; }
-        public uint? DesignWidth { get; set; }
-        public uint? DesignHeight { get; set; }
-        public double? Scale { get; set; }
-        public string Error { get; set; }
-        public List<string> Diagnostics { get; set; }
-        public HitInfo Hit { get; set; }
-        public bool? Restart { get; set; }
-        // scroll: whether the preview took the wheel; when not, the client scrolls its own view.
-        public bool? Handled { get; set; }
-    }
-
-    private sealed class HitInfo
-    {
-        public int Line { get; set; }
-        public int Column { get; set; }
-        public double X { get; set; }
-        public double Y { get; set; }
-        public double Width { get; set; }
-        public double Height { get; set; }
-        // The markup file of an element a nested view built; absent for one of the previewed file.
-        public string File { get; set; }
-    }
 }

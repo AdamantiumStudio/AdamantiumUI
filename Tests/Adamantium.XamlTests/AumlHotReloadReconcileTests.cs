@@ -236,6 +236,68 @@ public class AumlHotReloadReconcileTests
         });
     }
 
+    // A click in the designer leads to the line of the markup as it is now, whatever the edit kept.
+    [TestCase("<StackPanel><TextBlock Text=\"One\"/></StackPanel>", "\n<StackPanel><TextBlock Text=\"One\"/></StackPanel>", TestName = "MovedDown")]
+    [TestCase("<StackPanel><TextBlock Text=\"One\"/></StackPanel>", "<Button/>\n<StackPanel><TextBlock Text=\"One\"/></StackPanel>", TestName = "ASiblingAddedAbove")]
+    public void WhatAnEditKeeps_IsWhereTheMarkupHasItNow(string before, string after)
+    {
+        var load = AumlLoader.Load(Panel(before));
+        var panel = (StackPanel)load.Root;
+        var inner = (StackPanel)panel.Children[0];
+        var text = inner.Children[0];
+
+        var edit = AumlLoader.Reconcile(panel, load, Panel(after));
+
+        Assert.That(edit.Reconciled, Is.True, string.Join(" | ", edit.Diagnostics));
+        Assert.Multiple(() =>
+        {
+            Assert.That(edit.SourceMap[panel].Line, Is.EqualTo(1));
+            Assert.That(edit.SourceMap[inner], Is.EqualTo(new AumlSourceSpan(2, 2)));
+            Assert.That(edit.SourceMap[text], Is.EqualTo(new AumlSourceSpan(2, 14)));
+        });
+    }
+
+    // The content of a control is built again when it changes and kept, its places moved, when it does not.
+    [Test]
+    public void AContentKept_IsWhereTheMarkupHasItNow()
+    {
+        var load = AumlLoader.Load(Panel("<Button><TextBlock Text=\"One\"/></Button>"));
+        var panel = (StackPanel)load.Root;
+        var content = ((Button)panel.Children[0]).Content;
+
+        var edit = AumlLoader.Reconcile(panel, load, Panel("\n\n<Button><TextBlock Text=\"One\"/></Button>"));
+
+        Assert.That(((Button)panel.Children[0]).Content, Is.SameAs(content));
+        Assert.That(edit.SourceMap[content], Is.EqualTo(new AumlSourceSpan(3, 10)));
+    }
+
+    [Test]
+    public void AnEditThatCannotBePatchedIn_SaysSo()
+    {
+        static string Held(int width) => Panel($"<Border x:Load=\"True\" Width=\"{width}\"/>");
+        var load = AumlLoader.Load(Held(5));
+        Assert.That(load.Root, Is.Not.Null, string.Join(" | ", load.Diagnostics));
+
+        var same = AumlLoader.Reconcile(load.Root, load, Held(5));
+        var other = AumlLoader.Reconcile(load.Root, same, Held(6));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(same.NeedsRebuild, Is.False, string.Join(" | ", same.Diagnostics));
+            Assert.That(other.NeedsRebuild, Is.True, string.Join(" | ", other.Diagnostics));
+        });
+    }
+
+    [TestCase("<TextBlock/>\n<TextBlock", 3, TestName = "ATextThatBreaksOff")]
+    [TestCase("<TextBlock/>\n<TextBlock Textt=\"a\"/>", 2, TestName = "AnUnknownProperty")]
+    [TestCase("<TextBlock/>", 0, TestName = "NoError")]
+    public void TheFirstError_IsSaidWithItsLine(string children, int line)
+    {
+        var load = AumlLoader.Load(Panel(children).Replace("</StackPanel>", "\n</StackPanel>"));
+
+        Assert.That(load.FirstErrorAt.Line, Is.EqualTo(line), string.Join(" | ", load.Diagnostics));
+    }
+
     [Test]
     public void AnotherRootType_IsNotPatched()
     {

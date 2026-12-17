@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Threading;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core;
@@ -11,13 +12,13 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
 {
    public static readonly object UnsetValue = new Unset();
 
-   private Dictionary<Type, PropertyMetadata> defaultValues;
+   private readonly TypeCache<PropertyMetadata> defaultValues = new();
 
    // Memoizes GetDefaultMetadata per concrete type, which otherwise walks the base chain by reflection on every access;
    // cleared when defaultValues changes.
-   private readonly System.Collections.Concurrent.ConcurrentDictionary<Type, PropertyMetadata> metadataCache = new();
+   private readonly TypeCache<PropertyMetadata> metadataCache = new();
 
-   private System.Collections.Concurrent.ConcurrentDictionary<Type, bool> registeredTypes;
+   private readonly TypeCache<bool> registeredTypes = new();
 
    // Registered from whichever thread first touches a type: two at once must not share an id.
    private static Int32 nextPropertyId;
@@ -72,12 +73,12 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
 
    internal bool IsRegisteredForType(Type type)
    {
-      return registeredTypes.ContainsKey(type);
+      return registeredTypes.TryGetValue(type, out _);
    }
 
    internal void AddRegisteredType(Type type)
    {
-      registeredTypes[type] = true;
+      registeredTypes.TryAdd(type, true);
    }
    
    public bool IsValidValue(object value)
@@ -104,13 +105,12 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
       }
 
       // One declaration per type; a DERIVED type overrides, and its override layers over this one.
-      if (defaultValues.ContainsKey(ownerType))
+      if (!defaultValues.TryAdd(ownerType, metadata))
       {
          throw new InvalidOperationException(
             $"Metadata for property '{Name}' is already declared for type '{ownerType.FullName}'.");
       }
 
-      defaultValues.Add(ownerType, metadata);
       // Once ANY declaration inherits, the property can inherit - an override may add it for a derived type and never
       // takes it away for the type that had it.
       CanInherit |= metadata.Inherits;
@@ -208,8 +208,6 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
          throw new ArgumentException(" 'Name' could not contain periods");
       }
 
-      registeredTypes = new System.Collections.Concurrent.ConcurrentDictionary<Type, bool>();
-      defaultValues = new Dictionary<Type, PropertyMetadata>();
       IsAttached = false;
       Name = name;
       PropertyType = valueType;
@@ -231,8 +229,6 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
       {
          throw new ArgumentException("'Name' could not contain periods");
       }
-      registeredTypes = new System.Collections.Concurrent.ConcurrentDictionary<Type, bool>();
-      defaultValues = new Dictionary<Type, PropertyMetadata>();
       IsAttached = false;
       Name = name;
       PropertyType = valueType;
@@ -254,8 +250,6 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
       {
          throw new ArgumentException(" 'Name' could not contain periods");
       }
-      registeredTypes = new System.Collections.Concurrent.ConcurrentDictionary<Type, bool>();
-      defaultValues = new Dictionary<Type, PropertyMetadata>();
       IsAttached = false;
       Name = name;
       PropertyType = valueType;

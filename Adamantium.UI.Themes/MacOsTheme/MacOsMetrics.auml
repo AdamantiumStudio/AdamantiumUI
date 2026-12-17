@@ -45,6 +45,8 @@
     <Thickness x:Key="DropDownChevronInsetDown">0 3 0 0</Thickness>
     <Thickness x:Key="PaddingControl">12 4 12 5</Thickness>
     <Thickness x:Key="PaddingControlCompact">9 3 9 4</Thickness>
+    <!-- A line of body text in it makes the field ControlHeight high: on Fluent's insets it came out taller. -->
+    <Thickness x:Key="PaddingField">10 4 10 5</Thickness>
 
     <!-- The pager's cell, stated HERE and not left to Fluent's: this theme's controls are 28 where Windows uses 32, and
          a row of page buttons that kept Fluent's height would be the one strip in the theme that did not get shorter.

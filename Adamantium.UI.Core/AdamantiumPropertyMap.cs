@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Adamantium.Core.Reflection;
 
 namespace Adamantium.UI.Core;
 
@@ -13,27 +14,27 @@ public static class AdamantiumPropertyMap
    /// <summary>
    /// Native registered properties by type.
    /// </summary>
-   private static readonly Dictionary<Type, AdamantiumPropertyContainer> Registered = new Dictionary<Type, AdamantiumPropertyContainer>();
+   private static readonly TypeCache<AdamantiumPropertyContainer> Registered = new();
 
    // Flattened (own + all base) property list per concrete type, resolved ONCE. GetRegistered used to walk the whole
    // type hierarchy - GetTypeInfo().BaseType + RunClassConstructor + a lock - on EVERY call, i.e. on every component
    // construction (the AdamantiumComponent ctor enumerates it). A virtualized list realizing a burst of items ran this
    // reflection walk thousands of times. Cached here; invalidated on any registration (static-init only, never hot).
-   private static readonly ConcurrentDictionary<Type, AdamantiumProperty[]> Flattened = new();
+   private static readonly TypeCache<AdamantiumProperty[]> Flattened = new();
 
    // The same flattened set keyed by NAME, built beside Flattened and dropped with it.
-   private static readonly ConcurrentDictionary<Type, Dictionary<string, AdamantiumProperty>> FlattenedByName = new();
+   private static readonly TypeCache<Dictionary<string, AdamantiumProperty>> FlattenedByName = new();
 
    // Just the INHERITING properties of a type - a handful (DataContext, Foreground, FontSize) out of the seventy a
    // control registers. Re-parenting has to revisit exactly these, and it used to find them by walking all seventy and
    // asking each one's merged metadata: ~120us per attached element, which on a virtualized grid realizing thousands of
    // tiles was the single most expensive thing about putting one on screen. Dropped with Flattened, for the same reason.
-   private static readonly ConcurrentDictionary<Type, AdamantiumProperty[]> Inheriting = new();
+   private static readonly TypeCache<AdamantiumProperty[]> Inheriting = new();
 
    /// <summary>
    /// Attached registered properties by type.
    /// </summary>
-   private static readonly Dictionary<Type, AdamantiumPropertyContainer> Attached = new Dictionary<Type, AdamantiumPropertyContainer>(); 
+   private static readonly TypeCache<AdamantiumPropertyContainer> Attached = new();
 
    /// <summary>
    /// Get all attached <see cref="AdamantiumProperty"/>s registered by an owner
@@ -334,7 +335,7 @@ public static class AdamantiumPropertyMap
          {
             container = new AdamantiumPropertyContainer(type);
             container.Add(property);
-            Registered.Add(type, container);
+            Registered.TryAdd(type, container);
          }
       }
 
@@ -356,7 +357,7 @@ public static class AdamantiumPropertyMap
          {
             container = new AdamantiumPropertyContainer(type);
             container.Add(property);
-            Attached.Add(type, container);
+            Attached.TryAdd(type, container);
          }
       }
    }

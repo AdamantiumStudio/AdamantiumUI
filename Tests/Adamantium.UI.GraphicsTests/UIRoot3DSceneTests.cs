@@ -246,6 +246,30 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
     }
 
+    // Those seen through walls are drawn first: a farther one of them does not cover a nearer plate.
+    [Test]
+    public void AFartherPlateSeenThroughWalls_DoesNotCoverTheNearer()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        far.ShowsThroughWalls = true;
+
+        var pixels = Draw("root3d-nearer-through.png");
+
+        Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
+    }
+
+    [Test]
+    public void APlateOfAHiddenEntity_IsNotDrawn()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.Owner.Visible = false;
+
+        var pixels = Draw("root3d-hidden.png");
+
+        Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.False, Describe(pixels, PlatePixel(plate)));
+    }
+
     [Test]
     public void ARoot_IsAsBigOnTheScreen_NearAndFar()
     {
@@ -636,9 +660,8 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(plate), Green), Is.True, Describe(pixels, PlatePixel(plate)));
     }
 
-    // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
-    // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
-    // which moves every root on the screen each frame; and turned in the world, each turned anew as the camera moves.
+    // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities, with the
+    // camera still, and moving, which moves every root on the screen each frame; and turned in the world, each turned anew as the camera moves.
     [Explicit, TestCase(0, false, false), TestCase(100, false, false), TestCase(1000, false, false),
      TestCase(1000, true, false), TestCase(1000, true, true)]
     public void Measure_FramesWithManyRoots(int count, bool cameraMoves, bool turned)

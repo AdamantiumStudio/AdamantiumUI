@@ -1,3 +1,5 @@
+using Adamantium.Core.Reflection;
+
 namespace Adamantium.UI.Core.Media.Animation;
 
 /// <summary>Decides which <see cref="CompositorChannel"/> an animation belongs to, from what its property touches: a
@@ -26,11 +28,11 @@ public static class AnimationChannels
         foreach (var property in AdamantiumPropertyMap.GetRegistered(target.GetType()))
             if (property.Name == "Opacity") { found = property; break; }
 
-        OpacityByType[target.GetType()] = found;
+        OpacityByType.TryAdd(target.GetType(), found);
         return found;
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, AdamantiumProperty> OpacityByType = new();
+    private static readonly TypeCache<AdamantiumProperty> OpacityByType = new();
 
     /// <summary>The channel a whole curve belongs to: every track must land in the SAME non-None channel, or the loop thread
     /// keeps the animation. A curve is one clock over several properties (a scale in X and Y, a wave across three stops) -

@@ -31,7 +31,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     
     public static readonly AdamantiumProperty HorizontalTextAlignmentProperty = AdamantiumProperty.Register(nameof(HorizontalTextAlignment),
         typeof(HorizontalTextAlignment), typeof(TextBlock),
-        new PropertyMetadata(HorizontalTextAlignment.Left, PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
+        new PropertyMetadata(HorizontalTextAlignment.Left,
+            PropertyMetadataOptions.AffectsArrange | PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
     
     public static readonly AdamantiumProperty TextTransformProperty = AdamantiumProperty.Register(nameof(TextTransform),
         typeof(TextTransform), typeof(TextBlock),
@@ -384,11 +385,12 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _textLayout.BalanceLines = BalanceLines;
         _textLayout.LineBounds = TextLineBounds;
 
-        // Boundary: an explicit Width, else the available width for wrapping or trimming blocks; plain NoWrap labels stay
-        // unbounded. NaN means unbounded. Vertical lines run down, so there the height bounds them.
+        // Boundary: an explicit Width, else the available width for wrapping or trimming blocks; plain NoWrap labels are
+        // measured unbounded, then aligned in their slot. NaN means unbounded. Vertical lines are bounded by the height.
         var width = Width;
         var height = Height;
-        var bounded = TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None;
+        var bounded = TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None
+                      || (AlignsInSlot && !measuring);
         if (!vertical && double.IsNaN(width) && bounded && !double.IsInfinity(_lastConstraint.Width))
         {
             width = _lastConstraint.Width;
@@ -2178,12 +2180,15 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
+    // Lines are aligned in the block's slot; one that neither wraps nor trims is measured by its text alone.
+    private bool AlignsInSlot => HorizontalTextAlignment != HorizontalTextAlignment.Left;
+
     // A trimmed block trims to its slot; a horizontal wrapping one, asking only for its longest line, is laid out to the
     // slot it got, so its alignment works within the width it stands in.
     private bool UseSlot(Size<double> slot)
     {
         var vertical = WritingMode == WritingMode.VerticalRightToLeft;
-        if (TextTrimming == TextTrimming.None && (TextWrapping == TextWrapping.NoWrap || vertical))
+        if (TextTrimming == TextTrimming.None && !AlignsInSlot && (TextWrapping == TextWrapping.NoWrap || vertical))
         {
             return false;
         }
@@ -2195,7 +2200,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 return false;
             }
 
-            _lastConstraint = new Size<double>(_lastConstraint.Width, slot.Height);
+            _lastConstraint = new Size<double>(_lastConstraint.Width, RoomIn(slot).Height);
             return true;
         }
 
@@ -2204,8 +2209,20 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             return false;
         }
 
-        _lastConstraint = new Size<double>(slot.Width, _lastConstraint.Height);
+        _lastConstraint = new Size<double>(RoomIn(slot).Width, _lastConstraint.Height);
         return true;
+    }
+
+    // A line that neither wraps nor trims keeps its length in a slot too short for it: the layout drops what is past it.
+    private Size<double> RoomIn(Size<double> slot)
+    {
+        if (TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None)
+        {
+            return slot;
+        }
+
+        var text = EnsureLayout(measuring: true);
+        return new Size<double>(Math.Max(slot.Width, text.Width), Math.Max(slot.Height, text.Height));
     }
 
     internal float LinesShift()

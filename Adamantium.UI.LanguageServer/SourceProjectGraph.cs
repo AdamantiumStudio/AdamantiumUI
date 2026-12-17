@@ -27,28 +27,15 @@ public static class SourceProjectGraph
         global using global::System.Threading.Tasks;
         """);
 
-    /// <summary>
-    /// Builds the root project's compilation. The repo root found above <paramref name="binDir"/> (the directory holding
-    /// the <c>artifacts</c> output) is the boundary: project references under it are compiled from source, the rest
-    /// stay as dlls. Returns the root compilation, the repo root to watch for <c>*.cs</c> changes, the xmlns-to-CLR
-    /// mappings the assemblies declare, and the directories of
-    /// the in-repo dependencies compiled from source - whose markup the build's generator never ran over here.
-    /// </summary>
-    public static (Compilation Root, string RepoRoot, IReadOnlyList<(string XmlNamespace, string ClrSpec)> XmlnsMappings,
-        IReadOnlyList<string> SourceDependencyDirs) Build(
+    /// <summary>Builds the root project's compilation: projects in the repository of <paramref name="binDir"/> - the
+    /// folder holding its <c>artifacts</c> - are compiled from source, the rest are taken as dlls.</summary>
+    public static SourceCompilation Build(
         string rootCsproj, string binDir, SyntaxTreeCache syntaxCache, MetadataReferenceCache metadataCache)
     {
         var repoRoot = FindRepoRoot(binDir) ?? Path.GetDirectoryName(Path.GetFullPath(rootCsproj));
 
         var nodes = new Dictionary<string, ProjectNode>(StringComparer.OrdinalIgnoreCase);
-        var root = ResolveNode(Path.GetFullPath(rootCsproj), repoRoot, nodes);
-
-        // External references: every dll in binDir whose assembly isn't one of our in-repo projects (those are
-        // provided live from source), plus the runtime assemblies. Shared by every sub-compilation.
-        var inRepoDlls = new HashSet<string>(
-            nodes.Values.Select(n => n.AssemblyName + ".dll"), StringComparer.OrdinalIgnoreCase);
-        var externalRefs = new List<MetadataReference>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var root = ResolveNode(Path.GetFullPath(rootCsproj), path => IsUnder(path, repoRoot), nodes);
 
         // Framework references: the running runtime's trusted platform assemblies — the canonical managed-only
         // reference set. Enumerating every *.dll in the runtime directory instead drags in native images
@@ -56,26 +43,44 @@ public static class SourceProjectGraph
         // leaves even System.Object/Attribute unbound — so attribute constructor arguments never materialize.
         var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var dll in tpa)
-        {
-            var name = Path.GetFileName(dll);
-            if (inRepoDlls.Contains(name) || !seen.Add(name)) continue;
-            if (metadataCache.Get(dll) is { } reference) externalRefs.Add(reference);
-        }
 
-        // The project's third-party / cross-repo dependencies this process didn't itself load (e.g. the Vulkan
-        // bindings, NuGet packages), taken from the real build output dir.
-        foreach (var dll in Directory.GetFiles(binDir, "*.dll"))
+        // After them the project's third-party / cross-repo dependencies this process didn't itself load (e.g. the
+        // Vulkan bindings, NuGet packages), taken from the real build output dir.
+        return Compile(root, nodes.Values, tpa.Concat(Directory.GetFiles(binDir, "*.dll")), syntaxCache, metadataCache)
+            with { WatchedDirectories = [repoRoot] };
+    }
+
+    /// <summary>Builds the root project's compilation against <paramref name="references"/>, the runtime's among them:
+    /// a project it references is compiled from source unless its assembly is given.</summary>
+    public static SourceCompilation BuildAgainst(
+        IReadOnlyList<string> references, string rootCsproj, SyntaxTreeCache syntaxCache, MetadataReferenceCache metadataCache)
+    {
+        var given = references.Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var nodes = new Dictionary<string, ProjectNode>(StringComparer.OrdinalIgnoreCase);
+        var root = ResolveNode(Path.GetFullPath(rootCsproj),
+            path => !given.Contains(Path.GetFileNameWithoutExtension(path)), nodes);
+        return Compile(root, nodes.Values, references, syntaxCache, metadataCache);
+    }
+
+    private static SourceCompilation Compile(ProjectNode root, IReadOnlyCollection<ProjectNode> nodes,
+        IEnumerable<string> assemblies, SyntaxTreeCache syntaxCache, MetadataReferenceCache metadataCache)
+    {
+        // External references: every assembly that isn't one of the projects provided live from source, the first of
+        // each name. Shared by every sub-compilation.
+        var fromSource = new HashSet<string>(nodes.Select(n => n.AssemblyName + ".dll"), StringComparer.OrdinalIgnoreCase);
+        var externalRefs = new List<MetadataReference>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dll in assemblies)
         {
             var name = Path.GetFileName(dll);
-            if (inRepoDlls.Contains(name) || !seen.Add(name)) continue;
+            if (fromSource.Contains(name) || !seen.Add(name)) continue;
             if (metadataCache.Get(dll) is { } reference) externalRefs.Add(reference);
         }
 
         // Build each project's compilation deps-first, referencing the CompilationReferences of its transitive
         // in-repo dependencies so cross-project inheritance resolves live too.
         var compilations = new Dictionary<string, Compilation>(StringComparer.OrdinalIgnoreCase);
-        var xmlnsMappings = new List<(string XmlNamespace, string ClrSpec)>();
+        var xmlnsMappings = new List<XmlnsMapping>();
         foreach (var node in TopologicalOrder(root))
         {
             var trees = EnumerateSources(node.Directory)
@@ -101,14 +106,15 @@ public static class SourceProjectGraph
             CollectXmlnsMappings(compilation, xmlnsMappings);
         }
 
-        var dependencyDirs = nodes.Values.Where(node => node != root).Select(node => node.Directory).ToList();
-        return (compilations[root.CsprojPath], repoRoot, xmlnsMappings, dependencyDirs);
+        var dependencyDirs = nodes.Where(node => node != root).Select(node => node.Directory).ToList();
+        return new SourceCompilation(compilations[root.CsprojPath], xmlnsMappings,
+            [root.Directory, .. dependencyDirs], dependencyDirs);
     }
 
     // [XmlnsDefinition] attributes are read from each project's own compilation, where the constructor
     // arguments are materialized — surfaced through a CompilationReference into the root they are not — then
     // injected into the resolver (see RoslynTypeResolver.AddXmlnsMapping).
-    private static void CollectXmlnsMappings(Compilation compilation, List<(string XmlNamespace, string ClrSpec)> into)
+    private static void CollectXmlnsMappings(Compilation compilation, List<XmlnsMapping> into)
     {
         const string xmlnsAttrFqn = "Adamantium.UI.Core.Markup.XmlnsDefinitionAttribute";
         foreach (var attr in compilation.Assembly.GetAttributes())
@@ -117,11 +123,11 @@ public static class SourceProjectGraph
             if (attr.ConstructorArguments.Length < 2) continue;
             var xmlNamespace = attr.ConstructorArguments[0].Value?.ToString();
             var clrSpec = attr.ConstructorArguments[1].Value?.ToString();
-            if (xmlNamespace != null && clrSpec != null) into.Add((xmlNamespace, clrSpec));
+            if (xmlNamespace != null && clrSpec != null) into.Add(new XmlnsMapping(xmlNamespace, clrSpec));
         }
     }
 
-    private static ProjectNode ResolveNode(string csprojPath, string repoRoot, Dictionary<string, ProjectNode> nodes)
+    private static ProjectNode ResolveNode(string csprojPath, Func<string, bool> isFromSource, Dictionary<string, ProjectNode> nodes)
     {
         if (nodes.TryGetValue(csprojPath, out var existing)) return existing;
 
@@ -143,10 +149,9 @@ public static class SourceProjectGraph
         foreach (var include in references)
         {
             var depPath = Path.GetFullPath(Path.Combine(directory, include.Replace('\\', '/')));
-            // Only compile in-repo projects from source; cross-repo references (e.g. the Vulkan bindings) keep
-            // using their dll from binDir.
-            if (File.Exists(depPath) && IsUnder(depPath, repoRoot))
-                node.Dependencies.Add(ResolveNode(depPath, repoRoot, nodes));
+            // The rest - cross-repo references, e.g. the Vulkan bindings - keep using their dll.
+            if (File.Exists(depPath) && isFromSource(depPath))
+                node.Dependencies.Add(ResolveNode(depPath, isFromSource, nodes));
         }
 
         return node;

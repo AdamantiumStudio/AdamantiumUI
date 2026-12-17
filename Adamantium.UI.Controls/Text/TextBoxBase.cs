@@ -461,7 +461,39 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         var size = base.ArrangeOverride(finalSize);
         KeepTheRightEdge();
+        RedrawForHeightShown();
         return size;
+    }
+
+    private double _lastHeightShown = double.NaN;
+
+    // The surface is as high as its line at least, and is not drawn again for a field that got lower than that.
+    private void RedrawForHeightShown()
+    {
+        if (_presenter == null)
+        {
+            return;
+        }
+
+        var shown = ComputeHeightShown(_presenter.RenderSize.Height);
+        if (shown.Equals(_lastHeightShown))
+        {
+            return;
+        }
+
+        _lastHeightShown = shown;
+        InvalidateSurface();
+    }
+
+    // How much of the surface's height is seen: a single line does not scroll up and down, so it is centered in that.
+    private double ComputeHeightShown(double surfaceHeight)
+    {
+        if (_scrollViewer == null || Vertical || !HoldsOneLine)
+        {
+            return surfaceHeight;
+        }
+
+        return Math.Min(surfaceHeight, _scrollViewer.ViewportSize.Height);
     }
 
     private double _lastExtentWidth = double.NaN;
@@ -1543,9 +1575,10 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
                 : _textWidth + CaretWidth;
             // Mixed paragraphs laid across the surface already stand at their own edges.
             ox = rightToLeft && double.IsNaN(_alignWidth) ? Math.Floor(Math.Max(0, size.Width - contentWidth)) : 0;
-            var textAreaH = size.Height - stripH;
-            // On a baseline grid the lines keep the grid's rows: a single line is not centered off them.
-            var vOffset = !AcceptsNewLines && ContentHeight < textAreaH && _lastShapedGrid == null
+            var textAreaH = ComputeHeightShown(size.Height) - stripH;
+            // On a baseline grid the lines keep the grid's rows: a single line is not centered off them. Higher than the
+            // field, it is cut above and below alike.
+            var vOffset = (HoldsOneLine || (!AcceptsNewLines && ContentHeight < textAreaH)) && _lastShapedGrid == null
                 ? (textAreaH - ContentHeight) / 2
                 : 0;
             // WHOLE pixels. The glyph pipeline snaps the vertical origin it is handed (it rounds the baseline and the
@@ -1939,6 +1972,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         if (tb.SelectionStart > len) tb.SetCurrentValue(SelectionStartProperty, len);
         if (tb.SelectionStart + tb.SelectionLength > len)
             tb.SetCurrentValue(SelectionLengthProperty, Math.Max(0, len - tb.SelectionStart));
+        tb.PushScrollSettings();
         tb.UpdateFloatState();
         tb.InvalidateSurface(measure: true);
         CommandManager.InvalidateRequerySuggestedIfTargeted(tb);
@@ -1968,7 +2002,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     // A property that changes how the text lays out (e.g. wrapping, the floating-label strip): drop the shaping cache,
     // resolve the label state, and re-measure (InvalidateSurface re-measures the box + Border + presenter so the strip
     // change actually reaches the presenter - see InvalidateSurface).
-    private static void OnLayoutAffectingChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    private protected static void OnLayoutAffectingChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is not TextBoxBase tb) return;
         tb._lastShapedText = null;
@@ -1982,16 +2016,20 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
 
     // Forward our policy to the internal ScrollViewer. A wrapping box must NOT scroll along its lines (the content is bound
     // to the viewport's length there so it wraps), so we force Disabled on that axis - the horizontal one, or the vertical
-    // one down vertical lines - regardless of the set visibility.
+    // one down vertical lines - regardless of the set visibility. Nor across its lines one that holds a single line.
     private void PushScrollSettings()
     {
         if (_scrollViewer == null) return;
-        var wraps = TextWrapping != TextWrapping.NoWrap;
+        var scrollsAlong = TextWrapping == TextWrapping.NoWrap;
+        var scrollsAcross = !HoldsOneLine;
         _scrollViewer.HorizontalScrollBarVisibility =
-            wraps && !Vertical ? ScrollBarVisibility.Disabled : HorizontalScrollBarVisibility;
+            (Vertical ? scrollsAcross : scrollsAlong) ? HorizontalScrollBarVisibility : ScrollBarVisibility.Disabled;
         _scrollViewer.VerticalScrollBarVisibility =
-            wraps && Vertical ? ScrollBarVisibility.Disabled : VerticalScrollBarVisibility;
+            (Vertical ? scrollsAlong : scrollsAcross) ? VerticalScrollBarVisibility : ScrollBarVisibility.Disabled;
     }
+
+    // Neither typing nor wrapping gives it a second line, and the text set from code has none.
+    private bool HoldsOneLine => !AcceptsNewLines && TextWrapping == TextWrapping.NoWrap && !EditedText.Contains('\n');
 
     internal static readonly Brush DefaultSelectionBrush = new SolidColorBrush(new Color(0x33, 0x99, 0xFF, 0x66));
 }
