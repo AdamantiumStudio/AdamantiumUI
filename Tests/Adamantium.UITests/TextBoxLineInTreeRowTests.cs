@@ -46,12 +46,44 @@ public class TextBoxLineInTreeRowTests
     }
 
     [Test]
+    public void TheWheelOverALineCutByTheRow_IsLeftToTheTree([Values("macOS", "Fluent", "Graphite")] string theme)
+    {
+        var (box, root) = EditedRow(theme);
+        box.Padding = new Thickness(10, 9, 10, 9);
+        Settle(root);
+        var viewer = (ScrollViewer)box.GetTemplateChild("PART_ContentHost");
+
+        Assert.That(TakesTheWheel(viewer), Is.False);
+    }
+
+    [Test]
+    public void SeveralLines_Scroll([Values] bool acceptsReturn)
+    {
+        var (box, root) = EditedRow("macOS");
+        box.AcceptsReturn = acceptsReturn;
+        box.Text = "one\ntwo\nthree";
+        Settle(root);
+
+        Assert.That(TakesTheWheel((ScrollViewer)box.GetTemplateChild("PART_ContentHost")), Is.True);
+    }
+
+    private static bool TakesTheWheel(ScrollViewer viewer)
+    {
+        var down = new PointerWheelEventArgs(viewer.UIContext.Pointers.MousePointer, InputModifiers.None, -120, 0)
+        {
+            RoutedEvent = PointerEvents.PointerWheelChangedEvent
+        };
+        viewer.RaiseEvent(down);
+        return down.Handled;
+    }
+
+    [Test]
     public void TheThemesField_ShowsItsLineWhole([Values("macOS", "Fluent", "Graphite")] string theme)
     {
         var (box, _) = EditedRow(theme);
         var viewer = (ScrollViewer)box.GetTemplateChild("PART_ContentHost");
 
-        Assert.That(viewer.RenderSize.Height, Is.GreaterThanOrEqualTo(box.TextSurface.RenderSize.Height));
+        Assert.That(viewer.RenderSize.Height, Is.GreaterThanOrEqualTo(box.CaretRect(0).Height));
     }
 
     private static (TextBox Box, VisualRoot Root) EditedRow(string name)
