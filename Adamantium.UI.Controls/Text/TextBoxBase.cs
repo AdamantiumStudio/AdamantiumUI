@@ -461,7 +461,39 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         var size = base.ArrangeOverride(finalSize);
         KeepTheRightEdge();
+        RedrawForHeightShown();
         return size;
+    }
+
+    private double _lastHeightShown = double.NaN;
+
+    // The surface is as high as its line at least, and is not drawn again for a field that got lower than that.
+    private void RedrawForHeightShown()
+    {
+        if (_presenter == null)
+        {
+            return;
+        }
+
+        var shown = ComputeHeightShown(_presenter.RenderSize.Height);
+        if (shown.Equals(_lastHeightShown))
+        {
+            return;
+        }
+
+        _lastHeightShown = shown;
+        InvalidateSurface();
+    }
+
+    // How much of the surface's height is seen: a single line does not scroll up and down, so it is centered in that.
+    private double ComputeHeightShown(double surfaceHeight)
+    {
+        if (_scrollViewer == null || Vertical || !HoldsOneLine)
+        {
+            return surfaceHeight;
+        }
+
+        return Math.Min(surfaceHeight, _scrollViewer.ViewportSize.Height);
     }
 
     private double _lastExtentWidth = double.NaN;
@@ -1530,7 +1562,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
             // Down vertical lines the text stands at the right of the surface, left of the strip a floated label takes;
             // a single line is centered across it.
             var room = size.Width - stripH;
-            ox = Math.Floor(HoldsOneLine || (!AcceptsNewLines && _columnsWidth < room)
+            ox = Math.Floor(!AcceptsNewLines && _columnsWidth < room
                 ? (room - _columnsWidth) / 2
                 : Math.Max(0, room - _columnsWidth));
             oy = 0;
@@ -1543,7 +1575,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
                 : _textWidth + CaretWidth;
             // Mixed paragraphs laid across the surface already stand at their own edges.
             ox = rightToLeft && double.IsNaN(_alignWidth) ? Math.Floor(Math.Max(0, size.Width - contentWidth)) : 0;
-            var textAreaH = size.Height - stripH;
+            var textAreaH = ComputeHeightShown(size.Height) - stripH;
             // On a baseline grid the lines keep the grid's rows: a single line is not centered off them. Higher than the
             // field, it is cut above and below alike.
             var vOffset = (HoldsOneLine || (!AcceptsNewLines && ContentHeight < textAreaH)) && _lastShapedGrid == null

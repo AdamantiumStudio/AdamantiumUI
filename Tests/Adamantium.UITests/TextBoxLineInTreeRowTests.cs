@@ -1,3 +1,4 @@
+using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
@@ -78,12 +79,44 @@ public class TextBoxLineInTreeRowTests
     }
 
     [Test]
-    public void TheThemesField_ShowsItsLineWhole([Values("macOS", "Fluent", "Graphite")] string theme)
+    public void ALineHigherThanTheField_IsCutAboveAndBelowAlike([Values("macOS", "Fluent", "Graphite")] string theme)
+    {
+        var (box, root) = EditedRow(theme);
+        box.Padding = new Thickness(10, 9, 10, 9);
+        Settle(root);
+        var viewer = (ScrollViewer)box.GetTemplateChild("PART_ContentHost");
+        var height = box.CaretRect(0).Height;
+        Assume.That(viewer.RenderSize.Height, Is.LessThan(height), "precondition: the line is cut");
+
+        var above = viewer.TranslatePoint(new Vector2<double>(0, 0), box).Y - DrawnLineTop(box);
+        var below = height - viewer.RenderSize.Height - above;
+        Assert.That(above, Is.EqualTo(below).Within(2));
+    }
+
+    // The line is placed as it is drawn.
+    private static double DrawnLineTop(TextBox box)
+    {
+        ((TextPresenter)box.GetTemplateChild("PART_TextPresenter")).Render(new DrawingContext());
+        return box.ContextMenuPointFromKeyboard.Y - box.CaretRect(box.CaretIndex).Height;
+    }
+
+    [Test]
+    public void TheThemesField_ShowsItsLettersWhole([Values("macOS", "Fluent", "Graphite")] string theme)
     {
         var (box, _) = EditedRow(theme);
         var viewer = (ScrollViewer)box.GetTemplateChild("PART_ContentHost");
 
-        Assert.That(viewer.RenderSize.Height, Is.GreaterThanOrEqualTo(box.CaretRect(0).Height));
+        // The line itself may be higher than the field: a font leaves room above its letters, more on one system than on
+        // another.
+        var shownFrom = viewer.TranslatePoint(new Vector2<double>(0, 0), box).Y;
+        var lineTop = DrawnLineTop(box);
+        var letters = box.Layout.GetTextData();
+        Assert.Multiple(() =>
+        {
+            Assert.That(lineTop + letters.Min(letter => letter.Rect.Top), Is.GreaterThanOrEqualTo(shownFrom));
+            Assert.That(lineTop + letters.Max(letter => letter.Rect.Bottom),
+                Is.LessThanOrEqualTo(shownFrom + viewer.RenderSize.Height + 0.5));
+        });
     }
 
     private static (TextBox Box, VisualRoot Root) EditedRow(string name)
@@ -100,7 +133,7 @@ public class TextBoxLineInTreeRowTests
         context.Dispatcher.Claim();
         var box = new TextBox
         {
-            Text = "Plates.auml", MinWidth = 160, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed
+            Text = "Pages.auml", MinWidth = 160, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed
         };
         var tree = new TreeView();
         for (var i = 0; i < 4; i++)

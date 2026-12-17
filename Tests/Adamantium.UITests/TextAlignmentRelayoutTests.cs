@@ -82,18 +82,27 @@ public class TextAlignmentRelayoutTests
     [TestCase(HorizontalTextAlignment.Right)]
     public void ALabelWiderThanItsSlot_StartsAtItsLeft_AndLosesNoLetter(HorizontalTextAlignment alignment)
     {
+        var label = LabelWiderThanItsSlot(alignment);
+        var atTheLeft = LabelWiderThanItsSlot(HorizontalTextAlignment.Left);
+
+        // The room a font leaves beside its letters is moved from one side to the other, and no more than that.
+        var glyphs = label.Layout.GetTextData();
+        Assert.Multiple(() =>
+        {
+            Assert.That(glyphs.Min(glyph => glyph.Rect.Left),
+                Is.EqualTo(atTheLeft.Layout.GetTextData().Min(glyph => glyph.Rect.Left)).Within(1));
+            Assert.That(new string(glyphs.Select(glyph => glyph.Symbol).ToArray()), Is.EqualTo(label.Text));
+        });
+    }
+
+    private static TextBlock LabelWiderThanItsSlot(HorizontalTextAlignment alignment)
+    {
         var label = new TextBlock
         {
             Text = "Much longer than the room there is", FontSize = 14, HorizontalTextAlignment = alignment
         };
         Settle(new Window { Width = 600, Height = 200, Content = new Grid { Width = 60, Children = { label } } });
-
-        var glyphs = label.Layout.GetTextData();
-        Assert.Multiple(() =>
-        {
-            Assert.That(glyphs.Min(glyph => glyph.Rect.Left), Is.EqualTo(0).Within(2));
-            Assert.That(new string(glyphs.Select(glyph => glyph.Symbol).ToArray()), Is.EqualTo(label.Text));
-        });
+        return label;
     }
 
     [Test]
