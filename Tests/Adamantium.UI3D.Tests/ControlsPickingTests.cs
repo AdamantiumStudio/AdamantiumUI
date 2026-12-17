@@ -29,7 +29,7 @@ public class ControlsPickingTests
         _place = ControlsPlace.MakeUnder(lamp, "Game.LampPlate");
         var plate = new UIRoot3D { Content = new Border { Width = 100, Height = 40, Background = Brushes.Gray } };
         lamp.AddComponent(plate);
-        plate.Anchor = _place;
+        plate.StandOn(_place, false);
         var overlay = new SceneOverlay { UIContext = ui.UIContext };
         overlay.Children.Add(plate);
         overlay.UpdateLayout(400, 300);

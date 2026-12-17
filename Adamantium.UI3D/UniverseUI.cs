@@ -152,7 +152,7 @@ public class UniverseUI : IUniverseUI
         }
 
         _inFrame = true;
-        RunAsTheLoop(() =>
+        UIContext.RunAsTheLoop(() =>
         {
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
@@ -180,7 +180,7 @@ public class UniverseUI : IUniverseUI
         UIContext.RenderMarks.EndFrame();
         compositor.FrameRecorded();
         _inFrame = false;
-        RunAsTheLoop(() => _dispatcher.RunBetweenFrames());
+        UIContext.RunAsTheLoop(() => _dispatcher.RunBetweenFrames());
         // Posted after this frame took its work - by its layout, its drawing: the next frame runs it.
         if (_dispatcher.HasPostedWork)
         {
@@ -220,21 +220,6 @@ public class UniverseUI : IUniverseUI
     {
         Interlocked.Exchange(ref _wokeForTickers, 1);
         _frames?.Watch();
-    }
-
-    // Working as the instance's loop: what is made there answers there.
-    private void RunAsTheLoop(Action work)
-    {
-        var before = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
-        try
-        {
-            work();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(before);
-        }
     }
 
     /// <inheritdoc />

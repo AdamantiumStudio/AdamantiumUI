@@ -414,7 +414,7 @@ internal sealed class UIRoot3DPlacement
             }
 
             plates.Add(plate);
-            plate.Anchor = PlaceOf(entity, plate);
+            StandAtPlace(entity, plate);
             if (plate.Kind is { } kind)
             {
                 _countedIn[plate] = kind;
@@ -423,9 +423,9 @@ internal sealed class UIRoot3DPlacement
         }
     }
 
-    // The plate's place under its entity: the one its model's edits keep or its code's plate left, or one made where the
-    // plate's markup puts it. The place carries that now, so the plate's own Offset and Rotation are cleared.
-    private Entity PlaceOf(Entity entity, UIRoot3D plate)
+    // The plate stood at its place under its entity: the one its model's edits keep or its code's plate left, or one made
+    // where the plate's markup puts it.
+    private void StandAtPlace(Entity entity, UIRoot3D plate)
     {
         var key = plate.GetType().FullName;
         var place = ControlsPlace.Find(entity, key);
@@ -433,20 +433,12 @@ internal sealed class UIRoot3DPlacement
         if (place != null && !_entities.IsBeingRemoved(place))
         {
             _left.Remove(place);
+            plate.StandOn(place, false);
         }
         else
         {
-            place = ControlsPlace.MakeUnder(entity, key);
-            var toOwn = Matrix4x4<double>.Invert(entity.Transform.GetWorldMatrix());
-            place.Transform.Position = new WorldPosition(Vector3<double>.TransformNormal(plate.Offset.As<double>(), toOwn));
-            var degrees = plate.Rotation;
-            place.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
-                double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));
+            plate.StandOn(ControlsPlace.MakeUnder(entity, key), true);
         }
-
-        plate.Offset = Vector3F.Zero;
-        plate.Rotation = Vector3F.Zero;
-        return place;
     }
 
     // A plate this placement put taken off its entity, and out of its kind's count.

@@ -5,6 +5,7 @@ using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Adorners;
+using Adamantium.UI.Core.Markup.HotReload;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -16,7 +17,7 @@ namespace Adamantium.UI3D;
 /// universe's UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
 /// moved by its <see cref="Offset"/>. Styled by the theme of the universe's instance of the UI, and sized to what it
 /// shows.</summary>
-public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
+public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost, IMarkupEdited
 {
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
@@ -50,6 +51,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
 
     private Entity _owner;
     private Entity _anchor;
+    // What its markup set and its place carries: an edit of the markup is applied over them.
+    private Vector3F _givenOffset;
+    private Vector3F _givenRotation;
 
     /// <summary>The type of its entity's component its controls are bound to (<see cref="UniverseBinding"/>), as a
     /// DataContext is: a binding naming another component of its own takes that one instead; none, and they are bound to
@@ -164,10 +168,53 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
 
     /// <summary>The entity it stands at, moved by <see cref="Offset"/> and turned by <see cref="Rotation"/>: its place
     /// under its entity (<see cref="ControlsPlace"/>), moved in an editor, or else its entity itself.</summary>
-    public Entity Anchor
+    public Entity Anchor => _anchor ?? _owner;
+
+    /// <summary>Stands it at <paramref name="place"/> under its entity, which carries its <see cref="Offset"/> and
+    /// <see cref="Rotation"/> from here on: put where they say when <paramref name="movesPlace"/>, else left as it stands.
+    /// </summary>
+    internal void StandOn(Entity place, bool movesPlace)
     {
-        get => _anchor ?? _owner;
-        internal set => _anchor = value;
+        _anchor = place;
+        _givenOffset = Offset;
+        _givenRotation = Rotation;
+        if (movesPlace)
+        {
+            MovePlace();
+        }
+
+        Offset = Vector3F.Zero;
+        Rotation = Vector3F.Zero;
+    }
+
+    void IMarkupEdited.BeginMarkupEdit()
+    {
+        if (StandsOnPlace)
+        {
+            Offset = _givenOffset;
+            Rotation = _givenRotation;
+        }
+    }
+
+    void IMarkupEdited.EndMarkupEdit()
+    {
+        if (StandsOnPlace)
+        {
+            var isMoved = Offset != _givenOffset || Rotation != _givenRotation;
+            StandOn(_anchor, isMoved && _anchor.GetComponent<ControlsPlace>() is { IsKept: false });
+        }
+    }
+
+    private bool StandsOnPlace => _anchor != null && _owner != null;
+
+    // The offset is along the world's axes, whichever way its entity is turned and scaled.
+    private void MovePlace()
+    {
+        var toOwn = Matrix4x4<double>.Invert(_owner.Transform.GetWorldMatrix());
+        _anchor.Transform.Position = new WorldPosition(Vector3<double>.TransformNormal(Offset.As<double>(), toOwn));
+        var degrees = Rotation;
+        _anchor.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
+            double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));
     }
 
     /// <summary>The type of the component its controls are bound to changed (<see cref="Component"/>).</summary>

@@ -1,3 +1,4 @@
+using System.Runtime.Loader;
 using Adamantium.UI.Markup;
 using Serilog;
 using Adamantium.UI.Core.Markup.HotReload;
@@ -17,12 +18,10 @@ public static class MarkupHotReload
     private static readonly TimeSpan LoopPatience = TimeSpan.FromSeconds(10);
 
     private static readonly object Sync = new();
-    private static readonly Dictionary<string, TrackedMarkup> Files = new(StringComparer.OrdinalIgnoreCase);
+    // By path, one for each load of the code built from the file: while a build replaces another, both are there.
+    private static readonly Dictionary<string, List<TrackedMarkup>> Files = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, FileSystemWatcher> Watchers = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Changed = new(StringComparer.OrdinalIgnoreCase);
-    // The hash of each file's text as last taken - built from, or taken to apply. A save is told apart by what it says,
-    // not by when: two saves within one tick of the file clock share a write time, and the second was lost.
-    private static readonly Dictionary<string, string> Taken = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Timer SettleTimer = new(_ => ApplyChanged(), null, Timeout.Infinite, Timeout.Infinite);
     private static volatile MarkupReloadMode _mode;
 
@@ -77,17 +76,11 @@ public static class MarkupHotReload
         try
         {
             var fullPath = Path.GetFullPath(path);
+            var code = AssemblyLoadContext.GetLoadContext(instance.GetType().Assembly);
             TrackedMarkup file;
             lock (Sync)
             {
-                if (!Files.TryGetValue(fullPath, out file))
-                {
-                    var onDisk = File.Exists(fullPath) ? ReadText(fullPath, 1) : null;
-                    file = new TrackedMarkup(fullPath, BuiltText(fullPath, onDisk, hash), hash);
-                    Files[fullPath] = file;
-                    Taken[fullPath] = HashOf(onDisk) ?? hash;
-                    Watch(Path.GetDirectoryName(fullPath));
-                }
+                file = FilesOf(fullPath).FirstOrDefault(each => each.Code == code) ?? Follow(fullPath, hash, code);
             }
 
             var diagnostics = new List<string>();
@@ -123,8 +116,8 @@ public static class MarkupHotReload
                 return;
             }
 
-            if (Taken.TryGetValue(fullPath, out var taken) && taken != null
-                && (content == taken || HashOf(ReadText(fullPath, 1)) == taken))
+            if (FilesOf(fullPath).All(file => file.TakenHash != null && file.TakenHash == content)
+                || !HasNewSave(fullPath))
             {
                 return;
             }
@@ -142,7 +135,7 @@ public static class MarkupHotReload
     /// Applies the gathered changes and <paramref name="files"/>, in either mode. Pass the files just saved: the watcher
     /// may not have reported them yet.
     /// </summary>
-    /// <returns>One report per tracked file applied.</returns>
+    /// <returns>One report per tracked file applied - one for each load of its code, while one replaces another.</returns>
     public static async Task<IReadOnlyList<MarkupReloadReport>> ApplyAsync(IEnumerable<string> files = null)
     {
         var due = TakeChanged(files ?? []);
@@ -156,13 +149,13 @@ public static class MarkupHotReload
             return Task.CompletedTask;
         }
 
-        List<(string Path, string Taken)> tracked;
+        List<TrackedMarkup> tracked;
         lock (Sync)
         {
-            tracked = Files.Keys.Select(path => (path, Taken.TryGetValue(path, out var taken) ? taken : null)).ToList();
+            tracked = Files.Values.SelectMany(files => files).ToList();
         }
 
-        var saved = tracked.Where(file => IsNewSave(file.Path, file.Taken)).Select(file => file.Path).ToList();
+        var saved = tracked.Where(IsNewSave).Select(file => file.Path).ToList();
 
         Log.Logger.Information("Markup hot reload: the application's code was updated; {Count} saved file(s) to apply", saved.Count);
         Dispatcher.ProcessWideChanges.TellEveryContext(RefreshRoots);
@@ -181,17 +174,68 @@ public static class MarkupHotReload
             Watchers.Clear();
             Files.Clear();
             Changed.Clear();
-            Taken.Clear();
+        }
+    }
+
+    private static List<TrackedMarkup> FilesOf(string path) => Files.TryGetValue(path, out var files) ? files : [];
+
+    // The file as the code loaded in the context was built from it, followed until that code is unloaded.
+    private static TrackedMarkup Follow(string path, string hash, AssemblyLoadContext code)
+    {
+        if (code is { IsCollectible: true } && !Files.Values.Any(files => files.Any(each => each.Code == code)))
+        {
+            code.Unloading += Forget;
+        }
+
+        var onDisk = File.Exists(path) ? ReadText(path, 1) : null;
+        var file = new TrackedMarkup(path, BuiltText(path, onDisk, hash), hash, code) { TakenHash = HashOf(onDisk) ?? hash };
+        if (!Files.TryGetValue(path, out var loads))
+        {
+            loads = [];
+            Files[path] = loads;
+        }
+
+        loads.Add(file);
+        Watch(Path.GetDirectoryName(path));
+        return file;
+    }
+
+    // What is held of the code's files holds its types: let go of, or the code never unloads.
+    private static void Forget(AssemblyLoadContext code)
+    {
+        code.Unloading -= Forget;
+        lock (Sync)
+        {
+            foreach (var (path, files) in Files.ToList())
+            {
+                files.RemoveAll(file => file.Code == code);
+                if (files.Count == 0)
+                {
+                    Files.Remove(path);
+                    Changed.Remove(path);
+                }
+            }
+
+            foreach (var (directory, watcher) in Watchers.ToList())
+            {
+                if (!Files.Keys.Any(path => string.Equals(Path.GetDirectoryName(path), directory, StringComparison.OrdinalIgnoreCase)))
+                {
+                    watcher.Dispose();
+                    Watchers.Remove(directory);
+                }
+            }
         }
     }
 
     // Unread is new too: a file the save still holds is looked at again once it settles.
-    private static bool IsNewSave(string path, string taken) => taken == null || HashOf(ReadText(path, 1)) != taken;
+    private static bool IsNewSave(TrackedMarkup file) =>
+        file.TakenHash == null || HashOf(ReadText(file.Path, 1)) != file.TakenHash;
+
+    private static bool HasNewSave(string path) => FilesOf(path).Any(IsNewSave);
 
     private static string HashOf(string text) => text == null ? null : MarkupHash.Of(text);
 
-    private static void DropApplied() =>
-        Changed.RemoveWhere(path => Taken.TryGetValue(path, out var taken) && !IsNewSave(path, taken));
+    private static void DropApplied() => Changed.RemoveWhere(path => !HasNewSave(path));
 
     // On the context's loop: its trees are measured again, as the code that lays them out may have changed.
     private static void RefreshRoots(IUIContext context)
@@ -253,16 +297,14 @@ public static class MarkupHotReload
         lock (Sync)
         {
             DropApplied();
-            var paths = Changed.Union(alsoChanged.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase).ToList();
+            var asked = alsoChanged.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Of one only reported, the code built from the save itself has it already.
+            var due = Changed.Union(asked, StringComparer.OrdinalIgnoreCase).SelectMany(FilesOf)
+                .Where(file => asked.Contains(file.Path) || IsNewSave(file)).ToList();
             Changed.Clear();
-            var due = new List<TrackedMarkup>(paths.Count);
-            foreach (var path in paths)
+            foreach (var file in due)
             {
-                if (Files.TryGetValue(path, out var file))
-                {
-                    Taken[path] = HashOf(ReadText(path, 1));
-                    due.Add(file);
-                }
+                file.TakenHash = HashOf(ReadText(file.Path, 1));
             }
 
             return due;
@@ -294,7 +336,7 @@ public static class MarkupHotReload
             }
 
             var text = ReadText(file.Path, SaveAttempts);
-            var edited = text == null ? null : AumlLoader.Lower(text, null, new ListDiagnosticSink(diagnostics), file.Path);
+            var edited = text == null ? null : file.Lower(text, diagnostics);
             if (text == null)
             {
                 diagnostics.Add("the file could not be read");
@@ -304,7 +346,7 @@ public static class MarkupHotReload
                 diagnostics.Add("it is not what the application was built from; rebuild to edit it live");
             }
 
-            if (edited?.Plan == null || !file.KnowsWhatWasBuilt || diagnostics.Any(IsError) || !file.EnsureBuiltPlan())
+            if (edited?.Plan == null || !file.KnowsWhatWasBuilt || diagnostics.Any(ListDiagnosticSink.IsError) || !file.EnsureBuiltPlan())
             {
                 return Fail(file, diagnostics);
             }
@@ -400,7 +442,7 @@ public static class MarkupHotReload
         }
 
         var count = applied.Sum(one => one.Count);
-        var report = new MarkupReloadReport(file.Path, true, count, diagnostics);
+        var report = new MarkupReloadReport(file.Path, true, count, diagnostics) { IsWhole = !file.MissedEdits };
         Log.Logger.Information("Markup hot reload: {File} applied to {Count} instance(s)", file.Path, count);
         LogProblems(file.Path, diagnostics);
 
@@ -431,7 +473,7 @@ public static class MarkupHotReload
     {
         lock (Sync)
         {
-            return Files.TryGetValue(file.Path, out var followed) && ReferenceEquals(followed, file);
+            return FilesOf(file.Path).Contains(file);
         }
     }
 
@@ -455,15 +497,10 @@ public static class MarkupHotReload
 
     private static void LogProblems(string path, List<string> diagnostics)
     {
-        foreach (var message in diagnostics.Where(IsError))
+        foreach (var message in diagnostics.Where(ListDiagnosticSink.IsError))
         {
             Log.Logger.Warning("Markup hot reload: {File}: {Message}", path, message);
         }
-    }
-
-    private static bool IsError(string diagnostic)
-    {
-        return !diagnostic.StartsWith("warning:", StringComparison.Ordinal) && !diagnostic.StartsWith("info:", StringComparison.Ordinal);
     }
 
     private static string ReadText(string path, int attempts)

@@ -4,6 +4,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Markup;
 using Adamantium.UI.Controls.Text;
 using NUnit.Framework;
 
@@ -785,6 +786,69 @@ public class UIRoot3DPlacementTests
             Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
             Assert.That(goblin.Dependencies, Does.Not.Contain(place));
         });
+    }
+
+    // Its markup saved with another offset: the place carries the offset, so it is the place that moves, and only then.
+    [Test]
+    public async Task AnEditedOffset_MovesThePlatesPlace_NotThePlateAwayFromIt()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var plate = goblin.GetComponent<GoblinPlate>();
+
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-3,0\""));
+        var movedTo = plate.Anchor.Transform.Position.ToVector();
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-2,0\" FarthestDistance=\"40\""), PlateMarkup("Offset=\"0,-2,0\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(movedTo.Y, Is.EqualTo(-3).Within(1e-4));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero), "the place carries it");
+            Assert.That(plate.FarthestDistance, Is.EqualTo(40));
+        });
+    }
+
+    // Dragged in an editor and kept by the model: the markup no longer says where the plate stands.
+    [Test]
+    public async Task AnEditedOffset_LeavesAPlaceTheModelKeeps()
+    {
+        var goblin = new Entity(null, "Goblin");
+        var kept = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
+        Add(goblin);
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var plate = goblin.GetComponent<GoblinPlate>();
+
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-3,0\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Transform.Position.ToVector().X, Is.EqualTo(1d));
+            Assert.That(kept.Transform.Position.ToVector().Y, Is.EqualTo(0d));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero));
+        });
+    }
+
+    private static string PlateMarkup(string attributes) =>
+        $"<UIRoot3D xmlns=\"http://adamantium/ui\" {attributes}/>";
+
+    // The plate reported as built from the markup, as a debug build's code reports it, and the edit saved over it.
+    private static async Task SaveEdit(UIRoot3D plate, string edited, string built = null)
+    {
+        built ??= PlateMarkup("Offset=\"0,-2,0\"");
+        var file = Path.Combine(Path.GetTempPath(), "plate-edit-" + Guid.NewGuid().ToString("N") + ".auml");
+        await File.WriteAllTextAsync(file, built);
+        try
+        {
+            MarkupHotReload.Track(plate, file, MarkupHash.Of(built));
+            await File.WriteAllTextAsync(file, edited);
+            var report = (await MarkupHotReload.ApplyAsync([file])).Single();
+            Assert.That(report.IsWhole, Is.True, string.Join(" | ", report.Messages));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     private void UseCode(IReadOnlyList<System.Reflection.Assembly> code)

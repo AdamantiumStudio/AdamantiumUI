@@ -9,6 +9,10 @@ public sealed class MarkupReloadReport(string file, bool applied, int instances,
     /// <summary>Whether the saved version was applied; when it was not, the running one stays.</summary>
     public bool Applied { get; } = applied;
 
+    /// <summary>Whether every live instance shows the whole saved version; when not, only the code built again and loaded
+    /// anew does.</summary>
+    public bool IsWhole { get; init; }
+
     /// <summary>How many live views, windows and controls took the change.</summary>
     public int Instances { get; } = instances;
 
