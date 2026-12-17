@@ -1,6 +1,7 @@
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
@@ -47,6 +48,83 @@ public class TextAlignmentRelayoutTests
         Settle(window);
 
         Assert.That(RightEdge(detail), Is.EqualTo(detail.RenderSize.Width).Within(1.0));
+    }
+
+    // A plain label neither wraps nor trims, so it is laid out with no width: its line stood at the left whatever it asked.
+    [TestCase(HorizontalTextAlignment.Left, "Name", 0)]
+    [TestCase(HorizontalTextAlignment.Center, "Name", 0.5)]
+    [TestCase(HorizontalTextAlignment.Right, "Name", 1)]
+    [TestCase(HorizontalTextAlignment.Center, "Name\nof two lines", 0.5)]
+    public void APlainLabel_IsAlignedInItsSlot(HorizontalTextAlignment alignment, string text, double share)
+    {
+        var label = new TextBlock { Text = text, FontSize = 14, HorizontalTextAlignment = alignment };
+        var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        panel.Children.Add(label);
+        panel.Children.Add(new Border { Width = 150, Height = 50 });
+        Settle(new Window { Width = 600, Height = 200, Content = panel });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(label.RenderSize.Width, Is.EqualTo(150));
+            for (var line = 0; line < label.Layout.LineCount; line++)
+            {
+                var top = label.Layout.GetLine(line).Top;
+                var letters = label.Layout.GetTextData().Where(glyph => !char.IsWhiteSpace(glyph.Symbol)
+                    && glyph.Rect.Top >= top - 1 && glyph.Rect.Top < top + label.Layout.GetLine(line).Height - 1).ToList();
+                var left = letters.Min(glyph => glyph.Rect.Left);
+                var right = 150 - letters.Max(glyph => glyph.Rect.Right);
+                Assert.That(left, Is.EqualTo((left + right) * share).Within(2), $"line {line}");
+            }
+        });
+    }
+
+    [TestCase(HorizontalTextAlignment.Center)]
+    [TestCase(HorizontalTextAlignment.Right)]
+    public void ALabelWiderThanItsSlot_StartsAtItsLeft_AndLosesNoLetter(HorizontalTextAlignment alignment)
+    {
+        var label = new TextBlock
+        {
+            Text = "Much longer than the room there is", FontSize = 14, HorizontalTextAlignment = alignment
+        };
+        Settle(new Window { Width = 600, Height = 200, Content = new Grid { Width = 60, Children = { label } } });
+
+        var glyphs = label.Layout.GetTextData();
+        Assert.Multiple(() =>
+        {
+            Assert.That(glyphs.Min(glyph => glyph.Rect.Left), Is.EqualTo(0).Within(2));
+            Assert.That(new string(glyphs.Select(glyph => glyph.Symbol).ToArray()), Is.EqualTo(label.Text));
+        });
+    }
+
+    [Test]
+    public void AlignmentChangedAlone_MovesAPlainLabel()
+    {
+        var label = new TextBlock { Text = "Name", FontSize = 14 };
+        var window = new Window { Width = 600, Height = 200, Content = new Grid { Width = 300, Children = { label } } };
+        Settle(window);
+
+        label.HorizontalTextAlignment = HorizontalTextAlignment.Right;
+        Settle(window);
+
+        Assert.That(RightEdge(label), Is.EqualTo(300).Within(2));
+    }
+
+    [Test]
+    public void APlainCenteredLabel_AsksForItsTextOnly_AndIsNotLaidOutAgainAtTheSameWidth()
+    {
+        var label = new TextBlock { Text = "Name", FontSize = 14, HorizontalTextAlignment = HorizontalTextAlignment.Center };
+        var window = new Window { Width = 600, Height = 200, Content = new Grid { Width = 300, Children = { label } } };
+        Settle(window);
+        var before = label.Layout.Revision;
+
+        label.InvalidateMeasure();
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(label.DesiredSize.Width, Is.LessThan(100));
+            Assert.That(label.Layout.Revision, Is.EqualTo(before));
+        });
     }
 
     // A measure whose size comes out the same has no arrange after it: the layout stayed at the measured width.
