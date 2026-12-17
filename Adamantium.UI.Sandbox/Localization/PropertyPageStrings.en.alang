@@ -21,6 +21,10 @@
     <Phrase Key="Material" Text="Material"/>
     <Phrase Key="Tint" Text="Tint"/>
     <Phrase Key="Fill" Text="Fill"/>
+    <Phrase Key="Glow" Text="Glow"/>
+    <Phrase Key="GlowRadius" Text="Glow radius"/>
+    <Phrase Key="GlowLook" Text="Glow look"/>
+    <Phrase Key="GlowColor" Text="Glow color"/>
 
     <Phrase Key="PointAtBoth" Text="Point both at both objects"/>
     <Phrase Key="SearchOnRight" Text="Search on the right"/>

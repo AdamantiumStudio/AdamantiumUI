@@ -79,6 +79,14 @@ internal static class PropertyEditors
         HorizontalAlignment = HorizontalAlignment.Stretch
     };
 
+    public static ToggleSwitch Switch() => new()
+    {
+        MinWidth = 0,
+        MinHeight = 0,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
     public static DataTemplate Box(bool live) => new(() =>
     {
         var check = new CheckBox

@@ -63,6 +63,13 @@ public class PropertySection : Expander
     public static readonly AdamantiumProperty ActionIconProperty = AdamantiumProperty.Register(nameof(ActionIcon),
         typeof(String), typeof(PropertySection), new PropertyMetadata(null, OnActionLookChanged));
 
+    /// <summary>The word on the header's button, in place of a picture.</summary>
+    public static readonly AdamantiumProperty ActionTextProperty = AdamantiumProperty.Register(nameof(ActionText),
+        typeof(String), typeof(PropertySection), new PropertyMetadata(null, OnActionLookChanged));
+
+    public static readonly AdamantiumProperty HasActionTextProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(HasActionText), typeof(bool), typeof(PropertySection), new PropertyMetadata(false));
+
     /// <summary>What the header's button says it does, on hover and to a screen reader.</summary>
     public static readonly AdamantiumProperty ActionTipProperty = AdamantiumProperty.Register(nameof(ActionTip),
         typeof(String), typeof(PropertySection), new PropertyMetadata(null, OnActionLookChanged));
@@ -174,6 +181,18 @@ public class PropertySection : Expander
         set => SetValue(ActionIconProperty, value);
     }
 
+    public String ActionText
+    {
+        get => GetValue<String>(ActionTextProperty);
+        set => SetValue(ActionTextProperty, value);
+    }
+
+    public bool HasActionText
+    {
+        get => GetValue<bool>(HasActionTextProperty);
+        private set => SetReadOnlyValue(HasActionTextProperty, value);
+    }
+
     public String ActionTip
     {
         get => GetValue<String>(ActionTipProperty);
@@ -274,6 +293,7 @@ public class PropertySection : Expander
     // As a line's button: the picture live against the theme, the tip on hover and for a screen reader.
     private void ApplyActionLook()
     {
+        HasActionText = !string.IsNullOrEmpty(ActionText);
         if (_actionButton == null)
         {
             return;
@@ -290,9 +310,9 @@ public class PropertySection : Expander
             AutomationProperties.SetName(_actionButton, ActionTip);
         }
 
-        if (string.IsNullOrEmpty(ActionIcon))
+        if (HasActionText || string.IsNullOrEmpty(ActionIcon))
         {
-            _actionButton.Content = "▶";
+            _actionButton.Content = HasActionText ? ActionText : "▶";
             return;
         }
 

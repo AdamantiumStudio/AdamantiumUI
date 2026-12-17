@@ -69,6 +69,14 @@
                      is bound to the same instance and is told nothing. That is also why the binding may be one-way:
                      nothing is written back through it. -->
                 <SolidColorBrushDefinition Header="{Localize PropertyPageStrings.Fill}" Binding="{Binding Fill, Mode=OneWay}"/>
+                <!-- A group with a switch: off, its lines are not shown. A group in it is a foldable line. -->
+                <GroupDefinition Header="{Localize PropertyPageStrings.Glow}" Binding="{Binding Glows}">
+                    <NumericDefinition Header="{Localize PropertyPageStrings.GlowRadius}" Binding="{Binding GlowRadius}"
+                                       Minimum="0" Maximum="100" DefaultValue="4"/>
+                    <GroupDefinition Header="{Localize PropertyPageStrings.GlowLook}" Swatch="{Self Inspected.GlowColor}">
+                        <ColorDefinition Header="{Localize PropertyPageStrings.GlowColor}" Binding="{Binding GlowColor}"/>
+                    </GroupDefinition>
+                </GroupDefinition>
             </PropertySection>
         </PropertyGrid>
 

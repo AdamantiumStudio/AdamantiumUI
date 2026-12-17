@@ -1,5 +1,6 @@
 using Adamantium.Core.Commands;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
@@ -7,6 +8,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -57,6 +59,21 @@ public class PropertyRow : Control
     public static readonly AdamantiumProperty OriginProperty = AdamantiumProperty.Register(nameof(Origin),
         typeof(ValuePriority), typeof(PropertyRow), new PropertyMetadata(ValuePriority.Default, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Whether the row is the heading of a <see cref="GroupDefinition"/>: its name across the whole width, the
+    /// value after it.</summary>
+    public static readonly AdamantiumProperty IsHeadingProperty = AdamantiumProperty.Register(nameof(IsHeading),
+        typeof(bool), typeof(PropertyRow),
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Whether the row is the heading of a group in a group.</summary>
+    public static readonly AdamantiumProperty IsNestedHeadingProperty = AdamantiumProperty.Register(
+        nameof(IsNestedHeading), typeof(bool), typeof(PropertyRow),
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Whether the row is the heading of a group switched off.</summary>
+    public static readonly AdamantiumProperty IsSwitchedOffProperty = AdamantiumProperty.Register(nameof(IsSwitchedOff),
+        typeof(bool), typeof(PropertyRow), new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
+
     private readonly List<BoundValue> _values = new();
     private int _agreeing;
     private int _edited;
@@ -66,12 +83,16 @@ public class PropertyRow : Control
     private ButtonBase _action;
     private string _actionIcon;
     private string _actionTip;
+    private bool _actionInWords;
     private ICommand _actionCommand;
     private CommandSourceListener<PropertyRow> _actionListener;
     private ButtonBase _reset;
     private IInputComponent _editor;
     private ContentPresenter _valueHost;
     private ContentPresenter _nameHost;
+    private Border _swatch;
+    private GridLength _gripColumn;
+    private GridLength _valueColumn;
     private bool _pendingEditor;
     private bool _writing;
     private bool _pushing;
@@ -121,6 +142,24 @@ public class PropertyRow : Control
     {
         get => GetValue<bool>(IsExpandedProperty);
         set => SetValue(IsExpandedProperty, value);
+    }
+
+    public bool IsHeading
+    {
+        get => GetValue<bool>(IsHeadingProperty);
+        set => SetValue(IsHeadingProperty, value);
+    }
+
+    public bool IsNestedHeading
+    {
+        get => GetValue<bool>(IsNestedHeadingProperty);
+        set => SetValue(IsNestedHeadingProperty, value);
+    }
+
+    public bool IsSwitchedOff
+    {
+        get => GetValue<bool>(IsSwitchedOffProperty);
+        set => SetValue(IsSwitchedOffProperty, value);
     }
 
     /// <summary>What the row currently holds.</summary>
@@ -216,14 +255,20 @@ public class PropertyRow : Control
         Indent = indent;
 
         HasChildren = definition is CompositeDefinition composite && composite.Children.Count > 0;
-        IsExpanded = definition is CompositeDefinition { IsExpanded: true };
+        IsHeading = definition is GroupDefinition;
+        IsNestedHeading = definition is GroupDefinition { IsNested: true };
         IsReadOnly = definition.IsReadOnly || owner is { IsReadOnly: true };
-        // A grid only showing offers no action either: an action writes as an editor does.
-        ShowActionButton = definition.ShowActionButton && owner is not { IsReadOnly: true };
         if (owner != null) ResetButton = owner.ResetButton;
 
         if (rebind) Bind();
         else Read();
+
+        var showsLines = definition is not CompositeDefinition holder || holder.ShowsLines(Value);
+        IsSwitchedOff = !showsLines;
+        IsExpanded = showsLines && definition is CompositeDefinition { IsExpanded: true };
+        // A grid only showing offers no action either: an action writes as an editor does. A group's action is about its
+        // lines, offered while they are shown.
+        ShowActionButton = definition.ShowActionButton && owner is not { IsReadOnly: true } && (!IsHeading || IsExpanded);
 
         ApplyContent();
         ApplyNameWidth();
@@ -355,6 +400,12 @@ public class PropertyRow : Control
         _expander = GetTemplateChild("PART_Expander") as IInputComponent;
         _valueHost = GetTemplateChild("PART_Value") as ContentPresenter;
         _nameHost = GetTemplateChild("PART_Name") as ContentPresenter;
+        _swatch = GetTemplateChild("PART_Swatch") as Border;
+        if (_layout is { ColumnDefinitions.Count: >= 3 })
+        {
+            _gripColumn = _layout.ColumnDefinitions[1].Width;
+            _valueColumn = _layout.ColumnDefinitions[2].Width;
+        }
 
         if (_grip != null)
         {
@@ -382,6 +433,7 @@ public class PropertyRow : Control
         _expander = null;
         _valueHost = null;
         _nameHost = null;
+        _swatch = null;
     }
 
     /// <summary>Puts the shared name width into the layout. Called by the grid whenever the grip moves - one number for
@@ -390,9 +442,22 @@ public class PropertyRow : Control
     {
         if (_layout == null || Owner == null || _layout.ColumnDefinitions.Count < 3) return;
 
-        var name = Owner.EffectiveNameWidth;
-        if (Math.Abs(_layout.ColumnDefinitions[0].Width.Value - name) < 0.5) return;
-        _layout.ColumnDefinitions[0].Width = new GridLength(name);
+        var columns = _layout.ColumnDefinitions;
+        var name = new GridLength(Owner.EffectiveNameWidth);
+        if (IsHeading)
+        {
+            if (columns[0].Width.IsStar) return;
+            columns[0].Width = new GridLength(1, GridUnitType.Star);
+            columns[1].Width = new GridLength(0);
+            columns[2].Width = GridLength.Auto;
+        }
+        else
+        {
+            if (!columns[0].Width.IsStar && Math.Abs(columns[0].Width.Value - name.Value) < 0.5) return;
+            columns[0].Width = name;
+            columns[1].Width = _gripColumn;
+            columns[2].Width = _valueColumn;
+        }
 
         // A column definition changing its width dirties NOTHING by itself, so the path is dirtied by hand - starting
         // at the LAYOUT, not at the row: one valid element on the way stops the pass before it reaches the grid.
@@ -417,7 +482,7 @@ public class PropertyRow : Control
     // the grid gives every row the narrowest, so the columns stay one line. Unbounded before the row is laid out.
     internal double NameRoom()
     {
-        if (_layout == null || Owner == null || _layout.ActualWidth <= 0) return double.MaxValue;
+        if (_layout == null || Owner == null || _layout.ActualWidth <= 0 || IsHeading) return double.MaxValue;
 
         var columns = _layout.ColumnDefinitions;
         var others = 0.0;
@@ -635,17 +700,19 @@ public class PropertyRow : Control
         var icon = Definition.ActionIcon;
 
         // Only when changed: this runs on every refresh, and a new icon object would invalidate layout each time.
-        if (_actionIcon == icon && _actionTip == Definition.ActionTip) return;
+        if (_actionIcon == icon && _actionTip == Definition.ActionTip && _actionInWords == IsHeading) return;
 
         _actionIcon = icon;
         _actionTip = Definition.ActionTip;
+        _actionInWords = IsHeading;
 
         if (string.IsNullOrEmpty(_actionTip)) _action.ClearValue(ToolTipService.ToolTipProperty);
         else ToolTipService.SetToolTip(_action, _actionTip);
 
         if (string.IsNullOrEmpty(icon))
         {
-            _action.Content = "...";
+            // A heading has the room to say it.
+            _action.Content = IsHeading && !string.IsNullOrEmpty(_actionTip) ? _actionTip : "...";
             return;
         }
 
@@ -719,6 +786,7 @@ public class PropertyRow : Control
         }
 
         ApplyAction();
+        ApplySwatch();
 
         // The tip is the description, or the value for lines that ask for it (long paths); an empty value falls back to
         // the description.
@@ -751,6 +819,16 @@ public class PropertyRow : Control
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();
+    }
+
+    private void ApplySwatch()
+    {
+        if (_swatch == null) return;
+
+        var color = (Definition as GroupDefinition)?.Swatch;
+        _swatch.Visibility = color == null ? Visibility.Collapsed : Visibility.Visible;
+        if (color is { } shown && (_swatch.Background as SolidColorBrush)?.Color != shown)
+            _swatch.Background = new SolidColorBrush(shown);
     }
 
     // An element held by the object is shown by its type's name: given to the presenter it would be taken out of its tree.
