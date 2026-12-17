@@ -33,6 +33,9 @@ public class NumericDefinition : PropertyDefinition
         nameof(ButtonsPlacement), typeof(NumericButtonsPlacement), typeof(NumericDefinition),
         new PropertyMetadata(NumericButtonsPlacement.Left));
 
+    public static readonly AdamantiumProperty UnitProperty = AdamantiumProperty.Register(nameof(Unit),
+        typeof(String), typeof(NumericDefinition), new PropertyMetadata(null, OnWordsChanged));
+
     private DataTemplate _editor;
     private DataTemplate _display;
     private String _numberFormat;
@@ -75,6 +78,12 @@ public class NumericDefinition : PropertyDefinition
         set => SetValue(ButtonsPlacementProperty, value);
     }
 
+    public String Unit
+    {
+        get => GetValue<String>(UnitProperty);
+        set => SetValue(UnitProperty, value);
+    }
+
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Number() });
 
@@ -90,8 +99,10 @@ public class NumericDefinition : PropertyDefinition
 
     protected internal override String TextOf(object value) =>
         value is IConvertible convertible && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
-            ? Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture).ToString(NumberFormat, Languages.Culture)
+            ? WithUnit(Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture).ToString(NumberFormat, Languages.Culture))
             : base.TextOf(value);
+
+    private String WithUnit(String number) => String.IsNullOrEmpty(Unit) ? number : number + " " + Unit;
 
     private String NumberFormat
     {
@@ -118,6 +129,7 @@ public class NumericDefinition : PropertyDefinition
         numeric.AreButtonsVisible = ShowButtons;
         numeric.ButtonsPlacement = ButtonsPlacement;
         numeric.StringFormat = NumberFormat;
+        numeric.Unit = Unit;
         // NULL, not zero, when there is nothing to show - the objects disagree. A zero here would be a number neither
         // of them holds, which is worse than an empty field: it reads as an answer.
         numeric.Value = value is IConvertible convertible

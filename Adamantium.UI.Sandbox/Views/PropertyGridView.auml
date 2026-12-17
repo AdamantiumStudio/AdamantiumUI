@@ -51,7 +51,7 @@
             <PropertySection Header="{Localize PropertyPageStrings.Physics}" IsExpanded="True"
                              Icon="M8,2.5 L13,5 V11 L8,13.5 L3,11 V5 Z M3,5 L8,7.5 L13,5 M8,7.5 V13.5">
                 <NumericDefinition Header="{Localize PropertyPageStrings.Mass}" Binding="{Binding Mass}" Minimum="0" Maximum="1000" Step="5"
-                                 DefaultValue="80"/>
+                                 Unit="{Localize PropertyPageStrings.Kilograms}" DefaultValue="80"/>
                 <SelectorDefinition Header="{Localize PropertyPageStrings.Visibility}" Binding="{Binding Visibility}" EnumType="{x:Type ui:Visibility}"
                                 DefaultValue="Visible"/>
                 <!-- Two bindings on one line, and they read DIFFERENT things - which is the whole point. The VALUE is
