@@ -13,6 +13,7 @@ using Adamantium.Multiverse;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI3D;
 using NUnit.Framework;
@@ -98,14 +99,31 @@ public class ParticleViewTests
         Assert.That(LitOutsideTheBox(pixels), Is.Zero);
     }
 
-    // A dark box with the view laid over it in one cell, its root over the world's middle.
-    private ParticleView AddBox()
+    [Test]
+    public void ABurst_FliesFromWhereTheViewIsLaidOut()
     {
-        var sparks = new ParticleView { Width = BoxWidth, Height = BoxHeight, Gravity = new Vector2<double>(0, 0) };
-        var cell = new Grid();
+        // The box stands at the right end of a cell three times as wide: its middle is a box's width right of the root's.
+        var sparks = AddBox(BoxWidth * 3, HorizontalAlignment.Right);
+        Draw(TimeSpan.FromSeconds(0.1), "particle-view-laid-out-idle.png");
+
+        sparks.Burst(150);
+        var pixels = Draw(TimeSpan.FromSeconds(0.2), "particle-view-laid-out.png");
+
+        Assert.That(WarmMiddle(pixels) - AnchorPixel(WorldPosition.Zero).X, Is.EqualTo(BoxWidth).Within(BoxWidth / 3));
+    }
+
+    // A dark box with the view laid over it in one cell, its root over the world's middle.
+    private ParticleView AddBox(float cellWidth = BoxWidth, HorizontalAlignment alignment = HorizontalAlignment.Stretch)
+    {
+        var sparks = new ParticleView
+        {
+            Width = BoxWidth, Height = BoxHeight, Gravity = new Vector2<double>(0, 0), HorizontalAlignment = alignment,
+        };
+        var cell = new Grid { Width = cellWidth };
         cell.Children.Add(new Border
         {
             Width = BoxWidth, Height = BoxHeight, Background = new SolidColorBrush(Color.FromRgba(30, 30, 30)),
+            HorizontalAlignment = alignment,
         });
         cell.Children.Add(sparks);
         var entity = new Entity(null, "Button");
@@ -137,6 +155,28 @@ public class ParticleViewTests
         }
 
         return lit;
+    }
+
+    // The mean column of the warm pixels.
+    private static float WarmMiddle(byte[] pixels)
+    {
+        double sum = 0;
+        var count = 0;
+        for (var y = 0; y < (int)Size; y++)
+        {
+            for (var x = 0; x < (int)Size; x++)
+            {
+                var at = (y * (int)Size + x) * 4;
+                if (pixels[at] > 120 && pixels[at] > pixels[at + 2] + 40)
+                {
+                    sum += x;
+                    count++;
+                }
+            }
+        }
+
+        Assert.That(count, Is.GreaterThan(20), "no burst was drawn");
+        return (float)(sum / count);
     }
 
     private Vector2F AnchorPixel(WorldPosition point)

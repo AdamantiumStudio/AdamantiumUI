@@ -42,7 +42,7 @@
                                AutomationProperties.Name="{Localize ParticlesPageStrings.Rate}"/>
             </StackPanel>
             <Border Width="240" Height="200" Background="#101014" CornerRadius="{ResourceReference CornerRadiusSurface}">
-                <ParticleView Width="60" Height="8" VerticalAlignment="Bottom" Margin="0 0 0 16"
+                <ParticleView Width="60" Height="8" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 16"
                               Rate="{Binding FireRate}"
                               Capacity="512" Direction="-90" Spread="12" SpeedMin="30" SpeedMax="70" LifeMin="0.6"
                               LifeMax="1.2" Gravity="0,-60" Drag="0.6" Turbulence="40" SizeStart="16" SizeMiddle="11"
