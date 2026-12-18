@@ -13,6 +13,10 @@ internal sealed class ListDiagnosticSink : IDiagnosticSink
 
     public bool HasErrors { get; private set; }
 
+    /// <summary>Whether <paramref name="message"/> says something went wrong: it is no warning or note of a sink.</summary>
+    public static bool IsError(string message) =>
+        !message.StartsWith("warning:", StringComparison.Ordinal) && !message.StartsWith("info:", StringComparison.Ordinal);
+
     /// <summary>Where the first error with a known place is; default while there is none.</summary>
     public AumlSourceSpan FirstErrorAt { get; private set; }
 

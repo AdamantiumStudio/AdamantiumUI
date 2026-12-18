@@ -46,8 +46,12 @@ public sealed class UniverseUIService : EntityService
     {
         base.Compute(appTime);
         _ui.BeginFrame();
-        HandOverCode();
-        _roots.FollowChanges();
+        // The roots are made as the instance's: one not shown yet answers on its loop already - an edit of its markup.
+        _ui.UIContext.RunAsTheLoop(() =>
+        {
+            HandOverCode();
+            _roots.FollowChanges();
+        });
     }
 
     public override void UnloadContent()

@@ -1,11 +1,15 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using Adamantium.UI.Markup;
 using Adamantium.UI.Markup.Building;
 using Adamantium.UI.Core.Markup.HotReload;
 
 namespace Adamantium.UI.Core.Markup;
 
-internal sealed class TrackedMarkup(string path, string builtText, string builtHash)
+/// <summary>A markup file as one load of its code has it: the instances built from it there and the edits they took. It
+/// goes with that code; the code loaded again has one of its own.</summary>
+internal sealed class TrackedMarkup(string path, string builtText, string builtHash, AssemblyLoadContext code)
 {
     private readonly object _sync = new();
     private readonly List<TrackedInstance> _instances = [];
@@ -14,11 +18,38 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     private LoweredDocument _current;
     private string _currentHash;
 
+    // Once an edit, or a part of one, could not be patched in: a later apply finds nothing more to change, yet lacks it.
+    private bool _missedEdits;
+
     public string Path { get; } = path;
+
+    /// <summary>The context the code built from the file is loaded in.</summary>
+    public AssemblyLoadContext Code { get; } = code;
+
+    /// <summary>The hash of the file's text as last taken: built from, or taken to apply. A save is told apart by what it
+    /// says: two within one tick of the file clock share a write time.</summary>
+    public string TakenHash { get; set; }
 
     public SemaphoreSlim Gate { get; } = new(1, 1);
 
     public bool KnowsWhatWasBuilt => builtText != null;
+
+    /// <summary>Whether its instances lack a part of an edit, which only its code loaded anew shows.</summary>
+    public bool MissedEdits
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _missedEdits;
+            }
+        }
+    }
+
+    /// <summary>Reads <paramref name="text"/> against the types its code sees: its own and those never unloaded, not the
+    /// same types of the code before or after it.</summary>
+    public LoweredDocument Lower(string text, List<string> diagnostics) =>
+        AumlLoader.Lower(text, FindAssemblies(), new ListDiagnosticSink(diagnostics), Path);
 
     public void Track(object instance, string hash, List<string> diagnostics)
     {
@@ -44,6 +75,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
                 return;
             }
 
+            _missedEdits = true;
             diagnostics.Add($"{System.IO.Path.GetFileName(Path)}: an instance was built from a version this run has not seen; it is not followed");
         }
     }
@@ -52,7 +84,7 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
     {
         lock (_sync)
         {
-            _built ??= AumlLoader.Lower(builtText, null, new ListDiagnosticSink([]), Path);
+            _built ??= Lower(builtText, []);
             return _built?.Plan != null;
         }
     }
@@ -107,23 +139,31 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
         }
     }
 
+    private IEnumerable<Assembly> FindAssemblies() => AppDomain.CurrentDomain.GetAssemblies()
+        .Where(assembly => !assembly.IsCollectible || AssemblyLoadContext.GetLoadContext(assembly) == Code);
 
     private bool ReconcileGuarded(object instance, LoweredDocument edited, List<string> diagnostics)
     {
+        var problems = new List<string>();
+        var isApplied = false;
         try
         {
-            return edited.EntityType switch
+            isApplied = edited.EntityType switch
             {
-                EntityType.StyleSet or EntityType.ResourceDictionary or EntityType.ThemeVariant => Rebuild(instance, edited, diagnostics),
-                EntityType.Theme => Refuse(diagnostics, "a theme's own file changed - restart the application to see it"),
-                _ => Reconcile(instance, edited, diagnostics),
+                EntityType.StyleSet or EntityType.ResourceDictionary or EntityType.ThemeVariant => Rebuild(instance, edited, problems),
+                EntityType.Theme => Refuse(problems, "a theme's own file changed - restart the application to see it"),
+                EntityType.MarkupSingleton => Refuse(problems, "it is read once, as its code is loaded - build it again to see the change"),
+                _ => Reconcile(instance, edited, problems),
             };
         }
         catch (Exception exception)
         {
-            diagnostics.Add($"{instance.GetType().Name}: {exception.Message}");
-            return false;
+            problems.Add($"{instance.GetType().Name}: {exception.Message}");
         }
+
+        _missedEdits |= problems.Any(ListDiagnosticSink.IsError);
+        diagnostics.AddRange(problems);
+        return isApplied;
     }
 
     private bool Rebuild(object instance, LoweredDocument edited, List<string> diagnostics)
@@ -158,8 +198,30 @@ internal sealed class TrackedMarkup(string path, string builtText, string builtH
         }
 
         var executor = new BuildPlanExecutor(edited.Resolver, edited.Assemblies, null, diagnostics);
-        new BuildPlanReconciler(executor, edited.Resolver, diagnostics, instance).Reconcile(instance, oldRoot, newRoot);
+        var reconciler = new BuildPlanReconciler(executor, edited.Resolver, diagnostics, instance);
+        if (instance is IMarkupEdited root)
+        {
+            ReconcileTold(root, reconciler, oldRoot, newRoot);
+        }
+        else
+        {
+            reconciler.Reconcile(instance, oldRoot, newRoot);
+        }
+
         _planOf.AddOrUpdate(instance, edited.Plan);
         return true;
+    }
+
+    private static void ReconcileTold(IMarkupEdited root, BuildPlanReconciler reconciler, ElementStep oldRoot, ElementStep newRoot)
+    {
+        root.BeginMarkupEdit();
+        try
+        {
+            reconciler.Reconcile(root, oldRoot, newRoot);
+        }
+        finally
+        {
+            root.EndMarkupEdit();
+        }
     }
 }
