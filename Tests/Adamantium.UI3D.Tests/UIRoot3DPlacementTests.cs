@@ -842,7 +842,9 @@ public class UIRoot3DPlacementTests
         {
             MarkupHotReload.Track(plate, file, MarkupHash.Of(built));
             await File.WriteAllTextAsync(file, edited);
-            var report = (await MarkupHotReload.ApplyAsync([file])).Single();
+            // Files saved before, the edit's own deleted ones among them, may be reported by the watcher too.
+            var report = (await MarkupHotReload.ApplyAsync([file]))
+                .Single(each => string.Equals(each.File, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase));
             Assert.That(report.IsWhole, Is.True, string.Join(" | ", report.Messages));
         }
         finally
