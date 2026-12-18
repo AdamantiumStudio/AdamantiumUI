@@ -14,42 +14,46 @@ namespace Adamantium.UI.Controls;
 /// Lengths are in DIPs, times in seconds; it takes frames only while particles may be living, and no input.</summary>
 public class ParticleView : MeasurableUIComponent, IParticleView
 {
-    public static readonly AdamantiumProperty IsPlayingProperty = Setting(nameof(IsPlaying), typeof(bool), true);
-    public static readonly AdamantiumProperty CapacityProperty = Setting(nameof(Capacity), typeof(int), 256);
-    public static readonly AdamantiumProperty RateProperty = Setting(nameof(Rate), typeof(double), 0.0);
+    // The particles' settings: each change redraws, and is copied for the system at the next frame.
+    private static readonly AdamantiumPropertyGroup Settings =
+        new(typeof(ParticleView), PropertyMetadataOptions.AffectsRender, OnSettingChanged);
+
+    public static readonly AdamantiumProperty IsPlayingProperty = Settings.RegisterProperty(nameof(IsPlaying), typeof(bool), true);
+    public static readonly AdamantiumProperty CapacityProperty = Settings.RegisterProperty(nameof(Capacity), typeof(int), 256);
+    public static readonly AdamantiumProperty RateProperty = Settings.RegisterProperty(nameof(Rate), typeof(double), 0.0);
     public static readonly AdamantiumProperty ShapeProperty =
-        Setting(nameof(Shape), typeof(ParticleShape), ParticleShape.Rectangle);
-    public static readonly AdamantiumProperty DirectionProperty = Setting(nameof(Direction), typeof(double), -90.0);
-    public static readonly AdamantiumProperty SpreadProperty = Setting(nameof(Spread), typeof(double), 180.0);
-    public static readonly AdamantiumProperty SpeedMinProperty = Setting(nameof(SpeedMin), typeof(double), 60.0);
-    public static readonly AdamantiumProperty SpeedMaxProperty = Setting(nameof(SpeedMax), typeof(double), 180.0);
-    public static readonly AdamantiumProperty LifeMinProperty = Setting(nameof(LifeMin), typeof(double), 0.4);
-    public static readonly AdamantiumProperty LifeMaxProperty = Setting(nameof(LifeMax), typeof(double), 0.8);
-    public static readonly AdamantiumProperty SpinMinProperty = Setting(nameof(SpinMin), typeof(double), 0.0);
-    public static readonly AdamantiumProperty SpinMaxProperty = Setting(nameof(SpinMax), typeof(double), 0.0);
+        Settings.RegisterProperty(nameof(Shape), typeof(ParticleShape), ParticleShape.Rectangle);
+    public static readonly AdamantiumProperty DirectionProperty = Settings.RegisterProperty(nameof(Direction), typeof(double), -90.0);
+    public static readonly AdamantiumProperty SpreadProperty = Settings.RegisterProperty(nameof(Spread), typeof(double), 180.0);
+    public static readonly AdamantiumProperty SpeedMinProperty = Settings.RegisterProperty(nameof(SpeedMin), typeof(double), 60.0);
+    public static readonly AdamantiumProperty SpeedMaxProperty = Settings.RegisterProperty(nameof(SpeedMax), typeof(double), 180.0);
+    public static readonly AdamantiumProperty LifeMinProperty = Settings.RegisterProperty(nameof(LifeMin), typeof(double), 0.4);
+    public static readonly AdamantiumProperty LifeMaxProperty = Settings.RegisterProperty(nameof(LifeMax), typeof(double), 0.8);
+    public static readonly AdamantiumProperty SpinMinProperty = Settings.RegisterProperty(nameof(SpinMin), typeof(double), 0.0);
+    public static readonly AdamantiumProperty SpinMaxProperty = Settings.RegisterProperty(nameof(SpinMax), typeof(double), 0.0);
     public static readonly AdamantiumProperty GravityProperty =
-        Setting(nameof(Gravity), typeof(Vector2<double>), new Vector2<double>(0, 300));
-    public static readonly AdamantiumProperty DragProperty = Setting(nameof(Drag), typeof(double), 2.0);
-    public static readonly AdamantiumProperty TurbulenceProperty = Setting(nameof(Turbulence), typeof(double), 0.0);
+        Settings.RegisterProperty(nameof(Gravity), typeof(Vector2<double>), new Vector2<double>(0, 300));
+    public static readonly AdamantiumProperty DragProperty = Settings.RegisterProperty(nameof(Drag), typeof(double), 2.0);
+    public static readonly AdamantiumProperty TurbulenceProperty = Settings.RegisterProperty(nameof(Turbulence), typeof(double), 0.0);
     public static readonly AdamantiumProperty TurbulenceScaleProperty =
-        Setting(nameof(TurbulenceScale), typeof(double), 0.02);
-    public static readonly AdamantiumProperty SizeStartProperty = Setting(nameof(SizeStart), typeof(double), 6.0);
-    public static readonly AdamantiumProperty SizeMiddleProperty = Setting(nameof(SizeMiddle), typeof(double), 4.0);
-    public static readonly AdamantiumProperty SizeEndProperty = Setting(nameof(SizeEnd), typeof(double), 1.0);
+        Settings.RegisterProperty(nameof(TurbulenceScale), typeof(double), 0.02);
+    public static readonly AdamantiumProperty SizeStartProperty = Settings.RegisterProperty(nameof(SizeStart), typeof(double), 6.0);
+    public static readonly AdamantiumProperty SizeMiddleProperty = Settings.RegisterProperty(nameof(SizeMiddle), typeof(double), 4.0);
+    public static readonly AdamantiumProperty SizeEndProperty = Settings.RegisterProperty(nameof(SizeEnd), typeof(double), 1.0);
     public static readonly AdamantiumProperty ColorStartProperty =
-        Setting(nameof(ColorStart), typeof(Color), Color.FromRgba(255, 246, 192));
+        Settings.RegisterProperty(nameof(ColorStart), typeof(Color), Color.FromRgba(255, 246, 192));
     public static readonly AdamantiumProperty ColorMiddleProperty =
-        Setting(nameof(ColorMiddle), typeof(Color), Color.FromRgba(255, 160, 32));
+        Settings.RegisterProperty(nameof(ColorMiddle), typeof(Color), Color.FromRgba(255, 160, 32));
     public static readonly AdamantiumProperty ColorEndProperty =
-        Setting(nameof(ColorEnd), typeof(Color), Color.FromRgba(192, 32, 0));
-    public static readonly AdamantiumProperty OpacityStartProperty = Setting(nameof(OpacityStart), typeof(double), 1.0);
-    public static readonly AdamantiumProperty OpacityMiddleProperty = Setting(nameof(OpacityMiddle), typeof(double), 0.9);
-    public static readonly AdamantiumProperty OpacityEndProperty = Setting(nameof(OpacityEnd), typeof(double), 0.0);
-    public static readonly AdamantiumProperty MiddleProperty = Setting(nameof(Middle), typeof(double), 0.3);
-    public static readonly AdamantiumProperty IsAdditiveProperty = Setting(nameof(IsAdditive), typeof(bool), false);
-    public static readonly AdamantiumProperty SoftnessProperty = Setting(nameof(Softness), typeof(double), 0.6);
-    public static readonly AdamantiumProperty LookProperty = Setting(nameof(Look), typeof(ParticleLook), ParticleLook.Disc);
-    public static readonly AdamantiumProperty SeedProperty = Setting(nameof(Seed), typeof(int), 1);
+        Settings.RegisterProperty(nameof(ColorEnd), typeof(Color), Color.FromRgba(192, 32, 0));
+    public static readonly AdamantiumProperty OpacityStartProperty = Settings.RegisterProperty(nameof(OpacityStart), typeof(double), 1.0);
+    public static readonly AdamantiumProperty OpacityMiddleProperty = Settings.RegisterProperty(nameof(OpacityMiddle), typeof(double), 0.9);
+    public static readonly AdamantiumProperty OpacityEndProperty = Settings.RegisterProperty(nameof(OpacityEnd), typeof(double), 0.0);
+    public static readonly AdamantiumProperty MiddleProperty = Settings.RegisterProperty(nameof(Middle), typeof(double), 0.3);
+    public static readonly AdamantiumProperty IsAdditiveProperty = Settings.RegisterProperty(nameof(IsAdditive), typeof(bool), false);
+    public static readonly AdamantiumProperty SoftnessProperty = Settings.RegisterProperty(nameof(Softness), typeof(double), 0.6);
+    public static readonly AdamantiumProperty LookProperty = Settings.RegisterProperty(nameof(Look), typeof(ParticleLook), ParticleLook.Disc);
+    public static readonly AdamantiumProperty SeedProperty = Settings.RegisterProperty(nameof(Seed), typeof(int), 1);
 
     // The view's particle clock, and when it last asked for a burst: particles may live a life after that.
     private double _time;
@@ -296,10 +300,6 @@ public class ParticleView : MeasurableUIComponent, IParticleView
 
     // As the 2D renderer takes colors: their stored values, unconverted.
     private static Vector3F ToRgb(Color color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
-
-    private static AdamantiumProperty Setting(string name, Type type, object value) =>
-        AdamantiumProperty.Register(name, type, typeof(ParticleView),
-            new PropertyMetadata(value, PropertyMetadataOptions.AffectsRender, OnSettingChanged));
 
     private static void OnSettingChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
