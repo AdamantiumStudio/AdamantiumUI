@@ -251,7 +251,7 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      Refresh();                    // initial push (or produce)
+      // Listened to before the first read: a change the source makes in between is heard, not lost.
       if (newObserved != null)
       {
          _observed = newObserved;
@@ -264,6 +264,7 @@ public class BindingExpression : BindingExpressionBase
          _observedItems = items;
          SharedSourceRegistry.SubscribeItems(items, this);
       }
+      Refresh();                    // initial push (or produce)
       // Element source ({ElementName}): a UI element does not implement INotifyPropertyChanged - its properties change
       // through the AdamantiumProperty system. Observe THAT so source->target updates flow (a wheel-zoom moving a slider
       // bound to ZoomBox.ScaleX, a value readout, ...). Not shared (element bindings aren't the virtualized-list hot path).
