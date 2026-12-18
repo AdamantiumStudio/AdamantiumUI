@@ -15,7 +15,6 @@ public static class MarkupHotReload
 {
     private const int SaveAttempts = 20;
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan LoopPatience = TimeSpan.FromSeconds(10);
 
     private static readonly object Sync = new();
     // By path, one for each load of the code built from the file: while a build replaces another, both are there.
@@ -358,18 +357,10 @@ public static class MarkupHotReload
                 return Forgotten(file, diagnostics);
             }
 
-            var applying = file.CommitAndTakeByContext(edited, hash)
-                .Select(group => ApplyInItsContext(file, group.Context, group.Instances, edited)).ToList();
-            try
-            {
-                var applied = await Task.WhenAll(applying).WaitAsync(LoopPatience).ConfigureAwait(false);
-                return Report(file, applied, diagnostics);
-            }
-            catch (TimeoutException)
-            {
-                diagnostics.Add("a loop did not take the change");
-                return Fail(file, diagnostics);
-            }
+            // Taken now, it is told once applied: a loop whose view is not drawn applies it as it runs again.
+            var applied = await Task.WhenAll(file.CommitAndTakeByContext(edited, hash)
+                .Select(group => ApplyInItsContext(file, group.Context, group.Instances, edited))).ConfigureAwait(false);
+            return Report(file, applied, diagnostics);
         }
         finally
         {
