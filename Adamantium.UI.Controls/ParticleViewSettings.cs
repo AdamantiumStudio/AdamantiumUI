@@ -37,5 +37,7 @@ internal sealed class ParticleViewSettings : IParticleSettings
     public float Middle { get; init; }
     public bool IsAdditive { get; init; }
     public float Softness { get; init; }
+
+    public ParticleLook Look { get; init; }
     public uint Seed { get; init; }
 }

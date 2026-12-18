@@ -48,6 +48,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
     public static readonly AdamantiumProperty MiddleProperty = Setting(nameof(Middle), typeof(double), 0.3);
     public static readonly AdamantiumProperty IsAdditiveProperty = Setting(nameof(IsAdditive), typeof(bool), false);
     public static readonly AdamantiumProperty SoftnessProperty = Setting(nameof(Softness), typeof(double), 0.6);
+    public static readonly AdamantiumProperty LookProperty = Setting(nameof(Look), typeof(ParticleLook), ParticleLook.Disc);
     public static readonly AdamantiumProperty SeedProperty = Setting(nameof(Seed), typeof(int), 1);
 
     // The view's particle clock, and when it last asked for a burst: particles may live a life after that.
@@ -169,6 +170,9 @@ public class ParticleView : MeasurableUIComponent, IParticleView
     /// <summary>How much of a particle fades out toward its rim: near 0 a hard disc, 1 soft from its center.</summary>
     public double Softness { get => GetValue<double>(SoftnessProperty); set => SetValue(SoftnessProperty, value); }
 
+    /// <summary>What a particle looks like: a disc, or a flame's tongue pointing the way it moves.</summary>
+    public ParticleLook Look { get => GetValue<ParticleLook>(LookProperty); set => SetValue(LookProperty, value); }
+
     /// <summary>Where their randomness starts: two views with one seed scatter alike.</summary>
     public int Seed { get => GetValue<int>(SeedProperty); set => SetValue(SeedProperty, value); }
 
@@ -285,6 +289,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
             Middle = (float)Middle,
             IsAdditive = IsAdditive,
             Softness = (float)Softness,
+            Look = Look,
             Seed = unchecked((uint)Seed),
         };
     }

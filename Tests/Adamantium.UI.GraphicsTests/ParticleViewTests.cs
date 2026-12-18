@@ -112,6 +112,34 @@ public class ParticleViewTests
         Assert.That(WarmMiddle(pixels) - AnchorPixel(WorldPosition.Zero).X, Is.EqualTo(BoxWidth).Within(BoxWidth / 3));
     }
 
+    [Test]
+    public void AFire_BurnsAboveTheViewItStreamsFrom()
+    {
+        var fire = AddBox();
+        fire.Rate = 90;
+        fire.Capacity = 512;
+        fire.Direction = -90;
+        fire.Spread = 12;
+        fire.SpeedMin = 30;
+        fire.SpeedMax = 70;
+        fire.LifeMin = 0.6;
+        fire.LifeMax = 1.2;
+        fire.Gravity = new Vector2<double>(0, -60);
+        fire.Drag = 0.6;
+        fire.Turbulence = 40;
+        fire.SizeStart = 16;
+        fire.SizeMiddle = 11;
+        fire.SizeEnd = 3;
+        fire.OpacityMiddle = 0.7;
+        fire.IsAdditive = true;
+        fire.Look = Adamantium.Graphics.Particles.ParticleLook.Flame;
+        fire.Softness = 0.5;
+
+        var pixels = Draw(TimeSpan.FromSeconds(1.5), "particle-view-fire.png");
+
+        Assert.That(LitOutsideTheBox(pixels), Is.GreaterThan(200));
+    }
+
     // A dark box with the view laid over it in one cell, its root over the world's middle.
     private ParticleView AddBox(float cellWidth = BoxWidth, HorizontalAlignment alignment = HorizontalAlignment.Stretch)
     {
