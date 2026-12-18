@@ -22,6 +22,10 @@
     <Phrase Key="Material" Text="Материал"/>
     <Phrase Key="Tint" Text="Оттенок"/>
     <Phrase Key="Fill" Text="Заливка"/>
+    <Phrase Key="Glow" Text="Свечение"/>
+    <Phrase Key="GlowRadius" Text="Радиус свечения"/>
+    <Phrase Key="GlowLook" Text="Вид свечения"/>
+    <Phrase Key="GlowColor" Text="Цвет свечения"/>
 
     <Phrase Key="PointAtBoth" Text="Направить оба на оба объекта"/>
     <Phrase Key="SearchOnRight" Text="Поиск справа"/>

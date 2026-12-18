@@ -57,7 +57,15 @@ internal sealed class PipeChannel : IAutomationChannel
     public async ValueTask DisposeAsync()
     {
         _reader.Dispose();
-        await _writer.DisposeAsync();
+        try
+        {
+            await _writer.DisposeAsync();
+        }
+        catch (IOException)
+        {
+            // The application is gone: closing must not hide why.
+        }
+
         await _pipe.DisposeAsync();
         _turn.Dispose();
     }

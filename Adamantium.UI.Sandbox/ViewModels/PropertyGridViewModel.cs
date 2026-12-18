@@ -28,6 +28,10 @@ public partial class InspectedEntity
     [Bindable] private string _material = "Steel";
     [Bindable] private Color _tint = Colors.CornflowerBlue;
 
+    [Bindable] private bool _glows = true;
+    [Bindable] private double _glowRadius = 4;
+    [Bindable] private Color _glowColor = Colors.Gold;
+
     /// <summary>A BRUSH, not a color: the line for it puts a new brush here with every edit, and the one it held stays
     /// as it was.</summary>
     public Brush Fill { get; set; } = new SolidColorBrush(Colors.Tomato);

@@ -9,7 +9,7 @@ public class CompositeDefinition : PropertyDefinition
     /// <summary>A short line shown beside the name while it is folded, so the value is readable without opening it:
     /// <c>(12, 0, 4)</c>. Optional.</summary>
     public static readonly AdamantiumProperty SummaryProperty = AdamantiumProperty.Register(nameof(Summary),
-        typeof(String), typeof(CompositeDefinition), new PropertyMetadata(null));
+        typeof(String), typeof(CompositeDefinition), new PropertyMetadata(null, OnWordsChanged));
 
     public static readonly AdamantiumProperty IsExpandedProperty = AdamantiumProperty.Register(nameof(IsExpanded),
         typeof(bool), typeof(CompositeDefinition), new PropertyMetadata(false));
@@ -27,4 +27,10 @@ public class CompositeDefinition : PropertyDefinition
         get => GetValue<bool>(IsExpandedProperty);
         set => SetValue(IsExpandedProperty, value);
     }
+
+    /// <summary>How many steps its lines are indented from its own.</summary>
+    internal virtual int LinesDepth => 1;
+
+    /// <summary>Whether its lines are shown, while it is open, with <paramref name="value"/> held.</summary>
+    internal virtual bool ShowsLines(object value) => true;
 }

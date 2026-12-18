@@ -65,6 +65,9 @@
             <!-- Un-inherit the ToggleButton accent-label; a switch label sits on the normal background. -->
             <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ResourceReference TextFillColorPrimary}"/>
         </PropertyTrigger>
+        <PropertyTrigger Property="Content" Value="{x:Null}">
+            <Setter TargetName="PART_ContentPresenter" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="SwitchTrack" Property="Background"
                     Value="{ResourceReference ControlFillColorDisabled}"/>

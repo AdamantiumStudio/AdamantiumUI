@@ -917,6 +917,11 @@ public class PropertyGrid : Control
             else
                 composite.IsExpanded = !composite.IsExpanded;
         }
+        else if (composite is GroupDefinition)
+        {
+            // An item's group folds on its own: its copy stands for as long as the item is listed.
+            composite.IsExpanded = !composite.IsExpanded;
+        }
         else
         {
             // On the line as written, as folding lives there: an item's copy follows it, and so do the copies made again.
@@ -1368,7 +1373,7 @@ public class PropertyGrid : Control
 
         // A folded composite opens while a search is running: its children are where the answer is, and leaving it shut
         // would hide what the search just found. A composite whose OWN name is the answer keeps all of its children.
-        if (!composite.IsExpanded && !searching) return;
+        if (!searching && (!composite.IsExpanded || !composite.ShowsLines(row.Value))) return;
 
         var inside = searching && Carries(composite.Header as String, wanted) ? null : wanted;
 
@@ -1378,7 +1383,8 @@ public class PropertyGrid : Control
             return;
         }
 
-        foreach (var child in composite.Children) AddRow(host, child, targets, depth + 1, inside, ref at);
+        foreach (var child in composite.Children)
+            AddRow(host, child, targets, depth + composite.LinesDepth, inside, ref at);
     }
 
     // A group of rows PER ELEMENT, each from the item's own lines: copies of the list's, pointed at that item for as long
@@ -1436,7 +1442,12 @@ public class PropertyGrid : Control
         _followed.Clear();
     }
 
-    private void OnFollowedChanged(object sender, NotifyCollectionChangedEventArgs e) => Rebuild();
+    // The list may be changed on the thread its owner lives on, not the grid's.
+    private void OnFollowedChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) dispatcher.Post(Rebuild);
+        else Rebuild();
+    }
 
     // Every line the sections hold, the lines made for list items included, heard from pass to pass: only one that came
     // is followed and only one that went is let go of - a list of two hundred items is eight hundred lines.

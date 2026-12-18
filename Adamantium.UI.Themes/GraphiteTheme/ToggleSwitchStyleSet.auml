@@ -60,6 +60,9 @@
             <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right"/>
             <Setter TargetName="SwitchThumb" Property="Margin" Value="{ResourceReference SwitchThumbInsetOn}"/>
         </PropertyTrigger>
+        <PropertyTrigger Property="Content" Value="{x:Null}">
+            <Setter TargetName="PART_ContentPresenter" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{ResourceReference ControlStrokeColorDefault}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground"
