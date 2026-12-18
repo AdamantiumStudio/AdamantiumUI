@@ -1,7 +1,64 @@
 <Language>
-    <Phrase Key="SparksSection" Text="Искры вокруг кнопки по её нажатию"/>
+    <Phrase Key="Title" Text="Частицы"/>
+    <Phrase Key="Fire" Text="Огонь"/>
     <Phrase Key="Sparks" Text="Искры"/>
     <Phrase Key="Stars" Text="Звёзды"/>
-    <Phrase Key="FireSection" Text="Огонь"/>
+    <Phrase Key="Confetti" Text="Конфетти"/>
+    <Phrase Key="Fireworks" Text="Салют"/>
+    <Phrase Key="Snow" Text="Снег"/>
+    <Phrase Key="Smoke" Text="Дым"/>
+    <Phrase Key="Fountain" Text="Фонтан"/>
+    <Phrase Key="Magic" Text="Магия"/>
+    <Phrase Key="Burst30" Text="Вспышка 30"/>
+    <Phrase Key="Burst100" Text="Вспышка 100"/>
+    <Phrase Key="Burst300" Text="Вспышка 300"/>
+    <Phrase Key="IsPlaying" Text="Идёт"/>
+    <Phrase Key="Emission" Text="Испускание"/>
     <Phrase Key="Rate" Text="Частиц в секунду"/>
+    <Phrase Key="Capacity" Text="Живых одновременно"/>
+    <Phrase Key="Shape" Text="Откуда"/>
+    <Phrase Key="EmitterWidth" Text="Ширина источника"/>
+    <Phrase Key="EmitterHeight" Text="Высота источника"/>
+    <Phrase Key="EmitterTop" Text="Источник от верха"/>
+    <Phrase Key="Seed" Text="Зерно"/>
+    <Phrase Key="Point" Text="Точка"/>
+    <Phrase Key="Circle" Text="Круг"/>
+    <Phrase Key="Line" Text="Линия"/>
+    <Phrase Key="Rectangle" Text="Прямоугольник"/>
+    <Phrase Key="Motion" Text="Движение"/>
+    <Phrase Key="Direction" Text="Направление, градусы"/>
+    <Phrase Key="Spread" Text="Разброс, градусы"/>
+    <Phrase Key="SpeedMin" Text="Скорость, мин."/>
+    <Phrase Key="SpeedMax" Text="Скорость, макс."/>
+    <Phrase Key="LifeMin" Text="Жизнь, мин. (с)"/>
+    <Phrase Key="LifeMax" Text="Жизнь, макс. (с)"/>
+    <Phrase Key="SpinMin" Text="Вращение, мин. °/с"/>
+    <Phrase Key="SpinMax" Text="Вращение, макс. °/с"/>
+    <Phrase Key="GravityX" Text="Гравитация вбок"/>
+    <Phrase Key="GravityY" Text="Гравитация вниз"/>
+    <Phrase Key="Drag" Text="Торможение"/>
+    <Phrase Key="Turbulence" Text="Вихрь"/>
+    <Phrase Key="TurbulenceScale" Text="Мелкость вихря"/>
+    <Phrase Key="Appearance" Text="Вид"/>
+    <Phrase Key="Look" Text="Форма"/>
+    <Phrase Key="Disc" Text="Диск"/>
+    <Phrase Key="Flame" Text="Пламя"/>
+    <Phrase Key="SizeStart" Text="Размер: начало"/>
+    <Phrase Key="SizeMiddle" Text="Размер: середина"/>
+    <Phrase Key="SizeEnd" Text="Размер: конец"/>
+    <Phrase Key="OpacityStart" Text="Альфа: начало"/>
+    <Phrase Key="OpacityMiddle" Text="Альфа: середина"/>
+    <Phrase Key="OpacityEnd" Text="Альфа: конец"/>
+    <Phrase Key="Middle" Text="Середина жизни"/>
+    <Phrase Key="Softness" Text="Мягкость"/>
+    <Phrase Key="IsAdditive" Text="Свечение (свет складывается)"/>
+    <Phrase Key="Colors" Text="Цвета"/>
+    <Phrase Key="ColorStart" Text="Рождение"/>
+    <Phrase Key="ColorMiddle" Text="Середина"/>
+    <Phrase Key="ColorEnd" Text="Конец"/>
+    <Phrase Key="AroundButtons" Text="Вспышки вокруг кнопки по её нажатию"/>
+    <Phrase Key="Forces" Text="Силы"/>
+    <Phrase Key="SizeSpread" Text="Разброс размера"/>
+    <Phrase Key="Paper" Text="Бумажка"/>
+    <Phrase Key="Streak" Text="Штрих"/>
 </Language>

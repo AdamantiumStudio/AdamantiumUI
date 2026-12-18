@@ -71,6 +71,9 @@ public class ParticleView : MeasurableUIComponent, IParticleView
     public static readonly AdamantiumProperty SizeEndProperty =
         AdamantiumProperty.Register(nameof(SizeEnd), typeof(double), typeof(ParticleView), 1.0,
             PropertyMetadataOptions.AffectsRender, OnSettingChanged);
+    public static readonly AdamantiumProperty SizeSpreadProperty =
+        AdamantiumProperty.Register(nameof(SizeSpread), typeof(double), typeof(ParticleView), 0.0,
+            PropertyMetadataOptions.AffectsRender, OnSettingChanged);
     public static readonly AdamantiumProperty ColorStartProperty =
         AdamantiumProperty.Register(nameof(ColorStart), typeof(Color), typeof(ParticleView),
             Color.FromRgba(255, 246, 192), PropertyMetadataOptions.AffectsRender, OnSettingChanged);
@@ -188,6 +191,10 @@ public class ParticleView : MeasurableUIComponent, IParticleView
 
     /// <summary>In DIPs, how wide it is as it dies.</summary>
     public double SizeEnd { get => GetValue<double>(SizeEndProperty); set => SetValue(SizeEndProperty, value); }
+
+    /// <summary>How far each particle's own size falls either way of the sizes, as a part of them: 0.5 makes some half as
+    /// big and some half as big again, as near and far snowflakes are.</summary>
+    public double SizeSpread { get => GetValue<double>(SizeSpreadProperty); set => SetValue(SizeSpreadProperty, value); }
 
     /// <summary>Its color born; the color's alpha is not used, <see cref="OpacityStart"/> is.</summary>
     public Color ColorStart { get => GetValue<Color>(ColorStartProperty); set => SetValue(ColorStartProperty, value); }
@@ -334,6 +341,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
             SizeStart = (float)SizeStart,
             SizeMiddle = (float)SizeMiddle,
             SizeEnd = (float)SizeEnd,
+            SizeSpread = (float)SizeSpread,
             ColorStart = ToRgb(ColorStart),
             ColorMiddle = ToRgb(ColorMiddle),
             ColorEnd = ToRgb(ColorEnd),

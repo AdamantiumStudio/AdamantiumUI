@@ -28,6 +28,7 @@ internal sealed class ParticleViewSettings : IParticleSettings
     public float SizeStart { get; init; }
     public float SizeMiddle { get; init; }
     public float SizeEnd { get; init; }
+    public float SizeSpread { get; init; }
     public Vector3F ColorStart { get; init; }
     public Vector3F ColorMiddle { get; init; }
     public Vector3F ColorEnd { get; init; }

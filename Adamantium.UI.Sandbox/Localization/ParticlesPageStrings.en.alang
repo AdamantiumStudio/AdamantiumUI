@@ -1,7 +1,64 @@
 <Language>
-    <Phrase Key="SparksSection" Text="Sparks round a button, on its click"/>
+    <Phrase Key="Title" Text="Particles"/>
+    <Phrase Key="Fire" Text="Fire"/>
     <Phrase Key="Sparks" Text="Sparks"/>
     <Phrase Key="Stars" Text="Stars"/>
-    <Phrase Key="FireSection" Text="Fire"/>
+    <Phrase Key="Confetti" Text="Confetti"/>
+    <Phrase Key="Fireworks" Text="Fireworks"/>
+    <Phrase Key="Snow" Text="Snow"/>
+    <Phrase Key="Smoke" Text="Smoke"/>
+    <Phrase Key="Fountain" Text="Fountain"/>
+    <Phrase Key="Magic" Text="Magic"/>
+    <Phrase Key="Burst30" Text="Burst 30"/>
+    <Phrase Key="Burst100" Text="Burst 100"/>
+    <Phrase Key="Burst300" Text="Burst 300"/>
+    <Phrase Key="IsPlaying" Text="Playing"/>
+    <Phrase Key="Emission" Text="Emission"/>
     <Phrase Key="Rate" Text="Particles a second"/>
+    <Phrase Key="Capacity" Text="Most living at once"/>
+    <Phrase Key="Shape" Text="Emitted from"/>
+    <Phrase Key="EmitterWidth" Text="Emitter width"/>
+    <Phrase Key="EmitterHeight" Text="Emitter height"/>
+    <Phrase Key="EmitterTop" Text="Emitter from the top"/>
+    <Phrase Key="Seed" Text="Seed"/>
+    <Phrase Key="Point" Text="Point"/>
+    <Phrase Key="Circle" Text="Circle"/>
+    <Phrase Key="Line" Text="Line"/>
+    <Phrase Key="Rectangle" Text="Rectangle"/>
+    <Phrase Key="Motion" Text="Motion"/>
+    <Phrase Key="Direction" Text="Direction, degrees"/>
+    <Phrase Key="Spread" Text="Spread, degrees"/>
+    <Phrase Key="SpeedMin" Text="Speed, least"/>
+    <Phrase Key="SpeedMax" Text="Speed, most"/>
+    <Phrase Key="LifeMin" Text="Life, shortest (s)"/>
+    <Phrase Key="LifeMax" Text="Life, longest (s)"/>
+    <Phrase Key="SpinMin" Text="Spin, least (°/s)"/>
+    <Phrase Key="SpinMax" Text="Spin, most (°/s)"/>
+    <Phrase Key="GravityX" Text="Gravity across"/>
+    <Phrase Key="GravityY" Text="Gravity down"/>
+    <Phrase Key="Drag" Text="Drag"/>
+    <Phrase Key="Turbulence" Text="Swirl"/>
+    <Phrase Key="TurbulenceScale" Text="Swirl fineness"/>
+    <Phrase Key="Appearance" Text="Appearance"/>
+    <Phrase Key="Look" Text="Look"/>
+    <Phrase Key="Disc" Text="Disc"/>
+    <Phrase Key="Flame" Text="Flame"/>
+    <Phrase Key="SizeStart" Text="Size born"/>
+    <Phrase Key="SizeMiddle" Text="Size in the middle"/>
+    <Phrase Key="SizeEnd" Text="Size dying"/>
+    <Phrase Key="OpacityStart" Text="Opacity born"/>
+    <Phrase Key="OpacityMiddle" Text="Opacity in the middle"/>
+    <Phrase Key="OpacityEnd" Text="Opacity dying"/>
+    <Phrase Key="Middle" Text="Middle of life"/>
+    <Phrase Key="Softness" Text="Softness"/>
+    <Phrase Key="IsAdditive" Text="Light added (glow)"/>
+    <Phrase Key="Colors" Text="Colors"/>
+    <Phrase Key="ColorStart" Text="Born"/>
+    <Phrase Key="ColorMiddle" Text="Middle"/>
+    <Phrase Key="ColorEnd" Text="Dying"/>
+    <Phrase Key="AroundButtons" Text="Bursts round a button, on its click"/>
+    <Phrase Key="Forces" Text="Forces"/>
+    <Phrase Key="SizeSpread" Text="Size spread"/>
+    <Phrase Key="Paper" Text="Paper"/>
+    <Phrase Key="Streak" Text="Streak"/>
 </Language>
