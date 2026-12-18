@@ -2631,6 +2631,28 @@ public class PropertyGridTests
         });
     }
 
+    // Page Up and a scrub with Ctrl go ten steps, whatever the step; a line that snaps lands on whole steps.
+    [Test]
+    public void ANumbersLargeStepIsTenSteps_AndASnappingOneLandsOnThem()
+    {
+        var target = new Target { Scale = 5 };
+        var share = new NumericDefinition { Header = "Share", Binding = new Binding("Scale"), Step = 0.05 };
+        var whole = new NumericDefinition { Header = "Whole", Binding = new Binding("Scale"), Step = 2, SnapsToStep = true };
+        var grid = Built(Section(target, share, whole));
+        TemplateRows(grid);
+        TreeLoop.Flush(grid);
+        var shares = (NumericUpDown)RowOf(grid, share).Editor;
+        var wholes = (NumericUpDown)RowOf(grid, whole).Editor;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shares.LargeChange, Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(shares.SnapsToSmallChange, Is.False);
+            Assert.That(wholes.LargeChange, Is.EqualTo(20));
+            Assert.That(wholes.SnapsToSmallChange, Is.True);
+        });
+    }
+
     // Objects that disagree leave a read-only number empty, not a crash on the empty text standing for no value.
     [Test]
     public void AReadOnlyNumberOfObjectsThatDisagreeShowsNothing()

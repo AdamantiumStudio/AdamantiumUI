@@ -17,7 +17,7 @@
     <Phrase Key="NodesFace" Text="Узлы"/>
     <Phrase Key="FoldInspector" Text="Свернуть инспектор"/>
     <Phrase Key="UnfoldInspector" Text="Развернуть инспектор"/>
-    <Phrase Key="CommentFrame" Text="Обвести выделенное рамкой комментария"/>
+    <Phrase Key="CommentFrame" Text="Обвести выделенное рамкой"/>
     <Phrase Key="AlignLeft" Text="Выровнять по левому краю"/>
     <Phrase Key="AlignCenter" Text="Выровнять по центру"/>
     <Phrase Key="AlignRight" Text="Выровнять по правому краю"/>

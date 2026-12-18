@@ -606,6 +606,11 @@ internal sealed partial class CanvasGraphHost
             Source = model,
             Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
         });
+        node.SetBinding(CanvasNode.BadgeProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Badge))
+        {
+            Source = model,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
+        });
 
         return node;
     }

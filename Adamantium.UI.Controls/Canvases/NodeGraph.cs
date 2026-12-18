@@ -242,14 +242,13 @@ public class NodeGraph : InfiniteCanvas
             // Answered: the ask is spent. Not before - a kind that made nothing leaves the wire still asking.
             ForgetAsk();
 
-            // The wire arrives at the FIRST socket of the other side - the one an editor picks when a wire is dropped
-            // on a node rather than on one of its sockets, because it is the only one it can pick without asking.
-            if (pin != null && from != null && ItemOf(made) is { } item)
+            // The wire arrives at the first socket of the other side it may join.
+            if (pin != null && from != null && ItemOf(made) is { Element: CanvasNode node } item)
             {
-                var node = item.Element as CanvasNode;
-                var wanted = pin.IsInput ? node?.OutputPins : node?.InputPins;
-
-                if (wanted is { Count: > 0 }) Join(from, pin, item, wanted[0]);
+                foreach (var wanted in pin.IsInput ? node.OutputPins : node.InputPins)
+                {
+                    if (Join(from, pin, item, wanted) != null) break;
+                }
             }
 
             return made;

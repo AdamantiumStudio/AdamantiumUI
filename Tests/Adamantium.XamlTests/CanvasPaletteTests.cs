@@ -435,6 +435,39 @@ public class CanvasPaletteTests
         });
     }
 
+    // A wire let go over empty plane, answered by a kind whose first input is of another sort: it goes into the next.
+    [Test]
+    public void AWireAnsweredByAKind_GoesIntoTheFirstSocketItFits()
+    {
+        Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
+
+        var mixed = new Sort("mixed", "Blend", "notes", "sound");
+        var canvas = new NodeGraph { Scene = new CanvasScene(), NodeKinds = new ICanvasNodeKind[] { mixed } };
+        var nodes = new TrackingCollection<ICanvasNode>();
+        canvas.Nodes = nodes;
+
+        var source = new GraphNode { Kind = "mix", Title = "mix" };
+        source.Outputs.Add(new GraphSocket { Name = "Out", Kind = "sound" });
+        nodes.Add(source);
+
+        var window = new Window { Width = 900, Height = 600, Content = canvas };
+        Settle(window);
+
+        var item = canvas.ItemOf(source);
+        canvas.OfferWire(item, ((CanvasNode)item.Element).OutputPins[0], new Vector2<double>(320, 80));
+        Settle(window);
+
+        canvas.Place(mixed);
+        Settle(window);
+
+        var made = nodes[1];
+        Assert.Multiple(() =>
+        {
+            Assert.That(made.Inputs[0].Connections, Is.Empty, "a wire of sound went into notes");
+            Assert.That(made.Inputs[1].Connections, Has.Count.EqualTo(1), "the wire that asked for the node was lost");
+        });
+    }
+
     // What was typed to narrow the list goes in one press of the field's own clear button.
     [Test]
     public void TheSearchClearsByTheFieldsOwnButtonUnderMacOs() => SearchClears(new Adamantium.UI.Themes.MacOsTheme.MacOs());
@@ -484,10 +517,13 @@ public class CanvasPaletteTests
 
     private sealed class Sort : ICanvasNodeKind
     {
-        public Sort(string kind, string group)
+        private readonly string[] _inputs;
+
+        public Sort(string kind, string group, params string[] inputs)
         {
             Kind = kind;
             Group = group;
+            _inputs = inputs;
         }
 
         public string Kind { get; }
@@ -504,7 +540,8 @@ public class CanvasPaletteTests
         {
             var made = new GraphNode { Kind = Kind, Title = Title };
 
-            made.Specialization = Create();
+            if (_inputs.Length == 0) made.Specialization = Create();
+            foreach (var input in _inputs) made.Inputs.Add(new GraphSocket { Name = input, Kind = input });
 
             return made;
         }

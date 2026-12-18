@@ -84,6 +84,12 @@ public partial class CanvasNode : ContentControl
         typeof(String), typeof(CanvasNode),
         new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>A short word at the far end of the strip, after the title - "×16" -, as the application says it in
+    /// <see cref="ICanvasNode.Badge"/>. None by default.</summary>
+    public static readonly AdamantiumProperty BadgeProperty = AdamantiumProperty.Register(nameof(Badge),
+        typeof(String), typeof(CanvasNode),
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+
     /// <summary>The kind's mark on the strip, before the title - see <see cref="ICanvasNodeKind.Icon"/>. None by default.
     /// </summary>
     public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
@@ -518,6 +524,12 @@ public partial class CanvasNode : ContentControl
     {
         get => GetValue<String>(ProblemProperty);
         set => SetValue(ProblemProperty, value);
+    }
+
+    public String Badge
+    {
+        get => GetValue<String>(BadgeProperty);
+        set => SetValue(BadgeProperty, value);
     }
 
     /// <summary>The key of the kind's mark on the strip among the resources: path data or a picture.</summary>

@@ -21,6 +21,7 @@ public class GraphNode : ICanvasNode
     private ICanvasNodeSpecialization _specialization;
     private CanvasPaint _accent;
     private string _problem;
+    private string _badge;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -71,6 +72,12 @@ public class GraphNode : ICanvasNode
     {
         get => _problem;
         set => Set(ref _problem, value);
+    }
+
+    public string Badge
+    {
+        get => _badge;
+        set => Set(ref _badge, value);
     }
 
     public TrackingCollection<ICanvasSocket> Inputs { get; } = new();

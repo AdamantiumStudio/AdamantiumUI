@@ -30,6 +30,8 @@ public interface ICanvasNode : ICanvasPlaced
     /// implements it as a property of its own and announces each change.</para></summary>
     string Problem => null;
 
+    string Badge => null;
+
     /// <summary>The sockets down each side. Observable because an inspector adds and drops them one at a time, and a
     /// wire has to hear about the socket it is sitting on going away.</summary>
     TrackingCollection<ICanvasSocket> Inputs { get; }

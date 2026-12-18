@@ -17,7 +17,7 @@
     <Phrase Key="NodesFace" Text="Nodes"/>
     <Phrase Key="FoldInspector" Text="Fold the inspector away"/>
     <Phrase Key="UnfoldInspector" Text="Open the inspector"/>
-    <Phrase Key="CommentFrame" Text="Draw a comment frame round what is selected"/>
+    <Phrase Key="CommentFrame" Text="Draw a frame round what is selected"/>
     <Phrase Key="AlignLeft" Text="Line the left edges up"/>
     <Phrase Key="AlignCenter" Text="Line the middles up"/>
     <Phrase Key="AlignRight" Text="Line the right edges up"/>

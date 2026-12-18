@@ -634,7 +634,7 @@
                                                  could never add a line to it. -->
                                             <PropertyGrid x:Name="PART_Tool"
                                                           SelectedObject="{TemplateBinding Canvas}"
-                                                          NameColumnWidth="140" ShowSearch="False"
+                                                          NameColumnWidth="140" MinValueColumnWidth="110" ShowSearch="False"
                                                           ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
                                         </ScrollViewer>
 
@@ -643,7 +643,7 @@
                                         <PropertyGrid x:Name="PART_Selected"
                                                       Visibility="{TemplateBinding SelectionFace}"
                                                       SelectedObjects="{TemplateBinding Selection}"
-                                                      NameColumnWidth="140" ShowSearch="False"
+                                                      NameColumnWidth="140" MinValueColumnWidth="110" ShowSearch="False"
                                                       ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
                                     </Grid>
                                 </DockPanel>
@@ -1036,6 +1036,12 @@
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </ToggleButton>
 
+                                            <TextBlock x:Name="PART_Badge" DockPanel.Dock="Right"
+                                                       Text="{TemplateBinding Badge}" MarginLeft="10" Opacity="0.8"
+                                                       FontSize="{TemplateBinding FontSize}"
+                                                       Foreground="{ThemeResource AccentForegroundColor}"
+                                                       VerticalAlignment="Center"/>
+
                                             <!-- The kind's mark before the title, in the strip's own foreground. -->
                                             <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
                                                            Icon="{ObservableResource Key={Ancestor CanvasNode, Icon}}"
@@ -1286,6 +1292,9 @@
                     </Grid>
 
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="Badge" Value="{x:Null}">
+                            <Setter TargetName="PART_Badge" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="Problem" Value="{x:Null}">
                             <Setter TargetName="PART_ProblemFrame" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PART_ProblemMark" Property="Visibility" Value="Collapsed"/>
