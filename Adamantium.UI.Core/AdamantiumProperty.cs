@@ -316,6 +316,10 @@ public sealed class AdamantiumProperty:IEquatable<AdamantiumProperty>
       return property;
    }
 
+   public static AdamantiumProperty Register(String name, Type propertyType, Type ownerType, object defaultValue,
+      PropertyMetadataOptions options, PropertyChangedCallback propertyChangedCallback) =>
+      Register(name, propertyType, ownerType, new PropertyMetadata(defaultValue, options, propertyChangedCallback));
+
    public static AdamantiumProperty Register(String name, Type propertyType, Type ownerType, PropertyMetadata propertyMetadata, ValidateValueCallBack validateValueCallBack)
    {
       AdamantiumProperty property = new AdamantiumProperty(name, propertyType, ownerType, propertyMetadata, validateValueCallBack);

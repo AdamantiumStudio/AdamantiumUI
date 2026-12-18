@@ -1,7 +1,7 @@
 ### Added
 
-- `AdamantiumPropertyGroup` (`Adamantium.UI.Core`): registers a class's properties that share an owner, options and
-  change callback by `RegisterProperty(name, type, default)`, instead of a private helper written in each class.
+- `AdamantiumProperty.Register(name, type, owner, defaultValue, options, callback)`: a property registered with its
+  default, metadata options and change callback, without building its `PropertyMetadata` by hand.
 - `ParticleView`: particles drawn by the card, emitted over the view's box as a stream (`Rate`) or a `Burst` at once,
   flying past its edges. What they do and look like are its properties, in DIPs and seconds; it takes frames only
   while particles may be living (`IsQuiet` says when none can be). `Look="Flame"` draws them as flame tongues.
