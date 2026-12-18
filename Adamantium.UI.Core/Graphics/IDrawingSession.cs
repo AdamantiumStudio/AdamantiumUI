@@ -141,6 +141,10 @@ public interface IDrawingSession
     /// color running smoothly between its corners - exact at any zoom, as a mesh gradient is.</summary>
     IDrawingSession DrawColoredMesh(ColoredMesh mesh, Matrix4x4F transform);
 
+    /// <summary>Draws particles the renderer keeps on the card, stepped to <paramref name="moment"/>. A writer that keeps
+    /// none, a printer's, draws nothing.</summary>
+    IDrawingSession DrawParticles(ParticleMoment moment) => this;
+
     /// <summary>Starts a group: everything drawn until the matching <see cref="PopGroup"/> is drawn apart and laid down as
     /// <paramref name="options"/> say - cut, masked, blended, faded. Groups nest.</summary>
     IDrawingSession PushGroup(DrawingGroupOptions options);

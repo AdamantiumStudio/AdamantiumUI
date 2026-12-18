@@ -311,6 +311,13 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       return this;
    }
 
+   IDrawingSession IDrawingSession.DrawParticles(ParticleMoment moment)
+   {
+      ArgumentNullException.ThrowIfNull(moment);
+      CreateCommand(new ParticlesPayload(moment));
+      return this;
+   }
+
    IDrawingSession IDrawingSession.DrawImageFrame(ImageSource image, Brush filter, Rect destinationRect, CornerRadius corners, int frameLayer)
    {
       var payload = new ImagePayload(filter, image, destinationRect, corners, null, frameLayer);
