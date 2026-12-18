@@ -9,7 +9,7 @@ namespace Adamantium.UI.Core.Input;
 /// the keys that ask for commands, and tells command sources when to ask again. A focus scope that nothing inside took
 /// a command from hands it to the element with the focus in the scope around it - a ribbon's Copy goes to the field being
 /// edited - and a popup's content goes on to the element the popup belongs to.</summary>
-public static class CommandManager
+public static partial class CommandManager
 {
     private const int MostHops = 16;
 
@@ -66,6 +66,7 @@ public static class CommandManager
         CanExecuteEvent.RegisterClassHandler<IObservableComponent>(new CanExecuteRoutedEventHandler(OnCanExecute));
         ExecutedEvent.RegisterClassHandler<IObservableComponent>(new ExecutedRoutedEventHandler(OnExecuted));
         Keyboard.KeyDownEvent.RegisterClassHandler<IInputComponent>(new KeyEventHandler(OnKeyDown));
+        Keyboard.KeyUpEvent.RegisterClassHandler<IInputComponent>(new KeyEventHandler(OnKeyUp), true);
     }
 
     /// <summary>Raised when command sources should ask their commands again: after
@@ -443,15 +444,22 @@ public static class CommandManager
 
     private static void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (TypesIntoEntryInside(sender as IUIComponent, e))
+        var host = sender as IUIComponent;
+        // Down again with no up heard between - it went elsewhere -: the press before is let go before this one runs.
+        if (!e.IsRepeated && ReferenceEquals(sender, e.OriginalSource))
+        {
+            LetGo(FocusManager.WindowOf(host), e.Key);
+        }
+
+        if (TypesIntoEntryInside(host, e))
         {
             return;
         }
 
         var target = e.OriginalSource as IInputComponent ?? sender as IInputComponent;
         var type = sender.GetType();
-        if (RunKey((sender as IAdamantiumComponent)?.GetValue(InputBindingsProperty) as KeyBindingCollection, e, target) ||
-            ForClass(ClassInputBindings, type, e, target, RunKey) ||
+        if (RunKey((sender as IAdamantiumComponent)?.GetValue(InputBindingsProperty) as KeyBindingCollection, e, target, host) ||
+            RunClassKeys(type, e, target, host) ||
             RunGesture(Own<CommandBinding>(sender, CommandBindingsProperty), e, target) ||
             ForClass(ClassCommandBindings, type, e, target, RunGesture))
         {
@@ -475,9 +483,24 @@ public static class CommandManager
 
     private static void OnKeyLeftOver(object sender, KeyEventArgs e)
     {
-        if (!e.Handled && sender is IRootVisualComponent root && FindInWindow(root, e) is { } found)
+        if (e.Handled || sender is not IRootVisualComponent root)
         {
+            return;
+        }
+
+        if (e.IsRepeated)
+        {
+            e.Handled = HoldsKey(FocusManager.WindowOf(root), e.Key);
+        }
+        else if (FindInWindow(root, e) is { } found)
+        {
+            var window = FocusManager.WindowOf(found.Host);
+            Hold(window, e.Key, HeldKey.Of(found.Binding, found.Host as IInputComponent));
             e.Handled = Run(found.Binding, found.Host);
+            if (!e.Handled)
+            {
+                Forget(window, e.Key, found.Binding);
+            }
         }
     }
 
@@ -757,7 +780,20 @@ public static class CommandManager
         return false;
     }
 
-    private static bool RunKey(IEnumerable<KeyBinding> bindings, KeyEventArgs e, IInputComponent target)
+    private static bool RunClassKeys(Type type, KeyEventArgs e, IInputComponent target, IUIComponent host)
+    {
+        for (; type != null; type = type.BaseType)
+        {
+            if (ClassInputBindings.TryGetValue(type, out var list) && RunKey(list, e, target, host))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool RunKey(IEnumerable<KeyBinding> bindings, KeyEventArgs e, IInputComponent target, IUIComponent host)
     {
         if (bindings == null)
         {
@@ -771,13 +807,35 @@ public static class CommandManager
                 continue;
             }
 
+            // A key held repeats nothing: its repeats are the binding's that holds it, and no other with a release runs
+            // on one - it would begin a hold halfway through a press.
+            if (e.IsRepeated && binding.ReleasedCommand != null)
+            {
+                if (HoldsKey(FocusManager.WindowOf(host), e.Key, binding))
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
+            // Held before the press runs: a press that takes the window from the keyboard lets it go at once.
+            var window = binding.ReleasedCommand == null ? null : FocusManager.WindowOf(host);
             if (binding.Command is RoutedCommand routed)
             {
-                return Run(routed, binding.CommandParameter, target) != null;
+                Hold(window, e.Key, HeldKey.Of(binding, target));
+                if (Run(routed, binding.CommandParameter, target) == null)
+                {
+                    Forget(window, e.Key, binding);
+                    return false;
+                }
+
+                return true;
             }
 
             if (binding.Command.CanExecute(binding.CommandParameter))
             {
+                Hold(window, e.Key, HeldKey.Of(binding, target));
                 binding.Command.Execute(binding.CommandParameter);
                 return true;
             }

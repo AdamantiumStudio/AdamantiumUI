@@ -229,9 +229,11 @@ public sealed class KeyboardFocus
    }
 
    /// <summary>The window is no longer active: remember where the focus was in it and let it go, so the ring goes out
-   /// and the focused element does not point into a window that no longer receives keys.</summary>
+   /// and the focused element does not point into a window that no longer receives keys. The keys held in it are let go.
+   /// </summary>
    public void LeaveWindow(IUIComponent root)
    {
+      CommandManager.LetGoHeldKeys(root);
       if (Focused == null || !ReferenceEquals(FocusManager.WindowOf(Focused), root))
          return;
 
