@@ -42,6 +42,7 @@ public partial class GalleryViewModel
         new LoadersViewModel(),
         new InfoBarViewModel(),
         new MarqueeViewModel(),
+        new ParticlesViewModel(),
         new AnimationsViewModel(),
         new SlidePanelViewModel(),
         new ImageViewModel(),

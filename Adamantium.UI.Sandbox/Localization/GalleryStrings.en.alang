@@ -49,6 +49,7 @@
     <Phrase Key="Loaders" Text="Loaders"/>
     <Phrase Key="InfoBar" Text="InfoBar"/>
     <Phrase Key="Marquee" Text="Running text"/>
+    <Phrase Key="Particles" Text="Particles"/>
     <Phrase Key="AudioPlayer" Text="Audio player"/>
     <Phrase Key="Animations" Text="Animations"/>
     <Phrase Key="Text" Text="Text"/>

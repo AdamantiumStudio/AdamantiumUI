@@ -1,0 +1,389 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions"
+      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+    <!-- DataContext is the ParticlesViewModel. One live stand, as the brushes tab has: a preset chosen above starts it,
+         and every setting of its particle view is bound to a control beside it; bursts round buttons below. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Vertical" Margin="24">
+            <TextBlock Text="{Localize ParticlesPageStrings.Title}" FontSize="20" MarginBottom="10"/>
+
+            <!-- Radio buttons styled as toggles, one per preset, all bound to one property via EnumToBoolConverter. -->
+            <WrapPanel Orientation="Horizontal" MarginBottom="10">
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fire}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fire, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Sparks}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Sparks, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Stars}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Stars, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Confetti}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Confetti, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fireworks}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fireworks, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Snow}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Snow, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Smoke}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Smoke, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fountain}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fountain, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Magic}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Magic, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Sand}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Sand, Mode=TwoWay}"/>
+            </WrapPanel>
+
+            <!-- The stand, and beside it bursts round buttons; the settings below take the window's whole width. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" MarginBottom="16">
+                <StackPanel Grid.Column="0" Orientation="Vertical">
+                    <!-- THE STAND: the emitter's box laid on a dark plate, centered across it at the height chosen. -->
+                    <Border Width="560" Height="440" Background="#121318" ClipToBounds="True"
+                            CornerRadius="{ResourceReference CornerRadiusSurface}" Margin="0 0 0 10">
+                        <Canvas Width="560" Height="440">
+                            <ParticleView x:Name="Live" AutomationProperties.AutomationId="LiveParticles"
+                                          Canvas.Left="{Binding EmitterLeft}" Canvas.Top="{Binding EmitterTop}"
+                                          Width="{Binding EmitterWidth}" Height="{Binding EmitterHeight}"
+                                          IsPlaying="{Binding IsPlaying}" Rate="{Binding Rate}" Capacity="{Binding CapacityCount}"
+                                          Shape="{Binding Shape}" Direction="{Binding Direction}" Spread="{Binding Spread}"
+                                          SpeedMin="{Binding SpeedMin}" SpeedMax="{Binding SpeedMax}"
+                                          LifeMin="{Binding LifeMin}" LifeMax="{Binding LifeMax}"
+                                          SpinMin="{Binding SpinMin}" SpinMax="{Binding SpinMax}" Gravity="{Binding Gravity}"
+                                          Drag="{Binding Drag}" Turbulence="{Binding Turbulence}" TurbulenceScale="{Binding TurbulenceScale}"
+                                          Look="{Binding Look}" SizeStart="{Binding SizeStart}" SizeMiddle="{Binding SizeMiddle}"
+                                          SizeEnd="{Binding SizeEnd}" SizeSpread="{Binding SizeSpread}" ColorStart="{Binding ColorStart}" ColorMiddle="{Binding ColorMiddle}"
+                                          ColorEnd="{Binding ColorEnd}" OpacityStart="{Binding OpacityStart}"
+                                          OpacityMiddle="{Binding OpacityMiddle}" OpacityEnd="{Binding OpacityEnd}" Middle="{Binding Middle}"
+                                          Softness="{Binding Softness}" IsAdditive="{Binding IsAdditive}" Seed="{Binding SeedNumber}"/>
+                        </Canvas>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" MarginBottom="10">
+                        <Button Content="{Localize ParticlesPageStrings.Burst30}" MarginRight="8" AutomationProperties.AutomationId="Burst30">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="Live" Count="30"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Content="{Localize ParticlesPageStrings.Burst100}" MarginRight="8" AutomationProperties.AutomationId="Burst100">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="Live" Count="100"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Content="{Localize ParticlesPageStrings.Burst300}" MarginRight="8" AutomationProperties.AutomationId="Burst300">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="Live" Count="300"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <CheckBox Content="{Localize ParticlesPageStrings.IsPlaying}" IsChecked="{Binding IsPlaying, Mode=TwoWay}"
+                                  VerticalAlignment="Center" MarginLeft="8"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Vertical">
+                <!-- Bursts round buttons: each view lies over its button in one cell, and the button's click bursts it. -->
+                <TextBlock Text="{Localize ParticlesPageStrings.AroundButtons}" FontSize="18" MarginBottom="10"/>
+                <StackPanel Orientation="Horizontal" Spacing="56" Margin="48 40">
+                    <Grid>
+                        <Button Content="{Localize ParticlesPageStrings.Sparks}" Width="140" AutomationProperties.AutomationId="ButtonSparksButton">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="ButtonSparks" Count="90"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <ParticleView x:Name="ButtonSparks" IsAdditive="True" Look="Streak" SpeedMin="120" SpeedMax="320" LifeMin="0.4" LifeMax="0.9"
+                                      SizeStart="16" SizeMiddle="12" SizeEnd="4" SizeSpread="0.4" OpacityMiddle="1" Middle="0.2"/>
+                    </Grid>
+                    <Grid>
+                        <Button Content="{Localize ParticlesPageStrings.Stars}" Width="140" AutomationProperties.AutomationId="ButtonStarsButton">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="ButtonStars" Count="60"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <ParticleView x:Name="ButtonStars" Shape="Circle" Gravity="0,0" Drag="3" SpeedMin="80" SpeedMax="220" LifeMin="0.5" LifeMax="1"
+                                      SizeStart="8" SizeMiddle="5" SizeEnd="1" SizeSpread="0.5" IsAdditive="True" ColorStart="#FFFFFF" ColorMiddle="#80C0FF" ColorEnd="#2040FF"/>
+                    </Grid>
+                    <Grid>
+                        <Button Content="{Localize ParticlesPageStrings.Confetti}" Width="140" AutomationProperties.AutomationId="ButtonConfettiButton">
+                            <Button.Triggers>
+                                <EventTrigger Event="ButtonBase.Click">
+                                    <EventTrigger.EnterActions>
+                                        <EmitParticlesAction TargetName="ButtonConfetti" Count="120"/>
+                                    </EventTrigger.EnterActions>
+                                </EventTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <ParticleView x:Name="ButtonConfetti" Capacity="512" Direction="-90" Spread="70" SpeedMin="180" SpeedMax="380" Drag="1.6" Gravity="0,260"
+                                      LifeMin="1.4" LifeMax="2.4" SpinMin="-360" SpinMax="360" SizeStart="10" SizeMiddle="10" SizeEnd="10" SizeSpread="0.3" Softness="0.15" Look="Paper"
+                                      OpacityMiddle="1" Middle="0.5" ColorStart="#FF3C8C" ColorMiddle="#FFD23C" ColorEnd="#3CC8FF"/>
+                    </Grid>
+                </StackPanel>
+                </StackPanel>
+            </Grid>
+            <!-- The settings, a row each: its name and its exact number as wide as they need, the slider taking the rest;
+                 each column one grid, so its rows line up across its cards. -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <Grid Grid.Column="0" ColumnDefinitions="0,Auto,*,Auto,0" RowDefinitions="0,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,0,4,0,Auto,Auto,Auto,Auto,Auto,Auto,Auto,0" ColumnSpacing="14" RowSpacing="10"
+                      VerticalAlignment="Top">
+                    <Border Grid.Row="0" Grid.RowSpan="10" Grid.ColumnSpan="5" Background="{ResourceReference CardBackgroundFillColorDefault}"
+                            BorderBrush="{ResourceReference CardStrokeColorDefault}" BorderThickness="{ResourceReference StrokeThin}"
+                            CornerRadius="{ResourceReference CornerRadiusSurface}"/>
+                    <Border Grid.Row="11" Grid.RowSpan="9" Grid.ColumnSpan="5" Background="{ResourceReference CardBackgroundFillColorDefault}"
+                            BorderBrush="{ResourceReference CardStrokeColorDefault}" BorderThickness="{ResourceReference StrokeThin}"
+                            CornerRadius="{ResourceReference CornerRadiusSurface}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Localize ParticlesPageStrings.Emission}" FontSize="16"/>
+                    <TextBlock x:Name="RateLabel" Grid.Row="2" Grid.Column="1" Text="{Localize ParticlesPageStrings.Rate}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="2" Grid.Column="2" Value="{Binding Rate, Mode=TwoWay}" Minimum="0" Maximum="1500" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=RateLabel}"/>
+                    <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="1500" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Rate, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=RateLabel}"/>
+                    <TextBlock x:Name="CapacityLabel" Grid.Row="3" Grid.Column="1" Text="{Localize ParticlesPageStrings.Capacity}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="3" Grid.Column="2" Value="{Binding Capacity, Mode=TwoWay}" Minimum="16" Maximum="4096" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=CapacityLabel}"/>
+                    <NumericUpDown Grid.Row="3" Grid.Column="3" Minimum="16" Maximum="4096" SmallChange="16" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Capacity, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=CapacityLabel}"/>
+                    <TextBlock x:Name="ShapeLabel" Grid.Row="4" Grid.Column="1" Text="{Localize ParticlesPageStrings.Shape}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <DropDown Grid.Row="4" Grid.Column="2" Grid.ColumnSpan="2" ItemsSource="{Binding Shapes}" SelectedItem="{Binding Shape, Mode=TwoWay}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=ShapeLabel}">
+                        <DropDown.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Localize ParticlesPageStrings, Key={Binding}}"/>
+                            </DataTemplate>
+                        </DropDown.ItemTemplate>
+                    </DropDown>
+                    <TextBlock x:Name="EmitterWidthLabel" Grid.Row="5" Grid.Column="1" Text="{Localize ParticlesPageStrings.EmitterWidth}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="5" Grid.Column="2" Value="{Binding EmitterWidth, Mode=TwoWay}" Minimum="1" Maximum="560" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=EmitterWidthLabel}"/>
+                    <NumericUpDown Grid.Row="5" Grid.Column="3" Minimum="1" Maximum="560" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding EmitterWidth, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=EmitterWidthLabel}"/>
+                    <TextBlock x:Name="EmitterHeightLabel" Grid.Row="6" Grid.Column="1" Text="{Localize ParticlesPageStrings.EmitterHeight}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="6" Grid.Column="2" Value="{Binding EmitterHeight, Mode=TwoWay}" Minimum="1" Maximum="440" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=EmitterHeightLabel}"/>
+                    <NumericUpDown Grid.Row="6" Grid.Column="3" Minimum="1" Maximum="440" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding EmitterHeight, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=EmitterHeightLabel}"/>
+                    <TextBlock x:Name="EmitterTopLabel" Grid.Row="7" Grid.Column="1" Text="{Localize ParticlesPageStrings.EmitterTop}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="7" Grid.Column="2" Value="{Binding EmitterTop, Mode=TwoWay}" Minimum="0" Maximum="440" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=EmitterTopLabel}"/>
+                    <NumericUpDown Grid.Row="7" Grid.Column="3" Minimum="0" Maximum="440" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding EmitterTop, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=EmitterTopLabel}"/>
+                    <TextBlock x:Name="SeedLabel" Grid.Row="8" Grid.Column="1" Text="{Localize ParticlesPageStrings.Seed}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="8" Grid.Column="2" Value="{Binding Seed, Mode=TwoWay}" Minimum="1" Maximum="100" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SeedLabel}"/>
+                    <NumericUpDown Grid.Row="8" Grid.Column="3" Minimum="1" Maximum="100" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Seed, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SeedLabel}"/>
+                    <TextBlock Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="3" Text="{Localize ParticlesPageStrings.Motion}" FontSize="16"/>
+                    <TextBlock x:Name="DirectionLabel" Grid.Row="13" Grid.Column="1" Text="{Localize ParticlesPageStrings.Direction}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="13" Grid.Column="2" Value="{Binding Direction, Mode=TwoWay}" Minimum="-180" Maximum="180" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=DirectionLabel}"/>
+                    <NumericUpDown Grid.Row="13" Grid.Column="3" Minimum="-180" Maximum="180" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Direction, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=DirectionLabel}"/>
+                    <TextBlock x:Name="SpreadLabel" Grid.Row="14" Grid.Column="1" Text="{Localize ParticlesPageStrings.Spread}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="14" Grid.Column="2" Value="{Binding Spread, Mode=TwoWay}" Minimum="0" Maximum="180" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SpreadLabel}"/>
+                    <NumericUpDown Grid.Row="14" Grid.Column="3" Minimum="0" Maximum="180" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Spread, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpreadLabel}"/>
+                    <TextBlock x:Name="SpeedMinLabel" Grid.Row="15" Grid.Column="1" Text="{Localize ParticlesPageStrings.SpeedMin}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="15" Grid.Column="2" Value="{Binding SpeedMin, Mode=TwoWay}" Minimum="0" Maximum="600" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SpeedMinLabel}"/>
+                    <NumericUpDown Grid.Row="15" Grid.Column="3" Minimum="0" Maximum="600" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SpeedMin, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpeedMinLabel}"/>
+                    <TextBlock x:Name="SpeedMaxLabel" Grid.Row="16" Grid.Column="1" Text="{Localize ParticlesPageStrings.SpeedMax}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="16" Grid.Column="2" Value="{Binding SpeedMax, Mode=TwoWay}" Minimum="0" Maximum="600" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SpeedMaxLabel}"/>
+                    <NumericUpDown Grid.Row="16" Grid.Column="3" Minimum="0" Maximum="600" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SpeedMax, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpeedMaxLabel}"/>
+                    <TextBlock x:Name="LifeMinLabel" Grid.Row="17" Grid.Column="1" Text="{Localize ParticlesPageStrings.LifeMin}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="17" Grid.Column="2" Value="{Binding LifeMin, Mode=TwoWay}" Minimum="0.1" Maximum="12" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=LifeMinLabel}"/>
+                    <NumericUpDown Grid.Row="17" Grid.Column="3" Minimum="0.1" Maximum="12" SmallChange="0.1" StringFormat="N1"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding LifeMin, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=LifeMinLabel}"/>
+                    <TextBlock x:Name="LifeMaxLabel" Grid.Row="18" Grid.Column="1" Text="{Localize ParticlesPageStrings.LifeMax}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="18" Grid.Column="2" Value="{Binding LifeMax, Mode=TwoWay}" Minimum="0.1" Maximum="12" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=LifeMaxLabel}"/>
+                    <NumericUpDown Grid.Row="18" Grid.Column="3" Minimum="0.1" Maximum="12" SmallChange="0.1" StringFormat="N1"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding LifeMax, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=LifeMaxLabel}"/>
+                </Grid>
+                <Grid Grid.Column="1" ColumnDefinitions="0,Auto,*,Auto,0" RowDefinitions="0,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,0,4,0,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,0" ColumnSpacing="14" RowSpacing="10"
+                      VerticalAlignment="Top">
+                    <Border Grid.Row="0" Grid.RowSpan="10" Grid.ColumnSpan="5" Background="{ResourceReference CardBackgroundFillColorDefault}"
+                            BorderBrush="{ResourceReference CardStrokeColorDefault}" BorderThickness="{ResourceReference StrokeThin}"
+                            CornerRadius="{ResourceReference CornerRadiusSurface}"/>
+                    <Border Grid.Row="11" Grid.RowSpan="15" Grid.ColumnSpan="5" Background="{ResourceReference CardBackgroundFillColorDefault}"
+                            BorderBrush="{ResourceReference CardStrokeColorDefault}" BorderThickness="{ResourceReference StrokeThin}"
+                            CornerRadius="{ResourceReference CornerRadiusSurface}"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Localize ParticlesPageStrings.Forces}" FontSize="16"/>
+                    <TextBlock x:Name="SpinMinLabel" Grid.Row="2" Grid.Column="1" Text="{Localize ParticlesPageStrings.SpinMin}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="2" Grid.Column="2" Value="{Binding SpinMin, Mode=TwoWay}" Minimum="-720" Maximum="720" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SpinMinLabel}"/>
+                    <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="-720" Maximum="720" SmallChange="10" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SpinMin, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpinMinLabel}"/>
+                    <TextBlock x:Name="SpinMaxLabel" Grid.Row="3" Grid.Column="1" Text="{Localize ParticlesPageStrings.SpinMax}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="3" Grid.Column="2" Value="{Binding SpinMax, Mode=TwoWay}" Minimum="-720" Maximum="720" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SpinMaxLabel}"/>
+                    <NumericUpDown Grid.Row="3" Grid.Column="3" Minimum="-720" Maximum="720" SmallChange="10" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SpinMax, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SpinMaxLabel}"/>
+                    <TextBlock x:Name="GravityXLabel" Grid.Row="4" Grid.Column="1" Text="{Localize ParticlesPageStrings.GravityX}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="4" Grid.Column="2" Value="{Binding GravityX, Mode=TwoWay}" Minimum="-600" Maximum="600" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=GravityXLabel}"/>
+                    <NumericUpDown Grid.Row="4" Grid.Column="3" Minimum="-600" Maximum="600" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding GravityX, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=GravityXLabel}"/>
+                    <TextBlock x:Name="GravityYLabel" Grid.Row="5" Grid.Column="1" Text="{Localize ParticlesPageStrings.GravityY}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="5" Grid.Column="2" Value="{Binding GravityY, Mode=TwoWay}" Minimum="-600" Maximum="600" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=GravityYLabel}"/>
+                    <NumericUpDown Grid.Row="5" Grid.Column="3" Minimum="-600" Maximum="600" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding GravityY, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=GravityYLabel}"/>
+                    <TextBlock x:Name="DragLabel" Grid.Row="6" Grid.Column="1" Text="{Localize ParticlesPageStrings.Drag}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="6" Grid.Column="2" Value="{Binding Drag, Mode=TwoWay}" Minimum="0" Maximum="5" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=DragLabel}"/>
+                    <NumericUpDown Grid.Row="6" Grid.Column="3" Minimum="0" Maximum="5" SmallChange="0.05" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Drag, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=DragLabel}"/>
+                    <TextBlock x:Name="TurbulenceLabel" Grid.Row="7" Grid.Column="1" Text="{Localize ParticlesPageStrings.Turbulence}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="7" Grid.Column="2" Value="{Binding Turbulence, Mode=TwoWay}" Minimum="0" Maximum="300" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=TurbulenceLabel}"/>
+                    <NumericUpDown Grid.Row="7" Grid.Column="3" Minimum="0" Maximum="300" SmallChange="5" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Turbulence, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=TurbulenceLabel}"/>
+                    <TextBlock x:Name="TurbulenceScaleLabel" Grid.Row="8" Grid.Column="1" Text="{Localize ParticlesPageStrings.TurbulenceScale}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="8" Grid.Column="2" Value="{Binding TurbulenceScale, Mode=TwoWay}" Minimum="0.002" Maximum="0.1" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=TurbulenceScaleLabel}"/>
+                    <NumericUpDown Grid.Row="8" Grid.Column="3" Minimum="0.002" Maximum="0.1" SmallChange="0.001" StringFormat="N3"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding TurbulenceScale, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=TurbulenceScaleLabel}"/>
+                    <TextBlock Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="3" Text="{Localize ParticlesPageStrings.Appearance}" FontSize="16"/>
+                    <TextBlock x:Name="LookLabel" Grid.Row="13" Grid.Column="1" Text="{Localize ParticlesPageStrings.Look}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <DropDown Grid.Row="13" Grid.Column="2" Grid.ColumnSpan="2" ItemsSource="{Binding Looks}" SelectedItem="{Binding Look, Mode=TwoWay}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=LookLabel}">
+                        <DropDown.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Localize ParticlesPageStrings, Key={Binding}}"/>
+                            </DataTemplate>
+                        </DropDown.ItemTemplate>
+                    </DropDown>
+                    <TextBlock x:Name="SizeStartLabel" Grid.Row="14" Grid.Column="1" Text="{Localize ParticlesPageStrings.SizeStart}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="14" Grid.Column="2" Value="{Binding SizeStart, Mode=TwoWay}" Minimum="0" Maximum="150" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SizeStartLabel}"/>
+                    <NumericUpDown Grid.Row="14" Grid.Column="3" Minimum="0" Maximum="150" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SizeStart, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SizeStartLabel}"/>
+                    <TextBlock x:Name="SizeMiddleLabel" Grid.Row="15" Grid.Column="1" Text="{Localize ParticlesPageStrings.SizeMiddle}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="15" Grid.Column="2" Value="{Binding SizeMiddle, Mode=TwoWay}" Minimum="0" Maximum="150" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SizeMiddleLabel}"/>
+                    <NumericUpDown Grid.Row="15" Grid.Column="3" Minimum="0" Maximum="150" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SizeMiddle, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SizeMiddleLabel}"/>
+                    <TextBlock x:Name="SizeEndLabel" Grid.Row="16" Grid.Column="1" Text="{Localize ParticlesPageStrings.SizeEnd}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="16" Grid.Column="2" Value="{Binding SizeEnd, Mode=TwoWay}" Minimum="0" Maximum="150" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SizeEndLabel}"/>
+                    <NumericUpDown Grid.Row="16" Grid.Column="3" Minimum="0" Maximum="150" SmallChange="1" StringFormat="N0"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SizeEnd, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SizeEndLabel}"/>
+                        <TextBlock x:Name="SizeSpreadLabel" Grid.Row="17" Grid.Column="1" Text="{Localize ParticlesPageStrings.SizeSpread}" VerticalAlignment="Center"
+                                   Foreground="{ResourceReference TextFillColorSecondary}"/>
+                        <Slider Grid.Row="17" Grid.Column="2" Value="{Binding SizeSpread, Mode=TwoWay}" Minimum="0" Maximum="0.95" VerticalAlignment="Center"
+                                AutomationProperties.LabeledBy="{Binding ElementName=SizeSpreadLabel}"/>
+                        <NumericUpDown Grid.Row="17" Grid.Column="3" Minimum="0" Maximum="0.95" SmallChange="0.05" StringFormat="N2"
+                                       IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding SizeSpread, Mode=TwoWay}"
+                                       AutomationProperties.LabeledBy="{Binding ElementName=SizeSpreadLabel}"/>
+                    <TextBlock x:Name="OpacityStartLabel" Grid.Row="18" Grid.Column="1" Text="{Localize ParticlesPageStrings.OpacityStart}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="18" Grid.Column="2" Value="{Binding OpacityStart, Mode=TwoWay}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=OpacityStartLabel}"/>
+                    <NumericUpDown Grid.Row="18" Grid.Column="3" Minimum="0" Maximum="1" SmallChange="0.05" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding OpacityStart, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=OpacityStartLabel}"/>
+                    <TextBlock x:Name="OpacityMiddleLabel" Grid.Row="19" Grid.Column="1" Text="{Localize ParticlesPageStrings.OpacityMiddle}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="19" Grid.Column="2" Value="{Binding OpacityMiddle, Mode=TwoWay}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=OpacityMiddleLabel}"/>
+                    <NumericUpDown Grid.Row="19" Grid.Column="3" Minimum="0" Maximum="1" SmallChange="0.05" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding OpacityMiddle, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=OpacityMiddleLabel}"/>
+                    <TextBlock x:Name="OpacityEndLabel" Grid.Row="20" Grid.Column="1" Text="{Localize ParticlesPageStrings.OpacityEnd}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="20" Grid.Column="2" Value="{Binding OpacityEnd, Mode=TwoWay}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=OpacityEndLabel}"/>
+                    <NumericUpDown Grid.Row="20" Grid.Column="3" Minimum="0" Maximum="1" SmallChange="0.05" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding OpacityEnd, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=OpacityEndLabel}"/>
+                    <TextBlock x:Name="MiddleLabel" Grid.Row="21" Grid.Column="1" Text="{Localize ParticlesPageStrings.Middle}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="21" Grid.Column="2" Value="{Binding Middle, Mode=TwoWay}" Minimum="0.01" Maximum="0.99" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=MiddleLabel}"/>
+                    <NumericUpDown Grid.Row="21" Grid.Column="3" Minimum="0.01" Maximum="0.99" SmallChange="0.01" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Middle, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=MiddleLabel}"/>
+                    <TextBlock x:Name="SoftnessLabel" Grid.Row="22" Grid.Column="1" Text="{Localize ParticlesPageStrings.Softness}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <Slider Grid.Row="22" Grid.Column="2" Value="{Binding Softness, Mode=TwoWay}" Minimum="0" Maximum="1" VerticalAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=SoftnessLabel}"/>
+                    <NumericUpDown Grid.Row="22" Grid.Column="3" Minimum="0" Maximum="1" SmallChange="0.05" StringFormat="N2"
+                                   IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Softness, Mode=TwoWay}"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=SoftnessLabel}"/>
+                    <TextBlock x:Name="ColorsLabel" Grid.Row="23" Grid.Column="1" Text="{Localize ParticlesPageStrings.Colors}" VerticalAlignment="Center"
+                               Foreground="{ResourceReference TextFillColorSecondary}"/>
+                    <StackPanel Grid.Row="23" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8"
+                                AutomationProperties.LabeledBy="{Binding ElementName=ColorsLabel}">
+                        <ColorPickerButton AutomationProperties.Name="{Localize ParticlesPageStrings.ColorStart}" Width="48" Height="28" SelectedColor="{Binding ColorStart, Mode=TwoWay}"/>
+                        <ColorPickerButton AutomationProperties.Name="{Localize ParticlesPageStrings.ColorMiddle}" Width="48" Height="28" SelectedColor="{Binding ColorMiddle, Mode=TwoWay}"/>
+                        <ColorPickerButton AutomationProperties.Name="{Localize ParticlesPageStrings.ColorEnd}" Width="48" Height="28" SelectedColor="{Binding ColorEnd, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <CheckBox Grid.Row="24" Grid.Column="2" Grid.ColumnSpan="2" Content="{Localize ParticlesPageStrings.IsAdditive}" IsChecked="{Binding IsAdditive, Mode=TwoWay}"/>
+                </Grid>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</View>

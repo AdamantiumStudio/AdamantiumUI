@@ -74,6 +74,7 @@ public class AutomationAuditTests
         [typeof(MenuScrollViewer)] = (T.Pane, null),
         [typeof(NumericUpDown)] = (T.Spinner, null),
         [typeof(OverlayWindow)] = (T.Window, null),
+        [typeof(ParticleView)] = (null, "particles for show: it takes no input and has nothing to say"),
         [typeof(Popup)] = (null, "what it shows is a child of whatever opened it"),
         [typeof(PointPicker)] = (T.Custom, "UI Automation has no point-on-a-picture type; the point is its value"),
         [typeof(PrintDialog)] = (T.Pane, null),
