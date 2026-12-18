@@ -9,6 +9,7 @@
     <Phrase Key="Smoke" Text="Дым"/>
     <Phrase Key="Fountain" Text="Фонтан"/>
     <Phrase Key="Magic" Text="Магия"/>
+    <Phrase Key="Sand" Text="Песок"/>
     <Phrase Key="Burst30" Text="Вспышка 30"/>
     <Phrase Key="Burst100" Text="Вспышка 100"/>
     <Phrase Key="Burst300" Text="Вспышка 300"/>

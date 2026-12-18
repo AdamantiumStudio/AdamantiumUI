@@ -150,6 +150,14 @@ public partial class ParticlesViewModel : TabPageViewModel
                 ColorStart = Color.FromRgba(232, 246, 255); ColorMiddle = Color.FromRgba(120, 192, 255);
                 ColorEnd = Color.FromRgba(32, 96, 192);
                 break;
+            case ParticlePreset.Sand:
+                // A thin dense stream of grains of many sizes, pouring as from an hourglass and loosening as it falls.
+                Rate = 1200; Capacity = 4096; Shape = ParticleShape.Line; EmitterWidth = 12; EmitterHeight = 2;
+                EmitterTop = 0; Direction = 90; Spread = 1.5; SpeedMin = 30; SpeedMax = 50; GravityY = 700; Drag = 0.1;
+                LifeMin = 1; LifeMax = 1.2; SizeStart = 3; SizeMiddle = 3; SizeEnd = 3; SizeSpread = 0.5;
+                OpacityMiddle = 1; Softness = 0.4; ColorStart = Color.FromRgba(238, 210, 160);
+                ColorMiddle = Color.FromRgba(216, 176, 120); ColorEnd = Color.FromRgba(184, 144, 88);
+                break;
             case ParticlePreset.Magic:
                 Rate = 90; Shape = ParticleShape.Point; EmitterWidth = 20; EmitterHeight = 20; EmitterTop = 210;
                 SpeedMin = 10; SpeedMax = 50; Drag = 0.3; LifeMin = 1.8; LifeMax = 3; Turbulence = 160;

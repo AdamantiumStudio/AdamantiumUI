@@ -8,8 +8,8 @@
 - `EmitParticlesAction`: a trigger action that bursts the particle view it names, such as sparks round a button laid
   over it, on the button's `ButtonBase.Click`.
 
-- Sandbox: a Particles tab: presets of fire, sparks, stars, confetti, fireworks, snow, smoke, a fountain and magic on
-  one live plate with every setting at hand, and sparks, stars and confetti round buttons on their click.
+- Sandbox: a Particles tab: presets of fire, sparks, stars, confetti, fireworks, snow, smoke, a fountain, magic and
+  sand on one live plate with every setting at hand, and sparks, stars and confetti round buttons on their click.
 - `ParticleView.SizeSpread`, and the `Paper` and `Streak` looks the engine draws.
 
 ### Changed

@@ -12,4 +12,5 @@ public enum ParticlePreset
     Smoke,
     Fountain,
     Magic,
+    Sand,
 }

@@ -27,6 +27,8 @@
                              IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fountain, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Magic}" MarginRight="6" MarginBottom="6"
                              IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Magic, Mode=TwoWay}"/>
+                <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Sand}" MarginRight="6" MarginBottom="6"
+                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Sand, Mode=TwoWay}"/>
             </WrapPanel>
 
             <!-- The stand, and beside it bursts round buttons; the settings below take the window's whole width. -->
@@ -145,16 +147,16 @@
                     <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Localize ParticlesPageStrings.Emission}" FontSize="16"/>
                     <TextBlock x:Name="RateLabel" Grid.Row="2" Grid.Column="1" Text="{Localize ParticlesPageStrings.Rate}" VerticalAlignment="Center"
                                Foreground="{ResourceReference TextFillColorSecondary}"/>
-                    <Slider Grid.Row="2" Grid.Column="2" Value="{Binding Rate, Mode=TwoWay}" Minimum="0" Maximum="500" VerticalAlignment="Center"
+                    <Slider Grid.Row="2" Grid.Column="2" Value="{Binding Rate, Mode=TwoWay}" Minimum="0" Maximum="1500" VerticalAlignment="Center"
                             AutomationProperties.LabeledBy="{Binding ElementName=RateLabel}"/>
-                    <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="500" SmallChange="5" StringFormat="N0"
+                    <NumericUpDown Grid.Row="2" Grid.Column="3" Minimum="0" Maximum="1500" SmallChange="5" StringFormat="N0"
                                    IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Rate, Mode=TwoWay}"
                                    AutomationProperties.LabeledBy="{Binding ElementName=RateLabel}"/>
                     <TextBlock x:Name="CapacityLabel" Grid.Row="3" Grid.Column="1" Text="{Localize ParticlesPageStrings.Capacity}" VerticalAlignment="Center"
                                Foreground="{ResourceReference TextFillColorSecondary}"/>
-                    <Slider Grid.Row="3" Grid.Column="2" Value="{Binding Capacity, Mode=TwoWay}" Minimum="16" Maximum="2048" VerticalAlignment="Center"
+                    <Slider Grid.Row="3" Grid.Column="2" Value="{Binding Capacity, Mode=TwoWay}" Minimum="16" Maximum="4096" VerticalAlignment="Center"
                             AutomationProperties.LabeledBy="{Binding ElementName=CapacityLabel}"/>
-                    <NumericUpDown Grid.Row="3" Grid.Column="3" Minimum="16" Maximum="2048" SmallChange="16" StringFormat="N0"
+                    <NumericUpDown Grid.Row="3" Grid.Column="3" Minimum="16" Maximum="4096" SmallChange="16" StringFormat="N0"
                                    IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true" Value="{Binding Capacity, Mode=TwoWay}"
                                    AutomationProperties.LabeledBy="{Binding ElementName=CapacityLabel}"/>
                     <TextBlock x:Name="ShapeLabel" Grid.Row="4" Grid.Column="1" Text="{Localize ParticlesPageStrings.Shape}" VerticalAlignment="Center"

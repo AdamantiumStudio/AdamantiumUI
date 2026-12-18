@@ -9,6 +9,7 @@
     <Phrase Key="Smoke" Text="Smoke"/>
     <Phrase Key="Fountain" Text="Fountain"/>
     <Phrase Key="Magic" Text="Magic"/>
+    <Phrase Key="Sand" Text="Sand"/>
     <Phrase Key="Burst30" Text="Burst 30"/>
     <Phrase Key="Burst100" Text="Burst 100"/>
     <Phrase Key="Burst300" Text="Burst 300"/>
