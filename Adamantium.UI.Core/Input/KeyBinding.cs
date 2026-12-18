@@ -7,7 +7,10 @@ namespace Adamantium.UI.Core.Input;
 /// when nothing on the way up from the focus took it, it runs from anywhere in the element's window, the binding nearest
 /// to the focus winning (<see cref="CommandManager"/>) - unless its <see cref="Reach"/> keeps it to the focus being in
 /// its element. It joins the element's logical tree, so its command and parameter can be bound to the element's data:
-/// <c>&lt;KeyBinding Gesture="Escape" Command="{Binding Cancel}"/&gt;</c>.</summary>
+/// <c>&lt;KeyBinding Gesture="Escape" Command="{Binding Cancel}"/&gt;</c>. With a <see cref="ReleasedCommand"/> the key is
+/// held: that runs, with the same parameter, when the key is let go - or its window stops being the active one first -,
+/// and the key repeating runs nothing again: a piano's note sounds while its key is down. Like any command, the released
+/// one runs only if it can then.</summary>
 public class KeyBinding : FundamentalUIComponent, IAttachedObject
 {
     public static readonly AdamantiumProperty CommandProperty = AdamantiumProperty.Register(nameof(Command),
@@ -21,6 +24,9 @@ public class KeyBinding : FundamentalUIComponent, IAttachedObject
 
     public static readonly AdamantiumProperty GestureProperty = AdamantiumProperty.Register(nameof(Gesture),
         typeof(KeyGesture), typeof(KeyBinding), new PropertyMetadata(default(KeyGesture)));
+
+    public static readonly AdamantiumProperty ReleasedCommandProperty = AdamantiumProperty.Register(nameof(ReleasedCommand),
+        typeof(ICommand), typeof(KeyBinding), new PropertyMetadata(null));
 
     public KeyBinding()
     {
@@ -58,6 +64,12 @@ public class KeyBinding : FundamentalUIComponent, IAttachedObject
     {
         get => GetValue<KeyBindingReach>(ReachProperty);
         set => SetValue(ReachProperty, value);
+    }
+
+    public ICommand ReleasedCommand
+    {
+        get => GetValue<ICommand>(ReleasedCommandProperty);
+        set => SetValue(ReleasedCommandProperty, value);
     }
 
     public void AttachTo(IAdamantiumComponent adamantiumComponent)
