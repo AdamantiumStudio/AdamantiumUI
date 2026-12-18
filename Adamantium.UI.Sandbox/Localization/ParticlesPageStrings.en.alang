@@ -1,0 +1,7 @@
+<Language>
+    <Phrase Key="SparksSection" Text="Sparks round a button, on its click"/>
+    <Phrase Key="Sparks" Text="Sparks"/>
+    <Phrase Key="Stars" Text="Stars"/>
+    <Phrase Key="FireSection" Text="Fire"/>
+    <Phrase Key="Rate" Text="Particles a second"/>
+</Language>

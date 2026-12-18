@@ -1,0 +1,7 @@
+<Language>
+    <Phrase Key="SparksSection" Text="Искры вокруг кнопки по её нажатию"/>
+    <Phrase Key="Sparks" Text="Искры"/>
+    <Phrase Key="Stars" Text="Звёзды"/>
+    <Phrase Key="FireSection" Text="Огонь"/>
+    <Phrase Key="Rate" Text="Частиц в секунду"/>
+</Language>

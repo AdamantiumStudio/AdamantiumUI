@@ -1,0 +1,53 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions">
+    <!-- Particles: a view laid over a button in its cell bursts on the button's click, sparks flying past its edges;
+         and a fire, a stream at the rate chosen; at none it dies out and stops taking frames. -->
+    <ScrollViewer Margin="24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Orientation="Vertical" Spacing="16" HorizontalAlignment="Left">
+            <TextBlock Text="{Localize ParticlesPageStrings.SparksSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
+            <StackPanel Orientation="Horizontal" Spacing="48" Margin="48 24">
+                <Grid>
+                    <Button Content="{Localize ParticlesPageStrings.Sparks}" Width="140" AutomationProperties.AutomationId="SparksButton">
+                        <Button.Triggers>
+                            <EventTrigger Event="ButtonBase.Click">
+                                <EventTrigger.EnterActions>
+                                    <EmitParticlesAction TargetName="Sparks" Count="60"/>
+                                </EventTrigger.EnterActions>
+                            </EventTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <ParticleView x:Name="Sparks"/>
+                </Grid>
+                <Grid>
+                    <Button Content="{Localize ParticlesPageStrings.Stars}" Width="140" AutomationProperties.AutomationId="StarsButton">
+                        <Button.Triggers>
+                            <EventTrigger Event="ButtonBase.Click">
+                                <EventTrigger.EnterActions>
+                                    <EmitParticlesAction TargetName="Stars" Count="40"/>
+                                </EventTrigger.EnterActions>
+                            </EventTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <ParticleView x:Name="Stars" Shape="Circle" Gravity="0,0" Drag="3" SpeedMin="80" SpeedMax="220"
+                                  LifeMin="0.5" LifeMax="1" SizeStart="8" SizeMiddle="5" SizeEnd="1" IsAdditive="True"
+                                  ColorStart="#FFFFFF" ColorMiddle="#80C0FF" ColorEnd="#2040FF"/>
+                </Grid>
+            </StackPanel>
+
+            <TextBlock Text="{Localize ParticlesPageStrings.FireSection}" Foreground="{ObservableResource TextFillColorSecondary}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Localize ParticlesPageStrings.Rate}" VerticalAlignment="Center"/>
+                <NumericUpDown Value="{Binding FireRate, Mode=TwoWay}" Minimum="0" Maximum="300" SmallChange="10" Width="120"
+                               AutomationProperties.AutomationId="FireRate"
+                               AutomationProperties.Name="{Localize ParticlesPageStrings.Rate}"/>
+            </StackPanel>
+            <Border Width="240" Height="200" Background="#101014" CornerRadius="{ResourceReference CornerRadiusSurface}">
+                <ParticleView Width="60" Height="8" VerticalAlignment="Bottom" Margin="0 0 0 16"
+                              Rate="{Binding FireRate}"
+                              Capacity="512" Direction="-90" Spread="12" SpeedMin="30" SpeedMax="70" LifeMin="0.6"
+                              LifeMax="1.2" Gravity="0,-60" Drag="0.6" Turbulence="40" SizeStart="16" SizeMiddle="11"
+                              SizeEnd="3" OpacityMiddle="0.7" IsAdditive="True"/>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</View>
