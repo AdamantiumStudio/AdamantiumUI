@@ -22,7 +22,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
             PropertyMetadataOptions.AffectsRender, OnSettingChanged);
     public static readonly AdamantiumProperty RateProperty =
         AdamantiumProperty.Register(nameof(Rate), typeof(double), typeof(ParticleView), 0.0,
-            PropertyMetadataOptions.AffectsRender, OnSettingChanged);
+            PropertyMetadataOptions.AffectsRender, OnRateChanged);
     public static readonly AdamantiumProperty ShapeProperty =
         AdamantiumProperty.Register(nameof(Shape), typeof(ParticleShape), typeof(ParticleView), ParticleShape.Rectangle,
             PropertyMetadataOptions.AffectsRender, OnSettingChanged);
@@ -111,6 +111,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
     // The view's particle clock, and when it last asked for a burst: particles may live a life after that.
     private double _time;
     private double _burstAt = double.NegativeInfinity;
+    private double _streamStoppedAt = double.NegativeInfinity;
     private long _burst;
     private ParticleViewSettings _settings = new();
     private bool _settingsChanged = true;
@@ -237,9 +238,9 @@ public class ParticleView : MeasurableUIComponent, IParticleView
     /// <summary>Where their randomness starts: two views with one seed scatter alike.</summary>
     public int Seed { get => GetValue<int>(SeedProperty); set => SetValue(SeedProperty, value); }
 
-    /// <summary>Whether none can be living: no stream, and a life has passed since the last burst - as when it can be taken
-    /// away without cutting any short.</summary>
-    public bool IsQuiet => Rate <= 0 && _time - _burstAt > Math.Max(LifeMin, LifeMax);
+    /// <summary>Whether none can be living: no stream, and a life has passed since the last burst and since the stream
+    /// stopped - as when it can be taken away without cutting any short.</summary>
+    public bool IsQuiet => Rate <= 0 && _time - Math.Max(_burstAt, _streamStoppedAt) > Math.Max(LifeMin, LifeMax);
 
     /// <summary>Emits <paramref name="count"/> particles at once, on top of the stream.</summary>
     public void Burst(int count)
@@ -262,6 +263,7 @@ public class ParticleView : MeasurableUIComponent, IParticleView
         _time = 0;
         _burst = 0;
         _burstAt = double.NegativeInfinity;
+        _streamStoppedAt = double.NegativeInfinity;
         Tick();
     }
 
@@ -358,6 +360,16 @@ public class ParticleView : MeasurableUIComponent, IParticleView
 
     // As the 2D renderer takes colors: their stored values, unconverted.
     private static Vector3F ToRgb(Color color) => new(color.R / 255f, color.G / 255f, color.B / 255f);
+
+    private static void OnRateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is ParticleView view && e.OldValue is double before && before > 0 && view.Rate <= 0)
+        {
+            view._streamStoppedAt = view._time;
+        }
+
+        OnSettingChanged(component, e);
+    }
 
     private static void OnSettingChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {

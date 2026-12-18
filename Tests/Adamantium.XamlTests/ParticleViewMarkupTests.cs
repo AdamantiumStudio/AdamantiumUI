@@ -67,6 +67,27 @@ public class ParticleViewMarkupTests
         });
     }
 
+    // A stream stopped leaves what it threw to live their lives: not quiet until one has passed.
+    [Test]
+    public void AStreamStopped_IsNotQuiet_WhileWhatItThrewLives()
+    {
+        var result = AumlLoader.Load(Markup);
+        var cell = (UIComponent)result.Root;
+        var window = new Window { Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Content = cell };
+        Update(window);
+        var sparks = cell.VisualChildren.OfType<ParticleView>().Single();
+
+        sparks.Rate = 40;
+        var streaming = sparks.IsQuiet;
+        sparks.Rate = 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(streaming, Is.False, "streaming");
+            Assert.That(sparks.IsQuiet, Is.False, "just stopped");
+        });
+    }
+
     private static void Update(Window window)
     {
         for (var i = 0; i < 3; i++)
