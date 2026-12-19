@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
@@ -29,7 +30,7 @@ public class NumericUpDownScrubTests
         var column = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
         column.Children.Add(_boxes[0]);
         column.Children.Add(_boxes[1]);
-        _window = new Window { Width = 300, Height = 200, Content = column };
+        _window = new Window { UIContext = TreeLoop.Context, Width = 300, Height = 200, Content = column };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);
@@ -107,6 +108,104 @@ public class NumericUpDownScrubTests
             Assert.That(_boxes[0].Value, Is.GreaterThan(5), "scrubbed");
             Assert.That(TreeLoop.Context.Pointers.MousePointer.Captured, Is.Null, "and let go");
         });
+    }
+
+    // Dragged left with Option held all the way, the number goes down; dragged right, up.
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void ADragWithOptionHeld_GoesTheWayThePointerGoes(int way)
+    {
+        _boxes[0].Value = 50;
+        const InputModifiers held = InputModifiers.LeftMouseButton | InputModifiers.LeftAlt;
+        Send(RawPointerEventType.Down, new Vector2<double>(150, 15), held, MouseButtons.Left);
+        for (var step = 1; step <= 8; step++)
+        {
+            Send(RawPointerEventType.Move, new Vector2<double>(150 + way * step * 10, 15), held);
+        }
+
+        Send(RawPointerEventType.Up, new Vector2<double>(150 + way * 80, 15), InputModifiers.LeftAlt, MouseButtons.Left);
+
+        Assert.That(Math.Sign(_boxes[0].Value.Value - 50), Is.EqualTo(way));
+    }
+
+    // Two fingers on a trackpad with Option held scrub by how far they go across: left down, right up, whatever their
+    // drift up and down.
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void TwoFingersWithOption_ScrubTheWayTheyGo(int way)
+    {
+        _boxes[0].Value = 50;
+        HoldOption(true);
+        try
+        {
+            var taken = SendPan(RawTrackpadEventType.Started, default);
+            for (var step = 0; step < 8; step++)
+            {
+                SendPan(RawTrackpadEventType.Delta, new Vector2<double>(way * 10, step % 2 == 0 ? 3 : -2));
+            }
+
+            SendPan(RawTrackpadEventType.Completed, default);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(taken, Is.True, "the number took the fingers, so no wheel turns under them");
+                Assert.That(Math.Sign(_boxes[0].Value.Value - 50), Is.EqualTo(way));
+            });
+        }
+        finally
+        {
+            HoldOption(false);
+        }
+    }
+
+    // Without Option two fingers are not the number's: they scroll what holds it.
+    [Test]
+    public void TwoFingersWithoutOption_AreNotTheNumbers()
+    {
+        _boxes[0].Value = 50;
+
+        var taken = SendPan(RawTrackpadEventType.Started, default);
+        SendPan(RawTrackpadEventType.Completed, default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken, Is.False);
+            Assert.That(_boxes[0].Value, Is.EqualTo(50));
+        });
+    }
+
+    // A number stands in no gesture's way: a pinch over it zooms what holds it, as it did before numbers took pans.
+    [Test]
+    public void APinchOverANumber_GoesToWhatHoldsIt()
+    {
+        var holder = (StackPanel)_boxes[0].VisualParent;
+        Gestures.SetIsManipulationEnabled(holder, true);
+        var told = 0;
+        holder.AddHandler(Gestures.ManipulationEvent, new ManipulationEventHandler((_, _) => told++));
+
+        var taken = TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(RawTrackpadEventType.Started,
+            ManipulationKinds.Pinch, _window, new Vector2<double>(150, 15), InputModifiers.None, 0));
+        TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(RawTrackpadEventType.Completed,
+            ManipulationKinds.Pinch, _window, new Vector2<double>(150, 15), InputModifiers.None, 0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken, Is.True);
+            Assert.That(told, Is.GreaterThan(0));
+        });
+    }
+
+    private bool SendPan(RawTrackpadEventType type, Vector2<double> translation) =>
+        TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(type, ManipulationKinds.Pan, _window,
+            new Vector2<double>(150, 15), InputModifiers.None, 0) { Translation = translation });
+
+    private static void HoldOption(bool held)
+    {
+        var keyboard = TreeLoop.Context.Keyboard;
+        var type = held ? RawKeyboardEventType.KeyDown : RawKeyboardEventType.KeyUp;
+        keyboard.ProcessEvent(new RawKeyboardEventArgs(Key.LeftAlt, type,
+            new KeyPressInfo { CurrentState = held ? KeyState.Down : KeyState.Up }, keyboard.Modifiers, 0,
+            KeyPressOrigin.Application));
     }
 
     // An Option-click that does not drag is still a click: on a step button it steps.
