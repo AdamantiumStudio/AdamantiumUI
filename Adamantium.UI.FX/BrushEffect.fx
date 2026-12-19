@@ -20,18 +20,18 @@
 #include "Includes/CurveQuad.fxh"
 
 // The draw's instances, by the kind it draws.
-GradientRectData* GradientRects;
-GradGeomData* GradientGeometries;
-PatternRectData* PatternRects;
-PatternGeomData* PatternGeometries;
-TexRectData* TextureRects;
-TextureGeomData* TextureGeometries;
-FractalRectData* FractalRects;
+POINTER_PARAMETER(GradientRectData, GradientRects);
+POINTER_PARAMETER(GradGeomData, GradientGeometries);
+POINTER_PARAMETER(PatternRectData, PatternRects);
+POINTER_PARAMETER(PatternGeomData, PatternGeometries);
+POINTER_PARAMETER(TexRectData, TextureRects);
+POINTER_PARAMETER(TextureGeomData, TextureGeometries);
+POINTER_PARAMETER(FractalRectData, FractalRects);
 
 // GPU-resident FRACTAL REFERENCE ORBITS (perturbation deep-zoom): every deep-zoom fractal instance's reference orbit Z_n
 // concatenated. Each FractalRectData.Ref.x is this instance's START INDEX into it and .y the length. Null when no
 // deep-zoom fractal is live - the shader only dereferences it on the deep path.
-float4* Orbits;
+POINTER_PARAMETER(float4, Orbits);
 
 // ---- GradientRect: the SDF rect batch filled with a linear or radial gradient (up to 8 stops) per fragment. Matches
 // the CPU GradientRectItem; strokes via CompositeFillStroke.
@@ -42,12 +42,12 @@ struct GradientRectData
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Geom0;        // LOCAL 0..1: linear (startXY, endXY) | radial (centerXY, radiusXY)
     float4 Geom1;        // radial focal (originXY, _, _); unused for linear
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
-    uint8_t4 Stop0; uint8_t4 Stop1; uint8_t4 Stop2; uint8_t4 Stop3;   // straight stop RGBA in four bytes, only .z of Params valid
-    uint8_t4 Stop4; uint8_t4 Stop5; uint8_t4 Stop6; uint8_t4 Stop7;
+    COLOR_BYTES Stop0; COLOR_BYTES Stop1; COLOR_BYTES Stop2; COLOR_BYTES Stop3;   // straight stop RGBA in four bytes, only .z of Params valid
+    COLOR_BYTES Stop4; COLOR_BYTES Stop5; COLOR_BYTES Stop6; COLOR_BYTES Stop7;
     float4 Offsets0;     // stop offsets 0..3
     float4 Offsets1;     // stop offsets 4..7
     float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor in device px (0 none); .zw spare
@@ -159,7 +159,7 @@ struct GradPSInput
 [shader("vertex")]
 GradPSInput GradientRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    GradientRectData* items = GradientRects;
+    POINTER(GradientRectData) items = GradientRects;
     GradientRectData it = items[instanceId];
 
     GradPSInput o;
@@ -167,7 +167,7 @@ GradPSInput GradientRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId
     // Node-local -> world via the transform table (slot in Geom1.w - Geom1.z is the shape flag; slot 0 = identity),
     // and the SDF inputs in DEVICE PIXELS, same as RectBatchInstancedVS. The gradient uv is Local/Half - a RATIO - so
     // the change of unit leaves the gradient itself untouched; the STROKE record is not a ratio, hence Scale.
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Geom1.w].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -196,7 +196,7 @@ GradPSInput GradientRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId
 [shader("fragment")]
 float4 GradientPS(GradPSInput input) : SV_Target
 {
-    GradientRectData* items = GradientRects;
+    POINTER(GradientRectData) items = GradientRects;
     GradientRectData it = items[input.InstId];
 
     float shape = it.Geom1.z;          // 0 rect, 1 ellipse, 2 regular polygon (its numbers ride in Radii)
@@ -216,16 +216,16 @@ float4 GradientPS(GradPSInput input) : SV_Target
     // hard-stop ramps -> a colored line). Shifting by half a turn moves the discontinuity to the far side, so min() picks
     // the TRUE small derivative everywhere. Harmless for linear/radial (min keeps the real value).
     // Widened in THIS stage's own body - see GradColor.
-    float4 sdfCols[8] = { float4(it.Stop0) * (1.0 / 255.0), float4(it.Stop1) * (1.0 / 255.0),
-                          float4(it.Stop2) * (1.0 / 255.0), float4(it.Stop3) * (1.0 / 255.0),
-                          float4(it.Stop4) * (1.0 / 255.0), float4(it.Stop5) * (1.0 / 255.0),
-                          float4(it.Stop6) * (1.0 / 255.0), float4(it.Stop7) * (1.0 / 255.0) };
+    float4 sdfCols[8] = { COLOR_OF(it.Stop0) * (1.0 / 255.0), COLOR_OF(it.Stop1) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop2) * (1.0 / 255.0), COLOR_OF(it.Stop3) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop4) * (1.0 / 255.0), COLOR_OF(it.Stop5) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop6) * (1.0 / 255.0), COLOR_OF(it.Stop7) * (1.0 / 255.0) };
     float4 grad = GradColor(it, sdfCols, gt, min(fwidth(gt), fwidth(frac(gt + 0.5))), (packedW >> 3) & 1);
     // MESH gradient (type 4): four CORNER colors blended bilinearly across the shape - no axis, no stops, so the
     // gradient math above has nothing meaningful to chew on for it (GradientBake packs zero geometry). The corners ride
     // the stop slots. Selected BRANCH-FREE: this pass has a history of device-losing on a ?:, so both are computed.
-    float4 mesh = lerp(lerp(float4(it.Stop0) * (1.0 / 255.0), float4(it.Stop1) * (1.0 / 255.0), uv.x),
-                       lerp(float4(it.Stop2) * (1.0 / 255.0), float4(it.Stop3) * (1.0 / 255.0), uv.x), uv.y);
+    float4 mesh = lerp(lerp(COLOR_OF(it.Stop0) * (1.0 / 255.0), COLOR_OF(it.Stop1) * (1.0 / 255.0), uv.x),
+                       lerp(COLOR_OF(it.Stop2) * (1.0 / 255.0), COLOR_OF(it.Stop3) * (1.0 / 255.0), uv.x), uv.y);
     float4 fill = lerp(grad, mesh, step(3.5, it.Params.y));
 
     // The stroke record is baked in SLOT units; the SDF above is in device pixels, so its LENGTHS convert (align, trim
@@ -247,8 +247,8 @@ float4 GradientPS(GradPSInput input) : SV_Target
     // The element's fade came across from the vertex stage - fill and stroke both take it. So did the ancestor clip's
     // shape, and for the same reason; here it is only arithmetic.
     float4 outColor = CompositeFillStroke(d, input.Local, ShapeDistanceRate(shape, joinType), float4(fill.rgb, fill.a * input.Fade),
-                               float4(it.StrokeColor.x, it.StrokeColor.y, it.StrokeColor.z,
-                                      float(it.StrokeColor.w) * input.Fade) * (1.0 / 255.0), widthPx, it.Stroke0.y, mask, 0.0);
+                               COLOR_OF(it.StrokeColor) * float4(1.0, 1.0, 1.0, input.Fade) * (1.0 / 255.0), widthPx,
+                               it.Stroke0.y, mask, 0.0);
     return float4(outColor.rgb, outColor.a * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
 
@@ -261,8 +261,8 @@ struct GradGeomData
     float4 Geom0;        // LOCAL 0..1: linear (startXY, endXY) | radial (centerXY, radiusXY)
     float4 Geom1;        // radial focal (originXY, _); .w = transform-table slot
     float4 LocalBounds;  // shape local bounds: minXY, sizeXY
-    uint8_t4 Stop0; uint8_t4 Stop1; uint8_t4 Stop2; uint8_t4 Stop3;   // straight stop RGBA in four bytes, as the rect record
-    uint8_t4 Stop4; uint8_t4 Stop5; uint8_t4 Stop6; uint8_t4 Stop7;
+    COLOR_BYTES Stop0; COLOR_BYTES Stop1; COLOR_BYTES Stop2; COLOR_BYTES Stop3;   // straight stop RGBA in four bytes, as the rect record
+    COLOR_BYTES Stop4; COLOR_BYTES Stop5; COLOR_BYTES Stop6; COLOR_BYTES Stop7;
     float4 Offsets0; float4 Offsets1;
     float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .yzw spare
 };
@@ -285,7 +285,7 @@ struct GradFillPSInput
 [shader("vertex")]
 GradFillPSInput GradientFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 {
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     // FIELD BY FIELD, not a copy of the whole record: this stage needs four float4s out of it and never looks at a
     // stop, and pulling the struct in wholesale drags the eight FOUR-BYTE colors through the vertex stage with it.
     float4x4 local = items[instanceId].Local;
@@ -294,7 +294,7 @@ GradFillPSInput GradientFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
     float4 clip = items[instanceId].Clip;
     // local -> slot space -> world, as InstancedFillVS: the slot matrix lives in the transform table, so a node move
     // rewrites 64 bytes there and every instance under it follows without this buffer being touched.
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4 world = mul(mul(float4(v.position, 1.0), local), nodes[(uint)geom1.w].World);
 
     GradFillPSInput o;
@@ -317,7 +317,7 @@ float4 GradGeomColor(GradGeomData it, float2 local)
     gd.Bounds = float4(0.0, 0.0, 0.0, 0.0);
     gd.Params = float4(0.0, it.Params.x, it.Params.z, it.Params.y);   // (_, type, stopCount, spread)
     gd.Geom0 = it.Geom0; gd.Geom1 = it.Geom1;
-    gd.StrokeColor = uint8_t4(0, 0, 0, 0);
+    gd.StrokeColor = (COLOR_BYTES)0;
     gd.Stroke0 = float4(0.0, 0.0, 0.0, 0.0);
     gd.Stroke1 = float4(0.0, 0.0, 0.0, 0.0);
     gd.Stop0 = it.Stop0; gd.Stop1 = it.Stop1; gd.Stop2 = it.Stop2; gd.Stop3 = it.Stop3;
@@ -333,10 +333,10 @@ float4 GradGeomColor(GradGeomData it, float2 local)
     float raw = twoCircles ? circlesT : GradientParam(int(gd.Params.y), gd.Geom0, gd.Geom1, uv);
     float gt = GradientSpread(raw, int(gd.Params.w));
     // Widened in THIS stage's own body - see GradColor.
-    float4 meshCols[8] = { float4(it.Stop0) * (1.0 / 255.0), float4(it.Stop1) * (1.0 / 255.0),
-                           float4(it.Stop2) * (1.0 / 255.0), float4(it.Stop3) * (1.0 / 255.0),
-                           float4(it.Stop4) * (1.0 / 255.0), float4(it.Stop5) * (1.0 / 255.0),
-                           float4(it.Stop6) * (1.0 / 255.0), float4(it.Stop7) * (1.0 / 255.0) };
+    float4 meshCols[8] = { COLOR_OF(it.Stop0) * (1.0 / 255.0), COLOR_OF(it.Stop1) * (1.0 / 255.0),
+                           COLOR_OF(it.Stop2) * (1.0 / 255.0), COLOR_OF(it.Stop3) * (1.0 / 255.0),
+                           COLOR_OF(it.Stop4) * (1.0 / 255.0), COLOR_OF(it.Stop5) * (1.0 / 255.0),
+                           COLOR_OF(it.Stop6) * (1.0 / 255.0), COLOR_OF(it.Stop7) * (1.0 / 255.0) };
     float4 grad = GradColor(gd, meshCols, gt, min(fwidth(gt), fwidth(frac(gt + 0.5))), GradGeomInterp(it));   // wrap-aware AA (conic/repeat seam)
     // MESH (type 4) here too: a mesh brush has NO axis geometry, so without this branch the math above runs on zeros and
     // walks the stop table with a meaningless parameter. Same branch-free select as the rect pass.
@@ -349,7 +349,7 @@ float4 GradGeomColor(GradGeomData it, float2 local)
 [shader("fragment")]
 float4 GradientFillPS(GradFillPSInput input) : SV_Target
 {
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     float4 c = GradGeomColor(items[input.InstId], input.Local);
     return float4(c.rgb, c.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
@@ -359,13 +359,13 @@ float4 GradientFillPS(GradFillPSInput input) : SV_Target
 [shader("vertex")]
 GradFillPSInput GradientCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     // Field by field, as GradientFillVS.
     float4x4 local = items[instanceId].Local;
     float4 geom1 = items[instanceId].Geom1;
     float4 gparams = items[instanceId].Params;
     float4 clip = items[instanceId].Clip;
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 toSlot = mul(local, nodes[(uint)geom1.w].World);
     float2 at = CurveQuadCorner(vertexId, toSlot);
 
@@ -383,7 +383,7 @@ GradFillPSInput GradientCurveVS(uint vertexId : SV_VertexID, uint instanceId : S
 [shader("fragment")]
 float4 GradientCurvePS(GradFillPSInput input) : SV_Target
 {
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     float4 c = GradGeomColor(items[input.InstId], input.Local);
     float coverage = CurveCoverage(input.Local);
     if (coverage <= 0.0)
@@ -412,13 +412,13 @@ struct GradFringePSInput
 GradFringePSInput InstancedGradientFringeVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
     FringeVertex v = RingCorner(vertexId);
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     // Field by field, as GradientFillVS - the stops have no business in a vertex stage.
     float4x4 local = items[instanceId].Local;
     float4 geom1 = items[instanceId].Geom1;
     float4 gparams = items[instanceId].Params;
     float4 clip = items[instanceId].Clip;
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 m = mul(mul(local, nodes[(uint)geom1.w].World), Projection);
 
     GradFringePSInput o;
@@ -437,7 +437,7 @@ GradFringePSInput InstancedGradientFringeVS(uint vertexId : SV_VertexID, uint in
 [shader("fragment")]
 float4 InstancedGradientFringePS(GradFringePSInput input) : SV_Target
 {
-    GradGeomData* items = GradientGeometries;
+    POINTER(GradGeomData) items = GradientGeometries;
     float4 c = GradGeomColor(items[input.InstId], input.Local);
     c.a *= saturate(input.Coverage) * input.Fade   // 1 at the contour -> 0 at the outer edge
          * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
@@ -455,7 +455,7 @@ struct PatternRectData
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Color1;        // straight RGBA, opacity folded
     float4 Color2;        // straight RGBA, opacity folded
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
@@ -489,13 +489,13 @@ struct PatternPSInput
 [shader("vertex")]
 PatternPSInput PatternRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    PatternRectData* items = PatternRects;
+    POINTER(PatternRectData) items = PatternRects;
     PatternRectData it = items[instanceId];
 
     PatternPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
     // SDF inputs in DEVICE PIXELS, same scheme as RectBatchInstancedVS (see SlotPixelScale).
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Params.w].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -519,9 +519,10 @@ PatternPSInput PatternRectInstancedVS(uint vertexId : SV_VertexID, uint instance
 
 
 
+TAKES_PIXEL_INPUT
 float4 PatternSdfShade(PatternPSInput input, int kind)
 {
-    PatternRectData* items = PatternRects;
+    POINTER(PatternRectData) items = PatternRects;
     PatternRectData it = items[input.InstId];
 
     // The baked corner radius is the shape flag: >= 0 a rect, -1 an ellipse, -2 a regular polygon (whose corners, start
@@ -564,7 +565,7 @@ float4 PatternSdfShade(PatternPSInput input, int kind)
                             it.Stroke1.z, dPerp * capScl, halfW * capScl, it.Stroke1.w, it.Dash * sc);
     }
     // The shape's own edge is the SDF above; this is the ANCESTOR's rounding, as coverage - and its FADE beside it.
-    float4 patOut = CompositeFillStroke(d, input.Local, ShapeDistanceRate(shape, joinType), fill, float4(it.StrokeColor) * (1.0 / 255.0), widthPx, it.Stroke0.y, mask, 0.0);
+    float4 patOut = CompositeFillStroke(d, input.Local, ShapeDistanceRate(shape, joinType), fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0), widthPx, it.Stroke0.y, mask, 0.0);
     return float4(patOut.rgb, patOut.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
 
@@ -585,10 +586,10 @@ struct PatFillPSInput
 [shader("vertex")]
 PatFillPSInput PatternFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 {
-    PatternGeomData* items = PatternGeometries;
+    POINTER(PatternGeomData) items = PatternGeometries;
     PatternGeomData it = items[instanceId];
     // local -> slot space -> world, as InstancedFillVS / GradientFillVS.
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4 world = mul(mul(float4(v.position, 1.0), it.Local), nodes[(uint)it.Params.w].World);
 
     PatFillPSInput o;
@@ -606,9 +607,10 @@ PatFillPSInput PatternFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 // it is the SAME flat pass the solid fringe uses and lives with it in BatchEffect (pass PatternFringe). Only the fringes
 // that genuinely compute their color - the gradient's and the texture's - are brushes and stay in this file.
 
+TAKES_PIXEL_INPUT
 float4 PatternMeshShade(PatFillPSInput input, int kind)
 {
-    PatternGeomData* items = PatternGeometries;
+    POINTER(PatternGeomData) items = PatternGeometries;
     PatternGeomData it = items[input.InstId];
 
     PatternFill pd;
@@ -629,9 +631,9 @@ float4 PatternMeshShade(PatFillPSInput input, int kind)
 [shader("vertex")]
 PatFillPSInput PatternCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    PatternGeomData* items = PatternGeometries;
+    POINTER(PatternGeomData) items = PatternGeometries;
     PatternGeomData it = items[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 toSlot = mul(it.Local, nodes[(uint)it.Params.w].World);
     float2 at = CurveQuadCorner(vertexId, toSlot);
 
@@ -646,6 +648,7 @@ PatFillPSInput PatternCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_
     return o;
 }
 
+TAKES_PIXEL_INPUT
 float4 PatternCurveShade(PatFillPSInput input, int kind)
 {
     float4 c = PatternMeshShade(input, kind);
@@ -734,7 +737,7 @@ struct TexRectData
     float4 Rotation;   // 2x2 mapping a fragment back into the unturned grid, row-major (identity = 1,0,0,1)
     float4 Drawn;      // the content's rect inside ONE tile: offsetXY, scaleXY, both in 0..1 of the tile
     float4 UvRect;     // sub-rectangle of the source: x, y, w, h (normalized)
-    uint8_t4 Tint;     // multiplied into the sample, straight RGBA in four bytes
+    COLOR_BYTES Tint;     // multiplied into the sample, straight RGBA in four bytes
     float4 Clip;       // .x = the ROUNDED CLIP's slot, or -1; .y the fade slot; .z the layer of an array source; .w spare
     float4 Adjust;     // before the tint, zero for none: .x brightness, .y contrast - 1, .z saturation - 1
 };
@@ -754,12 +757,12 @@ struct TexPSInput
 [shader("vertex")]
 TexPSInput TexRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    TexRectData* items = TextureRects;
+    POINTER(TexRectData) items = TextureRects;
     TexRectData it = items[instanceId];
 
     TexPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Params.y].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -781,9 +784,10 @@ TexPSInput TexRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_
 
 // The source is a plain picture (0) or one layer of an array, Clip.z (1): a compile-time literal from the entry point, so
 // each pass binds and samples only its own kind of texture.
+TAKES_PIXEL_INPUT
 float4 TexRectShade(TexPSInput input, int source)
 {
-    TexRectData* items = TextureRects;
+    POINTER(TexRectData) items = TextureRects;
     TexRectData it = items[input.InstId];
 
     // A NEGATIVE baked corner radius is the ELLIPSE shape flag (a rect passes radius >= 0) - same signal the pattern
@@ -816,7 +820,7 @@ float4 TexRectShade(TexPSInput input, int source)
         fill = SourceTexture.SampleLevel(SourceSampler, uv, 0.0);
     }
     fill.rgb = AdjustColor(fill.rgb, it.Adjust);
-    fill *= float4(it.Tint) * (1.0 / 255.0);
+    fill *= COLOR_OF(it.Tint) * (1.0 / 255.0);
 
     // A SQUARE piece is drawn CRISP, not feathered. Nine-slice cuts a picture into nine quads that share edges, and a
     // coverage ramp puts 0.5 on both sides of every shared edge - alpha-composited that is ~0.75, a dark hairline down
@@ -848,7 +852,7 @@ struct TextureGeomData
     float4 Rotation;     // 2x2 mapping a fragment back into the unturned grid, row-major (identity = 1,0,0,1)
     float4 Drawn;        // the content's rect inside ONE tile: offsetXY, scaleXY, both in 0..1 of the tile
     float4 UvRect;       // the sub-rectangle of the source one copy samples
-    uint8_t4 Tint;       // multiplied into the sample, straight RGBA in four bytes
+    COLOR_BYTES Tint;       // multiplied into the sample, straight RGBA in four bytes
     float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .yzw spare
 };
 
@@ -865,9 +869,9 @@ struct TexFillPSInput
 [shader("vertex")]
 TexFillPSInput TexFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 {
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4 world = mul(mul(float4(v.position, 1.0), it.Local), nodes[(uint)it.Params.w].World);
 
     TexFillPSInput o;
@@ -884,7 +888,7 @@ TexFillPSInput TexFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 [shader("fragment")]
 float4 TexFillPS(TexFillPSInput input) : SV_Target
 {
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[input.InstId];
 
     // 0..1 across the shape's box -> TILE space -> the content's rect inside one tile -> the source's sub-rectangle.
@@ -894,7 +898,7 @@ float4 TexFillPS(TexFillPSInput input) : SV_Target
         inside);
 
     // SampleLevel, not Sample: frac() breaks derivatives at tile seams, which would pick the smallest mip there.
-    float4 tint = float4(it.Tint.x, it.Tint.y, it.Tint.z, it.Tint.w) * (1.0 / 255.0);
+    float4 tint = COLOR_OF(it.Tint) * (1.0 / 255.0);
     float4 color = SourceTexture.SampleLevel(SourceSampler, uv, 0.0) * tint;
     color.a *= inside * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
 
@@ -905,9 +909,9 @@ float4 TexFillPS(TexFillPSInput input) : SV_Target
 [shader("vertex")]
 TexFillPSInput TexCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 toSlot = mul(it.Local, nodes[(uint)it.Params.w].World);
     float2 at = CurveQuadCorner(vertexId, toSlot);
 
@@ -925,7 +929,7 @@ TexFillPSInput TexCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_Inst
 [shader("fragment")]
 float4 TexCurvePS(TexFillPSInput input) : SV_Target
 {
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[input.InstId];
 
     // Clamped to the box, as the fringe is: a pixel the edge cuts can have its center just past the box, and unclamped
@@ -935,7 +939,7 @@ float4 TexCurvePS(TexFillPSInput input) : SV_Target
     float2 uv = TileSourceUv(t, it.Rotation, it.Tile, it.Drawn, it.UvRect, float2(it.Params.x, it.Params.x), it.Params.y,
         inside);
 
-    float4 tint = float4(it.Tint.x, it.Tint.y, it.Tint.z, it.Tint.w) * (1.0 / 255.0);
+    float4 tint = COLOR_OF(it.Tint) * (1.0 / 255.0);
     float4 color = SourceTexture.SampleLevel(SourceSampler, uv, 0.0) * tint;
     float coverage = CurveCoverage(input.Local);
     if (coverage <= 0.0)
@@ -966,9 +970,9 @@ struct TexFringePSInput
 TexFringePSInput InstancedTexFringeVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
     FringeVertex v = RingCorner(vertexId);
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 m = mul(mul(it.Local, nodes[(uint)it.Params.w].World), Projection);
 
     TexFringePSInput o;
@@ -987,7 +991,7 @@ TexFringePSInput InstancedTexFringeVS(uint vertexId : SV_VertexID, uint instance
 [shader("fragment")]
 float4 TexFringePS(TexFringePSInput input) : SV_Target
 {
-    TextureGeomData* items = TextureGeometries;
+    POINTER(TextureGeomData) items = TextureGeometries;
     TextureGeomData it = items[input.InstId];
 
     // The ring is expanded a pixel OUTWARD, so its outer edge lies just outside the shape's box: clamp before mapping,
@@ -997,7 +1001,7 @@ float4 TexFringePS(TexFringePSInput input) : SV_Target
     float2 uv = TileSourceUv(t, it.Rotation, it.Tile, it.Drawn, it.UvRect, float2(it.Params.x, it.Params.x), it.Params.y,
         inside);
 
-    float4 tint = float4(it.Tint.x, it.Tint.y, it.Tint.z, it.Tint.w) * (1.0 / 255.0);
+    float4 tint = COLOR_OF(it.Tint) * (1.0 / 255.0);
     float4 color = SourceTexture.SampleLevel(SourceSampler, uv, 0.0) * tint;
     color.a *= inside * input.Coverage * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
 
@@ -1015,9 +1019,9 @@ struct FractalRectData
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Geom;         // .x/.y complex-plane center, .z zoom, .w morph speed
     float4 Julia;        // .x/.y Julia constant C, .z animate flag, .w reserved
-    uint8_t4 Color1;      // straight RGBA in four bytes
-    uint8_t4 Color2;      // straight RGBA in four bytes
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
+    COLOR_BYTES Color1;      // straight RGBA in four bytes
+    COLOR_BYTES Color2;      // straight RGBA in four bytes
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
@@ -1042,14 +1046,14 @@ struct FractalPSInput
 [shader("vertex")]
 FractalPSInput FractalRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    FractalRectData* items = FractalRects;
+    POINTER(FractalRectData) items = FractalRects;
     FractalRectData it = items[instanceId];
 
     FractalPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
     // SDF inputs in DEVICE PIXELS, same scheme as RectBatchInstancedVS. The fractal plane is Local/Half - a RATIO - so
     // the change of unit leaves the image itself untouched; only the stroke record needs Scale.
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Params.z].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -1108,9 +1112,10 @@ float4 NewtonColor(float2 z, int maxIt, bool animate, float4 c1, float4 c2)
 
 // One shading body called by a pass per formula with compile-time literals, so each pass keeps only its own arithmetic
 // and the formula test leaves the hot loop.
+TAKES_PIXEL_INPUT
 float4 FractalShade(FractalPSInput input, int formula, bool deep)
 {
-    FractalRectData* items = FractalRects;
+    POINTER(FractalRectData) items = FractalRects;
     FractalRectData it = items[input.InstId];
 
     float lim = min(input.Half.x, input.Half.y);
@@ -1129,7 +1134,7 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
     if (formula == 5)   // Newton: convergence basins, not escape-time (C-mode does not apply, so map the raw fragment)
     {
         fill = NewtonColor(cp, maxIt, animate,
-                           float4(it.Color1) * (1.0 / 255.0), float4(it.Color2) * (1.0 / 255.0));
+                           COLOR_OF(it.Color1) * (1.0 / 255.0), COLOR_OF(it.Color2) * (1.0 / 255.0));
     }
     else
     {
@@ -1149,7 +1154,7 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
             // One orbit step is a HI/LO pair: .xy the float that holds most of Z_n, .zw the residue it could not. A single
             // float carries an O(1) reference to ~1e-7 ABSOLUTE, and at zoom 1e8 the whole view is 1.5e-8 across - the
             // reference missed by more than the picture. The pair carries ~1e-14.
-            float4* orbit = Orbits;
+            POINTER(float4) orbit = Orbits;
             uint ofs = (uint)it.Ref.x;
             int rlen = (int)it.Ref.y;
             // pixel offset from the REFERENCE point: (pixel - view center) + (view center - C_ref). The second term
@@ -1202,11 +1207,11 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
                 float sm = float(pi) + 1.0 - log2(max(0.5 * log2(dot(pz, pz)), 1.0));   // smooth continuous escape count
                 float ramp = sqrt(saturate(sm / float(maxIt)));
                 if (animate && mandelbrot) ramp = frac(ramp + Time * 0.06);   // Mandelbrot-mode: flow the color ramp
-                fill = lerp(float4(it.Color1), float4(it.Color2), ramp) * (1.0 / 255.0);
+                fill = lerp(COLOR_OF(it.Color1), COLOR_OF(it.Color2), ramp) * (1.0 / 255.0);
             }
             else
             {
-                fill = float4(0.0, 0.0, 0.0, float(it.Color1.w) * (1.0 / 255.0));   // inside the set / glitch / ran out of reference: black
+                fill = float4(0.0, 0.0, 0.0, COLOR_OF(it.Color1).w * (1.0 / 255.0));   // inside the set / glitch / ran out of reference: black
             }
         }
         else
@@ -1264,7 +1269,7 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
 
         if (i >= maxIt)
         {
-            fill = float4(0.0, 0.0, 0.0, float(it.Color1.w) * (1.0 / 255.0));   // inside the set: black (keep the fill alpha)
+            fill = float4(0.0, 0.0, 0.0, COLOR_OF(it.Color1).w * (1.0 / 255.0));   // inside the set: black (keep the fill alpha)
         }
         else
         {
@@ -1274,7 +1279,7 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
             {
                 ramp = frac(ramp + Time * 0.06);
             }
-            fill = lerp(float4(it.Color1), float4(it.Color2), ramp) * (1.0 / 255.0);
+            fill = lerp(COLOR_OF(it.Color1), COLOR_OF(it.Color2), ramp) * (1.0 / 255.0);
         }
         }   // end float-path else (perturbation deep path handled above)
     }
@@ -1293,7 +1298,7 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
         mask = DashTrimMask(s, s, perim, it.Stroke0.z * sc, it.Stroke0.w * sc, it.Stroke1.x * sc, it.Stroke1.y,
                             it.Stroke1.z, dPerp * capScl, halfW * capScl, it.Stroke1.w, it.Dash * sc);
     }
-    float4 fracOut = CompositeFillStroke(d, input.Local, RectDistanceRate(joinType), fill, float4(it.StrokeColor) * (1.0 / 255.0),
+    float4 fracOut = CompositeFillStroke(d, input.Local, RectDistanceRate(joinType), fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0),
                                          widthPx, it.Stroke0.y, mask, 0.0);
     return float4(fracOut.rgb, fracOut.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }

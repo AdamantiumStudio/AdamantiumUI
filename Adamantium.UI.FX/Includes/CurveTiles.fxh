@@ -40,7 +40,7 @@ float CurveSoftening(float distance)
 // softens only the edges it crosses, and the one with a crossing nearer the pixel speaks for it.
 float CurveTileCoverage(float2 local)
 {
-    uint* words = CurveData;
+    POINTER(uint) words = CurveData;
     float2 position = local - CurvePoint(0u);
     float2 acrossScreenX = ddx(position);
     float2 acrossScreenY = ddy(position);

@@ -7,9 +7,9 @@
 // into their SIGN, so a hole's inward fringe is just a sign in these vectors.
 struct FringeVertex
 {
-    float2 Position : POSITION;
-    float2 Dir0     : TEXCOORD0;   // incoming edge direction; zero on the contour itself
-    float2 Dir1     : TEXCOORD1;   // outgoing edge direction
+    float2 Position;
+    float2 Dir0;   // incoming edge direction; zero on the contour itself
+    float2 Dir1;   // outgoing edge direction
 };
 
 // One edge of a ring: where it runs, the direction of the edge before it, its own and the one after it - Winding folded
@@ -23,13 +23,13 @@ struct RingEdge
     float2 OutDir;
 };
 
-RingEdge* RingEdges;
+POINTER_PARAMETER(RingEdge, RingEdges);
 
 // Corner (vertexId % 6) of edge (vertexId / 6): two triangles between the edge itself and its outer copy - inner A,
 // outer A, inner B, outer A, outer B, inner B.
 FringeVertex RingCorner(uint vertexId)
 {
-    RingEdge* edges = RingEdges;
+    POINTER(RingEdge) edges = RingEdges;
     RingEdge e = edges[vertexId / 6u];
     uint corner = vertexId % 6u;
     bool atB = corner == 2u || corner == 4u || corner == 5u;

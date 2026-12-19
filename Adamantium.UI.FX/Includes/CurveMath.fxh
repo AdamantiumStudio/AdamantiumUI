@@ -9,11 +9,11 @@ static const uint CurveHeaderWords = 8u;
 static const uint CurvePieceWords = 6u;
 
 // The packed curves of the fill the draw is of - see Retained/CurveFill.cs for the layout.
-uint* CurveData;
+POINTER_PARAMETER(uint, CurveData);
 
 float CurveWord(uint index)
 {
-    uint* words = CurveData;
+    POINTER(uint) words = CurveData;
     return asfloat(words[index]);
 }
 
@@ -59,7 +59,7 @@ float CurveAt(float start, float control, float end, float along)
 // piece going left winds the same way round.
 float2 CurveRay(float2 position, float pixelsPerUnit, uint axis)
 {
-    uint* words = CurveData;
+    POINTER(uint) words = CurveData;
     uint pieceCount = words[4];
     float alongRay = axis == 0u ? position.x : position.y;
     float acrossRay = axis == 0u ? position.y : position.x;
@@ -110,7 +110,7 @@ float CurveWindingCoverage(float winding, uint evenOdd)
 // only the edges it crosses; the one with a crossing nearer the pixel speaks for it, and far from every edge both agree.
 float CurveFillCoverage(float2 local)
 {
-    uint* words = CurveData;
+    POINTER(uint) words = CurveData;
     float2 position = local - CurvePoint(0u);
     float2 acrossScreenX = ddx(position);
     float2 acrossScreenY = ddy(position);

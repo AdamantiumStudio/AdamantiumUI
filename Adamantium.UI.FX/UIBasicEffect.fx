@@ -47,7 +47,7 @@ struct ColoredMeshVertex
     float4 Color;
 };
 
-ColoredMeshVertex* MeshVertices;
+POINTER_PARAMETER(ColoredMeshVertex, MeshVertices);
 
 // 1: the mesh is cut to the outline at CurveData by its curve coverage; 0: the triangles' own edges.
 uint MeshOutlined;
@@ -65,7 +65,7 @@ struct COLORED_OUTPUT
 [shader("vertex")]
 COLORED_OUTPUT ColoredMeshVS(uint vertexId : SV_VertexID)
 {
-    ColoredMeshVertex* vertices = MeshVertices;
+    POINTER(ColoredMeshVertex) vertices = MeshVertices;
     ColoredMeshVertex corner = vertices[vertexId];
     COLORED_OUTPUT output;
     output.position = mul(float4(corner.Position, 0, 1), wvp);

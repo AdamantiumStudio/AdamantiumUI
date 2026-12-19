@@ -8,16 +8,16 @@
 // --- the stroke being drawn ---
 // Read by every helper below. Invocation-private: a lone stroke's draw fills them from its uniforms (the U-named globals
 // further down), a batch of strokes from the record its instance names - see LoadUniforms and LoadRecord.
-static float2* Points;           // polyline points (PointCount of them) - every contour's, one after another, when batched
-static float2* Controls;         // per point: the control of its piece to the next point - read only when Bends != 0
+static POINTER(float2) Points;           // polyline points (PointCount of them) - every contour's, one after another, when batched
+static POINTER(float2) Controls;         // per point: the control of its piece to the next point - read only when Bends != 0
 static uint Bends;               // 0 = every piece is straight (no controls); 1 = a piece may bend
 static uint PointCount;          // polyline points (all contours' when batched)
 static uint IsClosed;            // 0 = open polyline (flat ends), 1 = closed loop (wrap-around miters + closing pair)
 
 // Batched contours: many contours in one draw.
 static uint Batched;             // 0 = Points is one contour; 1 = Points holds many, Contours says which is where
-static uint* Contours;           // per contour: first point, point count, closed (0/1) - three uints each
-static uint* PointContours;      // per point of Points: the contour it belongs to
+static POINTER(uint) Contours;           // per contour: first point, point count, closed (0/1) - three uints each
+static POINTER(uint) PointContours;      // per point of Points: the contour it belongs to
 
 static uint StartCap;            // start cap: 0 = flat, 1 = square, 2 = convex round, 3 = convex tri, 4 = concave tri, 5 = concave round
 static uint EndCap;              // end cap (same codes)
@@ -30,33 +30,33 @@ static float HalfThickness;
 static float Fringe;             // AA feather width in geometry-LOCAL units (~1 device px / scale); ribbon/discs widen by Fringe/2
 
 // The runs: the trim window and the dash pattern, laid along the contour's length.
-static float* Pattern;           // dash pattern (on,off,...); PatternCount entries, 0 = solid
+static POINTER(float) Pattern;           // dash pattern (on,off,...); PatternCount entries, 0 = solid
 static uint PatternCount;
 static float DashOffset;
 static float DashScale;          // the pattern's units to local ones: 1, or the window's units' for a pen measured in them
 static float TrimStart;          // 0..1 fraction of total arc length
 static float TrimEnd;            // 0..1
 static uint Runs;                // the ends are the runs' - see StrokeCoverage
-static float* Arcs;              // per point of Points: how far along its contour it is from the contour's first point
+static POINTER(float) Arcs;              // per point of Points: how far along its contour it is from the contour's first point
 
 static float4x4 Wvp;             // the stroke's local units to clip space
 static float4 StrokeColor;
 static float PieceSalt;          // added to every piece id, so two strokes of one batch do not share them
 
 // The contour the running vertex belongs to: the whole of Points, or one contour of a batch.
-static float2* ContourPoints;
+static POINTER(float2) ContourPoints;
 static uint ContourPointCount;
 static uint ContourIsClosed;
 
 // --- a lone stroke's uniforms (Projection, from CommonData, is its local units to clip space) ---
-float2* UPoints;
-float2* UControls;
+POINTER_PARAMETER(float2, UPoints);
+POINTER_PARAMETER(float2, UControls);
 uint UBends;
 uint UPointCount;
 uint UIsClosed;
 uint UBatched;
-uint* UContours;
-uint* UPointContours;
+POINTER_PARAMETER(uint, UContours);
+POINTER_PARAMETER(uint, UPointContours);
 uint UStartCap;
 uint UEndCap;
 uint UDashStartCap;
@@ -66,14 +66,14 @@ float UMiterLimit;
 uint URoundSegments;
 float UHalfThickness;
 float UFringe;
-float* UPattern;
+POINTER_PARAMETER(float, UPattern);
 uint UPatternCount;
 float UDashOffset;
 float UDashScale;
 float UTrimStart;
 float UTrimEnd;
 uint URuns;
-float* UArcs;
+POINTER_PARAMETER(float, UArcs);
 float4 UStrokeColor;
 
 void LoadUniforms()
@@ -113,12 +113,12 @@ void LoadUniforms()
 struct StrokeRecord
 {
     float4x4 Local;          // the stroke's local units to its slot's space
-    float2* Points;
-    float2* Controls;        // each point's piece's control; null when every piece is straight
-    float* Arcs;
-    uint* Contours;
-    uint* PointContours;
-    float* Pattern;
+    POINTER(float2) Points;
+    POINTER(float2) Controls;        // each point's piece's control; null when every piece is straight
+    POINTER(float) Arcs;
+    POINTER(uint) Contours;
+    POINTER(uint) PointContours;
+    POINTER(float) Pattern;
     uint PointCount;
     uint PatternCount;
     uint Flags;              // 1 closed, 2 batched contours, 4 runs, 8 thickness and dashes in window units, 16 bends,
@@ -144,7 +144,7 @@ float PlaneScale(float4x4 m)
     return sqrt(abs(d));
 }
 
-StrokeRecord* Records;
+POINTER_PARAMETER(StrokeRecord, Records);
 float RenderScale;           // device pixels per window unit
 uint AntiAlias;              // 0 = hard edges
 
@@ -165,9 +165,9 @@ float DevicePixelScale(float4x4 m, float2 p)
 
 StrokeRecord LoadRecord(uint index)
 {
-    StrokeRecord* records = Records;
+    POINTER(StrokeRecord) records = Records;
     StrokeRecord r = records[index];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 localToWindow = mul(r.Local, nodes[(uint)r.Window.z].World);
     Wvp = mul(localToWindow, Projection);
 
@@ -214,7 +214,7 @@ StrokeRecord LoadRecord(uint index)
     // The width in local units, worked out from the matrix as it is now: a camera that moved the slot moved the record
     // with it, and a line measured in the window's units or held to a least width keeps it - its dashes too. A flat
     // record's scale is the same at every point.
-    float2* points = r.Points;
+    POINTER(float2) points = r.Points;
     float device = max(DevicePixelScale(Wvp, r.PointCount > 0u ? points[0] : float2(0.0, 0.0)), 1e-6);
     float thickness = r.Pen.x;
     DashScale = (r.Flags & 8u) != 0u ? RenderScale / device : 1.0;
@@ -315,12 +315,12 @@ float2 ChordDirection(float2 start, float2 end)
 // its control - halfway along when the stroke bends nowhere.
 void StrokePiece(uint first, uint count, uint piece, out float2 start, out float2 control, out float2 end)
 {
-    float2* points = Points + first;
+    POINTER(float2) points = Points + first;
     start = points[piece];
     end = points[(piece + 1u) % count];
     if (Bends != 0u)
     {
-        float2* controls = Controls + first;
+        POINTER(float2) controls = Controls + first;
         control = controls[piece];
     }
     else
@@ -382,7 +382,7 @@ float EndExtend(uint i)
 // Whether interior point i's miter would reach past MiterLimit half thicknesses: then it is beveled.
 bool PastMiterLimit(uint i)
 {
-    float2* points = ContourPoints;
+    POINTER(float2) points = ContourPoints;
     uint prev = (i + ContourPointCount - 1u) % ContourPointCount;
     uint next = (i + 1u) % ContourPointCount;
     float2 n0 = Bends != 0u ? Perp(ReachingAt(ContourFirst, ContourPointCount, i))
@@ -400,7 +400,7 @@ bool PastMiterLimit(uint i)
 // miter - but one past the miter limit ends the segment square, along `segmentNormal`, and its fan bevels the corner.
 void OffsetPair(uint i, float2 segmentNormal, out float2 plus, out float2 minus)
 {
-    float2* points = ContourPoints;
+    POINTER(float2) points = ContourPoints;
     float2 p = points[i];
 
     float hw = HalfThickness + Fringe * 0.5;   // widen the ribbon by the AA feather; v carries +/-hw
@@ -497,8 +497,8 @@ static float RunLength;
 // contour, an end past its seam is the same place a length earlier.
 void EndFrame(float arc, out float2 at, out float2 dir)
 {
-    float* arcs = Arcs;
-    float2* points = Points + RunFirst;
+    POINTER(float) arcs = Arcs;
+    POINTER(float2) points = Points + RunFirst;
     uint segments = RunClosed ? RunCount : RunCount - 1u;
     if (RunClosed && RunLength > 0.0)
     {
@@ -597,7 +597,7 @@ float RunsSd(float arc, float v, float contourLength, bool closed)
         return -1e9;   // an empty window - a progress ring at nought - paints nothing, not two caps on one point
     }
 
-    float* pattern = Pattern;
+    POINTER(float) pattern = Pattern;
     uint runs = PatternCount % 2u == 1u ? PatternCount * 2u : PatternCount;
     float total = 0.0;
     for (uint k = 0u; k < runs; ++k) total += pattern[k % PatternCount] * DashScale;
@@ -668,12 +668,19 @@ PSInput StrokePullVS(uint vertexId : SV_VertexID)
 }
 
 // A batch of strokes: each draw is one record's, named by the draw's first instance. One instance a draw, so whether
-// SV_InstanceID counts from the first instance or from zero, the larger of the two is the record.
+// SV_InstanceID counts from the first instance or from zero, the larger of the two is the record. WGSL has no first
+// instance to read, but its instance index counts from it, so there the index is the record.
 [shader("vertex")]
+#ifdef ADAMANTIUM_WGSL
+PSInput StrokeBatchVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
+{
+    uint record = instanceId;
+#else
 PSInput StrokeBatchVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID,
     uint firstInstance : SV_StartInstanceLocation)
 {
     uint record = max(instanceId, firstInstance);
+#endif
     LoadRecord(record);
     PSInput o = PullCorner(vertexId);
     o.Record = record;
@@ -693,8 +700,8 @@ PSInput PullCorner(uint vertexId)
     ContourIsClosed = IsClosed;
     if (Batched != 0u)
     {
-        uint* contours = Contours;
-        uint* pointContours = PointContours;
+        POINTER(uint) contours = Contours;
+        POINTER(uint) pointContours = PointContours;
         uint c = pointContours[t] * 3u;
         first = contours[c];
         ContourPoints = Points + first;
@@ -703,8 +710,8 @@ PSInput PullCorner(uint vertexId)
         i = t - first;
     }
 
-    float2* points = ContourPoints;
-    float* arcs = Arcs;
+    POINTER(float2) points = ContourPoints;
+    POINTER(float) arcs = Arcs;
     float2 p = points[i];
     float along = arcs[first + i];
     uint lastPoint = ContourPointCount - 1u;
@@ -867,6 +874,7 @@ PSInput PullCorner(uint vertexId)
 // Where the pixel is against the line: how far across it (.x, signed) and how far along its contour (.y). A segment's
 // quad carries both from its corners when its piece is straight; one that may bend finds them on its piece. A join's
 // fan carries them either way.
+TAKES_PIXEL_INPUT
 float2 RibbonPlace(PSInput input)
 {
     if (Bends == 0u || input.Span.x == input.Span.y)
@@ -876,12 +884,13 @@ float2 RibbonPlace(PSInput input)
 
     float2 start, control, end;
     StrokePiece(input.Segment.x, input.Segment.y, input.Segment.z, start, control, end);
-    float* arcs = Arcs;
+    POINTER(float) arcs = Arcs;
     return QuadAcrossAlong(input.Local, start, control, end, arcs[input.Segment.x + input.Segment.z]);
 }
 
 // Analytic AA coverage from the nearest boundary (edges and caps), feathered over one pixel as wide as it is here;
 // Fringe == 0 gives hard edges. Shared by all three passes so their depths match bit for bit.
+TAKES_PIXEL_INPUT
 float StrokeCoverage(PSInput input)
 {
     float2 place = RibbonPlace(input);
@@ -927,6 +936,7 @@ float CoverageDepth(float coverage, float pieceId)
 }
 
 // Where this pixel is in the brush's box, and the box.
+TAKES_PIXEL_INPUT
 void BrushPoint(PSInput input, out float2 p, out float4 box)
 {
     if (BrushAlong != 0u)
@@ -938,7 +948,7 @@ void BrushPoint(PSInput input, out float2 p, out float4 box)
         {
             // A join: its disc reaches over both segments' ribbon, so a point on it reads as the segment it lies along -
             // as far along and across as that segment says - and as the corner itself only in the wedge between them.
-            float2* points = Points + input.Segment.x;
+            POINTER(float2) points = Points + input.Segment.x;
             uint count = input.Segment.y;
             uint i = input.Segment.z;
             float2 corner = points[i];
@@ -976,6 +986,7 @@ void BrushPoint(PSInput input, out float2 p, out float4 box)
 
 // The stroke's color at this pixel. `family` is a literal from the entry point - 0 a solid color or a gradient, 1 a
 // pattern or noise, 2 a picture, 3 a picture in a layer of a texture array - so each pass keeps only its own brush.
+TAKES_PIXEL_INPUT
 float4 StrokeColorAt(PSInput input, int family)
 {
     if (family == 0 && IsGradient == 0)
@@ -1018,6 +1029,7 @@ float4 StrokeColorAt(PSInput input, int family)
     return GradientColorIn(p, box);
 }
 
+TAKES_PIXEL_INPUT
 float4 StrokeShade(PSInput input, int family)
 {
     float4 c = StrokeColorAt(input, family);
@@ -1031,10 +1043,11 @@ float4 StrokeShade(PSInput input, int family)
 [shader("fragment")] float4 StrokeLayerPS(PSInput input) : SV_Target { LoadUniforms(); return StrokeShade(input, 3); }
 
 // A batched stroke's record, loaded for its fragment, and what its element's fade and rounded clip leave of it.
+TAKES_PIXEL_INPUT
 float LoadBatched(PSInput input)
 {
     StrokeRecord r = LoadRecord(input.Record);
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     int fadeSlot = int(r.Window.w);
     float fade = fadeSlot >= 0 ? nodes[fadeSlot].Params.x : 1.0;
     return fade * ClipCoverageBySlot(input.Position.xy, r.Extra.x);
@@ -1075,6 +1088,7 @@ struct UnionOutput
 // which is the whole point. Drawing it under Less in a single pass instead looks nearly right and is not: the order two
 // pieces reach a pixel is fixed along their whole shared edge, so wherever the weaker one lands first it paints a
 // second time down the entire length, and that reads as a hard line through the stroke.
+TAKES_PIXEL_INPUT
 UnionOutput StrokeUnionShade(PSInput input, int family)
 {
     // No discard for zero coverage: it would pull in DemoteToHelperInvocation, and it buys nothing - such a fragment
