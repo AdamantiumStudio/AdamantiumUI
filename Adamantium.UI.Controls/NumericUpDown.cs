@@ -15,7 +15,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A number with two step buttons. <see cref="Value"/> is nullable because an empty box is not zero, which is why
 /// it derives from <see cref="RangeLimitsBase"/> rather than <see cref="RangeBase"/>.</summary>
-public class NumericUpDown : RangeLimitsBase
+public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
 {
     private TextBox _text;
     private RepeatButton _increase;
@@ -239,6 +239,7 @@ public class NumericUpDown : RangeLimitsBase
         AddHandler(PointerEvents.PreviewPointerPressedEvent, new PointerPressedEventHandler(OnScrubPressed), handledEventsToo: true);
         AddHandler(PointerEvents.PointerMovedEvent, new PointerEventHandler(OnScrubMoved), handledEventsToo: true);
         AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnScrubReleased), handledEventsToo: true);
+        AddHandler(Gestures.ManipulationEvent, new ManipulationEventHandler(OnTrackpadScrub));
     }
 
     public string Placeholder
@@ -946,6 +947,7 @@ public class NumericUpDown : RangeLimitsBase
     private bool _scrubbing;
     private double _scrubOriginX;  // in the ROOT's space - the one frame that cannot move under the drag
     private double _scrubFrom;
+    private double _trackpadTraveled;   // how far two fingers on a trackpad have gone across since they began
     private int _scrubDirection;   // -1 / +1: which side of the press the drag is on, so the pointer only changes on a real turn
     private Pointer _scrubPointer; // the pointer dragging: only its capture going elsewhere ends the drag
     private MouseButtons _scrubButton;   // the button it was started with: its release ends it
@@ -972,7 +974,7 @@ public class NumericUpDown : RangeLimitsBase
         }
 
         _scrubOriginX = RootX(e);
-        _scrubFrom = Value ?? StartingPoint();
+        StartScrubFromValue();
         _scrubArmed = true;
         _scrubPointer = e.Pointer;
         _scrubButton = e.ChangedButton;
@@ -1036,7 +1038,49 @@ public class NumericUpDown : RangeLimitsBase
         }
 
         ShowScrubCursor(traveled);
+        ScrubBy(traveled);
+    }
+
+    // Where a scrub counts from: the number as it is, or the range's nearest end to zero when the box is empty.
+    private void StartScrubFromValue() => _scrubFrom = Value ?? StartingPoint();
+
+    // The number a scrub has come to, traveled points from where it began.
+    private void ScrubBy(double traveled) =>
         SetValueFromInput(_scrubFrom + traveled / Math.Max(1, ScrubPixelsPerStep) * ScrubStep());
+
+    // Two fingers on a trackpad scrub with Option held, as the left button's drag does: without it they scroll what holds
+    // the number.
+    bool ITrackpadPanTarget.TakesTrackpadPan(IInputComponent hit)
+    {
+        var modifiers = UIContext?.Keyboard.Modifiers ?? InputModifiers.None;
+        return IsDragScrubEnabled && !IsReadOnly && (modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
+    }
+
+    // The fingers' way across, not the scrolling the system turns it into: left lowers the number, right raises it.
+    private void OnTrackpadScrub(object sender, ManipulationEventArgs e)
+    {
+        // A pointer's scrub under way keeps the number: two scrubs at once would fight over where they began.
+        if (!ReferenceEquals(e.Source, this) || !e.IsTrackpad || _scrubArmed)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        switch (e.State)
+        {
+            case ManipulationState.Started:
+                Interact(Interaction.Drag);
+                StartScrubFromValue();
+                _trackpadTraveled = 0;
+                break;
+            case ManipulationState.Delta:
+                _trackpadTraveled += e.Translation.X;
+                ScrubBy(_trackpadTraveled);
+                break;
+            case ManipulationState.Completed:
+                EndInteraction();
+                break;
+        }
     }
 
     private void OnScrubReleased(object sender, PointerReleasedEventArgs e)
