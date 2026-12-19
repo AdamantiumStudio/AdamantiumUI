@@ -1,6 +1,7 @@
 // Analytic AA for fills: a coverage ring around a closed contour, drawn over the solid body. The ring (FringeGeometry.cs)
 // is scale-free; the VS builds a screen-space miter from edge directions, so width holds at any transform.
 
+#include "Includes/TargetModel.fxh"
 #include "Includes/GradientMath.fxh"
 
 float4x4 Projection;

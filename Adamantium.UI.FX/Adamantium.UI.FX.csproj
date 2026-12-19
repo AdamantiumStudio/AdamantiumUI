@@ -46,6 +46,8 @@
         <!-- Where the Slang runtime is, so shaders build without the Vulkan SDK installed. -->
         <CompilerVisibleProperty Include="AdamantiumSlangPath" />
         <CompilerVisibleProperty Include="AdamantiumShaderHotReload" />
+        <!-- What the shaders compile to: Spirv when unset; the web build adds Wgsl. -->
+        <CompilerVisibleProperty Include="AdamantiumShaderTargets" />
         <AdditionalFiles Remove="obj\**" />
     </ItemGroup>
 

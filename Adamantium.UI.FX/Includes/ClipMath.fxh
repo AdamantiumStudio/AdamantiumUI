@@ -57,7 +57,7 @@ float4 ClipShapeBox(float slotIndex)
 {
     if (slotIndex < 0.0) return float4(0.0, 0.0, 0.0, 0.0);
 
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return float4(0.0, 0.0, 0.0, 0.0);
     if (clip.Params.y > 0.5) return float4(slotIndex, 0.0, -1.0, 0.0);
@@ -70,7 +70,7 @@ float4 ClipShapeRadii(float slotIndex)
 {
     if (slotIndex < 0.0) return float4(0.0, 0.0, 0.0, 0.0);
 
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return float4(0.0, 0.0, 0.0, 0.0);
 
@@ -84,7 +84,7 @@ void ClipShapeBoxAndRadii(float slotIndex, out float4 box, out float4 radii)
     radii = float4(0.0, 0.0, 0.0, 0.0);
     if (slotIndex < 0.0) return;
 
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return;
 
@@ -117,7 +117,7 @@ float ClipCoverageBySlot(float2 fragment, float slotIndex)
 {
     if (slotIndex < 0.0) return 1.0;
 
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     NodeSlot clip = nodes[(uint)slotIndex];
     if (clip.Params.x < 0.5) return 1.0;
     if (clip.Params.y > 0.5) return PlaneClipCoverage(fragment, clip);
@@ -137,7 +137,7 @@ float ClipCoverage(float2 fragment, float4 box, float4 radii)
 {
     if (box.z < 0.0)
     {
-        NodeSlot* nodes = Transforms;
+        POINTER(NodeSlot) nodes = Transforms;
         return PlaneClipCoverage(fragment, nodes[(uint)box.x]);
     }
 
