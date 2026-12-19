@@ -107,7 +107,7 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
 
         GraphicsDevice.VertexType = null;   // the corners are read by address
         GraphicsDevice.PolygonMode = FillMode.Solid;
-        GraphicsDevice.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        GraphicsDevice.PrimitiveTopology = PrimitiveType.TriangleList;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         GraphicsDevice.DepthTestEnabled = true;
         if (_outlineBuffer != null && DepthTesting.AllowsUnion(DepthTest) && GraphicsDevice.HasDepthAttachment &&

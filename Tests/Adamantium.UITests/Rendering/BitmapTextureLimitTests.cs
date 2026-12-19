@@ -42,7 +42,7 @@ public class BitmapTextureLimitTests
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => inner.ImportSharedSurface(descriptor);
 
         public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format,
-            ImageLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
+            TextureLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => inner.GetFontRenderer(graphicsDevice);
     }
@@ -125,7 +125,7 @@ public class BitmapTextureLimitTests
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => inner.ImportSharedSurface(descriptor);
 
         public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format,
-            ImageLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
+            TextureLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => inner.GetFontRenderer(graphicsDevice);
     }

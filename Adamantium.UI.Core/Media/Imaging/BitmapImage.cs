@@ -268,7 +268,7 @@ public sealed class BitmapImage : BitmapSource
                Depth = 1,
                InitialLayout = ImageLayout.Undefined,
                ImageAspect = ImageAspectFlagBits.ColorBit,
-               DesiredImageLayout = Layout,
+               DesiredImageLayout = (ImageLayout)Layout,
                MipLevels = 1,
                ArrayLayers = FrameCount
             };
@@ -286,7 +286,7 @@ public sealed class BitmapImage : BitmapSource
                   Depth = 1,
                   InitialLayout = ImageLayout.Undefined,
                   ImageAspect = ImageAspectFlagBits.ColorBit,
-                  DesiredImageLayout = Layout,
+                  DesiredImageLayout = (ImageLayout)Layout,
                   MipLevels = 1,
                   ArrayLayers = 1
                }, palette);

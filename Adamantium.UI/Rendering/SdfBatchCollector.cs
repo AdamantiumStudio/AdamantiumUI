@@ -104,7 +104,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         if (vp is { Length: > 0 }) ViewportSizeParam.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         TargetOriginParam.SetValue(new Vector2F(device.TargetOrigin.X, device.TargetOrigin.Y));
         ViewportOriginParam?.SetValue(vp is { Length: > 0 } ? new Vector2F(vp[0].X, vp[0].Y) : default);
-        device.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        device.PrimitiveTopology = PrimitiveType.TriangleStrip;
 
         device.VertexType = null;
         InstancesParam.SetValue(buffer.GetDeviceAddress() + firstInstance * (ulong)Stride);

@@ -261,7 +261,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
 
         device.VertexType = null;
         device.PolygonMode = FillMode.Solid;
-        device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        device.PrimitiveTopology = PrimitiveType.TriangleList;
         device.PrimitiveRestartEnable = false;
         device.ColorBlendEnabled = true;
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;

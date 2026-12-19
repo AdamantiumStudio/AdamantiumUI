@@ -835,7 +835,7 @@ public class GpuRenderUnitTests
     [Test]
     public void GraphicsResources_Unregister_OnDispose()
     {
-        var device = (GraphicsDevice)_device;
+        var device = (VulkanGraphicsDevice)_device;
         int before = device.RegisteredResourceCount;
 
         var verts = new Adamantium.Graphics.Core.Vertices.UIVertex[3];
@@ -855,7 +855,7 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderUnit_Dispose_FreesItsRenderers()
     {
-        var device = (GraphicsDevice)_device;
+        var device = (VulkanGraphicsDevice)_device;
 
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
         using var presenter = GraphicsPresenter.Create(_device, prms, "dispose_test");
@@ -907,7 +907,7 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderTarget_Dispose_FreesResolveTexture()
     {
-        var device = (GraphicsDevice)_device;
+        var device = (VulkanGraphicsDevice)_device;
         var before = device.RegisteredResourceCount;
 
         var rt = device.CreateRenderTarget(64, 64, MSAALevel.X4, SurfaceFormat.R8G8B8A8.UNorm);
@@ -1062,7 +1062,7 @@ public class GpuRenderUnitTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

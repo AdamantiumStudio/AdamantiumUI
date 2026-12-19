@@ -123,7 +123,7 @@ public sealed class GpuFillRenderComponent : UIRenderComponent
 
         _device.VertexType = null;   // the ring is read by address, six corners per edge
         _device.PolygonMode = FillMode.Solid;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         DepthTesting.Apply(_device, DepthTest);
         var ring = _ringBuffer.Acquire(RingBytes, out var write);

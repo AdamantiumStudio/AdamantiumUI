@@ -464,7 +464,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
         _group.LayerBox.SetValue(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
@@ -645,7 +645,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
         var box = new Vector4F(at.X, at.Y, at.Width, at.Height);
@@ -725,7 +725,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
         var texels = new Vector4F((float)entry.Width / entry.TextureWidth, (float)entry.Height / entry.TextureHeight, 0, 0);
@@ -770,7 +770,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
         var texels = backdrop.Texels;
@@ -959,7 +959,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        gd.PrimitiveTopology = PrimitiveType.TriangleList;
         gd.VertexType = null;
 
         _soft.BlurAxis.SetValue(axis);
@@ -1037,7 +1037,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
         // The mirrored layer: flipped about the floor halfway down the gap, moved sideways by its own offset.

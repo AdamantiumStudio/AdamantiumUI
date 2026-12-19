@@ -1423,7 +1423,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
 
         _device.VertexType = null;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        _device.PrimitiveTopology = PrimitiveType.TriangleStrip;
         curveData.SetValue(seg.CurveBuffer.GetDeviceAddress());
         pass.Apply();
         _device.Draw(4, count, 0, 0);
@@ -1503,7 +1503,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     {
         SetupInstancedState(projection);
         _device.VertexType = null;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 })
         {

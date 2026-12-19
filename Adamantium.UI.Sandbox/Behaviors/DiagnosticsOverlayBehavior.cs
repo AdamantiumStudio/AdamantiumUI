@@ -173,7 +173,7 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         }
 
         _ticking = true;
-        _fenceWait ??= Adamantium.Graphics.GraphicsDevice.MeasureFenceWait();
+        _fenceWait ??= Adamantium.Graphics.VulkanGraphicsDevice.MeasureFenceWait();
         _lastSample = System.Diagnostics.Stopwatch.GetTimestamp();
         _idleShown = false;
         _quietRefreshes = 0;
@@ -296,12 +296,12 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         _sumProc   += RuntimeStats.LastRenderProcMs;
         _sumDraw   += RuntimeStats.LastRenderDrawMs;
         _sumProcs  += RuntimeStats.LastProcessorsMs;
-        _sumWait   += Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        _sumWait   += Adamantium.Graphics.VulkanGraphicsDevice.LastFenceWaitMs;
         _sumPresent += RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastRecordMs > _windowMaxRecord) _windowMaxRecord = RuntimeStats.LastRecordMs;
         if (RuntimeStats.LastApplyMs > _windowMaxApply) _windowMaxApply = RuntimeStats.LastApplyMs;
-        if (Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs > _windowMaxWait)
-            _windowMaxWait = Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        if (Adamantium.Graphics.VulkanGraphicsDevice.LastFenceWaitMs > _windowMaxWait)
+            _windowMaxWait = Adamantium.Graphics.VulkanGraphicsDevice.LastFenceWaitMs;
         if (RuntimeStats.LastPresentMs > _windowMaxPresent) _windowMaxPresent = RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastProcessorsMs > _windowMaxProcs) _windowMaxProcs = RuntimeStats.LastProcessorsMs;
         if (RuntimeStats.LastBeginDrawMs > _windowMaxBegin) _windowMaxBegin = RuntimeStats.LastBeginDrawMs;

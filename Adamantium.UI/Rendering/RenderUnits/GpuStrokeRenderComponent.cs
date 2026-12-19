@@ -731,7 +731,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
 
         _device.VertexType = null;   // the stroke is read by address
         _device.PolygonMode = FillMode.Solid;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         _device.DepthTestEnabled = true;
 

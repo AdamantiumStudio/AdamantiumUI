@@ -392,7 +392,7 @@ public abstract class WindowRendererBase : IWindowRenderer
         gd.AlphaToCoverageEnable = false;
         gd.RasterizerDiscardEnabled = false;
         gd.LogicOperationsEnabled = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        gd.PrimitiveTopology = PrimitiveType.TriangleList;
         gd.VertexType = null;
         _opacityEffect.WindowAlpha.SetValue(opacity);
         _opacityEffect.WindowOpacityDrawPass.Apply();

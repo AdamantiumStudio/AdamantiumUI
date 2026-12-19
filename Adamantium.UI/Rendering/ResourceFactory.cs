@@ -51,10 +51,10 @@ public class ResourceFactory : IResourceFactory
         UInt32 height, 
         MSAALevel msaa, 
         SurfaceFormat format, 
-        ImageLayout desiredLayout)
+        TextureLayout desiredLayout)
     {
         return _graphicsDeviceService.ResourceLoaderDevice.CreateRenderTarget(width, height, msaa, format, TextureUsage.CopyDestination,
-            (TextureLayout)desiredLayout);
+            desiredLayout);
     }
 
     public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice)
