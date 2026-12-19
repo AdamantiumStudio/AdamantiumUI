@@ -3,6 +3,7 @@ using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Imaging;
+using Adamantium.Mathematics;
 using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
@@ -27,15 +28,15 @@ internal sealed class GroupBackdrop : IDisposable
 
     /// <summary>Copies <paramref name="region"/> (window device pixels) of the current target. False when there is nothing
     /// to copy; the group then blends with nothing under it.</summary>
-    public bool Capture(IGraphicsDevice gd, Rect2D region)
+    public bool Capture(IGraphicsDevice gd, Rectangle<int> region)
     {
         var source = gd?.CurrentRenderTarget?.ResolveTexture;
-        if (source == null || region.Extent.Width == 0 || region.Extent.Height == 0) return false;
+        if (source == null || region.Width <= 0 || region.Height <= 0) return false;
 
         var origin = gd.TargetOrigin;
-        var x = region.Offset.X - origin.X;
-        var y = region.Offset.Y - origin.Y;
-        if (x < 0 || y < 0 || x + region.Extent.Width > source.Width || y + region.Extent.Height > source.Height)
+        var x = region.X - origin.X;
+        var y = region.Y - origin.Y;
+        if (x < 0 || y < 0 || x + region.Width > source.Width || y + region.Height > source.Height)
         {
             return false;
         }
@@ -43,9 +44,9 @@ internal sealed class GroupBackdrop : IDisposable
         // In the target's own format: a blend-mode group rewrites its whole region from this copy, so a copy that lost
         // anything - sRGB decoded to eight bits, ten bits cut to eight - would band what the group does not even touch.
         var format = source is Texture texture ? texture.Description.Format : Format.R8G8B8A8_UNORM;
-        Ensure(gd, region.Extent.Width, region.Extent.Height, format);
+        Ensure(gd, (uint)region.Width, (uint)region.Height, format);
         Image = _ring[gd.CurrentFrame % (uint)_ring.Length];
-        Texels = (region.Extent.Width / (float)_width, region.Extent.Height / (float)_height);
+        Texels = (region.Width / (float)_width, region.Height / (float)_height);
 
         var commandBuffer = gd.CurrentCommandBuffer;
         gd.SuspendRendering();
@@ -67,12 +68,12 @@ internal sealed class GroupBackdrop : IDisposable
             SrcOffsets = new[]
             {
                 new Offset3D { X = x, Y = y, Z = 0 },
-                new Offset3D { X = x + (int)region.Extent.Width, Y = y + (int)region.Extent.Height, Z = 1 }
+                new Offset3D { X = x + region.Width, Y = y + region.Height, Z = 1 }
             },
             DstOffsets = new[]
             {
                 new Offset3D { X = 0, Y = 0, Z = 0 },
-                new Offset3D { X = (int)region.Extent.Width, Y = (int)region.Extent.Height, Z = 1 }
+                new Offset3D { X = region.Width, Y = region.Height, Z = 1 }
             }
         };
         commandBuffer.BlitImage(source.GetImage(), ImageLayout.TransferSrcOptimal,

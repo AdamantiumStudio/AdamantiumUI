@@ -47,9 +47,9 @@ internal sealed class InstancedKeyArena : BatchArena
 
     public override (int First, int Count) SegmentRange(int id) => _collector.KeyRange(_key, id);
 
-    public override Rect2D GetSegmentScissor(int id) => _collector.FlushScissor(id);
+    public override Rectangle<int>? GetSegmentScissor(int id) => _collector.FlushScissor(id);
 
-    public override void SetSegmentScissor(int id, Rect2D scissor) => _collector.SetFlushScissor(id, scissor);
+    public override void SetSegmentScissor(int id, Rectangle<int> scissor) => _collector.SetFlushScissor(id, scissor);
 
     /// <summary>No footprint is kept per flush record, so a placement cannot prove it misses this one and cuts instead of
     /// joining. A cut is refused below anyway, so the honest answer is "unknown" rather than a guess in either direction.</summary>
@@ -112,9 +112,9 @@ internal sealed class InstancedKeyArena : BatchArena
     /// <summary>Relocation has no meaning here: a key's array is its own, nothing else is packed after it, so an edit
     /// that does not fit in place is an edit the arena has no room for at all.</summary>
     public override bool RepointSegmentAroundStage(IGraphicsDevice device, int id, int first, int at, int replaced, int count,
-        Rect2D scissor, int stageFirst, int stageCount) => false;
+        Rectangle<int> scissor, int stageFirst, int stageCount) => false;
 
-    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rect2D scissor, int stageFirst, int stageCount)
+    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rectangle<int> scissor, int stageFirst, int stageCount)
         => _collector.AllocateFlushForKey(_key, scissor, _stage, stageFirst, stageCount);
 
     public override void UpdateSlotFromStage(IGraphicsDevice device, int slot, int stageIndex)

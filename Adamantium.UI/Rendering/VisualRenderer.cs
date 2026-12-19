@@ -399,8 +399,8 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
         _device.MSAALevel = presenter.MSAALevel;
         _device.Presenter = presenter;
 
-        var viewport = new Viewport { Width = width, Height = height, MinDepth = 0, MaxDepth = 1 };
-        var scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        var viewport = new Viewport<float>(0, 0, width, height, 0, 1);
+        var scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
 
         // A frame held back for want of room is drawn again at once, its buffers grown.
         for (var attempt = 0; attempt < 2; attempt++)

@@ -54,7 +54,7 @@ internal sealed class RegularPolygonCollector : ShapeSdfCollector<PolygonItem>
     internal static Vector4F ShapeNumbers(RegularPolygonPayload p, float scale) =>
         new(p.Corners, (float)(float)double.DegreesToRadians(p.StartAngle), (float)(p.RingThickness * scale), 0);
 
-    public bool TryAdd(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0,
+    public bool TryAdd(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         int clipSlot = -1, int fadeSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

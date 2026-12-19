@@ -32,7 +32,7 @@ public class InstancedFillCollectorTests
     private readonly StubResourceFactory _resourceFactory = new();
     private readonly List<RenderUnitContext> _contexts = [];
 
-    private static readonly Rect2D NoScissor = new() { Offset = new Offset2D(), Extent = new Extent2D { Width = 1000, Height = 1000 } };
+    private static readonly Rectangle<int> NoScissor = new(0, 0, 1000, 1000);
 
     [OneTimeSetUp]
     public void CreateDevice()

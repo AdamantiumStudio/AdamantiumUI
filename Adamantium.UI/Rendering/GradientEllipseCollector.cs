@@ -38,7 +38,7 @@ internal sealed class GradientEllipseCollector : BrushSdfCollector<GradientRectI
 
     public bool CanBatch(EllipsePayload p) => WantsBatch(p);
 
-    public bool TryAdd(EllipsePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0,
+    public bool TryAdd(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

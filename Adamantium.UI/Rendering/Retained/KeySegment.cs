@@ -1,6 +1,6 @@
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Core.Media;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.Retained;
@@ -95,7 +95,7 @@ internal sealed class KeySegment
     public bool MatPending;
     public bool MatWallpaper;
     public MaterialTreatment MatTreatment;
-    public Rect2D MatRegion;
+    public Rectangle<int> MatRegion;
     public ITexture MatSource;
     public MaterialAnchor MatAnchor;
 }

@@ -62,7 +62,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     // the fills, plus the shared clip and a logical union for the paint-order overlap test.
     private readonly List<KeySegment> _pendingKeys = new();
     private readonly List<IRenderUnit> _pendingUnits = new();
-    private Rect2D _scissor;
+    private Rectangle<int> _scissor;
     private double _uL, _uT, _uR, _uB;
     private bool _hasUnion;
 
@@ -507,7 +507,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable fill: append its per-instance world+color to its key's buffer and register the
     /// unit for a deferred fringe/stroke draw. False only if it can't be batched (no drawable mesh, or the instance buffer
     /// overflowed this frame) - the caller then draws that unit per-unit (fill included).</summary>
-    public bool TryAdd(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot,
+    public bool TryAdd(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot,
         int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedFill(out var key, out var meshObj, out var color)) return false;
@@ -550,7 +550,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable GRADIENT fill: append its per-instance world + gradient to its key's gradient
     /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched (no drawable mesh or
     /// buffer overflow) - the caller draws it per-unit.</summary>
-    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedGradientFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
@@ -611,7 +611,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable TEXTURED fill. The texture is bound per DRAW, so a change of texture inside one
     /// mesh ends the current run rather than the segment - the instances stay contiguous and each run remembers what to
     /// bind. False if it can't be batched (no frozen mesh, or the source is still decoding).</summary>
-    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedTexturedFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity, out var texture)) return false;
@@ -675,7 +675,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Collect one instanceable PATTERN/NOISE fill: append its per-instance world + pattern to its key's pattern
     /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched.</summary>
-    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedPatternFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
@@ -737,8 +737,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     ///
     /// <para>A run must agree about the image and the pass that reads it (a disagreement is refused, so the caller
     /// flushes); the captured region merely GROWS to cover every instance in it.</para></summary>
-    public bool TryAddMaterial(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds,
-        int transformSlot, Rect2D captureRegion, int clipSlot = -1, Rect? drawnBounds = null)
+    public bool TryAddMaterial(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds,
+        int transformSlot, Rectangle<int> captureRegion, int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedMaterialFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
         local = unit.PlaceBaked(local);
@@ -782,19 +782,15 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return true;
     }
 
-    private static Rect2D Union(Rect2D a, Rect2D b)
+    private static Rectangle<int> Union(Rectangle<int> a, Rectangle<int> b)
     {
-        if (a.Extent.Width == 0 || a.Extent.Height == 0) return b;
-        if (b.Extent.Width == 0 || b.Extent.Height == 0) return a;
-        var x = Math.Min(a.Offset.X, b.Offset.X);
-        var y = Math.Min(a.Offset.Y, b.Offset.Y);
-        var right = Math.Max(a.Offset.X + (int)a.Extent.Width, b.Offset.X + (int)b.Extent.Width);
-        var bottom = Math.Max(a.Offset.Y + (int)a.Extent.Height, b.Offset.Y + (int)b.Extent.Height);
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = x, Y = y },
-            Extent = new Extent2D { Width = (uint)(right - x), Height = (uint)(bottom - y) }
-        };
+        if (a.Width <= 0 || a.Height <= 0) return b;
+        if (b.Width <= 0 || b.Height <= 0) return a;
+        var x = Math.Min(a.X, b.X);
+        var y = Math.Min(a.Y, b.Y);
+        var right = Math.Max(a.X + a.Width, b.X + b.Width);
+        var bottom = Math.Max(a.Y + a.Height, b.Y + b.Height);
+        return new Rectangle<int>(x, y, right - x, bottom - y);
     }
 
     // The same PatternGeomData slots the pattern bake fills, carrying the material's numbers: tint in Color1 (alpha = its
@@ -876,7 +872,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <see cref="ArenaBatchId"/>.</summary>
     public byte BatchId => ArenaBatchId;
 
-    int IPendingBatch.Flush(IGraphicsDevice device, Rect2D fullScissor, Matrix4x4F projection) =>
+    int IPendingBatch.Flush(IGraphicsDevice device, Rectangle<int> fullScissor, Matrix4x4F projection) =>
         Flush(fullScissor, projection);
 
     /// <summary>Does a unit's logical bounds overlap the pending group? A later overlapping non-batched unit must draw
@@ -945,7 +941,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// units' fringe/stroke ON TOP (fill-under-fringe). Records the group into a pooled <see cref="FlushRecord"/> and
     /// draws THROUGH it (so the immediate draw and a later clean-frame replay share one path). Returns the record index
     /// for the op stream, or -1 if nothing was pending. Restores <paramref name="fullScissor"/> for the caller.</summary>
-    public int Flush(Rect2D fullScissor, Matrix4x4F projection)
+    public int Flush(Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         if (_pendingKeys.Count == 0 && _pendingUnits.Count == 0) return -1;
 
@@ -1046,7 +1042,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Re-issue a flush recorded earlier this cycle (a clean-frame replay): same key draws + deferred unit
     /// fringe/stroke, NO re-upload (the retained instance buffers still hold the bytes).</summary>
-    public void ReplayFlush(int index, Rect2D fullScissor, Matrix4x4F projection)
+    public void ReplayFlush(int index, Rectangle<int> fullScissor, Matrix4x4F projection)
         => DrawFlushRecord(_flushRecords[index], fullScissor, projection);
 
     /// <summary>Whether a recorded flush draws backdrop materials, which copy the frame out of the render pass.</summary>
@@ -1055,7 +1051,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Give a recorded flush a freshly derived clip - its scissor is a world-space rect frozen when it flushed,
     /// so a viewport that moved since describes a different frame (see RenderCache.RefreshMovedScissors).</summary>
-    public void SetFlushScissor(int index, Rect2D scissor)
+    public void SetFlushScissor(int index, Rectangle<int> scissor)
     {
         if (index >= 0 && index < _flushRecords.Count) _flushRecords[index].Scissor = scissor;
     }
@@ -1106,7 +1102,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return rec;
     }
 
-    private void DrawFlushRecord(FlushRecord rec, Rect2D fullScissor, Matrix4x4F projection)
+    private void DrawFlushRecord(FlushRecord rec, Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         // A curve fill draws from its own tiles, or - checking them - by walking its every piece.
         var tiled = CurveTilesEnabled ? 1u : 0u;
@@ -1118,8 +1114,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // Stamp this group's coverage mark wherever a fill lands, so the fringes below can tell "my group's fill"
             // from "an earlier group's, which I belong on top of".
             _device.StencilTestEnabled = true;
-            _device.StencilCompareOp = CompareOp.Always;
-            _device.StencilPassOp = StencilOp.Replace;
+            _device.StencilCompareOp = CompareFunction.Always;
+            _device.StencilPassOp = StencilOperation.Replace;
             _device.StencilWriteMask = 0xFF;
             _device.StencilReference = rec.StencilRef;
 
@@ -1163,8 +1159,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // true paint order - and with that, two overlapping shapes no longer have to be split into separate groups.
             // Earlier groups carry a LOWER mark and lie underneath, so the fringe still draws over them.
             _device.StencilTestEnabled = true;
-            _device.StencilCompareOp = CompareOp.Greater;   // draw where THIS key's mark is greater than what is there
-            _device.StencilPassOp = StencilOp.Keep;
+            _device.StencilCompareOp = CompareFunction.Greater;   // draw where THIS key's mark is greater than what is there
+            _device.StencilPassOp = StencilOperation.Unchanged;
             _device.StencilWriteMask = 0;
 
             _device.SetScissors(rec.Scissor);
@@ -1409,10 +1405,6 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
     }
 
-    private static bool ScissorSame(Rect2D a, Rect2D b) =>
-        a.Offset.X == b.Offset.X && a.Offset.Y == b.Offset.Y &&
-        a.Extent.Width == b.Extent.Width && a.Extent.Height == b.Extent.Height;
-
 
     // Shared InstancedFill device state (all keys draw the same way; only the mesh topology varies).
     /// <summary>Device address of the shared transform table - the vertex shader fetches each instance's slot matrix from
@@ -1451,9 +1443,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _material?.TargetOrigin.SetValue(origin);
 
         _device.VertexType = typeof(UIVertex);
-        _device.PolygonMode = PolygonMode.Fill;
+        _device.PolygonMode = FillMode.Solid;
         _device.RasterizerDiscardEnabled = false;   // a prior compute pass (fringe/stroke expander) may have left discard ON
-        _device.CullMode = CullModeFlagBits.None;    // 2D fills: never cull (tessellated winding is arbitrary)
+        _device.CullMode = CullMode.None;    // 2D fills: never cull (tessellated winding is arbitrary)
         _device.ColorBlendEnabled = true;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         DepthTesting.Apply(_device, DepthTest);
@@ -1692,7 +1684,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return -1;
     }
 
-    internal Rect2D FlushScissor(int flush) => flush >= 0 && flush < _flushCount ? _flushRecords[flush].Scissor : null;
+    internal Rectangle<int>? FlushScissor(int flush) => flush >= 0 && flush < _flushCount ? _flushRecords[flush].Scissor : null;
 
     /// <summary>Take this component's deferred fringe/stroke out of every LIVE record. The other half of "it stopped
     /// drawing": its shape rides the instance buffer and blanks with it, but its ink is a per-unit draw the record holds
@@ -1791,7 +1783,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Give a staged run a flush of its OWN - a control that drew no vector fill until now. A new record rather
     /// than a new entry in an existing one: a record carries ONE coverage mark and one clip, and joining a stranger's
     /// group would put this shape's fringe under a mark that is not its own.</summary>
-    internal int AllocateFlushForKey(object key, Rect2D scissor, List<GeometryInstance> stage, int stageFirst, int stageCount)
+    internal int AllocateFlushForKey(object key, Rectangle<int> scissor, List<GeometryInstance> stage, int stageFirst, int stageCount)
     {
         if (key is not KeySegment seg || stageCount <= 0) return -1;
 

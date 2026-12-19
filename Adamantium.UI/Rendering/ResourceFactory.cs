@@ -53,7 +53,8 @@ public class ResourceFactory : IResourceFactory
         SurfaceFormat format, 
         ImageLayout desiredLayout)
     {
-        return _graphicsDeviceService.ResourceLoaderDevice.CreateRenderTarget(width, height, msaa, format, ImageUsageFlagBits.TransferDstBit, desiredLayout);
+        return _graphicsDeviceService.ResourceLoaderDevice.CreateRenderTarget(width, height, msaa, format, TextureUsage.CopyDestination,
+            (TextureLayout)desiredLayout);
     }
 
     public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice)

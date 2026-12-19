@@ -19,7 +19,7 @@ public partial class RenderCache
     private readonly Stack<CommandGroup> _openGroups = new();
 
     // The scissor the groups open in the walk cut their draws by, in window device pixels; null while none does.
-    private Rect2D _commandScissor;
+    private Rectangle<int>? _commandScissor;
 
     // A copy of what lies under a blending group for each depth of groups open at once: an inner group copies while the
     // outer one still needs its own.
@@ -82,7 +82,7 @@ public partial class RenderCache
     // The walk meets a group's mark at `index` among the group's units: does what the mark asks and says which unit to
     // draw next - past whatever of the group is not drawn.
     private int WalkGroupMark(IGraphicsDevice device, ControlGroup group, int index, GroupMarkRenderUnit mark,
-        ref Rect2D fullScissor, ref bool scissorNarrowed)
+        ref Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         if (_recording)
         {
@@ -120,7 +120,7 @@ public partial class RenderCache
 
     // Groups never reach past their element: the recording closes what it leaves open, so nothing is open here unless
     // its units came out of step with its marks - and then what is open is closed before the next element draws.
-    private void EndGroupsLeftOpen(IGraphicsDevice device, ref Rect2D fullScissor, ref bool scissorNarrowed)
+    private void EndGroupsLeftOpen(IGraphicsDevice device, ref Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         while (_openGroups.Count > 0)
         {
@@ -149,7 +149,7 @@ public partial class RenderCache
     }
 
     private int BeginGroup(IGraphicsDevice device, ControlGroup group, int index, GroupMarkRenderUnit mark,
-        ref Rect2D fullScissor, ref bool scissorNarrowed)
+        ref Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         var state = mark.Group ??= new CommandGroup(mark);
         state.Units = group.Units;
@@ -200,7 +200,7 @@ public partial class RenderCache
 
             _openGroups.Push(state);
             // In a stretch of the stream of its own, so a replay can cut by it again what it cuts.
-            FlushKeepingScissor(device, fullScissor, ref scissorNarrowed);
+            FlushSavingNarrowed(device, fullScissor, ref scissorNarrowed);
             _commandScissor = state.Scissor;
             RecordGroupMark(mark);
             return contentAt + 1;
@@ -216,7 +216,7 @@ public partial class RenderCache
 
     // Flushes the batches at a group cut to a rectangle without forgetting that the device's scissor may still be narrow:
     // the flush puts it back only when something drew, and an unclipped draw after the group must still widen it.
-    private void FlushKeepingScissor(IGraphicsDevice device, Rect2D fullScissor, ref bool scissorNarrowed)
+    private void FlushSavingNarrowed(IGraphicsDevice device, Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         var narrowed = scissorNarrowed;
         FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -224,7 +224,7 @@ public partial class RenderCache
     }
 
     // What a group opened here may draw on: the scissor of a group around it that cuts, the target of one drawn apart.
-    private Rect2D BoundsInside(Rect2D fullScissor)
+    private Rectangle<int> BoundsInside(Rectangle<int> fullScissor)
     {
         var bounds = _commandScissor is { } outer ? Intersect(fullScissor, outer) : fullScissor;
         return EnclosingLayer() is { } enclosing ? Intersect(bounds, enclosing.Region) : bounds;
@@ -233,8 +233,8 @@ public partial class RenderCache
     // How a group is drawn where things stand now, within `bounds`, and the scissor or the region that takes - the walk
     // decides by it, a replay places the group again by it (`cutAllowed` false keeps one drawn apart drawn apart). Says
     // where its content starts and the unit past its end.
-    private CommandGroupMode Place(CommandGroup state, Rect2D fullScissor, Rect2D bounds, bool cutAllowed,
-        out Rect2D area, out int contentAt, out int end)
+    private CommandGroupMode Place(CommandGroup state, Rectangle<int> fullScissor, Rectangle<int> bounds, bool cutAllowed,
+        out Rectangle<int> area, out int contentAt, out int end)
     {
         area = default;
         var units = state.Units;
@@ -268,7 +268,7 @@ public partial class RenderCache
             if (AlongTheAxes(clipWorld))
             {
                 area = Intersect(ToFramebufferScissor(rect.TransformToAABB(clipWorld), fullScissor), bounds);
-                return area.Extent.Width == 0 || area.Extent.Height == 0
+                return area.Width <= 0 || area.Height <= 0
                     ? CommandGroupMode.Skipped
                     : CommandGroupMode.Scissor;
             }
@@ -281,21 +281,21 @@ public partial class RenderCache
         {
             // A mask covering nothing shows nothing of the group.
             area = clip.Width <= 0 || clip.Height <= 0
-                ? new Rect2D { Offset = new Offset2D(), Extent = new Extent2D() }
+                ? default
                 : Intersect(area, ToFramebufferScissor(clip.Inflate(fringe), fullScissor));
         }
 
-        return area.Extent.Width == 0 || area.Extent.Height == 0 ? CommandGroupMode.Skipped : CommandGroupMode.Layer;
+        return area.Width <= 0 || area.Height <= 0 ? CommandGroupMode.Skipped : CommandGroupMode.Layer;
     }
 
-    private void EndGroup(IGraphicsDevice device, GroupMarkRenderUnit mark, ref Rect2D fullScissor,
+    private void EndGroup(IGraphicsDevice device, GroupMarkRenderUnit mark, ref Rectangle<int> fullScissor,
         ref bool scissorNarrowed)
     {
         var state = _openGroups.Peek();
         switch (state.Mode)
         {
             case CommandGroupMode.Scissor:
-                FlushKeepingScissor(device, fullScissor, ref scissorNarrowed);
+                FlushSavingNarrowed(device, fullScissor, ref scissorNarrowed);
                 _openGroups.Pop();
                 _commandScissor = state.OuterScissor;
                 if (mark != null)
@@ -334,7 +334,7 @@ public partial class RenderCache
     }
 
     // A group still open when its element's units run out is laid down there - when its content was reached at all.
-    private Rect2D FinishGroup(IGraphicsDevice device, CommandGroup state, Rect2D fullScissor)
+    private Rectangle<int> FinishGroup(IGraphicsDevice device, CommandGroup state, Rectangle<int> fullScissor)
     {
         if (state.MaskOpen)
         {
@@ -356,7 +356,7 @@ public partial class RenderCache
     private readonly HashSet<CommandGroup> _contentOpen = [];
 
     // What the device does at a mark of a group drawn apart, the same in the walk and in a replay of it.
-    private Rect2D ApplyGroupMark(IGraphicsDevice device, GroupMarkRenderUnit mark, Rect2D fullScissor)
+    private Rectangle<int> ApplyGroupMark(IGraphicsDevice device, GroupMarkRenderUnit mark, Rectangle<int> fullScissor)
     {
         var state = mark.Group;
         _offscreenLayers ??= new OffscreenLayers();
@@ -388,7 +388,7 @@ public partial class RenderCache
         }
     }
 
-    private Rect2D OpenGroupContent(IGraphicsDevice device, CommandGroup state, Rect2D fullScissor)
+    private Rectangle<int> OpenGroupContent(IGraphicsDevice device, CommandGroup state, Rectangle<int> fullScissor)
     {
         // A cut is no group of its own: what blends inside one mixes with what lies under it, as it would uncut.
         state.StartsFromBackdrop = OnlyCuts(state.Options) && state.HoldsBlend;
@@ -417,7 +417,7 @@ public partial class RenderCache
         options.Mask == null && options.BlendMode == BlendMode.Normal && options.Opacity >= 1;
 
 
-    private Rect2D CloseGroup(IGraphicsDevice device, CommandGroup state)
+    private Rectangle<int> CloseGroup(IGraphicsDevice device, CommandGroup state)
     {
         if (_openGroups.Count > 0 && ReferenceEquals(_openGroups.Peek(), state))
         {
@@ -449,7 +449,7 @@ public partial class RenderCache
     // A replayed frame meets a recorded mark: the device does what it did when the walk recorded it - for a group that
     // moved, where it stands now. `hidden` says the group, moved out of sight, draws nothing this frame: its ops up to
     // its end are passed over.
-    private Rect2D ReplayGroupMark(IGraphicsDevice device, GroupMarkRenderUnit mark, Rect2D fullScissor, out bool hidden)
+    private Rectangle<int> ReplayGroupMark(IGraphicsDevice device, GroupMarkRenderUnit mark, Rectangle<int> fullScissor, out bool hidden)
     {
         hidden = false;
         var state = mark.Group;
@@ -510,7 +510,7 @@ public partial class RenderCache
 
     // A recorded scissor inside an open group, where the group lets it reach this frame: the walk recorded it cut by
     // where the group stood then.
-    private Rect2D CutByGroups(IUIComponent owner, Rect2D fullScissor)
+    private Rectangle<int> CutByGroups(IUIComponent owner, Rectangle<int> fullScissor)
     {
         var scissor = ScissorIn(owner, fullScissor);
         return _commandScissor is { } cut ? Intersect(scissor, cut) : scissor;

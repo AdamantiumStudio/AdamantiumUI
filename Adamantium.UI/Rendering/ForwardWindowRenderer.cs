@@ -7,6 +7,7 @@ using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Rendering.Verification;
+using Adamantium.Mathematics;
 using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
@@ -40,14 +41,10 @@ public class ForwardWindowRenderer : WindowRendererBase
         var width = (uint)Math.Round(Window.ClientWidth * RenderScale);
         var height = (uint)Math.Round(Window.ClientHeight * RenderScale);
 
-        // New objects, never written into: the render thread draws the frame in flight with the ones it took, and a size
-        // written under it changed that frame's scissor halfway through.
-        Viewport = new Viewport
-        {
-            X = Viewport.X, Y = Viewport.Y, Width = width, Height = height,
-            MinDepth = Viewport.MinDepth, MaxDepth = Viewport.MaxDepth
-        };
-        Scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        // Each set publishes a new box, never written into: the render thread draws the frame in flight with the values it
+        // took, and a size written under it changed that frame's scissor halfway through.
+        Viewport = Viewport with { Width = width, Height = height };
+        Scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
         
         Parameters.Width = width;
         Parameters.Height = height;
@@ -128,10 +125,11 @@ public class ForwardWindowRenderer : WindowRendererBase
     {
         if (Window == null) return;
 
+        var scissor = Scissor;
         GraphicsDevice.SetViewports(Viewport);
-        GraphicsDevice.SetScissors(Scissor);
+        GraphicsDevice.SetScissors(scissor);
         var t0 = Stopwatch.GetTimestamp();
-        _renderCache.Render(GraphicsDevice, Scissor);
+        _renderCache.Render(GraphicsDevice, scissor);
         RuntimeStats.LastRenderDrawMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         if (_renderCache.Moves)
         {

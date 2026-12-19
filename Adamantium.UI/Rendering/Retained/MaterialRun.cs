@@ -1,6 +1,6 @@
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Core.Media;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Rendering.Retained;
 
@@ -8,4 +8,4 @@ namespace Adamantium.UI.Rendering.Retained;
 /// (<paramref name="Wallpaper"/>), through one <paramref name="Treatment"/>, captured from <paramref name="Region"/>, or a
 /// picture of the author's own (<paramref name="Source"/>) pinned to <paramref name="Anchor"/>.</summary>
 internal readonly record struct MaterialRun(KeySegment Segment, uint First, uint Count, bool Wallpaper,
-    MaterialTreatment Treatment, Rect2D Region, ITexture Source, MaterialAnchor Anchor);
+    MaterialTreatment Treatment, Rectangle<int> Region, ITexture Source, MaterialAnchor Anchor);

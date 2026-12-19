@@ -106,7 +106,7 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
         UIBasicEffect.BasicColoredMeshPass.Apply();
 
         GraphicsDevice.VertexType = null;   // the corners are read by address
-        GraphicsDevice.PolygonMode = PolygonMode.Fill;
+        GraphicsDevice.PolygonMode = FillMode.Solid;
         GraphicsDevice.PrimitiveTopology = PrimitiveTopology.TriangleList;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         GraphicsDevice.DepthTestEnabled = true;
@@ -122,7 +122,7 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
         GraphicsDevice.Draw((uint)_vertices.Length, 1);
     }
 
-    private void DrawTopmostOnce(Rect2D scratch)
+    private void DrawTopmostOnce(Rectangle<int> scratch)
     {
         DepthUnion.Settle(GraphicsDevice, scratch);
         GraphicsDevice.Draw((uint)_vertices.Length, 1);

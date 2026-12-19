@@ -70,7 +70,7 @@ internal sealed class EllipseBatchCollector : ShapeSdfCollector<EllipseItem>
     // Bake one solid ellipse fill (bounds -> world, color straight with opacity folded in) into the pending segment.
     // False only if it can't be baked (rotated/sheared world or a GPU-buffer overflow this frame) - the caller then draws
     // that ellipse via the per-unit path.
-    public bool TryAdd(EllipsePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0,
+    public bool TryAdd(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

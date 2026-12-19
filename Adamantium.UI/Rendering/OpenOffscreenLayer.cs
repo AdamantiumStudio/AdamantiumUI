@@ -14,7 +14,7 @@ internal readonly record struct OpenOffscreenLayer(
     IRenderTarget Color,
     uint TextureWidth,
     uint TextureHeight,
-    Rect2D Region,
+    Rectangle<int> Region,
     CachedLayer Entry,
     int Slot,
     ulong Print,

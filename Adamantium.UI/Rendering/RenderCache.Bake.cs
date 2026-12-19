@@ -1018,11 +1018,11 @@ public partial class RenderCache
     }
 
     // The frame's window scissor, for the cull test in CollectMovedSubtree.
-    private Adamantium.Vulkan.Core.Rect2D _cullScissor;
+    private Rectangle<int> _cullScissor;
 
     // This frame's full scissor. The WALK is handed it as an argument, but a patch is not - and a patch re-bakes records
     // that carry a clip slot, so it has to be able to ask for one too.
-    private Adamantium.Vulkan.Core.Rect2D _frameScissor;
+    private Rectangle<int> _frameScissor;
 
     // Carries ordinary (non-node) movers by re-baking their subtree's drawn units via ResolveBake + PatchSlot, which also
     // works under motion nodes; O(subtree), not O(scene). False hands the frame to the walk.
@@ -1031,7 +1031,7 @@ public partial class RenderCache
 
     // The subtree lists are this pass's scratch and are emptied however it ends: left filled, they kept whatever moved
     // last alive until something moved again - in an idle window, a removed inspector's rows and what they showed.
-    private bool RefreshMovedComponents(IGraphicsDevice device, Adamantium.Vulkan.Core.Rect2D fullScissor)
+    private bool RefreshMovedComponents(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         try
         {
@@ -1045,7 +1045,7 @@ public partial class RenderCache
         }
     }
 
-    private bool RefreshMovedSubtrees(IGraphicsDevice device, Adamantium.Vulkan.Core.Rect2D fullScissor)
+    private bool RefreshMovedSubtrees(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         _cullScissor = fullScissor;
 
@@ -1182,7 +1182,7 @@ public partial class RenderCache
 
     /// <summary>Rewrite every live clip slot from its owner's current shape. One 32-byte write per clip, and it is what
     /// makes a rounded clip follow a resize or an animated radius without the frame being re-recorded.</summary>
-    private void RefreshClipSlots(Vulkan.Core.Rect2D fullScissor)
+    private void RefreshClipSlots(Rectangle<int> fullScissor)
     {
         if (_transformTable == null) return;
 
@@ -1190,7 +1190,7 @@ public partial class RenderCache
         RefreshClipSlots(_innerClipOwners, inner: true, fullScissor);
     }
 
-    private void RefreshClipSlots(Dictionary<IUIComponent, int> owners, bool inner, Vulkan.Core.Rect2D fullScissor)
+    private void RefreshClipSlots(Dictionary<IUIComponent, int> owners, bool inner, Rectangle<int> fullScissor)
     {
         foreach (var (owner, slot) in owners)
         {
@@ -1207,7 +1207,7 @@ public partial class RenderCache
     // shape a per-unit draw takes as uniforms comes back - a box on the screen either way: such a draw may have no table
     // to read a slot from, so a clip on its plane cuts it as the box around its trapezoid, as before.
     private (Vector4F Box, Vector4F Radii) WriteClipSlot(IUIComponent owner, LayoutSnapshot s, bool inner, int slot,
-        Vulkan.Core.Rect2D fullScissor)
+        Rectangle<int> fullScissor)
     {
         if (CutsOnItsPlane(owner) && ToOwnerPlane(World(owner)) is { } toLocal)
         {
@@ -1270,7 +1270,7 @@ public partial class RenderCache
 
     // A rounded clip in device pixels: its edge, or the inner edge of its stroke, for what it holds.
     private (Vector4F Box, Vector4F Radii) ClipShape(IUIComponent owner, LayoutSnapshot s, bool inner,
-        Vulkan.Core.Rect2D fullScissor)
+        Rectangle<int> fullScissor)
     {
         var world = World(owner);
         var radii = s.ClipRadii * (float)_renderScale;
@@ -1291,7 +1291,7 @@ public partial class RenderCache
     // two parted by a pixel at fractional scales. Null when nothing of it shows, which a shader would read as no clip at
     // all: the edge cuts then.
     private Vector4F? InnerClipBox(IUIComponent owner, Size<double> size, float inset, Matrix4x4F world,
-        Vulkan.Core.Rect2D fullScissor)
+        Rectangle<int> fullScissor)
     {
         var edge = EdgeBox(size, world);
         var plain = IsPlainOffset(world);
@@ -1320,12 +1320,12 @@ public partial class RenderCache
 
     // A rounded clip's box in device pixels, cut to the window - but whole inside a layer drawn whole, which draws past
     // the window and would have the clip's corners come round at the window's edge.
-    private Vector4F ClipBox(IUIComponent owner, Rect box, Vulkan.Core.Rect2D fullScissor)
+    private Vector4F ClipBox(IUIComponent owner, Rect box, Rectangle<int> fullScissor)
     {
         if (!InsideWhole(owner))
         {
             var cut = ToClipScissor(box, fullScissor);
-            return new Vector4F(cut.Offset.X, cut.Offset.Y, cut.Extent.Width, cut.Extent.Height);
+            return new Vector4F(cut.X, cut.Y, cut.Width, cut.Height);
         }
 
         var left = DevicePixels.ToDevicePixel(box.X, _renderScale);
@@ -1345,7 +1345,7 @@ public partial class RenderCache
     }
 
     // The nearest rounded clip's slot only; outer ancestors still clip rectangularly through the scissor.
-    private int RoundedClipSlot(IUIComponent c, Vulkan.Core.Rect2D fullScissor)
+    private int RoundedClipSlot(IUIComponent c, Rectangle<int> fullScissor)
     {
         if (c == null || _transformTable == null) return -1;
         if (_clipSlotCache.TryGetValue(c, out var cached)) return cached;
@@ -1384,7 +1384,7 @@ public partial class RenderCache
     /// <summary>The rounded clip as a SHAPE (device px), for a per-unit draw that takes it as a uniform instead of
     /// reading the table by slot. Zero size = no clip. Asks the slot walk above so both answers come from one place.
     /// A slot the shader could not reach also answers "no clip" here, exactly as it does there.</summary>
-    private (Vector4F Box, Vector4F Radii) RoundedClipShape(IUIComponent c, Vulkan.Core.Rect2D fullScissor)
+    private (Vector4F Box, Vector4F Radii) RoundedClipShape(IUIComponent c, Rectangle<int> fullScissor)
     {
         var slot = RoundedClipSlot(c, fullScissor);
         return slot >= 0 && _clipShapeCache.TryGetValue(c, out var shape) ? shape : default;
@@ -1393,7 +1393,7 @@ public partial class RenderCache
     /// <summary>The rounded clip that cuts <paramref name="held"/>, laid down on <paramref name="holder"/>: the holder's
     /// inner one where it has a stroke, unless it adorns the holder.</summary>
     private (Vector4F Box, Vector4F Radii) RoundedClipShapeOn(IUIComponent holder, IUIComponent held,
-        Vulkan.Core.Rect2D fullScissor)
+        Rectangle<int> fullScissor)
     {
         var s = ApplySnap(holder);
         return s.ClipInset > 0 && held.ClippedByRenderParent

@@ -106,7 +106,7 @@ internal sealed class HaloRectCollector : ShapeSdfCollector<HaloRectItem>
     /// baked (aura first, then shadow). False on a rotated/sheared world, where the axis-aligned instance cannot hold
     /// the shape and the caller falls back to drawing nothing rather than something wrong.</summary>
     public bool TryAdd(HaloBand[] bands, bool inner, Rect destinationRect, ProceduralGeometry.CornerRadius corners, HaloShape shape,
-        Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0,
+        Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         ITexture field = null, double fieldRange = 0, int clipSlot = -1, int fadeSlot = -1, double underWidth = 0,
         HaloPick pick = HaloPick.All)
     {

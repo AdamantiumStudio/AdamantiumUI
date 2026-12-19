@@ -20,15 +20,15 @@ public partial class RenderCache
         }
     }
 
-    private bool FitTextBands(Rect2D fullScissor)
+    private bool FitTextBands(Rectangle<int> fullScissor)
     {
         if (_bandedText.Count == 0)
         {
             return false;
         }
 
-        var window = new Rect(fullScissor.Offset.X / _renderScale, fullScissor.Offset.Y / _renderScale,
-            fullScissor.Extent.Width / _renderScale, fullScissor.Extent.Height / _renderScale);
+        var window = new Rect(fullScissor.X / _renderScale, fullScissor.Y / _renderScale,
+            fullScissor.Width / _renderScale, fullScissor.Height / _renderScale);
         var rebuilt = false;
         _bandsDropped.Clear();
         foreach (var text in _bandedText)

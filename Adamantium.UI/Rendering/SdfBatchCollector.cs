@@ -89,8 +89,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         // Set what this draw DEPENDS on, don't inherit it. The color mask is device state like any other, and a pass
         // that borrows it (the strokes' union coverage masks color off for its depth pass) would otherwise leave these
         // instances writing nothing at all.
-        device.ColorComponentFlags =ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                  ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        device.ColorComponentFlags = ColorWriteMask.All;
         device.ColorBlendEnabled = true;
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         device.PrimitiveRestartEnable = true;

@@ -34,12 +34,12 @@ internal sealed class BackdropCapture : IDisposable
 
     /// <summary>Where the capture came from, in DEVICE pixels - the material's pixel shader needs it to map a fragment
     /// back into the copy.</summary>
-    public Rect2D Region { get; private set; }
+    public Rectangle<int> Region { get; private set; }
 
     /// <summary>Copy the frame region behind an element into this capture, breaking the render pass open around the
     /// transfer and re-opening it afterwards. Returns false when there is nothing to copy (no target, empty region) -
     /// the caller then draws the element without a backdrop rather than with a stale one.</summary>
-    public bool Capture(IGraphicsDevice gd, Rect2D region, int downscale = Downscale)
+    public bool Capture(IGraphicsDevice gd, Rectangle<int> region, int downscale = Downscale)
     {
         if (gd == null) return false;
 
@@ -52,10 +52,10 @@ internal sealed class BackdropCapture : IDisposable
         // bounds is a GPU fault, not a clipped copy. A layer's target holds one region of the window, so the window's
         // pixels move into its own first.
         var origin = gd.TargetOrigin;
-        var x = (int)Math.Clamp(region.Offset.X - origin.X, 0, (int)source.Width);
-        var y = (int)Math.Clamp(region.Offset.Y - origin.Y, 0, (int)source.Height);
-        var right = (int)Math.Clamp(region.Offset.X - origin.X + region.Extent.Width, 0, source.Width);
-        var bottom = (int)Math.Clamp(region.Offset.Y - origin.Y + region.Extent.Height, 0, source.Height);
+        var x = Math.Clamp(region.X - origin.X, 0, (int)source.Width);
+        var y = Math.Clamp(region.Y - origin.Y, 0, (int)source.Height);
+        var right = (int)Math.Clamp((long)region.X - origin.X + region.Width, 0, source.Width);
+        var bottom = (int)Math.Clamp((long)region.Y - origin.Y + region.Height, 0, source.Height);
         if (right - x < downscale || bottom - y < downscale) return false;
 
         var w = (uint)Math.Max(1, (right - x) / downscale);
@@ -70,11 +70,7 @@ internal sealed class BackdropCapture : IDisposable
         _current = _ring[gd.CurrentFrame % (uint)_ring.Length];
         if (_current == null) return false;
 
-        Region = new Rect2D
-        {
-            Offset = new Offset2D { X = x + origin.X, Y = y + origin.Y },
-            Extent = new Extent2D { Width = (uint)(right - x), Height = (uint)(bottom - y) }
-        };
+        Region = new Rectangle<int>(x + origin.X, y + origin.Y, right - x, bottom - y);
 
         var commandBuffer = gd.CurrentCommandBuffer;
         gd.SuspendRendering();
@@ -220,8 +216,8 @@ internal sealed class BackdropCapture : IDisposable
             };
 
             commandBuffer.BeginRendering(info);
-            gd.SetViewports(new Viewport { Width = nw, Height = nh, MaxDepth = 1.0f });
-            gd.SetScissors(info.RenderArea);
+            gd.SetViewports(new Viewport<float>(0, 0, nw, nh, 0, 1));
+            gd.SetScissors(new Rectangle<int>(0, 0, nw, nh));
 
             _blur.SourceTexture.SetResource(texture.GetLevelTexture(level - 1));
             _blur.SourceSampler.SetResource(SamplerStates.LinearClampToEdge);

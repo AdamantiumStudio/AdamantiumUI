@@ -117,12 +117,12 @@ internal sealed class OffscreenLayers : IDisposable
     public (DrawSpace Outer, bool Whole) Closing => (_spaces.Peek().Outer, _spaces.Peek().Whole);
 
     // One for every open layer and bands, whatever became of them: what to go back to, decided when they opened.
-    private readonly Stack<(DrawSpace Outer, Viewport Viewport, bool Whole)> _spaces = new();
+    private readonly Stack<(DrawSpace Outer, Viewport<float> Viewport, bool Whole)> _spaces = new();
 
     // Into the space drawing lands in from here: the one it was in - the given projection and bounds - or, drawn whole,
     // the region's own: its viewport and a projection onto it, so a window pixel lands on the same surface pixel and what
     // lies past the window is drawn too.
-    private DrawSpace EnterSpace(IGraphicsDevice gd, Rect2D region, Matrix4x4F projection, Rect2D bounds, bool whole)
+    private DrawSpace EnterSpace(IGraphicsDevice gd, Rectangle<int> region, Matrix4x4F projection, Rectangle<int> bounds, bool whole)
     {
         var outer = new DrawSpace(projection, bounds, _spaces.Count > 0 && Space.Own);
         var viewport = gd is { CurrentViewports.Length: > 0 } ? gd.CurrentViewports[0] : default;
@@ -132,24 +132,20 @@ internal sealed class OffscreenLayers : IDisposable
             return Space = outer;
         }
 
-        if (gd == null || region.Extent.Width == 0 || region.Extent.Height == 0 || !(viewport.Width > 0)
+        if (gd == null || region.Width <= 0 || region.Height <= 0 || !(viewport.Width > 0)
             || !(viewport.Height > 0))
         {
             return Space = outer with { Bounds = region, Own = true };
         }
 
-        var width = (float)region.Extent.Width;
-        var height = (float)region.Extent.Height;
+        var width = (float)region.Width;
+        var height = (float)region.Height;
         var onto = Matrix4x4F.Identity;
         onto.M11 = viewport.Width / width;
         onto.M22 = viewport.Height / height;
-        onto.M41 = onto.M11 - 1f + 2f * (viewport.X - region.Offset.X) / width;
-        onto.M42 = onto.M22 - 1f + 2f * (viewport.Y - region.Offset.Y) / height;
-        gd.SetViewports(new Viewport
-        {
-            X = region.Offset.X, Y = region.Offset.Y, Width = width, Height = height,
-            MinDepth = viewport.MinDepth, MaxDepth = viewport.MaxDepth
-        });
+        onto.M41 = onto.M11 - 1f + 2f * (viewport.X - region.X) / width;
+        onto.M42 = onto.M22 - 1f + 2f * (viewport.Y - region.Y) / height;
+        gd.SetViewports(new Viewport<float>(region.X, region.Y, width, height, viewport.MinDepth, viewport.MaxDepth));
         gd.SetScissors(region);
         return Space = new DrawSpace(outer.Projection * onto, region, true);
     }
@@ -171,10 +167,10 @@ internal sealed class OffscreenLayers : IDisposable
     /// edge fades. Drawn <paramref name="whole"/>, in the region's own space; otherwise in the one opened over, its
     /// <paramref name="projection"/> and <paramref name="bounds"/>. <see cref="EndBands"/> goes back to the target and the
     /// space it was opened over.</summary>
-    public DrawSpace BeginBands(IGraphicsDevice gd, object owner, Rect2D region, Matrix4x4F projection, Rect2D bounds,
+    public DrawSpace BeginBands(IGraphicsDevice gd, object owner, Rectangle<int> region, Matrix4x4F projection, Rectangle<int> bounds,
         bool whole)
     {
-        if (gd?.CurrentRenderTarget == null || region.Extent.Width == 0 || region.Extent.Height == 0)
+        if (gd?.CurrentRenderTarget == null || region.Width <= 0 || region.Height <= 0)
         {
             _bands.Push(default);
             return EnterSpace(gd, region, projection, bounds, whole);
@@ -187,7 +183,7 @@ internal sealed class OffscreenLayers : IDisposable
         }
 
         entry.LastUsed = _frame;
-        EnsureRing(gd, entry, region.Extent.Width, region.Extent.Height);
+        EnsureRing(gd, entry, (uint)region.Width, (uint)region.Height);
         EnsureBands(gd, entry);
         var slot = (entry.BandsLatest + 1) % entry.BandsRing.Length;
         var target = entry.BandsRing[slot];
@@ -204,7 +200,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ClearColor = Colors.Transparent;
         gd.MSAALevel = MSAALevel.None;
         gd.BeginRendering(gd.CurrentCommandBuffer);
-        gd.TargetOrigin = new NativePoint(region.Offset.X, region.Offset.Y);
+        gd.TargetOrigin = new NativePoint(region.X, region.Y);
         return EnterSpace(gd, region, projection, bounds, whole);
     }
 
@@ -261,7 +257,7 @@ internal sealed class OffscreenLayers : IDisposable
         for (var i = 0; i < entry.BandsRing.Length; i++)
         {
             entry.BandsRing[i] = gd.CreateRenderTarget(entry.TextureWidth, entry.TextureHeight, MSAALevel.None, format,
-                ImageUsageFlagBits.SampledBit, ImageLayout.ShaderReadOnlyOptimal, $"LayerBands:{i}");
+                TextureUsage.Sampled, TextureLayout.ShaderRead, $"LayerBands:{i}");
         }
 
         entry.BandsLatest = -1;
@@ -273,23 +269,23 @@ internal sealed class OffscreenLayers : IDisposable
     /// <paramref name="projection"/> and <paramref name="bounds"/>. <paramref name="reused"/> means its
     /// texture already holds a drawing with this <paramref name="print"/>: draw nothing until <see cref="End"/>, which
     /// lays it down. Otherwise drawing lands in a fresh texture, kept for reuse when <paramref name="reusable"/>.</summary>
-    public DrawSpace Begin(IGraphicsDevice gd, object owner, Rect2D region, ulong print, bool reusable,
-        bool allowReuse, Matrix4x4F projection, Rect2D bounds, bool whole, out bool reused) =>
+    public DrawSpace Begin(IGraphicsDevice gd, object owner, Rectangle<int> region, ulong print, bool reusable,
+        bool allowReuse, Matrix4x4F projection, Rectangle<int> bounds, bool whole, out bool reused) =>
         Open(gd, owner, region, print, reusable, allowReuse, projection, bounds, whole, Colors.Transparent, out reused);
 
     /// <summary>Opens a target over <paramref name="region"/> (window device pixels), cleared to <paramref name="clear"/>:
     /// what a group of draws, or one of its masks, is drawn into, in the space it was opened in - its
     /// <paramref name="projection"/> and <paramref name="bounds"/>. Drawn afresh every frame; <see cref="EndGroupTarget"/>
     /// closes it and keeps what it holds for <see cref="LayDownGroup"/>, which gives it back.</summary>
-    public DrawSpace BeginGroupTarget(IGraphicsDevice gd, Rect2D region, Color clear, Matrix4x4F projection, Rect2D bounds)
+    public DrawSpace BeginGroupTarget(IGraphicsDevice gd, Rectangle<int> region, Color clear, Matrix4x4F projection, Rectangle<int> bounds)
     {
-        if (gd?.CurrentRenderTarget == null || region.Extent.Width == 0 || region.Extent.Height == 0)
+        if (gd?.CurrentRenderTarget == null || region.Width <= 0 || region.Height <= 0)
         {
             _open.Push(default);
             return EnterSpace(gd, region, projection, bounds, false);
         }
 
-        var target = TakeGroupTarget(gd, region.Extent.Width, region.Extent.Height);
+        var target = TakeGroupTarget(gd, (uint)region.Width, (uint)region.Height);
         OpenOver(gd, target.Texture, target.Width, target.Height, region, null, 0, 0, false, clear);
         return EnterSpace(gd, region, projection, bounds, false);
     }
@@ -335,11 +331,11 @@ internal sealed class OffscreenLayers : IDisposable
         }
     }
 
-    private DrawSpace Open(IGraphicsDevice gd, object owner, Rect2D region, ulong print, bool reusable,
-        bool allowReuse, Matrix4x4F projection, Rect2D bounds, bool whole, Color clear, out bool reused)
+    private DrawSpace Open(IGraphicsDevice gd, object owner, Rectangle<int> region, ulong print, bool reusable,
+        bool allowReuse, Matrix4x4F projection, Rectangle<int> bounds, bool whole, Color clear, out bool reused)
     {
         reused = false;
-        if (gd?.CurrentRenderTarget == null || region.Extent.Width == 0 || region.Extent.Height == 0)
+        if (gd?.CurrentRenderTarget == null || region.Width <= 0 || region.Height <= 0)
         {
             _open.Push(default);
             return EnterSpace(gd, region, projection, bounds, whole);
@@ -353,7 +349,7 @@ internal sealed class OffscreenLayers : IDisposable
 
         entry.LastUsed = _frame;
         if (allowReuse && reusable && entry.Valid && entry.Print == print
-            && entry.Width == region.Extent.Width && entry.Height == region.Extent.Height)
+            && entry.Width == region.Width && entry.Height == region.Height)
         {
             _open.Push(new OpenOffscreenLayer(null, null, default, default, default, entry.Ring[entry.Latest],
                 entry.TextureWidth, entry.TextureHeight, region, entry, entry.Latest, print, true, true));
@@ -362,7 +358,7 @@ internal sealed class OffscreenLayers : IDisposable
             return EnterSpace(gd, region, projection, bounds, whole);
         }
 
-        EnsureRing(gd, entry, region.Extent.Width, region.Extent.Height);
+        EnsureRing(gd, entry, (uint)region.Width, (uint)region.Height);
 
         var slot = (entry.Latest + 1) % entry.Ring.Length;
         OpenOver(gd, entry.Ring[slot], entry.TextureWidth, entry.TextureHeight, region, entry, slot, print, reusable, clear);
@@ -370,7 +366,7 @@ internal sealed class OffscreenLayers : IDisposable
     }
 
     // Draws from here into color - textureWidth by textureHeight, holding region at its corner - cleared to clear.
-    private void OpenOver(IGraphicsDevice gd, IRenderTarget color, uint textureWidth, uint textureHeight, Rect2D region,
+    private void OpenOver(IGraphicsDevice gd, IRenderTarget color, uint textureWidth, uint textureHeight, Rectangle<int> region,
         CachedLayer entry, int slot, ulong print, bool reusable, Color clear)
     {
         var level = LevelAt(gd, _open.Count, textureWidth, textureHeight);
@@ -399,7 +395,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ClearColor = clear;
         gd.MSAALevel = MSAALevel.None;
         gd.BeginRendering(commandBuffer);
-        gd.TargetOrigin = new NativePoint(region.Offset.X, region.Offset.Y);
+        gd.TargetOrigin = new NativePoint(region.X, region.Y);
         Redrawn++;
     }
 
@@ -435,7 +431,7 @@ internal sealed class OffscreenLayers : IDisposable
     /// lies under it, which every mode but Normal reads. <paramref name="replaces"/>: the content started as that copy,
     /// and takes its place where the masks let it through.</summary>
     public void LayDownGroup(IGraphicsDevice gd, in GroupTarget content, ReadOnlySpan<(GroupTarget Target, bool Luminosity)> masks,
-        GroupBackdrop backdrop, BlendMode blendMode, float alpha, Rect2D scissor, bool replaces = false)
+        GroupBackdrop backdrop, BlendMode blendMode, float alpha, Rectangle<int> scissor, bool replaces = false)
     {
         Composite(gd, content, masks, backdrop, blendMode, alpha, scissor, replaces);
         GiveBack(content.Texture);
@@ -446,10 +442,10 @@ internal sealed class OffscreenLayers : IDisposable
     }
 
     private void Composite(IGraphicsDevice gd, in GroupTarget content, ReadOnlySpan<(GroupTarget Target, bool Luminosity)> masks,
-        GroupBackdrop backdrop, BlendMode blendMode, float alpha, Rect2D scissor, bool replaces)
+        GroupBackdrop backdrop, BlendMode blendMode, float alpha, Rectangle<int> scissor, bool replaces)
     {
-        if (gd == null || !content.Drawn || gd.CurrentViewports.Length == 0 || scissor.Extent.Width == 0
-            || scissor.Extent.Height == 0)
+        if (gd == null || !content.Drawn || gd.CurrentViewports.Length == 0 || scissor.Width <= 0
+            || scissor.Height <= 0)
         {
             return;
         }
@@ -463,8 +459,7 @@ internal sealed class OffscreenLayers : IDisposable
         var normal = !replaces && (blendMode == BlendMode.Normal || backdrop?.Image == null);
 
         gd.SetScissors(scissor);
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = normal;
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
@@ -472,10 +467,10 @@ internal sealed class OffscreenLayers : IDisposable
         gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
         gd.VertexType = null;
 
-        _group.LayerBox.SetValue(new Vector4F(region.Offset.X - viewport.X, region.Offset.Y - viewport.Y,
-            region.Extent.Width, region.Extent.Height));
-        _group.SourceRegion.SetValue(new Vector4F(region.Offset.X, region.Offset.Y, region.Extent.Width,
-            region.Extent.Height));
+        _group.LayerBox.SetValue(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
+            region.Width, region.Height));
+        _group.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
+            region.Height));
         var texels = content.Texels;
         _group.LayerTexels.SetValue(new Vector4F(texels.Width, texels.Height, 0, 0));
         SetMask(_group.Mask0Texture, _group.Mask0, masks, 0, content);
@@ -550,8 +545,8 @@ internal sealed class OffscreenLayers : IDisposable
         if (entry.Pending == null)
         {
             entry.Pending = gd.CreateRenderTarget((uint)width, (uint)height, MSAALevel.None,
-                gd.CurrentRenderTarget.SurfaceFormat, ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferSrcBit,
-                ImageLayout.ShaderReadOnlyOptimal, "RasterAnew");
+                gd.CurrentRenderTarget.SurfaceFormat, TextureUsage.Sampled | TextureUsage.CopySource,
+                TextureLayout.ShaderRead, "RasterAnew");
             entry.PendingWidth = (uint)width;
             entry.PendingHeight = (uint)height;
         }
@@ -566,12 +561,11 @@ internal sealed class OffscreenLayers : IDisposable
     /// <see cref="EndSquare"/>, which goes back to the space it was opened in - its <paramref name="projection"/> and
     /// <paramref name="bounds"/>. What is drawn into it - depth, the groups inside - comes from the texture's own store.
     /// </summary>
-    public DrawSpace BeginSquare(IGraphicsDevice gd, object key, Matrix4x4F projection, Rect2D bounds, int width, int height)
+    public DrawSpace BeginSquare(IGraphicsDevice gd, object key, Matrix4x4F projection, Rectangle<int> bounds, int width, int height)
     {
         var entry = _cached[key];
         _tileStore = entry.Store;
-        var region = new Rect2D
-            { Offset = new Offset2D(), Extent = new Extent2D { Width = (uint)width, Height = (uint)height } };
+        var region = new Rectangle<int>(0, 0, width, height);
         if (gd?.CurrentRenderTarget == null)
         {
             _open.Push(default);
@@ -585,7 +579,7 @@ internal sealed class OffscreenLayers : IDisposable
 
     /// <summary>Closes the square <see cref="BeginSquare"/> opened and pastes it at <paramref name="at"/>, texels of the
     /// texture being drawn anew; gives back the space the square was opened in.</summary>
-    public DrawSpace EndSquare(IGraphicsDevice gd, object key, Rect2D at)
+    public DrawSpace EndSquare(IGraphicsDevice gd, object key, Rectangle<int> at)
     {
         var open = _open.Pop();
         var entry = _cached[key];
@@ -610,7 +604,7 @@ internal sealed class OffscreenLayers : IDisposable
             gd.ClearColor = Colors.Transparent;
             gd.MSAALevel = MSAALevel.None;
             gd.TargetOrigin = new NativePoint(0, 0);
-            gd.SetViewports(new Viewport { Width = entry.PendingWidth, Height = entry.PendingHeight, MinDepth = 0, MaxDepth = 1 });
+            gd.SetViewports(new Viewport<float>(0, 0, entry.PendingWidth, entry.PendingHeight, 0, 1));
             gd.BeginRendering(commands, continueRendering: entry.PendingCleared);
             entry.PendingCleared = true;
             Paste(gd, open.Color, open.TextureWidth, open.TextureHeight, at, entry.PendingWidth, entry.PendingHeight);
@@ -642,21 +636,20 @@ internal sealed class OffscreenLayers : IDisposable
     }
 
     // The square, texel for texel, at its place: nothing under it mixed in.
-    private void Paste(IGraphicsDevice gd, IRenderTarget square, uint squareWidth, uint squareHeight, Rect2D at,
+    private void Paste(IGraphicsDevice gd, IRenderTarget square, uint squareWidth, uint squareHeight, Rectangle<int> at,
         uint width, uint height)
     {
         _group ??= new GroupCompositeEffect(gd);
         gd.SetScissors(at);
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
         gd.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
         gd.VertexType = null;
 
-        var box = new Vector4F(at.Offset.X, at.Offset.Y, at.Extent.Width, at.Extent.Height);
-        var texels = new Vector4F(at.Extent.Width / (float)squareWidth, at.Extent.Height / (float)squareHeight, 0, 0);
+        var box = new Vector4F(at.X, at.Y, at.Width, at.Height);
+        var texels = new Vector4F(at.Width / (float)squareWidth, at.Height / (float)squareHeight, 0, 0);
         _group.LayerBox.SetValue(box);
         _group.SourceRegion.SetValue(box);
         _group.LayerTexels.SetValue(texels);
@@ -712,10 +705,10 @@ internal sealed class OffscreenLayers : IDisposable
     /// <summary>Lays the tile kept under <paramref name="key"/> over <paramref name="box"/> - window device pixels, not
     /// whole ones: the camera puts a tile anywhere and at any scale - stretched to it, cut by <paramref name="scissor"/>.
     /// False when it holds no drawing.</summary>
-    public bool LayDownTile(IGraphicsDevice gd, object key, Vector4F box, Rect2D scissor, float alpha = 1f)
+    public bool LayDownTile(IGraphicsDevice gd, object key, Vector4F box, Rectangle<int> scissor, float alpha = 1f)
     {
         if (gd == null || gd.CurrentViewports.Length == 0 || !_cached.TryGetValue(key, out var entry) || !entry.Valid
-            || entry.Latest < 0 || scissor.Extent.Width == 0 || scissor.Extent.Height == 0)
+            || entry.Latest < 0 || scissor.Width <= 0 || scissor.Height <= 0)
         {
             return false;
         }
@@ -727,8 +720,7 @@ internal sealed class OffscreenLayers : IDisposable
         var texture = entry.Ring[entry.Latest];
 
         gd.SetScissors(scissor);
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = true;
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
@@ -762,10 +754,10 @@ internal sealed class OffscreenLayers : IDisposable
 
     /// <summary>Fills the group target just opened over <paramref name="region"/> with the copy of what lay under it.
     /// </summary>
-    public void FillFromBackdrop(IGraphicsDevice gd, GroupBackdrop backdrop, Rect2D region)
+    public void FillFromBackdrop(IGraphicsDevice gd, GroupBackdrop backdrop, Rectangle<int> region)
     {
-        if (gd == null || backdrop?.Image == null || gd.CurrentViewports.Length == 0 || region.Extent.Width == 0
-            || region.Extent.Height == 0)
+        if (gd == null || backdrop?.Image == null || gd.CurrentViewports.Length == 0 || region.Width <= 0
+            || region.Height <= 0)
         {
             return;
         }
@@ -774,8 +766,7 @@ internal sealed class OffscreenLayers : IDisposable
         var viewport = gd.CurrentViewports[0];
         var restore = gd.CurrentScissors.Length > 0 ? gd.CurrentScissors[0] : region;
         gd.SetScissors(region);
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
@@ -783,10 +774,10 @@ internal sealed class OffscreenLayers : IDisposable
         gd.VertexType = null;
 
         var texels = backdrop.Texels;
-        _group.LayerBox.SetValue(new Vector4F(region.Offset.X - viewport.X, region.Offset.Y - viewport.Y,
-            region.Extent.Width, region.Extent.Height));
-        _group.SourceRegion.SetValue(new Vector4F(region.Offset.X, region.Offset.Y, region.Extent.Width,
-            region.Extent.Height));
+        _group.LayerBox.SetValue(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
+            region.Width, region.Height));
+        _group.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
+            region.Height));
         _group.LayerTexels.SetValue(new Vector4F(texels.Width, texels.Height, 0, 0));
         _group.Mask0Texture.SetResource(backdrop.Image);
         _group.Mask1Texture.SetResource(backdrop.Image);
@@ -831,8 +822,8 @@ internal sealed class OffscreenLayers : IDisposable
     /// <paramref name="mirrorScissor"/>, where <paramref name="mirror"/> shows. <paramref name="softCut"/> marks the sides
     /// (left, top, right, bottom) where its ancestors cut what it drew short: the drawing goes on past them, so nothing
     /// fades there. Drawing goes back to the space the layer was opened in (<see cref="Closing"/>).</summary>
-    public void End(IGraphicsDevice gd, float alpha, Rect2D scissor, in LayerMask mask, float soft, Vector4F softCut,
-        in LayerMirror mirror, Rect2D mirrorScissor, Vector4F clipBox, Vector4F clipRadii)
+    public void End(IGraphicsDevice gd, float alpha, Rectangle<int> scissor, in LayerMask mask, float soft, Vector4F softCut,
+        in LayerMirror mirror, Rectangle<int> mirrorScissor, Vector4F clipBox, Vector4F clipRadii)
     {
         var open = _open.Pop();
         if (gd == null || open.Color == null)
@@ -879,8 +870,8 @@ internal sealed class OffscreenLayers : IDisposable
             entry.Latest = open.Slot;
             entry.Print = open.Print;
             entry.Valid = open.Reusable;
-            entry.Width = open.Region.Extent.Width;
-            entry.Height = open.Region.Extent.Height;
+            entry.Width = (uint)open.Region.Width;
+            entry.Height = (uint)open.Region.Height;
             if (!blur)
             {
                 entry.Soft = 0f;
@@ -933,10 +924,10 @@ internal sealed class OffscreenLayers : IDisposable
         var origin = gd.TargetOrigin;
         var blend = gd.ColorBlendEnabled;
         var region = open.Region;
-        var area = new Rect2D { Offset = new Offset2D(), Extent = region.Extent };
+        var area = new Rectangle<int>(0, 0, region.Width, region.Height);
         var texelX = 1f / open.TextureWidth;
         var texelY = 1f / open.TextureHeight;
-        var limit = new Vector4F(region.Extent.Width * texelX, region.Extent.Height * texelY, texelX, texelY);
+        var limit = new Vector4F(region.Width * texelX, region.Height * texelY, texelX, texelY);
         var sigma = soft * 0.5f;
 
         BlurPass(gd, open.Color, entry.SoftScratch, area, new Vector4F(texelX, 0f, sigma, 0f), limit, cut);
@@ -949,7 +940,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.ColorBlendEnabled = blend;
     }
 
-    private void BlurPass(IGraphicsDevice gd, IRenderTarget source, IRenderTarget target, Rect2D area, Vector4F axis,
+    private void BlurPass(IGraphicsDevice gd, IRenderTarget source, IRenderTarget target, Rectangle<int> area, Vector4F axis,
         Vector4F limit, Vector4F cut)
     {
         var commandBuffer = gd.CurrentCommandBuffer;
@@ -963,7 +954,7 @@ internal sealed class OffscreenLayers : IDisposable
         gd.MSAALevel = MSAALevel.None;
         gd.BeginRendering(commandBuffer);
         gd.TargetOrigin = default;
-        gd.SetViewports(new Viewport { Width = area.Extent.Width, Height = area.Extent.Height, MaxDepth = 1.0f });
+        gd.SetViewports(new Viewport<float>(0, 0, area.Width, area.Height, 0, 1));
         gd.SetScissors(area);
         gd.ColorBlendEnabled = false;
         gd.DepthTestEnabled = false;
@@ -1024,9 +1015,9 @@ internal sealed class OffscreenLayers : IDisposable
     private static IRenderTarget SoftTarget(IGraphicsDevice gd, CachedLayer entry, Adamantium.Imaging.SurfaceFormat format,
         string name) =>
         gd.CreateRenderTarget(entry.TextureWidth, entry.TextureHeight, MSAALevel.None, format,
-            ImageUsageFlagBits.SampledBit, ImageLayout.ShaderReadOnlyOptimal, name);
+            TextureUsage.Sampled, TextureLayout.ShaderRead, name);
 
-    private void Composite(IGraphicsDevice gd, OpenOffscreenLayer open, float alpha, Rect2D scissor, in LayerMask mask,
+    private void Composite(IGraphicsDevice gd, OpenOffscreenLayer open, float alpha, Rectangle<int> scissor, in LayerMask mask,
         IRenderTarget soft, IRenderTarget bands, bool shadowsOnly, in LayerMirror mirror, float role, Vector4F clipBox,
         Vector4F clipRadii)
     {
@@ -1041,8 +1032,7 @@ internal sealed class OffscreenLayers : IDisposable
         var region = open.Region;
 
         gd.SetScissors(scissor);
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = true;
         gd.ColorBlendEquation = ColorBlendEquations.Premultiplied;
         gd.DepthTestEnabled = false;
@@ -1052,18 +1042,18 @@ internal sealed class OffscreenLayers : IDisposable
 
         // The mirrored layer: flipped about the floor halfway down the gap, moved sideways by its own offset.
         var floor = mirror.Floor;
-        var mirroredLeft = region.Offset.X + mirror.OffsetX;
-        var mirroredTop = 2f * floor - (region.Offset.Y + region.Extent.Height);
-        var left = role > 1.5f ? mirroredLeft : region.Offset.X;
-        var top = role > 1.5f ? mirroredTop : region.Offset.Y;
+        var mirroredLeft = region.X + mirror.OffsetX;
+        var mirroredTop = 2f * floor - (region.Y + region.Height);
+        var left = role > 1.5f ? mirroredLeft : region.X;
+        var top = role > 1.5f ? mirroredTop : region.Y;
         _composite.LayerBox.SetValue(new Vector4F(left - viewport.X, top - viewport.Y,
-            region.Extent.Width, region.Extent.Height));
-        _composite.SourceRegion.SetValue(new Vector4F(region.Offset.X, region.Offset.Y, region.Extent.Width,
-            region.Extent.Height));
+            region.Width, region.Height));
+        _composite.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
+            region.Height));
         _composite.Mirror.SetValue(new Vector4F(mirror.Opacity, mirror.Begins, mirror.Ends, floor));
         _composite.MirrorFade.SetValue(new Vector4F(mirror.FadeLength, 0f, 0f, role));
-        _composite.MirrorQuad.SetValue(new Vector4F(mirroredLeft, mirroredLeft + region.Extent.Width,
-            mirroredTop + region.Extent.Height, Math.Abs(mirror.OffsetX) * 0.5f));
+        _composite.MirrorQuad.SetValue(new Vector4F(mirroredLeft, mirroredLeft + region.Width,
+            mirroredTop + region.Height, Math.Abs(mirror.OffsetX) * 0.5f));
         _composite.ClipBox.SetValue(clipBox);
         _composite.ClipRadii.SetValue(clipRadii);
         _composite.SoftOn.SetValue(soft != null ? 1f : 0f);
@@ -1072,7 +1062,7 @@ internal sealed class OffscreenLayers : IDisposable
         _composite.BandsOn.SetValue(bands == null ? 0f : shadowsOnly ? 2f : 1f);
         _composite.BandsTexture.SetResource(bands ?? open.Color);
         _composite.LayerTexels.SetValue(new Vector4F(
-            region.Extent.Width / (float)open.TextureWidth, region.Extent.Height / (float)open.TextureHeight, 0, 0));
+            region.Width / (float)open.TextureWidth, region.Height / (float)open.TextureHeight, 0, 0));
         _composite.LayerAlpha.SetValue(alpha);
         _composite.ViewportSize.SetValue(new Vector2F(viewport.Width, viewport.Height));
         _composite.TargetOrigin.SetValue(new Vector2F(gd.TargetOrigin.X, gd.TargetOrigin.Y));
@@ -1112,8 +1102,7 @@ internal sealed class OffscreenLayers : IDisposable
         for (var i = 0; i < count; i++)
         {
             entry.Ring[i] = gd.CreateRenderTarget(entry.TextureWidth, entry.TextureHeight, MSAALevel.None, format,
-                ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferSrcBit, ImageLayout.ShaderReadOnlyOptimal,
-                $"Layer:{i}");
+                TextureUsage.Sampled | TextureUsage.CopySource, TextureLayout.ShaderRead, $"Layer:{i}");
         }
     }
 

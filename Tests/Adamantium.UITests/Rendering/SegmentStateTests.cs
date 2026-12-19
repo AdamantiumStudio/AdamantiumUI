@@ -17,11 +17,7 @@ namespace Adamantium.UITests.Rendering;
 [Category("Gpu")]
 public class SegmentStateTests
 {
-    private static readonly Rect2D Scissor = new()
-    {
-        Offset = new Offset2D { X = 0, Y = 0 },
-        Extent = new Extent2D { Width = 64, Height = 64 }
-    };
+    private static readonly Rectangle<int> Scissor = new(0, 0, 64, 64);
 
     private sealed class Tagged : BatchCollector<Vector4F>
     {

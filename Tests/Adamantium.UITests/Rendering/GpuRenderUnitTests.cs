@@ -789,8 +789,8 @@ public class GpuRenderUnitTests
         left.Update(Matrix4x4F.Identity, proj, 1.0);
         right.Update(Matrix4x4F.Identity, proj, 1.0);
 
-        var vp = new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 };
-        var sc = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } };
+        var vp = new Viewport<float>(0, 0, 64, 64, 0, 1);
+        var sc = new Rectangle<int>(0, 0, 64, 64);
 
         _device.ClearColor = Colors.Black;
         _device.SetRenderTargets(presenter.RenderTarget);
@@ -891,8 +891,8 @@ public class GpuRenderUnitTests
         _device.MSAALevel = presenter.MSAALevel;
         _device.Presenter = presenter;
         Assert.That(_device.BeginDraw(), Is.True);
-        _device.SetViewports(new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 });
-        _device.SetScissors(new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } });
+        _device.SetViewports(new Viewport<float>(0, 0, 64, 64, 0, 1));
+        _device.SetScissors(new Rectangle<int>(0, 0, 64, 64));
         unit.PreRender();
         unit.Render();
         _device.EndDraw();

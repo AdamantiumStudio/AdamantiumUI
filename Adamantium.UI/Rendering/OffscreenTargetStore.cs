@@ -51,8 +51,8 @@ internal sealed class OffscreenTargetStore
         {
             target = new StoredTarget { Width = StepUp(width), Height = StepUp(height), Store = this };
             target.Texture = gd.CreateRenderTarget(target.Width, target.Height, MSAALevel.None,
-                gd.CurrentRenderTarget.SurfaceFormat, ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferSrcBit,
-                ImageLayout.ShaderReadOnlyOptimal, "GroupTarget");
+                gd.CurrentRenderTarget.SurfaceFormat, TextureUsage.Sampled | TextureUsage.CopySource,
+                TextureLayout.ShaderRead, "GroupTarget");
         }
 
         target.Needed = true;

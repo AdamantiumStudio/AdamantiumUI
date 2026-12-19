@@ -106,7 +106,7 @@ public partial class RenderCache
     // Whose inner band is pending. Its OWN fill must not flush it - the fill is added right after the band and the two
     // belong together; anyone ELSE overlapping it still forces a flush, or a later sibling would be painted over.
     private IUIComponent _haloOverOwner;
-    private Rect2D _batchScissor;
+    private Rectangle<int> _batchScissor;
     // WHOSE clip the pending batch sits under - the VIEWPORT (ClipOwnerOf), not the last element added. A flush cycle
     // ends when the rect changes OR when that owner does, so everything in a segment really does share one clip: the
     // replay re-derives the segment's frozen rect from this one owner, and members of any other are cut away.
@@ -115,7 +115,7 @@ public partial class RenderCache
 
     /// <summary>Has the open batch's CLIP GROUP ended? Both halves matter: the rect, because a segment carries one
     /// scissor, and the OWNER, because the replay re-derives that scissor from it alone.</summary>
-    private bool ClipGroupChanged(Rect2D scissor, IUIComponent c)
+    private bool ClipGroupChanged(Rectangle<int> scissor, IUIComponent c)
         => _batchOpen && (!ScissorEquals(_batchScissor, scissor) || !ReferenceEquals(_batchClip, ClipOwnerOf(c)));
 
     // General instanced fills (arbitrary tessellated geometry sharing a mesh), flushed in PAINT ORDER via FlushBatches.
@@ -131,7 +131,7 @@ public partial class RenderCache
     private struct RenderOp
     {
         public RenderOpKind Kind;
-        public Rect2D Scissor;    // Scissor
+        public Rectangle<int> Scissor;    // Scissor
         // Scissor: WHOSE clip this rect is - the component the rect was derived from (CumulativeClip). A scissor is the
         // one thing in the stream that is a WORLD-SPACE rect, so it is also the one thing a move stales; naming its owner
         // is what lets the rect be derived again instead of the whole frame being re-recorded. Null on the op that
@@ -709,7 +709,7 @@ public partial class RenderCache
     /// <summary>Renders every cached unit, narrowing the Vulkan scissor per unit to the intersection of its
     /// <see cref="IUIComponent.ClipToBounds"/> ancestors' bounds. <paramref name="fullScissor"/> is restored for unclipped
     /// units.</summary>
-    public void Render(IGraphicsDevice device, Rect2D fullScissor)
+    public void Render(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // Traced: one array write per frame, dumped from memory by the diagnostics overlay.
         var traceStart = Core.Diagnostics.FrameTrace.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
@@ -836,7 +836,7 @@ public partial class RenderCache
     internal static bool PatchDisabled = Environment.GetEnvironmentVariable("ADAM_NO_PATCH") == "1";
     internal static bool ReplayDisabled = Environment.GetEnvironmentVariable("ADAM_NO_REPLAY") == "1";
 
-    private void RenderCore(IGraphicsDevice device, Rect2D fullScissor)
+    private void RenderCore(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // This frame's transform-table copy, picked BEFORE anything writes a matrix or draws - the composited animations
         // below write matrices, and the replay paths below draw without ever reaching the walk's setup block.
@@ -1223,7 +1223,7 @@ public partial class RenderCache
                 {
                     scissor = Intersect(scissor, commandScissor);
                     clipped = true;
-                    cull |= scissor.Extent.Width == 0 || scissor.Extent.Height == 0;
+                    cull |= scissor.Width <= 0 || scissor.Height <= 0;
                 }
 
                 // Owner entirely outside its clip (a virtualized item just off the viewport, content sliding out): draw
@@ -2604,7 +2604,7 @@ public partial class RenderCache
         }
     }
 
-    private void RecordScissor(Rect2D scissor, IUIComponent clip = null)
+    private void RecordScissor(Rectangle<int> scissor, IUIComponent clip = null)
     {
         if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Scissor, Scissor = scissor, Clip = clip, Order = _recordOrder });
     }
@@ -2613,7 +2613,7 @@ public partial class RenderCache
     // cost the whole frame a re-record. Derive them again instead: each names the component its rect came from, and
     // CumulativeClip answers from the (already updated) frozen snapshot. There are tens of these ops in a frame against
     // tens of thousands of nodes in the scene, so this is the cheap end of the trade by three orders of magnitude.
-    private void RefreshMaterialCaptureRegion(int segId, Rect2D limit, Rect2D fullScissor)
+    private void RefreshMaterialCaptureRegion(int segId, Rectangle<int> limit, Rectangle<int> fullScissor)
     {
         if (_materialBatch == null || !_matSegNode.TryGetValue(segId, out var recorded)) return;
 
@@ -2631,7 +2631,7 @@ public partial class RenderCache
             MaterialCaptureRegion(new Rect(bounds.X + dx, bounds.Y + dy, bounds.Width, bounds.Height), limit, fullScissor));
     }
 
-    private void RefreshMovedScissors(Rect2D fullScissor)
+    private void RefreshMovedScissors(Rectangle<int> fullScissor)
     {
         // An ORDINARY mover carries viewports past too - a whole view sliding into place takes its scroll area with it -
         // and this used to ask only about NODES, so the one case left out was the expensive one: a tab body moving into
@@ -2758,7 +2758,7 @@ public partial class RenderCache
 
     // Patches the dirty units' batch slots and replays last frame's ops; false (full walk) if any dirty unit has no
     // patchable slot. Validates fully before patching.
-    private bool TryPartialReplay(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TryPartialReplay(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // A patch repairs a frame whose PAINT ORDER is the one that was recorded: it writes remembered slot addresses
         // and replays that walk's stream. A group that has left or joined since invalidates both, and only rect
@@ -3317,7 +3317,7 @@ public partial class RenderCache
         public BatchArena Arena;      // the family this group draws from - the one segment its repair happens in
         public int StageFirst;        // where its re-baked instances wait inside that arena's stage, in unit order
         public int StageCount;
-        public Rect2D Scissor;        // the group's clip (all units of one component share it)
+        public Rectangle<int> Scissor;        // the group's clip (all units of one component share it)
         public bool InPlace;          // count-stable recolor -> per-slot UpdateSlot, no surgery
         public bool Blank;            // stopped drawing -> zero its slots and KEEP the run, so coming back is an edit
         public IUIComponent Component;// whose it is - a blanked group has no units left to ask
@@ -3329,7 +3329,7 @@ public partial class RenderCache
     // Draws a partial whose dirty controls changed their unit count by editing each one's layer in place and replaying:
     // O(dirty layer). Newcomers get their own layer by paint rank (PlaceNewSegment); all checks run before mutating.
     // The staging buffer is cleared on every exit, so refusals do not keep discarded controls alive.
-    private bool TrySplicedPatch(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TrySplicedPatch(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         try
         {
@@ -3347,7 +3347,7 @@ public partial class RenderCache
         }
     }
 
-    private bool TrySplicedPatchCore(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TrySplicedPatchCore(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // Moved motion nodes first (same as TryPartialReplay): rewrite their matrices, bail on non-aware content.
         if (!RefreshMovedNodes(device)) return SpliceRefused("movedNode");
@@ -3496,8 +3496,7 @@ public partial class RenderCache
             }
             // One segment draws under ONE clip; a group that now sits under a different one cannot join it. A layer whose
             // id is no longer part of the recorded frame has no clip to compare either - refuse rather than guess.
-            var layerScissor = p.Arena.GetSegmentScissor(layer);
-            if (layerScissor == null) return SpliceRefused("staleLayer");
+            if (p.Arena.GetSegmentScissor(layer) is not { } layerScissor) return SpliceRefused("staleLayer");
             if (p.StageCount > 0 && !ScissorEquals(layerScissor, p.Scissor)) return SpliceRefused("otherClip");
             p.Layer = layer;
             _patchBuf[n] = p;
@@ -3632,7 +3631,7 @@ public partial class RenderCache
     // Readies the material batch for one more instance of any shape, flushing first if it cannot join. The batch is
     // created lazily and gets the transform table's address at construction, or its first frame reads a null address.
     private bool OpenMaterialSegment(IGraphicsDevice device, Core.Media.Brush brush, ITexture source, Rect bounds,
-        IUIComponent component, Rect2D scissor, Rect2D fullScissor, ref bool scissorNarrowed)
+        IUIComponent component, Rectangle<int> scissor, Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         if (device == null) return false;
 
@@ -3676,24 +3675,17 @@ public partial class RenderCache
     /// <summary>The frame region a material must copy to draw over: what it covers, grown so the blur has neighbors to
     /// average at its edges, then cut back to the clip it lives in - outside that clip is whatever is drawn OVER the
     /// element, and the blur would drag it inward as a dense band along the border.</summary>
-    private Rect2D MaterialCaptureRegion(Rect bounds, Rect2D scissor, Rect2D fullScissor)
+    private Rectangle<int> MaterialCaptureRegion(Rect bounds, Rectangle<int> scissor, Rectangle<int> fullScissor)
     {
         const int blurMargin = 24;
         var box = ToFramebufferScissor(bounds, fullScissor);
-        return Intersect(new Rect2D
-        {
-            Offset = new Offset2D { X = box.Offset.X - blurMargin, Y = box.Offset.Y - blurMargin },
-            Extent = new Extent2D
-            {
-                Width = box.Extent.Width + blurMargin * 2,
-                Height = box.Extent.Height + blurMargin * 2
-            }
-        }, scissor);
+        return Intersect(new Rectangle<int>(box.X - blurMargin, box.Y - blurMargin, box.Width + blurMargin * 2,
+            box.Height + blurMargin * 2), scissor);
     }
 
     /// <summary>Record that the pending segment now holds this instance - the clip it belongs to, and the fact that the
     /// group can no longer be patched as a plain batch.</summary>
-    private void CloseMaterialSegment(ControlGroup group, IUIComponent component, Rect2D scissor)
+    private void CloseMaterialSegment(ControlGroup group, IUIComponent component, Rectangle<int> scissor)
     {
         if (_recording) group.NotBatchable("material");
         _batchScissor = scissor;
@@ -3789,7 +3781,7 @@ public partial class RenderCache
         var arena = patch.Arena;
         var (first, count) = arena.SegmentRange(layer);
         if (first < 0) return false;   // the layer is gone from this recorded frame; the walk rebuilds it
-        var scissor = arena.GetSegmentScissor(layer);
+        if (arena.GetSegmentScissor(layer) is not { } scissor) return false;
         var group = patch.Group;
 
         // WHERE inside the layer this group's items sit: its own run, which is the only reason it is in this layer at all.

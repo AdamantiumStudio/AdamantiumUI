@@ -168,11 +168,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
 
         var window = AssociatedService.Window;
         var scale = AssociatedService.RenderScale;
-        var scissor = new Rect2D
-        {
-            Offset = new Offset2D(),
-            Extent = new Extent2D { Width = (uint)(window.ClientWidth * scale), Height = (uint)(window.ClientHeight * scale) }
-        };
+        var scissor = new Rectangle<int>(0, 0, (int)(window.ClientWidth * scale), (int)(window.ClientHeight * scale));
         AssociatedService.GraphicsDevice.SetScissors(scissor);
         _cache.Render(AssociatedService.GraphicsDevice, scissor);
     }

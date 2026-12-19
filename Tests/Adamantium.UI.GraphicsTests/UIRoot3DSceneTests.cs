@@ -23,7 +23,7 @@ using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
 using NUnit.Framework;
-using ColorComponentFlagBits = Adamantium.Vulkan.Core.ColorComponentFlagBits;
+using ColorWriteMask = Adamantium.Graphics.Core.ColorWriteMask;
 using Vector2F = Adamantium.Mathematics.Vector2<float>;
 using Vector3F = Adamantium.Mathematics.Vector3<float>;
 using RectangleF = Adamantium.Mathematics.Rectangle<float>;
@@ -214,7 +214,7 @@ public class UIRoot3DSceneTests
         {
             Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, "the plate was drawn");
             Assert.That(probe.ColorWrite,
-                Is.EqualTo(ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit | ColorComponentFlagBits.BBit));
+                Is.EqualTo(ColorWriteMask.Red | ColorWriteMask.Green | ColorWriteMask.Blue));
         });
     }
 

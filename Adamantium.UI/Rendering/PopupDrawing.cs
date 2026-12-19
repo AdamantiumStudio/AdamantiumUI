@@ -60,7 +60,7 @@ internal sealed class PopupDrawing : IDisposable
     /// <summary>Runs the frame's GPU work for the record already applied: a breakpoint keeps the last one.</summary>
     public void PreRenderAsApplied() => _cache.PreRender();
 
-    public void Render(IGraphicsDevice device, Rect2D scissor) => _cache.Render(device, scissor);
+    public void Render(IGraphicsDevice device, Rectangle<int> scissor) => _cache.Render(device, scissor);
 
     public bool HasRecordedFrame => _cache.PublishedCount > 0;
 

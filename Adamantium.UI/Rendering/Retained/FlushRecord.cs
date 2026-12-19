@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Rendering.Retained;
 
@@ -15,7 +15,7 @@ internal sealed class FlushRecord
     public readonly List<TextureRun> TexKeys = new();
     public readonly List<MaterialRun> MatKeys = new();
     public readonly List<IRenderUnit> Units = new();
-    public Rect2D Scissor;
+    public Rectangle<int> Scissor;
 
     /// <summary>The group's first stencil mark: run N stamps one more than it in paint order, and fringes draw only where
     /// the stencil is lower. Replays reuse it.</summary>
