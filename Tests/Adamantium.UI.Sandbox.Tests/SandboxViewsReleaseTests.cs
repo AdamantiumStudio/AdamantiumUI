@@ -52,11 +52,14 @@ public class SandboxViewsReleaseTests
             }
         }
 
-        for (var i = 0; i < 3; i++)
+        // A picture still decoding in the background holds its Image, and the tree with it, until the decode is done.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        do
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }
+        while (shown.Any(view => view.Root.IsAlive) && waited.Elapsed < TimeSpan.FromSeconds(10));
 
         Assert.That(shown.Count, Is.GreaterThan(50), "the sweep reached the views");
         Assert.That(shown.Where(view => view.Root.IsAlive).Select(view => view.Name), Is.Empty, "kept after being let go");

@@ -13,3 +13,8 @@
   `ITexture.Layout`.
 - `RuntimeStats.LastFenceWaitMs` holds how long the last window frame waited on its fence, from the window's device;
   the sandbox's diagnostics read it there and no longer name the engine's Vulkan device.
+
+### Fixed
+
+- The sandbox views' release test waits for a picture still decoding in the background before it calls a view leaked;
+  on a slow machine the large picture in the paragraph stand held its tree past the first collections.
