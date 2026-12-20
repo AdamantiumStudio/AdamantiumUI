@@ -72,7 +72,7 @@ public class UniverseUI : IUniverseUI
     public void RunIn(IUniverse universe)
     {
         ArgumentNullException.ThrowIfNull(universe);
-        _services.ResolveFrom(universe.Container);
+        _services.ResolveFrom(universe);
         universe.Satellites.TryGet(out IUniverseWatcher watcher);
         _frames = watcher;
     }

@@ -363,6 +363,11 @@
                             <Setter TargetName="PART_Value" Property="Grid.Column" Value="3"/>
                             <Setter TargetName="PART_Value" Property="Foreground" Value="{ObservableResource TextFillColorSecondary}"/>
                             <Setter TargetName="Buttons" Property="Grid.Column" Value="2"/>
+                            <!-- With no reset on a heading, its button ends where the lines' reset buttons end. -->
+                            <Setter TargetName="PART_Action" Property="Margin" Value="0 0 4 0"/>
+                        </PropertyTrigger>
+                        <!-- A button in words is as wide as they are; one with an icon stays the square every other button is. -->
+                        <PropertyTrigger Property="HasActionText" Value="true">
                             <Setter TargetName="PART_Action" Property="Width" Value="NaN"/>
                             <Setter TargetName="PART_Action" Property="Padding" Value="6 0"/>
                         </PropertyTrigger>

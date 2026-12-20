@@ -65,6 +65,9 @@ public class PropertyRow : Control
         typeof(bool), typeof(PropertyRow),
         new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsRender));
 
+    public static readonly AdamantiumProperty HasActionTextProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(HasActionText), typeof(bool), typeof(PropertyRow), new PropertyMetadata(false));
+
     /// <summary>Whether the row is the heading of a group in a group.</summary>
     public static readonly AdamantiumProperty IsNestedHeadingProperty = AdamantiumProperty.Register(
         nameof(IsNestedHeading), typeof(bool), typeof(PropertyRow),
@@ -148,6 +151,14 @@ public class PropertyRow : Control
     {
         get => GetValue<bool>(IsHeadingProperty);
         set => SetValue(IsHeadingProperty, value);
+    }
+
+    /// <summary>Whether the action button says what it does in words - a heading's, with no icon -: only then is it wider
+    /// than the square every other button of the grid is.</summary>
+    public bool HasActionText
+    {
+        get => GetValue<bool>(HasActionTextProperty);
+        private set => SetReadOnlyValue(HasActionTextProperty, value);
     }
 
     public bool IsNestedHeading
@@ -709,10 +720,11 @@ public class PropertyRow : Control
         if (string.IsNullOrEmpty(_actionTip)) _action.ClearValue(ToolTipService.ToolTipProperty);
         else ToolTipService.SetToolTip(_action, _actionTip);
 
+        // A heading has the room to say it.
+        HasActionText = string.IsNullOrEmpty(icon) && IsHeading && !string.IsNullOrEmpty(_actionTip);
         if (string.IsNullOrEmpty(icon))
         {
-            // A heading has the room to say it.
-            _action.Content = IsHeading && !string.IsNullOrEmpty(_actionTip) ? _actionTip : "...";
+            _action.Content = HasActionText ? _actionTip : "...";
             return;
         }
 
@@ -816,6 +828,10 @@ public class PropertyRow : Control
 
         _valueHost.ContentTemplate = template;
         _valueHost.Content = summarized ? (Definition as CompositeDefinition)?.Summary : Shown(Value);
+
+        // A group with nothing to sum up leaves no room for it: on a heading the summary stands at the edge, after the
+        // group's button, and an empty one's margins would push the button off the reset buttons' column.
+        _valueHost.Visibility = summarized && _valueHost.Content is null or "" ? Visibility.Collapsed : Visibility.Visible;
 
         if (rebuilt || _editor == null) _pendingEditor = template != null && !IsReadOnly;
         else Fill();

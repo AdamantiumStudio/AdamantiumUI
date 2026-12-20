@@ -191,6 +191,38 @@ public class DropDownEditableThemeTests
         Assert.That(fonts.SelectedIndex, Is.EqualTo(1));
     }
 
+    // A box to find a name in: typing opens the list on the first row that says it anywhere, and Enter takes that row.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ABoxThatFindsAsTyped_OpensOnTyping_OnARowThatSaysItAnywhere(string theme)
+    {
+        Use(theme);
+        var parts = new DropDown
+        {
+            IsEditable = true, FindsAsTyped = true, SelectedValuePath = "Content",
+            Items = { new DropDownItem { Content = "Front axle" }, new DropDownItem { Content = "Rear axle" } }
+        };
+        Lay(parts);
+        parts.SelectedIndex = 0;
+        Box(parts).Focus();
+        Assert.That(Box(parts).SelectionLength, Is.EqualTo("Front axle".Length), "all it says, selected, to type over");
+
+        Box(parts).Text = "rear";
+        Assert.That(parts.IsDropDownOpen, Is.True, "typing opens the list");
+        Box(parts).Text = "ar ax";
+        Box(parts).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = Box(parts)
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parts.SelectedIndex, Is.EqualTo(1), "found by a part of its name");
+            Assert.That(parts.IsDropDownOpen, Is.False);
+        });
+    }
+
     // A space typed into the box is part of the name, not a key that opens the list.
     [TestCase("Fluent")]
     [TestCase("Graphite")]

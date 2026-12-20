@@ -66,6 +66,9 @@ public class TreeView : ItemsControl
     public static readonly AdamantiumProperty SelectionModeProperty = AdamantiumProperty.Register(nameof(SelectionMode),
         typeof(TreeViewSelectionMode), typeof(TreeView), new PropertyMetadata(TreeViewSelectionMode.Single));
 
+    public static readonly AdamantiumProperty ChoosesOnReleaseProperty = AdamantiumProperty.Register(nameof(ChoosesOnRelease),
+        typeof(bool), typeof(TreeView), new PropertyMetadata(false));
+
     /// <summary>Whether double-clicking a node that has children toggles its expansion (true by default). A leaf does nothing.</summary>
     public static readonly AdamantiumProperty ExpandOnDoubleClickProperty = AdamantiumProperty.Register(nameof(ExpandOnDoubleClick),
         typeof(bool), typeof(TreeView), new PropertyMetadata(true));
@@ -376,6 +379,11 @@ public class TreeView : ItemsControl
 
     /// <summary>Whether a double-click on a branch toggles its expansion (default true).</summary>
     public bool ExpandOnDoubleClick { get => GetValue<bool>(ExpandOnDoubleClickProperty); set => SetValue(ExpandOnDoubleClickProperty, value); }
+
+    /// <summary>Whether a mouse's press waits for its release to choose a node, as a finger's tap does: a node dragged
+    /// out of the tree - onto a field of what is chosen, shown beside it - leaves the choice as it was. A plain press
+    /// chooses at once otherwise (default false).</summary>
+    public bool ChoosesOnRelease { get => GetValue<bool>(ChoosesOnReleaseProperty); set => SetValue(ChoosesOnReleaseProperty, value); }
 
     /// <summary>The vertical scroll offset (px). Two-way - bind it to the view-model to persist / drive the scroll position.</summary>
     public double VerticalOffset { get => GetValue<double>(VerticalOffsetProperty); set => SetValue(VerticalOffsetProperty, value); }
@@ -1008,7 +1016,8 @@ public class TreeView : ItemsControl
     // reaches a range: the node is chosen, and a drag from it carries all the chosen, as a file manager does (and as a
     // ListBox does).
     internal bool KeepsChoiceForDrag(TreeViewItem container, InputModifiers modifiers) =>
-        SelectionMode is TreeViewSelectionMode.Extended or TreeViewSelectionMode.Multiple
+        ChoosesOnRelease
+        || SelectionMode is TreeViewSelectionMode.Extended or TreeViewSelectionMode.Multiple
         && container.Row is { } row && _selectedRows.Contains(row)
         && (modifiers & (InputModifiers.LeftShift | InputModifiers.RightShift)) == 0;
 
