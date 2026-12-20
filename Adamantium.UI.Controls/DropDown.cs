@@ -58,6 +58,9 @@ public class DropDown : Selector
     public static readonly AdamantiumProperty IsEditableProperty = AdamantiumProperty.Register(nameof(IsEditable),
         typeof(bool), typeof(DropDown), new PropertyMetadata(false, OnIsEditableChanged));
 
+    public static readonly AdamantiumProperty FindsAsTypedProperty = AdamantiumProperty.Register(nameof(FindsAsTyped),
+        typeof(bool), typeof(DropDown), new PropertyMetadata(false));
+
     private Popup _popup;
     private TextBox _text;
     private bool _writingText;
@@ -351,6 +354,34 @@ public class DropDown : Selector
         set => SetValue(IsEditableProperty, value);
     }
 
+    /// <summary>Whether an editable drop-down is a box to find a row by its name in, as a search is: the first press
+    /// in the box selects all it says, so what is typed replaces it; typing opens the list, on the first row that starts
+    /// so, else on the first that says it anywhere; Enter takes that row.</summary>
+    public bool FindsAsTyped
+    {
+        get => GetValue<bool>(FindsAsTypedProperty);
+        set => SetValue(FindsAsTypedProperty, value);
+    }
+
+    // A box that finds as typed takes its first press whole: the keyboard comes to it with all it says selected, and the
+    // caret is not put down over that.
+    protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPreviewPointerPressed(e);
+        if (e.Handled || !FindsAsTyped || !IsEditable || !IsEnabled || _text == null || e.ChangedButton != MouseButtons.Left
+            || !IsWithin(e.OriginalSource as IUIComponent, _text) || ReferenceEquals(UIContext?.Focus.Focused, _text))
+            return;
+
+        _text.Focus();
+        e.Handled = true;
+    }
+
+    // However the keyboard comes to a box that finds as typed - a press, Tab -, all it says is selected.
+    private void OnTextGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (FindsAsTyped) _text?.SelectAll();
+    }
+
     private static void OnCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         var dropDown = (DropDown)a;
@@ -446,6 +477,7 @@ public class DropDown : Selector
         {
             _text.EnterPressed += OnTextEnterPressed;
             _text.LostFocus += OnTextLostFocus;
+            _text.GotFocus += OnTextGotFocus;
             _text.PropertyChanged += OnTextChanged;
         }
 
@@ -470,6 +502,7 @@ public class DropDown : Selector
         if (_text == null) return;
         _text.EnterPressed -= OnTextEnterPressed;
         _text.LostFocus -= OnTextLostFocus;
+        _text.GotFocus -= OnTextGotFocus;
         _text.PropertyChanged -= OnTextChanged;
         _text = null;
     }
@@ -503,6 +536,7 @@ public class DropDown : Selector
         if (e.Property != TextBox.TextProperty || _writingText) return;
 
         _edited = true;
+        if (FindsAsTyped && !IsDropDownOpen && ReferenceEquals(UIContext?.Focus.Focused, _text)) IsDropDownOpen = true;
         if (IsDropDownOpen) Highlight(SelectableOrNone(IndexOf(_text.Text, prefix: true)));
     }
 
@@ -585,6 +619,16 @@ public class DropDown : Selector
                       (value != null && Equals(value, ValueOf(Items[i]))))
             {
                 return i;
+            }
+        }
+
+        // A box that finds as typed finds a name by any part of it, once none starts so.
+        if (prefix && FindsAsTyped)
+        {
+            for (var i = 0; i < Items.Count; i++)
+            {
+                var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+                if (shown.Contains(text, StringComparison.CurrentCultureIgnoreCase)) return i;
             }
         }
 
