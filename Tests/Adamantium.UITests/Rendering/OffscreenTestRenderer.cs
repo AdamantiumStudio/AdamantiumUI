@@ -150,7 +150,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         // Out-of-render-pass work recorded BEFORE the render pass begins (the same hook the WindowRenderService uses):
         // the GPU stroke expander dispatches its compute here to fill the vertex buffer. Both content and adorner
         // stages dispatch their compute here.
-        if (!_device.BeginDraw(beforeRenderPass: _ =>
+        if (!_device.BeginDraw(beforeRenderPass: () =>
             {
                 _renderCache.PreRender();
                 if (hasAdorners) _adornerCache.PreRender();

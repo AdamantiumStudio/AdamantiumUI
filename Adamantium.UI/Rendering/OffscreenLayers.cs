@@ -187,20 +187,9 @@ internal sealed class OffscreenLayers : IDisposable
         EnsureBands(gd, entry);
         var slot = (entry.BandsLatest + 1) % entry.BandsRing.Length;
         var target = entry.BandsRing[slot];
-        _bands.Push(new OpenBands(gd.CurrentRenderTarget, gd.CurrentDepthStencilBuffer, gd.TargetOrigin, gd.ClearColor,
-            gd.MSAALevel, target, entry, slot));
+        _bands.Push(new OpenBands(target, entry, slot));
 
-        gd.SuspendRendering();
-        gd.InsertImageMemoryBarrier(gd.CurrentCommandBuffer, target,
-            AccessFlagBits2.ShaderReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
-            ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal,
-            PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-        gd.SetRenderTargets(target);
-        gd.SetDepthBuffer(null);
-        gd.ClearColor = Colors.Transparent;
-        gd.MSAALevel = MSAALevel.None;
-        gd.BeginRendering(gd.CurrentCommandBuffer);
-        gd.TargetOrigin = new NativePoint(region.X, region.Y);
+        gd.BeginRenderingInto(target, null, Colors.Transparent, new NativePoint(region.X, region.Y));
         return EnterSpace(gd, region, projection, bounds, whole);
     }
 
@@ -209,31 +198,21 @@ internal sealed class OffscreenLayers : IDisposable
     public DrawSpace EndBands(IGraphicsDevice gd)
     {
         var open = _bands.Pop();
-        LeaveSpace(gd);
         if (gd == null || open.Texture == null)
         {
+            LeaveSpace(gd);
             return Space;
         }
 
-        gd.SuspendRendering();
-        gd.InsertImageMemoryBarrier(gd.CurrentCommandBuffer, open.Texture,
-            AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-            ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-            PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
-        gd.SetRenderTargets(open.Target);
-        gd.SetDepthBuffer(open.Depth);
-        gd.ClearColor = open.Clear;
-        gd.MSAALevel = open.Samples;
-        gd.TargetOrigin = open.Origin;
-        gd.ResumeRendering();
+        gd.EndRenderingInto();
+        LeaveSpace(gd);
 
         open.Entry.BandsLatest = open.Slot;
         open.Entry.BandsFrame = _frame;
         return Space;
     }
 
-    private readonly record struct OpenBands(IRenderTarget Target, IDepthStencilBuffer Depth, NativePoint Origin,
-        Color Clear, MSAALevel Samples, IRenderTarget Texture, CachedLayer Entry, int Slot);
+    private readonly record struct OpenBands(IRenderTarget Texture, CachedLayer Entry, int Slot);
 
     private readonly Stack<OpenBands> _bands = new();
 
@@ -351,7 +330,7 @@ internal sealed class OffscreenLayers : IDisposable
         if (allowReuse && reusable && entry.Valid && entry.Print == print
             && entry.Width == region.Width && entry.Height == region.Height)
         {
-            _open.Push(new OpenOffscreenLayer(null, null, default, default, default, entry.Ring[entry.Latest],
+            _open.Push(new OpenOffscreenLayer(entry.Ring[entry.Latest],
                 entry.TextureWidth, entry.TextureHeight, region, entry, entry.Latest, print, true, true));
             Reused++;
             reused = true;
@@ -372,30 +351,9 @@ internal sealed class OffscreenLayers : IDisposable
         var level = LevelAt(gd, _open.Count, textureWidth, textureHeight);
         var depth = level.Depth.Length > 0 ? level.Depth[(int)(gd.CurrentFrame % (uint)level.Depth.Length)] : null;
 
-        _open.Push(new OpenOffscreenLayer(gd.CurrentRenderTarget, gd.CurrentDepthStencilBuffer, gd.TargetOrigin, gd.ClearColor,
-            gd.MSAALevel, color, textureWidth, textureHeight, region, entry, slot, print, reusable, false));
+        _open.Push(new OpenOffscreenLayer(color, textureWidth, textureHeight, region, entry, slot, print, reusable, false));
 
-        gd.SuspendRendering();
-        var commandBuffer = gd.CurrentCommandBuffer;
-        gd.InsertImageMemoryBarrier(commandBuffer, color,
-            AccessFlagBits2.ShaderReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
-            ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal,
-            PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-        if (depth != null)
-        {
-            gd.InsertImageMemoryBarrier(commandBuffer, depth,
-                AccessFlagBits2.DepthStencilAttachmentWriteBit, AccessFlagBits2.DepthStencilAttachmentWriteBit,
-                ImageLayout.Undefined, ImageLayout.DepthStencilAttachmentOptimal,
-                PipelineStageFlagBits2.EarlyFragmentTestsBit | PipelineStageFlagBits2.LateFragmentTestsBit,
-                PipelineStageFlagBits2.EarlyFragmentTestsBit | PipelineStageFlagBits2.LateFragmentTestsBit);
-        }
-
-        gd.SetRenderTargets(color);
-        gd.SetDepthBuffer(depth);
-        gd.ClearColor = clear;
-        gd.MSAALevel = MSAALevel.None;
-        gd.BeginRendering(commandBuffer);
-        gd.TargetOrigin = new NativePoint(region.X, region.Y);
+        gd.BeginRenderingInto(color, depth, clear, new NativePoint(region.X, region.Y));
         Redrawn++;
     }
 
@@ -410,17 +368,7 @@ internal sealed class OffscreenLayers : IDisposable
             return default;
         }
 
-        gd.SuspendRendering();
-        gd.InsertImageMemoryBarrier(gd.CurrentCommandBuffer, open.Color,
-            AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-            ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-            PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
-        gd.SetRenderTargets(open.Target);
-        gd.SetDepthBuffer(open.Depth);
-        gd.ClearColor = open.Clear;
-        gd.MSAALevel = open.Samples;
-        gd.TargetOrigin = open.Origin;
-        gd.ResumeRendering();
+        gd.EndRenderingInto();
         LeaveSpace(gd);
         return new GroupTarget(open.Color, open.Region, open.TextureWidth, open.TextureHeight);
     }
@@ -585,42 +533,13 @@ internal sealed class OffscreenLayers : IDisposable
         var entry = _cached[key];
         if (gd != null && open.Color != null)
         {
-            gd.SuspendRendering();
-            var commands = gd.CurrentCommandBuffer;
-            gd.InsertImageMemoryBarrier(commands, open.Color,
-                AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-                ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-                PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
+            gd.EndRenderingInto();
 
             // Into the texture being drawn anew, what is in it kept - cleared once, when its first square goes in.
-            gd.InsertImageMemoryBarrier(commands, entry.Pending,
-                AccessFlagBits2.ShaderReadBit, AccessFlagBits2.ColorAttachmentReadBit | AccessFlagBits2.ColorAttachmentWriteBit,
-                entry.PendingCleared ? ImageLayout.ShaderReadOnlyOptimal : ImageLayout.Undefined,
-                ImageLayout.ColorAttachmentOptimal,
-                PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-            var viewports = gd.CurrentViewports.ToArray();
-            gd.SetRenderTargets(entry.Pending);
-            gd.SetDepthBuffer(null);
-            gd.ClearColor = Colors.Transparent;
-            gd.MSAALevel = MSAALevel.None;
-            gd.TargetOrigin = new NativePoint(0, 0);
-            gd.SetViewports(new Viewport<float>(0, 0, entry.PendingWidth, entry.PendingHeight, 0, 1));
-            gd.BeginRendering(commands, continueRendering: entry.PendingCleared);
+            gd.BeginRenderingInto(entry.Pending, null, entry.PendingCleared ? null : Colors.Transparent);
             entry.PendingCleared = true;
             Paste(gd, open.Color, open.TextureWidth, open.TextureHeight, at, entry.PendingWidth, entry.PendingHeight);
-            gd.SuspendRendering();
-            gd.InsertImageMemoryBarrier(gd.CurrentCommandBuffer, entry.Pending,
-                AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-                ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-                PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
-
-            gd.SetViewports(viewports);
-            gd.SetRenderTargets(open.Target);
-            gd.SetDepthBuffer(open.Depth);
-            gd.ClearColor = open.Clear;
-            gd.MSAALevel = open.Samples;
-            gd.TargetOrigin = open.Origin;
-            gd.ResumeRendering();
+            gd.EndRenderingInto();
         }
 
         if (_square != null)
@@ -834,35 +753,14 @@ internal sealed class OffscreenLayers : IDisposable
 
         var entry = open.Entry;
         var blur = soft > 0f && (!open.Reused || entry.Soft != soft || entry.SoftRing == null);
-        if (!open.Reused || blur)
+        if (!open.Reused)
         {
-            // Back to the target the layer was opened over: a reused layer never left it, so it is the current one.
-            var target = open.Reused ? gd.CurrentRenderTarget : open.Target;
-            var depth = open.Reused ? gd.CurrentDepthStencilBuffer : open.Depth;
-            var clear = open.Reused ? gd.ClearColor : open.Clear;
-            var samples = open.Reused ? gd.MSAALevel : open.Samples;
-            var origin = open.Reused ? gd.TargetOrigin : open.Origin;
+            gd.EndRenderingInto();
+        }
 
-            gd.SuspendRendering();
-            if (!open.Reused)
-            {
-                gd.InsertImageMemoryBarrier(gd.CurrentCommandBuffer, open.Color,
-                    AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-                    ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-                    PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
-            }
-
-            if (blur)
-            {
-                BlurCoverage(gd, open, soft, softCut);
-            }
-
-            gd.SetRenderTargets(target);
-            gd.SetDepthBuffer(depth);
-            gd.ClearColor = clear;
-            gd.MSAALevel = samples;
-            gd.TargetOrigin = origin;
-            gd.ResumeRendering();
+        if (blur)
+        {
+            BlurCoverage(gd, open, soft, softCut);
         }
 
         if (!open.Reused)
@@ -919,9 +817,6 @@ internal sealed class OffscreenLayers : IDisposable
         EnsureSoft(gd, entry);
         _soft ??= new LayerSoftEdgeEffect(gd);
 
-        var viewport = gd.CurrentViewports.Length > 0 ? gd.CurrentViewports[0] : default;
-        var scissor = gd.CurrentScissors.Length > 0 ? gd.CurrentScissors[0] : default;
-        var origin = gd.TargetOrigin;
         var blend = gd.ColorBlendEnabled;
         var region = open.Region;
         var area = new Rectangle<int>(0, 0, region.Width, region.Height);
@@ -933,27 +828,13 @@ internal sealed class OffscreenLayers : IDisposable
         BlurPass(gd, open.Color, entry.SoftScratch, area, new Vector4F(texelX, 0f, sigma, 0f), limit, cut);
         BlurPass(gd, entry.SoftScratch, entry.SoftRing[open.Slot], area, new Vector4F(0f, texelY, sigma, 1f), limit, cut);
         entry.Soft = soft;
-
-        gd.TargetOrigin = origin;
-        gd.SetViewports(viewport);
-        gd.SetScissors(scissor);
         gd.ColorBlendEnabled = blend;
     }
 
     private void BlurPass(IGraphicsDevice gd, IRenderTarget source, IRenderTarget target, Rectangle<int> area, Vector4F axis,
         Vector4F limit, Vector4F cut)
     {
-        var commandBuffer = gd.CurrentCommandBuffer;
-        gd.InsertImageMemoryBarrier(commandBuffer, target,
-            AccessFlagBits2.ShaderReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
-            ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal,
-            PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-        gd.SetRenderTargets(target);
-        gd.SetDepthBuffer(null);
-        gd.ClearColor = Colors.Transparent;
-        gd.MSAALevel = MSAALevel.None;
-        gd.BeginRendering(commandBuffer);
-        gd.TargetOrigin = default;
+        gd.BeginRenderingInto(target, null, Colors.Transparent);
         gd.SetViewports(new Viewport<float>(0, 0, area.Width, area.Height, 0, 1));
         gd.SetScissors(area);
         gd.ColorBlendEnabled = false;
@@ -969,12 +850,7 @@ internal sealed class OffscreenLayers : IDisposable
         _soft.SourceSampler.SetResource(SamplerStates.LinearClampToEdge);
         _soft.LayerSoftEdgeBlurPass.Apply();
         gd.Draw(3, 1);
-        gd.SuspendRendering();
-
-        gd.InsertImageMemoryBarrier(commandBuffer, target,
-            AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-            ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-            PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit);
+        gd.EndRenderingInto();
     }
 
     private static void EnsureSoft(IGraphicsDevice gd, CachedLayer entry)
