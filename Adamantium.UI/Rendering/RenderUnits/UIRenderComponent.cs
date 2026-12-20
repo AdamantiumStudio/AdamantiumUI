@@ -6,6 +6,7 @@ using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Graphics.Core.Models;
 using Adamantium.Graphics.Core.Vertices;
 using Adamantium.Graphics.Fonts;
+using Adamantium.Graphics.Vulkan;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
