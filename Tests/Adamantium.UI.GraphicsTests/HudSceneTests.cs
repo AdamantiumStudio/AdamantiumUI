@@ -133,6 +133,27 @@ public partial class HudSceneTests
         });
     }
 
+    [Test]
+    public void AViewModelLeftItsOwnValues_IsMade_AndDoneWithOnceItsHudIs()
+    {
+        GiveCode();
+        var scene = _universe.EntityWorld.MainScene;
+
+        scene.Hud = typeof(TunedHud).FullName;
+        Draw("hud-tuned.png");
+        var model = _hud.Shown?.DataContext as TunedModel;
+        scene.Hud = null;
+        Draw("hud-tuned-gone.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model, Is.Not.Null, "made, its refresh rate left as it is");
+            Assert.That(model?.Universe, Is.SameAs(_universe));
+            Assert.That(model?.Refresh, Is.EqualTo(30));
+            Assert.That(model?.IsDisposed, Is.True, "done with once another HUD is shown");
+        });
+    }
+
     // In an editor's view, the HUD comes with the game played on the scene and goes with it.
     // An editor's view draws its own bars over the scene at its edges: the HUD is laid out clear of them.
     [Test]

@@ -152,6 +152,7 @@ public sealed class HUDProcessor : RenderingProcessor
         if (Shown != null)
         {
             _overlay.Children.Remove(Shown);
+            Release(Shown);
             Shown = null;
         }
 
@@ -220,6 +221,12 @@ public sealed class HUDProcessor : RenderingProcessor
         }
 
         return _startup;
+    }
+
+    // A HUD let go of takes its view model with it: made for its showing alone, as an overlay's is.
+    private static void Release(Hud hud)
+    {
+        (hud.DataContext as IDisposable)?.Dispose();
     }
 
     private void TakeUniverseUI()
@@ -291,6 +298,7 @@ public sealed class HUDProcessor : RenderingProcessor
     private void Forget()
     {
         var overlay = _overlay;
+        var shown = Shown;
         var marks = _marks;
         _marks = new RenderDirtyScope();
         _overlay = null;
@@ -307,6 +315,7 @@ public sealed class HUDProcessor : RenderingProcessor
         {
             input?.Forget(overlay);
             overlay.Children.Clear();
+            if (shown != null) Release(shown);
             marks.Retire();
         });
     }

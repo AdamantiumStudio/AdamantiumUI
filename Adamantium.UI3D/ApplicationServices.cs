@@ -33,13 +33,31 @@ internal sealed class ApplicationServices : IDependencyResolver
         // what it takes from the container - unless the application registered how to make it.
         if (_universe != null && string.IsNullOrEmpty(name) && !type.IsAbstract && !type.IsInterface &&
             !(_container is IContainerRegistry registry && registry.IsRegistered(type)) &&
-            TakingTheUniverse(type) is { } constructor)
+            TakingTheUniverse(type) is { } constructor && Arguments(constructor) is { } arguments)
         {
-            return constructor.Invoke(constructor.GetParameters().Select(parameter => Resolve(parameter.ParameterType))
-                .ToArray());
+            return constructor.Invoke(arguments);
         }
 
         return _container?.Resolve(type, name);
+    }
+
+    // What the constructor takes, each resolved, else its default; none if one of them is neither.
+    private object[] Arguments(ConstructorInfo constructor)
+    {
+        var parameters = constructor.GetParameters();
+        var arguments = new object[parameters.Length];
+        for (var i = 0; i < parameters.Length; i++)
+        {
+            var parameter = parameters[i];
+            var resolved = parameter.ParameterType.IsValueType || parameter.ParameterType == typeof(string)
+                ? null
+                : Resolve(parameter.ParameterType);
+            if (resolved != null) arguments[i] = resolved;
+            else if (parameter.HasDefaultValue) arguments[i] = parameter.DefaultValue;
+            else return null;
+        }
+
+        return arguments;
     }
 
     // The public constructor of type taking the most, if one of them takes the universe.
