@@ -125,6 +125,24 @@ public class GroupDefinitionTests(string themeName)
     }
 
     [Test]
+    public void ItsIconButton_WithNothingToSumUp_IsTheResetButtonsSize_InTheirColumn()
+    {
+        _group.Binding = null;
+        _group.ShowActionButton = true;
+        _group.ActionCommand = new AdamantiumCommand(() => { });
+        _group.ActionIcon = "AddIcon";
+        _group.ActionTip = "Add a lamp";
+        var grid = Build(_group);
+        var action = PartOf<ButtonBase>(RowOf(grid, _group), "PART_Action");
+        var reset = PartOf<ButtonBase>(RowOf(grid, _power), "PART_Reset");
+
+        Assert.That(action.ActualWidth, Is.EqualTo(reset.ActualWidth), "an icon's button is the square the others are");
+        Assert.That(action.ActualHeight, Is.EqualTo(reset.ActualHeight));
+        Assert.That(action.TranslatePoint(new Vector2<double>(action.ActualWidth, 0), grid).X,
+            Is.EqualTo(reset.TranslatePoint(new Vector2<double>(reset.ActualWidth, 0), grid).X).Within(1));
+    }
+
+    [Test]
     public void ASectionsAction_IsSaidByItsWord()
     {
         var grid = Build(_group);
