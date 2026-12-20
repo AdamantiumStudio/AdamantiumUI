@@ -11,9 +11,11 @@ namespace Adamantium.UI.Sandbox;
 // The first window, the module icons and the ribbon shell's styles are stated in AppBlueprint.auml; the build writes
 // the entry point from it. Graphics debug (Vulkan validation layers) stays off unless ADAM_VK_DEBUG=1: it costs about
 // three quarters of the frame time, so it is a tool for chasing a GPU bug, not a default. ADAM_EVENT_TRACE=<file>
-// attaches the routed event trace.
+// attaches the routed event trace. ADAM_DRIVEN_BY_HOST=1 runs it a frame at a time through RunOnce, as a page drives it.
 public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
 {
+    private static readonly TimeSpan HostTick = TimeSpan.FromSeconds(1.0 / 60);
+
     public SandboxApplication()
     {
         // A dragged picture should also travel as a file: many targets (Paint 3D, packaged apps) ask for a file list
@@ -38,6 +40,35 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
                 Serilog.Log.Logger.Warning(e, "ADAM_EVENT_TRACE: cannot write {Path}", eventTrace);
             }
         }
+    }
+
+    public override void Run()
+    {
+        if (Environment.GetEnvironmentVariable("ADAM_DRIVEN_BY_HOST") != "1")
+        {
+            base.Run();
+            return;
+        }
+
+        var due = System.Diagnostics.Stopwatch.GetTimestamp();
+        do
+        {
+            RunOnce(default);
+            due += (long)(HostTick.TotalSeconds * System.Diagnostics.Stopwatch.Frequency);
+            var wait = System.Diagnostics.Stopwatch.GetElapsedTime(System.Diagnostics.Stopwatch.GetTimestamp(), due);
+            if (wait > TimeSpan.Zero)
+            {
+                System.Threading.Thread.Sleep(wait);
+            }
+            else
+            {
+                due = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+        }
+        while (IsRunning);
+
+        // Once more: a stop asked from another thread is done by the call that sees it.
+        RunOnce(default);
     }
 
     // An icon in the notification area: a click brings the window to the front, its menu does the same or ends the
