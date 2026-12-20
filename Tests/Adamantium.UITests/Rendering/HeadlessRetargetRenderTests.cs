@@ -56,7 +56,7 @@ public class HeadlessRetargetRenderTests
         device.SetDepthBuffer(renderer.Presenter.DepthBuffer);
         device.MSAALevel = renderer.Presenter.MSAALevel;
         device.Presenter = renderer.Presenter;
-        Assert.That(device.BeginDraw(beforeRenderPass: _ =>
+        Assert.That(device.BeginDraw(beforeRenderPass: () =>
         {
             renderer.PrepareData();
             renderer.PreRender();

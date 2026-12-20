@@ -290,7 +290,7 @@ public class WindowRenderService : UiRenderService
         var beginStart = Stopwatch.GetTimestamp();
         try
         {
-            return GraphicsDevice.BeginDraw(beforeRenderPass: _ =>
+            return GraphicsDevice.BeginDraw(beforeRenderPass: () =>
             {
                 // After the fence wait and before the pass, so this frame draws this frame's tree. Only the loop thread
                 // records: the render thread would race the loop's own record on the same cache.
@@ -366,7 +366,7 @@ public class WindowRenderService : UiRenderService
         var shown = windowRenderer.Presenter.GetCurrentImage();
         if (GraphicsDevice.HasSwapchainImage && !ReferenceEquals(drawn, shown))
         {
-            GraphicsDevice.BlitImage(GraphicsDevice.CurrentCommandBuffer, drawn, shown);
+            GraphicsDevice.BlitImage(drawn, shown);
         }
 
         RuntimeStats.LastEndDrawMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;

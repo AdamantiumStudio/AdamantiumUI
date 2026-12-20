@@ -405,7 +405,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
         // A frame held back for want of room is drawn again at once, its buffers grown.
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            if (!_device.BeginDraw(beforeRenderPass: _ => cache.PreRender()))
+            if (!_device.BeginDraw(beforeRenderPass: () => cache.PreRender()))
             {
                 cache.DisposeUnits();
                 return null;
