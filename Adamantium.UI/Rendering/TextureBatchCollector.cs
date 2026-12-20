@@ -9,7 +9,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -84,7 +83,8 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         base.DrawSegment(device, buffer, count, firstInstance, projection);
     }
 
-    private static bool IsArray(ITexture texture) => texture?.Info.ViewType == ImageViewType._2dArray;
+    private static bool IsArray(ITexture texture) =>
+        texture?.Description is { Dimension: Adamantium.Imaging.TextureDimension.Texture2D, ArrayLayers: > 1 };
 
     /// <summary>Whether <paramref name="brush"/> fills from a layer of a <see cref="TextureArrayImage"/> - a fill only
     /// this batch draws, which has no per-unit form to fall back to when the batch is out of room.</summary>
