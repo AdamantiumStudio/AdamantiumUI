@@ -80,6 +80,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private Thread applicationLoopThread;
     // Ends with the loop's last work, its exiting handlers' too.
     private readonly TaskCompletionSource _loopEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _drivenByHost;
+    private long _hostTickEnded;
     private CancellationTokenSource cancellationTokenSource;
 
     // The loop never waits for the render: past MaxFramesInFlight unrendered frames it stops recording, not updating.
@@ -1288,11 +1290,29 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     public virtual void Run()
     {
-        if (IsRunning) return;
-
-        if (!TakeInstanceSlot())
+        if (IsRunning || _drivenByHost || !Start())
         {
             return;
+        }
+
+        StartLoop();
+        RunLoop();
+        // The loop's last work may need this thread, as Chromium does on Apple's platforms.
+        WaitForLoop(UIThreadExitingWaitMs);
+
+        // ...and so may the teardown ShutDown does on another thread, which the process must not end under: returned
+        // from here, it exits, and the GPU's libraries go while that thread still frees the device through them.
+        if (_isShuttingDown)
+        {
+            ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
+        }
+    }
+
+    private bool Start()
+    {
+        if (!TakeInstanceSlot())
+        {
+            return false;
         }
 
         try
@@ -1323,20 +1343,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (StartupCancellation.IsCancellationRequested || _isShuttingDown)
         {
             ShutDown();
-            return;
+            return false;
         }
 
-        StartLoop();
-        RunLoop();
-        // The loop's last work may need this thread, as Chromium does on Apple's platforms.
-        WaitForLoop(UIThreadExitingWaitMs);
-
-        // ...and so may the teardown ShutDown does on another thread, which the process must not end under: returned
-        // from here, it exits, and the GPU's libraries go while that thread still frees the device through them.
-        if (_isShuttingDown)
-        {
-            ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
-        }
+        return true;
     }
 
     public void AcceptActivationToken(string token) => Interlocked.Exchange(ref _activationToken, token);
@@ -1427,7 +1437,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool StartWithSplash()
     {
-        if (SplashWindowType() is not { } type)
+        if (_drivenByHost || SplashWindowType() is not { } type)
         {
             return false;
         }
@@ -1637,9 +1647,87 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    /// <summary>Runs one frame of the loop <see cref="Run()"/> runs, by the application's own clock, on the tick of a host whose loop drives it from one thread: the first call starts it, without a splash window; the call that sees it stopped ends the loop.</summary>
     public void RunOnce(AppTime time)
     {
-        
+        if (!_drivenByHost)
+        {
+            if (cancellationTokenSource != null)
+            {
+                return;
+            }
+
+            _drivenByHost = true;
+            bool started;
+            try
+            {
+                started = Start();
+            }
+            catch
+            {
+                cancellationTokenSource?.Cancel();
+                _loopEnded.TrySetResult();
+                throw;
+            }
+
+            if (!started)
+            {
+                _loopEnded.TrySetResult();
+                return;
+            }
+
+            StartLoop();
+            BeginLoop(ApplicationPlatform);
+            _hostTickEnded = Stopwatch.GetTimestamp();
+        }
+
+        if (_loopEnded.Task.IsCompleted)
+        {
+            return;
+        }
+
+        if (Thread.CurrentThread != applicationLoopThread)
+        {
+            throw new InvalidOperationException("RunOnce is called on the thread that started the application.");
+        }
+
+        var platform = ApplicationPlatform;
+        try
+        {
+            _lastWaitSeconds = Stopwatch.GetElapsedTime(_hostTickEnded).TotalSeconds;
+            if (IsRunning)
+            {
+                platform.PumpPending();
+            }
+
+            if (IsRunning)
+            {
+                Dispatcher.RunBetweenFrames();
+            }
+
+            if (IsRunning)
+            {
+                ApplyLoopRate();
+                RunFrame();
+            }
+
+            _hostTickEnded = Stopwatch.GetTimestamp();
+        }
+        catch
+        {
+            cancellationTokenSource.Cancel();
+            EndLoop(platform);
+            throw;
+        }
+
+        if (!IsRunning)
+        {
+            EndLoop(platform);
+            if (_isShuttingDown)
+            {
+                platform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
+            }
+        }
     }
 
     private void OnStartupInternal()
@@ -1673,8 +1761,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void RunLoop()
     {
         var platform = ApplicationPlatform;
-        platform.BeginRunning();
-        platform.ModalLoopTick += OnModalLoopTick;
+        BeginLoop(platform);
         using var wake = cancellationTokenSource.Token.Register(platform.Wake);
         try
         {
@@ -1686,16 +1773,32 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
         finally
         {
-            platform.ModalLoopTick -= OnModalLoopTick;
-            platform.EndRunning();
-            try
-            {
-                RaiseUIThreadExiting();
-            }
-            finally
-            {
-                _loopEnded.TrySetResult();
-            }
+            EndLoop(platform);
+        }
+    }
+
+    private void BeginLoop(Platforms.IApplicationPlatform platform)
+    {
+        platform.BeginRunning();
+        platform.ModalLoopTick += OnModalLoopTick;
+    }
+
+    private void EndLoop(Platforms.IApplicationPlatform platform)
+    {
+        if (_loopEnded.Task.IsCompleted)
+        {
+            return;
+        }
+
+        platform.ModalLoopTick -= OnModalLoopTick;
+        platform.EndRunning();
+        try
+        {
+            RaiseUIThreadExiting();
+        }
+        finally
+        {
+            _loopEnded.TrySetResult();
         }
     }
 
@@ -1851,10 +1954,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // follows the screens, on while nothing changes; the messages are pumped all the same.
     private void WaitForWork()
     {
-        var rate = ResolveLoopRate();
-        // Unlimited, no pace: diagnostics are told none, and a modal loop ticks as often as the system's timer goes.
-        _loopRate = UnlimitedUpdateRate ? 0 : rate;
-        ApplicationPlatform.ModalLoopTickPeriod = UnlimitedUpdateRate ? TimeSpan.FromMilliseconds(1) : TimeSpan.FromSeconds(1 / rate);
+        var rate = ApplyLoopRate();
         var waitStart = Stopwatch.GetTimestamp();
 
         var period = (long)Math.Round(Stopwatch.Frequency / rate);
@@ -1869,6 +1969,15 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         var start = Stopwatch.GetTimestamp();
         _loopFrameDue = Math.Abs(start - due) < period ? due : start;
         _lastWaitSeconds = Stopwatch.GetElapsedTime(waitStart, start).TotalSeconds;
+    }
+
+    private double ApplyLoopRate()
+    {
+        var rate = ResolveLoopRate();
+        // Unlimited, no pace: diagnostics are told none, and a modal loop ticks as often as the system's timer goes.
+        _loopRate = UnlimitedUpdateRate ? 0 : rate;
+        ApplicationPlatform.ModalLoopTickPeriod = UnlimitedUpdateRate ? TimeSpan.FromMilliseconds(1) : TimeSpan.FromSeconds(1 / rate);
+        return rate;
     }
 
     // Pumps the window system until the timestamp due, running the work posted between frames as it comes;
