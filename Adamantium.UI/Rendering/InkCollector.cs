@@ -55,7 +55,7 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         if (p.Brush is not InkBrush ink || ink.Points == null) return false;

@@ -23,7 +23,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
 
     private const double RefreshSeconds = 0.25;   // rewrite the text ~4x/sec - readable, and cheap (no per-frame raster)
 
-    private IDisposable _fenceWait;
     private long _lastMeasure, _lastArrange, _lastBindings, _lastPresented;
     private double _windowElapsed, _windowMaxLayoutMs;
     private double _sumLayout, _sumBuild, _sumProc, _sumDraw, _sumProcs;   // per-frame sums -> averages over the window
@@ -173,7 +172,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         }
 
         _ticking = true;
-        _fenceWait ??= Adamantium.Graphics.GraphicsDevice.MeasureFenceWait();
         _lastSample = System.Diagnostics.Stopwatch.GetTimestamp();
         _idleShown = false;
         _quietRefreshes = 0;
@@ -193,8 +191,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         }
 
         _ticking = false;
-        _fenceWait?.Dispose();
-        _fenceWait = null;
         _diagnostics.CycleFinished -= OnCycleFinished;
         _refresh.Tick -= OnRefresh;
         _refresh.Stop();
@@ -296,12 +292,12 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         _sumProc   += RuntimeStats.LastRenderProcMs;
         _sumDraw   += RuntimeStats.LastRenderDrawMs;
         _sumProcs  += RuntimeStats.LastProcessorsMs;
-        _sumWait   += Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        _sumWait   += RuntimeStats.LastFenceWaitMs;
         _sumPresent += RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastRecordMs > _windowMaxRecord) _windowMaxRecord = RuntimeStats.LastRecordMs;
         if (RuntimeStats.LastApplyMs > _windowMaxApply) _windowMaxApply = RuntimeStats.LastApplyMs;
-        if (Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs > _windowMaxWait)
-            _windowMaxWait = Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        if (RuntimeStats.LastFenceWaitMs > _windowMaxWait)
+            _windowMaxWait = RuntimeStats.LastFenceWaitMs;
         if (RuntimeStats.LastPresentMs > _windowMaxPresent) _windowMaxPresent = RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastProcessorsMs > _windowMaxProcs) _windowMaxProcs = RuntimeStats.LastProcessorsMs;
         if (RuntimeStats.LastBeginDrawMs > _windowMaxBegin) _windowMaxBegin = RuntimeStats.LastBeginDrawMs;

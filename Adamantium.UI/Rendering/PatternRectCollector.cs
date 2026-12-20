@@ -128,7 +128,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
 
     // Bake one pattern rounded-rect fill. False only if it can't be baked (rotated/sheared world or a GPU-buffer overflow
     // this frame) - the caller draws it per-unit (pattern per-unit not yet supported; the demo stays axis-aligned).
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity)
@@ -158,7 +158,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
 
     public bool CanBatchPolygon(RegularPolygonPayload p) => WantsBatchPolygon(p);
 
-    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
+    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity) return false;
@@ -200,7 +200,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
 
     public bool CanBatchEllipse(EllipsePayload p) => WantsBatchEllipse(p);
 
-    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
+    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity)

@@ -73,10 +73,10 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
 
     /// <summary>The logical region this segment's instances cover, in DEVICE pixels, grown by the blur margin. Set by
     /// the caller when it flushes; the capture is taken from exactly this.</summary>
-    public Rect2D CaptureRegion { get; set; }
+    public Rectangle<int> CaptureRegion { get; set; }
 
     // Capture region per segment, since replayed segments must capture the region their instances were baked with.
-    private readonly System.Collections.Generic.List<Rect2D> _segRegion = new();
+    private readonly System.Collections.Generic.List<Rectangle<int>> _segRegion = new();
     private readonly System.Collections.Generic.List<bool> _segWallpaper = new();
 
     // _pendingWallpaper belongs to the segment being filled (cleared on flush), _boundWallpaper to the one being drawn
@@ -268,7 +268,7 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
 
     /// <summary>Binds the backdrop a material reads, for these shapes and <see cref="Retained.InstancedFillCollector"/>;
     /// false when there is none, and the caller must then draw nothing.</summary>
-    public bool BindSource(IGraphicsDevice device, bool wallpaper, Rect2D region, ITexture own, MaterialAnchor anchor,
+    public bool BindSource(IGraphicsDevice device, bool wallpaper, Rectangle<int> region, ITexture own, MaterialAnchor anchor,
         EffectParameter texture, EffectParameter sampler, EffectParameter uv)
     {
         // The author's own picture replaces the built-in source: no capture, no desktop. The anchors differ only in the
@@ -304,7 +304,7 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
         if (!_capture.Capture(device, region, sharpness) || _capture.Image == null) return false;
 
         var copied = _capture.Region;
-        uv.SetValue(ToUv(new Vector4F(copied.Offset.X, copied.Offset.Y, copied.Extent.Width, copied.Extent.Height)));
+        uv.SetValue(ToUv(new Vector4F(copied.X, copied.Y, copied.Width, copied.Height)));
         texture.SetResource(_capture.Image);
         sampler.SetResource(SamplerStates.LinearClampToEdge);
         return true;
@@ -338,21 +338,21 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
 
     public bool CanBatchPolygon(RegularPolygonPayload p) => WantsBatch(p.Brush, p.Pen);
 
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
         => Add(p.Brush, world, p.DestinationRect, p.CornerRadius, p.Pen, ShapeRect, opacity, scissor, logicalBounds,
             transformSlot, fadeSlot, source, clipSlot: clipSlot, border: p.BorderBrush, borderWidth: FrameWidth(p));
 
     /// <summary>An ELLIPSE filled with a material. Same pass, same record - the shader branches on the shape flag baked
     /// into Params.x, exactly as the pattern batch does it, so no separate collector or pass is needed.</summary>
-    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
         => Add(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapeEllipse, opacity,
             scissor, logicalBounds, transformSlot, fadeSlot, source, clipSlot: clipSlot);
 
     /// <summary>A regular POLYGON filled with a material. Its corner count and start angle ride in the radii, which is
     /// what the shape function reads for this flag.</summary>
-    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rect2D scissor,
+    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor,
         Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
         => Add(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapePolygon, opacity,
             scissor, logicalBounds, transformSlot, fadeSlot, source, p.Corners, (float)p.StartAngle, clipSlot);
@@ -447,7 +447,7 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
     }
 
     private bool Add(Brush brush, Matrix4x4F world, Rect destination, ProceduralGeometry.CornerRadius corners, Pen pen,
-        float shape, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot, int fadeSlot, ITexture source,
+        float shape, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int fadeSlot, ITexture source,
         int polygonCorners = 0, float polygonStart = 0f, int clipSlot = -1, Brush border = null, double borderWidth = 0)
     {
         EnsureCpuCapacity(Count + 1);
@@ -473,11 +473,11 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
     /// <summary>Where the capture will be taken from - the segment's device-pixel footprint, which the cache knows only
     /// at flush. Nothing is written into the instances: the rectangle reaches the shader as a parameter set at draw
     /// time, so a replayed frame gets this segment's own value back through <see cref="BindSegment"/>.</summary>
-    public void SetCaptureRect(Rect2D region) => CaptureRegion = region;
+    public void SetCaptureRect(Rectangle<int> region) => CaptureRegion = region;
 
     /// <summary>Rewrite an already recorded segment's capture region - what a MOVE needs, since the region is a
     /// world-space rectangle and a motion node rewrites one matrix and REPLAYS.</summary>
-    public void SetSegmentRegion(int id, Rect2D region)
+    public void SetSegmentRegion(int id, Rectangle<int> region)
     {
         var index = SegmentIndexOf(id);
         if ((uint)index < (uint)_segRegion.Count) _segRegion[index] = region;

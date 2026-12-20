@@ -179,7 +179,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
     /// <summary>Bake one textured fill into the pending segment. An <see cref="ImageBrush"/> is one instance; a
     /// <see cref="NineSliceBrush"/> is NINE - the corners at their own size, the edges and center stretched or tiled -
     /// which is the whole trick: one batch, one texture, nine records.</summary>
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         ITexture texture, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         var slices = NineSlice.Count(p.Brush);
@@ -265,7 +265,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
 
     public bool CanBatchEllipse(EllipsePayload p) => WantsBatchEllipse(p);
 
-    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         ITexture texture, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
@@ -304,7 +304,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
 
     public bool CanBatchPolygon(RegularPolygonPayload p) => WantsBatchPolygon(p);
 
-    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         ITexture texture, int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

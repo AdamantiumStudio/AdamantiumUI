@@ -12,7 +12,7 @@ public unsafe class BitmapSource : ImageSource
    {
       DpiXScale = 1;
       DpiYScale = 1;
-      Layout = ImageLayout.ShaderReadOnlyOptimal;
+      Layout = TextureLayout.ShaderRead;
    }
    
    public BitmapSource(
@@ -30,7 +30,7 @@ public unsafe class BitmapSource : ImageSource
       SurfaceLayout = format;
       _pixels = pixels;
       Depth = 1;
-      Layout = ImageLayout.ShaderReadOnlyOptimal;
+      Layout = TextureLayout.ShaderRead;
    }
 
    private readonly object _textureLock = new();
@@ -60,7 +60,7 @@ public unsafe class BitmapSource : ImageSource
 
    public Double DpiYScale { get; set; }
    
-   public ImageLayout Layout { get; set; }
+   public TextureLayout Layout { get; set; }
    
    public void* NativePointer
    {
@@ -174,8 +174,8 @@ public unsafe class BitmapSource : ImageSource
          Dimension = TextureDimension.Texture2D,
          Format = SurfaceLayout,
          Depth = 1,
-         InitialLayout = ImageLayout.Undefined,
-         ImageAspect = ImageAspectFlagBits.ColorBit,
+         InitialLayout = TextureLayout.Undefined,
+         ImageAspect = TextureAspects.Color,
          DesiredImageLayout = Layout,
          MipLevels = 1,
          ArrayLayers = 1

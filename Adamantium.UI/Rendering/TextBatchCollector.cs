@@ -86,11 +86,11 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         => SegmentTakesStagedAtlas(id) && base.ReplaceStagedInSegment(device, id, at, replaced, stageFirst, stageCount);
 
     public override bool RepointSegmentAroundStage(IGraphicsDevice device, int id, int first, int at, int replaced, int count,
-        Rect2D scissor, int stageFirst, int stageCount)
+        Rectangle<int> scissor, int stageFirst, int stageCount)
         => SegmentTakesStagedAtlas(id)
            && base.RepointSegmentAroundStage(device, id, first, at, replaced, count, scissor, stageFirst, stageCount);
 
-    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rect2D scissor, int stageFirst, int stageCount)
+    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rectangle<int> scissor, int stageFirst, int stageCount)
     {
         // A brand-new segment has no sheet yet - it takes the staged one, which is what OnSegmentRecorded would have
         // written had a walk produced it.
@@ -138,7 +138,7 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
 
     // Packs a block's glyphs with the node-relative scale/translate and slot; false on a rotated relative transform or
     // overflow, and the caller draws the block directly.
-    public bool TryAdd(TextRenderComponent tc, Matrix4x4F relWorld, int transformSlot, int fadeSlot, Rect2D scissor, FontAtlas atlas,
+    public bool TryAdd(TextRenderComponent tc, Matrix4x4F relWorld, int transformSlot, int fadeSlot, Rectangle<int> scissor, FontAtlas atlas,
         Rect logicalBounds, int clipSlot = -1)
     {
         var n = tc.GlyphRun.Count;

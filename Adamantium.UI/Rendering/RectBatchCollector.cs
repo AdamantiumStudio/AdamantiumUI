@@ -393,7 +393,7 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
 
     /// <summary>Bakes one solid rounded-rect fill into the pending segment; false on a rotated world or buffer overflow,
     /// and the caller falls back to the per-unit path.</summary>
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         int fadeSlot = -1, int ownerTag = 0, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

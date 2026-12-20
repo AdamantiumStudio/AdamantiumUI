@@ -789,8 +789,8 @@ public class GpuRenderUnitTests
         left.Update(Matrix4x4F.Identity, proj, 1.0);
         right.Update(Matrix4x4F.Identity, proj, 1.0);
 
-        var vp = new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 };
-        var sc = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } };
+        var vp = new Viewport<float>(0, 0, 64, 64, 0, 1);
+        var sc = new Rectangle<int>(0, 0, 64, 64);
 
         _device.ClearColor = Colors.Black;
         _device.SetRenderTargets(presenter.RenderTarget);
@@ -835,19 +835,18 @@ public class GpuRenderUnitTests
     [Test]
     public void GraphicsResources_Unregister_OnDispose()
     {
-        var device = (GraphicsDevice)_device;
-        int before = device.RegisteredResourceCount;
+        int before = _device.RegisteredResourceCount;
 
         var verts = new Adamantium.Graphics.Core.Vertices.UIVertex[3];
         var buffers = new System.Collections.Generic.List<Adamantium.Graphics.Buffer>();
         for (int i = 0; i < 50; i++)
             buffers.Add(Adamantium.Graphics.Buffer.Vertex.New(_device, verts));
 
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before + 50), "resources must register on creation");
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before + 50), "resources must register on creation");
 
         foreach (var b in buffers) b.Dispose();
 
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before), "disposed resources must unregister (no leak)");
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before), "disposed resources must unregister (no leak)");
     }
 
     // Leak regression: disposing a unit must dispose its renderers (geometry + stroke). Previously the unit
@@ -855,12 +854,10 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderUnit_Dispose_FreesItsRenderers()
     {
-        var device = (GraphicsDevice)_device;
-
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
         using var presenter = GraphicsPresenter.Create(_device, prms, "dispose_test");
         var effect = (UIBasicEffect)_effect.Clone();
-        var before = device.RegisteredResourceCount;   // taken AFTER the presenter and the effect, so only the unit's resources count
+        var before = _device.RegisteredResourceCount;   // taken AFTER the presenter and the effect, so only the unit's resources count
 
         // Unbatched: only a unit that owns renderers has buffers to leak (a batched rect allocates none by design).
         var unit = new RectangleRenderUnit(
@@ -871,10 +868,10 @@ public class GpuRenderUnitTests
         // its ring slot there), so constructing the unit allocates nothing - it must actually be drawn once before there
         // is anything to leak.
         DrawOnce(presenter, unit);
-        Assert.That(device.RegisteredResourceCount, Is.GreaterThan(before), "drawing the unit allocates its geometry + stroke buffers");
+        Assert.That(_device.RegisteredResourceCount, Is.GreaterThan(before), "drawing the unit allocates its geometry + stroke buffers");
 
         unit.Dispose();
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before),
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before),
             "disposing a unit must dispose its renderers' buffers (they leaked on every rebuild/resize)");
     }
 
@@ -891,8 +888,8 @@ public class GpuRenderUnitTests
         _device.MSAALevel = presenter.MSAALevel;
         _device.Presenter = presenter;
         Assert.That(_device.BeginDraw(), Is.True);
-        _device.SetViewports(new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 });
-        _device.SetScissors(new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } });
+        _device.SetViewports(new Viewport<float>(0, 0, 64, 64, 0, 1));
+        _device.SetScissors(new Rectangle<int>(0, 0, 64, 64));
         unit.PreRender();
         unit.Render();
         _device.EndDraw();
@@ -907,14 +904,13 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderTarget_Dispose_FreesResolveTexture()
     {
-        var device = (GraphicsDevice)_device;
-        var before = device.RegisteredResourceCount;
+        var before = _device.RegisteredResourceCount;
 
-        var rt = device.CreateRenderTarget(64, 64, MSAALevel.X4, SurfaceFormat.R8G8B8A8.UNorm);
-        Assert.That(device.RegisteredResourceCount, Is.GreaterThan(before), "RT + its resolve texture register");
+        var rt = _device.CreateRenderTarget(64, 64, MSAALevel.X4, SurfaceFormat.R8G8B8A8.UNorm);
+        Assert.That(_device.RegisteredResourceCount, Is.GreaterThan(before), "RT + its resolve texture register");
 
         rt.Dispose();
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before),
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before),
             "disposing a RenderTarget must also free its resolve texture (it leaked on every resize)");
     }
 
@@ -1062,7 +1058,7 @@ public class GpuRenderUnitTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

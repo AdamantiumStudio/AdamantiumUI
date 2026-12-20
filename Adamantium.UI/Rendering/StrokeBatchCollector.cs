@@ -84,7 +84,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
     /// <paramref name="local"/> on top of transform slot <paramref name="slot"/>, faded by opacity slot
     /// <paramref name="fadeSlot"/>.</summary>
     public Added TryAdd(IStrokeOnlyUnit unit, GpuStrokeRenderComponent stroke, Matrix4x4F local, int slot, int fadeSlot,
-        int clipSlot, float opacity, Rect2D scissor, Rect bounds)
+        int clipSlot, float opacity, Rectangle<int> scissor, Rect bounds)
     {
         var count = stroke.RecordCount;
         if (count == 0) return Added.No;
@@ -260,8 +260,8 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         buffer = GpuBuffer;   // a refresh on a replayed frame may have moved to this frame's copy
 
         device.VertexType = null;
-        device.PolygonMode = PolygonMode.Fill;
-        device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        device.PolygonMode = FillMode.Solid;
+        device.PrimitiveTopology = PrimitiveType.TriangleList;
         device.PrimitiveRestartEnable = false;
         device.ColorBlendEnabled = true;
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
@@ -282,7 +282,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
                     device.HasDepthAttachment;
         if (!union)
         {
-            device.ColorComponentFlags = DepthUnion.AllColorComponents;
+            device.ColorComponentFlags = ColorWriteMask.All;
             DepthTesting.Apply(device, DepthTest);
             DrawRecords(device, _effect.StrokeBatchDrawPass, firstInstance, count);
             return;
@@ -401,17 +401,13 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
             first * CommandBytes);
     }
 
-    private static Rect2D ScissorNow(IGraphicsDevice device)
+    private static Rectangle<int> ScissorNow(IGraphicsDevice device)
     {
         var scissors = device.CurrentScissors;
-        if (scissors.Length > 0 && scissors[0] != null) return scissors[0];
+        if (scissors.Length > 0) return scissors[0];
 
         var vp = device.CurrentViewports;
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = (int)vp[0].X, Y = (int)vp[0].Y },
-            Extent = new Extent2D { Width = (uint)vp[0].Width, Height = (uint)vp[0].Height }
-        };
+        return new Rectangle<int>((int)vp[0].X, (int)vp[0].Y, (int)vp[0].Width, (int)vp[0].Height);
     }
 
     // Built on the first draw, so an idle cache makes no shader objects; a failure is not retried every draw.

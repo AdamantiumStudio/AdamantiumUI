@@ -32,7 +32,7 @@ public class InstancedFillCollectorTests
     private readonly StubResourceFactory _resourceFactory = new();
     private readonly List<RenderUnitContext> _contexts = [];
 
-    private static readonly Rect2D NoScissor = new() { Offset = new Offset2D(), Extent = new Extent2D { Width = 1000, Height = 1000 } };
+    private static readonly Rectangle<int> NoScissor = new(0, 0, 1000, 1000);
 
     [OneTimeSetUp]
     public void CreateDevice()
@@ -444,7 +444,7 @@ public class InstancedFillCollectorTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

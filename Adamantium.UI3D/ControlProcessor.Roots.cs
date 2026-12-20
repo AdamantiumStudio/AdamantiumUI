@@ -25,7 +25,6 @@ public sealed partial class ControlProcessor
     // The overlay's children, as the roots they are. The trees' thread's.
     private readonly List<UIRoot3D> _roots = [];
     private readonly List<ShownRoot> _shownRoots = [];
-    private readonly Rect2D _keptScissor = new() { Offset = new Offset2D(), Extent = new Extent2D() };
     // Of the overlay's instance once the overlay claims them.
     private RenderDirtyScope _rootMarks = new();
     // Where this frame sees the shown roots' entities' points.
@@ -661,10 +660,6 @@ public sealed partial class ControlProcessor
 
         var device = GraphicsDevice;
         var scissor = device.CurrentScissors[0];
-        _keptScissor.Offset.X = scissor.Offset.X;
-        _keptScissor.Offset.Y = scissor.Offset.Y;
-        _keptScissor.Extent.Width = scissor.Extent.Width;
-        _keptScissor.Extent.Height = scissor.Extent.Height;
         var depthTest = device.DepthTestEnabled;
         var depthWrite = device.DepthWriteEnable;
         var depthCompare = device.DepthCompareFunction;
@@ -677,16 +672,16 @@ public sealed partial class ControlProcessor
         {
             // For the draws that set no depth state of their own.
             DepthTesting.Apply(device, UIDepthTest.Scene);
-            drawing.Render(device, _keptScissor);
+            drawing.Render(device, scissor);
             // Over the plates, each in its plate's plane.
             if (_drawsPopups && _popupDrawing is { } popups)
             {
-                popups.Render(device, _keptScissor);
+                popups.Render(device, scissor);
             }
         }
         finally
         {
-            device.SetScissors(_keptScissor);
+            device.SetScissors(scissor);
             device.DepthTestEnabled = depthTest;
             device.DepthWriteEnable = depthWrite;
             device.DepthCompareFunction = depthCompare;

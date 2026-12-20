@@ -189,7 +189,7 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
 
     // Bake one fractal rounded-rect fill. False only if it can't be baked (rotated/sheared world or a GPU-buffer overflow) -
     // the caller draws it per-unit (the demo stays axis-aligned).
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds, int transformSlot = 0, int clipSlot = -1, int fadeSlot = -1)
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0, int clipSlot = -1, int fadeSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity)

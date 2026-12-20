@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Adamantium.Core;
@@ -33,10 +34,21 @@ public abstract class WindowRendererBase : IWindowRenderer
     private readonly ConcurrentQueue<ScreenshotRequest> _screenshots = new();
     private long _recordsTaken;
     private long _recordsApplied;
+    private StrongBox<Viewport<float>> _viewport = new();
+    private StrongBox<Rectangle<int>> _scissor = new();
 
-    protected Viewport Viewport { get; set; }
-    protected Rect2D Scissor { get; set; }
-    protected Rect2D ClipRect { get; set; }
+    protected Viewport<float> Viewport
+    {
+        get => Volatile.Read(ref _viewport).Value;
+        set => Volatile.Write(ref _viewport, new StrongBox<Viewport<float>>(value));
+    }
+
+    protected Rectangle<int> Scissor
+    {
+        get => Volatile.Read(ref _scissor).Value;
+        set => Volatile.Write(ref _scissor, new StrongBox<Rectangle<int>>(value));
+    }
+
     protected Matrix4x4F ProjectionMatrix { get; set; }
     protected IGraphicsDevice GraphicsDevice { get; }
     
@@ -72,11 +84,6 @@ public abstract class WindowRendererBase : IWindowRenderer
     
     protected WindowRendererBase(IGraphicsDevice device, IRenderUnitFactory renderUnitFactory)
     {
-        Viewport = new Viewport();
-        Scissor = new Rect2D();
-        ClipRect = new Rect2D();
-        ClipRect.Offset = new Offset2D();
-        ClipRect.Extent = new Extent2D();
         GraphicsDevice = device;
         DrawingContext = new DrawingContext();
         RenderUnitFactory = renderUnitFactory;
@@ -373,24 +380,19 @@ public abstract class WindowRendererBase : IWindowRenderer
         var depthTest = gd.DepthTestEnabled;
         var depthWrite = gd.DepthWriteEnable;
 
-        gd.SetScissors(new Rect2D
-        {
-            Offset = new Offset2D { X = (int)viewport.X, Y = (int)viewport.Y },
-            Extent = new Extent2D { Width = (uint)viewport.Width, Height = (uint)viewport.Height }
-        });
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.SetScissors(new Rectangle<int>((int)viewport.X, (int)viewport.Y, (int)viewport.Width, (int)viewport.Height));
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = true;
         gd.ColorBlendEquation = ColorBlendEquations.TimesSourceAlpha;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
         gd.StencilTestEnabled = false;
-        gd.CullMode = CullModeFlagBits.None;
-        gd.PolygonMode = PolygonMode.Fill;
+        gd.CullMode = CullMode.None;
+        gd.PolygonMode = FillMode.Solid;
         gd.AlphaToCoverageEnable = false;
         gd.RasterizerDiscardEnabled = false;
         gd.LogicOperationsEnabled = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        gd.PrimitiveTopology = PrimitiveType.TriangleList;
         gd.VertexType = null;
         _opacityEffect.WindowAlpha.SetValue(opacity);
         _opacityEffect.WindowOpacityDrawPass.Apply();

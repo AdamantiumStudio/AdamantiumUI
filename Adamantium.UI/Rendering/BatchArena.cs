@@ -46,10 +46,10 @@ internal abstract class BatchArena
     /// <summary>The retained range [first, first+count) a recorded segment currently draws.</summary>
     public abstract (int First, int Count) SegmentRange(int id);
 
-    public abstract Rect2D GetSegmentScissor(int id);
+    public abstract Rectangle<int>? GetSegmentScissor(int id);
 
     /// <summary>Replace a recorded segment's clip with one derived again from the current layout - see the override.</summary>
-    public abstract void SetSegmentScissor(int id, Rect2D scissor);
+    public abstract void SetSegmentScissor(int id, Rectangle<int> scissor);
 
     public abstract Rect SegmentBounds(int id);
 
@@ -93,7 +93,7 @@ internal abstract class BatchArena
     /// <summary>Re-point a whole segment at [head of the old range | staged items | tail of the old range] - the relocate
     /// path, for when the edit no longer fits in place.</summary>
     public abstract bool RepointSegmentAroundStage(IGraphicsDevice device, int id, int first, int at, int replaced, int count,
-        Rect2D scissor, int stageFirst, int stageCount);
+        Rectangle<int> scissor, int stageFirst, int stageCount);
 
     /// <summary>Rewrite ONE retained slot from a staged item - the count-stable repair, where nothing moves and only the
     /// bytes of an instance change.</summary>
@@ -101,5 +101,5 @@ internal abstract class BatchArena
 
     /// <summary>Give a staged range a segment of its OWN - a control that drew nothing here until now. Returns the new
     /// segment's index, or -1 when the arena has no room.</summary>
-    public abstract int AllocateSegmentFromStage(IGraphicsDevice device, Rect2D scissor, int stageFirst, int stageCount);
+    public abstract int AllocateSegmentFromStage(IGraphicsDevice device, Rectangle<int> scissor, int stageFirst, int stageCount);
 }

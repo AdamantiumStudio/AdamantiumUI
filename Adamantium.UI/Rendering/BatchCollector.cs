@@ -43,7 +43,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
         }
     }
     private int _segmentStart;         // start of the pending (not-yet-flushed) segment
-    private Rect2D _scissor;           // the pending segment's clip
+    private Rectangle<int> _scissor;           // the pending segment's clip
     private double _uL, _uT, _uR, _uB; // logical union of the pending segment (paint-order overlap test)
     private bool _hasUnion;
 
@@ -64,7 +64,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     // Id survives splits and is never reused; Bounds is its paint footprint, used to decide overlap for new placements.
     protected struct Segment
     {
-        public int Id; public Rect2D Scissor; public uint Count; public uint First; public uint Capacity;
+        public int Id; public Rectangle<int> Scissor; public uint Count; public uint First; public uint Capacity;
         public double L, T, R, B; public bool HasBounds;
     }
     private readonly List<Segment> _segments = new();
@@ -327,7 +327,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     /// <summary>Draw the pending segment (if any) and advance. Uploads ONLY this segment at its byte offset (earlier
     /// segments' GPU data stays intact for their recorded draws), sets its scissor, draws it via DrawSegment with a
     /// firstInstance offset, then restores fullScissor so the caller's per-unit scissor state stays valid.</summary>
-    public int Flush(IGraphicsDevice device, Rect2D fullScissor, Matrix4x4F projection)
+    public int Flush(IGraphicsDevice device, Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         if (!Active) return -1;
 
@@ -362,7 +362,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     /// <summary>Draw a segment recorded this frame (by its <see cref="Flush"/> index): set its clip, bind any per-segment
     /// state, issue the instanced draw, restore <paramref name="fullScissor"/>. Called by the immediate draw in Flush AND
     /// by RenderCache's clean-frame op replay - the latter re-issues last frame's segments with zero re-bake/upload.</summary>
-    public void DrawRecordedSegment(IGraphicsDevice device, int id, Rect2D fullScissor, Matrix4x4F projection)
+    public void DrawRecordedSegment(IGraphicsDevice device, int id, Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         var index = IndexOf(id);
         if (index < 0) return;   // not part of this recorded frame - draw nothing rather than draw somebody else
@@ -439,14 +439,14 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
         return false;
     }
 
-    public override Rect2D GetSegmentScissor(int id)
+    public override Rectangle<int>? GetSegmentScissor(int id)
     {
         var index = IndexOf(id);
         return index < 0 ? null : _segments[index].Scissor;
     }
 
     /// <summary>Replaces a recorded segment's scissor after its viewport moved (RenderCache.RefreshMovedScissors).</summary>
-    public override void SetSegmentScissor(int id, Rect2D scissor)
+    public override void SetSegmentScissor(int id, Rectangle<int> scissor)
     {
         var index = IndexOf(id);
         // Mutated IN PLACE: this read the struct, copied it, and wrote the copy back - two indexer passes over 80 bytes
@@ -508,7 +508,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
         => ReplaceInSegment(device, id, at, replaced, CollectionsMarshal.AsSpan(Stage).Slice(stageFirst, stageCount));
 
     public override bool RepointSegmentAroundStage(IGraphicsDevice device, int id, int first, int at, int replaced, int count,
-        Rect2D scissor, int stageFirst, int stageCount)
+        Rectangle<int> scissor, int stageFirst, int stageCount)
     {
         _rebake.Clear();
         CopyRetained(first, at, _rebake);
@@ -520,7 +520,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     public override void UpdateSlotFromStage(IGraphicsDevice device, int slot, int stageIndex)
         => UpdateSlot(device, slot, Stage[stageIndex]);
 
-    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rect2D scissor, int stageFirst, int stageCount)
+    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rectangle<int> scissor, int stageFirst, int stageCount)
         => AllocateSegment(device, CollectionsMarshal.AsSpan(Stage).Slice(stageFirst, stageCount), scissor);
 
     // Scratch for a relocating re-issue: head + staged + tail, assembled once and handed over as one span.
@@ -605,7 +605,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     /// <summary>Register a NEW segment over freshly written items - for a control that starts drawing where nothing of its
     /// own was recorded. It gets its own range (reused from a vacated one where possible) and its own op, placed by paint
     /// rank; nothing already recorded moves. Returns the segment index, or -1 when the arena has no room.</summary>
-    public int AllocateSegment(IGraphicsDevice device, ReadOnlySpan<TItem> items, Rect2D scissor)
+    public int AllocateSegment(IGraphicsDevice device, ReadOnlySpan<TItem> items, Rectangle<int> scissor)
     {
         PrepareRetainedWrite(device);
 
@@ -656,7 +656,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
 
     /// <summary>Re-issues a whole segment over new items, keeping its id and op-stream position; false when the arena has
     /// no room, and the caller falls back to a full walk.</summary>
-    public bool RepointSegment(IGraphicsDevice device, int id, ReadOnlySpan<TItem> items, Rect2D scissor)
+    public bool RepointSegment(IGraphicsDevice device, int id, ReadOnlySpan<TItem> items, Rectangle<int> scissor)
     {
         var index = IndexOf(id);
         if (index < 0) return false;
@@ -773,7 +773,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
 
     /// <summary>Record the pending segment's clip + grow its overlap union. Derived TryAdd calls this AFTER writing its
     /// item(s) into Items/Count. All items of one segment share the clip (the caller enforces it).</summary>
-    protected void MarkPending(Rect2D scissor, Rect logicalBounds)
+    protected void MarkPending(Rectangle<int> scissor, Rect logicalBounds)
     {
         _scissor = scissor;
         if (!_hasUnion) { _uL = logicalBounds.X; _uT = logicalBounds.Y; _uR = logicalBounds.Right; _uB = logicalBounds.Bottom; _hasUnion = true; return; }

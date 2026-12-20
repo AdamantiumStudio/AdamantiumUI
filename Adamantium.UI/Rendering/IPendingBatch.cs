@@ -24,5 +24,5 @@ internal interface IPendingBatch
 
     /// <summary>Draws what the batch holds and returns the recorded segment, or -1 when it held nothing. Leaves the
     /// device on <paramref name="fullScissor"/>.</summary>
-    int Flush(IGraphicsDevice device, Rect2D fullScissor, Matrix4x4F projection);
+    int Flush(IGraphicsDevice device, Rectangle<int> fullScissor, Matrix4x4F projection);
 }

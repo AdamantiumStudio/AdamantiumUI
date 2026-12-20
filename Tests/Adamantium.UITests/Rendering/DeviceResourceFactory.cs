@@ -31,7 +31,7 @@ internal sealed class DeviceResourceFactory : IResourceFactory
     public Adamantium.Graphics.GrowingTextureArray CreateGrowingTextureArray(TextureDescription description,
         uint maxLayers) => new(_device, description, maxLayers);
 
-    public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout)
+    public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout)
         => throw new NotSupportedException();
 
     private readonly Dictionary<IGraphicsDevice, FontRenderer> _fontRenderers = new();

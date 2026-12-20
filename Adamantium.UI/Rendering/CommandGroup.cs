@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Rendering;
 
@@ -31,13 +31,13 @@ internal sealed class CommandGroup(GroupMarkRenderUnit begin)
     public bool Hidden;
 
     /// <summary><see cref="CommandGroupMode.Layer"/>: the window region its targets hold, in device pixels.</summary>
-    public Rect2D Region;
+    public Rectangle<int> Region;
 
     /// <summary><see cref="CommandGroupMode.Scissor"/>: the scissor its draws are cut by, in device pixels.</summary>
-    public Rect2D Scissor;
+    public Rectangle<int> Scissor;
 
     /// <summary>The scissor its draws were cut by before it, for its end to go back to; null for none.</summary>
-    public Rect2D OuterScissor;
+    public Rectangle<int>? OuterScissor;
 
     /// <summary>How deep among the groups open in the walk it stands: which copy of what lies under it is its own.</summary>
     public int Depth;

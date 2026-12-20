@@ -63,12 +63,11 @@ internal sealed class WallpaperBackdrop : IDisposable
             MipLevels = 1,
             Samples = MSAALevel.None,
             Format = Vulkan.Core.Format.R8G8B8A8_UNORM,
-            InitialLayout = ImageLayout.Undefined,
-            DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-            ImageType = ImageType._2d,
-            ImageAspect = ImageAspectFlagBits.ColorBit,
-            ImageTiling = Vulkan.Core.ImageTiling.Optimal,
-            Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit,
+            InitialLayout = TextureLayout.Undefined,
+            DesiredImageLayout = TextureLayout.ShaderRead,
+            ImageAspect = TextureAspects.Color,
+            ImageTiling = TextureTiling.Optimal,
+            Usage = TextureUsage.Sampled | TextureUsage.CopyDestination,
             Dimension = TextureDimension.Texture2D
         }, _pixels);
 

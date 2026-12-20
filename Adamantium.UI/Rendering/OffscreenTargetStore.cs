@@ -51,8 +51,8 @@ internal sealed class OffscreenTargetStore
         {
             target = new StoredTarget { Width = StepUp(width), Height = StepUp(height), Store = this };
             target.Texture = gd.CreateRenderTarget(target.Width, target.Height, MSAALevel.None,
-                gd.CurrentRenderTarget.SurfaceFormat, ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferSrcBit,
-                ImageLayout.ShaderReadOnlyOptimal, "GroupTarget");
+                gd.CurrentRenderTarget.SurfaceFormat, TextureUsage.Sampled | TextureUsage.CopySource,
+                TextureLayout.ShaderRead, "GroupTarget");
         }
 
         target.Needed = true;
@@ -77,7 +77,7 @@ internal sealed class OffscreenTargetStore
         level.AskedHeight = Math.Max(level.AskedHeight, height);
         var frames = Math.Max(1, (int)gd.MaxFramesInFlight);
         var depthFormat = gd.CurrentDepthStencilBuffer is Graphics.Texture { } windowDepth
-            ? (DepthFormat)windowDepth.Description.Format
+            ? (DepthFormat)windowDepth.Description.Format.Value
             : (DepthFormat?)null;
         if (!depthFormat.HasValue
             || (level.Depth.Length == frames && level.Width >= width && level.Height >= height))

@@ -2,7 +2,6 @@
 using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Core.Media.Imaging;
 
@@ -13,7 +12,7 @@ public sealed class RenderTargetImage : BitmapSource
       UInt32 height,
       MSAALevel msaa,
       SurfaceFormat surfaceLayout,
-      ImageLayout desiredLayout = ImageLayout.ShaderReadOnlyOptimal)
+      TextureLayout desiredLayout = TextureLayout.ShaderRead)
    {
       PixelWidth = width;
       PixelHeight = height;
@@ -21,7 +20,7 @@ public sealed class RenderTargetImage : BitmapSource
       MsaaLevel = msaa;
       Layout = desiredLayout;
    }
-   
+
    public MSAALevel MsaaLevel { get; set; }
 
    public override ITexture GetOrCreateTexture(IResourceFactory factory)
@@ -33,5 +32,5 @@ public sealed class RenderTargetImage : BitmapSource
 
       return Texture ??= factory.CreateRenderTarget((uint)Width, (uint)Height, MsaaLevel, SurfaceLayout, Layout);
    }
-    
+
 }

@@ -50,7 +50,7 @@ public partial class RenderCache
         public Rect AnewPart;
         public int AnewWidth;
         public int AnewHeight;
-        public List<Rect2D> AnewOrder;
+        public List<Rectangle<int>> AnewOrder;
         public int AnewNext;
         public bool AnewStarted;
         public Dictionary<List<IRenderUnit>, (Rect[] Bounds, int[] SkipTo)> AnewMeasured;
@@ -105,8 +105,8 @@ public partial class RenderCache
 
         // What cuts it in the window, in device pixels; and the bounds the walk drew within when it began, which closing
         // the texture goes back to.
-        public Rect2D Scissor;
-        public Rect2D Bounds;
+        public Rectangle<int> Scissor;
+        public Rectangle<int> Bounds;
 
         // Whether its texture is drawn this frame.
         public bool Draws;
@@ -117,7 +117,7 @@ public partial class RenderCache
         // Drawn anew: what it holds and is drawn into, the square open now - in texels, and in the units its draws are
         // placed in, grown by a fringe - and when this frame's squares began.
         public RasterHeld Held;
-        public Rect2D Square;
+        public Rectangle<int> Square;
         public Rect SquareIn;
         public Matrix4x4F ToSquare;
         public long SquaresSince;
@@ -128,7 +128,7 @@ public partial class RenderCache
     // An element drawn as a raster, starting at its group, or null when it is drawn from its shapes: it turns on the
     // window or is mirrored, it or a part of it is a layer, it has no size, lies under a rounded clip (the texture is
     // laid down cut square), holds copies of its subtree, lies outside the window, or would take a texture too large.
-    private RasterRun StartRaster(int groupIndex, Rect2D fullScissor)
+    private RasterRun StartRaster(int groupIndex, Rectangle<int> fullScissor)
     {
         var element = _groups[groupIndex].Component;
         var world = World(element);
@@ -169,7 +169,7 @@ public partial class RenderCache
 
         // It is held cut by its own clip only; what cuts it above is where it is laid down.
         run.Scissor = LaidDownClip(element) is { } laidDown ? ToClipScissor(laidDown, fullScissor) : fullScissor;
-        if (run.Scissor.Extent.Width == 0 || run.Scissor.Extent.Height == 0)
+        if (run.Scissor.Width <= 0 || run.Scissor.Height <= 0)
         {
             return null;
         }
@@ -177,8 +177,8 @@ public partial class RenderCache
         // What the window shows of it, in its units: the part held stays while it holds that at this scale.
         var scale = (float)_renderScale;
         var whole = new Rect(0, 0, size.Width, size.Height);
-        var seen = new Rect(run.Scissor.Offset.X / scale, run.Scissor.Offset.Y / scale, run.Scissor.Extent.Width / scale,
-            run.Scissor.Extent.Height / scale).TransformToAABB(run.FromWindow).Intersect(whole);
+        var seen = new Rect(run.Scissor.X / scale, run.Scissor.Y / scale, run.Scissor.Width / scale,
+            run.Scissor.Height / scale).TransformToAABB(run.FromWindow).Intersect(whole);
         if (seen.IsEmpty || !(seen.Width > 0) || !(seen.Height > 0))
         {
             return null;
@@ -297,18 +297,14 @@ public partial class RenderCache
         AlongTheAxes(world) && world.M12 == 0 && world.M21 == 0 && world.M11 > 0 && world.M22 > 0;
 
     // The squares of a texture, the ones nearest the middle of what is seen first.
-    private static List<Rect2D> SquaresFrom(int width, int height, int side, float middleX, float middleY)
+    private static List<Rectangle<int>> SquaresFrom(int width, int height, int side, float middleX, float middleY)
     {
-        var squares = new List<Rect2D>();
+        var squares = new List<Rectangle<int>>();
         for (var y = 0; y < height; y += side)
         {
             for (var x = 0; x < width; x += side)
             {
-                squares.Add(new Rect2D
-                {
-                    Offset = new Offset2D { X = x, Y = y },
-                    Extent = new Extent2D { Width = (uint)Math.Min(side, width - x), Height = (uint)Math.Min(side, height - y) }
-                });
+                squares.Add(new Rectangle<int>(x, y, Math.Min(side, width - x), Math.Min(side, height - y)));
             }
         }
 
@@ -316,10 +312,10 @@ public partial class RenderCache
         return squares;
     }
 
-    private static float DistanceSquared(Rect2D square, float x, float y)
+    private static float DistanceSquared(Rectangle<int> square, float x, float y)
     {
-        var dx = square.Offset.X + square.Extent.Width / 2f - x;
-        var dy = square.Offset.Y + square.Extent.Height / 2f - y;
+        var dx = square.X + square.Width / 2f - x;
+        var dy = square.Y + square.Height / 2f - y;
         return dx * dx + dy * dy;
     }
 
@@ -408,7 +404,7 @@ public partial class RenderCache
 
     // Whether every raster the stream lays down holds what this frame shows of it; one to be drawn anew - or drawn from
     // its shapes now - has the frame walked.
-    private bool RastersHold(Rect2D fullScissor)
+    private bool RastersHold(Rectangle<int> fullScissor)
     {
         _replayedRasters.Clear();
         if (!_streamHoldsRasters)
@@ -668,7 +664,7 @@ public partial class RenderCache
 
     // Begins drawing the run's texture anew: where each of its draws lies is worked out once, its target made ready, and
     // its first square of this frame opened.
-    private Rect2D BeginDrawingAnew(IGraphicsDevice device, RasterRun run)
+    private Rectangle<int> BeginDrawingAnew(IGraphicsDevice device, RasterRun run)
     {
         var held = run.Held;
         if (!_offscreenLayers.DrawsAnew(run.Element.RenderId, held.AnewPrint))
@@ -685,31 +681,31 @@ public partial class RenderCache
 
     // Opens the run's next square, and draws the subtree into it from here: under the matrix from the window to it, a
     // texel to the device pixel.
-    private Rect2D OpenRasterSquare(IGraphicsDevice device, RasterRun run)
+    private Rectangle<int> OpenRasterSquare(IGraphicsDevice device, RasterRun run)
     {
         var held = run.Held;
         var square = held.AnewOrder[held.AnewNext];
         run.Square = square;
         var fringe = (FringePixels + 1) / held.AnewScale;
-        run.SquareIn = new Rect(held.AnewPart.X + square.Offset.X / held.AnewScale - fringe,
-            held.AnewPart.Y + square.Offset.Y / held.AnewScale - fringe, square.Extent.Width / held.AnewScale + 2 * fringe,
-            square.Extent.Height / held.AnewScale + 2 * fringe);
+        run.SquareIn = new Rect(held.AnewPart.X + square.X / held.AnewScale - fringe,
+            held.AnewPart.Y + square.Y / held.AnewScale - fringe, square.Width / held.AnewScale + 2 * fringe,
+            square.Height / held.AnewScale + 2 * fringe);
         var toTexels = (float)(held.AnewScale / _renderScale);
         var toTexture = Matrix4x4F.Identity;
         toTexture.M11 = toTexels;
         toTexture.M22 = toTexels;
-        toTexture.M41 = (float)((-held.AnewPart.X * held.AnewScale - square.Offset.X) / _renderScale);
-        toTexture.M42 = (float)((-held.AnewPart.Y * held.AnewScale - square.Offset.Y) / _renderScale);
+        toTexture.M41 = (float)((-held.AnewPart.X * held.AnewScale - square.X) / _renderScale);
+        toTexture.M42 = (float)((-held.AnewPart.Y * held.AnewScale - square.Y) / _renderScale);
         _cloneMatrix = run.FromWindow * toTexture;
         run.ToSquare = toTexture;
         // Its subtree is cut by its own clip only in here (CumulativeClip): what was worked out for it outside is not.
         _clipCache.Clear();
         return DrawIn(_offscreenLayers.BeginSquare(device, run.Element.RenderId, _projectionMatrix, run.Bounds,
-            (int)square.Extent.Width, (int)square.Extent.Height));
+            square.Width, square.Height));
     }
 
     // Closes the square open, put into the texture drawn anew.
-    private Rect2D CloseRasterSquare(IGraphicsDevice device, RasterRun run)
+    private Rectangle<int> CloseRasterSquare(IGraphicsDevice device, RasterRun run)
     {
         _clipCache.Clear();
         run.Held.AnewNext++;

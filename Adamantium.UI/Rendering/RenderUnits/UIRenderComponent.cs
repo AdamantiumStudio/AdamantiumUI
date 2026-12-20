@@ -64,7 +64,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
 
     protected IGraphicsDevice GraphicsDevice { get; private set; }
 
-    public ColorBlendEquationEXT ColorBlendEquation { get; set; }
+    public BlendEquation ColorBlendEquation { get; set; }
 
     /// <summary>How its draws test depth; set by the unit that owns it.</summary>
     internal UIDepthTest DepthTest { get; set; }
@@ -153,7 +153,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
 
     /// <summary>The device pixels a box in this component's own units covers, clamped to the viewport: what it may use
     /// of the shared depth as scratch. False when it covers none, or a corner lies behind the eye.</summary>
-    protected bool TryDeviceBounds(float minX, float minY, float maxX, float maxY, out Rect2D bounds)
+    protected bool TryDeviceBounds(float minX, float minY, float maxX, float maxY, out Rectangle<int> bounds)
     {
         bounds = default;
         var viewports = GraphicsDevice.CurrentViewports;
@@ -201,11 +201,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
             return false;
         }
 
-        bounds = new Rect2D
-        {
-            Offset = new Offset2D { X = left, Y = top },
-            Extent = new Extent2D { Width = (uint)(right - left), Height = (uint)(bottom - top) }
-        };
+        bounds = new Rectangle<int>(left, top, right - left, bottom - top);
         return true;
     }
 
@@ -229,7 +225,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
         }
 
         GraphicsDevice.VertexType = _texturedVertices != null ? typeof(UITexturedVertex) : VertexType;
-        GraphicsDevice.PolygonMode = PolygonMode.Fill;
+        GraphicsDevice.PolygonMode = FillMode.Solid;
         GraphicsDevice.PrimitiveTopology = PrimitiveType;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquation;
         DepthTesting.Apply(GraphicsDevice, DepthTest);

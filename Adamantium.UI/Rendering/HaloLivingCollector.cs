@@ -89,7 +89,7 @@ internal sealed class HaloLivingCollector : ShapeSdfCollector<HaloLivingItem>
         => band is { Inner: false } b ? b.Reach : 0;
 
     public bool TryAdd(LivingBand band, Rect destinationRect, ProceduralGeometry.CornerRadius corners, HaloShape shape, Matrix4x4F world,
-        double opacity, Rect2D scissor, Rect logicalBounds, Vector4F color, int transformSlot = 0,
+        double opacity, Rectangle<int> scissor, Rect logicalBounds, Vector4F color, int transformSlot = 0,
         ITexture field = null, double fieldRange = 0, int clipSlot = -1, int fadeSlot = -1, double underWidth = 0)
     {
         const float eps = 1e-4f;

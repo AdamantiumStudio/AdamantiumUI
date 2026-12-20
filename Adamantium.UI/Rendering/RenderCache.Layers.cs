@@ -35,18 +35,18 @@ public partial class RenderCache
 
     // Which sides of what a layer draws (logical units) its ancestors' clip cuts short, 1 for each - not its own clip,
     // whose edge is its outline.
-    private Vector4F CutSides(IUIComponent layer, double left, double top, double right, double bottom, Rect2D fullScissor)
+    private Vector4F CutSides(IUIComponent layer, double left, double top, double right, double bottom, Rectangle<int> fullScissor)
     {
         // Drawn whole, only the window cuts what it holds.
         var ancestors = DrawsWhole(layer) ? fullScissor : MirrorScissor(layer, fullScissor);
         var own = ResolveScissor(layer, World(layer), fullScissor, out _, out _);
-        var ancestorsRight = ancestors.Offset.X + (double)ancestors.Extent.Width;
-        var ancestorsBottom = ancestors.Offset.Y + (double)ancestors.Extent.Height;
+        var ancestorsRight = ancestors.X + (double)ancestors.Width;
+        var ancestorsBottom = ancestors.Y + (double)ancestors.Height;
         return new Vector4F(
-            left * _renderScale < ancestors.Offset.X && own.Offset.X <= ancestors.Offset.X ? 1f : 0f,
-            top * _renderScale < ancestors.Offset.Y && own.Offset.Y <= ancestors.Offset.Y ? 1f : 0f,
-            right * _renderScale > ancestorsRight && own.Offset.X + (double)own.Extent.Width >= ancestorsRight ? 1f : 0f,
-            bottom * _renderScale > ancestorsBottom && own.Offset.Y + (double)own.Extent.Height >= ancestorsBottom
+            left * _renderScale < ancestors.X && own.X <= ancestors.X ? 1f : 0f,
+            top * _renderScale < ancestors.Y && own.Y <= ancestors.Y ? 1f : 0f,
+            right * _renderScale > ancestorsRight && own.X + (double)own.Width >= ancestorsRight ? 1f : 0f,
+            bottom * _renderScale > ancestorsBottom && own.Y + (double)own.Height >= ancestorsBottom
                 ? 1f
                 : 0f);
     }
@@ -88,29 +88,25 @@ public partial class RenderCache
 
     // Where a layer drawn whole may draw: the window, and the rows its reflection shows of it wherever they lie - past
     // the window too, for a part scrolled out of it is mirrored back into view.
-    private Rect2D WholeBounds(IUIComponent layer, Rect2D window)
+    private Rectangle<int> WholeBounds(IUIComponent layer, Rectangle<int> window)
     {
         var mirror = MirrorOf(layer);
         var shown = MirrorScissor(layer, window);
         // The rows the reflection lies on and can be seen on: a tall element whose reflection is out of view draws none.
-        var shownTop = MathF.Max(shown.Offset.Y, mirror.Floor);
-        var shownBottom = MathF.Min(shown.Offset.Y + shown.Extent.Height, mirror.Ends);
-        if (!mirror.Shows || shown.Extent.Width == 0 || !(shownBottom > shownTop))
+        var shownTop = MathF.Max(shown.Y, mirror.Floor);
+        var shownBottom = MathF.Min(shown.Y + shown.Height, mirror.Ends);
+        if (!mirror.Shows || shown.Width <= 0 || !(shownBottom > shownTop))
         {
             return window;
         }
 
         var twice = 2f * mirror.Floor;
-        var left = Math.Min(window.Offset.X, (int)MathF.Floor(shown.Offset.X - mirror.OffsetX));
-        var top = Math.Min(window.Offset.Y, (int)MathF.Floor(twice - shownBottom));
-        var right = Math.Max(window.Offset.X + (int)window.Extent.Width,
-            (int)MathF.Ceiling(shown.Offset.X + shown.Extent.Width - mirror.OffsetX));
-        var bottom = Math.Max(window.Offset.Y + (int)window.Extent.Height, (int)MathF.Ceiling(twice - shownTop));
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = left, Y = top },
-            Extent = new Extent2D { Width = (uint)(right - left), Height = (uint)(bottom - top) }
-        };
+        var left = Math.Min(window.X, (int)MathF.Floor(shown.X - mirror.OffsetX));
+        var top = Math.Min(window.Y, (int)MathF.Floor(twice - shownBottom));
+        var right = Math.Max(window.X + window.Width,
+            (int)MathF.Ceiling(shown.X + shown.Width - mirror.OffsetX));
+        var bottom = Math.Max(window.Y + window.Height, (int)MathF.Ceiling(twice - shownTop));
+        return new Rectangle<int>(left, top, right - left, bottom - top);
     }
 
     // Drawing inside a layer drawn whole, or inside one drawn in such a layer's space.
@@ -118,7 +114,7 @@ public partial class RenderCache
 
     // A soft edge fades what the element draws, never the glow and the shadow around it: those go into a texture of the
     // layer's own, beside the one the fade reaches, and are laid down under it - mirrored, faded and masked with it.
-    private void DrawOwnBandsUnder(IGraphicsDevice device, ControlGroup group, int start, int end, Rect2D fullScissor,
+    private void DrawOwnBandsUnder(IGraphicsDevice device, ControlGroup group, int start, int end, Rectangle<int> fullScissor,
         ref bool scissorNarrowed)
     {
         // Recorded at this group's rank: what is spliced in before it must stay under its bands.
@@ -176,28 +172,28 @@ public partial class RenderCache
     // once, when it opens; its close goes back to what it was opened in. Each returns the bounds every scissor keeps
     // within from there, and the device's scissor is on them: it is on the full one when a layer opens or closes, as
     // the batches are flushed first.
-    private Rect2D OpenBands(IGraphicsDevice device, IUIComponent layer, Rect2D fullScissor)
+    private Rectangle<int> OpenBands(IGraphicsDevice device, IUIComponent layer, Rectangle<int> fullScissor)
     {
         var start = GroupIndexOf(layer);
         return OpenBands(device, layer, fullScissor, start, start < 0 ? -1 : CloneSubtreeEnd(start));
     }
 
-    private Rect2D OpenBands(IGraphicsDevice device, IUIComponent layer, Rect2D fullScissor, int start, int end)
+    private Rectangle<int> OpenBands(IGraphicsDevice device, IUIComponent layer, Rectangle<int> fullScissor, int start, int end)
     {
         _offscreenLayers ??= new OffscreenLayers();
         return DrawIn(_offscreenLayers.BeginBands(device, layer, LayerRegion(layer, fullScissor, start, end),
             _projectionMatrix, fullScissor, DrawsWhole(layer)));
     }
 
-    private Rect2D CloseBands(IGraphicsDevice device) => DrawIn(_offscreenLayers.EndBands(device));
+    private Rectangle<int> CloseBands(IGraphicsDevice device) => DrawIn(_offscreenLayers.EndBands(device));
 
-    private Rect2D ReplayLayer(IGraphicsDevice device, IUIComponent layer, Rect2D fullScissor, out bool reused)
+    private Rectangle<int> ReplayLayer(IGraphicsDevice device, IUIComponent layer, Rectangle<int> fullScissor, out bool reused)
     {
         var start = GroupIndexOf(layer);
         return OpenLayer(device, layer, fullScissor, start, start < 0 ? -1 : CloneSubtreeEnd(start), true, out reused);
     }
 
-    private Rect2D OpenLayer(IGraphicsDevice device, IUIComponent layer, Rect2D fullScissor, int start, int end,
+    private Rectangle<int> OpenLayer(IGraphicsDevice device, IUIComponent layer, Rectangle<int> fullScissor, int start, int end,
         bool allowReuse, out bool reused)
     {
         _offscreenLayers ??= new OffscreenLayers();
@@ -207,7 +203,7 @@ public partial class RenderCache
     }
 
     // Draws in the space from here: its projection, and its bounds for the caller's full scissor.
-    private Rect2D DrawIn(DrawSpace space)
+    private Rectangle<int> DrawIn(DrawSpace space)
     {
         _projectionMatrix = space.Projection;
         return space.Bounds;
@@ -221,7 +217,7 @@ public partial class RenderCache
 
     internal uint TallestLayerTexture => _offscreenLayers?.TallestLayerTexture ?? 0;
 
-    private void CloseOffscreenLayer(IGraphicsDevice device, ref Rect2D fullScissor, ref bool scissorNarrowed)
+    private void CloseOffscreenLayer(IGraphicsDevice device, ref Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         var (end, layer) = _layerWalk.Pop();
         FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -233,7 +229,7 @@ public partial class RenderCache
     }
 
     // Closes the innermost layer and lays it down in the space it was opened in, which is drawn in again.
-    private Rect2D CloseLayer(IGraphicsDevice device, IUIComponent layer)
+    private Rectangle<int> CloseLayer(IGraphicsDevice device, IUIComponent layer)
     {
         var (outer, whole) = _offscreenLayers.Closing;
         var fullScissor = DrawIn(outer);
@@ -381,12 +377,12 @@ public partial class RenderCache
         return reach;
     }
 
-    private Rect2D MirrorScissor(IUIComponent layer, Rect2D fullScissor) =>
+    private Rectangle<int> MirrorScissor(IUIComponent layer, Rectangle<int> fullScissor) =>
         ApplySnap(layer).RenderParent is { } parent
             ? ResolveScissor(parent, World(parent), fullScissor, out _, out _)
             : fullScissor;
 
-    private LayerMask MaskOf(IUIComponent layer, Rect2D fullScissor, ref float alpha)
+    private LayerMask MaskOf(IUIComponent layer, Rectangle<int> fullScissor, ref float alpha)
     {
         var brush = layer.OpacityMask?.Snapshot;
         if (brush != null)
@@ -440,7 +436,7 @@ public partial class RenderCache
 
     // From a window pixel (x, y, 1) to the mask's box, homogeneous: (u, v, q), the box point at (u / q, v / q). The box is
     // the element's own; an element of no size has its subtree's drawing instead.
-    private bool MaskBox(IUIComponent layer, Rect2D fullScissor, out Matrix3x3F toBox)
+    private bool MaskBox(IUIComponent layer, Rectangle<int> fullScissor, out Matrix3x3F toBox)
     {
         toBox = default;
         var size = ApplySnap(layer).RenderSize;
@@ -462,17 +458,17 @@ public partial class RenderCache
 
         var start = GroupIndexOf(layer);
         var region = LayerRegion(layer, fullScissor, start, start < 0 ? -1 : CloneSubtreeEnd(start));
-        if (region.Extent.Width == 0 || region.Extent.Height == 0)
+        if (region.Width <= 0 || region.Height <= 0)
         {
             return false;
         }
 
-        var width = (float)region.Extent.Width;
-        var height = (float)region.Extent.Height;
+        var width = (float)region.Width;
+        var height = (float)region.Height;
         toBox = new Matrix3x3F(
             1f / width, 0f, 0f,
             0f, 1f / height, 0f,
-            -region.Offset.X / width, -region.Offset.Y / height, 1f);
+            -region.X / width, -region.Y / height, 1f);
         return true;
     }
 
@@ -487,10 +483,10 @@ public partial class RenderCache
         CloseLayer();
     }
 
-    private Rect2D LayerRegion(IUIComponent layer, Rect2D fullScissor, int start, int end) =>
+    private Rectangle<int> LayerRegion(IUIComponent layer, Rectangle<int> fullScissor, int start, int end) =>
         ScanLayer(layer, fullScissor, start, end, out _, out _);
 
-    private Rect2D ScanLayer(IUIComponent layer, Rect2D fullScissor, int start, int end, out ulong print, out bool reusable)
+    private Rectangle<int> ScanLayer(IUIComponent layer, Rectangle<int> fullScissor, int start, int end, out ulong print, out bool reusable)
     {
         print = PrintSeed;
         reusable = false;
@@ -572,10 +568,10 @@ public partial class RenderCache
                 Mix(ref print, FadeWithin(unit.Component, layer));
                 var scissor = ResolveScissor(unit.Component, world, fullScissor, out _, out var cull);
                 Mix(ref print, cull ? 1 : 0);
-                Mix(ref print, scissor.Offset.X);
-                Mix(ref print, scissor.Offset.Y);
-                Mix(ref print, scissor.Extent.Width);
-                Mix(ref print, scissor.Extent.Height);
+                Mix(ref print, scissor.X);
+                Mix(ref print, scissor.Y);
+                Mix(ref print, scissor.Width);
+                Mix(ref print, scissor.Height);
                 MixRoundedClip(ref print, unit.Component, fullScissor);
             }
 
@@ -590,7 +586,7 @@ public partial class RenderCache
         if (left > right || top > bottom)
         {
             reusable = false;
-            return new Rect2D { Offset = new Offset2D(), Extent = new Extent2D() };
+            return default;
         }
 
         if (soft && drawnLeft <= drawnRight)
@@ -609,10 +605,10 @@ public partial class RenderCache
 
         var region = Intersect(Grow(ToFramebufferScissor(new Rect(left, top, right - left, bottom - top), fullScissor),
             FringePixels), clip);
-        Mix(ref print, region.Offset.X);
-        Mix(ref print, region.Offset.Y);
-        Mix(ref print, region.Extent.Width);
-        Mix(ref print, region.Extent.Height);
+        Mix(ref print, region.X);
+        Mix(ref print, region.Y);
+        Mix(ref print, region.Width);
+        Mix(ref print, region.Height);
         return region;
     }
 
@@ -629,7 +625,7 @@ public partial class RenderCache
         return false;
     }
 
-    private void MixRoundedClip(ref ulong print, IUIComponent component, Rect2D fullScissor)
+    private void MixRoundedClip(ref ulong print, IUIComponent component, Rectangle<int> fullScissor)
     {
         for (var owner = component; owner != null; owner = ApplySnap(owner).RenderParent)
         {
@@ -641,10 +637,10 @@ public partial class RenderCache
 
             var box = ToClipScissor(new Rect(0, 0, s.RenderSize.Width, s.RenderSize.Height)
                 .TransformToAABB(World(owner)), fullScissor);
-            Mix(ref print, box.Offset.X);
-            Mix(ref print, box.Offset.Y);
-            Mix(ref print, box.Extent.Width);
-            Mix(ref print, box.Extent.Height);
+            Mix(ref print, box.X);
+            Mix(ref print, box.Y);
+            Mix(ref print, box.Width);
+            Mix(ref print, box.Height);
             Mix(ref print, s.ClipRadii.X);
             Mix(ref print, s.ClipRadii.Y);
             Mix(ref print, s.ClipRadii.Z);
@@ -881,11 +877,8 @@ public partial class RenderCache
         return thickness;
     }
 
-    private static Rect2D Grow(Rect2D rect, int by) => new()
-    {
-        Offset = new Offset2D { X = rect.Offset.X - by, Y = rect.Offset.Y - by },
-        Extent = new Extent2D { Width = rect.Extent.Width + (uint)(2 * by), Height = rect.Extent.Height + (uint)(2 * by) }
-    };
+    private static Rectangle<int> Grow(Rectangle<int> rect, int by) =>
+        new(rect.X - by, rect.Y - by, rect.Width + 2 * by, rect.Height + 2 * by);
 
     private bool OpensLayer(IUIComponent component)
     {

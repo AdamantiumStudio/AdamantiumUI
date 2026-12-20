@@ -26,8 +26,8 @@ internal sealed class OffscreenTestRenderer : IDisposable
     private readonly RenderCache _adornerCache;
     private GraphicsPresenter _presenter;
     private PresenterType _presenterKind;
-    private Viewport _viewport;
-    private Rect2D _scissor;
+    private Viewport<float> _viewport;
+    private Rectangle<int> _scissor;
 
     public OffscreenTestRenderer(IGraphicsDevice device, IRenderUnitFactory renderUnitFactory, uint width, uint height,
         MSAALevel msaa = MSAALevel.None)
@@ -90,8 +90,8 @@ internal sealed class OffscreenTestRenderer : IDisposable
 
     private void UpdateViewportScissor(uint width, uint height)
     {
-        _viewport = new Viewport { Width = width, Height = height, MinDepth = 0, MaxDepth = 1 };
-        _scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        _viewport = new Viewport<float>(0, 0, width, height, 0, 1);
+        _scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
     }
 
     /// <summary>Renders a clean frame without rebuilding, replaying the recorded op stream as an idle window does.</summary>

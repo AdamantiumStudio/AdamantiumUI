@@ -730,8 +730,8 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         if (!SetBrush(half, out var draw, out var unionDraw, out var opaque, out var invisible)) return;
 
         _device.VertexType = null;   // the stroke is read by address
-        _device.PolygonMode = PolygonMode.Fill;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PolygonMode = FillMode.Solid;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         _device.DepthTestEnabled = true;
 
@@ -1009,7 +1009,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     // This stroke's footprint in DEVICE pixels - the rectangle whose depth it may use as scratch. Built from the raw
     // contour points padded by the widest thing the expander can put around them (half a thickness, the miter clamp's
     // 4x reach on a sharp corner, the AA feather), then transformed and clamped to the viewport.
-    private bool TryDeviceBounds(out Rect2D bounds)
+    private bool TryDeviceBounds(out Rectangle<int> bounds)
     {
         bounds = default;
 
