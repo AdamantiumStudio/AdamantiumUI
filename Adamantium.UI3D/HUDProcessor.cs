@@ -9,7 +9,6 @@ using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using Serilog;
 
 [assembly: SceneRenderingProcessor(typeof(Adamantium.UI3D.HUDProcessor))]
