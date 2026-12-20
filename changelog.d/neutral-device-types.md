@@ -7,5 +7,9 @@
   and `Scissor` are of these types, and its unused `ClipRect` is gone.
 - `IResourceFactory.CreateRenderTarget`, `RenderTargetImage` and `BitmapSource.Layout` take the engine's
   `TextureLayout`, not Vulkan's `ImageLayout`.
+- The textures the UI makes - pictures, animated frames and their palette, texture arrays, the backdrop and group
+  copies, the wallpaper, the halo fields - are described in the engine's own types: `TextureUsage`, `TextureLayout`,
+  `TextureAspects` and `TextureTiling`, their kind from `Dimension` alone. A texture's tracked layout is
+  `ITexture.Layout`.
 - `RuntimeStats.LastFenceWaitMs` holds how long the last window frame waited on its fence, from the window's device;
   the sandbox's diagnostics read it there and no longer name the engine's Vulkan device.

@@ -77,8 +77,8 @@ internal sealed class BackdropCapture : IDisposable
 
         // Syncs the texture objects' tracked layouts with the barriers below; assigned, because TransitionImageLayout
         // opens its own command buffer, which crashes mid-recording.
-        source.ImageLayout = ImageLayout.TransferSrcOptimal;
-        _current.ImageLayout = ImageLayout.TransferDstOptimal;
+        source.Layout = TextureLayout.CopySource;
+        _current.Layout = TextureLayout.CopyDestination;
 
         gd.InsertImageMemoryBarrier(commandBuffer, source,
             AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.TransferReadBit,
@@ -115,7 +115,7 @@ internal sealed class BackdropCapture : IDisposable
             ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
             PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.FragmentShaderBit,
             0, 1);
-        _current.ImageLayout = ImageLayout.ShaderReadOnlyOptimal;
+        _current.Layout = TextureLayout.ShaderRead;
 
         // Leaves every other level in ShaderReadOnly too - so nothing more is owed here.
         BuildPyramid(gd, commandBuffer, _current, (int)w, (int)h);
@@ -125,7 +125,7 @@ internal sealed class BackdropCapture : IDisposable
             ImageLayout.TransferSrcOptimal, ImageLayout.ColorAttachmentOptimal,
             PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
 
-        source.ImageLayout = ImageLayout.ColorAttachmentOptimal;
+        source.Layout = TextureLayout.ColorTarget;
 
         gd.ResumeRendering();
         return true;
@@ -266,17 +266,16 @@ internal sealed class BackdropCapture : IDisposable
                 MipLevels = CountLevels(width, height),
                 Samples = MSAALevel.None,
                 Format = Format.R8G8B8A8_UNORM,
-                InitialLayout = ImageLayout.Undefined,
-                DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-                ImageType = ImageType._2d,
-                ImageAspect = ImageAspectFlagBits.ColorBit,
-                ImageTiling = Vulkan.Core.ImageTiling.Optimal,
+                InitialLayout = TextureLayout.Undefined,
+                DesiredImageLayout = TextureLayout.ShaderRead,
+                ImageAspect = TextureAspects.Color,
+                ImageTiling = TextureTiling.Optimal,
                 // TransferSrc as well: every level but the last is the SOURCE of the blit that makes the next one.
                 // ColorAttachment because a level is also DRAWN into - the filter that fills it is a shader, and a
                 // shader writes through an attachment. No descriptor is involved in that direction, which is why this
                 // route needs nothing from the heap.
-                Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit
-                        | ImageUsageFlagBits.TransferSrcBit | ImageUsageFlagBits.ColorAttachmentBit,
+                Usage = TextureUsage.Sampled | TextureUsage.CopyDestination
+                        | TextureUsage.CopySource | TextureUsage.ColorTarget,
                 Dimension = TextureDimension.Texture2D
             }, $"BackdropCapture:{i}"));
 

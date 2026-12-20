@@ -45,9 +45,9 @@ internal sealed class HaloFieldCache
             Dimension = TextureDimension.Texture2D,
             Format = SurfaceFormat.R8.UNorm,
             Depth = 1,
-            InitialLayout = ImageLayout.Undefined,
-            ImageAspect = ImageAspectFlagBits.ColorBit,
-            DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
+            InitialLayout = TextureLayout.Undefined,
+            ImageAspect = TextureAspects.Color,
+            DesiredImageLayout = TextureLayout.ShaderRead,
             MipLevels = 1,
             ArrayLayers = 1
         };

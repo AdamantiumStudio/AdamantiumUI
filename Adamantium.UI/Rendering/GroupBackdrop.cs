@@ -18,7 +18,7 @@ internal sealed class GroupBackdrop : IDisposable
     // each copy after the last read. They only grow, so a frame of groups of every size allocates nothing.
     private Texture[] _ring;
     private uint _width, _height;
-    private Format _format;
+    private SurfaceFormat _format;
 
     /// <summary>The texture the last copy went into: the region at its top-left corner.</summary>
     public Texture Image { get; private set; }
@@ -43,15 +43,15 @@ internal sealed class GroupBackdrop : IDisposable
 
         // In the target's own format: a blend-mode group rewrites its whole region from this copy, so a copy that lost
         // anything - sRGB decoded to eight bits, ten bits cut to eight - would band what the group does not even touch.
-        var format = source is Texture texture ? texture.Description.Format : Format.R8G8B8A8_UNORM;
+        var format = source is Texture texture ? texture.Description.Format : SurfaceFormat.R8G8B8A8.UNorm;
         Ensure(gd, (uint)region.Width, (uint)region.Height, format);
         Image = _ring[gd.CurrentFrame % (uint)_ring.Length];
         Texels = (region.Width / (float)_width, region.Height / (float)_height);
 
         var commandBuffer = gd.CurrentCommandBuffer;
         gd.SuspendRendering();
-        source.ImageLayout = ImageLayout.TransferSrcOptimal;
-        Image.ImageLayout = ImageLayout.TransferDstOptimal;
+        source.Layout = TextureLayout.CopySource;
+        Image.Layout = TextureLayout.CopyDestination;
         gd.InsertImageMemoryBarrier(commandBuffer, source,
             AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.TransferReadBit,
             ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
@@ -83,17 +83,17 @@ internal sealed class GroupBackdrop : IDisposable
             AccessFlagBits2.TransferWriteBit, AccessFlagBits2.ShaderReadBit,
             ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
             PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.FragmentShaderBit);
-        Image.ImageLayout = ImageLayout.ShaderReadOnlyOptimal;
+        Image.Layout = TextureLayout.ShaderRead;
         gd.InsertImageMemoryBarrier(commandBuffer, source,
             AccessFlagBits2.TransferReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
             ImageLayout.TransferSrcOptimal, ImageLayout.ColorAttachmentOptimal,
             PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-        source.ImageLayout = ImageLayout.ColorAttachmentOptimal;
+        source.Layout = TextureLayout.ColorTarget;
         gd.ResumeRendering();
         return true;
     }
 
-    private void Ensure(IGraphicsDevice device, uint width, uint height, Format format)
+    private void Ensure(IGraphicsDevice device, uint width, uint height, SurfaceFormat format)
     {
         _ring ??= new Texture[Math.Max(1, (int)device.MaxFramesInFlight)];
         if (_ring[0] != null && _width >= width && _height >= height && _format == format) return;
@@ -111,12 +111,11 @@ internal sealed class GroupBackdrop : IDisposable
                 MipLevels = 1,
                 Samples = MSAALevel.None,
                 Format = format,
-                InitialLayout = ImageLayout.Undefined,
-                DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-                ImageType = ImageType._2d,
-                ImageAspect = ImageAspectFlagBits.ColorBit,
-                ImageTiling = Vulkan.Core.ImageTiling.Optimal,
-                Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit,
+                InitialLayout = TextureLayout.Undefined,
+                DesiredImageLayout = TextureLayout.ShaderRead,
+                ImageAspect = TextureAspects.Color,
+                ImageTiling = TextureTiling.Optimal,
+                Usage = TextureUsage.Sampled | TextureUsage.CopyDestination,
                 Dimension = TextureDimension.Texture2D
             }, $"GroupBackdrop:{i}"));
 

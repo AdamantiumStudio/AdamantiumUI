@@ -77,7 +77,7 @@ internal sealed class OffscreenTargetStore
         level.AskedHeight = Math.Max(level.AskedHeight, height);
         var frames = Math.Max(1, (int)gd.MaxFramesInFlight);
         var depthFormat = gd.CurrentDepthStencilBuffer is Graphics.Texture { } windowDepth
-            ? (DepthFormat)windowDepth.Description.Format
+            ? (DepthFormat)windowDepth.Description.Format.Value
             : (DepthFormat?)null;
         if (!depthFormat.HasValue
             || (level.Depth.Length == frames && level.Width >= width && level.Height >= height))

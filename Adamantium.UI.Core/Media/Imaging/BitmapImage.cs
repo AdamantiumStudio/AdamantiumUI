@@ -266,9 +266,9 @@ public sealed class BitmapImage : BitmapSource
                Dimension = TextureDimension.Texture2D,
                Format = SurfaceLayout,
                Depth = 1,
-               InitialLayout = ImageLayout.Undefined,
-               ImageAspect = ImageAspectFlagBits.ColorBit,
-               DesiredImageLayout = (ImageLayout)Layout,
+               InitialLayout = TextureLayout.Undefined,
+               ImageAspect = TextureAspects.Color,
+               DesiredImageLayout = Layout,
                MipLevels = 1,
                ArrayLayers = FrameCount
             };
@@ -284,9 +284,9 @@ public sealed class BitmapImage : BitmapSource
                   Dimension = TextureDimension.Texture2D,
                   Format = SurfaceLayout,
                   Depth = 1,
-                  InitialLayout = ImageLayout.Undefined,
-                  ImageAspect = ImageAspectFlagBits.ColorBit,
-                  DesiredImageLayout = (ImageLayout)Layout,
+                  InitialLayout = TextureLayout.Undefined,
+                  ImageAspect = TextureAspects.Color,
+                  DesiredImageLayout = Layout,
                   MipLevels = 1,
                   ArrayLayers = 1
                }, palette);

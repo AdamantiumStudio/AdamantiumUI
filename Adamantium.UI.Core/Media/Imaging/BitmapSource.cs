@@ -174,9 +174,9 @@ public unsafe class BitmapSource : ImageSource
          Dimension = TextureDimension.Texture2D,
          Format = SurfaceLayout,
          Depth = 1,
-         InitialLayout = ImageLayout.Undefined,
-         ImageAspect = ImageAspectFlagBits.ColorBit,
-         DesiredImageLayout = (ImageLayout)Layout,
+         InitialLayout = TextureLayout.Undefined,
+         ImageAspect = TextureAspects.Color,
+         DesiredImageLayout = Layout,
          MipLevels = 1,
          ArrayLayers = 1
       };

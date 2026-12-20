@@ -235,11 +235,10 @@ public sealed class TextureArrayImage : ImageSource
         MipLevels = 1,
         Samples = MSAALevel.None,
         Format = SurfaceLayout,
-        InitialLayout = ImageLayout.Undefined,
-        DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-        ImageType = ImageType._2d,
-        ImageAspect = ImageAspectFlagBits.ColorBit,
-        Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit | ImageUsageFlagBits.TransferSrcBit,
+        InitialLayout = TextureLayout.Undefined,
+        DesiredImageLayout = TextureLayout.ShaderRead,
+        ImageAspect = TextureAspects.Color,
+        Usage = TextureUsage.Sampled | TextureUsage.CopyDestination | TextureUsage.CopySource,
         Dimension = TextureDimension.Texture2D,
     };
 }
