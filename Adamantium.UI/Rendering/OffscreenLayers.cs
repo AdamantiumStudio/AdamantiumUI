@@ -189,7 +189,7 @@ internal sealed class OffscreenLayers : IDisposable
         var target = entry.BandsRing[slot];
         _bands.Push(new OpenBands(target, entry, slot));
 
-        gd.BeginRenderingInto(target, null, Colors.Transparent, new NativePoint(region.X, region.Y));
+        BeginInto(gd, target, null, LoadAction.Clear, Colors.Transparent, new NativePoint(region.X, region.Y));
         return EnterSpace(gd, region, projection, bounds, whole);
     }
 
@@ -204,7 +204,7 @@ internal sealed class OffscreenLayers : IDisposable
             return Space;
         }
 
-        gd.EndRenderingInto();
+        gd.EndRendering();
         LeaveSpace(gd);
 
         open.Entry.BandsLatest = open.Slot;
@@ -213,6 +213,18 @@ internal sealed class OffscreenLayers : IDisposable
     }
 
     private readonly record struct OpenBands(IRenderTarget Texture, CachedLayer Entry, int Slot);
+
+    private static void BeginInto(IGraphicsDevice gd, IRenderTarget color, IDepthStencilBuffer depth, LoadAction load,
+        Color clear, NativePoint origin) =>
+        gd.BeginRendering(new RenderingDescription
+        {
+            Colors = new ReadOnlySpan<IRenderTarget>(in color),
+            ColorLoad = load,
+            ClearColor = clear,
+            Depth = depth,
+            DepthLoad = LoadAction.Clear,
+            TargetOrigin = origin,
+        });
 
     private readonly Stack<OpenBands> _bands = new();
 
@@ -353,7 +365,7 @@ internal sealed class OffscreenLayers : IDisposable
 
         _open.Push(new OpenOffscreenLayer(color, textureWidth, textureHeight, region, entry, slot, print, reusable, false));
 
-        gd.BeginRenderingInto(color, depth, clear, new NativePoint(region.X, region.Y));
+        BeginInto(gd, color, depth, LoadAction.Clear, clear, new NativePoint(region.X, region.Y));
         Redrawn++;
     }
 
@@ -368,7 +380,7 @@ internal sealed class OffscreenLayers : IDisposable
             return default;
         }
 
-        gd.EndRenderingInto();
+        gd.EndRendering();
         LeaveSpace(gd);
         return new GroupTarget(open.Color, open.Region, open.TextureWidth, open.TextureHeight);
     }
@@ -533,13 +545,15 @@ internal sealed class OffscreenLayers : IDisposable
         var entry = _cached[key];
         if (gd != null && open.Color != null)
         {
-            gd.EndRenderingInto();
+            gd.EndRendering();
 
             // Into the texture being drawn anew, what is in it kept - cleared once, when its first square goes in.
-            gd.BeginRenderingInto(entry.Pending, null, entry.PendingCleared ? null : Colors.Transparent);
+            BeginInto(gd, entry.Pending, null, entry.PendingCleared ? LoadAction.Load : LoadAction.Clear, Colors.Transparent,
+                new NativePoint(0, 0));
+            gd.SetViewports(new Viewport<float>(0, 0, entry.PendingWidth, entry.PendingHeight, 0, 1));
             entry.PendingCleared = true;
             Paste(gd, open.Color, open.TextureWidth, open.TextureHeight, at, entry.PendingWidth, entry.PendingHeight);
-            gd.EndRenderingInto();
+            gd.EndRendering();
         }
 
         if (_square != null)
@@ -755,7 +769,7 @@ internal sealed class OffscreenLayers : IDisposable
         var blur = soft > 0f && (!open.Reused || entry.Soft != soft || entry.SoftRing == null);
         if (!open.Reused)
         {
-            gd.EndRenderingInto();
+            gd.EndRendering();
         }
 
         if (blur)
@@ -834,7 +848,7 @@ internal sealed class OffscreenLayers : IDisposable
     private void BlurPass(IGraphicsDevice gd, IRenderTarget source, IRenderTarget target, Rectangle<int> area, Vector4F axis,
         Vector4F limit, Vector4F cut)
     {
-        gd.BeginRenderingInto(target, null, Colors.Transparent);
+        BeginInto(gd, target, null, LoadAction.Clear, Colors.Transparent, default);
         gd.SetViewports(new Viewport<float>(0, 0, area.Width, area.Height, 0, 1));
         gd.SetScissors(area);
         gd.ColorBlendEnabled = false;
@@ -850,7 +864,7 @@ internal sealed class OffscreenLayers : IDisposable
         _soft.SourceSampler.SetResource(SamplerStates.LinearClampToEdge);
         _soft.LayerSoftEdgeBlurPass.Apply();
         gd.Draw(3, 1);
-        gd.EndRenderingInto();
+        gd.EndRendering();
     }
 
     private static void EnsureSoft(IGraphicsDevice gd, CachedLayer entry)

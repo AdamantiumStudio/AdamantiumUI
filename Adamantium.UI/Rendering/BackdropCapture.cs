@@ -130,8 +130,8 @@ internal sealed class BackdropCapture : IDisposable
             var nw = Math.Max(1, w / 2);
             var nh = Math.Max(1, h / 2);
 
-            // What is drawn into a level becomes the next one's source; the frame's viewport and scissor come back after.
-            gd.BeginRenderingInto(texture, level);
+            // What is drawn into a level becomes the next one's source.
+            gd.BeginRendering(new RenderingDescription { Texture = texture, Level = level, ColorLoad = LoadAction.DontCare });
             gd.SetViewports(new Viewport<float>(0, 0, nw, nh, 0, 1));
             gd.SetScissors(new Rectangle<int>(0, 0, nw, nh));
             _blur.SourceTexture.SetResource(texture.GetLevelTexture(level - 1));
@@ -139,7 +139,7 @@ internal sealed class BackdropCapture : IDisposable
             _blur.BlurStep.SetValue(new Vector4F(0, nw, nh, 0));
             _blur.CaptureBlurDownPass.Apply();
             gd.Draw(3, 1);
-            gd.EndRenderingInto();
+            gd.EndRendering();
 
             w = nw;
             h = nh;
