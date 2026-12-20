@@ -1652,7 +1652,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     {
         if (!_drivenByHost)
         {
-            // Started already, by Run or before: it is not started again.
             if (cancellationTokenSource != null)
             {
                 return;
@@ -1695,7 +1694,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         var platform = ApplicationPlatform;
         try
         {
-            // The time between the host's ticks was spent waiting, not working: no stall.
             _lastWaitSeconds = Stopwatch.GetElapsedTime(_hostTickEnded).TotalSeconds;
             if (IsRunning)
             {
@@ -1722,7 +1720,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             throw;
         }
 
-        // As the loop Run runs ends once stopped, whichever thread asked, and waits out the teardown as Run does.
         if (!IsRunning)
         {
             EndLoop(platform);

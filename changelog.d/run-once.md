@@ -6,4 +6,3 @@
   application's own clock, the time between calls counted as waiting. The call that sees the application stopped ends
   the loop, as `Run`'s loop ends, so a host calls it while `IsRunning` and once more. A call from another thread is
   refused. It did nothing before.
-- The sandbox runs driven by itself as a host through `RunOnce` when `ADAM_DRIVEN_BY_HOST=1`.
