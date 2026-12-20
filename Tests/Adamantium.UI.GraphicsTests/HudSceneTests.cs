@@ -7,14 +7,10 @@ using Adamantium.ECS.Components;
 using Adamantium.Engine.EntityServices;
 using Adamantium.Engine.Scenes;
 using Adamantium.Engine.Templates;
-using Adamantium.Graphics.Core.Models;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
-using Adamantium.UI.Controls.Decorators;
-using Adamantium.UI.Core;
-using Adamantium.UI.Core.Media;
 using Adamantium.UI.GraphicsTests;
 using Adamantium.UI3D;
 using NUnit.Framework;
@@ -29,7 +25,7 @@ namespace Adamantium.UI.GraphicsTests;
 /// the game's code starts with, laid out over the whole output, over the scene whatever stands nearer, its view model
 /// taken as a view takes its own.</summary>
 [TestFixture]
-public class HudSceneTests
+public partial class HudSceneTests
 {
     private const uint Size = 256;
     private const int Frames = 4;
@@ -39,41 +35,6 @@ public class HudSceneTests
     private OffscreenOutput _output;
     private HUDProcessor _hud;
     private RenderingService _rendering;
-
-    /// <summary>A red bar in the output's bottom left corner, 80 by 24 points; its view model a <see cref="CornerModel"/>.
-    /// </summary>
-    public sealed class CornerHud : Hud
-    {
-        public CornerHud()
-        {
-            Content = new Border
-            {
-                Width = 80, Height = 24, Background = new SolidColorBrush(Red),
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom,
-            };
-        }
-
-        public override Type ViewModelType => typeof(CornerModel);
-    }
-
-    /// <summary>A red bar in the output's top left corner: a scene's own HUD.</summary>
-    public sealed class TopHud : Hud
-    {
-        public TopHud()
-        {
-            Content = new Border
-            {
-                Width = 80, Height = 24, Background = new SolidColorBrush(Red),
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            };
-        }
-    }
-
-    /// <summary>The view model of <see cref="CornerHud"/>: given the universe it is shown in, to read its world by.</summary>
-    public sealed class CornerModel(IUniverse universe)
-    {
-        public IUniverse Universe { get; } = universe;
-    }
 
     [SetUp]
     public void MakeUniverse()
