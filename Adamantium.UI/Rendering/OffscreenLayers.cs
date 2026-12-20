@@ -212,8 +212,6 @@ internal sealed class OffscreenLayers : IDisposable
         return Space;
     }
 
-    private readonly record struct OpenBands(IRenderTarget Texture, CachedLayer Entry, int Slot);
-
     private static void BeginInto(IGraphicsDevice gd, IRenderTarget color, IDepthStencilBuffer depth, LoadAction load,
         Color clear, NativePoint origin) =>
         gd.BeginRendering(new RenderingDescription
