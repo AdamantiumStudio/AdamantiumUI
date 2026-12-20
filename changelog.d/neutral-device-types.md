@@ -7,4 +7,5 @@
   and `Scissor` are of these types, and its unused `ClipRect` is gone.
 - `IResourceFactory.CreateRenderTarget`, `RenderTargetImage` and `BitmapSource.Layout` take the engine's
   `TextureLayout`, not Vulkan's `ImageLayout`.
-- The engine's Vulkan device is `VulkanGraphicsDevice` now; the sandbox's diagnostics read its fence wait from there.
+- `RuntimeStats.LastFenceWaitMs` holds how long the last window frame waited on its fence, from the window's device;
+  the sandbox's diagnostics read it there and no longer name the engine's Vulkan device.

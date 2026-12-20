@@ -349,6 +349,7 @@ public class WindowRenderService : UiRenderService
     {
         var t0 = Stopwatch.GetTimestamp();
         RuntimeStats.LastWindowGpuMs = GraphicsDevice.LastGpuFrameMs;
+        RuntimeStats.LastFenceWaitMs = GraphicsDevice.LastFenceWaitMs;
         // One frame's time is read back each frame, that of the frame its slot held before.
         if (GraphicsDevice.LastGpuFrameMs > 0)
         {
