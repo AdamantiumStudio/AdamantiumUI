@@ -5,6 +5,7 @@ using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.Vulkan.Core;
+using TextureFilter = Adamantium.Graphics.Core.Models.TextureFilter;
 
 namespace Adamantium.UI.Rendering;
 
@@ -48,48 +49,8 @@ internal sealed class GroupBackdrop : IDisposable
         Image = _ring[gd.CurrentFrame % (uint)_ring.Length];
         Texels = (region.Width / (float)_width, region.Height / (float)_height);
 
-        var commandBuffer = gd.CurrentCommandBuffer;
-        gd.SuspendRendering();
-        source.Layout = TextureLayout.CopySource;
-        Image.Layout = TextureLayout.CopyDestination;
-        gd.InsertImageMemoryBarrier(commandBuffer, source,
-            AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.TransferReadBit,
-            ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
-            PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.AllTransferBit);
-        gd.InsertImageMemoryBarrier(commandBuffer, Image,
-            AccessFlagBits2.ShaderReadBit, AccessFlagBits2.TransferWriteBit,
-            ImageLayout.ShaderReadOnlyOptimal, ImageLayout.TransferDstOptimal,
-            PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.AllTransferBit);
-
-        var blit = new ImageBlit
-        {
-            SrcSubresource = new ImageSubresourceLayers { AspectMask = ImageAspectFlagBits.ColorBit, LayerCount = 1 },
-            DstSubresource = new ImageSubresourceLayers { AspectMask = ImageAspectFlagBits.ColorBit, LayerCount = 1 },
-            SrcOffsets = new[]
-            {
-                new Offset3D { X = x, Y = y, Z = 0 },
-                new Offset3D { X = x + region.Width, Y = y + region.Height, Z = 1 }
-            },
-            DstOffsets = new[]
-            {
-                new Offset3D { X = 0, Y = 0, Z = 0 },
-                new Offset3D { X = region.Width, Y = region.Height, Z = 1 }
-            }
-        };
-        commandBuffer.BlitImage(source.GetImage(), ImageLayout.TransferSrcOptimal,
-            Image.GetImage(), ImageLayout.TransferDstOptimal, 1, blit, Filter.Nearest);
-
-        gd.InsertImageMemoryBarrier(commandBuffer, Image,
-            AccessFlagBits2.TransferWriteBit, AccessFlagBits2.ShaderReadBit,
-            ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
-            PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.FragmentShaderBit);
-        Image.Layout = TextureLayout.ShaderRead;
-        gd.InsertImageMemoryBarrier(commandBuffer, source,
-            AccessFlagBits2.TransferReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
-            ImageLayout.TransferSrcOptimal, ImageLayout.ColorAttachmentOptimal,
-            PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-        source.Layout = TextureLayout.ColorTarget;
-        gd.ResumeRendering();
+        gd.CopyRegion(source, new Rectangle<int>(x, y, region.Width, region.Height), Image,
+            new Rectangle<int>(0, 0, region.Width, region.Height), TextureFilter.Nearest);
         return true;
     }
 

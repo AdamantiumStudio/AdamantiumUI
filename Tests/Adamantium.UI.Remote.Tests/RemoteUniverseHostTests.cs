@@ -159,7 +159,7 @@ public class RemoteUniverseHostTests
         _device.SetRenderTargets(presenter.RenderTarget);
         _device.SetDepthBuffer(presenter.DepthBuffer);
         _device.Presenter = presenter;
-        Assert.That(_device.BeginDraw(beforeRenderPass: _ => surface.LatchCopy(_device)), Is.True);
+        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.LatchCopy(_device)), Is.True);
         _device.EndDraw();
         _device.Submit();
         presenter.Present();
