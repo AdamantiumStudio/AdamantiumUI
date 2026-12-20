@@ -149,21 +149,35 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         }
     }
 
+    /// <summary>Whether each child is laid out over the whole view, as a window's content is - a HUD's (<see cref="Hud"/>) -
+    /// rather than as big as it is, to be stood where its entity is.</summary>
+    internal bool FillsView { get; init; }
+
+    /// <summary>How far in from the view's edges a child laid out over the whole view (<see cref="FillsView"/>) keeps:
+    /// the view's own controls drawn there, over the scene.</summary>
+    internal Thickness Inset { get; init; }
+
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
+        var view = new Size<double>(ClientWidth, ClientHeight);
+        var inside = new Size<double>(Math.Max(0, ClientWidth - Inset.Left - Inset.Right),
+            Math.Max(0, ClientHeight - Inset.Top - Inset.Bottom));
         foreach (var child in Children)
         {
-            child.Measure(Size<double>.Infinity);
+            child.Measure(FillsView ? inside : Size<double>.Infinity);
         }
 
-        return new Size<double>(ClientWidth, ClientHeight);
+        return view;
     }
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
     {
         foreach (var child in Children)
         {
-            child.Arrange(new Rect(child.DesiredSize));
+            child.Arrange(FillsView
+                ? new Rect(Inset.Left, Inset.Top, Math.Max(0, finalSize.Width - Inset.Left - Inset.Right),
+                    Math.Max(0, finalSize.Height - Inset.Top - Inset.Bottom))
+                : new Rect(child.DesiredSize));
         }
 
         return finalSize;
