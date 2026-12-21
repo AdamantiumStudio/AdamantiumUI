@@ -8,4 +8,4 @@
 ### Added
 
 - `UIApplication.ConfigureGraphicsBackends(builder)`: an application overrides it to configure the back ends it draws
-  with, the preferred first (`builder.WithVulkan()`); by default the platform's (`WithPlatformBackends()`).
+  with, the preferred first (`builder.WithVulkanBackend()`); by default the platform's (`WithPlatformBackends()`).

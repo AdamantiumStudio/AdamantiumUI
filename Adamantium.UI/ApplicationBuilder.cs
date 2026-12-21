@@ -2,6 +2,7 @@ using System;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Linux;
 using Adamantium.UI.Platforms.MacOS;
