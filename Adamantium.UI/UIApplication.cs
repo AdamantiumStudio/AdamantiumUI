@@ -168,7 +168,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Container = new AdamantiumDependencyContainer();
         EventAggregator = Container.Resolve<IEventAggregator>();
-        ApplicationBuilder.Build(Container);
+        ApplicationBuilder.Build(Container, ChooseGraphicsBackends);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
 
@@ -194,6 +194,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     /// <summary>What the application asks of Vulkan. Called from the constructor, before a subclass's fields are set.</summary>
     protected virtual GraphicsSettings CreateGraphicsSettings() => GraphicsSettings.CreateDefault();
+
+    /// <summary>The back ends to draw with, the preferred first. Called from the constructor, before a subclass's fields
+    /// are set.</summary>
+    protected virtual void ChooseGraphicsBackends(GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithPlatformBackends();
 
     protected virtual IResourceManager CreateResourceManager()
     {

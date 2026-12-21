@@ -19,7 +19,8 @@ public class GpuFixture
     [OneTimeSetUp]
     public void CreateSharedDevice()
     {
-        Main = MainGraphicsDevice.Create(GraphicsBackend.CreateDeviceFactory(), Settings(), "TestApp", true);
+        var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
+        Main = MainGraphicsDevice.Create(factory, Settings(), "TestApp", true);
     }
 
     /// <summary>The default settings with the run parameter <c>DescriptorModel</c>, if given.</summary>

@@ -53,8 +53,8 @@ public class RemoteUniverseHostTests
     [SetUp]
     public void StartHost()
     {
-        _main = MainGraphicsDevice.Create(GraphicsBackend.CreateDeviceFactory(), GraphicsSettings.CreateDefault(),
-            "RemoteTests", true);
+        var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
+        _main = MainGraphicsDevice.Create(factory, GraphicsSettings.CreateDefault(), "RemoteTests", true);
         _device = _main.CreateRenderDevice();
         _folder = Path.Combine(Path.GetTempPath(), "adamantium-remote-universe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);

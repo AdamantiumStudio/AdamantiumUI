@@ -1,7 +1,7 @@
+using System;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Linux;
 using Adamantium.UI.Platforms.MacOS;
@@ -11,9 +11,13 @@ namespace Adamantium.UI;
 
 public static class ApplicationBuilder
 {
-    public static void Build(IDependencyContainer container)
+    /// <summary>Registers the device factory of the back ends chosen, then the platform.</summary>
+    public static void Build(IDependencyContainer container, Action<GraphicsDeviceFactoryBuilder> chooseBackends)
     {
-        container.RegisterSingleton<IGraphicsDeviceFactory>(GraphicsBackend.CreateDeviceFactory());
+        ArgumentNullException.ThrowIfNull(chooseBackends);
+        var graphics = GraphicsDeviceFactory.Create();
+        chooseBackends(graphics);
+        container.RegisterSingleton<IGraphicsDeviceFactory>(graphics.Build());
         switch (Configuration.Platform)
         {
             case Platform.Windows:

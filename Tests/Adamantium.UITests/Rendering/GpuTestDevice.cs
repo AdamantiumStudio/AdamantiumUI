@@ -24,8 +24,8 @@ public class GpuTestDevice
             {
                 if (_device == null)
                 {
-                    _main = MainGraphicsDevice.Create(GraphicsBackend.CreateDeviceFactory(), Settings(), "UITests",
-                        true);
+                    var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
+                    _main = MainGraphicsDevice.Create(factory, Settings(), "UITests", true);
                     _device = _main.CreateRenderDevice();
                 }
 
