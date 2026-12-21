@@ -1,5 +1,4 @@
 using Adamantium.Graphics;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Media.Imaging;
 using NUnit.Framework;

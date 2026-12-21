@@ -2,7 +2,6 @@ using System;
 using System.Runtime.InteropServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;

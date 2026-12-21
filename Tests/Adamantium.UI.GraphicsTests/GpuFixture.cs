@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
+using Adamantium.Multiverse;
 using NUnit.Framework;
 
 namespace Adamantium.UI.GraphicsTests;
@@ -19,7 +19,8 @@ public class GpuFixture
     [OneTimeSetUp]
     public void CreateSharedDevice()
     {
-        Main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), Settings(), "TestApp", true);
+        var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
+        Main = MainGraphicsDevice.Create(factory, Settings(), "TestApp", true);
     }
 
     /// <summary>The default settings with the run parameter <c>DescriptorModel</c>, if given.</summary>

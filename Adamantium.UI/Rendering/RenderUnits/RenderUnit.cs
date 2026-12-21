@@ -1232,7 +1232,7 @@ public class ImageRenderUnit : RenderUnit<ImagePayload>
         // so at Opacity=1 it is fully solid.
         if (live != null)
         {
-            component.SharedSource = texture as Adamantium.Graphics.Vulkan.SharedSurface;
+            component.SharedSource = texture as Adamantium.Graphics.SharedSurface;
             component.SharedImage = live;
             // Never the surface itself: its latched copy, or nothing until a frame is latched.
             component.Texture = component.SharedSource?.LatchedCopy;

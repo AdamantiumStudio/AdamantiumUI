@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
@@ -50,7 +49,7 @@ public partial class WebViewFrameTests
         loop = new CefTestThread();
         loop.Run(() =>
         {
-            devices = new GraphicsDeviceService(new GraphicsDeviceFactory(), false, GraphicsSettings.CreateDefault());
+            devices = new GraphicsDeviceService(false, GraphicsSettings.CreateDefault());
             devices.CreateMainDevice("WebViewFrameTests");
             options = new WebViewOptions
             {

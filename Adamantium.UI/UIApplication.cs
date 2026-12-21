@@ -17,7 +17,6 @@ using Adamantium.ECS;
 using Adamantium.Multiverse;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.AggregatorEvents;
@@ -169,7 +168,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Container = new AdamantiumDependencyContainer();
         EventAggregator = Container.Resolve<IEventAggregator>();
-        ApplicationBuilder.Build(Container);
+        ApplicationBuilder.Build(Container, ConfigureGraphicsBackends);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
 
@@ -195,6 +194,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     /// <summary>What the application asks of Vulkan. Called from the constructor, before a subclass's fields are set.</summary>
     protected virtual GraphicsSettings CreateGraphicsSettings() => GraphicsSettings.CreateDefault();
+
+    /// <summary>The back ends to draw with, the preferred first. Called from the constructor, before a subclass's fields
+    /// are set.</summary>
+    protected virtual void ConfigureGraphicsBackends(GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithPlatformBackends();
 
     protected virtual IResourceManager CreateResourceManager()
     {
@@ -980,7 +984,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         {
             GraphicsDeviceService.CreateMainDevice("Adamantium Main");
             // Before any window, so a crash while creating shaders costs a child process, not the application.
-            ShaderPrecompiler.EnsureCompiled(GraphicsDeviceService.ResourceLoaderDevice);
+            GraphicsDeviceService.ResourceLoaderDevice?.EnsureShadersCompiled();
         });
 
         if (StartWithSplash())
