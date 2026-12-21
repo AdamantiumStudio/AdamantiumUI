@@ -192,7 +192,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         return new ThemeManager(resources, () => Windows);
     }
 
-    /// <summary>What the application asks of Vulkan. Called from the constructor, before a subclass's fields are set.</summary>
+    /// <summary>How the application draws. Called from the constructor, before a subclass's fields are set.</summary>
     protected virtual GraphicsSettings CreateGraphicsSettings() => GraphicsSettings.CreateDefault();
 
     /// <summary>The back ends to draw with, the preferred first. Called from the constructor, before a subclass's fields

@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

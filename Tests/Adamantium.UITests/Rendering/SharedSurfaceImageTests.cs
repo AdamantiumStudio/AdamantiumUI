@@ -24,7 +24,7 @@ public class SharedSurfaceImageTests
     {
         var device = GpuTestDevice.Device;
         Assume.That(SharedSurface.CanExport(device) && SharedSurface.CanImport(device), Is.True,
-            $"{device.Adapter.AdapterProperties.DeviceName} cannot share timeline semaphores");
+            $"{device.Adapter.Name} cannot share timeline semaphores");
         _factory = new DeviceResourceFactory(device);
         _first = SharedSurface.CreateExportable(device, 8, 8, SurfaceFormat.B8G8R8A8.UNorm);
         _second = SharedSurface.CreateExportable(device, 16, 16, SurfaceFormat.B8G8R8A8.UNorm);
