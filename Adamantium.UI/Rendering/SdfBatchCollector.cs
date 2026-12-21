@@ -11,7 +11,7 @@ namespace Adamantium.UI.Rendering;
 internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where TItem : struct
 {
     private bool _effectUnavailable;
-    private int _verdictsWhenGaveUp = -1;
+    private int _resultsVersionWhenGaveUp = -1;
     private Effect _ownedEffect;
 
     // WHICH effect feeds this collector is the subclass's business: the shapes draw through BatchEffect and the brushes
@@ -51,12 +51,12 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
     protected SdfBatchCollector(int initialCapacity) : base(initialCapacity) { }
 
     // The effect is built on first draw, not at BeginFrame, so idle collectors create no shader objects. A failure is
-    // remembered until the verdicts change, not retried per draw.
+    // remembered until the shader compile results change, not retried per draw.
     protected bool EnsureEffectForDraw(IGraphicsDevice device)
     {
         if (_effectUnavailable)
         {
-            if (_verdictsWhenGaveUp == device.ShaderVerdictsGeneration) return false;
+            if (_resultsVersionWhenGaveUp == device.ShaderCompileResultsVersion) return false;
             _effectUnavailable = false;
         }
 
@@ -68,7 +68,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         catch (System.InvalidOperationException e)
         {
             _effectUnavailable = true;
-            _verdictsWhenGaveUp = device.ShaderVerdictsGeneration;
+            _resultsVersionWhenGaveUp = device.ShaderCompileResultsVersion;
             Serilog.Log.Logger.Error(e, $"{GetType().Name} draws nothing until its effect can be built");
             return false;
         }
