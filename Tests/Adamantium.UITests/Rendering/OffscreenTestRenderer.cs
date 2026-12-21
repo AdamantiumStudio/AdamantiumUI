@@ -84,7 +84,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         UpdateViewportScissor(width, height);
     }
 
-    private bool HeadlessSurfaceAvailable() => _device.MainDevice.SupportsHeadlessPresenter;
+    private bool HeadlessSurfaceAvailable() => _device.SupportsHeadlessPresenter;
 
     private void UpdateViewportScissor(uint width, uint height)
     {

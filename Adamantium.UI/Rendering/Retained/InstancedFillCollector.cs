@@ -98,8 +98,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     // What the shared meshes may hold before the ones drawn longest ago give way: a share of the largest device-local
     // heap, small on purpose - the rest of the application and other applications draw from the same heap.
-    private static long MeshBudgetOf(IGraphicsDevice device) =>
-        (long)(device.Adapter.VideoMemorySize / MeshBudgetShare);
+    private static long MeshBudgetOf(IGraphicsDevice device) => (long)(device.VideoMemorySize / MeshBudgetShare);
 
     // The brush effect is built on FIRST BRUSH DRAW, not in the constructor: a tree of solid fills never needs it, and an
     // effect costs a set of shader objects per device. Building it unconditionally was enough extra device pressure to

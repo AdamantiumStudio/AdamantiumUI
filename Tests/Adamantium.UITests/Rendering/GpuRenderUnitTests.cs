@@ -381,7 +381,7 @@ public class GpuRenderUnitTests
     [Test]
     public void HeadlessPresenter_BuildsSwapchain_WhenSupported()
     {
-        if (!_device.MainDevice.SupportsHeadlessPresenter)
+        if (!_device.SupportsHeadlessPresenter)
             Assert.Ignore("The device has no window-less presenter here.");
 
         var parameters = new PresentationParameters(PresenterType.Headless, 256, 256, IntPtr.Zero);

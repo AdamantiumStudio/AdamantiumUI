@@ -17,7 +17,7 @@ public class HeadlessWindowRenderer : ForwardWindowRenderer
     }
 
     protected override PresenterType PresenterKind =>
-        GraphicsDevice.MainDevice.SupportsHeadlessPresenter ? PresenterType.Headless : PresenterType.RenderTarget;
+        GraphicsDevice.SupportsHeadlessPresenter ? PresenterType.Headless : PresenterType.RenderTarget;
 
     /// <summary>Saves the last rendered frame to disk. Reads the resolve texture (MSAA-safe; equals the render target
     /// when MSAA is off), matching what an on-screen window copies out.</summary>

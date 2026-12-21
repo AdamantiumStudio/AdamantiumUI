@@ -22,8 +22,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 {
     private long _presentedFrames;
     private bool _presentedContent;
-    private bool _holdsSurface;
-    private IntPtr _surfaceHandle;
+    private IntPtr? _alphaAskedOf;
     private bool _surfaceComposesWithAlpha;
     private long _frameRequests;
     private volatile bool _isRendererUpToDate;
@@ -405,28 +404,14 @@ public abstract class WindowRendererBase : IWindowRenderer
 
     private bool SurfaceComposesWithAlpha()
     {
-        if (!_holdsSurface || _surfaceHandle != Window.SurfaceHandle)
+        if (_alphaAskedOf != Window.SurfaceHandle)
         {
-            ReleaseSurface();
             var parameters = NewParameters(PresenterType.Swapchain, false);
-            GraphicsDevice.HoldSurface(parameters);
-            _holdsSurface = true;
-            _surfaceHandle = parameters.OutputHandle;
-            _surfaceComposesWithAlpha = GraphicsDevice.SurfaceComposesWithAlpha(_surfaceHandle);
+            _surfaceComposesWithAlpha = GraphicsDevice.SurfaceComposesWithAlpha(parameters);
+            _alphaAskedOf = parameters.OutputHandle;
         }
 
         return _surfaceComposesWithAlpha;
-    }
-
-    private void ReleaseSurface()
-    {
-        if (!_holdsSurface)
-        {
-            return;
-        }
-
-        GraphicsDevice.ReleaseSurface(_surfaceHandle);
-        _holdsSurface = false;
     }
 
     /// <summary>The window's own choice, or the application's when it made none. Resolved HERE, in the one place that
@@ -551,7 +536,6 @@ public abstract class WindowRendererBase : IWindowRenderer
         Presenter = null;
         _opacityEffect?.Dispose();
         _opacityEffect = null;
-        ReleaseSurface();
         // Last: the units built from it are gone by now.
         (RenderUnitFactory as IDisposable)?.Dispose();
     }
