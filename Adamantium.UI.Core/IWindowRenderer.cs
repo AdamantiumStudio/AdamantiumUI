@@ -50,7 +50,7 @@ public interface IWindowRenderer : IDisposable
 
     public void Render(AppTime appTime);
 
-    /// <summary>Records out-of-render-pass work (shared-surface latch copies) before BeginRendering.</summary>
+    /// <summary>Records out-of-render-pass work (shared-surface frame copies) before BeginRendering.</summary>
     public void PreRender();
 
     public void PrepareData();

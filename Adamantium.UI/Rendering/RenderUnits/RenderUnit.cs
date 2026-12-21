@@ -1199,7 +1199,7 @@ public class ImageRenderUnit : RenderUnit<ImagePayload>
     }
 
     // BitmapSource (not just BitmapImage) so SharedSurfaceImage / RenderTargetImage also render. A live shared
-    // surface (universe→panel) is sampled through a copy latched on its Produce/Consume timeline (see
+    // surface (universe→panel) is sampled through a copy made on its Produce/Consume timeline (see
     // ImageRenderComponent.SharedSource/PreRender); a regular bitmap is sampled directly.
     private ImageRenderComponent CreateImageRenderer(Adamantium.Graphics.Core.Models.Mesh mesh, BitmapSource image)
     {
@@ -1226,7 +1226,7 @@ public class ImageRenderUnit : RenderUnit<ImagePayload>
             FrameLayer = layer,
             FramePalette = layer.HasValue ? palette : null
         };
-        // A live shared surface (universe→panel): sample its latched copy, so the sample never races the producer's
+        // A live shared surface (universe→panel): sample its frame copy, so the sample never races the producer's
         // write (see ImageRenderComponent.PreRender). Composited with the default AlphaBlend so the panel's Opacity
         // controls translucency; the producer now publishes an opaque frame (alpha=1, see RenderingService.BeginDraw)
         // so at Opacity=1 it is fully solid.
@@ -1234,8 +1234,8 @@ public class ImageRenderUnit : RenderUnit<ImagePayload>
         {
             component.SharedSource = texture as Adamantium.Graphics.SharedSurface;
             component.SharedImage = live;
-            // Never the surface itself: its latched copy, or nothing until a frame is latched.
-            component.Texture = component.SharedSource?.LatchedCopy;
+            // Never the surface itself: its frame copy, or nothing until a frame is copied.
+            component.Texture = component.SharedSource?.FrameCopy;
         }
         return component;
     }

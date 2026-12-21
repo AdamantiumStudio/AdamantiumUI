@@ -127,7 +127,7 @@ public class RemoteUniverseHostTests
         while (brightness <= LitBrightness && waited.Elapsed < Patience)
         {
             Take(presenter, surface);
-            brightness = surface.LatchedCopy is { } frame ? CenterBrightness(frame) : 0;
+            brightness = surface.FrameCopy is { } frame ? CenterBrightness(frame) : 0;
         }
 
         var lit = descriptor.Submitted;
@@ -161,7 +161,7 @@ public class RemoteUniverseHostTests
         _device.SetRenderTargets(presenter.RenderTarget);
         _device.SetDepthBuffer(presenter.DepthBuffer);
         _device.Presenter = presenter;
-        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.LatchCopy(_device)), Is.True);
+        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.CopyNewestFrame(_device)), Is.True);
         _device.EndDraw();
         _device.Submit();
         presenter.Present();
