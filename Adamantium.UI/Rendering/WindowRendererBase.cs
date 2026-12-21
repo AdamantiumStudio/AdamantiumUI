@@ -332,7 +332,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     private void FillParameters()
     {
         Parameters = NewParameters(PresenterKind);
-        Presenter = GraphicsPresenter.Create(GraphicsDevice, Parameters, "Window_presenter");
+        Presenter = GraphicsDevice.CreatePresenter(Parameters, "Window_presenter");
     }
 
     private PresentationParameters NewParameters(PresenterType kind) => NewParameters(kind, WantsAlpha(kind));

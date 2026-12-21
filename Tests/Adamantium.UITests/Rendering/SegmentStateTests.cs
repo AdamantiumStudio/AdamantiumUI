@@ -63,7 +63,7 @@ public class SegmentStateTests
     public void ASegmentMadeByAPatch_CarriesTheStateItWasMadeWith()
     {
         var device = GpuTestDevice.Device;
-        using var presenter = GraphicsPresenter.Create(device,
+        using var presenter = device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero), "segment_state");
         var collector = new Tagged { Layer = BatchLayer.Rect };
         try
@@ -107,7 +107,7 @@ public class SegmentStateTests
     public void ACollectorThatLetItsBuffersGo_HasNoSegments()
     {
         var device = GpuTestDevice.Device;
-        using var presenter = GraphicsPresenter.Create(device,
+        using var presenter = device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero), "segment_release");
         var collector = new Tagged { Layer = BatchLayer.Rect };
         int walked;
