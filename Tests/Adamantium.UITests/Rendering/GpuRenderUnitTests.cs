@@ -387,7 +387,8 @@ public class GpuRenderUnitTests
         var parameters = new PresentationParameters(PresenterType.Headless, 256, 256, IntPtr.Zero);
         var presenter = GraphicsPresenter.Create(_device, parameters, "test_headless");
 
-        Assert.That(presenter, Is.InstanceOf<HeadlessPresenter>());
+        Assert.That(presenter, Is.InstanceOf<SwapChainGraphicsPresenter>());
+        Assert.That(presenter.PresenterType, Is.EqualTo(PresenterType.Headless));
         Assert.That(presenter.RenderTarget, Is.Not.Null, "headless swapchain must expose a render target");
         Assert.That(presenter.GetCurrentImage(), Is.Not.Null);
 
