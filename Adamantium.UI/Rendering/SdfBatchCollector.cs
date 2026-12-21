@@ -4,7 +4,6 @@ using Adamantium.Graphics.Core.EffectsFramework;
 using Adamantium.Graphics.Vulkan;
 using Adamantium.Mathematics;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

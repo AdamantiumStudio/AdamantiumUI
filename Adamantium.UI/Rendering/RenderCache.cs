@@ -10,7 +10,6 @@ using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.Retained;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

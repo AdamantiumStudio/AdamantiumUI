@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media.Animation;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;

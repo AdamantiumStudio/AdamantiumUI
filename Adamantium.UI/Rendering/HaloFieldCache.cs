@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering.Retained;
 

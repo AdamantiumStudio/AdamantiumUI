@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.Graphics.Core;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

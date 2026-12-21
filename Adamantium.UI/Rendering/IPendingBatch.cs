@@ -2,7 +2,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

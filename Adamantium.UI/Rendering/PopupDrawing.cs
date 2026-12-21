@@ -5,7 +5,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.EntityServices;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

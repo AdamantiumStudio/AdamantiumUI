@@ -7,7 +7,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

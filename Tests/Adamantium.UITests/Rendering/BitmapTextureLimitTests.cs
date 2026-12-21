@@ -7,7 +7,6 @@ using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;

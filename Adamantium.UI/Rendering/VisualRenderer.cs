@@ -10,7 +10,6 @@ using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
-using Adamantium.Vulkan.Core;
 using Serilog;
 
 namespace Adamantium.UI.Rendering;

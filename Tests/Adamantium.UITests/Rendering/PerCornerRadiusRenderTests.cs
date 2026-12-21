@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using Adamantium.Vulkan.Core;
 using System.Collections.Generic;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
