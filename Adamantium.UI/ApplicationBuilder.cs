@@ -1,6 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Vulkan;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Linux;
 using Adamantium.UI.Platforms.MacOS;

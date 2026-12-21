@@ -17,6 +17,7 @@ using Adamantium.ECS;
 using Adamantium.Multiverse;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Vulkan;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.AggregatorEvents;

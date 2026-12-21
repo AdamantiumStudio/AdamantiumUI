@@ -1,5 +1,6 @@
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Vulkan;
 using Adamantium.Imaging;
 using Adamantium.UI.Core;
 using Adamantium.UI.WebView.Cef;

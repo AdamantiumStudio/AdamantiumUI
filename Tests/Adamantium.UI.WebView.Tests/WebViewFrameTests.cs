@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Vulkan;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Adamantium.Graphics.Effects;
 
 namespace Adamantium.UI.Designer.Host;
 
