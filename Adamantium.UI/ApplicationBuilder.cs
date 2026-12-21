@@ -11,12 +11,12 @@ namespace Adamantium.UI;
 
 public static class ApplicationBuilder
 {
-    /// <summary>Registers the device factory of the back ends chosen, then the platform.</summary>
-    public static void Build(IDependencyContainer container, Action<GraphicsDeviceFactoryBuilder> chooseBackends)
+    /// <summary>Registers the device factory of the configured back ends, then the platform.</summary>
+    public static void Build(IDependencyContainer container, Action<GraphicsDeviceFactoryBuilder> configureBackends)
     {
-        ArgumentNullException.ThrowIfNull(chooseBackends);
+        ArgumentNullException.ThrowIfNull(configureBackends);
         var graphics = GraphicsDeviceFactory.Create();
-        chooseBackends(graphics);
+        configureBackends(graphics);
         container.RegisterSingleton<IGraphicsDeviceFactory>(graphics.Build());
         switch (Configuration.Platform)
         {

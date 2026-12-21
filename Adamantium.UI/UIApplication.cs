@@ -168,7 +168,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Container = new AdamantiumDependencyContainer();
         EventAggregator = Container.Resolve<IEventAggregator>();
-        ApplicationBuilder.Build(Container, ChooseGraphicsBackends);
+        ApplicationBuilder.Build(Container, ConfigureGraphicsBackends);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
 
@@ -197,7 +197,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     /// <summary>The back ends to draw with, the preferred first. Called from the constructor, before a subclass's fields
     /// are set.</summary>
-    protected virtual void ChooseGraphicsBackends(GraphicsDeviceFactoryBuilder graphics) =>
+    protected virtual void ConfigureGraphicsBackends(GraphicsDeviceFactoryBuilder graphics) =>
         graphics.WithPlatformBackends();
 
     protected virtual IResourceManager CreateResourceManager()
