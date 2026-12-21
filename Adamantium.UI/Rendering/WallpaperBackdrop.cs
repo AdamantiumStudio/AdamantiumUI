@@ -61,7 +61,7 @@ internal sealed class WallpaperBackdrop : IDisposable
             ArrayLayers = 1,
             MipLevels = 1,
             Samples = MSAALevel.None,
-            Format = TexelFormat.R8G8B8A8_UNORM,
+            Format = PixelFormat.R8G8B8A8_UNORM,
             InitialLayout = TextureLayout.Undefined,
             DesiredImageLayout = TextureLayout.ShaderRead,
             ImageAspect = TextureAspects.Color,
@@ -391,13 +391,13 @@ internal sealed class WallpaperBackdrop : IDisposable
         return dst;
     }
 
-    private static bool IsSixteenBit(TexelFormat format)
-        => format == TexelFormat.R16G16B16A16_UNORM || format == TexelFormat.R16G16B16_UNORM;
+    private static bool IsSixteenBit(PixelFormat format)
+        => format == PixelFormat.R16G16B16A16_UNORM || format == PixelFormat.R16G16B16_UNORM;
 
-    private static bool IsBgr(TexelFormat format)
-        => format == TexelFormat.B8G8R8A8_UNORM
-           || format == TexelFormat.B8G8R8A8_SRGB
-           || format == TexelFormat.B8G8R8_UNORM;
+    private static bool IsBgr(PixelFormat format)
+        => format == PixelFormat.B8G8R8A8_UNORM
+           || format == PixelFormat.B8G8R8A8_SRGB
+           || format == PixelFormat.B8G8R8_UNORM;
 
     public void Dispose()
     {

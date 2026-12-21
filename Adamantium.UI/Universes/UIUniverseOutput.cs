@@ -105,7 +105,7 @@ namespace Adamantium.UI.Universes
         {
             OutputContext = context;
             InitializeInternal(context);
-            Description.PixelFormat = pixelFormat;
+            Description.Format = pixelFormat;
             Description.DepthFormat = depthFormat;
             Description.MsaaLevel = msaaLevel;
         }

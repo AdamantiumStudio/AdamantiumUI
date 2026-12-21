@@ -167,7 +167,7 @@ internal sealed class BackdropCapture : IDisposable
                 // radius 2^N for the price of a single sample - and there is no radius at which it falls apart.
                 MipLevels = CountLevels(width, height),
                 Samples = MSAALevel.None,
-                Format = TexelFormat.R8G8B8A8_UNORM,
+                Format = PixelFormat.R8G8B8A8_UNORM,
                 InitialLayout = TextureLayout.Undefined,
                 DesiredImageLayout = TextureLayout.ShaderRead,
                 ImageAspect = TextureAspects.Color,

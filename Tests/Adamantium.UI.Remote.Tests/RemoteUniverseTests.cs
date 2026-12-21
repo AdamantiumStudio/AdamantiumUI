@@ -645,7 +645,7 @@ public class RemoteUniverseTests
     {
         Width = 4,
         Height = 4,
-        Format = TexelFormat.B8G8R8A8_UNORM,
+        Format = PixelFormat.B8G8R8A8_UNORM,
         HandleType = SharedHandleType.HostMemory,
         Buffers = [new RemoteSurfaceBuffer(0, 64, 0, 0, 4096, 64)],
         MemoryPath = path
