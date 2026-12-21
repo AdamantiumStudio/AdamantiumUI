@@ -600,7 +600,7 @@ public partial class RenderCache
         if (_instancedFill != null) _instancedFill.TransformsAddress = address;
     }
 
-    /// <summary>The out-of-render-pass sweep (shared-surface latch copies), run once per frame before BeginRendering over
+    /// <summary>The out-of-render-pass sweep (shared-surface frame copies), run once per frame before BeginRendering over
     /// a short list of units that need it (see RenderUnit.MachineryVersion).</summary>
     public void PreRender()
     {

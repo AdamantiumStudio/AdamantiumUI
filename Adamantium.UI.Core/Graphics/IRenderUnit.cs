@@ -38,7 +38,7 @@ public interface IRenderUnit : IDisposable
     {
     }
 
-    /// <summary>Out-of-render-pass work recorded before BeginRendering (e.g. shared-surface latch copies).</summary>
+    /// <summary>Out-of-render-pass work recorded before BeginRendering (e.g. shared-surface frame copies).</summary>
     void PreRender();
     void Render();
     void UpdateWithDrawCommand(IDrawCommand command);

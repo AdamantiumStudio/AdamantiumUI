@@ -442,7 +442,7 @@ public class ImageRenderComponent : UIRenderComponent
     private SamplerState Sampler => ImageSamplers.Of(Image);
 
     /// <summary>When set, this image is backed by an externally produced shared surface. Sampled via
-    /// <see cref="Texture"/>, refreshed each frame by the latch in <see cref="PreRender"/>.</summary>
+    /// <see cref="Texture"/>, refreshed each frame by the copy in <see cref="PreRender"/>.</summary>
     public SharedSurface SharedSource { get; set; }
 
     public override bool AwaitsFrame => SharedSource?.AwaitsFrame == true;
@@ -456,8 +456,8 @@ public class ImageRenderComponent : UIRenderComponent
             return;
         }
 
-        SharedSource.LatchCopy(GraphicsDevice);
-        Texture = SharedSource.LatchedCopy;
+        SharedSource.CopyNewestFrame(GraphicsDevice);
+        Texture = SharedSource.FrameCopy;
     }
 
     public override void Render()

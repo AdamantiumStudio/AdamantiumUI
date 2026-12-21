@@ -42,7 +42,7 @@ public class RemoteUniverseHostTests
     // The sum of a pixel's three channels on the cube the sun lights; the ambient light alone gives about 60.
     private const int LitBrightness = 300;
 
-    private MainGraphicsDevice _main;
+    private IMainGraphicsDevice _main;
     private IGraphicsDevice _device;
     private string _folder;
     private Process _host;
@@ -54,7 +54,7 @@ public class RemoteUniverseHostTests
     public void StartHost()
     {
         var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-        _main = MainGraphicsDevice.Create(factory, GraphicsSettings.CreateDefault(), "RemoteTests", true);
+        _main = factory.CreateMainDevice(GraphicsSettings.CreateDefault(), "RemoteTests", true);
         _device = _main.CreateRenderDevice();
         _folder = Path.Combine(Path.GetTempPath(), "adamantium-remote-universe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);
@@ -127,7 +127,7 @@ public class RemoteUniverseHostTests
         while (brightness <= LitBrightness && waited.Elapsed < Patience)
         {
             Take(presenter, surface);
-            brightness = surface.LatchedCopy is { } frame ? CenterBrightness(frame) : 0;
+            brightness = surface.FrameCopy is { } frame ? CenterBrightness(frame) : 0;
         }
 
         var lit = descriptor.Submitted;
@@ -161,7 +161,7 @@ public class RemoteUniverseHostTests
         _device.SetRenderTargets(presenter.RenderTarget);
         _device.SetDepthBuffer(presenter.DepthBuffer);
         _device.Presenter = presenter;
-        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.LatchCopy(_device)), Is.True);
+        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.CopyNewestFrame(_device)), Is.True);
         _device.EndDraw();
         _device.Submit();
         presenter.Present();

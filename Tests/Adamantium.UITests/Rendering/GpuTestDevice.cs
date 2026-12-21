@@ -11,7 +11,7 @@ namespace Adamantium.UITests.Rendering;
 public class GpuTestDevice
 {
     private static readonly object Gate = new();
-    private static MainGraphicsDevice _main;
+    private static IMainGraphicsDevice _main;
     private static IGraphicsDevice _device;
 
     /// <summary>The shared render device, created by the first test that asks for it: a test in this namespace that
@@ -25,7 +25,7 @@ public class GpuTestDevice
                 if (_device == null)
                 {
                     var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-                    _main = MainGraphicsDevice.Create(factory, Settings(), "UITests", true);
+                    _main = factory.CreateMainDevice(Settings(), "UITests", true);
                     _device = _main.CreateRenderDevice();
                 }
 
