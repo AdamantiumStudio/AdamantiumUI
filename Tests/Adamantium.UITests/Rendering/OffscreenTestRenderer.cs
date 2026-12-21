@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UITests.Rendering;
 
@@ -25,7 +24,6 @@ internal sealed class OffscreenTestRenderer : IDisposable
     private readonly RenderCache _renderCache;
     private readonly RenderCache _adornerCache;
     private GraphicsPresenter _presenter;
-    private PresenterType _presenterKind;
     private Viewport<float> _viewport;
     private Rectangle<int> _scissor;
 
@@ -74,19 +72,12 @@ internal sealed class OffscreenTestRenderer : IDisposable
     /// <summary>The rendered frame - read this back or <see cref="Save"/> it.</summary>
     public IRenderTarget RenderTarget => _presenter.RenderTarget;
 
-    /// <summary>Which presenter was actually chosen (Headless where the extension exists, else RenderTarget).</summary>
-    public PresenterType PresenterKind => _presenterKind;
-
     private void CreatePresenter(uint width, uint height, MSAALevel msaa)
     {
-        _presenterKind = HeadlessSurfaceAvailable() ? PresenterType.Headless : PresenterType.RenderTarget;
-        var parameters = new PresentationParameters(_presenterKind, width, height, IntPtr.Zero, msaa);
-        _presenter = GraphicsPresenter.Create(_device, parameters, "Offscreen_presenter");
+        var parameters = new PresentationParameters(PresenterType.Headless, width, height, IntPtr.Zero, msaa);
+        _presenter = _device.CreatePresenter(parameters, "Offscreen_presenter");
         UpdateViewportScissor(width, height);
     }
-
-    private bool HeadlessSurfaceAvailable() =>
-        _device.MainDevice.VulkanInstance.IsExtensionEnabled(Constants.VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
 
     private void UpdateViewportScissor(uint width, uint height)
     {

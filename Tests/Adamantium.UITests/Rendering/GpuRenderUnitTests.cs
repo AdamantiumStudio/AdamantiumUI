@@ -379,18 +379,13 @@ public class GpuRenderUnitTests
     }
 
     [Test]
-    public void HeadlessPresenter_BuildsSwapchain_WhenExtensionAvailable()
+    public void HeadlessPresenter_IsMadeOnAnyDevice()
     {
-        // VK_EXT_headless_surface is loader-provided and absent on some loaders (e.g. this dev box, loader
-        // 1.4.321). Skip cleanly where it's unavailable; validate the window-less swapchain where it exists.
-        if (!_device.MainDevice.VulkanInstance.IsExtensionEnabled("VK_EXT_headless_surface"))
-            Assert.Ignore("The instance has no VK_EXT_headless_surface - headless-swapchain path unavailable here.");
-
         var parameters = new PresentationParameters(PresenterType.Headless, 256, 256, IntPtr.Zero);
-        var presenter = GraphicsPresenter.Create(_device, parameters, "test_headless");
+        var presenter = _device.CreatePresenter(parameters, "test_headless");
 
-        Assert.That(presenter, Is.InstanceOf<HeadlessPresenter>());
-        Assert.That(presenter.RenderTarget, Is.Not.Null, "headless swapchain must expose a render target");
+        TestContext.WriteLine($"Headless presenter = {presenter.GetType().Name}");
+        Assert.That(presenter.RenderTarget, Is.Not.Null, "a headless presenter must expose a render target");
         Assert.That(presenter.GetCurrentImage(), Is.Not.Null);
 
         presenter.Dispose();
@@ -402,8 +397,7 @@ public class GpuRenderUnitTests
         var factory = new RenderUnitFactory(_device, _resourceFactory);
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64);
 
-        // Headless extension is absent on this box -> RenderTarget fallback (would be Headless on Linux/Mesa).
-        TestContext.WriteLine($"Offscreen presenter kind = {renderer.PresenterKind}");
+        TestContext.WriteLine($"Offscreen presenter = {renderer.Presenter.GetType().Name}");
 
         var root = new TestRoot(64, 64);
         // Two differently-colored rects, separated horizontally and centered vertically (so the sample points
@@ -772,7 +766,7 @@ public class GpuRenderUnitTests
     public void StateCache_PerDrawBlendChange_IsHonored()
     {
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, prms, "blend_test");
+        using var presenter = _device.CreatePresenter(prms, "blend_test");
 
         // Unbatched: the blend equation lives on the unit's OWN GeometryRenderer, which a batched rect does not have.
         // ONE effect for both, as a render unit factory shares it: the pass stays bound and only the blend changes.
@@ -854,7 +848,7 @@ public class GpuRenderUnitTests
     public void RenderUnit_Dispose_FreesItsRenderers()
     {
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, prms, "dispose_test");
+        using var presenter = _device.CreatePresenter(prms, "dispose_test");
         var effect = (UIBasicEffect)_effect.Clone();
         var before = _device.RegisteredResourceCount;   // taken AFTER the presenter and the effect, so only the unit's resources count
 

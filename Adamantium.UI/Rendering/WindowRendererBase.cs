@@ -5,14 +5,12 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Adamantium.Core;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.Win32;
@@ -24,8 +22,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 {
     private long _presentedFrames;
     private bool _presentedContent;
-    private SurfaceKHR _surface;
-    private IntPtr _surfaceHandle;
+    private IntPtr? _alphaAskedOf;
     private bool _surfaceComposesWithAlpha;
     private long _frameRequests;
     private volatile bool _isRendererUpToDate;
@@ -335,7 +332,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     private void FillParameters()
     {
         Parameters = NewParameters(PresenterKind);
-        Presenter = GraphicsPresenter.Create(GraphicsDevice, Parameters, "Window_presenter");
+        Presenter = GraphicsDevice.CreatePresenter(Parameters, "Window_presenter");
     }
 
     private PresentationParameters NewParameters(PresenterType kind) => NewParameters(kind, WantsAlpha(kind));
@@ -407,26 +404,14 @@ public abstract class WindowRendererBase : IWindowRenderer
 
     private bool SurfaceComposesWithAlpha()
     {
-        if (_surface == null || _surfaceHandle != Window.SurfaceHandle)
+        if (_alphaAskedOf != Window.SurfaceHandle)
         {
-            ReleaseSurface();
-            _surface = GraphicsDevice.GetOrCreateSurface(NewParameters(PresenterType.Swapchain, false));
-            _surfaceHandle = Window.SurfaceHandle;
-            _surfaceComposesWithAlpha = _surface.ComposesWithAlpha(GraphicsDevice.MainDevice);
+            var parameters = NewParameters(PresenterType.Swapchain, false);
+            _surfaceComposesWithAlpha = GraphicsDevice.SurfaceComposesWithAlpha(parameters);
+            _alphaAskedOf = parameters.OutputHandle;
         }
 
         return _surfaceComposesWithAlpha;
-    }
-
-    private void ReleaseSurface()
-    {
-        if (_surface == null)
-        {
-            return;
-        }
-
-        GraphicsDevice.ReleaseSurface(_surfaceHandle);
-        _surface = null;
     }
 
     /// <summary>The window's own choice, or the application's when it made none. Resolved HERE, in the one place that
@@ -551,7 +536,6 @@ public abstract class WindowRendererBase : IWindowRenderer
         Presenter = null;
         _opacityEffect?.Dispose();
         _opacityEffect = null;
-        ReleaseSurface();
         // Last: the units built from it are gone by now.
         (RenderUnitFactory as IDisposable)?.Dispose();
     }

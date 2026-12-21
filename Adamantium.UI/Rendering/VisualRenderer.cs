@@ -472,7 +472,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
         }
 
         _target?.Dispose();
-        _target = GraphicsPresenter.Create(_device,
+        _target = _device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, width, height, IntPtr.Zero, MSAALevel.None),
             "VisualRenderer_presenter");
         return _target;

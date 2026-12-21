@@ -119,7 +119,7 @@ public class RemoteUniverseHostTests
         var descriptor = _panel.Source;
 
         var parameters = new PresentationParameters(PresenterType.RenderTarget, Width, Height, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, parameters, "remote_universe_viewer");
+        using var presenter = _device.CreatePresenter(parameters, "remote_universe_viewer");
         using var surface = SharedSurface.Import(_device, descriptor);
         var brightness = 0;
         var waited = Stopwatch.StartNew();

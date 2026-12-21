@@ -322,7 +322,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         }
     }
 
-    // VkDrawIndirectCommand: vertex count, instance count, first vertex, first instance.
+    // One indirect draw: vertex count, instance count, first vertex, first instance.
     private const uint CommandBytes = 16;
 
     // The indirect commands, a copy for each frame that can be in flight and one more. A copy is left alone while what it

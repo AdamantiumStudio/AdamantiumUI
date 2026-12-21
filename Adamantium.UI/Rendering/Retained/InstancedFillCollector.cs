@@ -17,7 +17,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.Retained;
@@ -99,21 +98,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     // What the shared meshes may hold before the ones drawn longest ago give way: a share of the largest device-local
     // heap, small on purpose - the rest of the application and other applications draw from the same heap.
-    private static long MeshBudgetOf(IGraphicsDevice device)
-    {
-        var memory = device.Adapter.Adapter.GetPhysicalDeviceMemoryProperties();
-        ulong largest = 0;
-        for (var heap = 0; heap < memory.MemoryHeapCount; heap++)
-        {
-            var properties = memory.MemoryHeaps.Span[heap];
-            if (((MemoryHeapFlagBits)properties.Flags).HasFlag(MemoryHeapFlagBits.DeviceLocalBit))
-            {
-                largest = Math.Max(largest, (ulong)properties.Size);
-            }
-        }
-
-        return (long)(largest / MeshBudgetShare);
-    }
+    private static long MeshBudgetOf(IGraphicsDevice device) => (long)(device.VideoMemorySize / MeshBudgetShare);
 
     // The brush effect is built on FIRST BRUSH DRAW, not in the constructor: a tree of solid fills never needs it, and an
     // effect costs a set of shader objects per device. Building it unconditionally was enough extra device pressure to
