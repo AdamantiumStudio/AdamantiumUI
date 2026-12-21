@@ -93,7 +93,7 @@ internal sealed class VectorProbe : IDrawingContext, IDrawingSession
     {
         if (source is not DrawingImage { Drawing: not null } drawing)
         {
-            return PicturePixels.IsPrintable(source, frame);
+            return ImagePixels.IsPrintable(source, frame);
         }
 
         // A drawing that holds itself would be replayed by a print without end: it is a picture.

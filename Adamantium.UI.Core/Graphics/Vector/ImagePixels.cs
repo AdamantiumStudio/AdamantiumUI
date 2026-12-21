@@ -1,13 +1,13 @@
+using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Core.Graphics.Vector;
 
 /// <summary>A picture's pixels as a vector writer embeds them: RGBA, 8 bits a channel, with a tile brush's adjustment
 /// and tint already in, as the renderer applies them to every pixel. Pixels of 8 or 16 bits a channel, gray to RGBA in
 /// either order, are taken; a picture whose pixels are not on the CPU, or of another layout, is not.</summary>
-internal static class PicturePixels
+internal static class ImagePixels
 {
     /// <summary>The bitmap drawn for <paramref name="source"/> - its <paramref name="frame"/>, for an animation, -1 for
     /// the picture as it is; null when it has no pixels on the CPU.</summary>
@@ -26,38 +26,38 @@ internal static class PicturePixels
 
     /// <summary>The bitmap's pixels as RGBA; null for a layout not taken.</summary>
     public static byte[] RgbaOf(BitmapSource bitmap) =>
-        Rgba(bitmap.PixelBytes, (int)bitmap.PixelWidth, (int)bitmap.PixelHeight, (Format)bitmap.SurfaceLayout);
+        Rgba(bitmap.PixelBytes, (int)bitmap.PixelWidth, (int)bitmap.PixelHeight, (PixelFormat)bitmap.SurfaceLayout);
 
     /// <summary>The pixels as RGBA, 8 bits a channel; null for a layout not taken.</summary>
-    public static byte[] Rgba(byte[] pixels, int width, int height, Format format)
+    public static byte[] Rgba(byte[] pixels, int width, int height, PixelFormat format)
     {
         int channels;
         int bytes;
         var swapped = false;
         switch (format)
         {
-            case Format.R8_UNORM or Format.R8_SRGB:
+            case PixelFormat.R8_UNORM or PixelFormat.R8_SRGB:
                 (channels, bytes) = (1, 1);
                 break;
-            case Format.R8G8B8_UNORM or Format.R8G8B8_SRGB:
+            case PixelFormat.R8G8B8_UNORM or PixelFormat.R8G8B8_SRGB:
                 (channels, bytes) = (3, 1);
                 break;
-            case Format.B8G8R8_UNORM or Format.B8G8R8_SRGB:
+            case PixelFormat.B8G8R8_UNORM or PixelFormat.B8G8R8_SRGB:
                 (channels, bytes, swapped) = (3, 1, true);
                 break;
-            case Format.R8G8B8A8_UNORM or Format.R8G8B8A8_SRGB:
+            case PixelFormat.R8G8B8A8_UNORM or PixelFormat.R8G8B8A8_SRGB:
                 (channels, bytes) = (4, 1);
                 break;
-            case Format.B8G8R8A8_UNORM or Format.B8G8R8A8_SRGB:
+            case PixelFormat.B8G8R8A8_UNORM or PixelFormat.B8G8R8A8_SRGB:
                 (channels, bytes, swapped) = (4, 1, true);
                 break;
-            case Format.R16_UNORM:
+            case PixelFormat.R16_UNORM:
                 (channels, bytes) = (1, 2);
                 break;
-            case Format.R16G16B16_UNORM:
+            case PixelFormat.R16G16B16_UNORM:
                 (channels, bytes) = (3, 2);
                 break;
-            case Format.R16G16B16A16_UNORM:
+            case PixelFormat.R16G16B16A16_UNORM:
                 (channels, bytes) = (4, 2);
                 break;
             default:

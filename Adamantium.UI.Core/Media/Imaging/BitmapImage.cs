@@ -55,7 +55,7 @@ public sealed class BitmapImage : BitmapSource
       bitmap.Height,
       1,
       1,
-      bitmap.PixelFormat,
+      bitmap.Format,
       bitmap.GetRawPixels(0))
    {
       _rawBitmap = bitmap;
@@ -627,7 +627,7 @@ public sealed class BitmapImage : BitmapSource
    {
       PixelWidth = rawBitmap.Width;
       PixelHeight = rawBitmap.Height;
-      SurfaceLayout = rawBitmap.PixelFormat;
+      SurfaceLayout = rawBitmap.Format;
       SetPixels(rawBitmap.GetRawPixels(0));
       _rawBitmap = rawBitmap;
    }

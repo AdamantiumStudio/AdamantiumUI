@@ -15,7 +15,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Printing;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Pdf.Tests;
@@ -72,7 +71,7 @@ public class PdfPensAndTilesTests
     private static BitmapSource Picture(int width, int height)
     {
         var pixels = Enumerable.Repeat((byte)200, width * height * 4).ToArray();
-        return new BitmapSource((uint)width, (uint)height, 1, 1, (SurfaceFormat)Format.R8G8B8A8_UNORM, pixels);
+        return new BitmapSource((uint)width, (uint)height, 1, 1, SurfaceFormat.R8G8B8A8.UNorm, pixels);
     }
 
     // The trim is a share of the contour's length: the middle half of a line is its middle half.
