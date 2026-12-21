@@ -20,11 +20,9 @@ public class ResourceFactory : IResourceFactory
         _graphicsDeviceService = graphicsDeviceService;
     }
     
-    public uint MaxTextureDimension =>
-        _graphicsDeviceService.ResourceLoaderDevice.Adapter.AdapterProperties.Limits.MaxImageDimension2D;
+    public uint MaxTextureDimension => _graphicsDeviceService.ResourceLoaderDevice.Adapter.MaxTextureDimension2D;
 
-    public uint MaxTextureArrayLayers =>
-        _graphicsDeviceService.ResourceLoaderDevice.Adapter.AdapterProperties.Limits.MaxImageArrayLayers;
+    public uint MaxTextureArrayLayers => _graphicsDeviceService.ResourceLoaderDevice.Adapter.MaxTextureArrayLayers;
 
     public ITexture CreateTexture(TextureDescription description, byte[] pixelData)
     {

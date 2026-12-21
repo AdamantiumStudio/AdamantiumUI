@@ -142,7 +142,7 @@ public sealed class DesignerSession : IDisposable
 
         _maxRenderDimension = Math.Min(
             PreferredMaxRenderDimension,
-            _device.Adapter.AdapterProperties.Limits.MaxImageDimension2D);
+            _device.Adapter.MaxTextureDimension2D);
     }
 
     // The application a project runs as: the concrete UIApplication its assembly declares. Null for a library of views.
