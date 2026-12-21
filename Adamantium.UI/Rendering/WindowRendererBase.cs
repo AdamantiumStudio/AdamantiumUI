@@ -5,14 +5,12 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Adamantium.Core;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.Win32;
@@ -24,7 +22,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 {
     private long _presentedFrames;
     private bool _presentedContent;
-    private SurfaceKHR _surface;
+    private bool _holdsSurface;
     private IntPtr _surfaceHandle;
     private bool _surfaceComposesWithAlpha;
     private long _frameRequests;
@@ -407,12 +405,14 @@ public abstract class WindowRendererBase : IWindowRenderer
 
     private bool SurfaceComposesWithAlpha()
     {
-        if (_surface == null || _surfaceHandle != Window.SurfaceHandle)
+        if (!_holdsSurface || _surfaceHandle != Window.SurfaceHandle)
         {
             ReleaseSurface();
-            _surface = GraphicsDevice.GetOrCreateSurface(NewParameters(PresenterType.Swapchain, false));
-            _surfaceHandle = Window.SurfaceHandle;
-            _surfaceComposesWithAlpha = _surface.ComposesWithAlpha(GraphicsDevice.MainDevice);
+            var parameters = NewParameters(PresenterType.Swapchain, false);
+            GraphicsDevice.HoldSurface(parameters);
+            _holdsSurface = true;
+            _surfaceHandle = parameters.OutputHandle;
+            _surfaceComposesWithAlpha = GraphicsDevice.SurfaceComposesWithAlpha(_surfaceHandle);
         }
 
         return _surfaceComposesWithAlpha;
@@ -420,13 +420,13 @@ public abstract class WindowRendererBase : IWindowRenderer
 
     private void ReleaseSurface()
     {
-        if (_surface == null)
+        if (!_holdsSurface)
         {
             return;
         }
 
         GraphicsDevice.ReleaseSurface(_surfaceHandle);
-        _surface = null;
+        _holdsSurface = false;
     }
 
     /// <summary>The window's own choice, or the application's when it made none. Resolved HERE, in the one place that

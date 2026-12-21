@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UITests.Rendering;
 
@@ -85,8 +84,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         UpdateViewportScissor(width, height);
     }
 
-    private bool HeadlessSurfaceAvailable() =>
-        _device.MainDevice.VulkanInstance.IsExtensionEnabled(Constants.VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
+    private bool HeadlessSurfaceAvailable() => _device.MainDevice.SupportsHeadlessPresenter;
 
     private void UpdateViewportScissor(uint width, uint height)
     {

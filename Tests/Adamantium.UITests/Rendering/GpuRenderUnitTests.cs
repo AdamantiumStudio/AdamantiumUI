@@ -379,12 +379,10 @@ public class GpuRenderUnitTests
     }
 
     [Test]
-    public void HeadlessPresenter_BuildsSwapchain_WhenExtensionAvailable()
+    public void HeadlessPresenter_BuildsSwapchain_WhenSupported()
     {
-        // VK_EXT_headless_surface is loader-provided and absent on some loaders (e.g. this dev box, loader
-        // 1.4.321). Skip cleanly where it's unavailable; validate the window-less swapchain where it exists.
-        if (!_device.MainDevice.VulkanInstance.IsExtensionEnabled("VK_EXT_headless_surface"))
-            Assert.Ignore("The instance has no VK_EXT_headless_surface - headless-swapchain path unavailable here.");
+        if (!_device.MainDevice.SupportsHeadlessPresenter)
+            Assert.Ignore("The device has no window-less presenter here.");
 
         var parameters = new PresentationParameters(PresenterType.Headless, 256, 256, IntPtr.Zero);
         var presenter = GraphicsPresenter.Create(_device, parameters, "test_headless");

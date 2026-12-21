@@ -2,7 +2,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -17,12 +16,8 @@ public class HeadlessWindowRenderer : ForwardWindowRenderer
     {
     }
 
-    // A real headless surface where the instance has VK_EXT_headless_surface (Linux/Mesa, software ICDs), otherwise a
-    // plain offscreen RenderTarget (Windows, macOS). Both produce the same readable texture.
     protected override PresenterType PresenterKind =>
-        GraphicsDevice.MainDevice.VulkanInstance.IsExtensionEnabled(Constants.VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME)
-            ? PresenterType.Headless
-            : PresenterType.RenderTarget;
+        GraphicsDevice.MainDevice.SupportsHeadlessPresenter ? PresenterType.Headless : PresenterType.RenderTarget;
 
     /// <summary>Saves the last rendered frame to disk. Reads the resolve texture (MSAA-safe; equals the render target
     /// when MSAA is off), matching what an on-screen window copies out.</summary>
