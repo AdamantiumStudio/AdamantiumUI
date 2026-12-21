@@ -7,7 +7,7 @@ namespace Adamantium.UI.Core.Graphics.Vector;
 /// <summary>A picture's pixels as a vector writer embeds them: RGBA, 8 bits a channel, with a tile brush's adjustment
 /// and tint already in, as the renderer applies them to every pixel. Pixels of 8 or 16 bits a channel, gray to RGBA in
 /// either order, are taken; a picture whose pixels are not on the CPU, or of another layout, is not.</summary>
-internal static class PicturePixels
+internal static class ImagePixels
 {
     /// <summary>The bitmap drawn for <paramref name="source"/> - its <paramref name="frame"/>, for an animation, -1 for
     /// the picture as it is; null when it has no pixels on the CPU.</summary>
