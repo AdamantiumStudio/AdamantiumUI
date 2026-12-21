@@ -3,7 +3,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.RoutedEvents;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Core.Media.Imaging;
 

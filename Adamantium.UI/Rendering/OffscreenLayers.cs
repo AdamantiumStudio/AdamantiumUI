@@ -6,7 +6,6 @@ using Adamantium.Graphics.Core.EffectsFramework;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

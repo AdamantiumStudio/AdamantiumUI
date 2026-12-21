@@ -1,5 +1,4 @@
 using Adamantium.Mathematics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

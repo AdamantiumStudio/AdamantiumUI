@@ -12,7 +12,6 @@ using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 using Image = Adamantium.Imaging.Image;
 

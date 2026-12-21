@@ -6,7 +6,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.EntityServices;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using Serilog;
 
 namespace Adamantium.UI3D;

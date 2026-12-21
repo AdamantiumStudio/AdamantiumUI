@@ -6,7 +6,6 @@ using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.EntityServices;
 

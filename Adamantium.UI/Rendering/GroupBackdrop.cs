@@ -4,7 +4,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
-using Adamantium.Vulkan.Core;
 using TextureFilter = Adamantium.Graphics.Core.Models.TextureFilter;
 
 namespace Adamantium.UI.Rendering;

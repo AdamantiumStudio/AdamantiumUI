@@ -6,7 +6,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Curves;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering.RenderUnits;
 

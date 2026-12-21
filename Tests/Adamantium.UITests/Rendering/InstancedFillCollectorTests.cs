@@ -16,7 +16,6 @@ using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.Retained;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;

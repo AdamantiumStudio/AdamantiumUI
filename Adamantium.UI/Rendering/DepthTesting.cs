@@ -1,6 +1,5 @@
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 

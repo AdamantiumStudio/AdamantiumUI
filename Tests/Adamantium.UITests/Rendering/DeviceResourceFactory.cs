@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Graphics;
 
 namespace Adamantium.UITests.Rendering;
