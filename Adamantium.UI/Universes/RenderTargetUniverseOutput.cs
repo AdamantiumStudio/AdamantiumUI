@@ -4,7 +4,6 @@ using Adamantium.Multiverse;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;

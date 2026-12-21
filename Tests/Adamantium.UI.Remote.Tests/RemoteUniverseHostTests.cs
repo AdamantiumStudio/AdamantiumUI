@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Remote;
 using Adamantium.UI.Controls;
