@@ -12,7 +12,7 @@ namespace Adamantium.UI.GraphicsTests;
 [SetUpFixture]
 public class GpuFixture
 {
-    public static MainGraphicsDevice Main { get; private set; }
+    public static IMainGraphicsDevice Main { get; private set; }
 
     private static readonly List<IGraphicsDevice> PerTest = new();
 
@@ -20,7 +20,7 @@ public class GpuFixture
     public void CreateSharedDevice()
     {
         var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-        Main = MainGraphicsDevice.Create(factory, Settings(), "TestApp", true);
+        Main = factory.CreateMainDevice(Settings(), "TestApp", true);
     }
 
     /// <summary>The default settings with the run parameter <c>DescriptorModel</c>, if given.</summary>
@@ -58,7 +58,7 @@ public class GpuFixture
     {
         if (Main == null) { PerTest.Clear(); return; }
 
-        Main.DeviceWaitIdle();
+        Main.WaitIdle();
         foreach (var device in PerTest) Main.RemoveDevice(device);
         PerTest.Clear();
     }

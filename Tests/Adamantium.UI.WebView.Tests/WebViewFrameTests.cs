@@ -67,7 +67,7 @@ public partial class WebViewFrameTests
         loop?.Run(() =>
         {
             engine?.Dispose();
-            devices?.MainGraphicsDevice?.DeviceWaitIdle();
+            devices?.MainGraphicsDevice?.WaitIdle();
             devices?.MainGraphicsDevice?.FlushRetiredAfterIdle();
             devices?.MainGraphicsDevice?.Dispose();
         });

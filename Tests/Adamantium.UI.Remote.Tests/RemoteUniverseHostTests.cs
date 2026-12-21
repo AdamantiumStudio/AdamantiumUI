@@ -42,7 +42,7 @@ public class RemoteUniverseHostTests
     // The sum of a pixel's three channels on the cube the sun lights; the ambient light alone gives about 60.
     private const int LitBrightness = 300;
 
-    private MainGraphicsDevice _main;
+    private IMainGraphicsDevice _main;
     private IGraphicsDevice _device;
     private string _folder;
     private Process _host;
@@ -54,7 +54,7 @@ public class RemoteUniverseHostTests
     public void StartHost()
     {
         var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-        _main = MainGraphicsDevice.Create(factory, GraphicsSettings.CreateDefault(), "RemoteTests", true);
+        _main = factory.CreateMainDevice(GraphicsSettings.CreateDefault(), "RemoteTests", true);
         _device = _main.CreateRenderDevice();
         _folder = Path.Combine(Path.GetTempPath(), "adamantium-remote-universe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);
