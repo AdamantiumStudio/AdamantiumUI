@@ -27,7 +27,7 @@ public class YCbCrPictureRenderTests
     private const uint Dim = 64;
 
     private static readonly YCbCrConversion Bt709 =
-        new(Format.G8_B8R8_2PLANE_420_UNORM, YCbCrMatrix.Bt709, YCbCrRange.Limited);
+        new(TexelFormat.G8_B8R8_2PLANE_420_UNORM, YCbCrMatrix.Bt709, YCbCrRange.Limited);
 
     private IGraphicsDevice _device;
     private DeviceResourceFactory _factory;

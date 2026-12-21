@@ -4,7 +4,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Mathematics;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
 using TextureFilter = Adamantium.Graphics.Core.Models.TextureFilter;
 
 namespace Adamantium.UI.Rendering;
@@ -168,7 +167,7 @@ internal sealed class BackdropCapture : IDisposable
                 // radius 2^N for the price of a single sample - and there is no radius at which it falls apart.
                 MipLevels = CountLevels(width, height),
                 Samples = MSAALevel.None,
-                Format = Format.R8G8B8A8_UNORM,
+                Format = TexelFormat.R8G8B8A8_UNORM,
                 InitialLayout = TextureLayout.Undefined,
                 DesiredImageLayout = TextureLayout.ShaderRead,
                 ImageAspect = TextureAspects.Color,

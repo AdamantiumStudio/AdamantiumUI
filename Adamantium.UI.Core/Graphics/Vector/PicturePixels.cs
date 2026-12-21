@@ -1,6 +1,6 @@
+using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Core.Graphics.Vector;
 
@@ -26,38 +26,38 @@ internal static class PicturePixels
 
     /// <summary>The bitmap's pixels as RGBA; null for a layout not taken.</summary>
     public static byte[] RgbaOf(BitmapSource bitmap) =>
-        Rgba(bitmap.PixelBytes, (int)bitmap.PixelWidth, (int)bitmap.PixelHeight, (Format)bitmap.SurfaceLayout);
+        Rgba(bitmap.PixelBytes, (int)bitmap.PixelWidth, (int)bitmap.PixelHeight, (TexelFormat)bitmap.SurfaceLayout);
 
     /// <summary>The pixels as RGBA, 8 bits a channel; null for a layout not taken.</summary>
-    public static byte[] Rgba(byte[] pixels, int width, int height, Format format)
+    public static byte[] Rgba(byte[] pixels, int width, int height, TexelFormat format)
     {
         int channels;
         int bytes;
         var swapped = false;
         switch (format)
         {
-            case Format.R8_UNORM or Format.R8_SRGB:
+            case TexelFormat.R8_UNORM or TexelFormat.R8_SRGB:
                 (channels, bytes) = (1, 1);
                 break;
-            case Format.R8G8B8_UNORM or Format.R8G8B8_SRGB:
+            case TexelFormat.R8G8B8_UNORM or TexelFormat.R8G8B8_SRGB:
                 (channels, bytes) = (3, 1);
                 break;
-            case Format.B8G8R8_UNORM or Format.B8G8R8_SRGB:
+            case TexelFormat.B8G8R8_UNORM or TexelFormat.B8G8R8_SRGB:
                 (channels, bytes, swapped) = (3, 1, true);
                 break;
-            case Format.R8G8B8A8_UNORM or Format.R8G8B8A8_SRGB:
+            case TexelFormat.R8G8B8A8_UNORM or TexelFormat.R8G8B8A8_SRGB:
                 (channels, bytes) = (4, 1);
                 break;
-            case Format.B8G8R8A8_UNORM or Format.B8G8R8A8_SRGB:
+            case TexelFormat.B8G8R8A8_UNORM or TexelFormat.B8G8R8A8_SRGB:
                 (channels, bytes, swapped) = (4, 1, true);
                 break;
-            case Format.R16_UNORM:
+            case TexelFormat.R16_UNORM:
                 (channels, bytes) = (1, 2);
                 break;
-            case Format.R16G16B16_UNORM:
+            case TexelFormat.R16G16B16_UNORM:
                 (channels, bytes) = (3, 2);
                 break;
-            case Format.R16G16B16A16_UNORM:
+            case TexelFormat.R16G16B16A16_UNORM:
                 (channels, bytes) = (4, 2);
                 break;
             default:

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Adamantium.Graphics.Core;
+using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
@@ -11,7 +12,6 @@ using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Extensions;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Remote.Tests;
@@ -645,7 +645,7 @@ public class RemoteUniverseTests
     {
         Width = 4,
         Height = 4,
-        Format = Format.B8G8R8A8_UNORM,
+        Format = TexelFormat.B8G8R8A8_UNORM,
         HandleType = SharedHandleType.HostMemory,
         Buffers = [new RemoteSurfaceBuffer(0, 64, 0, 0, 4096, 64)],
         MemoryPath = path

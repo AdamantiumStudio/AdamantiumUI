@@ -3,7 +3,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -62,7 +61,7 @@ internal sealed class WallpaperBackdrop : IDisposable
             ArrayLayers = 1,
             MipLevels = 1,
             Samples = MSAALevel.None,
-            Format = Vulkan.Core.Format.R8G8B8A8_UNORM,
+            Format = TexelFormat.R8G8B8A8_UNORM,
             InitialLayout = TextureLayout.Undefined,
             DesiredImageLayout = TextureLayout.ShaderRead,
             ImageAspect = TextureAspects.Color,
@@ -392,13 +391,13 @@ internal sealed class WallpaperBackdrop : IDisposable
         return dst;
     }
 
-    private static bool IsSixteenBit(Vulkan.Core.Format format)
-        => format == Vulkan.Core.Format.R16G16B16A16_UNORM || format == Vulkan.Core.Format.R16G16B16_UNORM;
+    private static bool IsSixteenBit(TexelFormat format)
+        => format == TexelFormat.R16G16B16A16_UNORM || format == TexelFormat.R16G16B16_UNORM;
 
-    private static bool IsBgr(Vulkan.Core.Format format)
-        => format == Vulkan.Core.Format.B8G8R8A8_UNORM
-           || format == Vulkan.Core.Format.B8G8R8A8_SRGB
-           || format == Vulkan.Core.Format.B8G8R8_UNORM;
+    private static bool IsBgr(TexelFormat format)
+        => format == TexelFormat.B8G8R8A8_UNORM
+           || format == TexelFormat.B8G8R8A8_SRGB
+           || format == TexelFormat.B8G8R8_UNORM;
 
     public void Dispose()
     {
