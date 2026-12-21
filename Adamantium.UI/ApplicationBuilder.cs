@@ -1,7 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Linux;
 using Adamantium.UI.Platforms.MacOS;
@@ -13,7 +13,7 @@ public static class ApplicationBuilder
 {
     public static void Build(IDependencyContainer container)
     {
-        container.RegisterSingleton<IGraphicsDeviceFactory, GraphicsDeviceFactory>();
+        container.RegisterSingleton<IGraphicsDeviceFactory>(GraphicsBackend.CreateDeviceFactory());
         switch (Configuration.Platform)
         {
             case Platform.Windows:

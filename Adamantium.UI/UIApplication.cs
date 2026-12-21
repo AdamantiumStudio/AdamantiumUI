@@ -17,7 +17,6 @@ using Adamantium.ECS;
 using Adamantium.Multiverse;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.AggregatorEvents;
@@ -980,7 +979,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         {
             GraphicsDeviceService.CreateMainDevice("Adamantium Main");
             // Before any window, so a crash while creating shaders costs a child process, not the application.
-            ShaderPrecompiler.EnsureCompiled(GraphicsDeviceService.ResourceLoaderDevice);
+            GraphicsDeviceService.ResourceLoaderDevice?.EnsureShadersCompiled();
         });
 
         if (StartWithSplash())

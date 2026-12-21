@@ -4,6 +4,7 @@ using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Graphics.Vulkan;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Remote;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
@@ -53,7 +54,8 @@ public class RemoteUniverseHostTests
     [SetUp]
     public void StartHost()
     {
-        _main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), GraphicsSettings.CreateDefault(), "RemoteTests", true);
+        _main = MainGraphicsDevice.Create(GraphicsBackend.CreateDeviceFactory(), GraphicsSettings.CreateDefault(),
+            "RemoteTests", true);
         _device = _main.CreateRenderDevice();
         _folder = Path.Combine(Path.GetTempPath(), "adamantium-remote-universe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);

@@ -1,7 +1,7 @@
 using System;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Vulkan;
+using Adamantium.Multiverse;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -24,7 +24,8 @@ public class GpuTestDevice
             {
                 if (_device == null)
                 {
-                    _main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), Settings(), "UITests", true);
+                    _main = MainGraphicsDevice.Create(GraphicsBackend.CreateDeviceFactory(), Settings(), "UITests",
+                        true);
                     _device = _main.CreateRenderDevice();
                 }
 

@@ -1,7 +1,6 @@
 ﻿using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.EffectsFramework;
-using Adamantium.Graphics.Vulkan;
 using Adamantium.Mathematics;
 using Adamantium.UI.FX;
 
@@ -57,7 +56,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
     {
         if (_effectUnavailable)
         {
-            if (_verdictsWhenGaveUp == ShaderCompileStats.Generation) return false;
+            if (_verdictsWhenGaveUp == device.ShaderVerdictsGeneration) return false;
             _effectUnavailable = false;
         }
 
@@ -69,7 +68,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         catch (System.InvalidOperationException e)
         {
             _effectUnavailable = true;
-            _verdictsWhenGaveUp = ShaderCompileStats.Generation;
+            _verdictsWhenGaveUp = device.ShaderVerdictsGeneration;
             Serilog.Log.Logger.Error(e, $"{GetType().Name} draws nothing until its effect can be built");
             return false;
         }
