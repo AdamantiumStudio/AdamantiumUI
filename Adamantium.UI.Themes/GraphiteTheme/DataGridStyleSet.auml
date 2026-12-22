@@ -358,12 +358,14 @@
         <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- The list keeps its own padding - see Fluent's set. -->
+    <!-- The list fills the cell, padded at the sides alone - see Fluent's set. -->
     <Style Selector="DropDown.DataGridEditor">
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="6 0 6 0"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
     <!-- A date, a time or a length in a cell - see Fluent's set. -->
