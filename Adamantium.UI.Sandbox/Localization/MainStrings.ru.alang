@@ -5,6 +5,7 @@
     <Phrase Key="AnalyticAa" Text="Аналитическое сглаживание"/>
     <Phrase Key="VerifyFrames" Text="Сверка кадров"/>
     <Phrase Key="Presentation" Text="Вывод кадров"/>
+    <Phrase Key="GraphicsBackend" Text="Графика, со следующего запуска"/>
     <Phrase Key="Descriptors" Text="Дескрипторы, со следующего запуска"/>
     <Phrase Key="DescriptorsInUse" Text="Сейчас: {model}"/>
     <Phrase Key="NotSupportedOnThisGpu" Text="Не поддерживается на этом GPU"/>

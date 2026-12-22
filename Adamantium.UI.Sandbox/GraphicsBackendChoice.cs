@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Metal;
+
+namespace Adamantium.UI.Sandbox;
+
+/// <summary>The graphics back end the sandbox starts with, kept in its data folder. The device is made once, so a choice
+/// applies from the next start.</summary>
+public static class GraphicsBackendChoice
+{
+    private static string FilePath => Path.Combine(ApplicationData.Folder, "graphics-backend.txt");
+
+    /// <summary>The back ends this machine has; Metal answers for itself.</summary>
+    public static IReadOnlyList<GraphicsBackendKind> FindAvailable()
+    {
+        IGraphicsBackend metal = new MetalBackend();
+        return metal.RunsOnThisPlatform
+            ? [GraphicsBackendKind.Vulkan, GraphicsBackendKind.Metal]
+            : [GraphicsBackendKind.Vulkan];
+    }
+
+    public static GraphicsBackendKind Read()
+    {
+        try
+        {
+            return File.Exists(FilePath)
+                   && Enum.TryParse<GraphicsBackendKind>(File.ReadAllText(FilePath).Trim(), out var backend)
+                   && FindAvailable().Contains(backend)
+                ? backend
+                : GraphicsBackendKind.Vulkan;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Serilog.Log.Logger.Warning(e, "The choice of graphics back end cannot be read: the sandbox starts on Vulkan");
+            return GraphicsBackendKind.Vulkan;
+        }
+    }
+
+    public static void Write(GraphicsBackendKind backend)
+    {
+        Directory.CreateDirectory(ApplicationData.Folder);
+        File.WriteAllText(FilePath, backend.ToString());
+    }
+}

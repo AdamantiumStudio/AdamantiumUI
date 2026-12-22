@@ -160,6 +160,15 @@ public partial class MainViewModel
 
     partial void OnUnlimitedUpdateRateChanged(bool value) => _application.UnlimitedUpdateRate = value;
 
+    /// <summary>The graphics back end the next start draws with.</summary>
+    [Bindable] private GraphicsBackendKind _graphicsBackend = GraphicsBackendChoice.Read();
+
+    public IReadOnlyList<GraphicsBackendKind> GraphicsBackends { get; } = GraphicsBackendChoice.FindAvailable();
+
+    public bool HasGraphicsBackendChoice => GraphicsBackends.Count > 1;
+
+    partial void OnGraphicsBackendChanged(GraphicsBackendKind value) => GraphicsBackendChoice.Write(value);
+
     private IReadOnlyList<DescriptorModelOption> _descriptorModels;
     private DescriptorModelOption _descriptorModel;
 

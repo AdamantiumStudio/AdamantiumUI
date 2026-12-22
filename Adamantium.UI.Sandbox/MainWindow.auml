@@ -101,6 +101,15 @@
                     <DropDown ItemsSource="{Binding PresentPolicies}"
                               SelectedItem="{Binding PresentPolicy, Mode=TwoWay}"
                               Margin="0,0,0,12"/>
+                    <!-- Only where there is more than one to choose from: a Mac with Metal 4. -->
+                    <StackPanel Orientation="Vertical"
+                                Visibility="{Binding HasGraphicsBackendChoice, Converter={BooleanToVisibilityConverter}}">
+                        <TextBlock Text="{Localize MainStrings.GraphicsBackend}" Margin="0,0,0,4"/>
+                        <DropDown AutomationProperties.AutomationId="GraphicsBackend"
+                                  ItemsSource="{Binding GraphicsBackends}"
+                                  SelectedItem="{Binding GraphicsBackend, Mode=TwoWay}"
+                                  Margin="0,0,0,12"/>
+                    </StackPanel>
                     <TextBlock Text="{Localize MainStrings.Descriptors}" Margin="0,0,0,4"/>
                     <DropDown AutomationProperties.AutomationId="DescriptorModel"
                               ItemsSource="{Binding DescriptorModels}"

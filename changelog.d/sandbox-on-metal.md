@@ -1,7 +1,8 @@
 ### Added
 
-- The sandbox draws with Metal on a Mac when `ADAM_GRAPHICS=metal` is set. An application chooses for itself in
-  `UIApplication.ConfigureGraphicsBackends`: `graphics.WithMetalBackend()` or `graphics.WithVulkanBackend()`.
+- The sandbox draws with Vulkan or Metal on a Mac: its settings panel has the choice, taken from the next start. An
+  application chooses for itself in `UIApplication.ConfigureGraphicsBackends`: `graphics.WithMetalBackend()` or
+  `graphics.WithVulkanBackend()`.
 
 ### Changed
 

@@ -57,10 +57,9 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         });
     }
 
-    // ADAM_GRAPHICS=metal draws with Metal on macOS 26 and later; the platform's own choice on a Mac is Vulkan.
     protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics)
     {
-        if (Environment.GetEnvironmentVariable("ADAM_GRAPHICS") == "metal")
+        if (GraphicsBackendChoice.Read() == GraphicsBackendKind.Metal)
         {
             graphics.WithMetalBackend();
         }
