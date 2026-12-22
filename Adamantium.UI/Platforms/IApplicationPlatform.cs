@@ -15,6 +15,12 @@ public interface IApplicationPlatform : IWindowSystem
     /// </summary>
     void Run(CancellationToken token);
 
+    /// <summary>Has <paramref name="frame"/> called for every frame where the window system itself runs the loop, as a
+    /// browser does: it gives how long the next may wait if nothing wakes it, or null to have no more, which ends the
+    /// task.</summary>
+    Task RunFramesAsync(Func<TimeSpan?> frame) =>
+        throw new PlatformNotSupportedException("The application runs its own loop here.");
+
     /// <summary>What the connection does once as the application's loop starts on its thread: its menu, its activation,
     /// its timers' resolution.</summary>
     void BeginRunning()

@@ -102,6 +102,9 @@
             <Setter TargetName="PART_WindowOutline" Property="BorderThickness" Value="0"/>
             <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
         </PropertyTrigger>
+        <PropertyTrigger Property="ShowWindowBorder" Value="false">
+            <Setter TargetName="PART_WindowOutline" Property="BorderThickness" Value="0"/>
+        </PropertyTrigger>
         <PropertyTrigger Property="ResizeMode" Value="CanResizeWithGrip">
             <Setter TargetName="PART_ResizeGripper" Property="Visibility" Value="Visible"/>
         </PropertyTrigger>

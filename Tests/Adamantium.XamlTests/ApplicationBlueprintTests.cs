@@ -62,6 +62,17 @@ public class ApplicationBlueprintTests
         Assert.That(project.Source, Does.Contain("[global::System.STAThread]"));
     }
 
+    [Test]
+    public void ForABrowser_TheApplicationIsWaitedFor_WithoutHoldingItsOneThread()
+    {
+        var project = AumlCodegenHarness.Project(Files(("AppBlueprint.auml", Blueprint)),
+            new Dictionary<string, string> { ["TargetFramework"] = "net11.0-browser" }, sources: [Application]);
+
+        Assert.That(project.Errors, Is.Empty, string.Join(" | ", project.Errors.Select(e => e.GetMessage())));
+        Assert.That(project.Source, Does.Contain("System.Threading.Tasks.Task Main()"));
+        Assert.That(project.Source, Does.Contain("new global::Test.App.App().RunAsync();"));
+    }
+
     // Read before the blueprint is made: its resources are not wanted that early, and making it costs the start.
     [Test]
     public void TheSplashWindow_IsNamedToTheAssemblyWithTheBlueprint()

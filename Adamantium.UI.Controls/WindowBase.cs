@@ -400,9 +400,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     // Modern borderless chrome ON by default: the OS frame is removed and the window draws its own title bar (see the
     // Window ControlTemplate). Read once by the platform worker at create time (the native frame styles are fixed then),
-    // so flip it in markup/ctor before the window is shown.
+    // so flip it in markup/ctor before the window is shown. OFF on a page, which moves and closes its windows itself.
     public static readonly AdamantiumProperty UseCustomChromeProperty = AdamantiumProperty.Register(nameof(UseCustomChrome),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(true));
+        typeof(bool), typeof(WindowBase), new PropertyMetadata(!OperatingSystem.IsBrowser()));
 
     // --- Overlay window traits ------------------------------------------------------------------------------------
     // Topmost, click-through, non-activating and transparent; read once at window creation, when native styles are fixed.
@@ -430,9 +430,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
 
     /// <summary>The OS frame around the window: the ambient drop shadow and the accent outline. On by default - it is
-    /// what makes a window look like a window. An overlay turns it off.</summary>
+    /// what makes a window look like a window. An overlay turns it off, and on a page it is off: the page frames.</summary>
     public static readonly AdamantiumProperty ShowWindowBorderProperty = AdamantiumProperty.Register(nameof(ShowWindowBorder),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
+        typeof(bool), typeof(WindowBase), new PropertyMetadata(!OperatingSystem.IsBrowser(), OverlayTraitChanged));
 
     public bool ShowWindowBorder
     {

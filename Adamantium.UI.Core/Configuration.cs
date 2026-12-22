@@ -24,5 +24,9 @@ public class Configuration
         {
             Platform = Platform.FreeBSD;
         }
+        else if (OperatingSystem.IsBrowser())
+        {
+            Platform = Platform.Browser;
+        }
     }
 }

@@ -53,6 +53,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI3D", "Adamanti
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI3D.Tests", "Tests\Adamantium.UI3D.Tests\Adamantium.UI3D.Tests.csproj", "{220BB280-B4C6-4D2D-92F6-25BF21E72B52}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adamantium.UI.BrowserTests", "Tests\Adamantium.UI.BrowserTests\Adamantium.UI.BrowserTests.csproj", "{22576952-0BD7-463B-86DC-C224FFD45753}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -155,6 +157,10 @@ Global
 		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{220BB280-B4C6-4D2D-92F6-25BF21E72B52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{22576952-0BD7-463B-86DC-C224FFD45753}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22576952-0BD7-463B-86DC-C224FFD45753}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22576952-0BD7-463B-86DC-C224FFD45753}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22576952-0BD7-463B-86DC-C224FFD45753}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -169,6 +175,7 @@ Global
 		{5B7E2C14-8A3F-4D61-9E2B-7C4A1F0D8E36} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 		{B30DFD40-4C62-49E7-AA0B-5F1312CE33FA} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 		{220BB280-B4C6-4D2D-92F6-25BF21E72B52} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
+		{22576952-0BD7-463B-86DC-C224FFD45753} = {8E2F4A6B-1C3D-4E5F-8A9B-0C1D2E3F4A5B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {EF54986A-DE62-42C1-BBBF-7F33556FA893}

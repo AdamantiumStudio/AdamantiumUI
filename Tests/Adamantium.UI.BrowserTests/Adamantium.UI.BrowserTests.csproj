@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The UI at work in this machine's browser, Edge or Chrome, out of sight: the page of Adamantium.UI.Sandbox.Browser,
+       opened by Page/check.html, which reports what its window shows. With no such browser, or no WebGPU in it, the
+       tests are ignored, or fail where ADAMANTIUM_WEBGPU_TESTS_NEED_A_BROWSER=1 says this machine has one. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- The linked window's class is OnDesktop.Adamantium.UI.Sandbox.Browser.ButtonsWindow. -->
+    <RootNamespace>OnDesktop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
+    <PackageReference Include="NUnit" Version="3.13.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Adamantium.UI.Sandbox.Browser\Adamantium.UI.Sandbox.Browser.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <!-- The window of the page, drawn on the desktop too. -->
+  <PropertyGroup>
+    <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\ButtonsWindow.auml" Link="ButtonsWindow.auml" />
+    <Content Include="..\..\Adamantium.UI\buildTransitive\fonts\InterVariable.ttf" Link="InterVariable.ttf"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Page\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The server of the page and the browser that opens it are those of the WebGPU bindings' tests. -->
+  <ItemGroup>
+    <Compile Include="$(AdamantiumVulkanDir)Adamantium.WebGpu.Tests\PageServer.cs" LinkBase="Browser" />
+    <Compile Include="$(AdamantiumVulkanDir)Adamantium.WebGpu.Tests\PageBrowser.cs" LinkBase="Browser" />
+  </ItemGroup>
+
+  <Import Project="..\..\Adamantium.UI.Source.targets" />
+
+  <Target Name="PublishPage" AfterTargets="Build">
+    <!-- Its files are named by what is in them: those of the build before would stay beside. -->
+    <RemoveDir Directories="$(OutDir)SandboxPage" />
+    <MSBuild Projects="..\..\Adamantium.UI.Sandbox.Browser\Adamantium.UI.Sandbox.Browser.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);NoBuild=true;PublishDir=$(OutDir)SandboxPage\" />
+  </Target>
+
+</Project>

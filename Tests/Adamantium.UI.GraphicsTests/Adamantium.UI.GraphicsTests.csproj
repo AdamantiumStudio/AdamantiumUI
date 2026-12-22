@@ -15,7 +15,8 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
         <!-- FLAT, beside the .fx files: a request for "Includes/X.fxh" that no path fits is found by its file name. -->
-        <Content Include="..\..\Adamantium.UI.FX\Includes\*.fxh" LinkBase="EffectsData\UIFX">
+        <Content Include="..\..\Adamantium.UI.FX\Includes\*.fxh;$(AdamantiumEngineDir)Adamantium.FX\Includes\TargetModel.fxh"
+                 LinkBase="EffectsData\UIFX">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
         <!-- The production stroke shader, so the dash/trim tests dispatch the real StrokeDashCutCS + EmitJoin. -->

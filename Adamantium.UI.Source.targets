@@ -18,7 +18,9 @@
   <ItemGroup>
     <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI\Adamantium.UI.csproj" />
     <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI.Designer.Host\Adamantium.UI.Designer.Host.csproj" ReferenceOutputAssembly="false" />
+    <!-- Not for a page: it carries its runtime along, and such a program may not reference one that does not. -->
+    <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI.Designer.Host\Adamantium.UI.Designer.Host.csproj" ReferenceOutputAssembly="false"
+                      Condition="'$(RuntimeIdentifier)' != 'browser-wasm'" />
   </ItemGroup>
 
   <!-- A project reference hands its consumer no analyzers: the MVVM and language-table generators, which the packages

@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- For an application that is a page in a browser (Microsoft.NET.Sdk.WebAssembly). -->
+  <PropertyGroup>
+    <_AdamantiumPage Condition="'$(RuntimeIdentifier)' == 'browser-wasm' And '$(OutputType)' != 'Library'">true</_AdamantiumPage>
+  </PropertyGroup>
+
+  <!-- A browser hands out none of the system's fonts, so the page brings its own, carried in the application's assembly:
+       Inter, which every text is drawn in unless told otherwise, and those the project names as AdamantiumPageFont (.ttf,
+       .otf, .ttc), found by their families' names like installed ones. AdamantiumInterFont=false leaves Inter out. -->
+  <ItemGroup Condition="'$(_AdamantiumPage)' == 'true'">
+    <AdamantiumPageFont Include="$(MSBuildThisFileDirectory)fonts\InterVariable.ttf" Visible="false"
+                        Condition="'$(AdamantiumInterFont)' != 'false'" />
+    <EmbeddedResource Include="@(AdamantiumPageFont)" LogicalName="Adamantium.PageFont/%(Filename)%(Extension)"
+                      WithCulture="false" Visible="false" />
+  </ItemGroup>
+
+  <!-- Built for net11.0 a page would get the shaders of Vulkan. -->
+  <Target Name="AdamantiumPageTargetsBrowser" BeforeTargets="CoreCompile"
+          Condition="'$(_AdamantiumPage)' == 'true' And '$(TargetPlatformIdentifier)' != 'browser'">
+    <Error Text="A page draws with the browser's shaders: set TargetFramework to $(TargetFramework)-browser." />
+  </Target>
+
+</Project>
