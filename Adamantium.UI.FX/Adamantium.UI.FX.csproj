@@ -16,14 +16,22 @@
         <PackageTags>adamantium;ui;shader;effects</PackageTags>
     </PropertyGroup>
 
-    <!-- The Slang runtime rides in this package, so the shader compiler does not need the Vulkan SDK installed. Named
-         here only to learn where NuGet put it; the generator is handed the path. -->
-    <ItemGroup>
-        <PackageReference Include="Adamantium.Vulkan.Slang" Version="1.3.0" GeneratePathProperty="true" PrivateAssets="all" />
+    <!-- The Slang runtime rides with its bindings, so the shader compiler does not need the Vulkan SDK installed: with
+         their source when the engine takes them from there, else in the package of the version the engine names, named
+         here only to learn where NuGet put it. It has to be the engine's: the generator loads it by its version. -->
+    <PropertyGroup>
+        <SlangFromSource Condition="'$(UseEngineSource)' == 'true' And '$(UseVulkanSource)' == 'true'">true</SlangFromSource>
+        <SlangPackageVersion Condition="'$(UseEngineSource)' == 'true'">1.3.0</SlangPackageVersion>
+        <SlangPackageVersion Condition="'$(UseEngineSource)' != 'true'">1.2.0</SlangPackageVersion>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(SlangFromSource)' != 'true'">
+        <PackageReference Include="Adamantium.Vulkan.Slang" Version="$(SlangPackageVersion)" GeneratePathProperty="true" PrivateAssets="all" />
     </ItemGroup>
 
     <PropertyGroup>
-        <AdamantiumSlangPath>$(PKGAdamantium_Vulkan_Slang)</AdamantiumSlangPath>
+        <AdamantiumSlangPath Condition="'$(SlangFromSource)' == 'true'">$([MSBuild]::NormalizeDirectory('$(AdamantiumVulkanDir)', 'Adamantium.Vulkan.Slang'))</AdamantiumSlangPath>
+        <AdamantiumSlangPath Condition="'$(SlangFromSource)' != 'true'">$(PKGAdamantium_Vulkan_Slang)</AdamantiumSlangPath>
         <AdamantiumShaderTargets Condition="'$(TargetFramework)' == 'net11.0-browser'">Wgsl</AdamantiumShaderTargets>
         <!-- Debug builds carry each effect's source path, so a running app can recompile it when it changes. -->
         <AdamantiumShaderHotReload Condition="'$(AdamantiumShaderHotReload)' == '' And '$(Configuration)' == 'Debug'">true</AdamantiumShaderHotReload>
