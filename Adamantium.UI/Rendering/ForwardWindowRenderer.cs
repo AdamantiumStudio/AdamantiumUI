@@ -42,7 +42,7 @@ public class ForwardWindowRenderer : WindowRendererBase
 
         // Each set publishes a new box, never written into: the render thread draws the frame in flight with the values it
         // took, and a size written under it changed that frame's scissor halfway through.
-        Viewport = Viewport with { Width = width, Height = height };
+        Viewport = new Viewport<float>(0, 0, width, height, 0, 1);
         Scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
         
         Parameters.Width = width;

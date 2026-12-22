@@ -77,20 +77,20 @@ public partial class TextViewModel : TabPageViewModel
     [Bindable] private Brush _accentBrush = new SolidColorBrush("#22D3EE");
 
     // Fonts that draw their color glyphs as images: PNGs of Noto Color Emoji ('CBDT') and of Google's samples ('sbix').
-    public FontFamily EmbeddedBitmapFont { get; } = FromFile(SandboxContentAssets.Fonts.NotoColorEmoji_subset);
+    public FontFamily EmbeddedBitmapFont => field ??= FromFile(SandboxContentAssets.Fonts.NotoColorEmoji_subset);
 
-    public FontFamily StandardBitmapFont { get; } = FromFile(SandboxContentAssets.Fonts.Samples_sbix);
+    public FontFamily StandardBitmapFont => field ??= FromFile(SandboxContentAssets.Fonts.Samples_sbix);
 
     // Google's samples as SVG documents ('SVG ') and, built from the same drawings, as a 'COLR' version 1 paint graph.
-    public FontFamily SvgFont { get; } = FromFile(SandboxContentAssets.Fonts.Samples_picosvg);
+    public FontFamily SvgFont => field ??= FromFile(SandboxContentAssets.Fonts.Samples_picosvg);
 
-    public FontFamily PaintFont { get; } = FromFile(SandboxContentAssets.Fonts.Samples_glyf_colr_1);
+    public FontFamily PaintFont => field ??= FromFile(SandboxContentAssets.Fonts.Samples_glyf_colr_1);
 
     // Google's 'COLR' version 1 test glyphs: a font with three palettes, the second for dark backgrounds.
-    public FontFamily PaletteFont { get; } = FromFile(SandboxContentAssets.Fonts.Test_glyphs_glyf_colr_1);
+    public FontFamily PaletteFont => field ??= FromFile(SandboxContentAssets.Fonts.Test_glyphs_glyf_colr_1);
 
     // Source Sans 3: dozens of character variants under names of their own, and 'aalt' offering several alternates.
-    public FontFamily FeatureFont { get; } = FromFile(SandboxContentAssets.Fonts.OTFFonts.SourceSans3_Regular);
+    public FontFamily FeatureFont => field ??= FromFile(SandboxContentAssets.Fonts.OTFFonts.SourceSans3_Regular);
 
     // The features of FeatureFont that turn a glyph into another, as a panel of OpenType features lists them.
     public IReadOnlyList<FontFeatureItem> FontFeatureItems => _fontFeatureItems ??= ListFeatures(FeatureFont.Fonts[0]);
@@ -103,7 +103,7 @@ public partial class TextViewModel : TabPageViewModel
     public IReadOnlyList<GlyphAlternateItem> GlyphAlternates => ListAlternates(FeatureFont.Fonts[0], AlternateCharacter);
 
     // Roboto Flex: optical size, slant, width and nine parametric axes, its values named by 'STAT'.
-    public FontFamily VariableFont { get; } = FromFile(SandboxContentAssets.Fonts.RobotoFlex_Variable);
+    public FontFamily VariableFont => field ??= FromFile(SandboxContentAssets.Fonts.RobotoFlex_Variable);
 
     // The axes of VariableFont, as a style panel lists them.
     public IReadOnlyList<FontAxisItem> AxisItems => _axisItems ??= ListAxes(VariableFont.Fonts[0]);
@@ -124,24 +124,24 @@ public partial class TextViewModel : TabPageViewModel
     [Bindable] private string _arabicEditable = "مرحبا world، بالعالم 42";
 
     // Urdu in Nastaliq: letters joined on a slant down to the baseline, by cursive attachment.
-    public FontFamily NastaliqFont { get; } = FromFile(SandboxContentAssets.Fonts.NotoNastaliqUrdu_Regular);
+    public FontFamily NastaliqFont => field ??= FromFile(SandboxContentAssets.Fonts.NotoNastaliqUrdu_Regular);
 
     public string UrduSample => "بچپن سے ہی مجھے کتابیں پڑھنے کا شوق تھا۔";
 
     // Church Slavonic as the synodal books print it: breathings, accents and titla over the letters, letter-titla.
-    public FontFamily ChurchSlavonicFont { get; } = FromFile(SandboxContentAssets.Fonts.PonomarUnicode);
+    public FontFamily ChurchSlavonicFont => field ??= FromFile(SandboxContentAssets.Fonts.PonomarUnicode);
 
     public string ChurchSlavonicSample =>
         "Ѻ҆́ч҃е на́шъ, и҆́же є҆сѝ на нб҃сѣ́хъ, да ст҃и́тсѧ и҆́мѧ твоѐ. " +
         "Гдⷭ҇ь бг҃ъ і҆и҃съ хрⷭ҇то́съ, ҂аѱ҃і.";
 
     // Old Cyrillic in ustav and poluustav: the letters the modern alphabet dropped.
-    public FontFamily OldCyrillicFont { get; } = FromFile(SandboxContentAssets.Fonts.MonomakhUnicode);
+    public FontFamily OldCyrillicFont => field ??= FromFile(SandboxContentAssets.Fonts.MonomakhUnicode);
 
     public string OldCyrillicSample => "Аꙁъ ѥсмь ꙗко ꙑ ѫ ѭ ѧ ѩ ѣ ѳ ѵ ѯ ѱ ѡ ѿ ҁ ꙇ";
 
     // Decorative capitals of the liturgical books, the initials a chapter opens with.
-    public FontFamily InitialsFont { get; } = FromFile(SandboxContentAssets.Fonts.VertogradUnicode);
+    public FontFamily InitialsFont => field ??= FromFile(SandboxContentAssets.Fonts.VertogradUnicode);
 
     // Turns the bidi sample and its editor from left to right to right to left.
     [Bindable, Affects(nameof(BidiDirection))] private bool _rightToLeft;
@@ -182,7 +182,7 @@ public partial class TextViewModel : TabPageViewModel
 
     public string PricesSample => "Tea\t3.50\nCoffee\t12.75\nA whole cake\t120.00";
 
-    public FontFamily CurvesFont { get; } = FromFile(SandboxContentAssets.Fonts.OTFFonts.Poppins_Medium);
+    public FontFamily CurvesFont => field ??= FromFile(SandboxContentAssets.Fonts.OTFFonts.Poppins_Medium);
 
     public string TrimmedSample => "In olden times when wishing still helped one, there lived a king whose daughters were all beautiful.";
 
@@ -356,11 +356,11 @@ public partial class TextViewModel : TabPageViewModel
 
     // Our own font of 'SVG' color glyphs: classes, the cascade, a clip in the box's units, an ancestor's clip, a wrong
     // value, a clip by a use.
-    public FontFamily SvgStylesFont { get; } = FromFile(SandboxContentAssets.Fonts.AdamantiumSvgStyles);
+    public FontFamily SvgStylesFont => field ??= FromFile(SandboxContentAssets.Fonts.AdamantiumSvgStyles);
 
     // Our own font of 600 color images ('sbix'), each its own color and stripes, in rows of twenty: scrolled through, the
     // atlas lets the rows no longer shown go when the images take more than the budget.
-    public FontFamily TilesFont { get; } = FromFile(SandboxContentAssets.Fonts.AdamantiumColorTiles);
+    public FontFamily TilesFont => field ??= FromFile(SandboxContentAssets.Fonts.AdamantiumColorTiles);
 
     public IReadOnlyList<string> TileRows { get; } = Enumerable.Range(0, 30)
         .Select(row => string.Concat(Enumerable.Range(0, 20).Select(column => (char)(0xE000 + row * 20 + column))))

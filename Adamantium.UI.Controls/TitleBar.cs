@@ -53,10 +53,10 @@ public class TitleBar : Control
     }
 
     public static readonly AdamantiumProperty ShowMinButtonProperty = AdamantiumProperty.Register(nameof(ShowMinButton),
-        typeof(bool), typeof(TitleBar), new PropertyMetadata(true));
+        typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsBrowser()));
 
     public static readonly AdamantiumProperty ShowMaxRestoreButtonProperty = AdamantiumProperty.Register(nameof(ShowMaxRestoreButton),
-        typeof(bool), typeof(TitleBar), new PropertyMetadata(true));
+        typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsBrowser()));
 
     public static readonly AdamantiumProperty ShowCloseButtonProperty = AdamantiumProperty.Register(nameof(ShowCloseButton),
         typeof(bool), typeof(TitleBar), new PropertyMetadata(true));
@@ -415,6 +415,12 @@ public class TitleBar : Control
             _window.AddHandler(PointerEvents.PointerMovedEvent, (PointerEventHandler)OnWindowPointerMoved, true);
             _window.AddHandler(PointerEvents.PointerExitedEvent, (PointerEventHandler)OnWindowPointerExited, true);
             ShowState(_window.State);
+
+            // Closing the page's own window is the browser's to do.
+            if (OperatingSystem.IsBrowser() && ReferenceEquals(UIContext?.UIApplication?.MainWindow, _window))
+            {
+                SetCurrentValue(ShowCloseButtonProperty, false);
+            }
         }
     }
 

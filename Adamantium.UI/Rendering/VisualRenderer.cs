@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
@@ -11,6 +12,7 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
 using Serilog;
+using Image = Adamantium.Imaging.Image;
 
 namespace Adamantium.UI.Rendering;
 
@@ -62,10 +64,17 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
     /// </summary>
     public ImageSource Render(IUIComponent visual, Size<double> size, double scale = 1.0, Color? clearColor = null)
     {
+        if (OperatingSystem.IsBrowser())
+        {
+            throw new PlatformNotSupportedException(
+                "A browser hands a picture over later: ask for it with RequestRender.");
+        }
+
         lock (_cacheLock)
         {
             var built = BuildDetachedCache(visual, size, scale);
-            return DrawToBitmap(built.Cache, built.Width, built.Height, clearColor ?? Colors.Transparent, scale);
+            var reading = DrawOffScreen(built.Cache, built.Width, built.Height, clearColor ?? Colors.Transparent);
+            return ToBitmap(reading.Result, built.Width, built.Height, scale);
         }
     }
 
@@ -260,23 +269,41 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
     {
         while (_drawQueue.TryDequeue(out var request))
         {
-            var callback = request.onReady;
-            ImageSource image = null;
+            _ = DrawSnapshotAsync(request.cache, request.width, request.height, request.clear, request.scale,
+                request.onReady);
+        }
+    }
+
+    private async Task DrawSnapshotAsync(RenderCache cache, uint width, uint height, Color clear, double scale,
+        Action<ImageSource> onReady)
+    {
+        ImageSource image = null;
+        try
+        {
+            Task<Image> reading;
             lock (_cacheLock)
             {
-                try
-                {
-                    image = DrawToBitmap(request.cache, request.width, request.height, request.clear, request.scale);
-                }
-                catch (Exception ex)
-                {
-                    // Same reason as the record half: the answer is what releases the caller, so a failed draw must
-                    // still produce one.
-                    Log.Logger.Error($"Off-screen snapshot draw failed: {ex}");
-                }
+                reading = DrawOffScreen(cache, width, height, clear);
             }
 
-            callback(image);
+            // Read already on the desktop; a browser hands the picture over once its thread is let go.
+            image = ToBitmap(await reading, width, height, scale);
+        }
+        catch (Exception ex)
+        {
+            // Same reason as the record half: the answer is what releases the caller, so a failed draw must still
+            // produce one.
+            Log.Logger.Error($"Off-screen snapshot draw failed: {ex}");
+        }
+
+        try
+        {
+            onReady(image);
+        }
+        catch (Exception ex)
+        {
+            // No one waits for this task: what is thrown here would be heard of nowhere.
+            Log.Logger.Error($"What asked for an off-screen snapshot failed on it: {ex}");
         }
     }
 
@@ -385,9 +412,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
         foreach (var child in children) FlattenSubtree(child, list);
     }
 
-    // Draws a built cache off-screen and reads it back to a CPU bitmap, tagged with the recording density so its logical
-    // size matches the element.
-    private ImageSource DrawToBitmap(RenderCache cache, uint width, uint height, Color clear, double scale)
+    private Task<Image> DrawOffScreen(RenderCache cache, uint width, uint height, Color clear)
     {
         EnsureDevice();
         var presenter = TargetFor(width, height);
@@ -407,7 +432,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
             if (!_device.BeginDraw(beforeRenderPass: () => cache.PreRender()))
             {
                 cache.DisposeUnits();
-                return null;
+                return Task.FromResult<Image>(null);
             }
 
             _device.SetViewports(viewport);
@@ -426,18 +451,31 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
             }
         }
 
-        var format = presenter.SurfaceFormat;
-        using var hostImage = presenter.RenderTarget.ResolveTexture.ToImage();
-        var pixels = new byte[(int)hostImage.TotalSizeInBytes];
-        System.Runtime.InteropServices.Marshal.Copy(hostImage.DataPointer, pixels, 0, pixels.Length);
+        var drawn = presenter.RenderTarget.ResolveTexture;
+        var reading = OperatingSystem.IsBrowser() ? drawn.ToImageAsync() : Task.FromResult(drawn.ToImage());
 
         // The units go here, on the render thread and behind the wait above - the tree they were built from is gone by the
         // next bake anyway, and freeing them from the RECORD thread instead races the window's own frames. The cache
         // itself is kept: what leaked was never the units, it was the batch rings it owns.
         cache.DisposeUnits();
+        return reading;
+    }
 
-        var density = scale > 0 ? 1.0 / scale : 1.0;
-        return new BitmapSource(width, height, density, density, format, pixels);
+    private static BitmapSource ToBitmap(Image read, uint width, uint height, double scale)
+    {
+        if (read == null)
+        {
+            return null;
+        }
+
+        using (read)
+        {
+            var pixels = new byte[(int)read.TotalSizeInBytes];
+            System.Runtime.InteropServices.Marshal.Copy(read.DataPointer, pixels, 0, pixels.Length);
+            // The density it was recorded at, so its logical size is the element's.
+            var density = scale > 0 ? 1.0 / scale : 1.0;
+            return new BitmapSource(width, height, density, density, read.Description.Format, pixels);
+        }
     }
 
     /// <summary>Lets go of the render device and what was drawn with it - a renderer of the scene's, as its output goes; the

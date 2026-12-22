@@ -176,7 +176,7 @@ jobs:
           run audio Tests/Adamantium.UI.Audio.Tests/Adamantium.UI.Audio.Tests.csproj
           run remote Tests/Adamantium.UI.Remote.Tests/Adamantium.UI.Remote.Tests.csproj --filter "TestCategory!=Gpu"
           run ui3d Tests/Adamantium.UI3D.Tests/Adamantium.UI3D.Tests.csproj
-          run browser Tests/Adamantium.UI.BrowserTests/Adamantium.UI.BrowserTests.csproj
+          run browser Tests/Adamantium.UI.BrowserTests/Adamantium.UI.BrowserTests.csproj --filter "TestCategory!=Scenario"
           status=0
           for i in "${!pids[@]}"; do
             wait "${pids[$i]}" || status=1

@@ -1,9 +1,9 @@
 using Adamantium.Imaging;
 using Adamantium.UI.Controls;
-using Adamantium.UI.Sandbox.Browser.ViewModels;
+using Adamantium.UI.BrowserTests.Page.ViewModels;
 using Adamantium.WebGpu.Tests;
 using NUnit.Framework;
-using OnDesktop.Adamantium.UI.Sandbox.Browser;
+using OnDesktop.Adamantium.UI.BrowserTests.Page;
 
 namespace Adamantium.UI.BrowserTests;
 

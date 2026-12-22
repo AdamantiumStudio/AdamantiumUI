@@ -1,6 +1,6 @@
 using Adamantium.MVVM;
 
-namespace Adamantium.UI.Sandbox.Browser.ViewModels;
+namespace Adamantium.UI.BrowserTests.Page.ViewModels;
 
 /// <summary>What the user makes of a flight: a rocket's name, its stages and where it goes.</summary>
 [ViewModel]

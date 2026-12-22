@@ -1,15 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
 
-  <!-- The UI in a browser: dotnet run serves the page and says where. -->
+  <!-- The sandbox as a page in a browser: dotnet run serves it at http://localhost:5210. It is the desktop's own
+       application, from its assembly; what a page has none of - Chromium, the engine's scenes - it leaves out itself.
+       Published with -p:RunAOTCompilation=true it starts several times as fast and takes about nine minutes to build. -->
   <PropertyGroup>
     <TargetFramework>net11.0-browser</TargetFramework>
     <OutputType>Exe</OutputType>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- The markup, the themes and the containers find types by name, which trimming would leave out. -->
-    <PublishTrimmed>false</PublishTrimmed>
     <CompressionEnabled>false</CompressionEnabled>
+    <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
+    <!-- The sandbox is a program of its own on the desktop, and a library here. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
+
+  <!-- The markup, the themes and the containers find types by name, which trimming would leave out. Compiling ahead of
+       time demands it: then .NET's own assemblies alone are trimmed, which say themselves that they may be. -->
+  <PropertyGroup>
+    <PublishTrimmed>$([MSBuild]::ValueOrDefault('$(RunAOTCompilation)', 'false'))</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Adamantium.UI.Sandbox\Adamantium.UI.Sandbox.csproj" />
+  </ItemGroup>
+
+  <!-- What the sandbox reads from beside itself; the models are for the scenes. Noto Sans CJK draws the Japanese a
+       browser hands out no font for. -->
+  <PropertyGroup>
+    <_SandboxContent>..\Adamantium.UI.Sandbox.Content\</_SandboxContent>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdamantiumPageFont Include="$(_SandboxContent)Fonts\OTFFonts\Japan\NotoSansCJKjp-Light.otf" />
+    <AdamantiumPageFile Include="$(_SandboxContent)Fonts\**;$(_SandboxContent)Textures\**"
+                        Exclude="$(_SandboxContent)Fonts\OTFFonts\FontCollections\**;$(_SandboxContent)Fonts\OTFFonts\Japan\**;$(_SandboxContent)Fonts\WoffFonts\**"
+                        TargetPath="Content/SandboxContent/$([System.String]::Copy('%(Identity)').Substring($(_SandboxContent.Length)))" />
+    <AdamantiumPageFile Include="..\Tests\Adamantium.UITests\Fonts\RobotoFlex-Variable.ttf"
+                        TargetPath="Content/SandboxContent/Fonts/RobotoFlex-Variable.ttf" />
+    <AdamantiumPageFile Include="..\Adamantium.UI.Sandbox\Sounds\*" TargetPath="Sounds/%(Filename)%(Extension)" />
+    <AdamantiumPageFile Include="..\Adamantium.UI.Sandbox\window-icon.png" TargetPath="window-icon.png" />
+    <!-- The window's icon on the browser's tab. -->
+    <Content Include="..\Adamantium.UI.Sandbox\window-icon.png" Link="wwwroot\icon.png" />
+  </ItemGroup>
 
   <Import Project="..\Adamantium.UI.Source.targets" />
 

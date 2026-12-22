@@ -17,9 +17,6 @@ public partial class ListsViewModel : TabPageViewModel
 {
     public ListsViewModel() : base("Lists")
     {
-        Large = new CollectionView(BigItems) { PageSize = 25 };
-        Large.SortDescriptions.Add(new SortDescription(nameof(BigItem.Name)));
-
         PageSteps.CollectionChanged += (_, _) => PageStepsText = string.Join("   ", PageSteps);
         PageStepsText = string.Join("   ", PageSteps);
 
@@ -109,7 +106,14 @@ public partial class ListsViewModel : TabPageViewModel
         new(Enumerable.Range(1, 20000).Select(i => new BigItem($"Item {i:D5}", i)));
 
     /// <summary>The view the list and the pager BOTH look at: filtered, sorted, and cut into pages, in that order.</summary>
-    public CollectionView Large { get; }
+    public CollectionView Large => field ??= SortedItems();
+
+    private CollectionView SortedItems()
+    {
+        var view = new CollectionView(BigItems) { PageSize = 25 };
+        view.SortDescriptions.Add(new SortDescription(nameof(BigItem.Name)));
+        return view;
+    }
 
     /// <summary>The search box. Every keystroke re-filters, which is the point of the stand.</summary>
     [Bindable] private string _search = string.Empty;

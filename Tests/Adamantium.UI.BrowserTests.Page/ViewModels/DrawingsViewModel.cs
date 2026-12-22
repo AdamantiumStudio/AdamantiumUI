@@ -2,7 +2,7 @@ using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Core.Media;
 
-namespace Adamantium.UI.Sandbox.Browser.ViewModels;
+namespace Adamantium.UI.BrowserTests.Page.ViewModels;
 
 /// <summary>What the markup has no words for: a line in ink, a wave that grows as it goes, and a mesh of triangles.
 /// </summary>

@@ -1,6 +1,4 @@
-using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.Versioning;
 using Adamantium.Fonts;
 
@@ -17,16 +15,8 @@ internal static class PageFonts
     /// <summary>Installs the fonts the application's assembly carries; gives the family text is drawn in.</summary>
     public static string Install()
     {
-        Directory.CreateDirectory(Folder);
-        var application = Assembly.GetEntryAssembly();
-        foreach (var name in application?.GetManifestResourceNames().Where(name => name.StartsWith(Prefix)) ?? [])
-        {
-            // Where the page's file system, which is Linux's, has its fonts: found by their names from now on.
-            using var font = application.GetManifestResourceStream(name);
-            using var file = File.Create(Path.Combine(Folder, name[Prefix.Length..]));
-            font.CopyTo(file);
-        }
-
+        // Where the page's file system, which is Linux's, has its fonts: found by their names from now on.
+        PageFiles.Unpack(Prefix, Folder);
         var families = FontCollection.System.Families;
         return families.Contains(UsualFamily) ? UsualFamily : families.FirstOrDefault();
     }

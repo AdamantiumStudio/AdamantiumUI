@@ -172,6 +172,11 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
     protected override void OnStartup()
     {
         base.OnStartup();
+        if (OperatingSystem.IsBrowser())
+        {
+            return;
+        }
+
         var engine = Container.Resolve<WebViewEngine>();
         Dispatcher.Post(engine.StartAhead);
     }

@@ -1,6 +1,8 @@
+using Adamantium.Mathematics;
 using Adamantium.MVVM;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
 
@@ -12,6 +14,8 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 [ViewModel]
 public partial class VisualRenderDemoViewModel : TabPageViewModel
 {
+    private const double LargestSide = 4096;
+
     private readonly IVisualRenderer _renderer;
     private readonly IDragGhost _ghost;
 
@@ -36,8 +40,12 @@ public partial class VisualRenderDemoViewModel : TabPageViewModel
     [Command]
     private void RenderSnapshot()
     {
-        // No size -> the renderer measures the tree and captures it at its OWN size (never clipped).
-        Snapshot = _renderer.Render(AumlText);
+        // At the tree's own size, so nothing is clipped; asked for, as a browser hands no picture over at once.
+        if (AumlLoader.Load(AumlText).Root is IMeasurableComponent visual)
+        {
+            visual.Measure(new Size<double>(LargestSide, LargestSide));
+            _renderer.RequestRender(visual, visual.DesiredSize, 1, null, picture => Snapshot = picture);
+        }
     }
 
     // Snapshot of the LIVE, on-screen tree (image DATA). Captured by rendering the live element's subtree through a

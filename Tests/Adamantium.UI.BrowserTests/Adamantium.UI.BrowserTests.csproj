@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The UI at work in this machine's browser, Edge or Chrome, out of sight: the page of Adamantium.UI.Sandbox.Browser,
-       opened by Page/check.html, which reports what its window shows, and by Page/input.html, whose windows are used as
+  <!-- The UI at work in this machine's browser, Edge or Chrome, out of sight: Adamantium.UI.BrowserTests.Page, opened by
+       Page/check.html, which reports what its window shows, and by Page/input.html, whose windows are used as
        by a user. With no such browser, or no WebGPU in it, the tests are ignored, or fail where
        ADAMANTIUM_WEBGPU_TESTS_NEED_A_BROWSER=1 says this machine has one. -->
   <PropertyGroup>
@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <!-- The linked window's class is OnDesktop.Adamantium.UI.Sandbox.Browser.ButtonsWindow. -->
+    <!-- The linked window's class is OnDesktop.Adamantium.UI.BrowserTests.Page.ButtonsWindow. -->
     <RootNamespace>OnDesktop</RootNamespace>
   </PropertyGroup>
 
@@ -20,8 +20,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Adamantium.UI.BrowserTests.Page\Adamantium.UI.BrowserTests.Page.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\..\Adamantium.UI.Sandbox.Browser\Adamantium.UI.Sandbox.Browser.csproj"
                       ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- The sandbox the page is compared with, started from beside the tests. -->
+    <ProjectReference Include="..\..\Adamantium.UI.Sandbox\Adamantium.UI.Sandbox.csproj" />
   </ItemGroup>
 
   <!-- The windows of the page, drawn on the desktop too. -->
@@ -29,10 +33,10 @@
     <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
   </PropertyGroup>
   <ItemGroup>
-    <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\ButtonsWindow.auml" Link="ButtonsWindow.auml" />
-    <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\DrawingsWindow.auml" Link="DrawingsWindow.auml" />
-    <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\FlightWindow.auml" Link="FlightWindow.auml" />
-    <Compile Include="..\..\Adamantium.UI.Sandbox.Browser\ViewModels\*.cs" LinkBase="ViewModels" />
+    <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\ButtonsWindow.auml" Link="ButtonsWindow.auml" />
+    <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\DrawingsWindow.auml" Link="DrawingsWindow.auml" />
+    <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\FlightWindow.auml" Link="FlightWindow.auml" />
+    <Compile Include="..\Adamantium.UI.BrowserTests.Page\ViewModels\*.cs" LinkBase="ViewModels" />
     <Content Include="..\..\Adamantium.UI\buildTransitive\fonts\InterVariable.ttf" Link="InterVariable.ttf"
              CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Page\*" CopyToOutputDirectory="PreserveNewest" />
@@ -49,8 +53,11 @@
   <Target Name="PublishPage" AfterTargets="Build">
     <!-- Its files are named by what is in them: those of the build before would stay beside. -->
     <RemoveDir Directories="$(OutDir)SandboxPage" />
-    <MSBuild Projects="..\..\Adamantium.UI.Sandbox.Browser\Adamantium.UI.Sandbox.Browser.csproj" Targets="Publish"
+    <MSBuild Projects="..\Adamantium.UI.BrowserTests.Page\Adamantium.UI.BrowserTests.Page.csproj" Targets="Publish"
              Properties="Configuration=$(Configuration);NoBuild=true;PublishDir=$(OutDir)SandboxPage\" />
+    <RemoveDir Directories="$(OutDir)BigSandboxPage" />
+    <MSBuild Projects="..\..\Adamantium.UI.Sandbox.Browser\Adamantium.UI.Sandbox.Browser.csproj" Targets="Publish"
+             Properties="Configuration=$(Configuration);NoBuild=true;PublishDir=$(OutDir)BigSandboxPage\" />
   </Target>
 
 </Project>

@@ -37,8 +37,16 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         _window = window;
         _canvas = _platform.Add(this);
         window.Closed += OnWindowClosed;
-        BrowserPage.OpenCanvas(_canvas, window.GetType().Name,
+        var coversPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name,
             Extent(window.ClientWidth, window.Width), Extent(window.ClientHeight, window.Height));
+
+        // Over the whole page and not the one it was opened for: only its own caption can close it.
+        if (coversPage && window is WindowBase { ActivateOnShow: true } another &&
+            UIContext.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window))
+        {
+            another.ShowCaptionOnPage();
+        }
+
         BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);
         window.SetHandle(_canvas);
         window.SetSurfaceHandle(_canvas);
