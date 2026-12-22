@@ -38,17 +38,23 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}">
                             <Grid ColumnDefinitions="*,Auto">
-                                <ContentPresenter
-                                        x:Name="PART_ContentPresenter"
-                                        TextTrimming="CharEllipses"
-                                        Margin="{TemplateBinding Padding}"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Foreground="{TemplateBinding Foreground}"
-                                        FontSize="{TemplateBinding FontSize}"
-                                        Content="{TemplateBinding DisplayContent}"
-                                        ContentTemplate="{TemplateBinding DisplayContentTemplate}"
-                                        ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                                <Border Margin="{TemplateBinding Padding}">
+                                    <!-- Cuts any template before the arrow, by width alone: in a low header a line
+                                         stands taller than its slot. -->
+                                    <Border ClipToBounds="True" Margin="0 -6 0 -6">
+                                        <ContentPresenter
+                                                x:Name="PART_ContentPresenter"
+                                                TextTrimming="CharEllipses"
+                                                Margin="0 6 0 6"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Foreground="{TemplateBinding Foreground}"
+                                                FontSize="{TemplateBinding FontSize}"
+                                                Content="{TemplateBinding DisplayContent}"
+                                                ContentTemplate="{TemplateBinding DisplayContentTemplate}"
+                                                ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                                    </Border>
+                                </Border>
                                 <!-- An editable one's value is typed here; a bare editor, as the spin box's. -->
                                 <TextBox x:Name="PART_EditableTextBox"
                                         Visibility="Collapsed"
