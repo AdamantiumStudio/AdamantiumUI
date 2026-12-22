@@ -29,6 +29,8 @@ public class InputTests
     [OneTimeSetUp]
     public async Task OpenTheBrowser()
     {
+        if (SandboxPage.Desktop == null) Assert.Ignore("No Vulkan here to compare with.");
+
         var program = SandboxPage.FindBrowser();
         _server = new PageServer(SandboxPage.Folder);
         _page = await PageDriver.OpenAsync(program);
@@ -215,8 +217,6 @@ public class InputTests
     [Test]
     public void OneStageMore_IsSeenAsAnotherPicture()
     {
-        if (SandboxPage.Desktop == null) Assert.Ignore("No Vulkan here to compare with.");
-
         var (one, two) = (Draw("one", new FlightViewModel { Stages = 1 }), Draw("two", new FlightViewModel { Stages = 2 }));
 
         Assert.That(SandboxPage.CountDifferent(one, two, Width, Height), Is.GreaterThan(MostDifferent));
@@ -328,8 +328,6 @@ public class InputTests
     private async Task ShowsAsync(Action<FlightViewModel> flown, string otherwise = "the window looks different",
         Action<FlightWindow> arrange = null)
     {
-        if (SandboxPage.Desktop == null) Assert.Ignore("No Vulkan here to compare with.");
-
         var name = TestContext.CurrentContext.Test.Name;
         var seen = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"{name}.webgpu.png");
         var flight = new FlightViewModel();
