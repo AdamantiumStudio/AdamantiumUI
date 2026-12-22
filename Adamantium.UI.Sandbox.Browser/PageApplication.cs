@@ -8,5 +8,6 @@ public class PageApplication : UIApplication
     {
         base.OnStartup();
         new FlightWindow { DataContext = new FlightViewModel() }.Show();
+        new DrawingsWindow { DataContext = new DrawingsViewModel() }.Show();
     }
 }

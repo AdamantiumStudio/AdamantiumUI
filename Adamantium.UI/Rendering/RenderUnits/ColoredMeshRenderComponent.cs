@@ -85,7 +85,8 @@ public sealed class ColoredMeshRenderComponent : UIRenderComponent
             buffer.SetData(_vertices, 0, (uint)_vertices.Length);
         }
 
-        UIBasicEffect.Wvp.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(
+            GraphicsDevice.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
         UIBasicEffect.MeshVertices.SetValue(buffer.GetDeviceAddress());
         UIBasicEffect.MeshTriangleCount.SetValue((uint)(_vertices.Length / 3));

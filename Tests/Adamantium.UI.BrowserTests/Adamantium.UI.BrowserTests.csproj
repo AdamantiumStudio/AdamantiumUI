@@ -30,6 +30,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\ButtonsWindow.auml" Link="ButtonsWindow.auml" />
+    <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\DrawingsWindow.auml" Link="DrawingsWindow.auml" />
     <AdditionalFiles Include="..\..\Adamantium.UI.Sandbox.Browser\FlightWindow.auml" Link="FlightWindow.auml" />
     <Compile Include="..\..\Adamantium.UI.Sandbox.Browser\ViewModels\*.cs" LinkBase="ViewModels" />
     <Content Include="..\..\Adamantium.UI\buildTransitive\fonts\InterVariable.ttf" Link="InterVariable.ttf"

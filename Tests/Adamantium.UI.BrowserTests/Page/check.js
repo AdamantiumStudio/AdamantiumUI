@@ -5,7 +5,9 @@ const still = 1500;
 const longest = 90_000;
 const started = performance.now();
 const place = document.getElementById('place');
+const drawingsPlace = document.getElementById('drawings');
 const errors = [];
+let drawings = '';
 let picture = '';
 let first = '';
 let changed = 0;
@@ -21,11 +23,11 @@ console.error = (...words) => {
 };
 addEventListener('unhandledrejection', event => errors.push(`${event.reason?.stack ?? event.reason}`));
 
-// What the canvas shows can be read only within the turn that drew it.
-function look() {
-    const canvas = place.querySelector('canvas');
+// What the canvas of a window shows, nothing unless it was drawn in this turn: it can be read only then.
+function pictureOf(window) {
+    const canvas = window.querySelector('canvas');
     if (!canvas || canvas.style.visibility !== 'visible') {
-        return;
+        return '';
     }
 
     const copy = document.createElement('canvas');
@@ -33,12 +35,17 @@ function look() {
     copy.height = canvas.height;
     const context = copy.getContext('2d');
     context.drawImage(canvas, 0, 0);
-    if (context.getImageData(0, 0, 1, 1).data[3] === 0) {
+    return context.getImageData(0, 0, 1, 1).data[3] === 0 ? '' : copy.toDataURL('image/png');
+}
+
+function look() {
+    drawings = pictureOf(drawingsPlace) || drawings;
+    const seen = pictureOf(place);
+    if (!seen) {
         return;
     }
 
     frames++;
-    const seen = copy.toDataURL('image/png');
     first ||= seen;
     if (seen !== picture) {
         picture = seen;
@@ -86,6 +93,7 @@ try {
     const before = frames;
     await wait(2000);
     await report('IdleFrames', `${frames - before}`);
+    await report('Drawings', drawings);
 
     first = '';
     place.style.width = '600px';

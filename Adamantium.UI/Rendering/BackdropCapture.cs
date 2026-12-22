@@ -28,6 +28,7 @@ internal sealed class BackdropCapture : IDisposable
     private Texture[] _ring;
     private Texture _current;
     private uint _width, _height;
+    private IRenderTarget _upsideDown;
 
     /// <summary>The last captured image, or null if nothing has been captured yet. Bound by the material pass.</summary>
     public ITexture Image => _current;
@@ -120,6 +121,7 @@ internal sealed class BackdropCapture : IDisposable
         if (levels < 2) return;
 
         _blur ??= new Adamantium.UI.FX.CaptureBlurEffect(gd);
+        EnsureUpsideDown(gd, (uint)width / 2, (uint)height / 2);
 
         var w = width;
         var h = height;
@@ -130,7 +132,9 @@ internal sealed class BackdropCapture : IDisposable
             var nh = Math.Max(1, h / 2);
 
             // What is drawn into a level becomes the next one's source.
-            gd.BeginRendering(new RenderingDescription { Texture = texture, Level = level, ColorLoad = LoadAction.DontCare });
+            gd.BeginRendering(_upsideDown == null
+                ? new RenderingDescription { Texture = texture, Level = level, ColorLoad = LoadAction.DontCare }
+                : new RenderingDescription { Texture = _upsideDown, ColorLoad = LoadAction.DontCare });
             gd.SetViewports(new Viewport<float>(0, 0, nw, nh, 0, 1));
             gd.SetScissors(new Rectangle<int>(0, 0, nw, nh));
             _blur.SourceTexture.SetResource(texture.GetLevelTexture(level - 1));
@@ -139,6 +143,12 @@ internal sealed class BackdropCapture : IDisposable
             _blur.CaptureBlurDownPass.Apply();
             gd.Draw(3, 1);
             gd.EndRendering();
+            if (_upsideDown != null)
+            {
+                // With Y up the blur's triangle comes out upside down: the copy into the level turns it over.
+                gd.CopyRegion(_upsideDown, new Rectangle<int>(0, nh, nw, -nh), texture.GetLevelTexture(level),
+                    new Rectangle<int>(0, 0, nw, nh), TextureFilter.Nearest);
+            }
 
             w = nw;
             h = nh;
@@ -192,10 +202,22 @@ internal sealed class BackdropCapture : IDisposable
         _height = height;
     }
 
+    private void EnsureUpsideDown(IGraphicsDevice device, uint width, uint height)
+    {
+        if (!device.IsClipSpaceYUp || (_upsideDown?.Width == width && _upsideDown.Height == height)) return;
+
+        var made = device.CreateRenderTarget(width, height, MSAALevel.None, PixelFormat.R8G8B8A8_UNORM,
+            TextureUsage.Sampled, TextureLayout.ShaderRead, "BackdropUpsideDown");
+        if (_upsideDown is IDisposable old) device.AddToDeferDisposeQueue(old);
+        _upsideDown = made;
+    }
+
     public void Dispose()
     {
         _blur?.Dispose();
         _blur = null;
+        _upsideDown?.Dispose();
+        _upsideDown = null;
         if (_ring == null) return;
 
         for (var i = 0; i < _ring.Length; i++)
