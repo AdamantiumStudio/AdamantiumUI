@@ -1,6 +1,7 @@
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.DataGrid;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
@@ -34,18 +35,20 @@ public class DropDownValueClipThemeTests
         themes.SetTheme(theme);
     }
 
-    private DropDown Lay(string name, double height, DataTemplate template)
+    private void UseThemeNamed(string name) => Use(name switch
     {
-        Use(name switch
-        {
-            "MacOs" => new Adamantium.UI.Themes.MacOsTheme.MacOs(),
-            "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
-            _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
-        });
+        "MacOs" => new Adamantium.UI.Themes.MacOsTheme.MacOs(),
+        "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+        _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
+    });
+
+    private static DropDown Lay(double height, DataTemplate template, params string[] classes)
+    {
         var drop = new DropDown
         {
-            MinHeight = 0, Height = height, ItemTemplate = template, ItemsSource = new[] { "a", "b" }, SelectedIndex = 0
+            Height = height, ItemTemplate = template, ItemsSource = new[] { "Ag", "b" }, SelectedIndex = 0
         };
+        foreach (var each in classes) drop.Classes.Add(each);
         TreeLoop.Of(drop);
         drop.ApplyCurrentTheme();
         TreeLoop.Of(drop);
@@ -56,20 +59,8 @@ public class DropDownValueClipThemeTests
         return drop;
     }
 
-    /// <summary>What the value is cut by, and where the value stands in it.</summary>
-    private static (IUIComponent Clip, double Left, double Top) ClipOf(IUIComponent value)
-    {
-        double left = value.Bounds.X, top = value.Bounds.Y;
-        var clip = value.VisualParent as IUIComponent;
-        while (clip is { ClipToBounds: false } and not DropDown)
-        {
-            left += clip.Bounds.X;
-            top += clip.Bounds.Y;
-            clip = clip.VisualParent as IUIComponent;
-        }
-
-        return (clip, left, top);
-    }
+    private static ContentPresenter ValueOf(DropDown drop) =>
+        (ContentPresenter)drop.GetTemplateChild("PART_ContentPresenter");
 
     // A row gives what is in it no end of width: 300 wide in a header of 120.
     [TestCase("Fluent")]
@@ -77,38 +68,51 @@ public class DropDownValueClipThemeTests
     [TestCase("MacOs")]
     public void ATemplateWiderThanTheHeader_IsCutBeforeTheArrow(string name)
     {
-        var drop = Lay(name, 40, new DataTemplate(() =>
+        UseThemeNamed(name);
+        var value = ValueOf(Lay(40, new DataTemplate(() =>
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new Border { Width = 300, Height = 10 });
             return new TemplateResult { RootComponent = row };
-        }));
-
-        var (clip, left, _) = ClipOf((ContentPresenter)drop.GetTemplateChild("PART_ContentPresenter"));
+        })));
 
         Assert.Multiple(() =>
         {
-            Assert.That(clip.ClipToBounds, Is.True);
-            Assert.That(clip.Bounds.Width, Is.GreaterThan(20).And.LessThan(100), "the arrow's room is left out");
-            Assert.That(left, Is.Zero, "nothing is cut at the start");
+            Assert.That(value.ClipToBounds, Is.True);
+            Assert.That(value.Bounds.Width, Is.GreaterThan(20).And.LessThan(100), "the arrow's room is left out");
         });
     }
 
-    // At 26 the header's padding leaves the value 13 of the 17 its line takes: it is cut by width alone.
+    // The value is cut by height as well. A header asked to be lower than the theme's least stays at that, which a line
+    // must fit in whole.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
-    public void InALowHeader_ALineIsNotCutAboveAndBelow(string name)
+    public void InAHeaderAskedToBeLow_ALineIsWhole(string name)
     {
-        var value = (ContentPresenter)Lay(name, 26, null).GetTemplateChild("PART_ContentPresenter");
+        UseThemeNamed(name);
+        var line = ValueOf(Lay(100, null)).Bounds.Height;
 
-        var (clip, _, top) = ClipOf(value);
+        var drop = Lay(20, null);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(clip.ClipToBounds, Is.True);
-            Assert.That(top, Is.GreaterThanOrEqualTo(4), "room above");
-            Assert.That(clip.Bounds.Height - top - value.Bounds.Height, Is.GreaterThanOrEqualTo(4), "room below");
-        });
+        Assert.That(drop.Bounds.Height, Is.EqualTo(drop.MinHeight));
+        Assert.That(ValueOf(drop).Bounds.Height, Is.EqualTo(line).And.GreaterThan(10));
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void InATablesCell_ALineIsWhole(string name)
+    {
+        UseThemeNamed(name);
+        var line = ValueOf(Lay(100, null)).Bounds.Height;
+        var table = new TreeDataGrid();
+        TreeLoop.Of(table);
+        table.ApplyCurrentTheme();
+        TreeLoop.Of(table);
+
+        var value = ValueOf(Lay(table.RowHeight, null, "DataGridEditor"));
+
+        Assert.That(value.Bounds.Height, Is.EqualTo(line).And.GreaterThan(10), $"in {table.RowHeight}");
     }
 }
