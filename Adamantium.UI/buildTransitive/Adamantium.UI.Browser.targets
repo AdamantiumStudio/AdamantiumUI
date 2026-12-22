@@ -15,6 +15,14 @@
                       WithCulture="false" Visible="false" />
   </ItemGroup>
 
+  <!-- A page has no folder with files beside the application either. Those the project names as AdamantiumPageFile are
+       carried the same way and lie, once it starts, where a program finds its own: at TargetPath under
+       AppContext.BaseDirectory, or there itself without one. -->
+  <ItemGroup Condition="'$(_AdamantiumPage)' == 'true'">
+    <EmbeddedResource Include="@(AdamantiumPageFile)" WithCulture="false" Visible="false"
+                      LogicalName="Adamantium.PageFile/$([MSBuild]::ValueOrDefault('%(TargetPath)', '%(Filename)%(Extension)').Replace('\', '/'))" />
+  </ItemGroup>
+
   <!-- Built for net11.0 a page would get the shaders of Vulkan. -->
   <Target Name="AdamantiumPageTargetsBrowser" BeforeTargets="CoreCompile"
           Condition="'$(_AdamantiumPage)' == 'true' And '$(TargetPlatformIdentifier)' != 'browser'">

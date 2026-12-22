@@ -400,7 +400,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     // Modern borderless chrome ON by default: the OS frame is removed and the window draws its own title bar (see the
     // Window ControlTemplate). Read once by the platform worker at create time (the native frame styles are fixed then),
-    // so flip it in markup/ctor before the window is shown. OFF on a page, which moves and closes its windows itself.
+    // so flip it in markup/ctor before the window is shown. OFF on a page, until the caption holds something of the
+    // application's: its commands would be nowhere else.
     public static readonly AdamantiumProperty UseCustomChromeProperty = AdamantiumProperty.Register(nameof(UseCustomChrome),
         typeof(bool), typeof(WindowBase), new PropertyMetadata(!OperatingSystem.IsBrowser()));
 
@@ -664,15 +665,32 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     // MahApps-style caption command bars, forwarded to the TitleBar by the default Window template. Bind a view-model's
     // collection of WindowCommand items to show quick actions in the title bar (left of it / right, before the buttons).
     public static readonly AdamantiumProperty LeftWindowCommandsProperty = AdamantiumProperty.Register(nameof(LeftWindowCommands),
-        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null));
+        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null, CaptionFilled));
 
     public static readonly AdamantiumProperty RightWindowCommandsProperty = AdamantiumProperty.Register(nameof(RightWindowCommands),
-        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null));
+        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null, CaptionFilled));
 
     // Forwarded to TitleBar.LeadingContent by the default template.
     public static readonly AdamantiumProperty TitleBarLeadingContentProperty = AdamantiumProperty.Register(
         nameof(TitleBarLeadingContent), typeof(object), typeof(WindowBase),
-        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, CaptionFilled));
+
+    private static void CaptionFilled(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (OperatingSystem.IsBrowser() && e.NewValue != null && component is WindowBase window)
+        {
+            window.ShowCaptionOnPage();
+        }
+    }
+
+    /// <summary>Shows the caption of a window on a page, unless its author said otherwise.</summary>
+    internal void ShowCaptionOnPage()
+    {
+        if (!IsSet(UseCustomChromeProperty))
+        {
+            SetCurrentValue(UseCustomChromeProperty, true);
+        }
+    }
 
     /// <summary>Content placed at the start of the custom caption, before the window commands.</summary>
     public object TitleBarLeadingContent
@@ -1127,10 +1145,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     }
 
     /// <summary>Whether the window may be minimized: not with <see cref="WindowResizeMode.NoResize"/>, as WPF's.</summary>
-    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize;
+    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize && !OperatingSystem.IsBrowser();
 
     /// <summary>Whether the window may be maximized: only when it can be resized.</summary>
-    public bool CanMaximize => ResizeMode is WindowResizeMode.CanResize or WindowResizeMode.CanResizeWithGrip;
+    public bool CanMaximize => ResizeMode is WindowResizeMode.CanResize or WindowResizeMode.CanResizeWithGrip &&
+                               !OperatingSystem.IsBrowser();
 
     // Caption metrics published by a hosted TitleBar on its arrange (loop thread). Read geometrically by the worker's
     // hit-test (OS message thread) - plain doubles, so a torn read is at worst a one-frame-off hit, never a crash. This

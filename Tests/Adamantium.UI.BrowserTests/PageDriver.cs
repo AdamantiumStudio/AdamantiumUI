@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -23,15 +24,16 @@ internal sealed class PageDriver : IDisposable
 
     private PageDriver(PageBrowser browser) => _browser = browser;
 
-    public static async Task<PageDriver> OpenAsync(string program)
+    /// <summary>Opens the browser, as on a screen of <paramref name="scale"/>.</summary>
+    public static async Task<PageDriver> OpenAsync(string program, double scale = 1)
     {
         var port = FindFreePort();
         var given = Environment.GetEnvironmentVariable(MoreArguments);
         PageDriver driver;
         try
         {
-            Environment.SetEnvironmentVariable(MoreArguments,
-                $"{given} --remote-debugging-port={port} --window-size=800,700");
+            Environment.SetEnvironmentVariable(MoreArguments, string.Create(CultureInfo.InvariantCulture,
+                $"{given} --remote-debugging-port={port} --window-size=800,700 --force-device-scale-factor={scale}"));
             driver = new PageDriver(PageBrowser.Open(program, "about:blank"));
         }
         finally
@@ -54,6 +56,14 @@ internal sealed class PageDriver : IDisposable
     }
 
     public Task GoAsync(string address) => AskAsync("Page.navigate", new { url = address });
+
+    /// <summary>Has every page opened from now on run a script before its own.</summary>
+    public Task RunBeforeEachPageAsync(string source) =>
+        AskAsync("Page.addScriptToEvaluateOnNewDocument", new { source });
+
+    /// <summary>Gives the page a size of its own; the scale stays the browser's, as 0 says.</summary>
+    public Task SetSizeAsync(int width, int height) => AskAsync("Emulation.setDeviceMetricsOverride",
+        new { width, height, deviceScaleFactor = 0, mobile = false });
 
     /// <summary>What an expression comes to on the page, as text.</summary>
     public async Task<string> EvaluateAsync(string expression)

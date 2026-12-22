@@ -67,6 +67,53 @@ public class SandboxPage
         return different;
     }
 
+    /// <summary>Where two pictures differ most, of the squares of <paramref name="side"/> pixels they are cut into: how
+    /// many pixels of it differ to the eye, and its corner. A color between those round the same place in the other picture
+    /// is the same: an edge less than a pixel aside.</summary>
+    internal static (int Different, int X, int Y) FindWorstPart(string left, string right, int width, int height,
+        int side)
+    {
+        var (one, other) = (ReadPixels(left, width, height), ReadPixels(right, width, height));
+        var across = (width + side - 1) / side;
+        var different = new int[across * ((height + side - 1) / side)];
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                if (!IsAmong(one, other, x, y) || !IsAmong(other, one, x, y))
+                {
+                    different[y / side * across + x / side]++;
+                }
+            }
+        }
+
+        var worst = Array.IndexOf(different, different.Max());
+        return (different[worst], worst % across * side, worst / across * side);
+
+        bool IsAmong(byte[] from, byte[] into, int x, int y)
+        {
+            for (var channel = 0; channel < 4; channel++)
+            {
+                var color = from[(y * width + x) * 4 + channel];
+                if (Math.Abs(color - into[(y * width + x) * 4 + channel]) <= NearestColor) continue;
+
+                var (least, most) = (byte.MaxValue, byte.MinValue);
+                for (var row = Math.Max(y - 1, 0); row <= Math.Min(y + 1, height - 1); row++)
+                {
+                    for (var column = Math.Max(x - 1, 0); column <= Math.Min(x + 1, width - 1); column++)
+                    {
+                        var near = into[(row * width + column) * 4 + channel];
+                        (least, most) = (Math.Min(least, near), Math.Max(most, near));
+                    }
+                }
+
+                if (color < least - NearestColor || color > most + NearestColor) return false;
+            }
+
+            return true;
+        }
+    }
+
     private static byte[] ReadPixels(string path, int width, int height)
     {
         using var image = Image.Load(path);

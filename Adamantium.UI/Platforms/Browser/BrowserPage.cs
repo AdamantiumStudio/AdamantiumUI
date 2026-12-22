@@ -79,9 +79,9 @@ internal static partial class BrowserPage
     public static partial void RequestFrame();
 
     /// <summary>Makes a canvas in the place the page has for a window named <paramref name="name"/>, over the whole
-    /// page without one.</summary>
+    /// page without one; true when it is over the page.</summary>
     [JSImport("openCanvas", Module)]
-    public static partial void OpenCanvas(int id, string name, double width, double height);
+    public static partial bool OpenCanvas(int id, string name, double width, double height);
 
     /// <summary>The width and the height of a canvas in pixels, and their scale.</summary>
     [JSImport("getSize", Module)]

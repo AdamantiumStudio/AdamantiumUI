@@ -1062,20 +1062,30 @@ float4 StrokeBatchPS(PSInput input) : SV_Target
     return c;
 }
 
+// A structure, as UnionOutput is: Slang writes a depth returned by itself into WGSL as a color.
+struct DepthOutput
+{
+    float Depth : SV_Depth;
+};
+
 // Union pass 1: depth only, under Less over bounds the caller cleared to 1.0. Afterwards each pixel holds the depth of
 // the single fragment with the greatest coverage over it - the coverage of the UNION.
 [shader("fragment")]
-float StrokeUnionDepthPS(PSInput input) : SV_Depth
+DepthOutput StrokeUnionDepthPS(PSInput input)
 {
     LoadUniforms();
-    return CoverageDepth(StrokeCoverage(input), input.PieceId);
+    DepthOutput output;
+    output.Depth = CoverageDepth(StrokeCoverage(input), input.PieceId);
+    return output;
 }
 
 [shader("fragment")]
-float StrokeBatchUnionDepthPS(PSInput input) : SV_Depth
+DepthOutput StrokeBatchUnionDepthPS(PSInput input)
 {
     LoadBatched(input);
-    return CoverageDepth(StrokeCoverage(input), input.PieceId);
+    DepthOutput output;
+    output.Depth = CoverageDepth(StrokeCoverage(input), input.PieceId);
+    return output;
 }
 
 struct UnionOutput

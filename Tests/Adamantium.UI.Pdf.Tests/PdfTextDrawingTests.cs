@@ -95,6 +95,24 @@ public class PdfTextDrawingTests
     }
 
     [Test]
+    public void ClippingTextOfAFontThatCannotBeRead_LetsNothingThrough()
+    {
+        var (_, session) = Draw(new TestPdf(), "q BT /Missing 10 Tf 7 Tr (A) Tj ET 0 0 50 50 re f Q 0 0 1 1 re f");
+        var group = session.All<OpenedGroup>().Single();
+        Assert.That(group.Options.Clip.Bounds.Width * group.Options.Clip.Bounds.Height, Is.Zero);
+        Assert.That(session.All<DrawnGeometry>().Select(drawn => drawn.Depth), Is.EqualTo(new[] { 1, 0 }));
+    }
+
+    [TestCase("() Tj")]
+    [TestCase("[-200] TJ")]
+    public void NoLettersOfAFontThatCannotBeRead_ClipNothing(string text)
+    {
+        var (_, session) = Draw(new TestPdf(), $"BT /Missing 10 Tf 7 Tr {text} ET 0 0 50 50 re f");
+        Assert.That(session.All<OpenedGroup>(), Is.Empty);
+        Assert.That(session.All<DrawnGeometry>().Single().Depth, Is.Zero);
+    }
+
+    [Test]
     public void AType3GlyphIsItsContentStream_PlacedByTheFontMatrix()
     {
         var pdf = new TestPdf { Resources = "<< /Font << /T 5 0 R >> >>" };

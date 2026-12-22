@@ -151,6 +151,8 @@ export function openCanvas(id, name, width, height) {
     } catch {
         sizes.observe(canvas);
     }
+
+    return shown.coversPage;
 }
 
 export function getSize(id) {

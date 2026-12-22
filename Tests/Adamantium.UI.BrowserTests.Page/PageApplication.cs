@@ -1,6 +1,6 @@
-using Adamantium.UI.Sandbox.Browser.ViewModels;
+using Adamantium.UI.BrowserTests.Page.ViewModels;
 
-namespace Adamantium.UI.Sandbox.Browser;
+namespace Adamantium.UI.BrowserTests.Page;
 
 public class PageApplication : UIApplication
 {

@@ -3,21 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Adamantium UI</title>
+  <title>Adamantium UI Sandbox</title>
+  <link rel="icon" type="image/png" href="./icon.png">
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f3f3; color: #1b1b1b; }
-    main { max-width: 720px; margin: 48px auto; padding: 0 16px; }
-    .window { height: 300px; margin-bottom: 24px; border-radius: 8px; overflow: hidden; }
+    body { margin: 0; height: 100vh; overflow: hidden; font-family: system-ui, sans-serif; background: #202020; }
+    .loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; color: #c8c8c8; text-align: center; }
+    .loading [role] { width: 200px; height: 3px; border-radius: 2px; overflow: hidden; background: #3a3a3a; }
+    .loading i { display: block; height: 100%; background: #0091f7; transform: scaleX(0); transform-origin: left; }
+    /* Moved by the compositor: it goes on while the application, on the page's one thread, is starting. */
+    .loading .endless i { width: 40%; animation: pass 1.2s ease-in-out infinite; }
+    @keyframes pass { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Adamantium UI in a browser</h1>
-    <p>The dark boxes below are windows of the application. The rest of the page is ordinary HTML.</p>
-    <div class="window" data-adamantium-window="ButtonsWindow"></div>
-    <div class="window" data-adamantium-window="FlightWindow"></div>
-    <div class="window" data-adamantium-window="DrawingsWindow"></div>
-  </main>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

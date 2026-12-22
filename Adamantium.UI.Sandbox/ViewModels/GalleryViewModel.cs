@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -107,8 +108,13 @@ public partial class GalleryViewModel
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is PrintingViewModel)) + 1, resolver.Resolve<PrintPageViewModel>());
         // The audio player's station catalog searches the Radio Browser service: from DI, where it stood, after Marquee.
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is MarqueeViewModel)) + 1, resolver.Resolve<AudioPlayerViewModel>());
-        Tabs.Add(resolver.Resolve<WebPageViewModel>());
-        Tabs.Add(resolver.Resolve<SceneViewModel>());
+        // A page has no Chromium of its own, and the engine draws no scenes on WebGPU yet.
+        if (!OperatingSystem.IsBrowser())
+        {
+            Tabs.Add(resolver.Resolve<WebPageViewModel>());
+            Tabs.Add(resolver.Resolve<SceneViewModel>());
+        }
+
         SelectedTab = Tabs[2];
         FoundTabs = new CollectionView(Tabs) { Filter = tab => IsFound((TabPageViewModel)tab) };
 

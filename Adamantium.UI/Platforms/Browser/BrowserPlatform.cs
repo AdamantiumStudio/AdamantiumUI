@@ -53,6 +53,7 @@ internal sealed class BrowserPlatform : IApplicationPlatform
     {
         container.RegisterSingleton<IApplicationPlatform, BrowserPlatform>();
         container.RegisterSingleton<IDragGhost, BrowserDragGhost>();
+        PageFiles.Install();
         SystemAppearance.FontFamily = PageFonts.Install() ?? throw new InvalidOperationException(
             "The page has no font: name one as AdamantiumPageFont in the application's project.");
     }

@@ -12,6 +12,9 @@
             </Polygon.Fill>
         </Polygon>
         <Path Data="{Binding Kite}" Fill="#FBBF24" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        <!-- Shows through, so its pieces are laid down as one: where two overlap it is no darker. -->
+        <Path Data="M0,14 A14,14 0 1 1 28,14 A14,14 0 1 1 0,14 Z M24,24 L38,38" Stroke="#80FBBF24" StrokeThickness="6"
+              HorizontalAlignment="Right" VerticalAlignment="Top"/>
         <Path Grid.Column="1" Data="M0,70 C10,0 50,0 60,40 S100,90 120,10 L100,96 Z" Fill="#334155" Stroke="#FBBF24"
               StrokeThickness="4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         <Rectangle Grid.Column="2" Width="120" Height="100" Fill="{Binding Ink}" HorizontalAlignment="Center"
