@@ -9,13 +9,13 @@ using Adamantium.Multiverse;
 namespace Adamantium.UI.Sandbox;
 
 /// <summary>The graphics back end the sandbox draws with, kept in its data folder for the next start.</summary>
-public static class GraphicsBackendChoice
+public static class GraphicsBackendSwitch
 {
     private static string FilePath => Path.Combine(ApplicationData.Folder, "graphics-backend.txt");
 
     /// <summary>Has <paramref name="graphics"/> draw with <paramref name="backend"/>, or with what the platform has where
     /// that does not run.</summary>
-    public static GraphicsDeviceFactoryBuilder WithChosenBackend(this GraphicsDeviceFactoryBuilder graphics,
+    public static GraphicsDeviceFactoryBuilder WithSelectedBackend(this GraphicsDeviceFactoryBuilder graphics,
         GraphicsBackendKind backend)
     {
         if (backend == GraphicsBackendKind.Metal)

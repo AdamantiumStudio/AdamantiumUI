@@ -163,20 +163,20 @@ public partial class MainViewModel
     partial void OnUnlimitedUpdateRateChanged(bool value) => _application.UnlimitedUpdateRate = value;
 
     /// <summary>The graphics back end the sandbox draws with, now and from the next start.</summary>
-    [Bindable] private GraphicsBackendKind _graphicsBackend = GraphicsBackendChoice.Read();
+    [Bindable] private GraphicsBackendKind _graphicsBackend = GraphicsBackendSwitch.Read();
 
-    public IReadOnlyList<GraphicsBackendKind> GraphicsBackends { get; } = GraphicsBackendChoice.FindAvailable();
+    public IReadOnlyList<GraphicsBackendKind> GraphicsBackends { get; } = GraphicsBackendSwitch.FindAvailable();
 
     public bool HasGraphicsBackendChoice => GraphicsBackends.Count > 1;
 
     partial void OnGraphicsBackendChanged(GraphicsBackendKind value) =>
-        _graphics.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithChosenBackend(value).Build();
+        _graphics.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithSelectedBackend(value).Build();
 
     // Another device, maybe of another back end: it could be made, so the next start takes it too, and which descriptor
     // models it has is asked anew.
     private void OnDeviceChanged(object sender, System.EventArgs e)
     {
-        GraphicsBackendChoice.Write(GraphicsBackend);
+        GraphicsBackendSwitch.Write(GraphicsBackend);
         _descriptorModels = null;
         _descriptorModel = null;
         RaisePropertyChanged(nameof(DescriptorModels));
