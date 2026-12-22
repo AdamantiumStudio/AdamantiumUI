@@ -152,8 +152,8 @@ public partial class RenderCache
         // whether hovering a tile cost 0.9 ms or a full walk.
         public long Order;
 
-        // A segment spans ranks [OrderFirst, Order]; a newcomer ranked strictly inside cannot be placed around it. Equals
-        // Order for other ops.
+        // What a batch - a segment or an instanced flush - draws is ranked from OrderFirst to Order, both ends its flush
+        // cycle's and so not exact. The other ops are of one rank: the two are equal.
         public long OrderFirst;
     }
     private readonly List<RenderOp> _ops = new();
@@ -165,6 +165,9 @@ public partial class RenderCache
     private readonly List<RenderLayer> _layers = new();
 
     private long _recordOrder;   // paint rank of the group currently being recorded - stamped onto every op it emits
+
+    // The rank of the last flush: what is recorded in a batch since then is of this rank or a later one.
+    private long _cycleStart;
 
     // The layer being written. A layer runs until the batches are FLUSHED, because that is exactly when the engine itself
     // decides "what came before cannot be reordered with what comes next" - the flush happens on an overlap.
@@ -183,9 +186,9 @@ public partial class RenderCache
         _ops.Add(op);
         _openLayer.OpCount++;
         _openLayer.Cover(op.Order);
+        _openLayer.Cover(op.OrderFirst);
         if (op.Kind == RenderOpKind.Segment)
         {
-            _openLayer.Cover(op.OrderFirst);
             _openLayer.Runs.Add((op.Batch, op.SegId));
         }
     }
@@ -402,7 +405,7 @@ public partial class RenderCache
     private void NoteOpInserted(int index)
     {
         // Every insert must grow exactly one layer, or later layers' windows slide; an op on a boundary belongs to the
-        // layer ending there when that one spans its rank, for there OpIndexForRank looks for its place among the others.
+        // layer ending there when that one spans its rank, for there OpIndexForNewcomer looks among the others.
         var rank = _ops[index].Order;
         var taken = -1;
         for (var i = 0; i < _layers.Count; i++)
@@ -428,12 +431,6 @@ public partial class RenderCache
         _layers[taken].Cover(rank);
         for (var i = taken + 1; i < _layers.Count; i++) _layers[i].OpFirst++;
     }
-
-    // Where the rect batch's PENDING segment's paint span begins: the rank of the first group that put something in it.
-    // Noted while the segment is still empty, because afterwards there is nothing left to read it from - and a splice that
-    // places a newcomer needs the span's START, not just where it ended (see PlaceNewSegment).
-    private long _rectSegStart;
-    private long _cycleStart;
 
     // The transform-table version the stream was recorded against: scissors and per-unit worlds are baked, while batch
     // segments follow slots live, so a moved matrix makes them disagree on replay.
@@ -1001,6 +998,7 @@ public partial class RenderCache
             _unitsByBrush.Clear();
             _brushPaintBaked.Clear();
             _walkGroup = null;
+            _recordOrder = 0;
             _cycleStart = 0;
             _walkVersion++;
             _nodeAllAware.Clear();
@@ -1177,9 +1175,6 @@ public partial class RenderCache
             {
                 _walkGroup = group;
                 _recordOrder = group.Order;
-                // An EMPTY rect segment will begin with whatever group first puts a rect in it, and that is this one or a
-                // later one - so keep moving the mark until something lands.
-                if (_rectBatch == null || !_rectBatch.HasPending) _rectSegStart = group.Order;
                 group.Runs.Clear();
                 group.OtherRuns.Clear();
                 group.Arena = null;
@@ -2081,13 +2076,9 @@ public partial class RenderCache
                      && unit is IStrokeOnlyUnit strokeUnit)
             {
                 // A unit that draws nothing but a stroke of one color - a map's road, a chart's line: a record in the
-                // stroke batch, which draws a run of them under one pipeline. The ribbon reaches past the element's box
-                // by up to a miter's length, and the overlap tests have to see that far. Copies of a clone run draw
-                // their own, as each must blend over the copy before it.
-                // Under a perspective the top-left 2x2 is no scale: the reach grows by the corners' own.
-                var strokeBounds = wt.M14 != 0f || wt.M24 != 0f
-                    ? LeanedLogicalBounds(unit.Component, wt, batchStroke.LocalReach)
-                    : LogicalBounds(unit.Component, wt).Inflate(batchStroke.LocalReach * WorldScale(wt));
+                // stroke batch, which draws a run of them under one pipeline. Copies of a clone run draw their own, as
+                // each must blend over the copy before it.
+                var strokeBounds = StrokeBounds(unit, batchStroke, wt);
                 if (ClipGroupChanged(scissor, unit.Component) || OverlapsLaterLayer(BatchLayer.Stroke, strokeBounds, unit.Component))
                 {
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -2188,7 +2179,7 @@ public partial class RenderCache
             unit.SetNoisePhase(_flowTimes.Noise);
             unit.Render();
             _unitDrewMoving |= unit.DrawsMoving;
-            if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder });
+            if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder, OrderFirst = _recordOrder });
             }
 
             if (device != null && _openGroups.Count > 0)
@@ -2382,6 +2373,13 @@ public partial class RenderCache
     private Rect DirectBounds(IRenderUnit unit, Matrix4x4F world) => DrawnInk(unit, false, out var grow) is { } ink
         ? ink.Inflate(grow).TransformToAABB(world)
         : LogicalBounds(unit.Component, world);
+
+    // The ribbon reaches past the element's box by up to a miter's length, and the overlap tests have to see that far.
+    // Under a perspective the top-left 2x2 is no scale: the reach grows by the corners' own.
+    private Rect StrokeBounds(IRenderUnit unit, GpuStrokeRenderComponent stroke, Matrix4x4F world) =>
+        world.M14 != 0f || world.M24 != 0f
+            ? LeanedLogicalBounds(unit.Component, world, stroke.LocalReach)
+            : LogicalBounds(unit.Component, world).Inflate(stroke.LocalReach * WorldScale(world));
 
     // A batched stroke whose records no longer say what it is - replaced, or now needing the union - is drawn right by the
     // next walk, asked for here.
@@ -2613,7 +2611,7 @@ public partial class RenderCache
 
     private void RecordScissor(Rectangle<int> scissor, IUIComponent clip = null)
     {
-        if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Scissor, Scissor = scissor, Clip = clip, Order = _recordOrder });
+        if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Scissor, Scissor = scissor, Clip = clip, Order = _recordOrder, OrderFirst = _recordOrder });
     }
 
     // A recorded Scissor is a rect in WORLD space, and nothing re-derived it - which is why a move under a clip used to
@@ -3536,7 +3534,7 @@ public partial class RenderCache
         foreach (var p in _patchBuf)
         {
             if (p.InPlace || p.Blank) continue;
-            if (!ReissueLayer(device, p)) return SpliceRefused("arenaFull");
+            if (!ReissueLayer(device, p)) return false;   // it has said why
         }
 
         AcceptPatchedTransforms();
@@ -3787,8 +3785,11 @@ public partial class RenderCache
         var layer = patch.Layer;
         var arena = patch.Arena;
         var (first, count) = arena.SegmentRange(layer);
-        if (first < 0) return false;   // the layer is gone from this recorded frame; the walk rebuilds it
-        if (arena.GetSegmentScissor(layer) is not { } scissor) return false;
+        if (first < 0 || arena.GetSegmentScissor(layer) is not { } scissor)
+        {
+            return SpliceRefused("layerGone");   // from this recorded frame; the walk rebuilds it
+        }
+
         var group = patch.Group;
 
         // WHERE inside the layer this group's items sit: its own run, which is the only reason it is in this layer at all.
@@ -3807,7 +3808,7 @@ public partial class RenderCache
             // Outgrew the room this layer owns: it is carried to the end of the arena and every group drawing in it is
             // re-indexed below. THE cost a per-layer arena exists to remove.
             if (!arena.RepointSegmentAroundStage(device, layer, first, at, replaced, count, scissor, patch.StageFirst, patch.StageCount))
-                return false;
+                return SpliceRefused("arenaFull");
         }
 
         // A re-issued group draws no overlay (an instanced key refuses one), so whatever ink its old units left in a
@@ -3876,13 +3877,24 @@ public partial class RenderCache
         public int Of(int slot) => slot >= First && slot < First + Count ? slot - First + NewFirst + (slot >= EditEnd ? Delta : 0)
             : SharedArray && slot >= EditEnd ? slot + Delta
             : slot;
+
+        // How many slots of a run, from its first on, are still side by side: a run that goes on across a flush lies in
+        // two layers, and one of them may go without the other.
+        public int KeepsTogether(int first, int count) =>
+            Math.Min(UpTo(First, first, count), Math.Min(UpTo(First + Count, first, count), UpTo(EditEnd, first, count)));
+
+        private int UpTo(int edge, int first, int count) =>
+            edge > first && edge < first + count && Of(edge) != Of(first) + edge - first ? edge - first : count;
     }
 
     private static void MoveRuns(List<(int First, int Count)> runs, SlotMove move)
     {
         for (var r = 0; r < runs.Count; r++)
         {
-            runs[r] = (move.Of(runs[r].First), runs[r].Count);
+            var (first, count) = runs[r];
+            var together = move.KeepsTogether(first, count);
+            runs[r] = (move.Of(first), together);
+            if (together < count) runs.Insert(r + 1, (first + together, count - together));   // moved by the next turn
         }
     }
 
@@ -3910,7 +3922,10 @@ public partial class RenderCache
         {
             if (ReferenceEquals(runs[r].Arena, arena))
             {
-                runs[r] = (arena, move.Of(runs[r].First), runs[r].Count);
+                var (_, first, count) = runs[r];
+                var together = move.KeepsTogether(first, count);
+                runs[r] = (arena, move.Of(first), together);
+                if (together < count) runs.Insert(r + 1, (arena, first + together, count - together));
                 any = true;
             }
         }
@@ -4034,17 +4049,16 @@ public partial class RenderCache
             return true;   // drew nothing, still draws nothing
         }
 
-        // A recorded segment that paints ACROSS this rank is a LAYER: a set of draws whose mutual order
-        // does not matter, because nothing in it overlaps anything else in it. So the newcomer only needs a place of its own
-        // when it OVERLAPS what that layer draws - then order decides what covers what, and the layer has to be cut at its
-        // rank. When it does not overlap, there is nothing to decide: it joins the layer and the segment stays whole.
-        SplitSegmentSpanningRank(group.Order, patch.Bounds);
+        if (InsideACloned(group)) return SpliceRefused("clones");
+        if (DrawsOwnBandsUnder(group.Component)) return SpliceRefused("ownBands");   // drawn apart from it, by a walk
+
+        var at = OpIndexForNewcomer(patch);
+        if (at < 0) return SpliceRefused("noPlaceAtItsRank");
 
         var arena = patch.Arena;
         var seg = arena.AllocateSegmentFromStage(device, patch.Scissor, patch.StageFirst, patch.StageCount);
-        if (seg < 0) return false;
+        if (seg < 0) return SpliceRefused("arenaFull");
 
-        var at = OpIndexForRank(group.Order);
         _ops.Insert(at, new RenderOp
         {
             Kind = arena.OpKind, Batch = arena.BatchId, SegId = seg, Clip = group.Component, Order = group.Order,
@@ -4062,128 +4076,6 @@ public partial class RenderCache
         group.WalkVersion = _walkVersion;
         ReslotUnits(group);
         return true;
-    }
-
-    // Before the first op of a later rank, never right after a Scissor op (it clips the draw that follows). A rank inside
-    // a segment's span has no correct place until the segment is split (SplitSegmentSpanningRank).
-    private int OpIndexForRank(long order)
-    {
-        // Ask the LAYERS first: they are the frame's structure, ordered and non-overlapping, so the rank picks one of
-        // them - and only that layer's own ops have to be looked at. A scan of the whole stream answered the same
-        // question by reading every op of every layer, including the ones whose ranks say nothing about this one.
-        var from = 0;
-        var to = _ops.Count;
-        foreach (var layer in _layers)
-        {
-            if (layer.OpCount == 0) continue;
-            if (order > layer.RankLast) continue;      // strictly earlier than the newcomer - keep going
-
-            // The first layer that reaches this rank: either it covers it (place INSIDE, by rank) or it begins after it
-            // (place before the whole layer).
-            from = layer.OpFirst;
-            to = layer.Covers(order) ? layer.OpFirst + layer.OpCount : layer.OpFirst;
-            break;
-        }
-
-        var at = to;
-        for (var i = from; i < to; i++)
-        {
-            if (_ops[i].Order <= order) continue;
-
-            // A segment still spanning the rank after SplitSegmentSpanningRank paints all of its content before the
-            // newcomer (or none of it overlaps), so the newcomer goes after it. Placed in front, a caption landed under the
-            // background of its own text box, glued into that segment with what follows it.
-            if (_ops[i].Kind == RenderOpKind.Segment && _ops[i].OrderFirst < order) continue;
-
-            at = i;
-            break;
-        }
-
-        // Never straight after a Scissor op: that op sets up the draw that FOLLOWS it, and slipping in between the two
-        // would draw the newcomer under somebody else's clip.
-        while (at > from && _ops[at - 1].Kind == RenderOpKind.Scissor) at--;
-        return at;
-    }
-
-    // Splits the rect segment spanning `order` at the first slot owned by a later-ranked group, so a newcomer of that rank
-    // has a place in the stream; no bytes move.
-    private void SplitSegmentSpanningRank(long order, Rect newcomer)
-    {
-        for (var i = 0; i < _ops.Count; i++)
-        {
-            var op = _ops[i];
-            if (op.Kind != RenderOpKind.Segment) continue;
-            var spanned = ArenaOf(op.Batch);
-            if (spanned == null) continue;
-            if (op.OrderFirst >= order || order >= op.Order) continue;   // does not span this rank
-
-            // THE MERGE RULE, and the whole point of a layer: what this segment draws is mutually order-independent, so a
-            // newcomer that does not touch any of it is order-independent with it too. Cutting then would buy nothing and
-            // cost a segment - which is what a rank-only test did on every single placement.
-            var covered = spanned.SegmentBounds(op.SegId);
-            if (!newcomer.IsEmpty && !covered.IsEmpty && !Overlaps(covered, newcomer))
-            {
-                LayerProbe.SplitsAvoided++;
-                continue;
-            }
-
-            var cut = FirstSlotPaintedAfter(spanned, op.SegId, order);
-            if (cut < 0) continue;   // its whole content paints BEFORE the newcomer after all - nothing to cut
-
-            var second = spanned.SplitSegment(op.SegId, cut);
-            if (second < 0) continue;
-            LayerProbe.Splits++;
-
-            // Nothing to fix up: every op, every pending patch and every layer this frame resolved names its segment by
-            // ID, and the split gave the new half an id of its own. This is what used to be three synchronized loops over
-            // the op stream, the patch buffer and its resolved layers - and the bug when one of them was missed.
-            var spanEnd = op.Order;
-            op.Order = order;   // this half now ends before the newcomer
-            _ops[i] = op;
-            _ops.Insert(i + 1, new RenderOp
-            {
-                Kind = RenderOpKind.Segment, Batch = op.Batch, SegId = second, Clip = op.Clip,
-                Order = spanEnd, OrderFirst = order
-            });
-            NoteOpInserted(i + 1);
-            return;   // one rank cuts one segment: the halves no longer span it
-        }
-    }
-
-    // The first slot inside this segment that belongs to a group painting AFTER the given rank, or -1 if none does. Only
-    // groups the current walk described can answer - a stale group's runs point at slots that have since been reassigned.
-    private int FirstSlotPaintedAfter(BatchArena arena, int segId, long order)
-    {
-        var (first, count) = arena.SegmentRange(segId);
-        var cut = -1;
-        // From the first group ranked AFTER the newcomer, found by bisection - `_groups` is sorted by rank, and everything
-        // before that point is answered by the rank alone. Scanning from the front asked the whole scene a question it had
-        // already answered, once per placement, and placements are now on the CHEAP path.
-        for (var i = FirstGroupAfter(order); i < _groups.Count; i++)
-        {
-            var group = _groups[i];
-            if (group.WalkVersion != _walkVersion) continue;
-
-            // A slot number only means something inside its own arena: a group's runs there, or those it keeps apart.
-            if (ReferenceEquals(group.Arena, arena))
-            {
-                foreach (var run in group.Runs)
-                {
-                    if (run.First < first || run.First >= first + count) continue;
-                    if (cut < 0 || run.First < cut) cut = run.First;
-                }
-            }
-
-            foreach (var run in group.OtherRuns)
-            {
-                if (ReferenceEquals(run.Arena, arena) && run.First >= first && run.First < first + count && (cut < 0 || run.First < cut))
-                {
-                    cut = run.First;
-                }
-            }
-        }
-
-        return cut > first ? cut : -1;   // a cut at the very start is not a cut: the whole segment paints after
     }
 
     // A group's units map onto its run one-for-one only when the run accounts for all of them; a partly-culled group gives

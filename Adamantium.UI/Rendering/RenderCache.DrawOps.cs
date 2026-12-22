@@ -408,8 +408,7 @@ public partial class RenderCache
 
             if (ReferenceEquals(batch, _materialBatch)) NoteMaterialSegment(segment);
 
-            if (ReferenceEquals(batch, _instancedFill)) RecordInstancedFlush(segment);
-            else RecordSegment(batch.BatchId, segment, batch.Layer < BatchLayer.Rect);
+            RecordFlush(batch, segment);
         }
 
         _haloOverOwner = null;
@@ -445,33 +444,18 @@ public partial class RenderCache
         }
     }
 
-    private void RecordInstancedFlush(int flush)
-    {
-        if (!_recording || flush < 0) return;
-
-        RecordOp(new RenderOp
-        {
-            Kind = RenderOpKind.InstancedFlush, Batch = InstancedFillCollector.ArenaBatchId, SegId = flush,
-            Clip = _batchClip, Order = _recordOrder
-        });
-    }
-
-    // Record a batch segment op (the immediate draw already happened in Flush; this only appends it for a clean-frame
+    // Record a flushed batch (the immediate draw already happened in Flush; this only appends it for a clean-frame
     // replay). A Flush that drew nothing returns -1 and records nothing.
-    private void RecordSegment(byte batch, int segId, bool underTheFills)
+    private void RecordFlush(IPendingBatch batch, int segId)
     {
         if (!_recording || segId < 0) return;
 
-        // A segment's paint span runs from the first group that filled it to the one being recorded when it flushed. Only
-        // the RECT batch is ever spliced into, so only its span is tracked exactly. A layer UNDER the fills (an outer
-        // shadow) is drawn under everything of its cycle, so it spans the whole cycle: as a point at the cycle's end, a
-        // newcomer of the cycle was placed in front of it - and so in front of the fills over it, under a pane's plate.
-        // The others are points, which is all their ops are compared by.
+        // It may hold draws of any rank since the last flush - of a later one, when a copy of a cloned subtree begins again.
         RecordOp(new RenderOp
         {
-            Kind = RenderOpKind.Segment, Batch = batch, SegId = segId, Clip = _batchClip,
-            Order = _recordOrder,
-            OrderFirst = batch == 0 ? _rectSegStart : underTheFills ? Math.Min(_cycleStart, _recordOrder) : _recordOrder
+            Kind = ReferenceEquals(batch, _instancedFill) ? RenderOpKind.InstancedFlush : RenderOpKind.Segment,
+            Batch = batch.BatchId, SegId = segId, Clip = _batchClip,
+            Order = Math.Max(_cycleStart, _recordOrder), OrderFirst = Math.Min(_cycleStart, _recordOrder)
         });
     }
 

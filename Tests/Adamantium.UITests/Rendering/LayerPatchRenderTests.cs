@@ -262,11 +262,12 @@ public class LayerPatchRenderTests
         });
     }
 
-    // A layer of rectangles spans the ranks up to what ended it; one of an ellipse is known by that end alone, so what
-    // lies between belongs to neither layer. So stands a list's badge with its arrows after the value.
+    // What appears after a layer's draws and before what ended it: beside those draws, and over them. So stands a list's
+    // badge with its arrows after the value.
     [TestCase(false, 60)]
     [TestCase(false, 20)]
     [TestCase(true, 60)]
+    [TestCase(true, 20)]
     public void ControlsAppearingBetweenTwoCutOnes_AreDrawnInTheirOwnOrder(bool ellipse, double left)
     {
         FrameTrace.Enabled = true;
