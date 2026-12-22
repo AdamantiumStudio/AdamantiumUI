@@ -198,6 +198,9 @@ public sealed class PanInertia
             return true;
         }
 
+        // The loop's clock counts whole milliseconds, so without a limit most ticks bring no time: nothing to judge by.
+        if (seconds <= 0) return false;
+
         if (_target is null && Edges is { } edges)
         {
             if (!FlickWithin(edges, seconds)) return false;
@@ -226,12 +229,10 @@ public sealed class PanInertia
 
         _apply(next);
         var after = _read();
-        var moved = (after - before).Length();
-
-        var done = _target is { } goal
-            ? (goal - after).Length() < SettledDistance || moved < StuckDistance
-            : _velocity.Length() < MinFlickSpeed || moved < StuckDistance;
-        if (!done)
+        var arrived = _target is { } goal
+            ? (goal - after).Length() < SettledDistance
+            : _velocity.Length() < MinFlickSpeed;
+        if (!arrived && !IsHeld(before, next, after))
         {
             return false;
         }
@@ -240,6 +241,17 @@ public sealed class PanInertia
         _registered = false;
         _settled?.Invoke();
         return true;
+    }
+
+    // Whether the owner took the step along neither axis, which ends the motion.
+    private static bool IsHeld(Vector2<double> before, Vector2<double> wanted, Vector2<double> after) =>
+        !Moved(before.X, wanted.X, after.X) && !Moved(before.Y, wanted.Y, after.Y);
+
+    // A step merely short counts as well: a loop without a limit makes thousands of them a second.
+    private static bool Moved(double before, double wanted, double after)
+    {
+        var step = Math.Abs(wanted - before);
+        return step > 0 && Math.Abs(after - before) >= Math.Min(StuckDistance, step / 2);
     }
 
     private bool FlickWithin(Func<Vector2<double>, Vector2<double>> edges, double seconds)
@@ -262,9 +274,7 @@ public sealed class PanInertia
             var next = new Vector2<double>(x, y);
             _apply(next);
 
-            // The owner would not move it: a step that does not move ends the motion, as without edges.
-            var stuck = (_read() - position).Length() < StuckDistance && (next - position).Length() >= StuckDistance;
-            return stuck || xDone && yDone;
+            return IsHeld(position, next, _read()) || xDone && yDone;
         }
         catch
         {
