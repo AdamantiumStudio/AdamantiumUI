@@ -390,13 +390,25 @@ public class UIRoot3DSceneTests
     [Test]
     public void AName_WhoseLettersArriveLater_AppearsWithoutANudge()
     {
+        // Text drawn before makes the pipelines: in a frame that makes them the letters have time to land.
+        var before = new Entity(null, "Before");
+        before.AddComponent(new UIRoot3D { Content = new TextBlock { Text = "a", FontSize = 23 } });
+        _universe.EntityWorld.EntityManager.AddEntity(before, _universe.EntityWorld.MainScene);
+        Draw("root3d-name-before.png");
+        _universe.EntityWorld.EntityManager.RemoveEntity(before);
+
         FontAtlasStore.SynchronousFill = false;
         var entity = new Entity(null, "Named");
         entity.Transform.Position = WorldPosition.Zero;
-        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
+        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once. Many of
+        // them, or they are all made within the frame that asks.
         var root = new UIRoot3D
         {
-            Content = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock
+            {
+                Text = "ABCDEFGIJKLMNOPQRSTUVWXYZHyxbcdefghijklmnopqrstuvwz0123456789@#%&", FontSize = 23,
+                Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255))
+            }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
