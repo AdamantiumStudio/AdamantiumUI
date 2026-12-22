@@ -38,6 +38,7 @@
                                 <Grid ColumnDefinitions="*,Auto">
                                     <ContentPresenter
                                             x:Name="PART_ContentPresenter"
+                                            ClipToBounds="True"
                                             TextTrimming="CharEllipses"
                                             HorizontalAlignment="Left"
                                             VerticalAlignment="Center"
