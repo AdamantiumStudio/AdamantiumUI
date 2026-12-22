@@ -9,7 +9,7 @@ public class SharedDeviceService : IGraphicsDeviceService
 {
     public bool IsInDebugMode { get; set; }
 
-    public IGraphicsDeviceFactory GraphicsDeviceFactory => null;
+    public IGraphicsDeviceFactory GraphicsDeviceFactory { get; set; }
 
     public bool IsReady => GpuFixture.Main != null;
 
@@ -38,11 +38,20 @@ public class SharedDeviceService : IGraphicsDeviceService
     {
     }
 
+    /// <summary>Tells everyone what a service that made its main device again tells: the render devices are made anew,
+    /// on the one main device.</summary>
+    public void RemakeDevices()
+    {
+        MainGraphicsDevice.WaitIdle();
+        DeviceChangeBegin?.Invoke(this, EventArgs.Empty);
+        DeviceChangeEnd?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler<EventArgs> DeviceCreated { add { } remove { } }
 
-    public event EventHandler<EventArgs> DeviceChangeBegin { add { } remove { } }
+    public event EventHandler<EventArgs> DeviceChangeBegin;
 
-    public event EventHandler<EventArgs> DeviceChangeEnd { add { } remove { } }
+    public event EventHandler<EventArgs> DeviceChangeEnd;
 
     public event EventHandler<EventArgs> DeviceLost { add { } remove { } }
 

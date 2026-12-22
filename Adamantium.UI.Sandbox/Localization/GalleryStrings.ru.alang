@@ -1,14 +1,9 @@
 <Language>
-    <Phrase Key="TabPlacement" Text="Полоса вкладок:"/>
     <Phrase Key="ContentSlide" Text="Смена содержимого:"/>
     <Phrase Key="Indicator" Text="Индикатор:"/>
     <Phrase Key="Loading" Text="Загрузка..."/>
     <Phrase Key="FindTab" Text="Найти вкладку"/>
 
-    <Phrase Key="Top" Text="Сверху"/>
-    <Phrase Key="Bottom" Text="Снизу"/>
-    <Phrase Key="Left" Text="Слева"/>
-    <Phrase Key="Right" Text="Справа"/>
     <Phrase Key="None" Text="Без анимации"/>
     <Phrase Key="SlideLeft" Text="Сдвиг влево"/>
     <Phrase Key="SlideRight" Text="Сдвиг вправо"/>

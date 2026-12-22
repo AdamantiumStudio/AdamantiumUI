@@ -981,6 +981,43 @@ public class GpuRenderUnitTests
         Assert.That(worst, Is.LessThanOrEqualTo(2), "the paletted frame differs from the full-color one");
     }
 
+    // The card was opened again and what lived on it died: the frames are decoded and uploaded once more.
+    [Test]
+    public void AnAnimationWhoseTexturesDiedWithTheirDevice_IsBuiltAgain()
+    {
+        const int side = 64;
+        var resources = new DeviceResourceFactory(_device);
+        using var picture = Animation();
+        BuildFrameArray(picture, resources);
+        var (array, palette) = (picture.FrameArrayTexture, picture.FramePalette);
+        Assume.That(palette, Is.Not.Null, "precondition: the animation fits one palette");
+        var before = DrawnFrame();
+        GpuTestDevice.Reclaim();
+        array.Dispose();
+        palette.Dispose();
+
+        BuildFrameArray(picture, resources);
+
+        Assert.That(picture.FrameArrayTexture, Is.Not.Null.And.Not.SameAs(array));
+        Assert.That(picture.FramePalette, Is.Not.Null.And.Not.SameAs(palette));
+        Assert.That(before.Distinct().Count(), Is.GreaterThan(100), "precondition: the picture was actually drawn");
+        Assert.That(DrawnFrame(), Is.EqualTo(before));
+
+        uint[] DrawnFrame()
+        {
+            using var renderer = new OffscreenTestRenderer(_device, new RenderUnitFactory(_device, resources), side, side)
+            {
+                ClearColor = Colors.Black
+            };
+            var root = new TestRoot(side, side);
+            root.Add(new TestControl
+            {
+                RenderAction = s => s.DrawImageFrame(picture, null, new Rect(0, 0, side, side), new CornerRadius(0), 0)
+            });
+            return Drawn(renderer, root, side, side);
+        }
+    }
+
     // Freed on the finalizer thread, the textures left the registry under another test and could die under a frame.
     [Test]
     public void AnAnimationNobodyDisposed_RetiresItsTextures_FromTheFinalizerToo()

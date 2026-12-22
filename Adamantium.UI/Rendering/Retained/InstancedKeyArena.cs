@@ -50,8 +50,7 @@ internal sealed class InstancedKeyArena : BatchArena
 
     public override void SetSegmentScissor(int id, Rectangle<int> scissor) => _collector.SetFlushScissor(id, scissor);
 
-    /// <summary>No footprint is kept per flush record, so a placement cannot prove it misses this one and cuts instead of
-    /// joining. A cut is refused below anyway, so the honest answer is "unknown" rather than a guess in either direction.</summary>
+    /// <summary>No footprint is kept per flush record: unknown.</summary>
     public override Rect SegmentBounds(int id) => Rect.Empty;
 
     public override void GrowSegmentBounds(int id, Rect bounds) { }

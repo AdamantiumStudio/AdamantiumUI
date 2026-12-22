@@ -69,9 +69,6 @@ public partial class GalleryViewModel
     // What the field over the strip looks for in the tabs' titles; empty shows them all.
     [Bindable] private string _tabSearch;
 
-    // Drives the TabControl.TabStripPlacement from a DropDown (enum-bound) so the strip can move to any edge live.
-    [Bindable] private TabStripPlacement _tabPlacement = TabStripPlacement.Left;
-
     // Drives the TabControl.ContentTransition from a DropDown (enum-bound) so the tab-content slide mode switches live.
     [Bindable] private ContentTransition _slideMode = ContentTransition.SlideLeft;
 

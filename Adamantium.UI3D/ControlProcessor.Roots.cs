@@ -83,7 +83,6 @@ public sealed partial class ControlProcessor
 
     private void DisposeRootResources()
     {
-        _rootDrawing?.DisposeUnits();
         _rootDrawing?.DisposeDeviceResources();
         _rootUnits?.Dispose();
         _rootDrawing = null;

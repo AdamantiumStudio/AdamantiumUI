@@ -451,13 +451,15 @@
         <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- The list keeps its own PADDING: that is where its height comes from, and taking it away to match the cell's
-         left inset collapsed the control to the height of the word in it. Only the rounding and the frame go. -->
+    <!-- The list fills the cell and is padded at the sides alone: a row has no room for the header's own padding over a
+         line, and the value is cut at its edge. -->
     <Style Selector="DropDown.DataGridEditor">
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="11 0 8 0"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
     <!-- A date, a time or a length in a cell: square, no frame, the text where the cell had it. One style a type - a

@@ -71,6 +71,94 @@ public class RenderCacheTests
         Assert.That(_factory.Created.Select(u => u.Component), Does.Not.Contain(b));
     }
 
+    // The device was made again and the cache with it: the tree reads recorded, but by a cache that is gone.
+    [Test]
+    public void ATreeAnotherCacheRecorded_IsDrawnByANewOne()
+    {
+        var control = AddControl();
+        DrawsRectangle(control);
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { control }));
+    }
+
+    // A kept view (x:KeepAlive) left before the devices were made again: it comes back into a cache that has recorded
+    // other things since, and nothing of it is dirty.
+    [Test]
+    public void AParkedViewAnotherCacheRecorded_IsDrawnOnItsReturn()
+    {
+        AddControl();
+        var view = AddControl();
+        var inside = new TestControl();
+        view.Add(inside);
+        DrawsRectangle(inside);
+        RenderFrame();
+        ParkedSubtree.Park(view);
+        _root.Remove(view);
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        _root.Add(view);
+        ParkedSubtree.Unpark(view);
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { inside }));
+    }
+
+    // The same for what was collapsed while the devices were made again.
+    [Test]
+    public void ACollapsedViewAnotherCacheRecorded_IsDrawnWhenShown()
+    {
+        AddControl();
+        var view = AddControl();
+        var inside = new TestControl();
+        view.Add(inside);
+        DrawsRectangle(inside);
+        RenderFrame();
+        view.Visibility = Visibility.Collapsed;
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        view.Visibility = Visibility.Visible;
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { inside }));
+    }
+
+    // An element another window took over is the other window's: the one it left disturbs it no more as it closes.
+    [Test]
+    public void ACacheThatGoes_LeavesAloneWhatLeftItsTree()
+    {
+        var control = AddControl();
+        DrawsRectangle(control);
+        RenderFrame();
+        _root.Remove(control);
+        RenderFrame();
+        var other = new TestRoot();
+        var othersCache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        othersCache.DrawsTreeOf(other);
+        other.Add(control);
+        othersCache.BuildFromVisualTree(other);
+
+        _cache.DisposeDeviceResources();
+
+        Assert.That(control.IsGeometryValid, Is.True);
+    }
+
+    private void RemakeCache()
+    {
+        _cache.DisposeDeviceResources();
+        _factory = new FakeRenderUnitFactory();
+        _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.DrawsTreeOf(_root);
+    }
+
     [Test]
     public void GrowingCommandCount_DoesNotThrow_AndCreatesUnit()
     {

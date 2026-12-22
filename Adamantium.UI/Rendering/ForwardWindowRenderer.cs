@@ -243,13 +243,12 @@ public class ForwardWindowRenderer : WindowRendererBase
     // of relying on attachment-based reconciliation. Caller must ensure the GPU is idle first (the designer waits).
     public override void ResetCache() => _renderCache.DisposeUnits();
 
-    // Free this window's GPU resources on close: the render cache's retained units (buffers) first, then the presenter
+    // Free this window's GPU resources on close: all the render cache holds first, then the presenter
     // (swapchain) via the base. The owning render device is disposed by WindowRenderService.UnloadContent after this.
     public override void Dispose()
     {
         DropVerifier();
-        _renderCache.DisposeUnits();
-        _renderCache.DisposeDeviceResources();   // the batch rings + transform table: nothing else owns them
+        _renderCache.DisposeDeviceResources();
         _renderCache.Dirty.Retire();   // ...and this window's marks: nobody records from them now
         base.Dispose();
     }

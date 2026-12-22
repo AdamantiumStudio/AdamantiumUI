@@ -45,6 +45,7 @@ public class UIRoot3DSceneTests
     private static readonly Color Green = Color.FromRgba(40, 200, 60);
 
     private Universe _universe;
+    private SharedDeviceService _devices;
     private OffscreenOutput _output;
     private RenderingService _rendering;
     private ControlProcessor _controls;
@@ -60,7 +61,8 @@ public class UIRoot3DSceneTests
         registry.RegisterInstance<IWindowingPlatform>(host);
         // Given its instance of the UI as it is made, as a game makes its universe: one extending the default.
         _given = new GamesUniverseUI();
-        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService()).WithUI(_given);
+        _devices = new SharedDeviceService();
+        _universe = new Universe(UniverseMode.Slave, false, container, _devices).WithUI(_given);
         _universe.InitializeUniverse();
         _universe.FrameMode = FrameMode.Continuous;
         _universe.EntityWorld.CreateService<TransformService>(_universe.EntityWorld);
@@ -92,6 +94,22 @@ public class UIRoot3DSceneTests
         var pixels = Draw("root3d-plate.png");
 
         Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, Describe(pixels, PlatePixel(plate)));
+    }
+
+    [Test]
+    public void APlate_IsStillDrawn_AfterTheDevicesAreMadeAgain()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        var before = Draw("root3d-device-before.png");
+
+        _devices.RemakeDevices();
+        var after = Draw("root3d-device-after.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(before, PlatePixel(plate), Red), Is.True, Describe(before, PlatePixel(plate)));
+            Assert.That(Shows(after, PlatePixel(plate), Red), Is.True, Describe(after, PlatePixel(plate)));
+        });
     }
 
     [Test]
@@ -390,13 +408,25 @@ public class UIRoot3DSceneTests
     [Test]
     public void AName_WhoseLettersArriveLater_AppearsWithoutANudge()
     {
+        // Text drawn before makes the pipelines: in a frame that makes them the letters have time to land.
+        var before = new Entity(null, "Before");
+        before.AddComponent(new UIRoot3D { Content = new TextBlock { Text = "a", FontSize = 23 } });
+        _universe.EntityWorld.EntityManager.AddEntity(before, _universe.EntityWorld.MainScene);
+        Draw("root3d-name-before.png");
+        _universe.EntityWorld.EntityManager.RemoveEntity(before);
+
         FontAtlasStore.SynchronousFill = false;
         var entity = new Entity(null, "Named");
         entity.Transform.Position = WorldPosition.Zero;
-        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
+        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once. Many of
+        // them, or they are all made within the frame that asks.
         var root = new UIRoot3D
         {
-            Content = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock
+            {
+                Text = "ABCDEFGIJKLMNOPQRSTUVWXYZHyxbcdefghijklmnopqrstuvwz0123456789@#%&", FontSize = 23,
+                Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255))
+            }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);

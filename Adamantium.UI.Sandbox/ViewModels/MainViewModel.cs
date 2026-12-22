@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Adamantium.Graphics.Core;
+using Adamantium.Multiverse;
 using Adamantium.MVVM;
 using Adamantium.Navigation;
 using Adamantium.UI.Controls;
@@ -35,6 +36,7 @@ public partial class MainViewModel
         _dialogs = dialogs;
         _application = application;
         _graphics = graphics;
+        _graphics.DeviceChangeEnd += OnDeviceChanged;
         _diagnostics = diagnostics;
         _overlays = overlays;
         _updateRate = application.UpdateRate;
@@ -160,6 +162,28 @@ public partial class MainViewModel
 
     partial void OnUnlimitedUpdateRateChanged(bool value) => _application.UnlimitedUpdateRate = value;
 
+    /// <summary>The graphics back end the sandbox draws with, now and from the next start.</summary>
+    [Bindable] private GraphicsBackendKind _graphicsBackend = GraphicsBackendSwitch.Read();
+
+    public IReadOnlyList<GraphicsBackendKind> GraphicsBackends { get; } = GraphicsBackendSwitch.FindAvailable();
+
+    public bool HasGraphicsBackendChoice => GraphicsBackends.Count > 1;
+
+    partial void OnGraphicsBackendChanged(GraphicsBackendKind value) =>
+        _graphics.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithSelectedBackend(value).Build();
+
+    // Another device, maybe of another back end: it could be made, so the next start takes it too, and which descriptor
+    // models it has is asked anew.
+    private void OnDeviceChanged(object sender, System.EventArgs e)
+    {
+        GraphicsBackendSwitch.Write(GraphicsBackend);
+        _descriptorModels = null;
+        _descriptorModel = null;
+        RaisePropertyChanged(nameof(DescriptorModels));
+        RaisePropertyChanged(nameof(DescriptorModel));
+        RaisePropertyChanged(nameof(DescriptorModelInUse));
+    }
+
     private IReadOnlyList<DescriptorModelOption> _descriptorModels;
     private DescriptorModelOption _descriptorModel;
 
@@ -227,8 +251,8 @@ public partial class MainViewModel
 
         if (chosen is { IsSupported: true } || _graphics.MainGraphicsDevice == null) return chosen ?? auto;
 
-        Serilog.Log.Logger.Warning("Descriptor model {Model} is not supported on this GPU - the sandbox starts on Auto", saved);
-        DescriptorModelChoice.Write(auto.Model);
+        // The choice stays: another back end may have the model.
+        Serilog.Log.Logger.Warning("Descriptor model {Model} is not supported on this device - Auto is shown", saved);
         return auto;
     }
 

@@ -109,6 +109,97 @@ public class PanInertiaTests
         Assert.That(_position.Y, Is.EqualTo(200));
     }
 
+    // A loop without a limit ticks some 200 000 times a second.
+    [Test]
+    public void AGlideArrivesHoweverShortTheFrames()
+    {
+        var inertia = Make();
+
+        inertia.GlideTo(new Vector2<double>(0, 100));
+        for (var i = 0; i < 400_000 && inertia.IsActive; i++) TreeLoop.Animations.Tick(1.0 / 200_000);
+
+        Assert.That(_position.Y, Is.EqualTo(100));
+    }
+
+    [Test]
+    public void AFlickCoastsAsFarHoweverShortTheFrames()
+    {
+        var inertia = Make();
+
+        inertia.Fling(new Vector2<double>(1000, 0));
+        for (var i = 0; i < 400_000 && inertia.IsActive; i++) TreeLoop.Animations.Tick(1.0 / 200_000);
+
+        Assert.That(_position.X, Is.EqualTo((1000 - inertia.MinFlickSpeed) / inertia.Friction).Within(1));
+    }
+
+    // As the loop's clock has it: whole milliseconds, and no time at all between them.
+    [Test]
+    public void TicksThatBringNoTimeEndNeitherAGlideNorAFlick()
+    {
+        var inertia = WithEdges();
+
+        inertia.GlideTo(new Vector2<double>(0, 100));
+        TickMostlyWithoutTime(inertia);
+        Assert.That(_position.Y, Is.EqualTo(100));
+
+        inertia.Fling(new Vector2<double>(0, 1000));
+        TickMostlyWithoutTime(inertia);
+        Assert.That(_position.Y, Is.EqualTo(100 + (1000 - inertia.MinFlickSpeed) / inertia.Friction).Within(1));
+        Assert.That(inertia.IsActive, Is.False);
+    }
+
+    private static void TickMostlyWithoutTime(PanInertia inertia)
+    {
+        for (var i = 0; i < 40_000 && inertia.IsActive; i++) TreeLoop.Animations.Tick(i % 10 == 9 ? 0.001 : 0);
+    }
+
+    [Test]
+    public void AFlickWithEdgesCoastsAsFarHoweverShortTheFrames()
+    {
+        var inertia = WithEdges();
+
+        inertia.Fling(new Vector2<double>(0, 1000));
+        for (var i = 0; i < 400_000 && inertia.IsActive; i++) TreeLoop.Animations.Tick(1.0 / 200_000);
+
+        Assert.That(_position.Y, Is.EqualTo((1000 - inertia.MinFlickSpeed) / inertia.Friction).Within(1));
+    }
+
+    [Test]
+    public void AnAxisTheOwnerHoldsLeavesTheOtherToCoastHoweverShortTheFrames()
+    {
+        var inertia = Make();
+        _limit = 0;
+
+        inertia.Fling(new Vector2<double>(600, 300));
+        for (var i = 0; i < 400_000 && inertia.IsActive; i++) TreeLoop.Animations.Tick(1.0 / 200_000);
+
+        Assert.That(_position.Y, Is.GreaterThan(45), "some 48 at 60 frames a second");
+    }
+
+    [Test]
+    public void AGlideThatClosesOnNothingEnds()
+    {
+        var inertia = Make();
+        inertia.SmoothRate = 0;
+
+        inertia.GlideTo(new Vector2<double>(0, 100));
+        TreeLoop.Animations.Tick(1.0 / 60.0);
+
+        Assert.That(inertia.IsActive, Is.False);
+    }
+
+    [Test]
+    public void AGlideTheOwnerKeepsShortEndsHoweverShortTheFrames()
+    {
+        var inertia = Make();
+        _limit = 0;
+
+        inertia.GlideTo(new Vector2<double>(100, 0));
+        TreeLoop.Animations.Tick(1.0 / 200_000);
+
+        Assert.That(inertia.IsActive, Is.False);
+    }
+
     [Test]
     public void AGlideStillWorksAfterTheHeartbeatWasReset()
     {

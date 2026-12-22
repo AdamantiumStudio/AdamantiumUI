@@ -51,7 +51,7 @@ public class LayerPlacementRenderTests
 
     // Cards stacked in the TOP band (disjoint, so one segment holds them all), each followed by an empty sibling whose rank
     // therefore lands INSIDE that segment's paint span - which is what makes it a placement question at all.
-    private static Scene NewScene()
+    private static Scene NewScene(double overHeight = CardHeight)
     {
         var device = GpuTestDevice.Device;
         var factory = new RenderUnitFactory(device, new StubResourceFactory());
@@ -71,7 +71,7 @@ public class LayerPlacementRenderTests
             far[i] = Placed(new Rect(0, FarY, Dim, CardHeight));
             stage.Add(far[i]);
 
-            over[i] = Placed(new Rect(0, y, 20, CardHeight));
+            over[i] = Placed(new Rect(0, y, 20, overHeight));
             stage.Add(over[i]);
         }
 
@@ -141,6 +141,22 @@ public class LayerPlacementRenderTests
 
         var patched = Pixels(scene.Renderer);
         Assert.That(LayerProbe.Splits, Is.GreaterThan(0), "it covers a card in that layer, so the layer has to be cut at its rank");
+        AssertMatchesAFullWalk(scene, patched, "the newcomer must land exactly where a full walk puts it");
+    }
+
+    // ...and one that reaches the next card as well: over the one and under the other.
+    [Test]
+    public void ANewcomerBetweenTwoCards_CutsTheLayer()
+    {
+        using var scene = NewScene(CardHeight * 2);
+
+        LayerProbe.Reset();
+        scene.Over[1].RenderAction = s => s.DrawRectangle(Brushes.Green, new Rect(0, 2, 20, CardHeight * 2 - 4));
+        scene.Over[1].Invalidate();
+        scene.Draw();
+
+        var patched = Pixels(scene.Renderer);
+        Assert.That(LayerProbe.Splits, Is.GreaterThan(0), "it is between two cards of that layer, so the layer has to be cut at its rank");
         AssertMatchesAFullWalk(scene, patched, "the newcomer must land exactly where a full walk puts it");
     }
 
@@ -458,7 +474,7 @@ public class LayerPlacementRenderTests
         // NOT clipped on purpose. Turning ClipToBounds on here does make the boundary case reachable (a clipped control
         // records scissor ops, and an insertion point backed up over them lands between two layers) - and it then fails,
         // by 74 pixels, with the layer bookkeeping bypassed entirely. That is the documented limit of the flat stream
-        // (see OpIndexForRank and BorderPatchRenderTests.ANeighborAppearing_DoesNotCostABorderItsRing), not this.
+        // (see OpIndexForNewcomer and BorderPatchRenderTests.ANeighborAppearing_DoesNotCostABorderItsRing), not this.
         for (var lap = 0; lap < 6; lap++)
         {
             // Alternate the two kinds of placement, so inserts land both inside a layer and at its edges.

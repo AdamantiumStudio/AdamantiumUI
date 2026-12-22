@@ -1243,11 +1243,16 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ApplyLevel();
         NSWindow.SetAlphaValue(_nsWindow, double.IsNaN(traits.Opacity) ? 1 : Math.Clamp(traits.Opacity, 0, 1));
         NSWindow.SetIgnoresMouseEvents(_nsWindow, traits.TransparentToInput);
-        CAMetalLayer.SetOpaque(_layer, !traits.SeeThrough);
         if (traits.SeeThrough)
+        {
+            // Before the first frame; the layer is never made opaque again, which slows the frames of Metal 4.
+            CAMetalLayer.SetOpaque(_layer, false);
             NSWindow.MakeTransparent(_nsWindow);
+        }
         else
+        {
             NSWindow.MakeOpaque(_nsWindow);
+        }
         NSWindow.SetHasShadow(_nsWindow, traits.HasShadow);
         if (NSWindow.IsVisible(_nsWindow))
         {

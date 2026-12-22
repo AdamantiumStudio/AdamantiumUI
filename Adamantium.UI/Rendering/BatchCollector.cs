@@ -308,9 +308,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
     /// its shapes and one over them.</summary>
     public required BatchLayer Layer { get; init; }
 
-    /// <summary>Whether anything is waiting to be flushed. The recorder needs it to know WHERE the next segment's paint
-    /// span begins: a segment glues every control that falls between two flushes, so its span starts with the first one
-    /// that put something in it - and the only moment that is knowable is while the segment is still empty.</summary>
+    /// <summary>Whether anything is waiting to be flushed.</summary>
     public bool HasPending => _hasUnion;
 
     /// <summary>The logical union of what is waiting to be flushed - the same four numbers <see cref="Flush"/> records on

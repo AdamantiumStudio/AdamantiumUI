@@ -1,7 +1,7 @@
 namespace Adamantium.UI.Rendering;
 
 // One flush cycle of the recorded frame: draws whose mutual order does not matter, owning a slice of the op stream by
-// rank interval. A newcomer in the interval joins it if it overlaps nothing there, else opens a layer right after.
+// rank interval. A newcomer in the interval joins it, at the place its overlaps leave it (OpIndexForNewcomer).
 internal sealed class RenderLayer
 {
     /// <summary>Paint rank of the first draw in this layer, and of the last. Together they are the layer's PLACE in the
