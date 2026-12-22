@@ -402,7 +402,8 @@ public partial class RenderCache
     private void NoteOpInserted(int index)
     {
         // Every insert must grow exactly one layer, or later layers' windows slide; an op on a boundary belongs to the
-        // layer ending there.
+        // layer ending there when that one spans its rank, for there OpIndexForRank looks for its place among the others.
+        var rank = _ops[index].Order;
         var taken = -1;
         for (var i = 0; i < _layers.Count; i++)
         {
@@ -410,7 +411,12 @@ public partial class RenderCache
             var end = layer.OpFirst + layer.OpCount;
 
             if (index >= layer.OpFirst && index < end) { taken = i; break; }
-            if (index == end) { taken = i; continue; }   // the boundary: this layer takes it, unless the next one starts here
+            if (index == end)
+            {
+                taken = i;
+                if (layer.Covers(rank)) break;
+                continue;   // spanned by neither: the next one takes it, if it starts here
+            }
             if (index < layer.OpFirst) { if (taken < 0) taken = i; break; }
         }
 
@@ -419,7 +425,7 @@ public partial class RenderCache
 
         _layers[taken].OpCount++;
         // Its rank too: one from between two layers must be found there by the next newcomer, which else goes before it.
-        _layers[taken].Cover(_ops[index].Order);
+        _layers[taken].Cover(rank);
         for (var i = taken + 1; i < _layers.Count; i++) _layers[i].OpFirst++;
     }
 

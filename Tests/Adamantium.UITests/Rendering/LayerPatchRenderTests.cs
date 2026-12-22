@@ -262,10 +262,12 @@ public class LayerPatchRenderTests
         });
     }
 
-    // An ellipse cut by its own control is a layer to itself, known by the rank of what ended it: what lies between the
-    // two belongs to neither layer. So stands a list's badge with its arrows after the value.
-    [Test]
-    public void ControlsAppearingBetweenTwoLayers_AreDrawnInTheirOwnOrder()
+    // A layer of rectangles spans the ranks up to what ended it; one of an ellipse is known by that end alone, so what
+    // lies between belongs to neither layer. So stands a list's badge with its arrows after the value.
+    [TestCase(false, 60)]
+    [TestCase(false, 20)]
+    [TestCase(true, 60)]
+    public void ControlsAppearingBetweenTwoCutOnes_AreDrawnInTheirOwnOrder(bool ellipse, double left)
     {
         FrameTrace.Enabled = true;
         var device = GpuTestDevice.Device;
@@ -273,9 +275,11 @@ public class LayerPatchRenderTests
         var stage = Placed(new Rect(0, 0, Dim, Dim));
         var cut = Placed(new Rect(0, 0, 40, 40));
         cut.ClipToBounds = true;
-        cut.RenderAction = s => s.DrawEllipse(new Rect(0, 0, 40, 40), Brushes.Blue, 0, 360, EllipseType.Sector);
+        cut.RenderAction = s => _ = ellipse
+            ? s.DrawEllipse(new Rect(0, 0, 40, 40), Brushes.Blue, 0, 360, EllipseType.Sector)
+            : s.DrawRectangle(Brushes.Blue, new Rect(0, 0, 40, 40));
         stage.Add(cut);
-        var stacked = new[] { Placed(new Rect(60, 0, 40, 40)), Placed(new Rect(64, 4, 32, 32)), Placed(new Rect(68, 8, 24, 24)) };
+        var stacked = new[] { Placed(new Rect(left, 0, 40, 40)), Placed(new Rect(left + 4, 4, 32, 32)), Placed(new Rect(left + 8, 8, 24, 24)) };
         foreach (var each in stacked) stage.Add(each);
         var last = Placed(new Rect(0, 60, 40, 40));
         last.ClipToBounds = true;
