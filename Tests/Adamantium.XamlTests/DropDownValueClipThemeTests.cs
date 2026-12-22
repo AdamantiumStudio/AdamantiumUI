@@ -84,7 +84,7 @@ public class DropDownValueClipThemeTests
     }
 
     // The value is cut by height as well. A header asked to be lower than the theme's least stays at that, which a line
-    // must fit in whole.
+    // must fit in, less at most the leading of a system font with a taller line, as Windows' is.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
@@ -96,7 +96,7 @@ public class DropDownValueClipThemeTests
         var drop = Lay(20, null);
 
         Assert.That(drop.Bounds.Height, Is.EqualTo(drop.MinHeight));
-        Assert.That(ValueOf(drop).Bounds.Height, Is.EqualTo(line).And.GreaterThan(10));
+        Assert.That(ValueOf(drop).Bounds.Height, Is.GreaterThan(line - 2).And.GreaterThan(10));
     }
 
     [TestCase("Fluent")]
@@ -111,7 +111,8 @@ public class DropDownValueClipThemeTests
         table.ApplyCurrentTheme();
         TreeLoop.Of(table);
 
-        var value = ValueOf(Lay(table.RowHeight, null, "DataGridEditor"));
+        // The active cell is framed by a line on each side.
+        var value = ValueOf(Lay(table.RowHeight - 2, null, "DataGridEditor"));
 
         Assert.That(value.Bounds.Height, Is.EqualTo(line).And.GreaterThan(10), $"in {table.RowHeight}");
     }

@@ -418,6 +418,8 @@ public partial class RenderCache
         if (taken < 0) return;   // nothing recorded yet - the op opens the stream, and the walk will open its layer
 
         _layers[taken].OpCount++;
+        // Its rank too: one from between two layers must be found there by the next newcomer, which else goes before it.
+        _layers[taken].Cover(_ops[index].Order);
         for (var i = taken + 1; i < _layers.Count; i++) _layers[i].OpFirst++;
     }
 

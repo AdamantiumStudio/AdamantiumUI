@@ -262,6 +262,48 @@ public class LayerPatchRenderTests
         });
     }
 
+    // An ellipse cut by its own control is a layer to itself, known by the rank of what ended it: what lies between the
+    // two belongs to neither layer. So stands a list's badge with its arrows after the value.
+    [Test]
+    public void ControlsAppearingBetweenTwoLayers_AreDrawnInTheirOwnOrder()
+    {
+        FrameTrace.Enabled = true;
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new StubResourceFactory());
+        var stage = Placed(new Rect(0, 0, Dim, Dim));
+        var cut = Placed(new Rect(0, 0, 40, 40));
+        cut.ClipToBounds = true;
+        cut.RenderAction = s => s.DrawEllipse(new Rect(0, 0, 40, 40), Brushes.Blue, 0, 360, EllipseType.Sector);
+        stage.Add(cut);
+        var stacked = new[] { Placed(new Rect(60, 0, 40, 40)), Placed(new Rect(64, 4, 32, 32)), Placed(new Rect(68, 8, 24, 24)) };
+        foreach (var each in stacked) stage.Add(each);
+        var last = Placed(new Rect(0, 60, 40, 40));
+        last.ClipToBounds = true;
+        last.RenderAction = s => s.DrawRectangle(Brushes.Blue, new Rect(0, 0, 40, 40));
+        stage.Add(last);
+        using var scene = new Scene
+        {
+            Renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Black },
+            Root = new VisualRoot(stage, Dim, Dim),
+            Backdrops = stacked
+        };
+        scene.Draw();
+
+        var brushes = new[] { Brushes.Red, Brushes.White, Brushes.Green };
+        for (var i = 0; i < stacked.Length; i++)
+        {
+            var (brush, size) = (brushes[i], stacked[i].RenderSize);
+            stacked[i].RenderAction = s => s.DrawRectangle(brush, new Rect(0, 0, size.Width, size.Height));
+            stacked[i].Invalidate();
+        }
+
+        scene.Draw();
+
+        Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.True, $"patched, not walked: {FrameTrace.Refuser}");
+        Assert.That(scene.Renderer.Cache.LayersDescribeTheStream(out var why), Is.True, why);
+        AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "each of the three is drawn over the one before it");
+    }
+
     private sealed class StubResourceFactory : IResourceFactory
     {
         public uint MaxTextureDimension => uint.MaxValue;
