@@ -47,6 +47,8 @@
 		<ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" ReferenceOutputAssembly="false" />
 		<None Include="buildTransitive\Adamantium.UI.targets" Pack="true" PackagePath="buildTransitive" />
 		<None Include="buildTransitive\Adamantium.UI.ApplicationIcon.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\Adamantium.UI.Browser.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\fonts\*" Pack="true" PackagePath="buildTransitive\fonts" />
 	</ItemGroup>
 
 	<Target Name="PackAumlGenerator">
@@ -133,6 +135,11 @@
 		<Content Include="Resources\grabbing.cur" PackageCopyToOutput="true">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
+	</ItemGroup>
+
+	<!-- The page's half of the browser platform, imported from the assembly itself: nothing to copy beside the application. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Platforms\Browser\*.js" LogicalName="Adamantium.UI.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

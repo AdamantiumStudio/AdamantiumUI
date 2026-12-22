@@ -9,9 +9,13 @@ public static class RenderSignal
     private static readonly SemaphoreSlim Woken = new(0, 1);
     private static int _pending;
     private static int _renderThreads;
+    private static Action _wakePage;
 
     /// <summary>A render thread starts waiting on the signal; without one, a wake goes to the loop.</summary>
     public static void Attach() => Interlocked.Increment(ref _renderThreads);
+
+    /// <summary>What draws on the frames of a page, and never waits, is woken by <paramref name="wake"/>; null ends it.</summary>
+    public static void DrawOnPage(Action wake) => Volatile.Write(ref _wakePage, wake);
 
     public static void Detach() => Interlocked.Decrement(ref _renderThreads);
 
@@ -19,6 +23,12 @@ public static class RenderSignal
     /// windows asking, which draws them then. Safe from any thread.</summary>
     public static void Wake(Dispatcher.IDispatcher dispatcher)
     {
+        if (Volatile.Read(ref _wakePage) is { } wakePage)
+        {
+            wakePage();
+            return;
+        }
+
         if (Volatile.Read(ref _renderThreads) == 0)
         {
             dispatcher?.Request();

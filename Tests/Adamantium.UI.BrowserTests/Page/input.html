@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"><title>What the user does in a window of a page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+    body { margin: 0; height: 3000px; }
+    input { display: block; height: 20px; box-sizing: border-box; outline: none; }
+    div { width: 480px; height: 300px; }
+</style>
+</head>
+<body>
+<input id="before">
+<div data-adamantium-window="FlightWindow"></div>
+<input id="after">
+<div data-adamantium-window="ButtonsWindow"></div>
+<div data-adamantium-window="DrawingsWindow"></div>
+<script type="module">
+    import { dotnet } from './_framework/dotnet.js';
+
+    window.errors = [];
+    const said = console.error;
+    console.error = (...words) => {
+        window.errors.push(words.join(' '));
+        said(...words);
+    };
+    addEventListener('unhandledrejection', event => window.errors.push(`${event.reason?.stack ?? event.reason}`));
+    dotnet.run().catch(error => window.errors.push(`${error?.stack ?? error}`));
+</script>
+</body>
+</html>

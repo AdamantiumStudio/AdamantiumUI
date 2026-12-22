@@ -424,8 +424,8 @@ internal sealed class OffscreenLayers : IDisposable
         gd.PrimitiveTopology = PrimitiveType.TriangleStrip;
         gd.VertexType = null;
 
-        _group.LayerBox.SetValue(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
-            region.Width, region.Height));
+        _group.LayerBox.SetValue(gd.ToClipSpace(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
+            region.Width, region.Height), viewport.Height));
         _group.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
             region.Height));
         var texels = content.Texels;
@@ -580,7 +580,7 @@ internal sealed class OffscreenLayers : IDisposable
 
         var box = new Vector4F(at.X, at.Y, at.Width, at.Height);
         var texels = new Vector4F(at.Width / (float)squareWidth, at.Height / (float)squareHeight, 0, 0);
-        _group.LayerBox.SetValue(box);
+        _group.LayerBox.SetValue(gd.ToClipSpace(box, height));
         _group.SourceRegion.SetValue(box);
         _group.LayerTexels.SetValue(texels);
         _group.Mask0.SetValue(Vector4F.Zero);
@@ -659,7 +659,8 @@ internal sealed class OffscreenLayers : IDisposable
         gd.VertexType = null;
 
         var texels = new Vector4F((float)entry.Width / entry.TextureWidth, (float)entry.Height / entry.TextureHeight, 0, 0);
-        _group.LayerBox.SetValue(new Vector4F(box.X - viewport.X, box.Y - viewport.Y, box.Z, box.W));
+        _group.LayerBox.SetValue(gd.ToClipSpace(
+            new Vector4F(box.X - viewport.X, box.Y - viewport.Y, box.Z, box.W), viewport.Height));
         _group.SourceRegion.SetValue(box);
         _group.LayerTexels.SetValue(texels);
         _group.Mask0.SetValue(Vector4F.Zero);
@@ -704,8 +705,8 @@ internal sealed class OffscreenLayers : IDisposable
         gd.VertexType = null;
 
         var texels = backdrop.Texels;
-        _group.LayerBox.SetValue(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
-            region.Width, region.Height));
+        _group.LayerBox.SetValue(gd.ToClipSpace(new Vector4F(region.X - viewport.X, region.Y - viewport.Y,
+            region.Width, region.Height), viewport.Height));
         _group.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
             region.Height));
         _group.LayerTexels.SetValue(new Vector4F(texels.Width, texels.Height, 0, 0));
@@ -837,6 +838,12 @@ internal sealed class OffscreenLayers : IDisposable
         var sigma = soft * 0.5f;
 
         BlurPass(gd, open.Color, entry.SoftScratch, area, new Vector4F(texelX, 0f, sigma, 0f), limit, cut);
+        if (gd.IsClipSpaceYUp)
+        {
+            // Each pass turns the picture over, so the second one reads it with its top side down, and turns it back.
+            cut = new Vector4F(cut.X, cut.W, cut.Z, cut.Y);
+        }
+
         BlurPass(gd, entry.SoftScratch, entry.SoftRing[open.Slot], area, new Vector4F(0f, texelY, sigma, 1f), limit, cut);
         entry.Soft = soft;
         gd.ColorBlendEnabled = blend;
@@ -933,8 +940,8 @@ internal sealed class OffscreenLayers : IDisposable
         var mirroredTop = 2f * floor - (region.Y + region.Height);
         var left = role > 1.5f ? mirroredLeft : region.X;
         var top = role > 1.5f ? mirroredTop : region.Y;
-        _composite.LayerBox.SetValue(new Vector4F(left - viewport.X, top - viewport.Y,
-            region.Width, region.Height));
+        _composite.LayerBox.SetValue(gd.ToClipSpace(new Vector4F(left - viewport.X, top - viewport.Y,
+            region.Width, region.Height), viewport.Height));
         _composite.SourceRegion.SetValue(new Vector4F(region.X, region.Y, region.Width,
             region.Height));
         _composite.Mirror.SetValue(new Vector4F(mirror.Opacity, mirror.Begins, mirror.Ends, floor));

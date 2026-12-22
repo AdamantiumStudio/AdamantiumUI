@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The UI in a browser: dotnet run serves the page and says where. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The markup, the themes and the containers find types by name, which trimming would leave out. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+
+  <Import Project="..\Adamantium.UI.Source.targets" />
+
+</Project>

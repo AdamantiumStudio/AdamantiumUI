@@ -83,6 +83,8 @@ public class ForwardWindowRenderer : WindowRendererBase
             _renderCache.Dirty.Retire();   // a window set again: the scope of the one before goes, as in Retarget
             _renderCache.Dirty = new Core.RenderDirtyScope();
             root.ClaimRenderScope(_renderCache.Dirty);
+            // A window up already - its device lost, say - has no change left to ask for its first frame here.
+            _renderCache.Dirty.MarkStructural();
         }
     }
 

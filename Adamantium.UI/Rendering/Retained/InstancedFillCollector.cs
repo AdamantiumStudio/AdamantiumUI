@@ -109,12 +109,12 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_brush != null) return _brush;
 
         _brush = ToDispose(new BrushEffect(_device));
-        _brush.Projection.SetValue(projection);
+        _brush.Projection.SetValue(_device.ToClipSpace(projection));
         _brush.Transforms.SetValue(TransformsAddress);
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _brush.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         _brush.TargetOrigin.SetValue(TargetOrigin());
-        _brush.FringePixels.SetValue(DeviceFringePx);
+        _brush.FringePixels.SetValue(_device.ToClipSpace(DeviceFringePx));
         return _brush;
     }
 
@@ -127,7 +127,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_material != null) return _material;
 
         _material = ToDispose(new Adamantium.UI.FX.MaterialEffect(_device));
-        _material.Projection.SetValue(projection);
+        _material.Projection.SetValue(_device.ToClipSpace(projection));
         _material.Transforms.SetValue(TransformsAddress);
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _material.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
@@ -1274,7 +1274,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         {
             SetupInstancedState(projection);
             var material = Material(projection);
-            material.Projection.SetValue(projection);
+            material.Projection.SetValue(_device.ToClipSpace(projection));
             material.Transforms.SetValue(TransformsAddress);
             material.CurveTiled.SetValue(tiled);
             _device.SetScissors(rec.Scissor);
@@ -1418,9 +1418,10 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     {
         // Written every time - see SdfBatchCollector.DrawSegment for why a "same as last time" cache is not this
         // collector's to keep: an off-screen bake draws through the same effect with its own projection in between.
-        _effect.Projection.SetValue(projection);
+        var toClipSpace = _device.ToClipSpace(projection);
+        _effect.Projection.SetValue(toClipSpace);
         _effect.Transforms.SetValue(TransformsAddress);
-        if (_brush != null) _brush.Projection.SetValue(projection);
+        if (_brush != null) _brush.Projection.SetValue(toClipSpace);
         if (_brush != null) _brush.Transforms.SetValue(TransformsAddress);
         var origin = TargetOrigin();
         _effect.TargetOrigin.SetValue(origin);
@@ -1495,8 +1496,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             _effect.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
             if (_brush != null) _brush.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         }
-        _effect.FringePixels.SetValue(DeviceFringePx);
-        if (_brush != null) _brush.FringePixels.SetValue(DeviceFringePx);
+        var fringe = _device.ToClipSpace(DeviceFringePx);
+        _effect.FringePixels.SetValue(fringe);
+        if (_brush != null) _brush.FringePixels.SetValue(fringe);
     }
 
     // Fringe width in DEVICE pixels - the same constant the per-unit fringe uses (GpuFillRenderComponent).

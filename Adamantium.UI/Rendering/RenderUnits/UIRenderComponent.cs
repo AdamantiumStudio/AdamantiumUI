@@ -300,7 +300,7 @@ public class GeometryRenderComponent : UIRenderComponent
         }
 
         var world = RenderData.TransformMatrix;
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
 
         var fill = solidColor.Color.ToVector4();
@@ -334,7 +334,8 @@ public class GeometryRenderComponent : UIRenderComponent
         }
 
         var bounds = new Vector4F((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height);
-        UIBasicEffect.Wvp.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(
+            GraphicsDevice.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
         UIBasicEffect.FillBounds.SetValue(bounds);
         (_gradient ??= new GradientUniforms(UIBasicEffect)).Set(gradient, (float)gradient.Opacity, bounds);
@@ -368,7 +369,7 @@ public class GeometryRenderComponent : UIRenderComponent
         var tint = image.Tint.ToVector4();
         tint.W *= (float)image.Opacity;
 
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
         UIBasicEffect.FillBounds.SetValue(new Vector4F((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height));
         UIBasicEffect.TexTile.SetValue(layout.Tile);
@@ -468,8 +469,8 @@ public class ImageRenderComponent : UIRenderComponent
             return;
         }
 
-        var world = RenderData.TransformMatrix;;
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        var world = RenderData.TransformMatrix;
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
 
         if (Background is SolidColorBrush solidColor)

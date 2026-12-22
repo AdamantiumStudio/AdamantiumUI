@@ -129,6 +129,37 @@ public class HeadlessRetargetRenderTests
         }
     }
 
+    /// <summary>After its device is lost a window gets another renderer, and nothing in it changes: unless the renderer
+    /// itself owes a frame, the window stays empty until something moves.</summary>
+    [Test]
+    public void AWindowGivenAnotherRenderer_OwesItAFrame()
+    {
+        var device = GpuTestDevice.Device;
+        var window = Window(Colors.Lime);
+        var first = new HeadlessWindowRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)));
+        HeadlessWindowRenderer second = null;
+        try
+        {
+            first.SetWindow(window);
+            Frame(device, first);
+            // As the application does before it makes the devices again.
+            window.InvalidateRender(true);
+            first.Dispose();
+
+            second = new HeadlessWindowRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)));
+            second.SetWindow(window);
+
+            Assert.That(window.RenderScope.HasWork, Is.True, "a frame to record");
+            Frame(device, second);
+            Assert.That(Pixel(second.Presenter.RenderTarget).G, Is.EqualTo(255));
+        }
+        finally
+        {
+            second?.Dispose();
+            GpuTestDevice.Reclaim();
+        }
+    }
+
     /// <summary>A designer zoom re-renders the same window at another scale. Nothing in the tree changed, so the frame
     /// read as clean and replayed what was baked in the old scale's pixels - the page shrunk into a corner, clipped at its
     /// old size, until a click forced a walk.</summary>

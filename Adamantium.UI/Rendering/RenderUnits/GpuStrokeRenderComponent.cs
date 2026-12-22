@@ -720,7 +720,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
 
         // Points are in geometry-local space: WVP = transform(local->world) * projection(world->clip). The pen color
         // and transform are shared by every contour, so set them once, then draw each contour's expanded ribbon.
-        _effect.Projection.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        _effect.Projection.SetValue(_device.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         // StrokePS reads these for the analytic-AA coverage (distance vs HalfThickness +/- Fringe/2).
         var half = HalfThickness();
         _effect.UHalfThickness.SetValue(half);

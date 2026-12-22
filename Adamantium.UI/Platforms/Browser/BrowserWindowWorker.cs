@@ -1,0 +1,238 @@
+using System;
+using System.Runtime.Versioning;
+using System.Threading;
+using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Internals;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.RoutedEvents;
+
+namespace Adamantium.UI.Platforms.Browser;
+
+/// <summary>A window on a page: a canvas in the element the page marks with <c>data-adamantium-window</c> - the
+/// window's type as its value, or none for any window - and over the whole page without one. The page sizes it.
+/// </summary>
+[SupportedOSPlatform("browser")]
+internal sealed class BrowserWindowWorker : IWindowWorkerService
+{
+    private readonly BrowserPlatform _platform;
+    private IWindow _window;
+    private BrowserWindowInput _input;
+    private int _canvas;
+    private bool _isInputMethodOff;
+
+    public BrowserWindowWorker(IUIContext context, BrowserPlatform platform)
+    {
+        UIContext = context;
+        _platform = platform;
+    }
+
+    public IUIContext UIContext { get; }
+
+    public Rect RestoreBounds => Rect.Empty;
+
+    public void SetWindow(IWindow window)
+    {
+        _window = window;
+        _canvas = _platform.Add(this);
+        window.Closed += OnWindowClosed;
+        BrowserPage.OpenCanvas(_canvas, window.GetType().Name,
+            Extent(window.ClientWidth, window.Width), Extent(window.ClientHeight, window.Height));
+        BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);
+        window.SetHandle(_canvas);
+        window.SetSurfaceHandle(_canvas);
+        TellRefreshRate();
+        TakeSize();
+        _input = new BrowserWindowInput(window, UIContext, _platform.Input, this, _canvas);
+
+        // Past its last element Tab goes on to what the page has beside the window.
+        KeyboardNavigation.SetTabNavigation(window, KeyboardNavigationMode.Contained);
+        UIContext.ThemeManager.ApplyCurrentTheme(window);
+        UIContext.UIApplication.AddWindow(window);
+        window.OnSourceInitialized();
+        window.StateChanged += OnStateChanged;
+    }
+
+    /// <summary>Hands on what the user did on the canvas; true when an element took it.</summary>
+    public bool TakeInput(PageInput input) => _input.Take(input);
+
+    /// <summary>Has the window take its canvas's size and scale as the next frame begins.</summary>
+    public void PostSize() => UIContext.Dispatcher.Post(TakeSize);
+
+    /// <summary>Takes the canvas off the page.</summary>
+    public void CloseCanvas()
+    {
+        if (_canvas == 0)
+        {
+            return;
+        }
+
+        _input.Dispose();
+        _platform.Remove(_canvas);
+        BrowserPage.CloseCanvas(_canvas);
+        _canvas = 0;
+    }
+
+    private void TakeSize()
+    {
+        if (_canvas == 0)
+        {
+            return;
+        }
+
+        var size = BrowserPage.GetSize(_canvas);
+        var (width, height, scale) = (size[0], size[1], size[2]);
+        _window.DpiScale = new Vector2<double>(scale, scale);
+        _window.Width = width;
+        _window.Height = height;
+        _window.UpdateClientSizeFromPlatform(width / scale, height / scale);
+
+        // Before the frame is recorded: one of the new size is shown in this very turn of the page.
+        if (_window.Renderer is { IsRendererUpToDate: false, Presenter: not null } renderer)
+        {
+            renderer.ResizePresenterToWindow();
+        }
+    }
+
+    public void TellRefreshRate() => _window.DisplayRefreshRate = _platform.RefreshRate;
+
+    public void SetTitle(string title)
+    {
+        if (_canvas != 0)
+        {
+            BrowserPage.SetTitle(_canvas, title);
+        }
+    }
+
+    public void SetSize(double clientWidth, double clientHeight)
+    {
+        if (_canvas != 0 && double.IsFinite(clientWidth) && double.IsFinite(clientHeight))
+        {
+            BrowserPage.SizeCanvas(_canvas, clientWidth, clientHeight);
+
+            // The page has the last word: a canvas over all of it, or in a narrow place, stays as large as that is.
+            PostSize();
+        }
+    }
+
+    public void ShowWindow(WindowState windowState)
+    {
+        var isShown = windowState != WindowState.Minimized;
+        ((UIApplication)UIContext.UIApplication).SetWindowHidden(_window, !isShown);
+        ShowCanvas(isShown);
+    }
+
+    public void HideWindow() => ShowCanvas(false);
+
+    /// <summary>Asks the page for its focus, which makes the window the active one.</summary>
+    public void Activate()
+    {
+        if (_canvas != 0)
+        {
+            BrowserPage.Activate(_canvas);
+        }
+    }
+
+    /// <summary>The page gave the canvas its focus.</summary>
+    public void BecomeActive()
+    {
+        if (_window.IsActive)
+        {
+            return;
+        }
+
+        UIContext.UIApplication.ActiveWindow?.StopBeingActive(UIContext.UIApplication);
+        _window.BecomeActive(UIContext.UIApplication);
+    }
+
+    public PixelPoint ScreenToClient(PixelPoint screen)
+    {
+        var corner = FindCorner();
+        return new PixelPoint(screen.X - corner.X, screen.Y - corner.Y);
+    }
+
+    public PixelPoint ClientToScreen(PixelPoint client)
+    {
+        var corner = FindCorner();
+        return new PixelPoint(client.X + corner.X, client.Y + corner.Y);
+    }
+
+    /// <summary>Nothing to do: the page places the canvas.</summary>
+    public void SetPosition(double left, double top)
+    {
+    }
+
+    public void UpdateOverlayTraits()
+    {
+    }
+
+    public void RaiseWithoutActivation()
+    {
+    }
+
+    public void SetMouseCapture(bool capture)
+    {
+        if (_canvas != 0)
+        {
+            BrowserPage.CaptureMouse(_canvas, capture);
+        }
+    }
+
+    public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen)
+    {
+    }
+
+    public void SetInputMethodEnabled(bool enabled)
+    {
+        _isInputMethodOff = !enabled;
+        if (_canvas != 0)
+        {
+            BrowserPage.EnableInputMethod(_canvas, enabled);
+        }
+    }
+
+    public void BeginMoveDrag()
+    {
+    }
+
+    private static double Extent(double client, double outer)
+    {
+        if (double.IsFinite(client) && client > 0)
+        {
+            return client;
+        }
+
+        return double.IsFinite(outer) && outer > 0 ? outer : 0;
+    }
+
+    private PixelPoint FindCorner()
+    {
+        if (_canvas == 0)
+        {
+            return default;
+        }
+
+        var corner = BrowserPage.FindCorner(_canvas);
+        return new PixelPoint((int)Math.Round(corner[0]), (int)Math.Round(corner[1]));
+    }
+
+    private void OnStateChanged(object sender, StateChangedEventArgs e) => ShowWindow(e.State);
+
+    private void OnWindowClosed(object sender, EventArgs e)
+    {
+        _window.Closed -= OnWindowClosed;
+        _window.StateChanged -= OnStateChanged;
+        UIContext.UIApplication.RemoveWindow(_window);
+        _window.SetHandle(IntPtr.Zero);
+        CloseCanvas();
+    }
+
+    private void ShowCanvas(bool isShown)
+    {
+        if (_canvas != 0)
+        {
+            BrowserPage.ShowCanvas(_canvas, isShown);
+        }
+    }
+}

@@ -201,6 +201,7 @@ public sealed class KeyboardDevice
 
             textArgs.RoutedEvent = Keyboard.TextInputEvent;
             target.RaiseEvent(textArgs);
+            inputArgs.IsHandled = textArgs.Handled;
          }
          else if (eventArgs is RawTextCompositionEventArgs composition)
          {

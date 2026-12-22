@@ -1,0 +1,58 @@
+<Window xmlns="http://adamantium/ui"
+        xmlns:x="http://adamantium/ui/xaml/extensions"
+        Title="Shapes, brushes and layers">
+    <Grid Margin="16" ColumnDefinitions="*,*,*" RowDefinitions="*,*">
+        <Polygon Points="50,0 62,38 100,38 70,60 82,96 50,74 18,96 30,60 0,38 38,38"
+                 HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Polygon.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#7DD3FC"/>
+                    <GradientStop Offset="1" Color="#9D174D"/>
+                </LinearGradientBrush>
+            </Polygon.Fill>
+        </Polygon>
+        <Path Data="{Binding Kite}" Fill="#FBBF24" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+        <Path Grid.Column="1" Data="M0,70 C10,0 50,0 60,40 S100,90 120,10 L100,96 Z" Fill="#334155" Stroke="#FBBF24"
+              StrokeThickness="4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Rectangle Grid.Column="2" Width="120" Height="100" Fill="{Binding Ink}" HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+        <Rectangle Grid.Row="1" Width="90" Height="56" CornerRadius="24,24,4,4" SoftEdge="10"
+                   HorizontalAlignment="Left" VerticalAlignment="Top" MarginTop="8">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#FDE68A"/>
+                    <GradientStop Offset="1" Color="#1E3A8A"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+            <Rectangle.Reflection>
+                <Reflection Size="0.8" Opacity="0.7"/>
+            </Rectangle.Reflection>
+        </Rectangle>
+        <Grid Grid.Row="1" Width="40" Height="50" ClipToBounds="True" HorizontalAlignment="Right"
+              VerticalAlignment="Top" MarginTop="8">
+            <Ellipse Width="40" Height="70" Fill="#F0ABFC" SoftEdge="12" VerticalAlignment="Top" MarginTop="-20"/>
+        </Grid>
+        <Border Grid.Row="1" Grid.Column="1" Width="130" Height="110" Background="#1E3A8A" CornerRadius="8">
+            <Border.OpacityMask>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0.2" Color="#FF000000"/>
+                    <GradientStop Offset="1" Color="#00000000"/>
+                </LinearGradientBrush>
+            </Border.OpacityMask>
+            <TextBlock Text="Fades away downwards" TextWrapping="WrapByWords" Margin="10" DrawingMode="Raster"/>
+        </Border>
+        <Grid Grid.Row="1" Grid.Column="2" Width="130" Height="110">
+            <Rectangle>
+                <Rectangle.Fill>
+                    <PatternBrush Pattern="Checkerboard" CellSize="22" Color1="#0B1220" Color2="#E9D5FF"/>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Height="40" Fill="#DC2626" VerticalAlignment="Top"/>
+            <Rectangle Margin="12" CornerRadius="10">
+                <Rectangle.Fill>
+                    <MaterialBrush Material="Acrylic" BlurAmount="16" TintOpacity="0.2" NoiseAmount="0"/>
+                </Rectangle.Fill>
+            </Rectangle>
+        </Grid>
+    </Grid>
+</Window>

@@ -40,6 +40,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Navigation;
+using Adamantium.UI.Platforms.Browser;
 using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Themes.FluentTheme;
@@ -81,6 +82,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // Ends with the loop's last work, its exiting handlers' too.
     private readonly TaskCompletionSource _loopEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _drivenByHost;
+    private bool _runsOnPage;
     private long _hostTickEnded;
     private CancellationTokenSource cancellationTokenSource;
 
@@ -209,6 +211,15 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void ConfigureLogging()
     {
+        if (OperatingSystem.IsBrowser())
+        {
+            // The page's console: a file there is the page's memory.
+            Log.Logger = new LoggerConfiguration().MinimumLevel.Information()
+                .WriteTo.Console(theme: ConsoleTheme.None, standardErrorFromLevel: Serilog.Events.LogEventLevel.Error)
+                .CreateLogger();
+            return;
+        }
+
         var directory = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.CreateDirectory(directory);
         SweepOldLogs(directory);
@@ -623,6 +634,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                     : new MacOSWindowWorker(uiContext, windowSystem);
             case Platform.Linux:
                 return new Platforms.Wayland.WaylandWindowWorker(uiContext, windowSystem);
+            case Platform.Browser when OperatingSystem.IsBrowser():
+                return new BrowserWindowWorker(uiContext, (BrowserPlatform)windowSystem);
             default:
                 throw new NotSupportedException($"{Configuration.Platform} does not yet supported for windowing system");
         }
@@ -966,10 +979,14 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (IsInitialized) return;
 
         cancellationTokenSource = new CancellationTokenSource();
-        _ = Task.Run(() => Theme.SystemDefaultFontFamily);
-        _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
-        _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
-        _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
+        if (!_runsOnPage)
+        {
+            _ = Task.Run(() => Theme.SystemDefaultFontFamily);
+            _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
+            _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
+            _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
+        }
+
         // This thread pumps the window system and runs the frames: work handed to its dispatcher wakes the pump, and
         // what follows an await on it comes back to it.
         TakeDispatcher(new UIDispatcher(ApplicationPlatform.Wake));
@@ -980,12 +997,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             ? early.PresentPolicy
             : null);
         GraphicsDeviceService.IsInDebugMode = EnableGraphicsDebug;
-        var devices = Task.Run(() =>
-        {
-            GraphicsDeviceService.CreateMainDevice("Adamantium Main");
-            // Before any window, so a crash while creating shaders costs a child process, not the application.
-            GraphicsDeviceService.ResourceLoaderDevice?.EnsureShadersCompiled();
-        });
+        var devices = CreateDevicesAsync();
 
         if (StartWithSplash())
         {
@@ -1020,6 +1032,25 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         {
             OnWindowCreated(MainWindow);
         }
+    }
+
+    private Task CreateDevicesAsync()
+    {
+        // A page has one thread, which cannot wait for work of its own.
+        if (_runsOnPage)
+        {
+            CreateDevices();
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(CreateDevices);
+    }
+
+    private void CreateDevices()
+    {
+        GraphicsDeviceService.CreateMainDevice("Adamantium Main");
+        // Before any window, so a crash while creating shaders costs a child process, not the application.
+        GraphicsDeviceService.ResourceLoaderDevice?.EnsureShadersCompiled();
     }
 
     protected virtual void OnInitialize()
@@ -1295,6 +1326,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     public virtual void Run()
     {
+        if (OperatingSystem.IsBrowser())
+        {
+            throw new PlatformNotSupportedException("A page in a browser never waits: run the application with RunAsync.");
+        }
+
         if (IsRunning || _drivenByHost || !Start())
         {
             return;
@@ -1312,6 +1348,61 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
         }
     }
+
+    /// <summary>Runs the application where it may be run in a browser too: there on the frames of the page, ending with the application; elsewhere as <see cref="Run()"/>.</summary>
+    public async Task RunAsync()
+    {
+        if (!OperatingSystem.IsBrowser())
+        {
+            Run();
+            return;
+        }
+
+        if (_runsOnPage || _drivenByHost)
+        {
+            return;
+        }
+
+        _runsOnPage = true;
+        try
+        {
+            await Container.Resolve<IGraphicsDeviceFactory>().OpenAsync();
+            RenderSignal.DrawOnPage(ApplicationPlatform.Wake);
+            await ApplicationPlatform.RunFramesAsync(RunPageFrame);
+        }
+        finally
+        {
+            RenderSignal.DrawOnPage(null);
+            _runsOnPage = false;
+        }
+    }
+
+    private TimeSpan? RunPageFrame()
+    {
+        RunOnce(appTime);
+        if (!IsRunning)
+        {
+            return null;
+        }
+
+        // Drawn here, as the render thread would. A frame due before the page's next one is halfway there is this one's.
+        var now = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency / (2 * ResolveLoopRate()));
+        bool drew;
+        long due;
+        lock (_renderGate)
+        {
+            drew = TryDrawDueFrames(now, out due);
+        }
+
+        _hostTickEnded = Stopwatch.GetTimestamp();
+        return drew || Marks.AnyHasWork || Animations.HasActiveAnimations
+            ? TimeSpan.Zero
+            : TimeSpan.FromMilliseconds(IdleTime(now, due));
+    }
+
+    private static double IdleTime(long now, long due) => due == FramePacer.Never
+        ? IdleWakeMs
+        : Math.Clamp(Stopwatch.GetElapsedTime(now, due).TotalMilliseconds, 1, IdleWakeMs);
 
     private bool Start()
     {
@@ -1378,7 +1469,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             TakeFromBlueprint(MaxInstancesProperty, blueprint.MaxInstances);
         }
 
-        if (MaxInstances <= 0 || _instanceSlot != null)
+        // Each tab has a page of its own, which knows of no other.
+        if (MaxInstances <= 0 || _instanceSlot != null || _runsOnPage)
         {
             return true;
         }
@@ -1431,7 +1523,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         applicationLoopThread = Thread.CurrentThread;
         Dispatcher.Claim();
 
-        if (RenderThreadOptions.RenderThreadEnabled)
+        if (_runsOnPage)
+        {
+            RenderThreadOptions.RenderThread = applicationLoopThread;
+        }
+        else if (RenderThreadOptions.RenderThreadEnabled)
         {
             renderThread = new Thread(RenderThread) { IsBackground = true, Name = "AdamantiumRenderThread" };
             // Published before it starts: BeginDraw uses it to refuse recording on the render thread.
@@ -1903,6 +1999,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    private bool DrawsApart => _runsOnPage || RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+
     private bool IsAnyWindowDrawn()
     {
         foreach (var service in Volatile.Read(ref _windowServices))
@@ -1918,7 +2016,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool FrameOwed(long requests)
     {
-        if (!(RenderThreadOptions.RenderThreadEnabled && renderThread != null))
+        if (!DrawsApart)
         {
             return true;
         }
@@ -2201,7 +2299,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return;
         }
 
-        var threaded = RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+        var threaded = DrawsApart;
 
         _unrecordedBecause = null;
 
@@ -2284,7 +2382,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // Draws inline, or, with a render thread, only publishes the recorded frame and returns without waiting.
     private void DispatchRenderFrame(AppTime appTime)
     {
-        var threaded = RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+        var threaded = DrawsApart;
 
         // Inline: cleared once, after every window has drawn, not per window.
         if (!threaded)
@@ -2364,43 +2462,48 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 }
 
                 now = Stopwatch.GetTimestamp();
-                if (WaitsToRetryDrawing(now))
+                if (TryDrawDueFrames(now, out due))
                 {
-                    // What frames gave back is freed meanwhile: the GPU short of memory gets ours back first.
-                    GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
-                    due = _drawRetryAt;
-                }
-                else
-                {
-                    try
-                    {
-                        var published = Volatile.Read(ref _publishedFrame);
-                        due = ClaimFrames(now, out var claims);
-                        var unshown = published != Volatile.Read(ref _presentedFrame) && !claims.LeftWaiting
-                                      && (!_withheldSinceShown || !claims.AnyDrawable);
-                        if (due <= now || unshown || _visualRenderer?.HasPendingDraws == true)
-                        {
-                            DrawClaimedFrames(published, claims);
-                            continue;
-                        }
-
-                        // Nothing to draw: what was retired before the scene went still is freed now, not when it moves
-                        // again.
-                        GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
-                    }
-                    catch (Exception ex)
-                    {
-                        ReportFailedFrame(ex);
-                        due = _drawRetryAt;
-                    }
+                    continue;
                 }
             }
 
-            var wait = due == FramePacer.Never
-                ? IdleWakeMs
-                : Math.Clamp(Stopwatch.GetElapsedTime(now, due).TotalMilliseconds, 1, IdleWakeMs);
-            RenderSignal.Wait(TimeSpan.FromMilliseconds(wait), cancellationTokenSource.Token);
+            RenderSignal.Wait(TimeSpan.FromMilliseconds(IdleTime(now, due)), cancellationTokenSource.Token);
         }
+    }
+
+    private bool TryDrawDueFrames(long now, out long due)
+    {
+        if (WaitsToRetryDrawing(now))
+        {
+            // What frames gave back is freed meanwhile: the GPU short of memory gets ours back first.
+            GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
+            due = _drawRetryAt;
+            return false;
+        }
+
+        try
+        {
+            var published = Volatile.Read(ref _publishedFrame);
+            due = ClaimFrames(now, out var claims);
+            var unshown = published != Volatile.Read(ref _presentedFrame) && !claims.LeftWaiting
+                          && (!_withheldSinceShown || !claims.AnyDrawable);
+            if (due <= now || unshown || _visualRenderer?.HasPendingDraws == true)
+            {
+                DrawClaimedFrames(published, claims);
+                return true;
+            }
+
+            // Nothing to draw: what was retired before the scene went still is freed now, not when it moves again.
+            GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
+        }
+        catch (Exception ex)
+        {
+            ReportFailedFrame(ex);
+            due = _drawRetryAt;
+        }
+
+        return false;
     }
 
     private long ClaimFrames(long now, out Claims claims)
