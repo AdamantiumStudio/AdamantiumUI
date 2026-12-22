@@ -70,7 +70,6 @@ internal sealed class PopupDrawing : IDisposable
     /// <summary>Frees its GPU resources, with the device already idle.</summary>
     public void Dispose()
     {
-        _cache.DisposeUnits();
         _cache.DisposeDeviceResources();
         _units.Dispose();
     }

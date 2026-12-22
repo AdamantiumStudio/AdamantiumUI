@@ -39,7 +39,6 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
             return;
         }
 
-        _cache.DisposeUnits();
         _cache.DisposeDeviceResources();
         _factory.Dispose();
         _cache = null;

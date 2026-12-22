@@ -62,6 +62,12 @@ public sealed class HUDProcessor : RenderingProcessor
         base.CreateDeviceResources();
     }
 
+    protected override void ReleaseDeviceResources()
+    {
+        DisposeResources();
+        base.ReleaseDeviceResources();
+    }
+
     protected override void OnDetached()
     {
         DisposeResources();
@@ -286,7 +292,6 @@ public sealed class HUDProcessor : RenderingProcessor
 
     private void DisposeResources()
     {
-        _drawing?.DisposeUnits();
         _drawing?.DisposeDeviceResources();
         _units?.Dispose();
         _drawing = null;

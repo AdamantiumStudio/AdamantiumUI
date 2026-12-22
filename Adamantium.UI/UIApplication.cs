@@ -876,6 +876,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             {
                 window.InvalidateRender(true);
             }
+            // Pictures recorded already draw their text from the atlases, so they come first.
+            _visualRenderer?.DrawPendingSnapshots();
             Graphics.Fonts.FontAtlasStore.Reset();
             GraphicsDeviceService.ChangeOrCreateMainDevice("Adamantium Main", true);
             foreach (var window in Windows)

@@ -19,8 +19,16 @@ public class GpuFixture
     [OneTimeSetUp]
     public void CreateSharedDevice()
     {
-        var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-        Main = factory.CreateMainDevice(Settings(), "TestApp", true);
+        Main = CreateFactory().CreateMainDevice(Settings(), "TestApp", true);
+    }
+
+    /// <summary>The device factory of the platform, or of Metal with the run parameter <c>Backend=Metal</c>.</summary>
+    private static IGraphicsDeviceFactory CreateFactory()
+    {
+        var builder = GraphicsDeviceFactory.Create();
+        return (TestContext.Parameters.Get("Backend", "") == "Metal"
+            ? builder.WithMetalBackend()
+            : builder.WithPlatformBackends()).Build();
     }
 
     /// <summary>The default settings with the run parameter <c>DescriptorModel</c>, if given.</summary>
