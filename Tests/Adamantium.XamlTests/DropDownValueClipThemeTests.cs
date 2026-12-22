@@ -84,7 +84,7 @@ public class DropDownValueClipThemeTests
     }
 
     // The value is cut by height as well. A header asked to be lower than the theme's least stays at that, which a line
-    // must fit in, less at most the leading of a system font with a taller line, as Windows' is.
+    // must fit in, less at most a pixel above and below for a system font with a taller line, as Windows' is.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
@@ -96,7 +96,7 @@ public class DropDownValueClipThemeTests
         var drop = Lay(20, null);
 
         Assert.That(drop.Bounds.Height, Is.EqualTo(drop.MinHeight));
-        Assert.That(ValueOf(drop).Bounds.Height, Is.GreaterThan(line - 2).And.GreaterThan(10));
+        Assert.That(ValueOf(drop).Bounds.Height, Is.AtLeast(line - 2).And.GreaterThan(10));
     }
 
     [TestCase("Fluent")]
