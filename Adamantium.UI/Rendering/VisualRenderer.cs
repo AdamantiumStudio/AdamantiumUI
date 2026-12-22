@@ -51,9 +51,18 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
                 return;
             
             var device = _deviceService.CreateRenderDevice();
+            _deviceService.DeviceChangeBegin += OnDeviceChangeBegin;
             _renderUnitFactory = new RenderUnitFactory(device, _resourceFactory);
             _device = device;   // publish LAST: _device != null gates the fast path, so the factory must be ready first
         }
+    }
+
+    // The device goes with the main one: what is recorded for it is drawn while it still can be, so everyone who asked is
+    // answered, and the next picture makes another.
+    private void OnDeviceChangeBegin(object sender, EventArgs e)
+    {
+        DrawPendingSnapshots();
+        Dispose();
     }
 
     /// <summary>
@@ -446,13 +455,17 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
     {
         lock (_cacheLock)
         {
-            _cache?.DisposeUnits();
             _cache?.DisposeDeviceResources();
             _cache = null;
             _target?.Dispose();
             _target = null;
             lock (_deviceLock)
             {
+                if (_device != null)
+                {
+                    _deviceService.DeviceChangeBegin -= OnDeviceChangeBegin;
+                }
+
                 _renderUnitFactory?.Dispose();
                 _renderUnitFactory = null;
                 _device?.Dispose();

@@ -4,14 +4,27 @@ using System.IO;
 using System.Linq;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Metal;
+using Adamantium.Multiverse;
 
 namespace Adamantium.UI.Sandbox;
 
-/// <summary>The graphics back end the sandbox starts with, kept in its data folder. The device is made once, so a choice
-/// applies from the next start.</summary>
+/// <summary>The graphics back end the sandbox draws with, kept in its data folder for the next start.</summary>
 public static class GraphicsBackendChoice
 {
     private static string FilePath => Path.Combine(ApplicationData.Folder, "graphics-backend.txt");
+
+    /// <summary>Has <paramref name="graphics"/> draw with <paramref name="backend"/>, or with what the platform has where
+    /// that does not run.</summary>
+    public static GraphicsDeviceFactoryBuilder WithChosenBackend(this GraphicsDeviceFactoryBuilder graphics,
+        GraphicsBackendKind backend)
+    {
+        if (backend == GraphicsBackendKind.Metal)
+        {
+            graphics.WithMetalBackend();
+        }
+
+        return graphics.WithPlatformBackends();
+    }
 
     /// <summary>The back ends this machine has; Metal answers for itself.</summary>
     public static IReadOnlyList<GraphicsBackendKind> FindAvailable()
@@ -41,7 +54,14 @@ public static class GraphicsBackendChoice
 
     public static void Write(GraphicsBackendKind backend)
     {
-        Directory.CreateDirectory(ApplicationData.Folder);
-        File.WriteAllText(FilePath, backend.ToString());
+        try
+        {
+            Directory.CreateDirectory(ApplicationData.Folder);
+            File.WriteAllText(FilePath, backend.ToString());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Serilog.Log.Logger.Warning(e, "The choice of graphics back end cannot be kept for the next start");
+        }
     }
 }

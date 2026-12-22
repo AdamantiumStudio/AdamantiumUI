@@ -57,15 +57,8 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         });
     }
 
-    protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics)
-    {
-        if (GraphicsBackendChoice.Read() == GraphicsBackendKind.Metal)
-        {
-            graphics.WithMetalBackend();
-        }
-
-        base.ConfigureGraphicsBackends(graphics);
-    }
+    protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithChosenBackend(GraphicsBackendChoice.Read());
 
     protected override Adamantium.Graphics.Core.GraphicsSettings CreateGraphicsSettings()
     {

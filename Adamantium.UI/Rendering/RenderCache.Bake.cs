@@ -145,6 +145,7 @@ public partial class RenderCache
         _packet.SnapReset = true;
 
         var present = new HashSet<Guid>();
+        _recordedUnits.Clear();   // the list is all it holds
         if (components != null)
         {
             long order = 0;
@@ -155,10 +156,11 @@ public partial class RenderCache
 
                 var wasGeometryValid = component.IsGeometryValid;
                 _drawingContextInternal.Clear();
-                if (readOnly) 
-                    component.RenderReadOnly(_drawingContext); 
-                else 
+                if (readOnly)
+                    component.RenderReadOnly(_drawingContext);
+                else
                     component.Render(_drawingContext);
+                if (!readOnly) _recordedUnits[component] = (component, _drawingContextInternal.GetDrawCommands().Count);
                 if (!LeftTheTree(component))
                 {
                     var drawn = _drawingContextInternal.GetDrawCommands();
@@ -242,6 +244,7 @@ public partial class RenderCache
         _snap.Clear();
         _drawingContextInternal.BeginRecordFrame();
 
+        _recordedUnits.Clear();   // the list is all it holds
         if (components != null)
         {
             long order = 0;
@@ -254,6 +257,7 @@ public partial class RenderCache
                 component.Render(_drawingContext);
                 var commands = CopyCommands(_drawingContextInternal.GetDrawCommands());
                 _packet.Draws.Add(new ComponentDraw(component, commands, wasGeometryValid, order, true));
+                _recordedUnits[component] = (component, commands.Count);
                 order += OrderGap;
             }
         }
@@ -362,10 +366,17 @@ public partial class RenderCache
         ReleaseSlotsOfUndrawn();
     }
 
-    /// <summary>Releases the batch rings and transform table for a closing window; <see cref="DisposeUnits"/> keeps them
-    /// across designer re-renders.</summary>
+    /// <summary>Releases all it holds on the device, for a window that closes or a device made again: the units, the batch
+    /// rings and the transform table, which <see cref="DisposeUnits"/> keeps across designer re-renders.</summary>
     public void DisposeDeviceResources()
     {
+        // What it recorded stands nowhere now, a page kept out of the tree included: whoever draws it next records it.
+        foreach (var component in _recordedUnits.Keys)
+        {
+            component.InvalidateRender(false);
+        }
+
+        DisposeUnits();
         var device = _renderUnitFactory?.GraphicsDevice;
         if (device == null) return;
 
