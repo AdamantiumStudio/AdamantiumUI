@@ -24,14 +24,22 @@ public class GpuTestDevice
             {
                 if (_device == null)
                 {
-                    var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
-                    _main = factory.CreateMainDevice(Settings(), "UITests", true);
+                    _main = CreateFactory().CreateMainDevice(Settings(), "UITests", true);
                     _device = _main.CreateRenderDevice();
                 }
 
                 return _device;
             }
         }
+    }
+
+    /// <summary>The device factory of the platform, or of Metal with the run parameter <c>Backend=Metal</c>.</summary>
+    private static IGraphicsDeviceFactory CreateFactory()
+    {
+        var builder = GraphicsDeviceFactory.Create();
+        return (TestContext.Parameters.Get("Backend", "") == "Metal"
+            ? builder.WithMetalBackend()
+            : builder.WithPlatformBackends()).Build();
     }
 
     private static GraphicsSettings Settings()

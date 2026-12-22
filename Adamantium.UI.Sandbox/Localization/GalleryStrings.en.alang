@@ -1,14 +1,9 @@
 <Language>
-    <Phrase Key="TabPlacement" Text="Tab strip placement:"/>
     <Phrase Key="ContentSlide" Text="Content slide:"/>
     <Phrase Key="Indicator" Text="Indicator:"/>
     <Phrase Key="Loading" Text="Loading..."/>
     <Phrase Key="FindTab" Text="Find a tab"/>
 
-    <Phrase Key="Top" Text="Top"/>
-    <Phrase Key="Bottom" Text="Bottom"/>
-    <Phrase Key="Left" Text="Left"/>
-    <Phrase Key="Right" Text="Right"/>
     <Phrase Key="None" Text="None"/>
     <Phrase Key="SlideLeft" Text="Slide left"/>
     <Phrase Key="SlideRight" Text="Slide right"/>

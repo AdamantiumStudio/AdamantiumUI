@@ -57,6 +57,9 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         });
     }
 
+    protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithSelectedBackend(GraphicsBackendSwitch.Read());
+
     protected override Adamantium.Graphics.Core.GraphicsSettings CreateGraphicsSettings()
     {
         var settings = base.CreateGraphicsSettings();

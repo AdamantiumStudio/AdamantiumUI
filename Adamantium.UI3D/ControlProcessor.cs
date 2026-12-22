@@ -32,6 +32,12 @@ public sealed partial class ControlProcessor : RenderingProcessor
         base.CreateDeviceResources();
     }
 
+    protected override void ReleaseDeviceResources()
+    {
+        DisposeRootResources();
+        base.ReleaseDeviceResources();
+    }
+
     protected override void OnDetached()
     {
         DisposeRootResources();

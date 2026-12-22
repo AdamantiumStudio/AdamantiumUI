@@ -117,6 +117,23 @@ public class OverlayRecordApplyTests
         Assert.That(fill?.Color, Is.EqualTo(Colors.Blue));
     }
 
+    // The device was made again and the drawing with it: an open popup reads recorded, but by a drawing that is gone.
+    [Test]
+    public void WhatAnotherDrawingRecorded_IsDrawnByANewOne()
+    {
+        var control = AddControlAt(0);
+        _cache.RecordComponents([control], Matrix4x4F.Identity);
+        Apply();
+        _cache.DisposeDeviceResources();
+
+        _factory = new FakeRenderUnitFactory();
+        _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.RecordComponents([control], Matrix4x4F.Identity);
+        Apply();
+
+        Assert.That(LiveUnitOf(control), Is.Not.Null);
+    }
+
     // The transforms a record composes are its own. Kept from one record to the next, every element a popup or an adorner
     // ever showed stayed in memory with all it referenced - a closed menu held the whole grid it was opened over.
     [Test]

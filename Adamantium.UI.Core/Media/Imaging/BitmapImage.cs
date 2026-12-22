@@ -248,6 +248,14 @@ public sealed class BitmapImage : BitmapSource
    public void RequestFrameArrayTexture(IResourceFactory factory)
    {
       if (!UseFrameArrayTextures) return;
+      if (_frameArrayTexture is { IsDisposed: true })
+      {
+         // Died with its device: decoded and uploaded again for the new one.
+         _frameArrayTexture = null;
+         _framePalette = null;
+         Interlocked.Exchange(ref _frameArrayRequested, 0);
+      }
+
       if (_frameArrayTexture != null || _rawBitmap == null || FrameCount <= 1) return;
       // Frames larger or more than the device's arrays hold stay on the single-image path, shrunk there to fit.
       if (PixelWidth > factory.MaxTextureDimension || PixelHeight > factory.MaxTextureDimension
