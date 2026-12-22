@@ -25,10 +25,12 @@ namespace Adamantium.UI.Generators
                 options.GlobalOptions.TryGetValue("build_property.AdamantiumRequireAutomationId", out var requireAutomationId);
                 options.GlobalOptions.TryGetValue("build_property." + CheckFileProperty, out var checkFile);
                 options.GlobalOptions.TryGetValue("build_property." + HotReloadProperty, out var hotReload);
+                options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var targetFramework);
                 return (RootNamespace: rootNamespace, ProjectDir: projectDir, NeutralLanguage: neutralLanguage,
                     RequireAutomationId: string.Equals(requireAutomationId, "true", System.StringComparison.OrdinalIgnoreCase),
                     CheckFile: string.IsNullOrEmpty(checkFile) ? null : checkFile,
-                    HotReload: string.Equals(hotReload, "true", System.StringComparison.OrdinalIgnoreCase));
+                    HotReload: string.Equals(hotReload, "true", System.StringComparison.OrdinalIgnoreCase),
+                    ForBrowser: targetFramework != null && targetFramework.Contains("-browser"));
             });
 
             // Parsing is its own PER-FILE step, so Roslyn caches each document: it used to sit inside the output below,
@@ -73,7 +75,10 @@ namespace Adamantium.UI.Generators
                 {
                     LanguageTables = LanguageTableShapes.Of(languages, properties.RootNamespace, properties.NeutralLanguage),
                 };
-                var codeGenerator = new AumlSourceGenerator { HotReload = properties.HotReload };
+                var codeGenerator = new AumlSourceGenerator
+                {
+                    HotReload = properties.HotReload, ForBrowser = properties.ForBrowser
+                };
 
                 var metadata = new List<AumlDocument>();
 

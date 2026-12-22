@@ -13,7 +13,8 @@ public static class RenderThreadOptions
 
     /// <summary>The dedicated render thread, once one is running (null otherwise). The RECORD half must NEVER run on it: it
     /// reads the live visual tree, which the loop is concurrently mutating, and it would race the loop's own record on the
-    /// same cache. BeginDraw checks this before falling back to its inline record path (see WindowRenderService).</summary>
+    /// same cache. BeginDraw checks this before falling back to its inline record path (see WindowRenderService). On a
+    /// page, which has one thread, it is the loop's, drawing after it recorded.</summary>
     public static System.Threading.Thread RenderThread;
 
     /// <summary>Run the APPLY + Render + Present half (ExecuteDrawSequence) on <see cref="RenderThread"/> while the loop

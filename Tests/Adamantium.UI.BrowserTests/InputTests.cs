@@ -1,0 +1,360 @@
+using Adamantium.Imaging;
+using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
+using Adamantium.UI.Sandbox.Browser.ViewModels;
+using Adamantium.WebGpu.Tests;
+using NUnit.Framework;
+using OnDesktop.Adamantium.UI.Sandbox.Browser;
+
+namespace Adamantium.UI.BrowserTests;
+
+/// <summary>What the user does in a window of the page: it comes to look as the desktop's with the same done.</summary>
+[TestFixture]
+public class InputTests
+{
+    private const int Width = 480;
+    private const int Height = 300;
+    private const int MostDifferent = 25;
+    private const int Top = 20;
+    private const double Middle = 120;
+    private const double Entry = Top + 40;
+    private const double AddStage = Top + 111;
+    private const double Crew = Top + 182;
+    private const double List = 360;
+    private const double ListMiddle = Top + 150;
+
+    private PageServer _server;
+    private PageDriver _page;
+
+    [OneTimeSetUp]
+    public async Task OpenTheBrowser()
+    {
+        if (SandboxPage.Desktop == null) Assert.Ignore("No Vulkan here to compare with.");
+
+        var program = SandboxPage.FindBrowser();
+        _server = new PageServer(SandboxPage.Folder);
+        _page = await PageDriver.OpenAsync(program);
+    }
+
+    [OneTimeTearDown]
+    public void CloseTheBrowser()
+    {
+        _page?.Dispose();
+        _server?.Dispose();
+    }
+
+    [SetUp]
+    public async Task OpenThePage()
+    {
+        await _page.GoAsync(_server.Address + "input.html");
+        await ShowsAsync(_ => { }, "the page has not started");
+    }
+
+    [TearDown]
+    public async Task ThePage_SaysNoErrors()
+    {
+        if (_page != null) Assert.That(await _page.EvaluateAsync("window.errors.join('\\n')"), Is.Empty);
+    }
+
+    [Test]
+    public async Task AButton_IsClicked()
+    {
+        await _page.ClickAsync(60, AddStage);
+        await _page.ClickAsync(60, AddStage);
+
+        await ShowsAsync(flight => flight.Stages = 2);
+    }
+
+    [Test]
+    public async Task ACheckBox_IsChecked()
+    {
+        await _page.ClickAsync(40, Crew);
+
+        await ShowsAsync(flight => flight.HasCrew = true);
+    }
+
+    [Test]
+    public async Task AButtonPressedOutsideTheWindow_PressesNothingInIt()
+    {
+        await _page.MoveMouseAsync(600, Crew);
+        await _page.PressMouseAsync(600, Crew);
+        for (var x = 460; x >= 40; x -= 60) await _page.MoveMouseAsync(x, Crew, 1);
+        await _page.ReleaseMouseAsync(40, Crew);
+        await _page.ClickAsync(60, AddStage);
+
+        await ShowsAsync(flight => flight.Stages = 1);
+    }
+
+    [Test]
+    public async Task AClick_LeavesTheTextPutTogether_WhereItWas()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Long");
+        await _page.ComposeAsync("ni");
+        await _page.ClickAsync(60, AddStage);
+
+        await ShowsAsync(flight =>
+        {
+            flight.Rocket = "Longni";
+            flight.Stages = 1;
+        });
+    }
+
+    [Test]
+    public async Task Shift_LetGoWhileTextIsPutTogether_IsNotHeldAfterwards()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("abc");
+        await _page.PushKeyAsync("ShiftLeft", "Shift", 16, held: PageKeys.Shift);
+        await _page.ComposeAsync("z");
+        await _page.LetKeyGoAsync("ShiftLeft", "Shift", 16);
+        await _page.InsertTextAsync("Z");
+        await _page.ClickAsync(36, Entry);
+        await TypeAsync("x");
+
+        await ShowsAsync(flight => flight.Rocket = "xabcZ");
+    }
+
+    [Test]
+    public async Task Text_IsTyped_InTheLayoutTheUserHas()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok 1");
+        await _page.PressKeyAsync("Backspace", "Backspace", 8);
+        await _page.PressKeyAsync("KeyD", "в", 68, "в");
+
+        await ShowsAsync(flight => flight.Rocket = "Vostok в");
+    }
+
+    [Test]
+    public async Task Text_IsReplaced_OnceSelectedFromTheKeyboard()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok");
+        await _page.PressKeyAsync("KeyA", "a", 65, held: PageKeys.Control);
+        await TypeAsync("Soyuz");
+
+        await ShowsAsync(flight => flight.Rocket = "Soyuz");
+    }
+
+    [Test]
+    public async Task Text_IsSelected_ByAMouseThatLeavesTheWindow()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok");
+        await _page.PressMouseAsync(200, Entry);
+        for (var x = 160; x >= 0; x -= 40) await _page.MoveMouseAsync(x, Entry, 1);
+        await _page.MoveMouseAsync(600, 340, 1);
+        await _page.MoveMouseAsync(0, 5, 1);
+        await _page.ReleaseMouseAsync(0, 5);
+        await TypeAsync("Soyuz");
+
+        await ShowsAsync(flight => flight.Rocket = "Soyuz");
+    }
+
+    [Test]
+    public async Task Text_IsPutTogether_ByAnInputMethod()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.ComposeAsync("n");
+        await _page.ComposeAsync("né");
+        await _page.InsertTextAsync("née");
+        await TypeAsync(" 1");
+
+        await ShowsAsync(flight => flight.Rocket = "née 1");
+    }
+
+    [Test]
+    public async Task AWheel_ScrollsTheList_AndThePageAtItsEnd()
+    {
+        await _page.MoveMouseAsync(List, ListMiddle);
+        for (var turn = 0; turn < 12; turn++)
+        {
+            await _page.TurnWheelAsync(List, ListMiddle, 100);
+        }
+
+        await _page.TurnWheelAsync(List, ListMiddle, -100);
+        Assert.That(await ReadScrollAsync(), Is.Zero, "the list has where to go");
+        await _page.TurnWheelAsync(List, ListMiddle, 1000);
+        await ShowsAsync(_ => { }, "the list is at its end", ScrollToEnd);
+
+        await _page.TurnWheelAsync(List, ListMiddle, 200);
+        await UntilAsync(async () => await ReadScrollAsync() > 0, "the page did not scroll");
+    }
+
+    [Test]
+    public async Task AFinger_ScrollsTheList_AndThePageBesideIt()
+    {
+        for (var time = 0; time < 5; time++)
+        {
+            await _page.SwipeAsync(List, Top + 250, List, Top + 50);
+        }
+
+        Assert.That(await ReadScrollAsync(), Is.Zero, "the finger was the list's");
+        await ShowsAsync(_ => { }, "the list is at its end", ScrollToEnd);
+
+        await _page.SwipeAsync(Middle, Top + 280, Middle, Top + 80);
+        await UntilAsync(async () => await ReadScrollAsync() > 0, "the page did not scroll");
+    }
+
+    [Test]
+    public async Task AFinger_ClicksAButton()
+    {
+        await _page.SwipeAsync(60, AddStage, 60, AddStage);
+
+        await ShowsAsync(flight => flight.Stages = 1);
+    }
+
+    [Test]
+    public async Task AFinger_PutsTheCaretInAnEntry()
+    {
+        await _page.SwipeAsync(Middle, Entry, Middle, Entry);
+        await TypeAsync("Zenit");
+
+        await ShowsAsync(flight => flight.Rocket = "Zenit");
+    }
+
+    [Test]
+    public void OneStageMore_IsSeenAsAnotherPicture()
+    {
+        var (one, two) = (Draw("one", new FlightViewModel { Stages = 1 }), Draw("two", new FlightViewModel { Stages = 2 }));
+
+        Assert.That(SandboxPage.CountDifferent(one, two, Width, Height), Is.GreaterThan(MostDifferent));
+    }
+
+    [Test]
+    public async Task Tab_GoesThroughTheWindow_AndOnToThePage()
+    {
+        await _page.EvaluateAsync("document.getElementById('before').focus()");
+        await TabAsync();
+        await TypeAsync("Proton");
+        await TabAsync();
+        await _page.PressKeyAsync("Space", " ", 32, " ");
+        await TabAsync();
+        await _page.PressKeyAsync("Space", " ", 32, " ");
+        await TabAsync();
+        await _page.PressKeyAsync("ArrowDown", "ArrowDown", 40);
+        await _page.PressKeyAsync("ArrowDown", "ArrowDown", 40);
+        await TabAsync();
+        Assert.That(await ReadFocusAsync(), Is.EqualTo("after"));
+
+        await ShowsAsync(flight =>
+        {
+            flight.Rocket = "Proton";
+            flight.Stages = 1;
+            flight.HasCrew = true;
+            flight.Destination = "Venus";
+        });
+    }
+
+    [Test]
+    public async Task ShiftTab_ComesIntoTheWindow_FromItsEnd()
+    {
+        await _page.EvaluateAsync("document.getElementById('after').focus()");
+        await TabAsync(PageKeys.Shift);
+        await _page.PressKeyAsync("Home", "Home", 36);
+        await TabAsync(PageKeys.Shift);
+        await _page.PressKeyAsync("Space", " ", 32, " ");
+        await TabAsync(PageKeys.Shift);
+        await TabAsync(PageKeys.Shift);
+        await TypeAsync("Angara");
+        await TabAsync(PageKeys.Shift);
+        Assert.That(await ReadFocusAsync(), Is.EqualTo("before"));
+
+        await ShowsAsync(flight =>
+        {
+            flight.Rocket = "Angara";
+            flight.HasCrew = true;
+        });
+    }
+
+    [Test]
+    public async Task AKeyNoElementTakes_IsLeftToThePage()
+    {
+        await _page.EvaluateAsync("""
+                                  window.left = [];
+                                  addEventListener('keydown', event => window.left.push(event.key));
+                                  """);
+        await _page.ClickAsync(60, AddStage);
+        await _page.PressKeyAsync("F9", "F9", 120);
+        await _page.PressKeyAsync("Space", " ", 32, " ");
+        await _page.PressKeyAsync("F8", "F8", 119);
+
+        Assert.That(await _page.EvaluateAsync("window.left.join()"), Is.EqualTo("F9,F8"));
+        await ShowsAsync(flight => flight.Stages = 2);
+    }
+
+    [Test]
+    public async Task TheCursor_IsTheElements()
+    {
+        await _page.MoveMouseAsync(60, AddStage);
+        await UntilAsync(async () => await ReadCursorAsync() == "pointer", "no hand over the button");
+
+        await _page.MoveMouseAsync(200, AddStage);
+        await UntilAsync(async () => await ReadCursorAsync() == "default", "no arrow beside the button");
+    }
+
+    private static void ScrollToEnd(FlightWindow window) =>
+        window.GetVisualDescendants().OfType<ListBox>().Single().GetVisualDescendants().OfType<ScrollViewer>().First()
+            .SetScrollOffset(new Vector2<double>(0, 10_000));
+
+    private Task TabAsync(PageKeys held = PageKeys.None) => _page.PressKeyAsync("Tab", "Tab", 9, held: held);
+
+    private async Task TypeAsync(string text)
+    {
+        foreach (var letter in text)
+        {
+            var typed = letter.ToString();
+            var code = char.IsDigit(letter) ? $"Digit{letter}" : letter == ' ' ? "Space" : $"Key{char.ToUpper(letter)}";
+            await _page.PressKeyAsync(code, typed, char.ToUpper(letter), typed,
+                char.IsUpper(letter) ? PageKeys.Shift : PageKeys.None);
+        }
+    }
+
+    private async Task<double> ReadScrollAsync() => double.Parse(await _page.EvaluateAsync("Math.round(scrollY)"));
+
+    private Task<string> ReadFocusAsync() => _page.EvaluateAsync("document.activeElement.id");
+
+    private Task<string> ReadCursorAsync() => _page.EvaluateAsync("document.querySelector('canvas').style.cursor");
+
+    private static string Draw(string name, FlightViewModel flight, Action<FlightWindow> arrange = null)
+    {
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"{name}.vulkan.png");
+        using var picture = SandboxPage.Desktop.Draw(Width, Height, window => window.DataContext = flight, arrange);
+        picture.Save(path, ImageFileType.Png);
+        return path;
+    }
+
+    private async Task ShowsAsync(Action<FlightViewModel> flown, string otherwise = "the window looks different",
+        Action<FlightWindow> arrange = null)
+    {
+        var name = TestContext.CurrentContext.Test.Name;
+        var seen = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"{name}.webgpu.png");
+        var flight = new FlightViewModel();
+        flown(flight);
+        var expected = Draw(name, flight, arrange);
+
+        // The mouse and the focus out of the window: neither is in the desktop's.
+        await _page.MoveMouseAsync(700, 600);
+        await _page.PressKeyAsync("Escape", "Escape", 27);
+        var different = 0;
+        await UntilAsync(async () =>
+        {
+            SandboxPage.SkipWithoutWebGpu(await _page.EvaluateAsync("(window.errors ?? []).join('\\n')"));
+            await File.WriteAllBytesAsync(seen, await _page.TakePictureAsync(0, Top, Width, Height));
+            different = SandboxPage.CountDifferent(expected, seen, Width, Height);
+            return different < MostDifferent;
+        }, $"{otherwise}: {expected}, {seen}");
+        TestContext.Progress.WriteLine($"{name}: {different} pixels differ");
+    }
+
+    private static async Task UntilAsync(Func<Task<bool>> isSo, string otherwise)
+    {
+        var deadline = Environment.TickCount64 + 20_000;
+        while (!await isSo())
+        {
+            if (Environment.TickCount64 > deadline) Assert.Fail(otherwise);
+            await Task.Delay(200);
+        }
+    }
+}

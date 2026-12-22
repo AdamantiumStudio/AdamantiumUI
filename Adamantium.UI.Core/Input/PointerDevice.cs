@@ -87,7 +87,8 @@ public sealed class PointerDevice
 
             case RawPointerEventType.Wheel:
                 var wheel = (RawPointerWheelEventArgs)e;
-                Wheel(pointer, e.RootComponent, e.Position, e.InputModifiers, e.Timestamp, wheel.WheelDelta, wheel.IsHorizontal);
+                wheel.IsHandled = Wheel(pointer, e.RootComponent, e.Position, e.InputModifiers, e.Timestamp,
+                    wheel.WheelDelta, wheel.IsHorizontal);
                 break;
 
             case RawPointerEventType.Cancel:
@@ -451,13 +452,13 @@ public sealed class PointerDevice
         }
     }
 
-    private void Wheel(Pointer pointer, IInputComponent root, Vector2<double> p, InputModifiers modifiers, uint timestamp, int delta,
-        bool isHorizontal)
+    private bool Wheel(Pointer pointer, IInputComponent root, Vector2<double> p, InputModifiers modifiers,
+        uint timestamp, int delta, bool isHorizontal)
     {
         var hit = HitTestTopmost(root, p);
         if (hit == null)
         {
-            return;
+            return false;
         }
 
         var args = new PointerWheelEventArgs(pointer, modifiers, delta, timestamp, isHorizontal)
@@ -467,5 +468,6 @@ public sealed class PointerDevice
         hit.RaiseEvent(args);
         args.RoutedEvent = PointerEvents.PointerWheelChangedEvent;
         hit.RaiseEvent(args);
+        return args.Handled;
     }
 }

@@ -1,0 +1,192 @@
+// The page's half of Adamantium.UI.Platforms.Browser: a canvas for each window, and the page's frames.
+
+const canvases = new Map();
+const steps = [];
+let onSized = null;
+let onRate = null;
+let onFrame = null;
+let frame = 0;
+let timer = 0;
+let previous = 0;
+let rate = 60;
+
+const exactPixels = { box: 'device-pixel-content-box' };
+const sizes = new ResizeObserver(entries => {
+    for (const entry of entries) {
+        const shown = canvases.get(Number(entry.target.dataset.adamantiumCanvas));
+        const exact = entry.devicePixelContentBoxSize?.[0];
+        if (shown && exact) {
+            shown.pixels = { width: exact.inlineSize, height: exact.blockSize };
+        }
+    }
+
+    sizeAll();
+});
+
+// Browser zoom changes the scale alone, which no observer tells of.
+addEventListener('resize', () => sizeAll());
+
+function findPlace(name) {
+    const free = place => !place.querySelector(':scope > canvas[data-adamantium-canvas]');
+    const places = Array.from(document.querySelectorAll('[data-adamantium-window]')).filter(free);
+    return places.find(place => place.dataset.adamantiumWindow === name) ??
+        places.find(place => place.dataset.adamantiumWindow === '');
+}
+
+// Gives the canvas as many pixels as it takes on the screen; true when that is another size or scale than it had.
+function fitPixels(shown) {
+    const { canvas, pixels } = shown;
+    const scale = devicePixelRatio;
+    const box = canvas.getBoundingClientRect();
+    const count = (exact, measured) =>
+        Math.max(1, Math.abs(exact - measured * scale) < 1 ? exact : Math.round(measured * scale));
+    const width = count(pixels?.width, box.width);
+    const height = count(pixels?.height, box.height);
+    if (canvas.width === width && canvas.height === height && shown.scale === scale) {
+        return false;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+    shown.scale = scale;
+    return true;
+}
+
+function sizeAll() {
+    let changed = false;
+    for (const [id, shown] of canvases) {
+        if (fitPixels(shown)) {
+            onSized(id);
+            changed = true;
+        }
+    }
+
+    // Drawn within this turn: a canvas that got another size is empty until then.
+    if (changed && onFrame) {
+        runFrame();
+    }
+}
+
+// The page's rate is the shortest step between frames that follow each other; a frame that took long only skips some.
+// The third shortest of them: one or two may be told early.
+function noteStep(now) {
+    if (previous && now > previous) {
+        steps.push(now - previous);
+    }
+
+    if (steps.length === 30) {
+        const told = 1000 / steps.sort((a, b) => a - b)[2];
+        steps.length = 0;
+        if (Math.abs(told - rate) > rate * 0.05) {
+            rate = told;
+            onRate(rate);
+        }
+    }
+}
+
+function letGoOfFrame() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame = 0;
+    timer = 0;
+}
+
+function runFrame(now = 0) {
+    letGoOfFrame();
+    if (now) {
+        noteStep(now);
+    }
+
+    const wait = onFrame();
+    previous = wait === 0 ? now : 0;
+    if (wait < 0) {
+        onFrame = null;
+        letGoOfFrame();
+    } else if (wait === 0) {
+        requestFrame();
+    } else if (!frame) {
+        timer = setTimeout(requestFrame, wait);
+    }
+}
+
+export function requestFrame() {
+    if (!frame && onFrame) {
+        frame = requestAnimationFrame(runFrame);
+    }
+}
+
+export function start(sized, rated, told, run) {
+    onSized = sized;
+    onRate = rated;
+    onInput = told;
+    onFrame = run;
+    requestFrame();
+}
+
+export function openCanvas(id, name, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.dataset.adamantiumCanvas = id;
+    const { style } = canvas;
+    style.display = 'block';
+    style.visibility = 'hidden';
+    const place = findPlace(name);
+    if (place) {
+        style.width = width > 0 ? `${width}px` : '100%';
+        style.height = height > 0 ? `${height}px` : '100%';
+        style.maxWidth = '100%';
+    } else {
+        style.position = 'fixed';
+        style.inset = '0';
+        style.width = '100%';
+        style.height = '100%';
+    }
+
+    (place ?? document.body).append(canvas);
+    const shown = { id, canvas, coversPage: !place, pixels: null, scale: 0 };
+    canvases.set(id, shown);
+    fitPixels(shown);
+    listen(shown);
+    try {
+        sizes.observe(canvas, exactPixels);
+    } catch {
+        sizes.observe(canvas);
+    }
+}
+
+export function getSize(id) {
+    const { canvas, scale } = canvases.get(id);
+    return [canvas.width, canvas.height, scale];
+}
+
+export function closeCanvas(id) {
+    const { canvas, text } = canvases.get(id);
+    sizes.unobserve(canvas);
+    canvases.delete(id);
+    text.remove();
+    canvas.remove();
+}
+
+export function showCanvas(id, isShown) {
+    canvases.get(id).canvas.style.visibility = isShown ? 'visible' : 'hidden';
+}
+
+export function sizeCanvas(id, width, height) {
+    const shown = canvases.get(id);
+    if (!shown.coversPage) {
+        shown.canvas.style.width = `${width}px`;
+        shown.canvas.style.height = `${height}px`;
+        fitPixels(shown);
+    }
+}
+
+export function setTitle(id, title) {
+    if (canvases.get(id).coversPage) {
+        document.title = title;
+    }
+}
+
+// Where the canvas is on the page's visible part, in physical pixels.
+export function findCorner(id) {
+    const box = canvases.get(id).canvas.getBoundingClientRect();
+    return [box.left * devicePixelRatio, box.top * devicePixelRatio];
+}

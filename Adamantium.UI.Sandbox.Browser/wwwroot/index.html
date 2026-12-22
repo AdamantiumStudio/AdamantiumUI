@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adamantium UI</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f3f3; color: #1b1b1b; }
+    main { max-width: 720px; margin: 48px auto; padding: 0 16px; }
+    .window { height: 300px; margin-bottom: 24px; border-radius: 8px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Adamantium UI in a browser</h1>
+    <p>The dark boxes below are windows of the application. The rest of the page is ordinary HTML.</p>
+    <div class="window" data-adamantium-window="ButtonsWindow"></div>
+    <div class="window" data-adamantium-window="FlightWindow"></div>
+    <div class="window" data-adamantium-window="DrawingsWindow"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

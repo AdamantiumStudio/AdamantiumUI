@@ -16,6 +16,14 @@ work it started as, this file says it did not stay that way.
 
 ---
 
+## Inter
+
+`Adamantium.UI/buildTransitive/fonts/InterVariable.ttf`, the variable font of the Inter 4.1 release
+(https://github.com/rsms/inter), unchanged: a page in a browser is drawn in it. Copyright 2016 The Inter Project
+Authors, under the SIL Open Font License 1.1 (`LICENSE-Inter.txt` beside it, in the package too).
+
+---
+
 ## Color test fonts
 
 Not code, but files shipped beside it, unchanged, each with its license text in the same folder:

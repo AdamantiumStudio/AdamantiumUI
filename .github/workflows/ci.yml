@@ -124,6 +124,19 @@ jobs:
           dotnet build AdamantiumUI.sln -c Release -warnaserror
           dotnet build AdamantiumUI.Tests.sln -c Release -warnaserror
 
+      # Adamantium.UI.BrowserTests runs in the runner's own Edge or Chrome, on Windows and Linux with SwiftShader; on macOS
+      # it is ignored if the browser has no WebGPU. The same as in the CI of the engine and of AdamantiumVulkan.
+      - name: WebGPU on the CPU
+        if: steps.changes.outputs.code == 'true' && runner.os != 'macOS'
+        shell: bash
+        run: |
+          arguments="--use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-unsafe-swiftshader"
+          if [ "$RUNNER_OS" = Linux ]; then
+            arguments="$arguments --no-sandbox --enable-features=Vulkan --use-vulkan=swiftshader"
+          fi
+          echo "ADAMANTIUM_WEBGPU_TESTS_BROWSER_ARGUMENTS=$arguments" >> "$GITHUB_ENV"
+          echo "ADAMANTIUM_WEBGPU_TESTS_NEED_A_BROWSER=1" >> "$GITHUB_ENV"
+
       # The runners have no GPU: the [Category("Gpu")] tests, the scenarios ([Category("Scenario")], each a window of the
       # sandbox) and Adamantium.UI.GraphicsTests, which renders only, are left out; every other test runs without one.
       #
@@ -163,6 +176,7 @@ jobs:
           run audio Tests/Adamantium.UI.Audio.Tests/Adamantium.UI.Audio.Tests.csproj
           run remote Tests/Adamantium.UI.Remote.Tests/Adamantium.UI.Remote.Tests.csproj --filter "TestCategory!=Gpu"
           run ui3d Tests/Adamantium.UI3D.Tests/Adamantium.UI3D.Tests.csproj
+          run browser Tests/Adamantium.UI.BrowserTests/Adamantium.UI.BrowserTests.csproj
           status=0
           for i in "${!pids[@]}"; do
             wait "${pids[$i]}" || status=1

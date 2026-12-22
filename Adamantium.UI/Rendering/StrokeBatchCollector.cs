@@ -266,7 +266,7 @@ internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         device.DepthTestEnabled = true;
 
-        _effect.Projection.SetValue(projection);
+        _effect.Projection.SetValue(device.ToClipSpace(projection));
         _effect.Records.SetValue(buffer.GetDeviceAddress());
         _effect.Transforms.SetValue(TransformsAddress);
         var vp = device.CurrentViewports;

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UI.GraphicsTests;
 
-// Every UI effect compiles to WGSL for the web as well as to SPIR-V, through the macros of Includes/TargetModel.fxh.
+// Every UI effect compiles to WGSL for the web as well as to SPIR-V, through the macros of the engine's TargetModel.fxh.
 // Slang does not validate what it writes, so the two mistakes it lets through are looked for in the text: a pointer
 // written as T* instead of POINTER(T), and a pixel input struct passed to a function not marked TAKES_PIXEL_INPUT.
 [TestFixture]
@@ -40,6 +40,8 @@ public class UiShaderWgslTests
             // A copy of the input struct keeps @interpolate on members that lost their @location.
             Assert.That(Regex.IsMatch(shader.Wgsl, @"@interpolate\([a-z, ]+\)\s+(?!@location)\w+\s*:"), Is.False,
                 shader.Name + ": a pixel input struct passed whole");
+            Assert.That(Regex.IsMatch(shader.Wgsl, @"@location\((1[6-9]|[2-9]\d)\)"), Is.False,
+                shader.Name + ": WebGPU promises 16 values between the stages");
         }
     }
 }

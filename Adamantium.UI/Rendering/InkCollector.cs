@@ -36,9 +36,17 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
         ProjectionParam = Effect.Projection;
         ViewportSizeParam = Effect.ViewportSize;
         TargetOriginParam = Effect.TargetOrigin;
-        ViewportOriginParam = Effect.ViewportOrigin;
         InstancesParam = Effect.InkSegments;
         TransformsParam = Effect.Transforms;
+    }
+
+    protected override void SetViewport(IGraphicsDevice device, Viewport<float> viewport)
+    {
+        // The shader finds a fragment's place from its pixel, so it needs the viewport as clip space spans it: with Y
+        // up, from its lower edge upwards.
+        var isYUp = device.IsClipSpaceYUp;
+        Effect.ViewportSize.SetValue(new Vector2F(viewport.Width, isYUp ? -viewport.Height : viewport.Height));
+        Effect.ViewportOrigin.SetValue(new Vector2F(viewport.X, isYUp ? viewport.Y + viewport.Height : viewport.Y));
     }
 
     /// <summary>THE one statement of what this batch draws - the render unit asks THIS, never its own copy.</summary>
