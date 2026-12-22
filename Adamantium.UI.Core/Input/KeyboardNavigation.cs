@@ -312,11 +312,12 @@ public static class KeyboardNavigation
         return null;
     }
 
-    /// <summary>Moves focus onto the first focusable place inside <paramref name="container"/>; false when there is none
-    /// yet, so the caller can retry once it is built.</summary>
-    public static bool MoveInto(IUIComponent container, NavigationMethod method = NavigationMethod.Tab)
+    /// <summary>Moves focus onto the first focusable place inside <paramref name="container"/> - the last, going
+    /// <see cref="FocusNavigationDirection.Previous"/>; false when there is none yet, to be tried again later.</summary>
+    public static bool MoveInto(IUIComponent container, NavigationMethod method = NavigationMethod.Tab,
+        FocusNavigationDirection direction = FocusNavigationDirection.Next)
     {
-        if (FirstStop(container, FocusNavigationDirection.Next) is not { } stop)
+        if (FirstStop(container, direction) is not { } stop)
             return false;
 
         FocusManager.Focus(stop, method);
@@ -458,6 +459,11 @@ public static class KeyboardNavigation
             // not only of panels: what carries the cycle is usually the modal's chrome (a Border, a card), not a panel.
             if (IsTabbing(direction) && GetTabNavigation(node) == KeyboardNavigationMode.Cycle)
                 return FirstStop(node, direction);
+
+            // Off the end of one that holds the move, the key is left to whoever holds the container: a page in a
+            // browser goes on to what it has beside the window.
+            if (IsTabbing(direction) && GetTabNavigation(node) == KeyboardNavigationMode.Contained)
+                return null;
         }
 
         // Off the end of the tree: Tab comes round again, an arrow key stops at the edge.

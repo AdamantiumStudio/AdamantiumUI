@@ -139,7 +139,7 @@
 
 	<!-- The page's half of the browser platform, imported from the assembly itself: nothing to copy beside the application. -->
 	<ItemGroup>
-		<EmbeddedResource Include="Platforms\Browser\browser.js" LogicalName="Adamantium.UI.browser.js" />
+		<EmbeddedResource Include="Platforms\Browser\*.js" LogicalName="Adamantium.UI.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

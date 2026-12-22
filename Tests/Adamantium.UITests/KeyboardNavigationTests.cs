@@ -1593,4 +1593,26 @@ public class KeyboardNavigationTests
             Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside), "the keyboard stays in the modal");
         });
     }
+
+    [Test]
+    public void TabOffTheEndOfAContainerThatHoldsIt_IsLeftToWhoeverHoldsTheContainer()
+    {
+        var first = NewButton("first");
+        var last = NewButton("last");
+        var page = new StackPanel();
+        page.Children.Add(first);
+        page.Children.Add(last);
+        KeyboardNavigation.SetTabNavigation(Root(page), KeyboardNavigationMode.Contained);
+        var focus = TreeLoop.Context.Focus;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(KeyboardNavigation.MoveInto(page, direction: FocusNavigationDirection.Previous), Is.True);
+            Assert.That(focus.Focused, Is.SameAs(last), "backwards it is entered at its end");
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Next), Is.False);
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Previous), Is.True);
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Previous), Is.False);
+            Assert.That(focus.Focused, Is.SameAs(first));
+        });
+    }
 }

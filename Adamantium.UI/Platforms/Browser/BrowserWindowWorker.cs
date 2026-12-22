@@ -5,6 +5,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Platforms.Browser;
@@ -17,7 +18,9 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 {
     private readonly BrowserPlatform _platform;
     private IWindow _window;
+    private BrowserWindowInput _input;
     private int _canvas;
+    private bool _isInputMethodOff;
 
     public BrowserWindowWorker(IUIContext context, BrowserPlatform platform)
     {
@@ -36,16 +39,23 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         window.Closed += OnWindowClosed;
         BrowserPage.OpenCanvas(_canvas, window.GetType().Name,
             Extent(window.ClientWidth, window.Width), Extent(window.ClientHeight, window.Height));
+        BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);
         window.SetHandle(_canvas);
         window.SetSurfaceHandle(_canvas);
         TellRefreshRate();
         TakeSize();
+        _input = new BrowserWindowInput(window, UIContext, _platform.Input, this, _canvas);
 
+        // Past its last element Tab goes on to what the page has beside the window.
+        KeyboardNavigation.SetTabNavigation(window, KeyboardNavigationMode.Contained);
         UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         window.OnSourceInitialized();
         window.StateChanged += OnStateChanged;
     }
+
+    /// <summary>Hands on what the user did on the canvas; true when an element took it.</summary>
+    public bool TakeInput(PageInput input) => _input.Take(input);
 
     /// <summary>Has the window take its canvas's size and scale as the next frame begins.</summary>
     public void PostSize() => UIContext.Dispatcher.Post(TakeSize);
@@ -58,6 +68,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
             return;
         }
 
+        _input.Dispose();
         _platform.Remove(_canvas);
         BrowserPage.CloseCanvas(_canvas);
         _canvas = 0;
@@ -114,7 +125,17 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
     public void HideWindow() => ShowCanvas(false);
 
+    /// <summary>Asks the page for its focus, which makes the window the active one.</summary>
     public void Activate()
+    {
+        if (_canvas != 0)
+        {
+            BrowserPage.Activate(_canvas);
+        }
+    }
+
+    /// <summary>The page gave the canvas its focus.</summary>
+    public void BecomeActive()
     {
         if (_window.IsActive)
         {
@@ -152,6 +173,10 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
     public void SetMouseCapture(bool capture)
     {
+        if (_canvas != 0)
+        {
+            BrowserPage.CaptureMouse(_canvas, capture);
+        }
     }
 
     public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen)
@@ -160,6 +185,11 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
     public void SetInputMethodEnabled(bool enabled)
     {
+        _isInputMethodOff = !enabled;
+        if (_canvas != 0)
+        {
+            BrowserPage.EnableInputMethod(_canvas, enabled);
+        }
     }
 
     public void BeginMoveDrag()

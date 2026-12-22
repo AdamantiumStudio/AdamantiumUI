@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Threading;
 
@@ -28,7 +29,13 @@ internal sealed class BrowserPlatform : IApplicationPlatform
     public BrowserPlatform()
     {
         _work = new WindowSystemQueue(Wake);
+        Mouse.Platform = Input;
+        Keyboard.Platform = Input;
+        PlatformSettings.Platform = Input;
+        Cursor.Platform = new BrowserCursors();
     }
+
+    public BrowserInput Input { get; } = new();
 
     public event Action ModalLoopTick
     {
@@ -45,6 +52,7 @@ internal sealed class BrowserPlatform : IApplicationPlatform
     public static void Initialize(IContainerRegistry container)
     {
         container.RegisterSingleton<IApplicationPlatform, BrowserPlatform>();
+        container.RegisterSingleton<IDragGhost, BrowserDragGhost>();
         SystemAppearance.FontFamily = PageFonts.Install() ?? throw new InvalidOperationException(
             "The page has no font: name one as AdamantiumPageFont in the application's project.");
     }
@@ -52,9 +60,10 @@ internal sealed class BrowserPlatform : IApplicationPlatform
     public async Task RunFramesAsync(Func<TimeSpan?> frame)
     {
         await BrowserPage.LoadAsync();
+        Input.Open();
         _frame = frame;
         _running = new TaskCompletionSource();
-        BrowserPage.Start(OnSized, OnRated, RunFrame);
+        BrowserPage.Start(OnSized, OnRated, OnTold, RunFrame);
         await _running.Task;
     }
 
@@ -115,6 +124,7 @@ internal sealed class BrowserPlatform : IApplicationPlatform
 
     private double RunFrame()
     {
+        Input.IsBusy = true;
         try
         {
             if (_frame() is { } wait)
@@ -128,6 +138,10 @@ internal sealed class BrowserPlatform : IApplicationPlatform
         {
             _running.TrySetException(error);
         }
+        finally
+        {
+            Input.IsBusy = false;
+        }
 
         return Ended;
     }
@@ -139,6 +153,9 @@ internal sealed class BrowserPlatform : IApplicationPlatform
             window.PostSize();
         }
     }
+
+    private bool OnTold(int id, int input) =>
+        _windows.TryGetValue(id, out var window) && window.TakeInput((PageInput)input);
 
     private void OnRated(double rate)
     {

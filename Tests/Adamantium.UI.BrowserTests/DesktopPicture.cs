@@ -31,22 +31,31 @@ internal sealed class DesktopPicture : IDisposable
         _application.ThemeManager.SetVariant(ThemeVariant.Dark);
     }
 
-    /// <summary>Draws a <typeparamref name="TWindow"/> of a size as the page shows it: without a frame.</summary>
-    public Image Draw<TWindow>(int width, int height) where TWindow : Window, new()
+    /// <summary>Draws a <typeparamref name="TWindow"/> of a size as the page shows it: without a frame.
+    /// <paramref name="prepare"/> gets it before it is laid out, <paramref name="arrange"/> after.</summary>
+    public Image Draw<TWindow>(int width, int height, Action<TWindow> prepare = null, Action<TWindow> arrange = null)
+        where TWindow : Window, new()
     {
+        const int frames = 6;
         FontAtlasStore.SynchronousFill = true;
         var window = new TWindow
         {
             ClientWidth = width, ClientHeight = height, Width = width, Height = height, UseCustomChrome = false,
             ShowWindowBorder = false
         };
+        prepare?.Invoke(window);
         window.AttachContextAndInitialize(_application.UIContext);
         var device = _devices.CreateRenderDevice();
         using var renderer = new HeadlessWindowRenderer(device,
             new RenderUnitFactory(device, new ResourceFactory(_devices)));
         renderer.SetWindow(window);
-        for (var frame = 0; frame < 3; frame++)
+        for (var frame = 0; frame < frames; frame++)
         {
+            if (frame == frames / 2)
+            {
+                arrange?.Invoke(window);
+            }
+
             window.UIContext.Dispatcher.Drain();
             window.Update(_application.ThemeManager, new AppTime());
             DrawFrame(device, renderer, window);

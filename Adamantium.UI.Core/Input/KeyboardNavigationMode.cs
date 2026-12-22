@@ -14,7 +14,8 @@ public enum KeyboardNavigationMode
 
     /// <summary>The move stops at the container's edge instead of continuing outside it. For the ARROW keys over a field
     /// of tiles: at the edge of the grid the key does nothing, rather than throwing the focus onto whatever happens to
-    /// sit beside the panel. Leaving is then Tab's job, which is a deliberate move rather than one arrow too many.</summary>
+    /// sit beside the panel; leaving is then Tab's job. For TAB over a window on a page: past its last stop the key is
+    /// the browser's, which goes on to what the page has after the window.</summary>
     Contained,
 
     /// <summary>Tab never leaves: past the last stop it comes round to the first one INSIDE this container. What a modal

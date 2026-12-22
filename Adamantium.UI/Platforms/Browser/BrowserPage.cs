@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Adamantium.UI.Platforms.Browser;
 
-/// <summary>The functions of browser.js, the page's half of the platform.</summary>
+/// <summary>The functions of browser.js and input.js, the page's half of the platform.</summary>
 [SupportedOSPlatform("browser")]
 internal static partial class BrowserPage
 {
@@ -20,13 +20,60 @@ internal static partial class BrowserPage
         }
     }
 
-    /// <summary>Has <paramref name="frame"/> called for each frame: it gives how many milliseconds the next may wait,
-    /// or less than none to have no more. <paramref name="sized"/> hears which canvas got another size or scale, and
-    /// <paramref name="rated"/> how many frames a second the page draws, once that is not 60.</summary>
+    /// <summary>Has <paramref name="frame"/> called for each frame, until it gives less than no milliseconds to wait.
+    /// The others hear of a canvas's size, the page's rate and what the user does (<see cref="PageInput"/>).</summary>
     [JSImport("start", Module)]
     public static partial void Start([JSMarshalAs<JSType.Function<JSType.Number>>] Action<int> sized,
         [JSMarshalAs<JSType.Function<JSType.Number>>] Action<double> rated,
+        [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number, JSType.Boolean>>] Func<int, int, bool> told,
         [JSMarshalAs<JSType.Function<JSType.Number>>] Func<double> frame);
+
+    /// <summary>The numbers of what the page is telling of, in the order input.js gives them.</summary>
+    [JSImport("readNumbers", Module)]
+    public static partial double[] ReadNumbers();
+
+    /// <summary>The text of what the page is telling of.</summary>
+    [JSImport("readWords", Module)]
+    public static partial string ReadWords();
+
+    [JSImport("isOnApple", Module)]
+    public static partial bool IsOnApple();
+
+    /// <summary>The languages the user set up in the browser, the most wanted first.</summary>
+    [JSImport("getLanguages", Module)]
+    public static partial string[] GetLanguages();
+
+    /// <summary>Gives a canvas the page's focus, if a window has it already or the canvas is all of the page.</summary>
+    [JSImport("activate", Module)]
+    public static partial void Activate(int id);
+
+    /// <summary>Says whether text typed now goes to an element of the window, and where in it its caret is.</summary>
+    [JSImport("takeText", Module)]
+    public static partial void TakeText(int id, bool takesText, double x, double y, double height);
+
+    /// <summary>Lets input methods work on the window's text, or not: a password is typed without them.</summary>
+    [JSImport("enableInputMethod", Module)]
+    public static partial void EnableInputMethod(int id, bool isEnabled);
+
+    [JSImport("captureMouse", Module)]
+    public static partial void CaptureMouse(int id, bool isCaptured);
+
+    [JSImport("setCursor", Module)]
+    public static partial void SetCursor(string name);
+
+    /// <summary>How many pixels the page has to its unit.</summary>
+    [JSImport("getScale", Module)]
+    public static partial double GetScale();
+
+    /// <summary>Shows a picture over the page: BGRA, premultiplied, placed in pixels.</summary>
+    [JSImport("showGhost", Module)]
+    public static partial void ShowGhost(byte[] pixels, int width, int height, int x, int y);
+
+    [JSImport("moveGhost", Module)]
+    public static partial void MoveGhost(int x, int y);
+
+    [JSImport("hideGhost", Module)]
+    public static partial void HideGhost();
 
     [JSImport("requestFrame", Module)]
     public static partial void RequestFrame();
@@ -59,9 +106,14 @@ internal static partial class BrowserPage
 
     private static string AddressInAssembly()
     {
-        using var script = typeof(BrowserPage).Assembly.GetManifestResourceStream("Adamantium.UI.browser.js");
+        // One module of the two: those of data addresses cannot import each other.
         using var copy = new MemoryStream();
-        script.CopyTo(copy);
+        foreach (var name in new[] { "browser.js", "input.js" })
+        {
+            using var script = typeof(BrowserPage).Assembly.GetManifestResourceStream("Adamantium.UI." + name);
+            script.CopyTo(copy);
+        }
+
         return "data:text/javascript;base64," + Convert.ToBase64String(copy.GetBuffer(), 0, (int)copy.Length);
     }
 }

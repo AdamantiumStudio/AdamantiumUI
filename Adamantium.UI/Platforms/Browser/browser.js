@@ -115,9 +115,10 @@ export function requestFrame() {
     }
 }
 
-export function start(sized, rated, run) {
+export function start(sized, rated, told, run) {
     onSized = sized;
     onRate = rated;
+    onInput = told;
     onFrame = run;
     requestFrame();
 }
@@ -141,9 +142,10 @@ export function openCanvas(id, name, width, height) {
     }
 
     (place ?? document.body).append(canvas);
-    const shown = { canvas, coversPage: !place, pixels: null, scale: 0 };
+    const shown = { id, canvas, coversPage: !place, pixels: null, scale: 0 };
     canvases.set(id, shown);
     fitPixels(shown);
+    listen(shown);
     try {
         sizes.observe(canvas, exactPixels);
     } catch {
@@ -157,9 +159,10 @@ export function getSize(id) {
 }
 
 export function closeCanvas(id) {
-    const { canvas } = canvases.get(id);
+    const { canvas, text } = canvases.get(id);
     sizes.unobserve(canvas);
     canvases.delete(id);
+    text.remove();
     canvas.remove();
 }
 

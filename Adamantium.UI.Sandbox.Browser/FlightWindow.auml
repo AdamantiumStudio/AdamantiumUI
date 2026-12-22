@@ -1,0 +1,17 @@
+<Window xmlns="http://adamantium/ui"
+        xmlns:x="http://adamantium/ui/xaml/extensions"
+        Title="A flight">
+    <Grid Margin="24" ColumnDefinitions="*,24,*" RowDefinitions="Auto,12,Auto,12,Auto,12,*">
+        <TextBox Text="{Binding Rocket, Mode=TwoWay}"/>
+        <Button Grid.Row="2" Content="Add a stage" Command="{Binding AddStageCommand}" Cursor="Hand"
+                HorizontalAlignment="Left"/>
+        <CheckBox Grid.Row="4" Content="With a crew" IsChecked="{Binding HasCrew, Mode=TwoWay}"/>
+        <StackPanel Grid.Row="6" Spacing="4">
+            <TextBlock Text="{Binding Rocket}"/>
+            <TextBlock Text="{Binding Stages}"/>
+            <TextBlock Text="{Binding Destination}"/>
+        </StackPanel>
+        <ListBox Grid.Column="2" Grid.RowSpan="7" ItemsSource="{Binding Destinations}"
+                 SelectedItem="{Binding Destination, Mode=TwoWay}"/>
+    </Grid>
+</Window>
