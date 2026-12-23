@@ -193,7 +193,7 @@ public class PaintedTextRenderTests
             () => new PatternBrush { Color1 = Colors.Yellow, Color2 = Colors.Lime, CellSize = 6 });
         yield return Fill("Noise_FillsTheLetters",
             () => new NoiseBrush { Color1 = Colors.Yellow, Color2 = Colors.White, Scale = 20 });
-        yield return Fill("AFractal_WhichFillsRectanglesAlone_IsSeenThroughTheLetters", () => new FractalBrush());
+        yield return Fill("AFractal_IsSeenThroughTheLetters", () => new FractalBrush());
 
         static TestCaseData Fill(string name, Func<Brush> brush) => new TestCaseData(brush).SetName(name);
     }

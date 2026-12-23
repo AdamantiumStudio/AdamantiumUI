@@ -29,15 +29,18 @@ struct MaterialRectData
     float4 Radii;        // corner radii: TL, TR, BR, BL
     float4 Tint;         // straight RGBA laid over the capture; .a is the tint's strength
     float4 Knobs;        // .x blur (device px), .y grain, .z refraction (device px), .w Source pinned to the element
-    float4 StrokeColor;  // the pen, in the slots CompositeFillStroke expects
+    float4 StrokeColor;  // the pen, in the slots CompositeFillStrokeSplit expects
     float4 Stroke0;      // .x width (LOGICAL units - scaled by Scale below), .y alignment
     float4 Stroke1;      // dash offset / trim / flags: this batch bakes only whole solid pens, so they stay at default
-    float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor in device px (0 none); .zw spare
+    float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor in device px (0 none); .z = 1: the
+                         // outline alone is colored; .w spare
     float4 Surface;      // SURFACES: .rgb what it is made of (cloth color / metal F0), .a grain scale in device px
     float4 Response;     // SURFACES: .rgb what it answers light with (sheen color / environment), .a roughness
     float4 Light;        // SURFACES: .x grain direction (rad), .y light angle (rad), .z elevation, .w the WOOD's figure
                          // code - cut, plus 4 when varnished. Spare here (the anisotropy that sat in it is read by
                          // nobody); on the MESH carrier the same component is the clip slot, hence the pinned figure
+    float4 Inset;        // a rect's border per side, LOGICAL units: left, top, right, bottom, its color in StrokeColor
+                         // - see CompositeFramed
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -489,7 +492,7 @@ MaterialPSInput MaterialRectInstancedVS(uint vertexId : SV_VertexID, uint instan
     o.Position = mul(worldPos, Projection);
     o.Half   = it.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * it.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
-    o.Radii  = ScaleShapeNumbers(it.Radii, iso, step(it.Params.x, -1.5));
+    o.Radii  = ScaleShapeNumbers(it.Radii, iso, ShapeOf(it.Params.x));
     o.InstId = instanceId;
     o.Scale  = iso;
     int fadeSlot = int(it.Params.w);
@@ -523,17 +526,46 @@ float BlurLevelOf(float texelsPerUnit, float scale)
     return log2(max(texelsPerUnit * scale, 1.0));
 }
 
+// A material's color on its shape, with the pen or the border it has. The self-anti-aliased edge comes from here too; no
+// pen degrades to the fill alone. Params.z is the element's own alpha, Fade the slot chain above it. The pen already
+// carries the element's alpha from the bake, so only the chain is applied to the composited result.
+TAKES_PIXEL_INPUT
+float4 MaterialPainted(MaterialPSInput input, float4 r4, float shape, float3 color)
+{
+    POINTER(MaterialRectData) items = MaterialRects;
+    MaterialRectData it = items[input.InstId];
+
+    int joinType = int(fmod(floor(it.Stroke1.w / 4096.0), 8.0));
+    float dStroke;
+    float mask;
+    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape, dStroke, mask);
+
+    float4 inside = FillInk(float4(color, it.Params.z), it.Clip.z);
+    float4 stroke = OutlineInk(float4(color, it.Params.z), it.StrokeColor, it.Clip.z);
+    float4 painted;
+    if (any(it.Inset > 0.0))
+    {
+        painted = CompositeFramed(d, input.Local, input.Half, r4, InsetPixels(it.Inset, it.Bounds, input.Half), inside,
+                                  stroke, 0.0);
+    }
+    else
+    {
+        float widthPx = FloorWidthPx(it.Stroke0.x * input.Scale, it.Clip.y);
+        painted = CompositeFillStrokeSplit(d, dStroke, input.Local, ShapeDistanceRate(shape, joinType), inside, stroke,
+                                           widthPx, it.Stroke0.y, mask, 0.0);
+    }
+
+    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+}
+
 [shader("fragment")]
 float4 MaterialFrostedPS(MaterialPSInput input) : SV_Target
 {
     POINTER(MaterialRectData) items = MaterialRects;
     MaterialRectData it = items[input.InstId];
 
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
 
     // Knobs.w pins the picture to the ELEMENT: coordinates come from the fragment's place in the SHAPE, not in the
     // frame - which is what makes such a picture travel and TURN with it.
@@ -549,13 +581,7 @@ float4 MaterialFrostedPS(MaterialPSInput input) : SV_Target
     float grain = (Hash21(SurfacePixel(input.Position.xy)) - 0.5) * it.Knobs.y;
     color = saturate(color + grain);
 
-    // Fill and pen composited by the shared helper, exactly as the gradient and pattern passes do it - which is also
-    // where the self-anti-aliased edge comes from. A pen of zero width degrades to the fill alone.
-    // Params.z is the element's own alpha, Fade the slot chain above it. The pen already carries the element's alpha
-    // from the bake, so only the chain is applied to the composited result.
-    float4 painted = CompositeFillStroke(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2), float4(color, it.Params.z), it.StrokeColor,
-                                         it.Stroke0.x * input.Scale, it.Stroke0.y, 1.0, 0.0);
-    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+    return MaterialPainted(input, r4, shape, color);
 }
 
 
@@ -586,11 +612,9 @@ float4 MaterialGlassPS(MaterialPSInput input) : SV_Target
     POINTER(MaterialRectData) items = MaterialRects;
     MaterialRectData it = items[input.InstId];
 
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
+    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, shape);
 
     // The lens: how far to push the sample, and in which direction.
     float strength = it.Knobs.z;
@@ -633,11 +657,7 @@ float4 MaterialGlassPS(MaterialPSInput input) : SV_Target
     float grain = (Hash21(SurfacePixel(input.Position.xy)) - 0.5) * it.Knobs.y;
     color = saturate(color + grain);
 
-    // Params.z is the element's own alpha, Fade the slot chain above it. The pen already carries the element's alpha
-    // from the bake, so only the chain is applied to the composited result.
-    float4 painted = CompositeFillStroke(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2), float4(color, it.Params.z), it.StrokeColor,
-                                         it.Stroke0.x * input.Scale, it.Stroke0.y, 1.0, 0.0);
-    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+    return MaterialPainted(input, r4, shape, color);
 }
 
 
@@ -647,20 +667,15 @@ float4 MaterialSheenPS(MaterialPSInput input) : SV_Target
     POINTER(MaterialRectData) items = MaterialRects;
     MaterialRectData it = items[input.InstId];
 
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
 
     // The grain is read in the SHAPE's own space, not the frame's: cloth belongs to the thing it covers, so a velvet
     // pane scrolled across the window keeps its weave instead of swimming through a fixed field.
     float4 surface = SheenSurface(input.Local, it.Surface, it.Response, it.Light);
 
     // No film grain - see MaterialMetalPS.
-    float4 painted = CompositeFillStroke(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2), float4(saturate(surface.rgb), it.Params.z), it.StrokeColor,
-                                         it.Stroke0.x * input.Scale, it.Stroke0.y, 1.0, 0.0);
-    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+    return MaterialPainted(input, r4, shape, saturate(surface.rgb));
 }
 
 
@@ -670,11 +685,9 @@ float4 MaterialMetalPS(MaterialPSInput input) : SV_Target
     POINTER(MaterialRectData) items = MaterialRects;
     MaterialRectData it = items[input.InstId];
 
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
+    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, shape);
 
     // THE CHAMFER, from the shape's own distance field: which way is out, and how far into the bevel this fragment is.
     // Squared, so the face stays flat and the turn happens in the last few pixels rather than as a dome.
@@ -684,9 +697,7 @@ float4 MaterialMetalPS(MaterialPSInput input) : SV_Target
     float4 surface = MetalSurface(input.Local, input.Half, outward * rise * 0.9, it.Surface, it.Response, it.Light);
 
     // No film grain: it hides the banding an 8-bit CAPTURE brings, and a surface captures nothing.
-    float4 painted = CompositeFillStroke(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2), float4(saturate(surface.rgb), it.Params.z), it.StrokeColor,
-                                         it.Stroke0.x * input.Scale, it.Stroke0.y, 1.0, 0.0);
-    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+    return MaterialPainted(input, r4, shape, saturate(surface.rgb));
 }
 
 
@@ -696,11 +707,9 @@ float4 MaterialWoodPS(MaterialPSInput input) : SV_Target
     POINTER(MaterialRectData) items = MaterialRects;
     MaterialRectData it = items[input.InstId];
 
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
+    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, shape);
 
     // A planed chamfer: constant tilt across a flat facet, the break softened over 1.5 px so the line stays crisp.
     const float bevelWidth = 13.0;   // device px of facet
@@ -711,9 +720,7 @@ float4 MaterialWoodPS(MaterialPSInput input) : SV_Target
                                  it.Surface, it.Response, it.Light);
 
     // No film grain - see MaterialMetalPS.
-    float4 painted = CompositeFillStroke(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2), float4(saturate(surface.rgb), it.Params.z), it.StrokeColor,
-                                         it.Stroke0.x * input.Scale, it.Stroke0.y, 1.0, 0.0);
-    return float4(painted.rgb, painted.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+    return MaterialPainted(input, r4, shape, saturate(surface.rgb));
 }
 
 

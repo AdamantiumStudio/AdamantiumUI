@@ -852,12 +852,11 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     private float _farPixel;
     private float _farPixelPlane;
 
-    /// <summary>Whether its brush flows with the shared noise clock.</summary>
-    internal bool DrawsMoving => _pen.Brush is NoiseBrush { Animate: true };
+    internal bool DrawsMoving => _pen.Brush is NoiseBrush { Animate: true } or FractalBrush { Animate: true };
 
-    /// <summary>The phase an animated noise flows at for the frame being drawn, given by the cache before it renders.
-    /// </summary>
     internal double NoisePhase { get; set; }
+
+    internal double FractalPhase { get; set; }
 
     /// <summary>Where a picture brush finds its texture; none, and a picture stroke draws nothing.</summary>
     internal IResourceFactory ResourceFactory { get; set; }
@@ -894,6 +893,12 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
                 unionDraw = _effect.StrokePatternUnionDrawPass;
                 return true;
 
+            case FractalBrush fractal:
+                SetFractal(fractal, alpha, out opaque);
+                draw = _effect.StrokeFractalDrawPass;
+                unionDraw = _effect.StrokeFractalUnionDrawPass;
+                return true;
+
             case TileBrush picture:
                 if (!SetPicture(picture, alpha, half, out var layer)) return false;
                 draw = layer ? _effect.StrokeLayerDrawPass : _effect.StrokeTextureDrawPass;
@@ -925,6 +930,22 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         _effect.PAnim.SetValue(new Vector4F((float)record.PhaseOffset, (float)record.FrozenPhase, 0, 0));
         _effect.Time.SetValue((float)NoisePhase);   // an animated noise reads its instance's flow clock
         opaque = elementAlpha > 0f && c1.W >= 1f && c2.W >= 1f && (c3.W <= 0f || c3.W >= 1f);
+    }
+
+    private void SetFractal(FractalBrush fractal, float alpha, out bool opaque)
+    {
+        var c1 = fractal.Color1.ToVector4(); c1.W *= alpha;
+        var c2 = fractal.Color2.ToVector4(); c2.W *= alpha;
+        _effect.FParams.SetValue(new Vector4F(0, (int)fractal.Fractal, 0, fractal.Iterations));
+        // The whole center, coarse and fine, as the fill's float path takes it: a pen has no reference orbit.
+        _effect.FGeom.SetValue(new Vector4F((float)(fractal.Center.X + fractal.CenterFine.X),
+            (float)(fractal.Center.Y + fractal.CenterFine.Y), (float)fractal.Zoom, (float)fractal.Power));
+        _effect.FJulia.SetValue(new Vector4F((float)fractal.C.X, (float)fractal.C.Y, fractal.Animate ? 1f : 0f, 0));
+        _effect.FColor1.SetValue(c1);
+        _effect.FColor2.SetValue(c2);
+        _effect.FFormula.SetValue((int)fractal.Formula);
+        _effect.Time.SetValue((float)FractalPhase);
+        opaque = c1.W >= 1f && c2.W >= 1f;
     }
 
     // A picture laid out by TileBrushLayout over the brush's box: the whole stroke's bounds - the shape's, grown by the half
@@ -985,14 +1006,13 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         effect.SourceSampler.SetResource(GraphicsResource.UnboundResource);
     }
 
-    // The one color a brush with no form along a line is drawn in: its main color, or a fractal's two blended. False for
-    // a brush that paints nothing here (CurrentColor outside a drawing).
     private static bool TryFlatColor(Brush brush, out Color color)
     {
+        // A brush with no form along a line is drawn in its main color; false for one that paints nothing here
+        // (CurrentColor outside a drawing).
         switch (brush)
         {
             case SolidColorBrush solid: color = solid.Color; return true;
-            case FractalBrush fractal: color = Halfway(fractal.Color1, fractal.Color2); return true;
             case MaterialBrush material: color = material.TintColor; return true;
             case NineSliceBrush nineSlice: color = nineSlice.Tint; return true;
             case InkBrush ink: color = ink.Color; return true;
@@ -1000,9 +1020,6 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
             case CanvasArrowBrush arrow: color = arrow.Color; return true;
             default: color = default; return false;
         }
-
-        static Color Halfway(Color a, Color b) => new((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2),
-            (byte)((a.B + b.B) / 2), (byte)((a.A + b.A) / 2));
     }
 
     // This stroke's footprint in DEVICE pixels - the rectangle whose depth it may use as scratch. Built from the raw

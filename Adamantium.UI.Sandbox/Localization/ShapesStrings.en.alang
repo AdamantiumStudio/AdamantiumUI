@@ -49,6 +49,7 @@
     <Phrase Key="Fill" Text="Fill — off leaves the outline alone, the way a ring gauge is drawn"/>
 
     <Phrase Key="Border" Text="Border — a thickness per side, a radius per corner, all drawn by one SDF instance:"/>
+    <Phrase Key="InPenBrush" Text="In the pen's brush:"/>
     <Phrase Key="FlatSwatch" Text="Flat swatch:"/>
     <Phrase Key="Alpha" Text="Alpha"/>
     <Phrase Key="Sides" Text="Sides"/>
@@ -107,6 +108,7 @@
     <Phrase Key="RadialGradient" Text="Radial gradient"/>
     <Phrase Key="Pattern" Text="Pattern"/>
     <Phrase Key="Noise" Text="Noise"/>
+    <Phrase Key="Fractal" Text="Fractal"/>
     <Phrase Key="Image" Text="Image"/>
     <Phrase Key="Bounds" Text="Over the bounds"/>
     <Phrase Key="Along" Text="Along the line"/>

@@ -249,6 +249,96 @@ public class BorderPatchRenderTests
         AssertMatchesAFullWalk(scene, patched, "a re-sized bordered card must match what a walk draws");
     }
 
+    private static LinearGradientBrush Gradient(Color from, Color to) =>
+        new([new GradientStop(from, 0), new GradientStop(to, 1)]);
+
+    // A frame in a gradient is an instance over its fill's, and has to follow what it is given just as well.
+    // Compared with the same card drawn new: a full walk draws from the same unit, stale or not.
+    [TestCase(false, 9, 0, 6)]
+    [TestCase(false, 1, 0, 6)]
+    [TestCase(false, 3, 12, 6)]
+    [TestCase(false, 3, 0, 14)]
+    [TestCase(false, 0, 0, 6)]
+    [TestCase(true, 9, 12, 6)]
+    public void ACardFramedInAGradient_FollowsItsFrame(bool isFillGradient, int thickness, int narrower, int corners)
+    {
+        System.Action<IDrawingSession> Card(double thick, double less, double round) => s => s.DrawBorder(
+            isFillGradient ? Gradient(Colors.Green, Colors.Yellow) : Brushes.Blue,
+            new Rect(4, 4, Dim - 8 - less, 60 - less), new CornerRadius(round), Gradient(Colors.Red, Colors.White),
+            new Thickness(thick));
+
+        using var changed = NewScene();
+        using var fresh = NewScene();
+        foreach (var scene in new[] { changed, fresh })
+        {
+            foreach (var border in scene.Borders)
+            {
+                border.RenderAction = null;
+                border.Invalidate();
+            }
+
+            scene.Draw();
+        }
+
+        changed.Extras[0].RenderAction = Card(3, 0, 6);
+        changed.Extras[0].Invalidate();
+        changed.Draw();
+        changed.Extras[0].RenderAction = Card(thickness, narrower, corners);
+        changed.Extras[0].Invalidate();
+        changed.Draw();
+        fresh.Extras[0].RenderAction = Card(thickness, narrower, corners);
+        fresh.Extras[0].Invalidate();
+        fresh.Draw();
+
+        var (followed, drawn) = (Pixels(changed.Renderer), Pixels(fresh.Renderer));
+        Assert.That(DifferingPixels(followed, drawn), Is.Zero, Where(followed, drawn));
+    }
+
+    // In one color for a while its card is the batch's, and what it draws itself with is left as it was.
+    [Test]
+    public void AFrameBackInAGradient_HasTheThicknessItTookInOneColor()
+    {
+        System.Action<IDrawingSession> Card(Brush frame, double thick) => s => s.DrawBorder(Brushes.Blue,
+            new Rect(4, 4, Dim - 8, 60), new CornerRadius(6), frame, new Thickness(thick));
+
+        using var changed = NewScene();
+        using var fresh = NewScene();
+        foreach (var card in new[]
+                 {
+                     Card(Gradient(Colors.Red, Colors.White), 3), Card(Brushes.Red, 9),
+                     Card(Gradient(Colors.Red, Colors.White), 9),
+                 })
+        {
+            changed.Extras[0].RenderAction = card;
+            changed.Extras[0].Invalidate();
+            changed.Draw();
+        }
+
+        fresh.Extras[0].RenderAction = Card(Gradient(Colors.Red, Colors.White), 9);
+        fresh.Extras[0].Invalidate();
+        fresh.Draw();
+
+        var (followed, drawn) = (Pixels(changed.Renderer), Pixels(fresh.Renderer));
+        Assert.That(DifferingPixels(followed, drawn), Is.Zero, Where(followed, drawn));
+    }
+
+    [Test]
+    public void AFrameGivenAnotherGradient_TakesIt()
+    {
+        using var scene = NewScene();
+        scene.Extras[0].RenderAction = s => s.DrawBorder(Brushes.Blue, new Rect(4, 4, Dim - 8, 60), CornerRadius.Empty,
+            Gradient(Colors.Red, Colors.Red), new Thickness(6));
+        scene.Extras[0].Invalidate();
+        scene.Draw();
+        scene.Extras[0].RenderAction = s => s.DrawBorder(Brushes.Blue, new Rect(4, 4, Dim - 8, 60), CornerRadius.Empty,
+            Gradient(Colors.Lime, Colors.Lime), new Thickness(6));
+        scene.Extras[0].Invalidate();
+        scene.Draw();
+
+        var ring = (6 * Dim + Dim / 2) * 4;
+        Assert.That(Pixels(scene.Renderer)[ring + 1], Is.GreaterThan(200), "green on the ring");
+    }
+
     // The unit factory needs one, but nothing here draws a texture or text.
     private sealed class StubResourceFactory : IResourceFactory
     {

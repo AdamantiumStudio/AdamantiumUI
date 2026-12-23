@@ -116,11 +116,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
         {
             return false;
         }
-        if (!RectBatchCollector.IsPenBatchable(p.Pen))
-        {
-            return false;
-        }
-        return true;
+        return RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone);
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
@@ -151,7 +147,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
     {
         if (!Enabled) return false;
         if (p.Brush is not (PatternBrush or NoiseBrush)) return false;
-        if (!RectBatchCollector.IsPenBatchable(p.Pen)) return false;
+        if (!RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)) return false;
         return !RegularPolygonCollector.NeedsArcLength(p.Pen);
     }
 
@@ -161,8 +157,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity) return false;
-        if (!BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
-                BrushShape.Polygon(p, (float)world.M11), p.Pen, world, opacity, transformSlot, fadeSlot, clipSlot, out var item))
+        if (!BakePolygonItem(p, world, opacity, transformSlot, fadeSlot, clipSlot, out var item))
         {
             return false;
         }
@@ -174,18 +169,33 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
 
     // Bake a procedural rounded-rect fill (thin wrapper over the shared core).
     public static bool BakeItem(RectanglePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot, int clipSlot, out PatternRectItem item)
-        => BakeItemCore(p.Brush, p.DestinationRect, p.CornerRadius, BrushShape.Rect, p.Pen, world, opacity, transformSlot, fadeSlot, clipSlot, out item);
+    {
+        if (!BakeItemCore(p.Brush, p.DestinationRect, p.CornerRadius, BrushShape.Rect, p.Pen, p.IsOutlineAlone, world,
+                opacity, transformSlot, fadeSlot, clipSlot, out item))
+        {
+            return false;
+        }
+
+        var stroke = item.StrokeColor.ToVector4();
+        item.Inset = RectBatchCollector.BakeBorder(p, opacity, world.M11, world.M22, ref stroke);
+        item.StrokeColor = new Color(stroke);
+        return true;
+    }
 
     /// <summary>The same bake for the ELLIPSE and POLYGON carriers - what the move path needs to rewrite a record in
     /// place. The shape is a flag in the record, so all three go into the same batch; only the flag differs.</summary>
     public static bool BakeEllipseItem(EllipsePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot, int clipSlot, out PatternRectItem item)
-        => BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, BrushShape.Ellipse, p.Pen, world, opacity, transformSlot, fadeSlot, clipSlot, out item);
+        => BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
+            BrushShape.Ellipse(p, (float)world.M11), p.Pen, p.IsOutlineAlone, world, opacity, transformSlot, fadeSlot,
+            clipSlot, out item);
 
     /// <inheritdoc cref="BakeEllipseItem"/>
     public static bool BakePolygonItem(RegularPolygonPayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot, int clipSlot, out PatternRectItem item)
-        => BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, BrushShape.Polygon(p, (float)world.M11), p.Pen, world, opacity, transformSlot, fadeSlot, clipSlot, out item);
+        => BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
+            BrushShape.Polygon(p, (float)world.M11), p.Pen, p.IsOutlineAlone, world, opacity, transformSlot, fadeSlot,
+            clipSlot, out item);
 
-    // Ellipse variant: a full ellipse with a procedural fill batches into the SAME pattern pass (SDF self-AA, no jagged
+    // Ellipse variant: an ellipse with a procedural fill batches into the SAME pattern pass (SDF self-AA, no jagged
     // tessellated edges) - the shader branches to the ellipse SDF on the NEGATIVE baked corner radius. Mirrors
     // GradientEllipseCollector.CanBatch/TryAdd but reuses this collector so no separate batch lifecycle is needed.
     /// <summary>THE one statement for the ellipse form - the render unit asks THIS, never its own copy.</summary>
@@ -193,8 +203,8 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
     {
         if (!Enabled) return false;
         if (p.Brush is not (PatternBrush or NoiseBrush)) return false;
-        if (!RectBatchCollector.IsPenBatchable(p.Pen)) return false;
-        return EllipseBatchCollector.IsWholeBatchable(p);
+        if (!RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)) return false;
+        return EllipseBatchCollector.IsCutBatchable(p);
     }
 
     public bool CanBatchEllipse(EllipsePayload p) => WantsBatchEllipse(p);
@@ -206,7 +216,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
         {
             return false;
         }
-        if (!BakeItemCore(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, BrushShape.Ellipse, p.Pen, world, opacity, transformSlot, fadeSlot, clipSlot, out var item))
+        if (!BakeEllipseItem(p, world, opacity, transformSlot, fadeSlot, clipSlot, out var item))
         {
             return false;
         }
@@ -217,7 +227,9 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
     }
 
     // Bakes a PatternBrush/NoiseBrush fill for the rect and ellipse collectors; false on a rotated or sheared world.
-    public static bool BakeItemCore(Brush brush, Rect destinationRect, ProceduralGeometry.CornerRadius corners, BrushShape shape, Pen pen, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot, int clipSlot, out PatternRectItem item)
+    private static bool BakeItemCore(Brush brush, Rect destinationRect, ProceduralGeometry.CornerRadius corners,
+        BrushShape shape, Pen pen, bool isOutlineAlone, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
+        int clipSlot, out PatternRectItem item)
     {
         item = default;
         const float eps = 1e-4f;
@@ -249,7 +261,8 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
         var c3 = midColor.ToVector4();
         c3.W *= alpha;
 
-        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1, out var dash);
+        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1,
+            out var dash, shape.ContourLength(destinationRect, corners));
 
         var r = destinationRect;
         var rectRadii = RectBatchCollector.BakeRadii(corners, r, sx);
@@ -272,7 +285,7 @@ internal sealed class PatternRectCollector : BrushSdfCollector<PatternRectItem>
             // .w = the ROUNDED CLIP's slot, -1 for none, and this one IS read - in the vertex stage, by both pattern
             // carriers. Anim's spare components rather than fields of their own: the record has no room for either.
             Anim = new Vector4F((float)brushRecord.PhaseOffset, (float)brushRecord.FrozenPhase, fadeSlot, clipSlot),
-            Floor = new Vector4F(RectBatchCollector.FloorOf(pen), 0, 0, 0)
+            Floor = new Vector4F(RectBatchCollector.FloorOf(pen), isOutlineAlone ? 1 : 0, 0, 0)
         };
         return true;
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
@@ -6,6 +7,7 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Rendering;
+using Adamantium.UI.Rendering.Retained;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -38,12 +40,17 @@ public class StrokeBrushRenderTests
 
     private static byte[] Render(Pen pen, StreamGeometry geometry = null, IResourceFactory resources = null)
     {
+        geometry ??= OpenU();
+        return Render(s => s.DrawGeometry(null, geometry, pen), resources);
+    }
+
+    private static byte[] Render(System.Action<IDrawingSession> draw, IResourceFactory resources = null)
+    {
         var device = GpuTestDevice.Device;
         var factory = new RenderUnitFactory(device, resources ?? new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Transparent };
 
-        geometry ??= OpenU();
-        var content = new TestControl { RenderAction = s => s.DrawGeometry(null, geometry, pen) };
+        var content = new TestControl { RenderAction = draw };
         content.Bounds = new Rect(0, 0, Dim, Dim);
         content.RenderSize = new Size<double>(Dim, Dim);
 
@@ -105,6 +112,125 @@ public class StrokeBrushRenderTests
         var pixels = Render(new Pen(brush, 12));
 
         Assert.That(At(pixels, 200, 120).A, Is.EqualTo(255), "on the line");
+    }
+
+    private static StreamGeometry SquareAsALine()
+    {
+        var g = new StreamGeometry();
+        g.Open().BeginFigure(new Vector2<double>(40, 40), true, true).PolylineLineTo(
+            [new Vector2<double>(200, 40), new Vector2<double>(200, 200), new Vector2<double>(40, 200)], true);
+        return g;
+    }
+
+    private static int DifferentPixels(byte[] a, byte[] b, int tolerance)
+    {
+        var count = 0;
+        for (var i = 0; i < a.Length; i += 4)
+        {
+            for (var c = 0; c < 4; c++)
+            {
+                if (System.Math.Abs(a[i + c] - b[i + c]) <= tolerance) continue;
+                count++;
+                break;
+            }
+        }
+
+        return count;
+    }
+
+    private static int ColorsAlongTheTop(byte[] pixels)
+    {
+        var colors = new HashSet<(int, int, int)>();
+        for (var x = 40; x < 200; x++) colors.Add(At(pixels, x, 40));
+        return colors.Count;
+    }
+
+    [Test]
+    public void AFractalStroke_IsTheSamePictureAsTheSquaresOwn(
+        [Values] FractalFormula formula, [Values] FractalType type, [Values(1.0, 0.5)] double opacity)
+    {
+        FractalBrush Fractal() => new()
+        {
+            Formula = formula, Fractal = type, Zoom = 0.7, Iterations = 40, Center = new Vector2<double>(0.1, -0.2),
+            C = new Vector2<double>(-0.7, 0.27), Power = 3,
+            Color1 = Colors.Red, Color2 = Colors.Yellow, Opacity = opacity,
+        };
+
+        var own = Render(s => s.DrawRectangle(null, new Rect(40, 40, 160, 160), new Pen(Fractal(), 12)));
+        var line = Render(new Pen(Fractal(), 12), SquareAsALine());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Lit(line), Is.EqualTo(Lit(own)).Within(60), "the same frame");
+            // A fractal's color jumps from pixel to pixel at its edge, where a point's last digits decide it.
+            Assert.That(DifferentPixels(line, own, 6), Is.LessThan(Lit(own) / 50));
+        });
+    }
+
+    [TestCase(PenBrushMapping.Bounds)]
+    [TestCase(PenBrushMapping.Along)]
+    public void AFractalStroke_ShowsAFractal_NotOneColor(PenBrushMapping mapping)
+    {
+        var brush = new FractalBrush { Formula = FractalFormula.Newton, Zoom = 0.7, Iterations = 40 };
+        var pixels = Render(new Pen(brush, 12) { BrushMapping = mapping });
+
+        Assert.That(ColorsAlongTheTop(pixels), Is.GreaterThan(20));
+    }
+
+    [Test]
+    public void ATranslucentFractalCross_DoesNotShowItsCrossing()
+    {
+        var pixels = Render(new Pen(new FractalBrush
+        {
+            Formula = FractalFormula.Newton, Color1 = new Color(255, 0, 0, 128), Color2 = new Color(0, 0, 255, 128),
+        }, 12), Cross());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(At(pixels, 80, 80).A, Is.EqualTo(128).Within(2), "the arm");
+            Assert.That(At(pixels, 120, 120).A, Is.EqualTo(128).Within(2), "the crossing is as the arm");
+        });
+    }
+
+    [Test]
+    public void AFractalFill_FillsAnyShape_AsItFillsARectangle(
+        [Values] FractalFormula formula, [Values] FractalType type, [Values(1.0, 0.5)] double opacity)
+    {
+        FractalBrush Fractal() => new()
+        {
+            Formula = formula, Fractal = type, Zoom = 0.7, Iterations = 40, Center = new Vector2<double>(0.1, -0.2),
+            C = new Vector2<double>(-0.7, 0.27), Power = 3,
+            Color1 = Colors.Red, Color2 = Colors.Yellow, Opacity = opacity,
+        };
+
+        var own = Render(s => s.DrawRectangle(Fractal(), new Rect(40, 40, 160, 160)));
+        var path = Render(s => s.DrawGeometry(Fractal(), SquareAsALine()));
+
+        Assert.That(DifferentPixels(path, own, 6), Is.LessThan(Lit(own) / 50));
+    }
+
+    [Test]
+    public void AFractalFill_FromTriangles_IsTheSamePicture([Values] FractalFormula formula)
+    {
+        FractalBrush Fractal() => new()
+        {
+            Formula = formula, Zoom = 0.7, Iterations = 40, Color1 = Colors.Red, Color2 = Colors.Yellow,
+        };
+
+        var own = Render(s => s.DrawRectangle(Fractal(), new Rect(40, 40, 160, 160)));
+        var curves = InstancedFillCollector.CurvesEnabled;
+        InstancedFillCollector.CurvesEnabled = false;
+        try
+        {
+            var mesh = Render(s => s.DrawGeometry(Fractal(), SquareAsALine()));
+
+            // Its fringe is one flat color round the edge.
+            Assert.That(DifferentPixels(mesh, own, 6), Is.LessThan(Lit(own) / 20));
+        }
+        finally
+        {
+            InstancedFillCollector.CurvesEnabled = curves;
+        }
     }
 
     [Test]

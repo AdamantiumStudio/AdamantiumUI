@@ -680,8 +680,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     public bool CanBatchPattern(GeometryRenderUnit unit) => unit.TryGetInstancedPatternFill(out _, out _, out _, out _, out _);
 
-    /// <summary>Collect one instanceable PATTERN/NOISE fill: append its per-instance world + pattern to its key's pattern
-    /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched.</summary>
+    /// <summary>Collects a pattern, noise or fractal fill of any shape; false if it can't be batched.</summary>
     public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
@@ -705,7 +704,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
         if (seg.PatCount + 1 > seg.PatGpuCapacity) return false;
 
-        seg.PatItems[seg.PatCount++] = BuildPatternInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
+        seg.PatItems[seg.PatCount++] = brush is FractalBrush fractal
+            ? BuildFractalInstance(fractal, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot)
+            : BuildPatternInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
 
         _scissor = scissor;
         NotePending(seg, InstanceFamily.Pattern, unit, drawnBounds ?? logicalBounds);
@@ -735,6 +736,29 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         // .w = the rounded ancestor clip's slot (-1 = none), read in the vertex stage; .z is unused by either carrier.
         inst.Anim = new Vector4F((float)record.PhaseOffset, (float)record.FrozenPhase, 0, clipSlot);
         return inst;
+    }
+
+    private static PatternGeometryInstance BuildFractalInstance(FractalBrush brush, Matrix4x4F local, Rect localBounds,
+        double opacity, int transformSlot, int fadeSlot, int clipSlot)
+    {
+        var alpha = (float)(opacity * brush.Opacity);
+        var c1 = brush.Color1.ToVector4(); c1.W *= alpha;
+        var c2 = brush.Color2.ToVector4(); c2.W *= alpha;
+        // FractalMeshShade reads the numbers back from these places; .w of the last is the clip's slot, as a pattern's.
+        return new PatternGeometryInstance
+        {
+            Local = local,
+            Params = new Vector4F(fadeSlot, PatternBrushRecord.FractalBase + (int)brush.Formula, (float)brush.Zoom,
+                transformSlot),
+            LocalBounds = new Vector4F((float)localBounds.X, (float)localBounds.Y, (float)localBounds.Width,
+                (float)localBounds.Height),
+            Color1 = c1,
+            Color2 = c2,
+            Color3 = new Vector4F(brush.Iterations, (int)brush.Fractal, (float)brush.Power, 0),
+            Noise = new Vector4F((float)brush.C.X, (float)brush.C.Y, brush.Animate ? 1f : 0f, 0),
+            Anim = new Vector4F((float)(brush.Center.X + brush.CenterFine.X),
+                (float)(brush.Center.Y + brush.CenterFine.Y), 0, clipSlot)
+        };
     }
 
     public bool CanBatchMaterial(GeometryRenderUnit unit) => unit.TryGetInstancedMaterialFill(out _, out _, out _, out _, out _);
@@ -930,15 +954,19 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (logicalBounds.Bottom > _fB) _fB = logicalBounds.Bottom;
     }
 
-    /// <summary>Whether a group drawn since this was last cleared holds a noise that flows with time alone.</summary>
     public bool DrewMoving { get; set; }
 
-    // A flowing noise carries its animate flag in the sign of its octaves; a pattern's pack means something else there.
-    private static bool Flows(ReadOnlySpan<PatternGeometryInstance> items)
+    public bool DrewMovingFractal { get; set; }
+
+    private static bool Flows(ReadOnlySpan<PatternGeometryInstance> items, int kind)
     {
+        // A noise carries its animate flag in the sign of its octaves, a fractal in a place of its own; a pattern's
+        // pack means something else there.
+        if (kind < PatternBrushRecord.NoiseBase) return false;
+
         foreach (ref readonly var item in items)
         {
-            if (item.Params.Y >= PatternBrushRecord.NoiseBase && item.Noise.X < 0f) return true;
+            if (kind >= PatternBrushRecord.FractalBase ? item.Noise.Z > 0.5f : item.Noise.X < 0f) return true;
         }
 
         return false;
@@ -1225,13 +1253,19 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         {
             SetupInstancedState(projection);
             var brush = Brush(projection);
-            brush.Time.SetValue((float)(Times?.Noise ?? 0));   // animated noise reads its instance's flow clock
             brush.CurveTiled.SetValue(tiled);
             _device.SetScissors(rec.Scissor);
             for (var k = 0; k < rec.PatKeys.Count; k++)
             {
                 var (seg, first, count, kind) = rec.PatKeys[k];
-                if (!DrewMoving) DrewMoving = Flows(seg.PatItems.AsSpan((int)first, (int)count));
+                var isFractal = kind >= PatternBrushRecord.FractalBase;
+                brush.Time.SetValue((float)((isFractal ? Times?.Fractal : Times?.Noise) ?? 0));
+                if (Flows(seg.PatItems.AsSpan((int)first, (int)count), kind))
+                {
+                    if (isFractal) DrewMovingFractal = true;
+                    else DrewMoving = true;
+                }
+
                 brush.PatternGeometries.SetValue(seg.PatGpu.GetDeviceAddress() + (ulong)(first * PatInstanceStride));
                 if (seg.CurveBuffer != null)
                 {
@@ -1482,6 +1516,13 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         106 => brush.NoiseVoronoiMeshPass,
         107 => brush.NoiseCombustibleMeshPass,
         108 => brush.NoiseCircuitMeshPass,
+
+        200 => brush.FractalQuadraticMeshPass,
+        201 => brush.FractalBurningShipMeshPass,
+        202 => brush.FractalTricornMeshPass,
+        203 => brush.FractalCelticMeshPass,
+        204 => brush.FractalMultibrotMeshPass,
+        205 => brush.FractalNewtonMeshPass,
         _ => brush.PatternCheckerboardMeshPass
     };
 
@@ -1504,6 +1545,13 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         106 => brush.NoiseVoronoiCurvePass,
         107 => brush.NoiseCombustibleCurvePass,
         108 => brush.NoiseCircuitCurvePass,
+
+        200 => brush.FractalQuadraticCurvePass,
+        201 => brush.FractalBurningShipCurvePass,
+        202 => brush.FractalTricornCurvePass,
+        203 => brush.FractalCelticCurvePass,
+        204 => brush.FractalMultibrotCurvePass,
+        205 => brush.FractalNewtonCurvePass,
         _ => brush.PatternCheckerboardCurvePass
     };
 

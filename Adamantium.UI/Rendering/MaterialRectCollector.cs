@@ -309,120 +309,105 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
         return true;
     }
 
-    /// <summary>THE one statement of what this batch draws - a render unit asks THIS, never its own copy. Shape does
-    /// not come into it: every figure goes through the same pass, distinguished by a flag in its record.</summary>
-    public static bool WantsBatch(Brush brush, Pen pen)
+    private static bool WantsBatch(Brush brush, Pen pen, bool isOutlineAlone)
     {
         if (!Enabled) return false;
         if (brush is not MaterialBrush) return false;
         if (pen == null) return true;
 
-        // A SOLID, WHOLE pen only. The stroke is composited by the shared CompositeFillStroke, exactly as in the other
+        // A WHOLE pen only. The stroke is composited by the shared CompositeFillStrokeSplit, exactly as in the other
         // SDF batches, but dashes and trims need the arc-length machinery those passes carry and this one does not - so
         // they go to the per-unit path rather than being drawn as a solid ring nobody asked for.
-        if (!RectBatchCollector.IsPenBatchable(pen)) return false;
+        if (!RectBatchCollector.CarriesPen(pen, isOutlineAlone)) return false;
         if (pen.Dashes is { Count: > 0 }) return false;
         return pen.TrimStart <= 0 && pen.TrimEnd >= 1;
     }
 
-    public static bool WantsBatch(RectanglePayload p) => WantsBatch(p.Brush, p.Pen);
+    /// <summary>THE one statement of what this batch draws - the render unit asks THIS, never its own copy.</summary>
+    public static bool WantsBatch(RectanglePayload p) => WantsBatch(p.Brush, p.Pen, p.IsOutlineAlone);
 
-    public static bool WantsBatchEllipse(EllipsePayload p) => WantsBatch(p.Brush, p.Pen);
+    public static bool WantsBatchEllipse(EllipsePayload p) =>
+        WantsBatch(p.Brush, p.Pen, p.IsOutlineAlone) && EllipseBatchCollector.IsCutBatchable(p);
 
-    public static bool WantsBatchPolygon(RegularPolygonPayload p) => WantsBatch(p.Brush, p.Pen);
+    public static bool WantsBatchPolygon(RegularPolygonPayload p) => WantsBatch(p.Brush, p.Pen, p.IsOutlineAlone);
 
-    public bool CanBatch(RectanglePayload p) => WantsBatch(p.Brush, p.Pen);
+    public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
-    public bool CanBatchEllipse(EllipsePayload p) => WantsBatch(p.Brush, p.Pen);
+    public bool CanBatchEllipse(EllipsePayload p) => WantsBatchEllipse(p);
 
-    public bool CanBatchPolygon(RegularPolygonPayload p) => WantsBatch(p.Brush, p.Pen);
+    public bool CanBatchPolygon(RegularPolygonPayload p) => WantsBatchPolygon(p);
 
     public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
-        => Add(p.Brush, world, p.DestinationRect, p.CornerRadius, p.Pen, ShapeRect, opacity, scissor, logicalBounds,
-            transformSlot, fadeSlot, source, clipSlot: clipSlot, border: p.BorderBrush, borderWidth: FrameWidth(p));
+        => BakeItem(p, world, opacity, transformSlot, fadeSlot, source, clipSlot, out var item)
+           && Add(item, p.Brush, source, scissor, logicalBounds);
 
     /// <summary>An ELLIPSE filled with a material. Same pass, same record - the shader branches on the shape flag baked
     /// into Params.x, exactly as the pattern batch does it, so no separate collector or pass is needed.</summary>
     public bool TryAddEllipse(EllipsePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
-        => Add(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapeEllipse, opacity,
-            scissor, logicalBounds, transformSlot, fadeSlot, source, clipSlot: clipSlot);
+        => BakeEllipseItem(p, world, opacity, transformSlot, fadeSlot, source, clipSlot, out var item)
+           && Add(item, p.Brush, source, scissor, logicalBounds);
 
     /// <summary>A regular POLYGON filled with a material. Its corner count and start angle ride in the radii, which is
     /// what the shape function reads for this flag.</summary>
     public bool TryAddPolygon(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor,
         Rect logicalBounds, int transformSlot = 0, int fadeSlot = -1, ITexture source = null, int clipSlot = -1)
-        => Add(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapePolygon, opacity,
-            scissor, logicalBounds, transformSlot, fadeSlot, source, p.Corners, (float)p.StartAngle, clipSlot);
-
-    // The shape flags, as the shader reads them out of Params.x: a real radius for a rounded rect, and negative values
-    // standing for the other figures. The same encoding the pattern batch uses - one convention across the procedural
-    // fills, rather than one per collector.
-    private const float ShapeRect = 0f;
-    private const float ShapeEllipse = -1f;
-    private const float ShapePolygon = -2f;
-
-    private const float InsideTheOutline = -1f;
-
-    private static double FrameWidth(RectanglePayload p) =>
-        p.HasFrame && p.BorderThickness.IsUniform ? p.BorderThickness.Left : 0;
+        => BakePolygonItem(p, world, opacity, transformSlot, fadeSlot, source, clipSlot, out var item)
+           && Add(item, p.Brush, source, scissor, logicalBounds);
 
     // ONE bake for every figure. What changes between them is the shape flag and, for a polygon, the two numbers that
     // describe it; everything else - bounds, tint, knobs, the slots - is the same record.
     /// <summary>Bake one material fill into an instance record WITHOUT appending it - what the MOVE path needs to
-    /// rewrite the record a unit already occupies, exactly as the sibling batches expose. The walk goes through
-    /// <see cref="Add"/>, which calls this and then keeps the segment's own state (wallpaper/glass/source).</summary>
+    /// rewrite the record a unit already occupies, exactly as the sibling batches expose. The walk hands it to
+    /// <see cref="Add"/>, which keeps the segment's own state (wallpaper/glass/source).</summary>
     public static bool BakeItem(RectanglePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
         ITexture source, int clipSlot, out MaterialRectItem item)
-        => BakeCore(p.Brush, world, p.DestinationRect, p.CornerRadius, p.Pen, ShapeRect, opacity, transformSlot, fadeSlot,
-            source, 0, 0f, clipSlot, out item, p.BorderBrush, FrameWidth(p));
+    {
+        if (!BakeCore(p.Brush, world, p.DestinationRect, p.CornerRadius, p.Pen, p.IsOutlineAlone, BrushShape.Rect,
+                opacity, transformSlot, fadeSlot, source, clipSlot, out item))
+        {
+            return false;
+        }
+
+        item.Inset = RectBatchCollector.BakeBorder(p, opacity, world.M11, world.M22, ref item.StrokeColor);
+        return true;
+    }
 
     /// <inheritdoc cref="BakeItem"/>
     public static bool BakeEllipseItem(EllipsePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
         ITexture source, int clipSlot, out MaterialRectItem item)
-        => BakeCore(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapeEllipse, opacity,
-            transformSlot, fadeSlot, source, 0, 0f, clipSlot, out item);
+        => BakeCore(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, p.IsOutlineAlone,
+            BrushShape.Ellipse(p, (float)world.M11), opacity, transformSlot, fadeSlot, source, clipSlot, out item);
 
     /// <inheritdoc cref="BakeItem"/>
     public static bool BakePolygonItem(RegularPolygonPayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
         ITexture source, int clipSlot, out MaterialRectItem item)
-        => BakeCore(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, ShapePolygon, opacity,
-            transformSlot, fadeSlot, source, p.Corners, (float)p.StartAngle, clipSlot, out item);
+        => BakeCore(p.Brush, world, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, p.IsOutlineAlone,
+            BrushShape.Polygon(p, (float)world.M11), opacity, transformSlot, fadeSlot, source, clipSlot, out item);
 
     private static bool BakeCore(Brush brush, Matrix4x4F world, Rect destination, ProceduralGeometry.CornerRadius corners,
-        Pen pen, float shape, double opacity, int transformSlot, int fadeSlot, ITexture source,
-        int polygonCorners, float polygonStart, int clipSlot, out MaterialRectItem item, Brush border = null,
-        double borderWidth = 0)
+        Pen pen, bool isOutlineAlone, BrushShape shape, double opacity, int transformSlot, int fadeSlot, ITexture source,
+        int clipSlot, out MaterialRectItem item)
     {
         item = default;
         if (brush is not MaterialBrush material) return false;
 
         var tint = material.TintColor;
-        // Baked in LOGICAL units (scale 1), like the bounds and the radii beside them: this batch has no world matrix on
-        // the CPU at all - the vertex shader takes the device scale from the transform slot and hands it to the pixel
-        // shader, which is where the width becomes pixels.
-        RectBatchCollector.BakeStroke(pen, opacity * material.Opacity, 1f, out var strokeColor, out var stroke0, out var stroke1);
-        if (pen == null && border is SolidColorBrush ring && borderWidth > 0)
-        {
-            strokeColor = ring.Color.ToVector4();
-            strokeColor.W *= (float)(opacity * material.Opacity * ring.Opacity);
-            stroke0 = new Vector4F((float)borderWidth, InsideTheOutline, 0f, 0f);
-        }
-        var radii = shape == ShapePolygon
-            ? new Vector4F(polygonCorners, polygonStart, 0f, 0f)
-            : new Vector4F((float)corners.TopLeft, (float)corners.TopRight,
-                (float)corners.BottomRight, (float)corners.BottomLeft);
-
         var sx = world.M11; var sy = world.M22; var tx = world.M41; var ty = world.M42;
+
+        // In SLOT units, like the bounds and the radii beside them: the vertex shader takes the rest of the scale from the
+        // transform slot and hands it to the pixel shader, which is where the width becomes pixels.
+        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1);
+        var rectRadii = RectBatchCollector.BakeRadii(corners, destination, sx);
 
         item = new MaterialRectItem
         {
             Bounds = new Vector4F((float)(destination.X * sx + tx), (float)(destination.Y * sy + ty),
                 (float)(destination.Width * sx), (float)(destination.Height * sy)),
-            Params = new Vector4F(shape == ShapeRect ? (float)corners.TopLeft : shape,
-                transformSlot, (float)Math.Clamp(opacity * material.Opacity, 0.0, 1.0), fadeSlot),
-            Radii = radii,
+            Params = new Vector4F(shape.RadiusFlag(rectRadii), transformSlot,
+                (float)Math.Clamp(opacity * material.Opacity, 0.0, 1.0), fadeSlot),
+            Radii = shape.RadiiFor(rectRadii),
             // TintOpacity alone: how much the tint covers the capture. The element's own opacity is the fill's ALPHA
             // (Params.z), not a weakening of the tint - folding it in here left a half-transparent material fully
             // opaque, just less tinted.
@@ -436,8 +421,8 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
             StrokeColor = strokeColor,
             Stroke0 = stroke0,
             Stroke1 = stroke1,
-            // .x the rounded ancestor clip, -1 = none; .y the pen's floor, in device pixels.
-            Clip = new Vector4F(clipSlot, RectBatchCollector.FloorOf(pen), 0, 0),
+            // .x the rounded ancestor clip, -1 = none; .y the pen's floor, in device pixels; .z the outline alone.
+            Clip = new Vector4F(clipSlot, RectBatchCollector.FloorOf(pen), isOutlineAlone ? 1 : 0, 0),
             Surface = SurfaceOf(material),
             Response = ResponseOf(material),
             Light = LightOf(material)
@@ -445,14 +430,10 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
         return true;
     }
 
-    private bool Add(Brush brush, Matrix4x4F world, Rect destination, ProceduralGeometry.CornerRadius corners, Pen pen,
-        float shape, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int fadeSlot, ITexture source,
-        int polygonCorners = 0, float polygonStart = 0f, int clipSlot = -1, Brush border = null, double borderWidth = 0)
+    private bool Add(in MaterialRectItem item, Brush brush, ITexture source, Rectangle<int> scissor, Rect logicalBounds)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity) return false;
-        if (!BakeCore(brush, world, destination, corners, pen, shape, opacity, transformSlot, fadeSlot, source,
-                polygonCorners, polygonStart, clipSlot, out var item, border, borderWidth)) return false;
 
         Items[Count++] = item;
 

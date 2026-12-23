@@ -160,6 +160,29 @@ public class BorderFrameRenderTests
         });
     }
 
+    // In a gradient of one color a ring is the picture that color makes, its curves as soft.
+    [Test]
+    public void ARoundFrameInAGradient_IsAsSmoothAsInOneColor()
+    {
+        var gradient = new LinearGradientBrush([new GradientStop(Colors.Red, 0), new GradientStop(Colors.Red, 1)]);
+        var solid = Render(new Thickness(5), new CornerRadius(24), Brushes.Blue, Brushes.Red, batched: true);
+        var drawn = Render(new Thickness(5), new CornerRadius(24), Brushes.Blue, gradient, batched: true);
+
+        double light = 0, elsewhere = 0;
+        int softSolid = 0, softDrawn = 0;
+        for (var i = 2; i < solid.Length; i += 4)
+        {
+            light += solid[i];
+            elsewhere += Math.Abs(solid[i] - drawn[i]);
+            softSolid += solid[i] is > 24 and < 231 ? 1 : 0;
+            softDrawn += drawn[i] is > 24 and < 231 ? 1 : 0;
+        }
+
+        TestContext.Out.WriteLine($"{elsewhere / light:P1} elsewhere, soft pixels {softSolid} and {softDrawn}");
+        Assert.That(softDrawn, Is.GreaterThan(softSolid / 2), "partly covered pixels along the curves");
+        Assert.That(elsewhere / light, Is.LessThan(0.06));
+    }
+
     // A TRANSLUCENT border is the case the old ring got wrong. Drawn as its own shape it blended its two coincident
     // edges twice and every corner darkened; drawn from one field it is one layer, so a half-alpha red over black must
     // read as exactly half red - not three quarters.

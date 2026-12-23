@@ -53,6 +53,27 @@ internal sealed class RegularPolygonCollector : ShapeSdfCollector<PolygonItem>
     internal static Vector4F ShapeNumbers(RegularPolygonPayload p, float scale) =>
         new(p.Corners, (float)(float)double.DegreesToRadians(p.StartAngle), (float)(p.RingThickness * scale), 0);
 
+    /// <summary>The outline's length of a polygon inscribed in <paramref name="box"/>: the sum of its sides.</summary>
+    internal static double PolygonPerimeter(Rect box, int corners, double startAngle)
+    {
+        var length = 0.0;
+        var from = Corner(0);
+        for (var i = 1; i <= corners; i++)
+        {
+            var to = Corner(i);
+            length += Math.Sqrt((to.X - from.X) * (to.X - from.X) + (to.Y - from.Y) * (to.Y - from.Y));
+            from = to;
+        }
+
+        return length;
+
+        Vector2<double> Corner(int index)
+        {
+            var angle = startAngle + Math.Tau * index / corners;
+            return new Vector2<double>(box.Width / 2.0 * Math.Cos(angle), box.Height / 2.0 * Math.Sin(angle));
+        }
+    }
+
     public bool TryAdd(RegularPolygonPayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0,
         int clipSlot = -1, int fadeSlot = -1)
     {
@@ -74,11 +95,12 @@ internal sealed class RegularPolygonCollector : ShapeSdfCollector<PolygonItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var color = RectBatchCollector.FillColor(p.Brush, opacity);
+        var color = RectBatchCollector.FillColor(p.IsOutlineAlone ? null : p.Brush, opacity);
 
         var sx = world.M11; var sy = world.M22; var tx = world.M41; var ty = world.M42;
         var r = p.DestinationRect;
-        RectBatchCollector.BakeStroke(p.Pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1, out var dash);
+        RectBatchCollector.BakeStroke(p.Pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1,
+            out var dash, PolygonPerimeter(r, p.Corners, double.DegreesToRadians(p.StartAngle)));
         item = new PolygonItem
         {
             Bounds = new Vector4F((float)(r.X * sx + tx), (float)(r.Y * sy + ty), (float)(r.Width * sx), (float)(r.Height * sy)),

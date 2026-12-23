@@ -152,7 +152,8 @@
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="ThicknessLabel" Text="{Localize ShapesStrings.Thickness}" MinWidth="80" VerticalAlignment="Center"/>
                         <Slider AutomationProperties.AutomationId="Thickness" AutomationProperties.LabeledBy="{Binding ElementName=ThicknessLabel}"
-                                IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="30" Value="{Binding Stroke.StrokeWidth, Mode=TwoWay}"/>
+                                IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="30" Value="{Binding Stroke.StrokeWidth, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.AutomationId="ThicknessValue" AutomationProperties.LabeledBy="{Binding ElementName=ThicknessLabel}"
                                        Width="88" Minimum="0" Maximum="30" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
@@ -161,7 +162,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="DashOnLabel" Text="{Localize ShapesStrings.DashOn}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashOnLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="100" Value="{Binding Stroke.DashOn, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashOnLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="100" Value="{Binding Stroke.DashOn, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=DashOnLabel}" Width="88" Minimum="0" Maximum="100" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -169,7 +171,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="DashGapLabel" Text="{Localize ShapesStrings.DashGap}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashGapLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="100" Value="{Binding Stroke.DashGap, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashGapLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="100" Value="{Binding Stroke.DashGap, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=DashGapLabel}" Width="88" Minimum="0" Maximum="100" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -177,7 +180,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="DashOffsetLabel" Text="{Localize ShapesStrings.DashOffset}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashOffsetLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="60" Value="{Binding Stroke.DashOffset, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=DashOffsetLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="60" Value="{Binding Stroke.DashOffset, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=DashOffsetLabel}" Width="88" Minimum="0" Maximum="60" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -185,7 +189,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="TrimStartLabel" Text="{Localize ShapesStrings.TrimStart}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=TrimStartLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.TrimStart, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=TrimStartLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.TrimStart, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=TrimStartLabel}" Width="88" Minimum="0" Maximum="1" SmallChange="0.05"
                                        SnapsToSmallChange="true" StringFormat="N2"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -195,7 +200,8 @@
                 <StackPanel Grid.Column="1" Orientation="Vertical">
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="TrimEndLabel" Text="{Localize ShapesStrings.TrimEnd}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=TrimEndLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.TrimEnd, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=TrimEndLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.TrimEnd, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=TrimEndLabel}" Width="88" Minimum="0" Maximum="1" SmallChange="0.05"
                                        SnapsToSmallChange="true" StringFormat="N2"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -203,7 +209,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="CornerLabel" Text="{Localize ShapesStrings.Corner}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=CornerLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="60" Value="{Binding Stroke.Corner, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=CornerLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="60" Value="{Binding Stroke.Corner, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=CornerLabel}" Width="88" Minimum="0" Maximum="60" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -211,7 +218,8 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="SamplesLabel" Text="{Localize ShapesStrings.Samples}" MinWidth="80" VerticalAlignment="Center"/>
-                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=SamplesLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="50" Value="{Binding Stroke.Samples, Mode=TwoWay}"/>
+                        <Slider AutomationProperties.LabeledBy="{Binding ElementName=SamplesLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="50" Value="{Binding Stroke.Samples, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=SamplesLabel}" Width="88" Minimum="0" Maximum="50" SmallChange="1"
                                        SnapsToSmallChange="true" StringFormat="N0"
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -249,7 +257,8 @@
                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                         <TextBlock x:Name="MiterLimitLabel" Text="{Localize ShapesStrings.MiterLimit}" MinWidth="80" VerticalAlignment="Center"/>
                         <Slider AutomationProperties.AutomationId="MiterLimit" AutomationProperties.LabeledBy="{Binding ElementName=MiterLimitLabel}"
-                                IsValueToolTipEnabled="true" Width="130" Minimum="1" Maximum="10" Value="{Binding Stroke.MiterLimit, Mode=TwoWay}"/>
+                                IsValueToolTipEnabled="true" Width="130" Minimum="1" Maximum="10" Value="{Binding Stroke.MiterLimit, Mode=TwoWay}"
+                                VerticalAlignment="Center"/>
                         <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=MiterLimitLabel}" Width="88" Minimum="1" Maximum="10"
                                        SmallChange="0.5" StringFormat="N1" IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
                                        Value="{Binding Stroke.MiterLimit, Mode=TwoWay}" VerticalAlignment="Center" Margin="6,0,0,0"/>
@@ -325,13 +334,15 @@
         <TextBlock Text="{Localize ShapesStrings.NurbsParameters}" Margin="0,20,0,6"/>
         <StackPanel Orientation="Horizontal">
             <TextBlock x:Name="WeightLabel" Text="{Localize ShapesStrings.Weight}" MinWidth="60" VerticalAlignment="Center"/>
-            <Slider AutomationProperties.LabeledBy="{Binding ElementName=WeightLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0.1" Maximum="10" Value="{Binding Stroke.NurbsWeight, Mode=TwoWay}"/>
+            <Slider AutomationProperties.LabeledBy="{Binding ElementName=WeightLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0.1" Maximum="10" Value="{Binding Stroke.NurbsWeight, Mode=TwoWay}"
+                    VerticalAlignment="Center"/>
             <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=WeightLabel}" Width="88" Minimum="0.1" Maximum="10" SmallChange="0.1"
                            SnapsToSmallChange="true" StringFormat="N2"
                            IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
                            Value="{Binding Stroke.NurbsWeight, Mode=TwoWay}" VerticalAlignment="Center" Margin="6,0,24,0"/>
             <TextBlock x:Name="DegreeLabel" Text="{Localize ShapesStrings.Degree}" MinWidth="60" VerticalAlignment="Center"/>
-            <Slider AutomationProperties.LabeledBy="{Binding ElementName=DegreeLabel}" IsValueToolTipEnabled="true" Width="100" Minimum="1" Maximum="5" Value="{Binding Stroke.NurbsDegree, Mode=TwoWay}"/>
+            <Slider AutomationProperties.LabeledBy="{Binding ElementName=DegreeLabel}" IsValueToolTipEnabled="true" Width="100" Minimum="1" Maximum="5" Value="{Binding Stroke.NurbsDegree, Mode=TwoWay}"
+                    VerticalAlignment="Center"/>
             <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=DegreeLabel}" Width="88" Minimum="1" Maximum="5" SmallChange="1"
                            SnapsToSmallChange="true" StringFormat="N0"
                            IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
@@ -566,6 +577,20 @@
                             BorderThickness="{Binding Border.Thickness}"
                             CornerRadius="{Binding Border.Corners}"/>
                 </Grid>
+                <!-- The same border in the pen's brush, chosen here too: a brush colors it and never changes it. -->
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                    <TextBlock x:Name="BorderInPenBrushLabel" Text="{Localize ShapesStrings.InPenBrush}" MinWidth="80"
+                               VerticalAlignment="Center" MarginRight="8"/>
+                    <DropDown AutomationProperties.AutomationId="BorderBrushKind"
+                              AutomationProperties.LabeledBy="{Binding ElementName=BorderInPenBrushLabel}" Width="176"
+                              EnumType="{x:Type vm:StrokeBrushKind}" SelectedItem="{Binding Stroke.BrushKind, Mode=TwoWay}"
+                              ItemTemplate="{ResourceReference ShapesWord}"/>
+                </StackPanel>
+                <Border x:Name="BorderInPenBrush" AutomationProperties.LabeledBy="{Binding ElementName=BorderInPenBrushLabel}"
+                        Width="220" Height="140" Background="#1E3A8A"
+                        BorderBrush="{Binding Stroke.StrokeBrush}"
+                        BorderThickness="{Binding Border.Thickness}"
+                        CornerRadius="{Binding Border.Corners}"/>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <TextBlock Text="{Localize ShapesStrings.FlatSwatch}" VerticalAlignment="Center" MinWidth="80"/>
                     <Rectangle Width="130" Height="18" Fill="{Binding Border.SwatchBrush}"/>
@@ -835,7 +860,8 @@
         <TextBlock x:Name="OverlapHeading" Text="{Localize ShapesStrings.Overlap}" Margin="0,20,0,6"/>
         <StackPanel AutomationProperties.LabeledBy="{Binding ElementName=OverlapHeading}" Orientation="Horizontal" Margin="0,0,0,6">
             <TextBlock x:Name="OverlapAlphaLabel" Text="{Localize ShapesStrings.Alpha}" MinWidth="80" VerticalAlignment="Center"/>
-            <Slider AutomationProperties.LabeledBy="{Binding ElementName=OverlapAlphaLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.OverlapAlpha, Mode=TwoWay}"/>
+            <Slider AutomationProperties.LabeledBy="{Binding ElementName=OverlapAlphaLabel}" IsValueToolTipEnabled="true" Width="130" Minimum="0" Maximum="1" Value="{Binding Stroke.OverlapAlpha, Mode=TwoWay}"
+                    VerticalAlignment="Center"/>
             <NumericUpDown AutomationProperties.LabeledBy="{Binding ElementName=OverlapAlphaLabel}" Width="88" Minimum="0" Maximum="1" SmallChange="0.05"
                            SnapsToSmallChange="true" StringFormat="N2"
                            IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"

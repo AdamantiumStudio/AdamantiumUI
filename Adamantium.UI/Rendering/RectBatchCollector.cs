@@ -39,7 +39,7 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         // A BORDER (per-side thickness) and a PEN share one color slot in the instance, so a payload carrying both is
         // not something this record can express. Nothing produces that pair - the check is here so a future caller
         // finds the per-unit path instead of a border drawn in the pen's color.
-        if (p.HasFrame && (p.BorderBrush is not SolidColorBrush || p.Pen != null)) return false;
+        if (p.HasFrame && (p.BorderBrush is not (null or SolidColorBrush) || p.Pen != null)) return false;
         // Need at least a visible fill OR a visible stroke (a hollow stroked rect batches too - fill just alpha 0).
         var hasFill = p.Brush is SolidColorBrush { Color.A: > 0 };
         var hasStroke = p.Pen is { Brush: SolidColorBrush { Color.A: > 0 } };
@@ -57,6 +57,16 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
     {
         if (pen == null) return true;
         if (pen.Brush is not SolidColorBrush) return false;
+        return IsPenShapeBatchable(pen);
+    }
+
+    /// <summary>Whether a brush's batch draws this pen, in a color or, as the outline alone, in the brush.</summary>
+    internal static bool CarriesPen(Pen pen, bool isOutlineAlone) => isOutlineAlone
+        ? pen == null || pen.BrushMapping == PenBrushMapping.Bounds && IsPenShapeBatchable(pen)
+        : IsPenBatchable(pen);
+
+    private static bool IsPenShapeBatchable(Pen pen)
+    {
         // The analytic stroke always miters its corners. The sharpest corner of a shape these batches draw is a
         // triangle's, whose miter reaches twice the half width: a lower limit would bevel some corner, which only the
         // per-unit stroke does.
@@ -118,11 +128,14 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         stroke0 = Vector4F.Zero;
         stroke1 = new Vector4F(0, 0, 1, 0);   // dashOffset=0, trimStart=0, trimEnd=1, flags=0
         dash = Vector4F.Zero;
-        if (pen?.Brush is not SolidColorBrush penBrush) return;
+        if (pen?.Brush == null) return;
 
-        var sc = penBrush.Color.ToVector4();
-        sc.W *= (float)(opacity * penBrush.Opacity);
-        strokeColor = sc;
+        // In a brush of its own a pen is baked by that brush's batch, which has its color already.
+        if (pen.Brush is SolidColorBrush penBrush)
+        {
+            strokeColor = penBrush.Color.ToVector4();
+            strokeColor.W *= (float)(opacity * penBrush.Opacity);
+        }
 
         float dashOn = 0f, dashGap = 0f;
         var period = 0.0;
@@ -164,11 +177,11 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         stroke1 = new Vector4F((float)(offset * sx), (float)pen.TrimStart, (float)pen.TrimEnd, capFlags);
     }
 
-    // Outline length of a rounded rect: the four straight runs, each shortened by the two corners it meets, plus the four
-    // quarter-arcs. Only the dash FIT reads it. Must agree with RoundRectArc's perimeter in BatchEffect.fx, or a dashed
-    // ring would close on a different phase than it was fitted for.
-    private static double RoundedRectPerimeter(Rect rect, ProceduralGeometry.CornerRadius corners)
+    /// <summary>The outline's length of a rounded rect, for the dashes fitted to it.</summary>
+    internal static double RoundedRectPerimeter(Rect rect, ProceduralGeometry.CornerRadius corners)
     {
+        // The four straight runs, each shortened by the two corners it meets, plus the four quarter-arcs. Must agree
+        // with RoundRectArc's perimeter in ShapeMath.fxh, or a dashed ring would close on another phase.
         if (rect.Width <= 0 || rect.Height <= 0) return 0;
 
         var c = ClampCorners(corners, rect.Width, rect.Height);
@@ -235,6 +248,23 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         _ => 0f
     };
 
+    /// <summary>A rect's border as every brush's instance carries it (CompositeFramed): its sides, its color.</summary>
+    internal static Vector4F BakeBorder(RectanglePayload p, double opacity, double sx, double sy, ref Vector4F color)
+    {
+        if (!p.HasFrame) return Vector4F.Zero;
+
+        // Alone in one color, the payload's own brush is the border's.
+        color = Vector4F.Zero;
+        if ((p.IsBorderAlone ? p.Brush : p.BorderBrush) is SolidColorBrush border)
+        {
+            color = border.Color.ToVector4();
+            color.W *= (float)(opacity * border.Opacity);
+        }
+
+        var t = p.BorderThickness;
+        return new Vector4F((float)(t.Left * sx), (float)(t.Top * sy), (float)(t.Right * sx), (float)(t.Bottom * sy));
+    }
+
     // Bake one solid rounded-rect fill (position -> world, color straight with opacity folded in) into an instance.
     // False = not bakeable this way (rotated/sheared world). Shared by TryAdd (append) AND the partial-replay UpdateSlot
     // path, which re-bakes ONE dirty tile in place (a hover recolor) without re-walking the scene.
@@ -249,7 +279,7 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var color = FillColor(p.Brush, opacity);
+        var color = FillColor(p.IsOutlineAlone ? null : p.Brush, opacity);
 
         // Stroke (optional): the full pen baked to the instance (color + device-px width, dash on/gap, dash offset,
         // trim), CENTER-aligned (half in / half out). Solid, dashed and trimmed strokes all draw analytically in the SDF
@@ -261,16 +291,8 @@ internal sealed class RectBatchCollector : ShapeSdfCollector<RectItem>
         var r = p.DestinationRect;
         var radii = BakeRadii(p.CornerRadius, r, sx);
 
-        // A BORDER instead of a pen: its four sides ride in Inset (device px, x/z horizontal so they take sx, y/w
-        // vertical so they take sy) and its color takes the stroke slot - a payload never carries both (WantsBatch).
-        var inset = Vector4F.Zero;
-        if (p.HasFrame && p.BorderBrush is SolidColorBrush border)
-        {
-            var t = p.BorderThickness;
-            inset = new Vector4F((float)(t.Left * sx), (float)(t.Top * sy), (float)(t.Right * sx), (float)(t.Bottom * sy));
-            strokeColor = border.Color.ToVector4();
-            strokeColor.W *= (float)(opacity * border.Opacity);
-        }
+        // A BORDER instead of a pen: its color takes the stroke slot - a payload never carries both (WantsBatch).
+        var inset = BakeBorder(p, opacity, sx, sy, ref strokeColor);
 
         item = new RectItem
         {
