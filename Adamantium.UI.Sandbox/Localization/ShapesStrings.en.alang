@@ -108,6 +108,7 @@
     <Phrase Key="RadialGradient" Text="Radial gradient"/>
     <Phrase Key="Pattern" Text="Pattern"/>
     <Phrase Key="Noise" Text="Noise"/>
+    <Phrase Key="Fractal" Text="Fractal"/>
     <Phrase Key="Image" Text="Image"/>
     <Phrase Key="Bounds" Text="Over the bounds"/>
     <Phrase Key="Along" Text="Along the line"/>

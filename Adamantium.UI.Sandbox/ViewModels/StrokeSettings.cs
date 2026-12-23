@@ -179,6 +179,16 @@ public sealed class StrokeSettings : AdamantiumViewModel
         Color2 = new Color(125, 211, 252),
     };
 
+    private readonly FractalBrush _fractalBrush = new()
+    {
+        // Newton's basins color the edges too, where a border is; not animated, as they fade to black then.
+        Formula = FractalFormula.Newton,
+        Zoom = 0.7,
+        Iterations = 40,
+        Color1 = new Color(255, 136, 0),
+        Color2 = new Color(56, 189, 248),
+    };
+
     private readonly ImageBrush _imageBrush = new()
     {
         Source = BitmapImageCache.GetOrCreate(
@@ -235,6 +245,7 @@ public sealed class StrokeSettings : AdamantiumViewModel
         StrokeBrushKind.RadialGradient => _radialBrush,
         StrokeBrushKind.Pattern => _patternBrush,
         StrokeBrushKind.Noise => _noiseBrush,
+        StrokeBrushKind.Fractal => _fractalBrush,
         StrokeBrushKind.Image => _imageBrush,
         StrokeBrushKind.AtlasLayer => _layerBrush,
         _ => _strokeBrush,

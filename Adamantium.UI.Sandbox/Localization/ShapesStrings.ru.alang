@@ -108,6 +108,7 @@
     <Phrase Key="RadialGradient" Text="Радиальный градиент"/>
     <Phrase Key="Pattern" Text="Узор"/>
     <Phrase Key="Noise" Text="Шум"/>
+    <Phrase Key="Fractal" Text="Фрактал"/>
     <Phrase Key="Image" Text="Картинка"/>
     <Phrase Key="Bounds" Text="По рамке фигуры"/>
     <Phrase Key="Along" Text="Вдоль линии"/>
