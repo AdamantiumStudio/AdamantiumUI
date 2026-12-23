@@ -15,8 +15,10 @@
   </PropertyGroup>
 
   <!-- The markup, the themes and the containers find types by name, which trimming would leave out. Compiling ahead of
-       time demands it: then .NET's own assemblies alone are trimmed, which say themselves that they may be. -->
+       time demands it: then only the assemblies that allow it are trimmed, .NET's own and the engine's platform
+       libraries. The sandbox saves its columns and graphs as JSON by reflection, which trimming would switch off. -->
   <PropertyGroup>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <PublishTrimmed>$([MSBuild]::ValueOrDefault('$(RunAOTCompilation)', 'false'))</PublishTrimmed>
     <TrimMode>partial</TrimMode>
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
