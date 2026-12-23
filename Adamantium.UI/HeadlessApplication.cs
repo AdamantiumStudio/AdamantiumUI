@@ -43,11 +43,11 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     }
 
     /// <summary>Switches to <paramref name="theme"/>, made while this application is the current one.</summary>
-    public void UseTheme(ITheme theme)
+    public void UseTheme(ITheme theme) => UIContext.RunAsTheLoop(() =>
     {
         _themes.AddTheme(theme.Name, theme);
         _themes.SetTheme(theme);
-    }
+    });
 
     /// <summary>Where the application's own resources go:
     /// <see cref="IResourceManager.AddSource(IAdamantiumComponent, Type, ResourceScope)"/> them as the application

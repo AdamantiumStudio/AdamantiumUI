@@ -20,6 +20,7 @@ let cursor = 'default';
 let ghost = null;
 let isFocusing = false;
 let tabbedBack = false;
+let pressed = null;
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Tab') {
@@ -40,7 +41,9 @@ function tell(shown, input, values, text = '') {
 export const readNumbers = () => numbers;
 export const readWords = () => words;
 export const isOnApple = () => isApple;
-export const getScale = () => devicePixelRatio;
+
+/** The scale of the window pressed last: what is dragged comes out of it. */
+export const getScale = () => pressed?.scale ?? devicePixelRatio;
 export const getLanguages = () => Array.from(navigator.languages ?? [navigator.language]);
 
 function modifiersOf(event) {
@@ -84,10 +87,12 @@ function listen(shown) {
         'opacity:0;pointer-events:none;font-size:16px';
     canvas.after(text);
 
+    // The browser tells of points and lengths in the page's units, whatever the canvas is zoomed to.
+    const inWindow = length => length / zoomOf(canvas);
     const point = (phase, take) => event => take(tell(shown, Input.pointer, [
-        phase, event.offsetX, event.offsetY, modifiersOf(event), ageOf(event), pointerTypes[event.pointerType] ?? 0,
-        event.pointerId, event.buttons, event.pressure, event.tiltX, event.tiltY, event.twist, event.isPrimary ? 1 : 0,
-        event.width, event.height
+        phase, inWindow(event.offsetX), inWindow(event.offsetY), modifiersOf(event), ageOf(event),
+        pointerTypes[event.pointerType] ?? 0, event.pointerId, event.buttons, event.pressure, event.tiltX, event.tiltY,
+        event.twist, event.isPrimary ? 1 : 0, inWindow(event.width), inWindow(event.height)
     ]), event);
     const follow = (isTaken, event) => isTaken ? shown.taken.add(event.pointerId) : shown.taken.delete(event.pointerId);
     const forget = (_, event) => shown.taken.delete(event.pointerId);
@@ -107,6 +112,7 @@ function listen(shown) {
         }
     });
     canvas.addEventListener('pointerdown', event => {
+        pressed = shown;
         if (event.pointerType === 'mouse') {
             shown.mouse = event.pointerId;
         } else if (event.pointerType === 'pen') {
@@ -134,8 +140,8 @@ function listen(shown) {
 
     canvas.addEventListener('wheel', event => {
         const notches = (legacy, delta) => legacy ?? -delta * (event.deltaMode === 1 ? 40 : 1.2);
-        if (tell(shown, Input.wheel, [event.offsetX, event.offsetY, modifiersOf(event), ageOf(event),
-            notches(event.wheelDeltaX, event.deltaX), notches(event.wheelDeltaY, event.deltaY)])) {
+        if (tell(shown, Input.wheel, [inWindow(event.offsetX), inWindow(event.offsetY), modifiersOf(event),
+            ageOf(event), notches(event.wheelDeltaX, event.deltaX), notches(event.wheelDeltaY, event.deltaY)])) {
             event.preventDefault();
         }
     }, { passive: false });
@@ -271,10 +277,14 @@ export function takeText(id, takesText, x, y, height) {
     const shown = canvases.get(id);
     shown.takesText = takesText;
     if (takesText) {
-        const box = shown.canvas.getBoundingClientRect();
-        shown.text.style.left = `${box.left + x}px`;
-        shown.text.style.top = `${box.top + y}px`;
-        shown.text.style.height = `${height}px`;
+        // The field is beside the canvas, zoomed with the place alone.
+        const { canvas, text } = shown;
+        const box = canvas.getBoundingClientRect();
+        const zoom = zoomOf(canvas);
+        const inField = length => `${length / zoomOf(text)}px`;
+        text.style.left = inField(box.left + x * zoom);
+        text.style.top = inField(box.top + y * zoom);
+        text.style.height = inField(height * zoom);
     }
 
     if (shown.isFocused) {

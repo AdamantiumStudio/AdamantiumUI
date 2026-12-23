@@ -2,6 +2,7 @@ using System.Reflection;
 using Adamantium.Core;
 using Adamantium.ECS;
 using Adamantium.Engine.Scenes;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Resources;
 
 namespace Adamantium.UI3D;

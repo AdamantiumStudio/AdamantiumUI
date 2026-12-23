@@ -1381,6 +1381,19 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private TimeSpan? RunPageFrame()
     {
+        // The first frame makes the context. Between calls of the page the runtime takes it off the thread.
+        if (UIContext is not { } context)
+        {
+            return DrawPageFrame();
+        }
+
+        TimeSpan? wait = null;
+        context.RunAsTheLoop(() => wait = DrawPageFrame());
+        return wait;
+    }
+
+    private TimeSpan? DrawPageFrame()
+    {
         RunOnce(appTime);
         if (!IsRunning)
         {
