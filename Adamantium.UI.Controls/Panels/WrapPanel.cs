@@ -250,6 +250,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    private double _cellFlow = 1;        // cell size along the flow axis
    private double _cellScroll = 1;      // cell size along the scroll (wrap) axis
    private int _columns = 1;            // items per line
+   private readonly System.Threading.Lock _cellGate = new();
    private int _probeItem;              // the first item in view last pass -> probed next pass
    private int _lastItemCount = -1;     // detect data changes -> re-establish the cached cell
 
@@ -950,14 +951,21 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    protected override void OnChildSizeChanged(MeasurableUIComponent child)
    {
       // An item that takes more room than its cell - its picture loaded - grows every cell.
-      if (IsItemsHost && IsVirtualizing && Owner.ItemContainerGenerator.IndexFromContainer(child) >= 0
-          && GrowCell(Orientation == Orientation.Horizontal, child.DesiredSize))
+      if (IsItemsHost && IsVirtualizing && GrowCellTo(child))
       {
-         InvalidateMeasure();
+         MeasureForChangedItem();
          return;
       }
 
       base.OnChildSizeChanged(child);
+   }
+
+   private bool GrowCellTo(MeasurableUIComponent child)
+   {
+      if (Owner.ItemContainerGenerator.IndexFromContainer(child) < 0) return false;
+
+      // Tiles arranged on several cores may tell at once.
+      lock (_cellGate) return GrowCell(Orientation == Orientation.Horizontal, child.DesiredSize);
    }
 
    // Grow the uniform cell to fit a measured item, but never along an axis the user pinned via ItemWidth/ItemHeight.

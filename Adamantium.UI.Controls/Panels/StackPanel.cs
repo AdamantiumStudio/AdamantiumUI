@@ -407,18 +407,23 @@ public class StackPanel : VirtualizingPanel
 
    protected override void OnChildSizeChanged(MeasurableUIComponent child)
    {
-      // Every row is as long as the probed one: a picture that loads later makes them all longer.
-      if (IsItemsHost && IsVirtualizing && ReferenceEquals(child, _probe))
+      if (IsItemsHost && IsVirtualizing && ChangesTheStack(child))
       {
-         var extent = Orientation == Orientation.Vertical ? child.DesiredSize.Height : child.DesiredSize.Width;
-         if (extent > 0 && extent != _probeExtent)
-         {
-            InvalidateMeasure();
-            return;
-         }
+         MeasureForChangedItem();
+         return;
       }
 
       base.OnChildSizeChanged(child);
+   }
+
+   private bool ChangesTheStack(MeasurableUIComponent row)
+   {
+      // Along, every row is as long as the probed one; across, the stack is as wide as its widest row.
+      var vertical = Orientation == Orientation.Vertical;
+      var along = vertical ? row.DesiredSize.Height : row.DesiredSize.Width;
+      var across = vertical ? row.DesiredSize.Width : row.DesiredSize.Height;
+      return ReferenceEquals(row, _probe) && along > 0 && along != _probeExtent
+             || across > (vertical ? Extent.Width : Extent.Height);
    }
 
    protected override void ArrangeVirtualized(Size<double> finalSize, Vector2<double> offset)

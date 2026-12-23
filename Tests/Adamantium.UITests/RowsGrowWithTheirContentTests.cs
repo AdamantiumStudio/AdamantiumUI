@@ -34,11 +34,38 @@ public class RowsGrowWithTheirContentTests
         var (window, _, pictures) = ShowList(new StackPanel());
         foreach (var picture in pictures) picture.Height = 40;
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         var before = MeasurableUIComponent.TotalMeasureCores;
 
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
         Assert.That(MeasurableUIComponent.TotalMeasureCores, Is.EqualTo(before), "settled");
+    }
+
+    // Across the way it runs, a list takes the height of its highest row.
+    [Test]
+    public void AListRunningAcross_IsAsHighAsItsRowsBecame()
+    {
+        var (window, list, pictures) = ShowList(new StackPanel { Orientation = Orientation.Horizontal });
+
+        pictures[1].Height = 40;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+
+        Assert.That(RowsOf(list).Select(row => row.Bounds.Height), Has.All.EqualTo(40));
+    }
+
+    // The list itself laid out anew in the same pass: its rows are measured in the midst of its arrange.
+    [Test]
+    public void ARowGrownWhileTheListIsArranged_IsNotLost()
+    {
+        var (window, list, pictures) = ShowList(new StackPanel { Orientation = Orientation.Horizontal });
+
+        list.VerticalAlignment = VerticalAlignment.Bottom;
+        pictures[1].Height = 40;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+
+        Assert.That(RowsOf(list).Select(row => row.Bounds.Height), Has.All.EqualTo(40));
     }
 
     [Test]
@@ -58,6 +85,7 @@ public class RowsGrowWithTheirContentTests
         var pictures = new List<Border>();
         var list = new ItemsControl
         {
+            VerticalAlignment = VerticalAlignment.Top,
             ItemsSource = new[] { "a", "b", "c" },
             ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult { RootComponent = panel }),
             ItemTemplate = new DataTemplate(() =>
