@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
@@ -17,6 +18,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
    private IUIComponent _currentComponent;
    
    private readonly List<DrawCommand> drawCommands = new List<DrawCommand>();
+   private readonly ConditionalWeakTable<TextLayout, PaintedText> _painted = new();
 
    internal DrawingContext()
    {
@@ -348,9 +350,37 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // the (now batched) glyphs - a big slice of a long list's cost. The glyph draw itself is always recorded below.
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
-      var payload = new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke);
-      CreateCommand(payload);
+      var painted = PaintedOf(renderingParameters, textLayout, foreground);
+      if (painted == null || painted.HasQuads(null))
+      {
+         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
+            background, stroke));
+      }
+
+      DrawPainted(painted, foreground, Matrix4x4F.Identity);
       return this;
+   }
+
+   private PaintedText PaintedOf(TextRenderingParameters parameters, TextLayout layout, Brush foreground,
+      RectangleF? window = null)
+   {
+      if (!PaintedText.Fills(foreground, layout)) return null;
+
+      var painted = _painted.GetOrCreateValue(layout);
+      painted.Update(parameters, layout, foreground, window);
+      return painted;
+   }
+
+   private void DrawPainted(PaintedText painted, Brush foreground, Matrix4x4F transform,
+      IReadOnlyList<GlyphEffect> effects = null)
+   {
+      if (painted == null) return;
+
+      // Drawn with the placement itself, which moves an outline and the group a brush may need alike.
+      var placement = _placing;
+      _placing = null;
+      painted.Draw(this, foreground, effects, transform, placement);
+      _placing = placement;
    }
 
    IDrawingSession IDrawingSession.DrawText(TextRenderingParameters renderingParameters, Size<double> desiredSize, TextLayout textLayout, Brush foreground, Brush background, Brush stroke, Matrix4x4F transform)
@@ -360,7 +390,14 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          ((IDrawingSession)this).DrawGeometry(background, new RectangleGeometry(new Rect(desiredSize)), null, transform);
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, transform));
+      var painted = PaintedOf(renderingParameters, textLayout, foreground);
+      if (painted == null || painted.HasQuads(null))
+      {
+         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
+            background, stroke, transform));
+      }
+
+      DrawPainted(painted, foreground, transform);
       return this;
    }
 
@@ -388,7 +425,14 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects));
+      var painted = PaintedOf(renderingParameters, textLayout, foreground);
+      if (painted == null || painted.HasQuads(effects))
+      {
+         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
+            background, stroke, null, effects));
+      }
+
+      DrawPainted(painted, foreground, Matrix4x4F.Identity, effects);
       return this;
    }
 
@@ -397,7 +441,14 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects, window));
+      var painted = PaintedOf(renderingParameters, textLayout, foreground, window);
+      if (painted == null || painted.HasQuads(effects))
+      {
+         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
+            background, stroke, null, effects, window));
+      }
+
+      DrawPainted(painted, foreground, Matrix4x4F.Identity, effects);
       return this;
    }
 
@@ -409,10 +460,17 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (fill.IsVisible())
       {
          var layout = run.Layout;
-         CreateCommand(new TextPayload(PlacedGlyphs, layout.CalculatedLayoutSize, layout, fill, null, null, transform)
+         var painted = PaintedOf(PlacedGlyphs, layout, fill);
+         if (painted == null || painted.HasQuads(null))
          {
-            Ink = run.Bounds
-         });
+            CreateCommand(new TextPayload(PlacedGlyphs, layout.CalculatedLayoutSize, layout,
+               PaintedText.QuadsColor(fill), null, null, transform)
+            {
+               Ink = run.Bounds
+            });
+         }
+
+         DrawPainted(painted, fill, transform);
       }
 
       if (stroke != null)

@@ -50,6 +50,8 @@
     <Phrase Key="EmojiTitle" Text="Emoji: text or emoji by variation selector; keycaps, skin tones, joined sequences, flags:"/>
     <Phrase Key="BitmapTitle" Text="Color glyphs from images: CBDT (Noto Color Emoji), sbix (Google's samples, a word to an image):"/>
     <Phrase Key="SvgTitle" Text="SVG glyphs (Google's samples), then the same drawings as COLR v1:"/>
+    <Phrase Key="BrushesTitle" Text="Letters in any brush: gradients, a pattern, noise, a picture, a fractal, a material:"/>
+    <Phrase Key="BrushLooksTitle" Text="With a glow and a reflection, on one run with its underline, moved by text effects, along a path, in a text box:"/>
     <Phrase Key="PaletteTitle" Text="Color palettes of one font (ColorPalette 0, 1 for dark backgrounds, 2 for light):"/>
     <Phrase Key="TypographyTitle" Text="Typography (as is; small capitals with oldstyle figures; fractions):"/>
     <Phrase Key="KerningTitle" Text="Kerning:"/>

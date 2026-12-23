@@ -1953,6 +1953,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             ObjectSize = objectSize,
             FontSize = double.IsNaN(fontSize) ? null : fontSize,
             Foreground = (foreground as SolidColorBrush)?.Color,
+            Paint = foreground.AsTextPaint(),
             Background = (background as SolidColorBrush)?.Color,
             Decorations = decorations == TextDecorations.None && !styleLines ? null : decorations,
             DecorationLines = lines,
@@ -1977,7 +1978,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 continue;
             }
 
-            var brush = adornment.Color is { } color ? new SolidColorBrush(color) : Foreground;
+            var brush = adornment.Color is { } color
+                ? new SolidColorBrush(color)
+                : adornment.Paint as Brush ?? Foreground;
             var rect = adornment.Rect;
             rect.X += shift.X;
             rect.Y += shift.Y;
@@ -2255,7 +2258,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             JustifyLastLine = JustifyLastLine,
             TextTrimming = TextTrimming,
             TextWrapping = TextWrapping,
-            Color = ((SolidColorBrush)Foreground).Color,
+            Color = (Foreground as SolidColorBrush)?.Color ?? Colors.White,
             TextArea = new Rectangle<int>(textPos.As<int>(), size.As<int>())
         };
     }
@@ -2370,13 +2373,17 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         brushes?.Add(effect.Foreground);
     }
 
+    private bool HasPaint => Foreground.AsTextPaint() != null ||
+        _textLayout?.AttributedText?.Runs.Any(run => run.Attributes.Paint != null) == true;
+
     private void EffectsChanged()
     {
         _effectBrushes.Clear();
         _resolvedEffects.Clear();
         ResolveEffects(_resolvedEffects, _effectBrushes, new Vector2F(LinesShift(), 0));
         _effectBrushes.Take();
-        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0)
+        // Letters filled by a brush are drawn where the effects put them; quads read the effects from the table.
+        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0 || _drawnEffects.Length > 0 && HasPaint)
         {
             InvalidateRender(false);
         }

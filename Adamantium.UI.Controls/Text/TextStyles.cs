@@ -200,10 +200,12 @@ public abstract class TextFormat : AdamantiumComponent
     internal TextAttributes OwnTextAttributes(IUIComponent scope)
     {
         var size = Scoped<double>(FontSizeProperty, scope);
+        var foreground = Scoped<Brush>(ForegroundProperty, scope);
         return new TextAttributes
         {
             FontSize = double.IsNaN(size) ? null : size,
-            Foreground = (Scoped<Brush>(ForegroundProperty, scope) as SolidColorBrush)?.Color,
+            Foreground = (foreground as SolidColorBrush)?.Color,
+            Paint = foreground.AsTextPaint(),
             Background = (Scoped<Brush>(BackgroundProperty, scope) as SolidColorBrush)?.Color,
             Decorations = Scoped<TextDecorations?>(TextDecorationsProperty, scope),
             Tracking = Scoped<double?>(TrackingProperty, scope),

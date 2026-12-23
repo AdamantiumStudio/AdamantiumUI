@@ -40,7 +40,7 @@
     <ItemGroup>
         <AdamantiumEngineReference Include="Adamantium.Core" />
         <AdamantiumEngineReference Include="Adamantium.Graphics.Core" />
-        <!-- For Includes/TargetModel.fxh, which its package hands to the effects of whoever references it. -->
+        <!-- For Includes/TargetModel.fxh and InkCoverage.fxh, which its package hands to the effects of whoever references it. -->
         <AdamantiumEngineReference Include="Adamantium.FX" />
         <AdamantiumEngineReference Include="Adamantium.Mathematics" />
         <AdamantiumEngineReference Include="Adamantium.EffectsCompiler" Role="AnalyzerAndLibrary" />
@@ -54,6 +54,8 @@
         <AdditionalFiles Include="$(ProjectDir)**\*.fx" />
         <AdditionalFiles Include="$(ProjectDir)**\*.fxh" />
         <AdditionalFiles Include="$(AdamantiumEngineDir)Adamantium.FX\Includes\TargetModel.fxh" Visible="false"
+                         Condition="'$(UseEngineSource)' == 'true'" />
+        <AdditionalFiles Include="$(AdamantiumEngineDir)Adamantium.FX\Includes\InkCoverage.fxh" Visible="false"
                          Condition="'$(UseEngineSource)' == 'true'" />
         <CompilerVisibleProperty Include="RootNamespace" />
         <!-- The generator places each effect's class by the folder its .fx sits in, and needs the project root. -->

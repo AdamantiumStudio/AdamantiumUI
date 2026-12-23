@@ -10,6 +10,8 @@
 #include "Includes/CurveMath.fxh"
 #include "Includes/CurveTiles.fxh"
 #include "Includes/CurveQuad.fxh"
+#include "Includes/InkCoverage.fxh"
+#include "Includes/CurveInk.fxh"
 
 // The draw's instances, by the kind it draws.
 POINTER_PARAMETER(MaterialRectData, MaterialRects);
@@ -920,7 +922,7 @@ MaterialMeshPSInput MaterialCurveVS(uint vertexId : SV_VertexID, uint instanceId
 TAKES_PIXEL_INPUT
 float4 MaterialCurveCovered(float4 color, MaterialMeshPSInput input)
 {
-    float coverage = CurveCoverage(input.Local);
+    float coverage = CurveInkCoverage(input.Local, color.rgb);
     if (coverage <= 0.0)
     {
         discard;

@@ -8,8 +8,9 @@ using Adamantium.UI.Core.Media.Curves;
 namespace Adamantium.UI.Core.Media;
 
 /// <summary>A geometry that is its curves alone, made by a <see cref="PathCurveBuilder"/> - no figure or segment objects:
-/// what glyph outlines are, for the GPU and for a vector writer. Its bounds are its curves' ink; its figures, mesh and
-/// area, where they are asked for, are the curves flattened to a hundredth of a unit, filled by its curves' rule.</summary>
+/// what glyph outlines are, for the GPU and for a vector writer. Its bounds are its curves' ink, or the box given it,
+/// where a brush goes across more than these curves; its figures, mesh and area, where they are asked for, are the
+/// curves flattened to a hundredth of a unit, filled by its curves' rule.</summary>
 internal sealed class CurveGeometry : Geometry
 {
     // How far a straight piece of a flattened curve may stray from it, in the geometry's units.
@@ -19,15 +20,15 @@ internal sealed class CurveGeometry : Geometry
     private readonly PathCurves _curves;
     private readonly Rect _bounds;
 
-    public CurveGeometry(PathCurves curves)
+    public CurveGeometry(PathCurves curves, Rect? box = null)
     {
         _curves = curves;
-        _bounds = InkOf(curves);
+        _bounds = box ?? InkOf(curves);
     }
 
     public override Rect Bounds => Transform == null ? _bounds : _bounds.TransformToAABB(Transform.Matrix);
 
-    protected override Geometry CloneCore() => new CurveGeometry(_curves);
+    protected override Geometry CloneCore() => new CurveGeometry(_curves, _bounds);
 
     /// <summary>Nothing to work out: the curves' bounds are known as they are made.</summary>
     public override void RecalculateBounds()
@@ -39,6 +40,7 @@ internal sealed class CurveGeometry : Geometry
     private protected override bool AppendCurves(PathCurveBuilder builder)
     {
         builder.Append(_curves);
+        builder.LetterSize = _curves.LetterSize;
         return true;
     }
 
