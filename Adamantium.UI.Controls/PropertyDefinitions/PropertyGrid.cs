@@ -1677,7 +1677,7 @@ public class PropertyGrid : Control
     {
         if (d is not PropertyGrid grid) return;
 
-        foreach (var row in grid._rows) row.ResetButton = grid.ResetButton;
+        foreach (var row in grid._rows) row.TakeResetButton();
     }
 
     // The phrase changes with the language, and a row already saying it has to say the new one.

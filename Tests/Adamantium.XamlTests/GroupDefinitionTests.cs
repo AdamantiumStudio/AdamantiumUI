@@ -71,6 +71,24 @@ public class GroupDefinitionTests(string themeName)
     }
 
     [Test]
+    public void ALineOfTheWholeWidth_HasNoNameAndNoReset_AndTheOthersKeepTheirs()
+    {
+        var wide = new NumericDefinition { Header = "Wide", Binding = new Binding("Power"), SpansRow = true };
+        var other = new NumericDefinition { Header = "Other", Binding = new Binding("Power") };
+        var grid = Build(wide, other);
+        var layout = PartOf<Grid>(RowOf(grid, wide), "PART_Layout");
+        var beside = PartOf<Grid>(RowOf(grid, other), "PART_Layout");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(layout.ColumnDefinitions[2].ActualWidth, Is.GreaterThan(GridWidth - 40));
+            Assert.That(PartOf<Adamantium.UI.Controls.Buttons.Button>(RowOf(grid, wide), "PART_Reset").Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(beside.ColumnDefinitions[0].Width.Value, Is.EqualTo(grid.EffectiveNameWidth).Within(0.5));
+            Assert.That(PartOf<Adamantium.UI.Controls.Buttons.Button>(RowOf(grid, other), "PART_Reset").Visibility, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
+    [Test]
     public void TheSwitch_IsAtTheRightEdge_AndTakesTheLinesAwayAndBack()
     {
         var grid = Build(_group);
