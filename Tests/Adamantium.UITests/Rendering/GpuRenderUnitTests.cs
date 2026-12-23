@@ -831,7 +831,7 @@ public class GpuRenderUnitTests
         int before = _device.RegisteredResourceCount;
 
         var verts = new Adamantium.Graphics.Core.Vertices.UIVertex[3];
-        var buffers = new System.Collections.Generic.List<Adamantium.Graphics.Buffer>();
+        var buffers = new System.Collections.Generic.List<IBuffer>();
         for (int i = 0; i < 50; i++)
             buffers.Add(Adamantium.Graphics.Buffer.Vertex.New(_device, verts));
 

@@ -160,7 +160,7 @@ internal sealed class WallpaperBackdrop : IDisposable
 
         // The old texture may still be read by frames in flight, so it goes to the deferred queue rather than to
         // Dispose - the same rule the capture ring follows, and for the same reason.
-        if (_texture is IDisposable old && _device != null) _device.AddToDeferDisposeQueue(old);
+        if (_texture != null && _device != null) _device.AddToDeferDisposeQueue(_texture);
         _texture = null;
         _pixels = null;
         _picture = default;
@@ -402,7 +402,7 @@ internal sealed class WallpaperBackdrop : IDisposable
     public void Dispose()
     {
         DesktopWallpaper.Changed -= OnDesktopChanged;
-        (_texture as IDisposable)?.Dispose();
+        _texture?.Dispose();
         _texture = null;
         _pixels = null;
         _prepared = WallpaperInfo.None;

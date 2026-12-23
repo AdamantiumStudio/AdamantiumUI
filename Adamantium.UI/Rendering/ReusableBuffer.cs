@@ -21,7 +21,7 @@ public sealed class ReusableBuffer : IDisposable
     private readonly BufferUsageFlags _usage;
     private readonly MemoryPropertyFlags _memory;
     // Render-thread state, written only inside Acquire, so allocation and reads never race.
-    private readonly Buffer[] _ring;       // [0] only while single; all slots once promoted to a ring
+    private readonly IBuffer[] _ring;       // [0] only while single; all slots once promoted to a ring
     private readonly int[] _slotVersion;   // data version last written to each slot; -1 = stale (must rewrite)
     private ulong _capacity;               // bytes; high-water-mark, only grows
     private bool _promoted;                // false = single buffer (static), true = per-frame ring (animating)
@@ -45,7 +45,7 @@ public sealed class ReusableBuffer : IDisposable
         _memory = memory;
         _name = name;
         _ringName = name == null ? null : name + " (ring)";
-        _ring = new Buffer[manager.RingSize];
+        _ring = new IBuffer[manager.RingSize];
         _slotVersion = new int[manager.RingSize];
         Array.Fill(_slotVersion, -1);
     }
@@ -74,7 +74,7 @@ public sealed class ReusableBuffer : IDisposable
     // Ensure the current slot holds at least requiredBytes (grow, never shrink) and return it. needsWrite is true when
     // that slot doesn't yet hold the current data version (freshly grown/promoted, or invalidated) - the caller then
     // uploads/re-dispatches into the returned buffer; otherwise it's already current (zero work).
-    public Buffer Acquire(ulong requiredBytes, out bool needsWrite)
+    public IBuffer Acquire(ulong requiredBytes, out bool needsWrite)
     {
         var version = Volatile.Read(ref _version);
 

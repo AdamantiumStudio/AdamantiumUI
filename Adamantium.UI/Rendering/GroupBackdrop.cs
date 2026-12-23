@@ -16,12 +16,12 @@ internal sealed class GroupBackdrop : IDisposable
     // One texture per frame in flight: written by a blit and read by a shader in the same frame, a single image would be
     // written by frame N while frame N-1 still samples it. Groups within a frame take turns on one, the barriers ordering
     // each copy after the last read. They only grow, so a frame of groups of every size allocates nothing.
-    private Texture[] _ring;
+    private ITexture[] _ring;
     private uint _width, _height;
     private SurfaceFormat _format;
 
     /// <summary>The texture the last copy went into: the region at its top-left corner.</summary>
-    public Texture Image { get; private set; }
+    public ITexture Image { get; private set; }
 
     /// <summary>How much of <see cref="Image"/> the last copy took, as fractions of its size.</summary>
     public (float Width, float Height) Texels { get; private set; }
@@ -43,8 +43,7 @@ internal sealed class GroupBackdrop : IDisposable
 
         // In the target's own format: a blend-mode group rewrites its whole region from this copy, so a copy that lost
         // anything - sRGB decoded to eight bits, ten bits cut to eight - would band what the group does not even touch.
-        var format = source is Texture texture ? texture.Description.Format : SurfaceFormat.R8G8B8A8.UNorm;
-        Ensure(gd, (uint)region.Width, (uint)region.Height, format);
+        Ensure(gd, (uint)region.Width, (uint)region.Height, source.Description.Format);
         Image = _ring[gd.CurrentFrame % (uint)_ring.Length];
         Texels = (region.Width / (float)_width, region.Height / (float)_height);
 
@@ -55,7 +54,7 @@ internal sealed class GroupBackdrop : IDisposable
 
     private void Ensure(IGraphicsDevice device, uint width, uint height, SurfaceFormat format)
     {
-        _ring ??= new Texture[Math.Max(1, (int)device.MaxFramesInFlight)];
+        _ring ??= new ITexture[Math.Max(1, (int)device.MaxFramesInFlight)];
         if (_ring[0] != null && _width >= width && _height >= height && _format == format) return;
 
         // The new copies first, at the new size: the GPU out of memory, the old ones stay as they were.
