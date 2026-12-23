@@ -4,17 +4,19 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Graphics.Vector;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
-// Letters in a brush of more than one color are drawn by their outlines. A brush whose colors are all one is drawn where
-// that color is, so the two pictures say whether the outlines stand where the glyphs do.
+// Letters in a brush of more than one color are drawn by their outlines. A brush whose colors are all one is drawn
+// where that color is, so the two pictures say whether the outlines stand where the glyphs do.
 [TestFixture]
 [Category("Gpu")]
 public class PaintedTextRenderTests
@@ -304,6 +306,95 @@ public class PaintedTextRenderTests
 
         Assert.That(Math.Sign(red.First - red.Third), Is.EqualTo(-Math.Sign(blue.First - blue.Third)));
         Assert.That(Math.Max(blue.First, blue.Third), Is.GreaterThan(5 * Math.Min(blue.First, blue.Third)));
+    }
+
+    [Test]
+    public void ARunsStopRecolored_RepaintsIt_WithoutLayingTheTextOut()
+    {
+        var brush = Gradient(Colors.Red, Colors.Red);
+        _block.Text = null;
+        _block.Inlines.Add(new Run { Text = "Hamburg", Foreground = brush });
+        var red = Channels(Draw(), 0, Width);
+        var revision = _block.Layout.Revision;
+        brush.GradientStops[0].Color = Colors.Blue;
+        brush.GradientStops[1].Color = Colors.Blue;
+        var blue = Channels(Draw(), 0, Width);
+
+        Assert.That(Math.Sign(red.First - red.Third), Is.EqualTo(-Math.Sign(blue.First - blue.Third)));
+        Assert.That(_block.Layout.Revision, Is.EqualTo(revision));
+    }
+
+    [Test]
+    public void AReflectionOfABrush_LiesUnderTheLineBelow()
+    {
+        _block.Text = null;
+        _block.FontSize = 30;
+        _block.Inlines.Add(new Run
+        {
+            Text = "HHHHHHH", Foreground = Gradient(Colors.Red, Colors.Red),
+            TextReflection = new TextReflection { Opacity = 1, Size = 1 },
+        });
+        _block.Inlines.Add(new LineBreak());
+        _block.Inlines.Add(new Run { Text = "HHHHHHH" });
+        var pixels = Draw();
+        _block.Inlines[0] = new Run { Text = "HHHHHHH" };
+        var plain = Draw();
+
+        var covered = Enumerable.Range(Width * 60, Width * (Height - 60))
+            .Count(at => plain[at * 4 + 1] > 250 && pixels[at * 4 + 1] < 200);
+        Assert.That(covered, Is.Zero, "no white pixel of the second line is under the first one's reflection");
+    }
+
+    [Test]
+    public void ALineUnderLettersOfABrush_TakesTheColorsTheLettersHaveAboveIt()
+    {
+        _block.Text = null;
+        _block.Inlines.Add(new Run
+        {
+            Text = "Hamburg", Foreground = new LinearGradientBrush(
+            [
+                new GradientStop(Colors.Red, 0), new GradientStop(Colors.Blue, 1),
+            ])
+            {
+                StartPoint = new Vector2<double>(0, 0), EndPoint = new Vector2<double>(0, 1),
+            },
+            TextDecorations = TextDecorations.Underline,
+        });
+        var pixels = Draw();
+        var longest = Enumerable.Range(0, Height).MaxBy(y => Enumerable.Range(0, Width)
+            .Count(x => pixels[(y * Width + x) * 4] + pixels[(y * Width + x) * 4 + 2] > 200));
+        var middle = (longest * Width + 60) * 4;
+        var top = Channels(pixels, 0, Width);
+
+        Assert.That(top.First, Is.GreaterThan(0));
+        Assert.That(Math.Max(pixels[middle], pixels[middle + 2]), Is.GreaterThan(180));
+        Assert.That(Math.Min(pixels[middle], pixels[middle + 2]), Is.LessThan(70), "blue, as the letters end");
+    }
+
+    [Test]
+    public void ALineOfTheSameLetters_IsTheSameShape_WhereverItStands()
+    {
+        Draw();
+        var glyphs = TextGlyph.Of(null, _block.Layout, said: false);
+        var moved = TextGlyph.Of(new TextRenderingParameters { TextArea = new Rectangle<int>(7, 30, 100, 100) },
+            _block.Layout, said: false);
+
+        Assert.That(new LineShape(moved), Is.EqualTo(new LineShape(glyphs)));
+        Assert.That(new LineShape(glyphs[1..]), Is.Not.EqualTo(new LineShape(glyphs)));
+    }
+
+    [Test]
+    public void TextOnACanvas_TakesABrush()
+    {
+        var canvas = new InfiniteCanvas();
+        var item = new TextItem(new Vector2<double>(10, 10), "Hamburg", Gradient(Colors.Red, Colors.Red), 40);
+        var content = new TestControl { RenderAction = session => item.Render(session, canvas) };
+        content.Bounds = new Rect(0, 0, Width, Height);
+        content.RenderSize = new Size<double>(Width, Height);
+        _root = new VisualRoot(content, Width, Height);
+        var pixels = Draw();
+
+        Assert.That(Enumerable.Range(0, Width * Height).Count(at => IsRed(pixels, at * 4)), Is.GreaterThan(400));
     }
 
     [Test]

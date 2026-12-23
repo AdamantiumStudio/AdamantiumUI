@@ -192,7 +192,7 @@ public partial class TextItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
 
     public void Render(CanvasDrawing drawing)
     {
-        if (string.IsNullOrEmpty(Text) || Brush is not SolidColorBrush solid) return;
+        if (string.IsNullOrEmpty(Text) || Brush == null) return;
 
         // Shaped at the size it is on screen as it is DRAWN - see the note at the top - and scaled back to its size on
         // the plane by its placement, so it is pixel for pixel now and rides the camera after. Below a pixel there is
@@ -201,7 +201,10 @@ public partial class TextItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
         var onScreen = FontSize * scale;
         if (onScreen < 1) return;
 
-        var size = ShapeForDrawing(onScreen);
+        // A brush fills outlines, sharp at any scale: shaped once, they are not made anew at every step of a zoom.
+        var solid = Brush as SolidColorBrush;
+        var shaped = solid != null ? onScreen : MeasuringSize;
+        var size = ShapeForDrawing(shaped);
         if (size.Width <= 0 || size.Height <= 0) return;
 
         // On a WHOLE pixel as it is drawn, which is where shaped text reads sharp: the camera moves it by whole pixels
@@ -211,7 +214,7 @@ public partial class TextItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
             ? new Vector2<double>(Math.Round(screen.X) - screen.X, Math.Round(screen.Y) - screen.Y)
             : default;
         var at = drawing.Local(Origin) + snap * (1 / scale);
-        var back = (float)(1 / scale);
+        var back = (float)(FontSize / shaped);
         var placement = drawing.PartWith(Matrix4x4.CreateScale<float>(back, back, 1)
                                          * Matrix4x4.CreateTranslation<float>((float)at.X, (float)at.Y, 0));
 
@@ -222,7 +225,7 @@ public partial class TextItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
                 VerticalTextAlignment = VerticalTextAlignment.Top,
                 TextTrimming = TextTrimming.None,
                 TextWrapping = TextWrapping.NoWrap,
-                Color = solid.Color,
+                Color = solid?.Color ?? Colors.White,
                 TextArea = new Rectangle<int>(new Vector2F().As<int>(), size.As<int>())
             },
             size, _draw, Brush, Brushes.Transparent, Brushes.Transparent, placement);

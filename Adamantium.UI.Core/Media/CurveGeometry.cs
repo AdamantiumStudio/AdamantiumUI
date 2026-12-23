@@ -44,6 +44,8 @@ internal sealed class CurveGeometry : Geometry
         return true;
     }
 
+    private protected override PathCurves CurvesAsGiven() => Transform == null ? _curves : null;
+
     protected internal override List<(Vector2<double>[] Points, bool IsClosed)> FiguresCore() => Flattened();
 
     internal override (List<Vector2<double>[]> Rings, FillRule Rule) Area()

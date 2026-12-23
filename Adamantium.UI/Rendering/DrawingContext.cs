@@ -18,7 +18,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
    private IUIComponent _currentComponent;
    
    private readonly List<DrawCommand> drawCommands = new List<DrawCommand>();
-   private readonly ConditionalWeakTable<TextLayout, PaintedText> _painted = new();
+   private readonly ConditionalWeakTable<TextLayout, ConditionalWeakTable<IUIComponent, PaintedText>> _painted = new();
 
    internal DrawingContext()
    {
@@ -350,36 +350,42 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // the (now batched) glyphs - a big slice of a long list's cost. The glyph draw itself is always recorded below.
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
-      var painted = PaintedOf(renderingParameters, textLayout, foreground);
-      if (painted == null || painted.HasQuads(null))
-      {
-         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
-            background, stroke));
-      }
-
-      DrawPainted(painted, foreground, Matrix4x4F.Identity);
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke);
       return this;
    }
 
-   private PaintedText PaintedOf(TextRenderingParameters parameters, TextLayout layout, Brush foreground,
-      RectangleF? window = null)
+   private void RecordText(TextRenderingParameters parameters, Size<double> size, TextLayout layout, Brush foreground,
+      Brush background, Brush stroke, Matrix4x4F? transform = null, IReadOnlyList<GlyphEffect> effects = null,
+      RectangleF? window = null, Rect? ink = null)
    {
-      if (!PaintedText.Fills(foreground, layout)) return null;
+      if (!PaintedText.Fills(foreground, layout))
+      {
+         CreateCommand(new TextPayload(parameters, size, layout, foreground, background, stroke, transform, effects,
+            window) { Ink = ink });
+         return;
+      }
 
-      var painted = _painted.GetOrCreateValue(layout);
+      // An overflow draws a part of its block's own layout, so the letters are those of who draws them.
+      var painted = _painted.GetOrCreateValue(layout).GetOrCreateValue(_currentComponent);
       painted.Update(parameters, layout, foreground, window);
-      return painted;
-   }
+      var place = transform ?? Matrix4x4F.Identity;
 
-   private void DrawPainted(PaintedText painted, Brush foreground, Matrix4x4F transform,
-      IReadOnlyList<GlyphEffect> effects = null)
-   {
-      if (painted == null) return;
-
-      // Drawn with the placement itself, which moves an outline and the group a brush may need alike.
+      // Drawn with the placement itself, which moves an outline and the group a brush may need alike. A mirror is a
+      // matrix of its own, which a placement's would replace.
       var placement = _placing;
+      if (placement == null)
+      {
+         painted.DrawReflections(this, foreground, place);
+      }
+
+      if (painted.HasQuads(effects))
+      {
+         CreateCommand(new TextPayload(parameters, size, layout, PaintedText.QuadsColor(foreground), background, stroke,
+            transform, effects, window) { Ink = ink });
+      }
+
       _placing = null;
-      painted.Draw(this, foreground, effects, transform, placement);
+      painted.Draw(this, foreground, effects, place, placement);
       _placing = placement;
    }
 
@@ -390,14 +396,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          ((IDrawingSession)this).DrawGeometry(background, new RectangleGeometry(new Rect(desiredSize)), null, transform);
 
-      var painted = PaintedOf(renderingParameters, textLayout, foreground);
-      if (painted == null || painted.HasQuads(null))
-      {
-         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
-            background, stroke, transform));
-      }
-
-      DrawPainted(painted, foreground, transform);
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, transform);
       return this;
    }
 
@@ -425,14 +424,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      var painted = PaintedOf(renderingParameters, textLayout, foreground);
-      if (painted == null || painted.HasQuads(effects))
-      {
-         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
-            background, stroke, null, effects));
-      }
-
-      DrawPainted(painted, foreground, Matrix4x4F.Identity, effects);
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, effects: effects);
       return this;
    }
 
@@ -441,14 +433,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      var painted = PaintedOf(renderingParameters, textLayout, foreground, window);
-      if (painted == null || painted.HasQuads(effects))
-      {
-         CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, PaintedText.QuadsColor(foreground),
-            background, stroke, null, effects, window));
-      }
-
-      DrawPainted(painted, foreground, Matrix4x4F.Identity, effects);
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects, window);
       return this;
    }
 
@@ -460,17 +445,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (fill.IsVisible())
       {
          var layout = run.Layout;
-         var painted = PaintedOf(PlacedGlyphs, layout, fill);
-         if (painted == null || painted.HasQuads(null))
-         {
-            CreateCommand(new TextPayload(PlacedGlyphs, layout.CalculatedLayoutSize, layout,
-               PaintedText.QuadsColor(fill), null, null, transform)
-            {
-               Ink = run.Bounds
-            });
-         }
-
-         DrawPainted(painted, fill, transform);
+         RecordText(PlacedGlyphs, layout.CalculatedLayoutSize, layout, fill, null, null, transform, ink: run.Bounds);
       }
 
       if (stroke != null)

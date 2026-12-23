@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
@@ -8,21 +9,23 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Graphics.Vector;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Media.Curves;
 using Adamantium.UI.Core.Media.Drawings;
-using TextOutline = Adamantium.UI.Core.Graphics.Vector.TextOutline;
 
 namespace Adamantium.UI.Rendering;
 
 // The letters of one layout that a brush of more than one color fills, drawn by their outlines, each brush across all
 // the letters it fills. What outlines do not have - shadows, glows, color glyphs, letters of one color - stays with the
-// glyph quads drawn under them.
+// glyph quads: over the reflections, under the letters.
 internal sealed class PaintedText
 {
     private readonly List<Letter> _letters = [];
     private readonly List<Reflected> _reflected = [];
-    private readonly Dictionary<int, TextOutline?> _moved = [];
-    private readonly List<TextOutline> _still = [];
+    private readonly Dictionary<int, PaintedLetters> _moved = [];
+    private readonly List<PaintedLetters> _still = [];
     private readonly Dictionary<Brush, Rect?> _boxes = new(ReferenceEqualityComparer.Instance);
+    private HashSet<LineShape> _shapes = [];
+    private HashSet<LineShape> _shapesBefore = [];
     private Rect? _textBox;
     private bool[] _stirred;
     private bool _hasQuads;
@@ -33,7 +36,7 @@ internal sealed class PaintedText
 
     private readonly record struct Letter(TextGlyph Glyph, int Position);
 
-    private readonly record struct Reflected(List<TextOutline> Letters, Matrix4x4F Mirror, Drawing Fade);
+    private readonly record struct Reflected(PaintedLetters Letters, Matrix4x4F Mirror, Drawing Fade);
 
     public static bool Fills(Brush foreground, TextLayout layout) =>
         layout != null && (foreground.AsTextPaint() != null || layout.AttributedText is { } text && HasPaint(text));
@@ -67,6 +70,9 @@ internal sealed class PaintedText
                     layout.GetTextData().Any(IsColorGlyph) || !fillsText && layout.AttributedText == null ||
                     layout.AttributedText is { } text && text.Runs.Any(run => HasOwnQuads(run.Attributes, fillsText));
 
+        // The lines of the text as it was serve those it still has: typing makes only the ones it changed.
+        _shapesBefore = _shapes;
+        _shapes = [];
         var glyphs = TextGlyph.Of(parameters, layout, said: false);
         _textBox = fillsText ? TextOutlines.InkOf(glyphs) : null;
         var last = -1;
@@ -91,23 +97,27 @@ internal sealed class PaintedText
         Reflect(layout);
     }
 
+    /// <summary>Draws the letters' reflections, under all else of the text, where the transform puts it.</summary>
+    public void DrawReflections(IDrawingSession session, Brush foreground, Matrix4x4F transform)
+    {
+        foreach (var reflected in _reflected)
+        {
+            session.PushGroup(new DrawingGroupOptions { Mask = reflected.Fade, MaskTransform = transform });
+            reflected.Letters.Draw(session, foreground, reflected.Mirror * transform, null);
+            session.PopGroup();
+        }
+    }
+
     /// <summary>Draws the letters where the transform, or the placement if there is one, puts the text.</summary>
     public void Draw(IDrawingSession session, Brush foreground, IReadOnlyList<GlyphEffect> effects,
         Matrix4x4F transform, Placement placement)
     {
-        // A mirror is a matrix of its own, which a placement's would replace.
-        if (placement == null)
+        Stir(effects);
+        foreach (var letters in _still)
         {
-            foreach (var reflected in _reflected)
-            {
-                session.PushGroup(new DrawingGroupOptions { Mask = reflected.Fade, MaskTransform = transform });
-                Fill(session, reflected.Letters, foreground, reflected.Mirror * transform, null);
-                session.PopGroup();
-            }
+            letters.Draw(session, foreground, transform, placement);
         }
 
-        Stir(effects);
-        Fill(session, _still, foreground, transform, placement);
         for (var at = 0; at < _letters.Count; at++)
         {
             if (_stirred[at])
@@ -130,13 +140,59 @@ internal sealed class PaintedText
         return false;
     }
 
+    private PaintedLetters LettersOf(Brush paint, List<TextGlyph> glyphs)
+    {
+        var lines = new List<PlacedLine>();
+        var made = new List<LineShape>();
+        foreach (var line in glyphs.GroupBy(glyph => glyph.Word.LineIndex))
+        {
+            List<TextGlyph> letters = [.. line];
+            var shape = new LineShape(letters);
+            if (_shapes.TryGetValue(shape, out var same) || _shapesBefore.TryGetValue(shape, out same))
+            {
+                shape = same;
+            }
+            else
+            {
+                shape.Trace();
+                made.Add(shape);
+            }
+
+            _shapes.Add(shape);
+            lines.Add(new PlacedLine(shape, letters[0].Place.M31, letters[0].Place.M32));
+        }
+
+        Cut(made);
+        return new PaintedLetters(paint, BoxOf(paint), glyphs, lines);
+    }
+
+    private static void Cut(List<LineShape> shapes)
+    {
+        if (shapes.Count > 1 && Environment.ProcessorCount > 1)
+        {
+            Parallel.ForEach(shapes, () => new CurveTileBuffers(), (shape, _, buffers) =>
+            {
+                shape.Cut(buffers);
+                return buffers;
+            }, _ => { });
+            return;
+        }
+
+        foreach (var shape in shapes)
+        {
+            shape.Cut(null);
+        }
+    }
+
     private void Stir(IReadOnlyList<GlyphEffect> effects)
     {
         var stirred = new bool[_letters.Count];
-        for (var at = 0; at < stirred.Length; at++)
+        for (var effect = 0; effect < (effects?.Count ?? 0); effect++)
         {
-            var position = _letters[at].Position;
-            stirred[at] = effects != null && effects.Any(effect => Reaches(effect, position));
+            for (var at = 0; at < stirred.Length; at++)
+            {
+                stirred[at] |= Reaches(effects[effect], _letters[at].Position);
+            }
         }
 
         if (_stirred != null && _stirred.AsSpan().SequenceEqual(stirred))
@@ -144,30 +200,19 @@ internal sealed class PaintedText
             return;
         }
 
-        // The letters no effect reaches are drawn as one, in as few outlines as their fonts and brushes make.
         _stirred = stirred;
         _still.Clear();
         var still = _letters.Where((_, at) => !stirred[at]).Select(letter => letter.Glyph);
         foreach (var letters in still.GroupBy(glyph => (object)glyph.Paint, ReferenceEqualityComparer.Instance))
         {
-            _still.AddRange(TextOutlines.Of([.. letters], BoxOf((Brush)letters.Key)));
+            _still.Add(LettersOf((Brush)letters.Key, [.. letters]));
         }
     }
 
     private void DrawMoved(IDrawingSession session, int at, Brush foreground, IReadOnlyList<GlyphEffect> effects,
         Matrix4x4F transform)
     {
-        var (glyph, position) = _letters[at];
-        if (!_moved.TryGetValue(at, out var outline))
-        {
-            var made = TextOutlines.Of([glyph], BoxOf(glyph.Paint));
-            _moved[at] = outline = made.Count > 0 ? made[0] : null;
-        }
-
-        if (outline is not { } letter)
-        {
-            return;
-        }
+        var letter = _letters[at];
 
         // The brush goes with the letter: its outline and the brush's box stay where the layout has them, one matrix
         // moves both.
@@ -177,7 +222,7 @@ internal sealed class PaintedText
         GlyphClip? clip = null;
         foreach (var effect in effects)
         {
-            if (!Reaches(effect, position))
+            if (!Reaches(effect, letter.Position))
             {
                 continue;
             }
@@ -188,8 +233,13 @@ internal sealed class PaintedText
                 return;
             }
 
-            move *= MatrixOf(effect, glyph.Word.Rect);
+            move *= MatrixOf(effect, letter.Glyph.Word.Rect);
             clip = effect.Clip ?? clip;
+        }
+
+        if (!_moved.TryGetValue(at, out var alone))
+        {
+            _moved[at] = alone = LettersOf(letter.Glyph.Paint, [letter.Glyph]);
         }
 
         if (clip is { } cut)
@@ -203,7 +253,7 @@ internal sealed class PaintedText
             });
         }
 
-        Fill(session, [letter], foreground, toLayout * move * toElement * transform, null);
+        alone.Draw(session, foreground, toLayout * move * toElement * transform, null);
         if (clip != null)
         {
             session.PopGroup();
@@ -240,41 +290,6 @@ internal sealed class PaintedText
             t.M31, t.M32, 0, 1));
     }
 
-    private static void Fill(IDrawingSession session, IReadOnlyList<TextOutline> letters, Brush foreground,
-        Matrix4x4F transform, Placement placement)
-    {
-        TextOutlines.Draw(session, letters, foreground, brush => brush.IsVisible(), (brush, thickener, outline) =>
-        {
-            if (!FillsShapes(brush))
-            {
-                FillThrough(session, brush, outline, transform, placement);
-            }
-            else if (placement != null)
-            {
-                session.DrawGeometry(brush, outline, thickener, placement);
-            }
-            else
-            {
-                session.DrawGeometry(brush, outline, thickener, transform);
-            }
-        });
-    }
-
-    private static bool FillsShapes(Brush brush) =>
-        brush is SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush or TileBrush or MaterialBrush;
-
-    private static void FillThrough(IDrawingSession session, Brush brush, Geometry outline, Matrix4x4F transform,
-        Placement placement)
-    {
-        // A brush that fills rectangles alone: its rectangle, seen through the letters.
-        session.PushGroup(placement != null
-            ? new DrawingGroupOptions { Clip = outline, ClipPlacement = placement }
-            : new DrawingGroupOptions { Clip = outline, ClipTransform = transform });
-        session.DrawRectangle(brush, outline.Bounds, CornerRadius.Empty, null,
-            placement ?? new Placement { Matrix = transform });
-        session.PopGroup();
-    }
-
     private void Reflect(TextLayout layout)
     {
         if (layout.WritingMode != WritingMode.Horizontal)
@@ -282,32 +297,29 @@ internal sealed class PaintedText
             return;
         }
 
-        // Mirrored line by line below its bottom, fading away from it, as the quads of one color are.
-        var lines = _letters.Select(letter => letter.Glyph)
-            .Where(glyph => !glyph.Word.Sideways)
-            .GroupBy(glyph => (glyph.Word.LineIndex, glyph.Paint,
-                Look: glyph.Word.Attributes?.Reflection ?? layout.GlyphReflection));
-        foreach (var line in lines)
+        // Mirrored below its line's bottom, or its own where it reaches lower - a drop cap does - and fading away from
+        // it, as the quads of one color are.
+        var glyphs = _letters.Select(letter => letter.Glyph).Where(glyph => !glyph.Word.Sideways);
+        var mirrored = glyphs.GroupBy(glyph =>
         {
-            var look = line.Key.Look;
-            if (look is not { Opacity: > 0, Size: > 0 } || !double.IsFinite(look.Distance))
+            var line = layout.GetLine(glyph.Word.LineIndex);
+            return (Bottom: Math.Max(glyph.Word.Rect.Bottom, line.Top + line.Height), glyph.Paint,
+                Look: glyph.Word.Attributes?.Reflection ?? layout.GlyphReflection);
+        });
+        foreach (var letters in mirrored)
+        {
+            var (bottom, paint, look) = letters.Key;
+            if (look is not { Opacity: > 0, Size: > 0 } || !double.IsFinite(look.Distance) ||
+                TextOutlines.InkOf([.. letters], paint) is not { } ink)
             {
                 continue;
             }
 
-            var glyphs = line.ToList();
-            if (TextOutlines.InkOf(glyphs, line.Key.Paint) is not { } ink)
-            {
-                continue;
-            }
-
-            var metrics = layout.GetLine(line.Key.LineIndex);
-            var bottom = Math.Max(glyphs.Max(glyph => glyph.Word.Rect.Bottom), metrics.Top + metrics.Height);
             var axis = _area.Y + bottom + Math.Max(0, look.Distance);
             var mirror = Matrix4x4F.Identity;
             mirror.M22 = -1;
             mirror.M42 = (float)(2 * axis);
-            _reflected.Add(new Reflected(TextOutlines.Of(glyphs, BoxOf(line.Key.Paint)), mirror,
+            _reflected.Add(new Reflected(LettersOf(paint, [.. letters]), mirror,
                 FadeOf(new Rect(ink.X, 2 * axis - ink.Bottom, ink.Width, ink.Height * Math.Min(look.Size, 1)),
                     Math.Min(look.Opacity, 1))));
         }

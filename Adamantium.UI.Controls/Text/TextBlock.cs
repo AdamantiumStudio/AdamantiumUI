@@ -10,10 +10,12 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
+using Adamantium.UI.Core.Graphics.Vector;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Text;
+using TextOutline = Adamantium.UI.Core.Media.TextOutline;
 
 namespace Adamantium.UI.Controls.Text;
 
@@ -1971,6 +1973,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             return;
         }
 
+        List<TextGlyph> glyphs = null;
         foreach (var adornment in _textLayout.GetAdornments())
         {
             if ((adornment.Kind == TextAdornmentKind.Background) != backgrounds || !Touches(window, adornment.Rect))
@@ -2001,6 +2004,17 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 if (adornment.Dashes != null)
                 {
                     DashedLine.Draw(session, band, brush, adornment.Dashes, down);
+                }
+                else if (brush is GradientBrush or PatternBrush or NoiseBrush)
+                {
+                    // One brush over the letters and the line: it spans the letters, and runs on under them.
+                    glyphs ??= TextGlyph.Of(null, _textLayout, said: false);
+                    if (TextOutlines.InkOf(glyphs, adornment.Paint as Brush) is { } ink)
+                    {
+                        ink.X += shift.X;
+                        ink.Y += shift.Y;
+                        session.DrawGeometry(brush, new CurveGeometry(new RectangleGeometry(band).CurvesForDrawing, ink));
+                    }
                 }
                 else
                 {
@@ -2376,6 +2390,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     private bool HasPaint => Foreground.AsTextPaint() != null ||
         _textLayout?.AttributedText?.Runs.Any(run => run.Attributes.Paint != null) == true;
 
+    private bool IsThickened => _textLayout?.AttributedText?.Runs.Any(run =>
+        run.Attributes.Synthesis is { } synthesis && (synthesis & FontSynthesis.Weight) != 0) == true;
+
     private void EffectsChanged()
     {
         _effectBrushes.Clear();
@@ -2397,7 +2414,16 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     {
         if (sender is Brush brush)
         {
-            if (_inlineBrushes.Contains(brush))
+            // A run's color is laid out with it; what fills the letters by their outlines is read as they are drawn, but
+            // for a synthesized bold's opacity, which a group round the letters is recorded with.
+            if (brush.AsTextPaint() != null)
+            {
+                if (IsThickened)
+                {
+                    InvalidateRender(false);
+                }
+            }
+            else if (_inlineBrushes.Contains(brush))
             {
                 _inlinesDirty = true;
                 InvalidateMeasure();
