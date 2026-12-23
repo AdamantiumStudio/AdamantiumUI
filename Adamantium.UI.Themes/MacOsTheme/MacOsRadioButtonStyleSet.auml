@@ -7,6 +7,9 @@
 
     <Style Selector="RadioButton">
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <!-- The label stands beside the ring, on the window's ground, so checked it stays as it is; the Toggle look below,
+             filled with the accent, takes the toggle button's color back. -->
+        <Setter Property="ForegroundChecked" Value="{ObservableResource TextFillColorPrimary}"/>
         <!-- Same material as the unset CheckBox, and for the same reason - see MacOsCheckBoxStyleSet. The two are one
              family and must not drift apart. -->
         <Setter Property="Background" Value="{ResourceReference ControlFillColorDefault}"/>
@@ -59,8 +62,6 @@
             <Setter TargetName="OuterRing" Property="Fill" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="OuterRing" Property="Stroke" Value="{ThemeResource AccentFillColorDefault}"/>
             <Setter TargetName="Dot" Property="Opacity" Value="1"/>
-            <!-- Un-inherit the ToggleButton accent-label - see the note in MacOsCheckBoxStyleSet. -->
-            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
         </PropertyTrigger>
         <MultiTrigger>
             <MultiTrigger.Conditions>
