@@ -178,6 +178,39 @@ public class ImageTilingTests
         Assert.That(layout.Drawn.X, Is.EqualTo(0.34f).Within(1e-4), "centered");
     }
 
+    // Bigger than its tile, the source is cut by it: the part that is drawn keeps its own size.
+    [TestCase(AlignmentX.Left, 0f)]
+    [TestCase(AlignmentX.Center, 0.25f)]
+    [TestCase(AlignmentX.Right, 0.5f)]
+    public void NoneCutsASourceBiggerThanItsTile(AlignmentX alignment, float expected)
+    {
+        var brush = Brush();
+        brush.Stretch = Stretch.None;
+        brush.AlignmentX = alignment;
+
+        var layout = Layout(brush, new Rect(0, 0, 32, 64));
+
+        Assert.That(layout.Drawn.Z, Is.EqualTo(1f).Within(1e-4), "the tile's whole width");
+        Assert.That(layout.Drawn.W, Is.EqualTo(0.5f).Within(1e-4), "32 of 64 down");
+        Assert.That(layout.UvRect.Z, Is.EqualTo(0.5f).Within(1e-4), "32 of the source's 64 across");
+        Assert.That(layout.UvRect.X, Is.EqualTo(expected).Within(1e-4));
+        Assert.That(layout.UvRect.W, Is.EqualTo(1f).Within(1e-4), "its full height");
+    }
+
+    // A drawn viewbox is cut within itself.
+    [Test]
+    public void NoneCutsTheViewboxsPartOfTheSource()
+    {
+        var brush = Brush();
+        brush.Stretch = Stretch.None;
+        brush.Viewbox = new Rect(0.5, 0, 0.5, 1);
+
+        var layout = Layout(brush, new Rect(0, 0, 16, 32));
+
+        Assert.That(layout.UvRect.X, Is.EqualTo(0.625f).Within(1e-4));
+        Assert.That(layout.UvRect.Z, Is.EqualTo(0.25f).Within(1e-4));
+    }
+
     // --- Alignment: which part survives when Stretch leaves room -----------------------------------------------------
 
     [TestCase(AlignmentX.Left, 0f)]
