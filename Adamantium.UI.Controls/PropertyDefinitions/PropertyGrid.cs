@@ -145,6 +145,13 @@ public class PropertyGrid : Control
         nameof(SectionIconTemplateSelector), typeof(DataTemplateSelector), typeof(PropertyGrid),
         new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Rebuild()));
 
+    /// <summary>Gives the objects shown default values of their own, ahead of
+    /// <see cref="PropertyDefinition.DefaultValue"/>: a line is modified by them, and reset to them. For several
+    /// objects, only where they have the same one. None by default.</summary>
+    public static readonly AdamantiumProperty DefaultValueSourceProperty = AdamantiumProperty.Register(
+        nameof(DefaultValueSource), typeof(IDefaultValueSource), typeof(PropertyGrid),
+        new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Refresh()));
+
     /// <summary>Shows only properties whose name contains this, ignoring case; a matching section keeps all its lines.
     /// Folded parts holding matches open while searching.</summary>
     public static readonly AdamantiumProperty SearchTextProperty = AdamantiumProperty.Register(nameof(SearchText),
@@ -304,6 +311,12 @@ public class PropertyGrid : Control
     {
         get => GetValue<DataTemplateSelector>(SectionIconTemplateSelectorProperty);
         set => SetValue(SectionIconTemplateSelectorProperty, value);
+    }
+
+    public IDefaultValueSource DefaultValueSource
+    {
+        get => GetValue<IDefaultValueSource>(DefaultValueSourceProperty);
+        set => SetValue(DefaultValueSourceProperty, value);
     }
 
     /// <summary>The object being inspected. A section may name its own <see cref="PropertySection.Target"/>; the rest

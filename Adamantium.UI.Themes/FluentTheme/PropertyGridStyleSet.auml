@@ -233,7 +233,7 @@
                                         Visibility="Collapsed"
                                         IsHitTestVisible="False"/>
                                 <ContentPresenter Grid.Column="2"
-                                        x:Name="PART_Name"
+                                        x:Name="PART_Name" Classes="PropertyName"
                                         VerticalAlignment="Center"
                                         TextTrimming="CharEllipses"
                                         Foreground="{TemplateBinding Foreground}"
