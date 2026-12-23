@@ -1,7 +1,6 @@
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.Mathematics;
-using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.Retained;
 
@@ -11,19 +10,19 @@ namespace Adamantium.UI.Rendering.Retained;
 /// when a frame begins.</summary>
 internal sealed class KeySegment
 {
-    public Buffer VtxBuffer, IdxBuffer;
+    public IBuffer VtxBuffer, IdxBuffer;
     public uint VertexCount, IndexCount;
     public bool Indexed;
     public PrimitiveType Topology;
     public bool MeshUploaded;
 
     /// <summary>The shared analytic-AA ring of the mesh: every instance draws it with the body's instance buffer.</summary>
-    public Buffer RingBuffer;
+    public IBuffer RingBuffer;
     public uint RingVertexCount;
 
     /// <summary>A curve fill's packed curves (see <see cref="Core.Media.Curves.CurveFill"/>), in place of a mesh: one quad per instance.
     /// </summary>
-    public Buffer CurveBuffer;
+    public IBuffer CurveBuffer;
 
     /// <summary>When, in stopwatch ticks, the key was last asked for: a key is kept by being used.</summary>
     public long LastUsed;
@@ -38,8 +37,8 @@ internal sealed class KeySegment
 
     /// <summary>One instance buffer per frame in flight; <see cref="Gpu"/> is the copy this frame writes and draws.
     /// </summary>
-    public Buffer[] GpuRing, GradGpuRing, PatGpuRing;
-    public Buffer Gpu;
+    public IBuffer[] GpuRing, GradGpuRing, PatGpuRing;
+    public IBuffer Gpu;
     public int GpuCapacity;
 
     /// <summary>Grown this frame: a fresh buffer holds no earlier bytes, so skipping a clean write is unsafe.</summary>
@@ -55,7 +54,7 @@ internal sealed class KeySegment
     public GradientGeometryInstance[] GradItems = new GradientGeometryInstance[16];
     public int GradCount;
     public int GradFlushed;
-    public Buffer GradGpu;
+    public IBuffer GradGpu;
     public int GradGpuCapacity;
     public bool GradRecreated;
 
@@ -63,7 +62,7 @@ internal sealed class KeySegment
     public PatternGeometryInstance[] PatItems = new PatternGeometryInstance[16];
     public int PatCount;
     public int PatFlushed;
-    public Buffer PatGpu;
+    public IBuffer PatGpu;
     public int PatGpuCapacity;
     public bool PatRecreated;
 
@@ -72,8 +71,8 @@ internal sealed class KeySegment
     public TextureGeometryInstance[] TexItems = new TextureGeometryInstance[16];
     public int TexCount;
     public int TexFlushed;
-    public Buffer[] TexGpuRing;
-    public Buffer TexGpu;
+    public IBuffer[] TexGpuRing;
+    public IBuffer TexGpu;
     public int TexGpuCapacity;
     public bool TexRecreated;
 
@@ -85,8 +84,8 @@ internal sealed class KeySegment
     public PatternGeometryInstance[] MatItems = new PatternGeometryInstance[16];
     public int MatCount;
     public int MatFlushed;
-    public Buffer[] MatGpuRing;
-    public Buffer MatGpu;
+    public IBuffer[] MatGpuRing;
+    public IBuffer MatGpu;
     public int MatGpuCapacity;
     public bool MatRecreated;
 

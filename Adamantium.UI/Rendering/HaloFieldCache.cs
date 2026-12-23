@@ -61,9 +61,9 @@ internal sealed class HaloFieldCache
     {
         foreach (var (texture, _) in _fields.Values)
         {
-            if (texture is IDisposable disposable)
+            if (texture != null)
             {
-                device.AddToDeferDisposeQueue(disposable);
+                device.AddToDeferDisposeQueue(texture);
             }
         }
 

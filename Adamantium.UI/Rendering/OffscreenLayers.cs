@@ -1003,13 +1003,13 @@ internal sealed class OffscreenLayers : IDisposable
     private OffscreenLayerLevel LevelAt(IGraphicsDevice gd, int depth, uint width, uint height) =>
         Store.LevelAt(gd, depth, width, height);
 
-    private static void Release<T>(IGraphicsDevice gd, T[] resources)
+    private static void Release<T>(IGraphicsDevice gd, T[] resources) where T : class, IDisposable
     {
         foreach (var resource in resources)
         {
-            if (resource is IDisposable disposable)
+            if (resource != null)
             {
-                gd.AddToDeferDisposeQueue(disposable);
+                gd.AddToDeferDisposeQueue(resource);
             }
         }
     }
@@ -1018,7 +1018,7 @@ internal sealed class OffscreenLayers : IDisposable
     {
         foreach (var target in _takenGroupTargets)
         {
-            (target.Texture as IDisposable)?.Dispose();
+            target.Texture?.Dispose();
         }
 
         _takenGroupTargets.Clear();
@@ -1026,23 +1026,23 @@ internal sealed class OffscreenLayers : IDisposable
         foreach (var entry in _cached.Values)
         {
             entry.Store?.DisposeNow();
-            (entry.Pending as IDisposable)?.Dispose();
+            entry.Pending?.Dispose();
             foreach (var color in entry.Ring)
             {
-                (color as IDisposable)?.Dispose();
+                color?.Dispose();
             }
 
             foreach (var soft in entry.SoftRing ?? [])
             {
-                (soft as IDisposable)?.Dispose();
+                soft?.Dispose();
             }
 
             foreach (var bands in entry.BandsRing ?? [])
             {
-                (bands as IDisposable)?.Dispose();
+                bands?.Dispose();
             }
 
-            (entry.SoftScratch as IDisposable)?.Dispose();
+            entry.SoftScratch?.Dispose();
         }
 
         _cached.Clear();

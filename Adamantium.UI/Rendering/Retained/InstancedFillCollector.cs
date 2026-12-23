@@ -188,7 +188,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.GpuRing == null && seg.MeshUploaded)
             {
-                seg.GpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device,
+                seg.GpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device,
                     (uint)seg.Items.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.GpuCapacity = seg.Items.Length;
                 seg.Recreated = true;
@@ -209,7 +209,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.GradGpuRing == null && seg.MeshUploaded && seg.GradCount > 0)
             {
-                seg.GradGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
+                seg.GradGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
                     (uint)seg.GradItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.GradGpuCapacity = seg.GradItems.Length;
                 seg.GradRecreated = true;
@@ -226,7 +226,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.PatGpuRing == null && seg.MeshUploaded && seg.PatCount > 0)
             {
-                seg.PatGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+                seg.PatGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                     (uint)seg.PatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.PatGpuCapacity = seg.PatItems.Length;
                 seg.PatRecreated = true;
@@ -243,7 +243,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.TexGpuRing == null && seg.MeshUploaded && seg.TexCount > 0)
             {
-                seg.TexGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
+                seg.TexGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
                     (uint)seg.TexItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.TexGpuCapacity = seg.TexItems.Length;
                 seg.TexRecreated = true;
@@ -260,7 +260,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.MatGpuRing == null && seg.MeshUploaded && seg.MatCount > 0)
             {
-                seg.MatGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+                seg.MatGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                     (uint)seg.MatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.MatGpuCapacity = seg.MatItems.Length;
                 seg.MatRecreated = true;
@@ -335,7 +335,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
     }
 
-    private Buffer Retake<T>(Buffer[] ring, Buffer current, T[] items, int count) where T : struct
+    private IBuffer Retake<T>(IBuffer[] ring, IBuffer current, T[] items, int count) where T : struct
     {
         if (ring == null || _copy >= ring.Length) return current;
 
@@ -478,7 +478,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     }
 
     // An outgoing ring may still be read by frames in flight - hand it to the device's deferred queue, never Dispose here.
-    private void DeferRing(Buffer[] ring)
+    private void DeferRing(IBuffer[] ring)
     {
         foreach (var buffer in ring)
         {
@@ -510,7 +510,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // First add for this key (its mesh only just uploaded): build the WHOLE ring, not one buffer, or this key
             // would spend its life writing a single copy under the frames drawing it.
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
                 BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.GpuRing != null) DeferRing(seg.GpuRing);
             seg.GpuRing = made;
@@ -548,7 +548,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.GradGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
                 (uint)seg.GradItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.GradGpuRing != null) DeferRing(seg.GradGpuRing);
             seg.GradGpuRing = made;
@@ -612,7 +612,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.TexGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
                 (uint)seg.TexItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.TexGpuRing != null) DeferRing(seg.TexGpuRing);
             seg.TexGpuRing = made;
@@ -673,7 +673,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.PatGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                 (uint)seg.PatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.PatGpuRing != null) DeferRing(seg.PatGpuRing);
             seg.PatGpuRing = made;
@@ -743,7 +743,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.MatGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                 (uint)seg.MatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.MatGpuRing != null) DeferRing(seg.MatGpuRing);
             seg.MatGpuRing = made;
@@ -1538,7 +1538,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
         // All three uploaded before any is kept: the GPU out of memory on the second, the first is let go of at once, not
         // left on a segment nobody holds - every retry would lose another.
-        Buffer vertexBuffer = null, indexBuffer = null, fringeBuffer = null;
+        IBuffer vertexBuffer = null, indexBuffer = null, fringeBuffer = null;
         try
         {
             vertexBuffer = Upload(vertices, BufferUsageFlags.VertexBuffer, "shared mesh vertices");
@@ -1587,7 +1587,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return seg;
     }
 
-    private Buffer Upload<T>(T[] data, BufferUsageFlags usage, string name) where T : unmanaged
+    private IBuffer Upload<T>(T[] data, BufferUsageFlags usage, string name) where T : unmanaged
     {
         var buffer = Buffer.New<T>(_device, (uint)data.Length, usage, Mem);
         try
@@ -1802,7 +1802,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.Gpu != null || !seg.MeshUploaded) return;
 
         var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-        var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
+        var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
             BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
         if (seg.GpuRing != null) DeferRing(seg.GpuRing);
         seg.GpuRing = made;

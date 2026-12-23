@@ -207,9 +207,9 @@ public sealed class TextureArrayImage : ImageSource
             _free.Clear();
         }
 
-        if (texture?.GraphicsDevice != null && texture is IDisposable deferred)
+        if (texture?.GraphicsDevice != null)
         {
-            texture.GraphicsDevice.AddToDeferDisposeQueue(deferred);
+            texture.GraphicsDevice.AddToDeferDisposeQueue(texture);
         }
     }
 

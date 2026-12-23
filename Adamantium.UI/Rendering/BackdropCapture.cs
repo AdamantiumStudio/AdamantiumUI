@@ -25,8 +25,8 @@ internal sealed class BackdropCapture : IDisposable
     // SAME frame, so a single image is written by frame N while frame N-1 is still sampling it - a write-after-read the
     // barriers inside one command buffer say nothing about, and the way this shows up is the GPU dying with the
     // validation layer silent. Indexed by the device's current frame, exactly as ReusableBuffer's ring is.
-    private Texture[] _ring;
-    private Texture _current;
+    private ITexture[] _ring;
+    private ITexture _current;
     private uint _width, _height;
     private IRenderTarget _upsideDown;
 
@@ -115,7 +115,7 @@ internal sealed class BackdropCapture : IDisposable
 
     // Each level is drawn from the one above with a 13-tap filter (CaptureBlurEffect), since a linear blit aliases into
     // moire. Barriers are per level: each written level becomes the next source.
-    private void BuildPyramid(IGraphicsDevice gd, Texture texture, int width, int height)
+    private void BuildPyramid(IGraphicsDevice gd, ITexture texture, int width, int height)
     {
         var levels = CountLevels((uint)width, (uint)height);
         if (levels < 2) return;
@@ -161,7 +161,7 @@ internal sealed class BackdropCapture : IDisposable
     // Re-made only on size change; old images go to the deferred queue, since in-flight frames may still sample them.
     private void EnsureTexture(IGraphicsDevice device, uint width, uint height)
     {
-        _ring ??= new Texture[Math.Max(1, (int)device.MaxFramesInFlight)];
+        _ring ??= new ITexture[Math.Max(1, (int)device.MaxFramesInFlight)];
         if (_ring[0] != null && _width == width && _height == height) return;
 
         // The new copies first: the GPU out of memory, the old ones stay and the next frame asks again.
