@@ -4,7 +4,6 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
-using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
@@ -17,13 +16,6 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class ImageRoomTests
 {
-    private sealed class Recorder : IDrawingContext
-    {
-        public RecordingDrawingSession Session { get; } = new();
-
-        public IDrawingSession ForControl(IUIComponent component) => Session;
-    }
-
     private static BitmapSource Photo() =>
         new(160, 90, 1, 1, Adamantium.Imaging.SurfaceFormat.B8G8R8A8.UNorm, new byte[160 * 90 * 4]);
 
@@ -87,7 +79,7 @@ public class ImageRoomTests
         var image = new Image { Width = 10, Height = 10, Stretch = stretch, Source = drawing };
         var window = new Window { Width = 100, Height = 100, Content = image };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
-        var recorder = new Recorder();
+        var recorder = new RecordingDrawingContext();
 
         image.Render(recorder);
 

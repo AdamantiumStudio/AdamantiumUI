@@ -1,5 +1,3 @@
-using System;
-using System.ComponentModel;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
@@ -14,25 +12,6 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class HaloBindingTests
 {
-    private sealed class Lamp : INotifyPropertyChanged
-    {
-        private double _reach;
-
-        public event PropertyChangedEventHandler PropertyChanged;
-
-        public bool IsWatched => PropertyChanged != null;
-
-        public double Reach
-        {
-            get => _reach;
-            set
-            {
-                _reach = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Reach)));
-            }
-        }
-    }
-
     private static Aura BoundAura()
     {
         var aura = new Aura();
