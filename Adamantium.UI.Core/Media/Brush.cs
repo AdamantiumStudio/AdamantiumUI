@@ -354,46 +354,19 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
       _anchorConsidered = true;
 
-      // TWO places to look: an EXPRESSION on one of the brush's properties, and a RESOURCE only a tree-scoped lookup can
-      // answer. Asking about the first alone is how {ResourceReference} on a brush kept resolving to nothing.
-      var hasExpressions = Data.BindingEngine.HasBindings(this);
-      var hasResources = Resources.ResourceResolver.HasPending(this);
-      if (!hasExpressions && !hasResources)
+      if (Data.BindingEngine.HangUnder(this, owner) != null)
       {
-         // Only {ThemeResource}s and {ObservableResource}s - a brush of a dictionary, shared: it takes the instance of the
-         // element showing it, held weakly, and hangs under nothing, so it neither keeps that element alive nor wears its
-         // scope for every other element showing it.
-         if (Resources.ThemeResource.HasExpressions(this) || Resources.ObservableResource.HasExpressions(this))
-         {
-            _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
-            ConnectThemedValues();
-            if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
-         }
-
          return;
       }
 
-      InheritanceParent = owner;
-
-      if (hasExpressions)
+      // Only {ThemeResource}s and {ObservableResource}s - a brush of a dictionary, shared: it takes the instance of the
+      // element showing it, held weakly, and hangs under nothing, so it neither keeps that element alive nor wears its
+      // scope for every other element showing it.
+      if (Resources.ThemeResource.HasExpressions(this) || Resources.ObservableResource.HasExpressions(this))
       {
-         Data.BindingEngine.RefreshBindings(this);
-
-         // The owner has no ancestors yet: refresh again on attach (for ElementName) and when its DataContext arrives.
-         if (owner is IUIComponent visual)
-         {
-            visual.AttachedToVisualTreeEvent += (_, _) => Data.BindingEngine.RefreshBindings(this);
-         }
-
-         owner.PropertyChanged += (_, e) =>
-         {
-            if (e.Property == FundamentalUIComponent.DataContextProperty) Data.BindingEngine.RefreshBindings(this);
-         };
-      }
-
-      if (hasResources)
-      {
-         Resources.ResourceResolver.Resolve(this, owner as IUIComponent);
+         _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
+         ConnectThemedValues();
+         if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
       }
    }
 

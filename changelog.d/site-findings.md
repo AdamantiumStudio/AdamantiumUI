@@ -10,3 +10,5 @@
   its own size, cut at the edge. A `DrawingImage` was squeezed so with `UniformToFill` too.
 - An `Image` with `Stretch="UniformToFill"` or `None` took the room of the whole picture, past its `Width` and `Height`,
   and pushed its neighbors away.
+- A binding or a `{ResourceReference}` written inside an `<Aura>` or a `<Shadow>` did nothing and said nothing: the glow
+  stayed as it was by default. Both now read the data and the resources of the element wearing them, as a brush does.
