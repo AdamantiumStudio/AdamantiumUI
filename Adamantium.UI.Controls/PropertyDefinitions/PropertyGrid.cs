@@ -145,6 +145,13 @@ public class PropertyGrid : Control
         nameof(SectionIconTemplateSelector), typeof(DataTemplateSelector), typeof(PropertyGrid),
         new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Rebuild()));
 
+    /// <summary>Tells what each object shown was made from: a line whose value is a number, a flag, a choice or text is
+    /// then modified where the object has another value than its original - marked
+    /// (<see cref="PropertyRow.DiffersFromOriginal"/>), and reset to the original's - whatever
+    /// <see cref="PropertyDefinition.DefaultValue"/> says. None by default.</summary>
+    public static readonly AdamantiumProperty OriginalsProperty = AdamantiumProperty.Register(nameof(Originals),
+        typeof(IPropertyOriginals), typeof(PropertyGrid), new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Refresh()));
+
     /// <summary>Shows only properties whose name contains this, ignoring case; a matching section keeps all its lines.
     /// Folded parts holding matches open while searching.</summary>
     public static readonly AdamantiumProperty SearchTextProperty = AdamantiumProperty.Register(nameof(SearchText),
@@ -308,6 +315,12 @@ public class PropertyGrid : Control
 
     /// <summary>The object being inspected. A section may name its own <see cref="PropertySection.Target"/>; the rest
     /// read this one.</summary>
+    public IPropertyOriginals Originals
+    {
+        get => GetValue<IPropertyOriginals>(OriginalsProperty);
+        set => SetValue(OriginalsProperty, value);
+    }
+
     public object SelectedObject
     {
         get => GetValue(SelectedObjectProperty);

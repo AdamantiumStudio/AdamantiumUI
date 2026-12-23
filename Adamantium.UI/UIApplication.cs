@@ -2784,6 +2784,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         lock (_renderGate)
         {
+            OnShuttingDown();
             // Under the gate: its handlers unload the services, which a frame or a closing window's teardown may be using.
             ShuttingDown?.Invoke(this, EventArgs.Empty);
             ContentUnloading?.Invoke(this, EventArgs.Empty);
@@ -2802,6 +2803,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         Stopped?.Invoke(this, EventArgs.Empty);
         _instanceSlot?.Dispose();
         _instanceSlot = null;
+    }
+
+    /// <summary>Called as the application goes, before its services let their resources go: what draws on a thread of its
+    /// own stops here.</summary>
+    protected virtual void OnShuttingDown()
+    {
     }
 
     private void DetachDebugTools()

@@ -36,6 +36,20 @@ internal sealed class BoundValue : FundamentalUIComponent
         return value;
     }
 
+    /// <summary>Reads once what <paramref name="binding"/> answers on <paramref name="target"/>, where that is a plain
+    /// value - a number, a flag, a choice, text or none; false for anything else, or for no such member.</summary>
+    public static bool TryReadPlain(object target, BindingBase binding, out object value)
+    {
+        var probe = new BoundValue();
+        probe.PointAt(target, binding);
+        value = probe.Value;
+        var type = probe.SourceType;
+        var isPlain = probe.Reads && (value is ValueType or string || value == null && type != null
+            && (type == typeof(string) || Nullable.GetUnderlyingType(type) != null));
+        probe.Release();
+        return isPlain;
+    }
+
     /// <summary>Writes <paramref name="value"/> to <paramref name="target"/> through <paramref name="binding"/>, once - on
     /// <paramref name="sourceThread"/> when one is given, the target living on another thread; false for either
     /// missing.</summary>

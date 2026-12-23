@@ -380,4 +380,39 @@ public class PropertyGridResetTests
             Assert.That(row.ResetToDefault(), Is.False, "it claimed to have put something back");
         });
     }
+
+    private sealed class Originals(Plain original) : IPropertyOriginals
+    {
+        public object OriginalOf(object target) => target is Plain && target != original ? original : null;
+    }
+
+    [Test]
+    public void AValueOtherThanTheOriginals_IsMarked_AndResetToIt()
+    {
+        var copy = new Plain { Scale = 3 };
+        var section = new PropertySection { Header = "Plain", Target = copy, IsExpanded = true };
+        section.Properties.Add(new NumericDefinition
+        {
+            Header = "Scale", DefaultValue = 3.0, Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
+        });
+        var grid = new PropertyGrid();
+        grid.Sections.Add(section);
+        var window = new Window { Width = 400, Height = 300, Content = grid };
+        Settle(window);
+        var row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
+        Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((false, false)), "at its default, made from nothing");
+
+        grid.Originals = new Originals(new Plain { Scale = 2 });
+        Settle(window);
+        row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
+        Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((true, true)), "its own");
+
+        Assert.That(row.ResetToDefault(), Is.True);
+        Settle(window);
+        Assert.Multiple(() =>
+        {
+            Assert.That(copy.Scale, Is.EqualTo(2), "the original's, not the default");
+            Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((false, false)));
+        });
+    }
 }

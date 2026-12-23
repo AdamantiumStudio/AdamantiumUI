@@ -42,6 +42,12 @@ public class PropertyRow : Control
     public static readonly AdamantiumProperty IsModifiedProperty = AdamantiumProperty.Register(nameof(IsModified),
         typeof(bool), typeof(PropertyRow), new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Whether the objects have another value here than what they were made from
+    /// (<see cref="PropertyGrid.Originals"/>): the theme marks the line, and its reset puts the original's back.</summary>
+    public static readonly AdamantiumProperty DiffersFromOriginalProperty = AdamantiumProperty.Register(
+        nameof(DiffersFromOriginal), typeof(bool), typeof(PropertyRow),
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
+
     /// <summary>Whether this row ends with the "..." button. Mirrored off the definition, like the rest of what the
     /// template triggers on - a template binds to the ROW, and the definition is not in its way.</summary>
     public static readonly AdamantiumProperty ShowActionButtonProperty = AdamantiumProperty.Register(
@@ -236,6 +242,12 @@ public class PropertyRow : Control
         set => SetValue(IsModifiedProperty, value);
     }
 
+    public bool DiffersFromOriginal
+    {
+        get => GetValue<bool>(DiffersFromOriginalProperty);
+        set => SetValue(DiffersFromOriginalProperty, value);
+    }
+
     public ValuePriority Origin
     {
         get => GetValue<ValuePriority>(OriginProperty);
@@ -271,8 +283,15 @@ public class PropertyRow : Control
         IsReadOnly = definition.IsReadOnly || owner is { IsReadOnly: true };
         TakeResetButton();
 
-        if (rebind) Bind();
-        else Read();
+        if (rebind)
+        {
+            Bind();
+        }
+        else
+        {
+            if (!ReferenceEquals(_originals, owner?.Originals)) ReadOriginal();
+            Read();
+        }
 
         var showsLines = definition is not CompositeDefinition holder || holder.ShowsLines(Value);
         IsSwitchedOff = !showsLines;
@@ -541,6 +560,7 @@ public class PropertyRow : Control
         // before it.
         if (Definition?.Binding == null)
         {
+            ReadOriginal();
             Read();
             return;
         }
@@ -564,8 +584,41 @@ public class PropertyRow : Control
             _values.Add(bound);
         }
 
+        ReadOriginal();
         Read();
     }
+
+    // The value of what the objects were made from: only where every one was made from something and all agree on it.
+    private void ReadOriginal()
+    {
+        _original = null;
+        _hasOriginal = false;
+        _originals = Owner?.Originals;
+        if (_originals is not { } originals || Definition?.Binding == null || HasChildren && !Definition.EditsWhole)
+            return;
+
+        foreach (var target in Targets)
+        {
+            if (originals.OriginalOf(target) is not { } original
+                || !BoundValue.TryReadPlain(original, Definition.Binding, out var value)
+                || _hasOriginal && !Same(value, _original))
+            {
+                _hasOriginal = false;
+                _original = null;
+                return;
+            }
+
+            _original = value;
+            _hasOriginal = true;
+        }
+    }
+
+    // Whom the original was asked of: asked again only of another, not at every refresh.
+    private IPropertyOriginals _originals;
+    private object _original;
+    private bool _hasOriginal;
+
+    private bool HasFallback => _hasOriginal || Definition is { HasDefault: true };
 
     // The common value, or nothing at all when the objects disagree.
     private void Read()
@@ -575,6 +628,7 @@ public class PropertyRow : Control
             Value = null;
             IsMixed = false;
             IsModified = false;
+            DiffersFromOriginal = false;
             Origin = ValuePriority.Default;
             return;
         }
@@ -635,7 +689,8 @@ public class PropertyRow : Control
             // Objects that disagree cannot ALL be at the default - at most one of them is, unless each holds it in its own
             // way (each at its own offset or kind), which is let through above. So the row is modified, and
             // resetting it is the one edit that makes them agree again.
-            IsModified = !IsReadOnly && (Definition?.HasDefault == true || _edited > 0);
+            IsModified = !IsReadOnly && (HasFallback || _edited > 0);
+            DiffersFromOriginal = IsModified && _hasOriginal;
             return;
         }
 
@@ -646,7 +701,8 @@ public class PropertyRow : Control
         // on a component - on any of them: a selection where one object was edited and two were not is a selection with
         // something to put back.
         IsModified = !IsReadOnly &&
-            (Definition is { HasDefault: true } ? !Definition.SameAsDefault(first, Default()) : _edited > 0);
+            (HasFallback ? !Definition.SameAsDefault(first, Default()) : _edited > 0);
+        DiffersFromOriginal = IsModified && _hasOriginal;
     }
 
     private bool Same(object value, object first) => Definition?.SameValue(value, first) ?? Equals(value, first);
@@ -679,7 +735,7 @@ public class PropertyRow : Control
     // string "80", not the number - and comparing that with what the object holds would mark every such row as edited
     // the moment it was shown. The same conversion a reset writes, so the two agree about what the value is.
     private object Default() =>
-        Definition != null && Definition.TryReadDefault(ValueType, out var value) ? value : Definition?.DefaultValue;
+        _hasOriginal ? _original : Definition != null && Definition.TryReadDefault(ValueType, out var value) ? value : Definition?.DefaultValue;
 
     private void OnBoundValueChanged(object sender, EventArgs e)
     {
@@ -1067,7 +1123,7 @@ public class PropertyRow : Control
         if (e.Property == ColorPickerButton.SelectedColorProperty) Commit();
     }
 
-    /// <summary>Writes the property's default back to every object the row stands for, through the same path as an
+    /// <summary>Writes the property's default - what the objects were made from has - back to every object the row stands for, through the same path as an
     /// edit.</summary>
     public bool ResetToDefault()
     {
@@ -1077,7 +1133,7 @@ public class PropertyRow : Control
         // Otherwise the written value is simply dropped, and what the object would hold without it comes back: the
         // theme's brush, the style's size. Writing a type's default over those would not be a reset - it would be one
         // more edit, and the one nobody asked for.
-        return Definition is { HasDefault: true }
+        return HasFallback
             ? Owner.Write(this, Default(), keepUnshown: false)
             : Owner.Reset(this);
     }
