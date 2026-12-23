@@ -80,7 +80,7 @@ public class RemoteUniverseHostTests
             WindowExtension.UpdateTree(window);
         }
 
-        _universe = new RemoteUniverse(new ChangingDevices(), _main.GraphicsAdapter.DeviceUuid);
+        _universe = new RemoteUniverse(new ChangingDeviceService(), _main.GraphicsAdapter.DeviceUuid);
         using var connecting = new CancellationTokenSource(Patience);
         _universe.Attach(UniverseHostConnection.ConnectAsync(pipeName, _universe.Viewer, connecting.Token)
             .GetAwaiter().GetResult());

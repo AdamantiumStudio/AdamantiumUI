@@ -5,17 +5,17 @@ namespace Adamantium.UI.Remote;
 
 internal sealed class RemoteUniverseService : IRemoteUniverseService
 {
-    private readonly IGraphicsDeviceService _devices;
+    private readonly IGraphicsDeviceService _deviceService;
 
-    public RemoteUniverseService(IGraphicsDeviceService devices)
+    public RemoteUniverseService(IGraphicsDeviceService deviceService)
     {
-        _devices = devices;
+        _deviceService = deviceService;
     }
 
     public async Task<IRemoteUniverse> ConnectAsync(string pipeName, CancellationToken cancellationToken)
     {
-        var device = _devices.MainGraphicsDevice?.GraphicsAdapter.DeviceUuid ?? Guid.Empty;
-        var universe = new RemoteUniverse(_devices, device);
+        var deviceUuid = _deviceService.MainGraphicsDevice?.GraphicsAdapter.DeviceUuid ?? Guid.Empty;
+        var universe = new RemoteUniverse(_deviceService, deviceUuid);
         try
         {
             var connection = await UniverseHostConnection.ConnectAsync(pipeName, universe.Viewer, cancellationToken);

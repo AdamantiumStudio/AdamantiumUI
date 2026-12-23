@@ -18,7 +18,7 @@ namespace Adamantium.UI.Remote;
 internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 {
     private readonly object _sync = new();
-    private readonly IGraphicsDeviceService _devices;
+    private readonly IGraphicsDeviceService _deviceService;
     private readonly Guid _deviceUuid;
     private readonly HashSet<Keys> _keysDown = [];
     private readonly HashSet<MouseButton> _buttonsDown = [];
@@ -47,13 +47,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _holdsBackInput;
     private volatile bool _hostWentDown;
 
-    public RemoteUniverse(IGraphicsDeviceService devices, Guid deviceUuid)
+    public RemoteUniverse(IGraphicsDeviceService deviceService, Guid deviceUuid)
     {
-        _devices = devices;
+        _deviceService = deviceService;
         _deviceUuid = deviceUuid;
         Viewer = new RemoteUniverseViewer(this);
         _frameTaken = OnFrameTaken;
-        devices.DeviceChangeEnd += OnDeviceChanged;
+        deviceService.DeviceChangeEnd += OnDeviceChanged;
     }
 
     /// <summary>What the host tells, given to <see cref="UniverseHostConnection.ConnectAsync"/>.</summary>
@@ -202,7 +202,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             return;
         }
 
-        _devices.DeviceChangeEnd -= OnDeviceChanged;
+        _deviceService.DeviceChangeEnd -= OnDeviceChanged;
         LeavePanel(tellHost: false);
         _unsent.Clear();
         UniverseHostConnection connection;

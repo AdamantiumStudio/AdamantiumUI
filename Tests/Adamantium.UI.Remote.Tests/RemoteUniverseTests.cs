@@ -29,7 +29,7 @@ public class RemoteUniverseTests
     private RecordingHost _host;
     private UniverseViewerConnection _served;
     private RemoteUniverse _universe;
-    private ChangingDevices _devices;
+    private ChangingDeviceService _deviceService;
 
     [SetUp]
     public void Connect()
@@ -45,8 +45,8 @@ public class RemoteUniverseTests
         var pipeName = "adamantium-remote-universe-" + Guid.NewGuid().ToString("N");
         using var connecting = new CancellationTokenSource(Patience);
         var accepting = UniverseViewerConnection.AcceptAsync(pipeName, _host, connecting.Token);
-        _devices = new ChangingDevices();
-        _universe = new RemoteUniverse(_devices, Gpu);
+        _deviceService = new ChangingDeviceService();
+        _universe = new RemoteUniverse(_deviceService, Gpu);
         _universe.ShowIn(_panel);
         _universe.Attach(UniverseHostConnection.ConnectAsync(pipeName, _universe.Viewer, connecting.Token)
             .GetAwaiter().GetResult());
@@ -422,7 +422,7 @@ public class RemoteUniverseTests
         _served.Viewer.ShowSurface(SurfaceInMemory("first"));
         Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
 
-        _devices.ChangeDevice();
+        _deviceService.ChangeDevice();
         var asked = SpinWait.SpinUntil(() => _host.NewSurfacesAsked == 1, Patience);
         _served.Viewer.ShowSurface(SurfaceInMemory("second"));
         var bound = SpinWait.SpinUntil(() => _panel.Source?.MemoryPath == "second", Patience);
@@ -442,7 +442,7 @@ public class RemoteUniverseTests
         Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
 
         _universe.ShowIn(null);
-        _devices.ChangeDevice();
+        _deviceService.ChangeDevice();
 
         Assert.That(SpinWait.SpinUntil(() => _host.NewSurfacesAsked > 0, TimeSpan.FromMilliseconds(300)), Is.False);
     }
@@ -450,13 +450,13 @@ public class RemoteUniverseTests
     [Test]
     public void LetGoOf_ItWatchesTheDeviceNoMore()
     {
-        var watched = _devices.IsWatched;
+        var watched = _deviceService.IsWatched;
         _universe.Dispose();
 
         Assert.Multiple(() =>
         {
             Assert.That(watched, Is.True, "while it lives");
-            Assert.That(_devices.IsWatched, Is.False, "let go of");
+            Assert.That(_deviceService.IsWatched, Is.False, "let go of");
         });
     }
 

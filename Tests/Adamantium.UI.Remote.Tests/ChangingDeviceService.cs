@@ -4,7 +4,7 @@ using Adamantium.Graphics.Core.Presentation;
 namespace Adamantium.UI.Remote.Tests;
 
 /// <summary>A device service with no device, for a test to say that the main device was made again.</summary>
-internal sealed class ChangingDevices : IGraphicsDeviceService
+internal sealed class ChangingDeviceService : IGraphicsDeviceService
 {
     public bool IsInDebugMode { get; set; }
 
