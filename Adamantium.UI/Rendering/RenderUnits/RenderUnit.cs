@@ -535,7 +535,8 @@ public class GeometryRenderUnit : RenderUnit<GeometryPayload>, IStrokeOnlyUnit
     {
         localBounds = default;
         range = 0;
-        if (_frozenMesh is not { HasPoints: true } fm) return null;
+        // Text wears no band, in a color or in a brush: its shadow is its glyphs'.
+        if (_frozenMesh is not { HasPoints: true } fm || Payload.Outline is { LetterSize: > 0 }) return null;
 
         localBounds = fm.Bounds;
         return Context.HaloFields.GetOrCreate(fm, ResourceFactory, out range);

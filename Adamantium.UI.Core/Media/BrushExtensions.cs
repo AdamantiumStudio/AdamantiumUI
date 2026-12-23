@@ -10,4 +10,7 @@ public static class BrushExtensions
     /// </summary>
     public static bool IsVisible(this Brush brush)
         => brush != null && !(brush is SolidColorBrush { Color.A: 0 });
+
+    /// <summary>The brush, if letters in it are filled by their outlines; null for one color or none.</summary>
+    internal static Brush AsTextPaint(this Brush brush) => brush is SolidColorBrush ? null : brush;
 }

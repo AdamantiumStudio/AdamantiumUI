@@ -18,9 +18,6 @@ internal sealed partial class XpsDrawingSession
     private void Text(TextRenderingParameters parameters, TextLayout layout, Brush foreground, Matrix4x4F transform)
     {
         var glyphs = TextGlyph.Of(parameters, layout, said: false);
-
-        // One gradient or tile across the whole text, however many fonts and sizes it is set in.
-        var whole = foreground is GradientBrush or TileBrush ? TextOutlines.InkOf(glyphs) : null;
         for (var start = 0; start < glyphs.Count;)
         {
             var first = glyphs[start];
@@ -28,18 +25,22 @@ internal sealed partial class XpsDrawingSession
             var end = start + 1;
             while (end < glyphs.Count && Sets(glyphs[end], foreground) == sets &&
                    (sets ? SameRun(first, glyphs[end]) : glyphs[end].Color == first.Color &&
+                                                         ReferenceEquals(glyphs[end].Paint, first.Paint) &&
                                                          glyphs[end].Thickening == first.Thickening))
             {
                 end++;
             }
 
             var stretch = glyphs.GetRange(start, end - start);
+            var paint = TextOutlines.Paint(first.Paint, first.Color, foreground);
             if (sets)
             {
-                Glyphs(stretch, (SolidColorBrush)TextOutlines.Paint(first.Color, foreground), transform);
+                Glyphs(stretch, (SolidColorBrush)paint, transform);
             }
             else
             {
+                // One gradient or tile across all it fills, however many fonts and sizes that is set in.
+                var whole = paint is GradientBrush or TileBrush ? TextOutlines.InkOf(glyphs, first.Paint) : null;
                 TextOutlines.Draw(this, TextOutlines.Of(stretch), foreground, Paints,
                     (fill, thickener, outline) => Figures(fill, thickener, outline, transform, whole));
             }
@@ -50,7 +51,8 @@ internal sealed partial class XpsDrawingSession
 
     // Set as glyphs: a font the page may embed, one solid color seen, nothing thickened.
     private bool Sets(TextGlyph glyph, Brush foreground) =>
-        glyph.Thickening == 0 && TextOutlines.Paint(glyph.Color, foreground) is SolidColorBrush solid && Paints(solid) &&
+        glyph.Thickening == 0 &&
+        TextOutlines.Paint(glyph.Paint, glyph.Color, foreground) is SolidColorBrush solid && Paints(solid) &&
         _fonts.CanSet(glyph.Font, glyph.Index);
 
     // One run of glyphs, as one line of text: one font, one color, the same size, stretch, turn and slant, on the same

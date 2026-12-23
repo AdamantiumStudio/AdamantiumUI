@@ -18,6 +18,8 @@
 #include "Includes/CurveMath.fxh"
 #include "Includes/CurveTiles.fxh"
 #include "Includes/CurveQuad.fxh"
+#include "Includes/InkCoverage.fxh"
+#include "Includes/CurveInk.fxh"
 
 // The draw's instances, by the kind it draws.
 POINTER_PARAMETER(GradientRectData, GradientRects);
@@ -385,7 +387,7 @@ float4 GradientCurvePS(GradFillPSInput input) : SV_Target
 {
     POINTER(GradGeomData) items = GradientGeometries;
     float4 c = GradGeomColor(items[input.InstId], input.Local);
-    float coverage = CurveCoverage(input.Local);
+    float coverage = CurveInkCoverage(input.Local, c.rgb);
     if (coverage <= 0.0)
     {
         discard;
@@ -652,7 +654,7 @@ TAKES_PIXEL_INPUT
 float4 PatternCurveShade(PatFillPSInput input, int kind)
 {
     float4 c = PatternMeshShade(input, kind);
-    float coverage = CurveCoverage(input.Local);
+    float coverage = CurveInkCoverage(input.Local, c.rgb);
     if (coverage <= 0.0)
     {
         discard;
@@ -941,7 +943,7 @@ float4 TexCurvePS(TexFillPSInput input) : SV_Target
 
     float4 tint = COLOR_OF(it.Tint) * (1.0 / 255.0);
     float4 color = SourceTexture.SampleLevel(SourceSampler, uv, 0.0) * tint;
-    float coverage = CurveCoverage(input.Local);
+    float coverage = CurveInkCoverage(input.Local, color.rgb);
     if (coverage <= 0.0)
     {
         discard;

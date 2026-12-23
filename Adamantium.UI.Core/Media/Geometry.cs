@@ -250,6 +250,11 @@ public abstract class Geometry : AdamantiumComponent
    {
       get
       {
+         if (CurvesAsGiven() is { } given)
+         {
+            return given;
+         }
+
          if (_curves is { } made && made.Version == Version)
          {
             return made;
@@ -292,6 +297,8 @@ public abstract class Geometry : AdamantiumComponent
    /// <summary>Gives the geometry's figures to <paramref name="builder"/> as curves, before its
    /// <see cref="Transform"/>; false for one that keeps none, whose figures are then given as their points.</summary>
    private protected virtual bool AppendCurves(Curves.PathCurveBuilder builder) => false;
+
+   private protected virtual Curves.PathCurves CurvesAsGiven() => null;
 
    /// <summary>Bumped every time the content is invalidated. A geometry can be REFILLED in place (a Polygon reopens its
    /// one StreamGeometry with new points on every render), so the instance stays the same while what it describes does

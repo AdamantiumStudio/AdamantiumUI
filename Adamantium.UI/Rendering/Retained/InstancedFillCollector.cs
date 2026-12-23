@@ -115,10 +115,31 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (vp is { Length: > 0 }) _brush.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         _brush.TargetOrigin.SetValue(TargetOrigin());
         _brush.FringePixels.SetValue(_device.ToClipSpace(DeviceFringePx));
+        SetTextEdges(_brush);
         return _brush;
     }
 
     private Vector2F TargetOrigin() => new(_device.TargetOrigin.X, _device.TargetOrigin.Y);
+
+    private void SetTextEdges(BrushEffect brush)
+    {
+        var edges = _device.TextEdges;
+        brush.LightInkGamma.SetValue(edges.LightInkGamma);
+        brush.SmallDarkInkGamma.SetValue(edges.SmallDarkInkGamma);
+        brush.LargeDarkInkGamma.SetValue(edges.LargeDarkInkGamma);
+        brush.LargeTextFrom.SetValue(edges.LargeTextFrom);
+        brush.LargeTextAt.SetValue(edges.LargeTextAt);
+    }
+
+    private void SetTextEdges(Adamantium.UI.FX.MaterialEffect material)
+    {
+        var edges = _device.TextEdges;
+        material.LightInkGamma.SetValue(edges.LightInkGamma);
+        material.SmallDarkInkGamma.SetValue(edges.SmallDarkInkGamma);
+        material.LargeDarkInkGamma.SetValue(edges.LargeDarkInkGamma);
+        material.LargeTextFrom.SetValue(edges.LargeTextFrom);
+        material.LargeTextAt.SetValue(edges.LargeTextAt);
+    }
 
     private Adamantium.UI.FX.MaterialEffect _material;
 
@@ -132,6 +153,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _material.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         _material.TargetOrigin.SetValue(TargetOrigin());
+        SetTextEdges(_material);
         return _material;
     }
 
@@ -1427,6 +1449,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         _effect.TargetOrigin.SetValue(origin);
         _brush?.TargetOrigin.SetValue(origin);
         _material?.TargetOrigin.SetValue(origin);
+        if (_brush != null) SetTextEdges(_brush);
+        if (_material != null) SetTextEdges(_material);
 
         _device.VertexType = typeof(UIVertex);
         _device.PolygonMode = FillMode.Solid;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
@@ -17,6 +18,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
    private IUIComponent _currentComponent;
    
    private readonly List<DrawCommand> drawCommands = new List<DrawCommand>();
+   private readonly ConditionalWeakTable<TextLayout, ConditionalWeakTable<IUIComponent, PaintedText>> _painted = new();
 
    internal DrawingContext()
    {
@@ -348,9 +350,43 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // the (now batched) glyphs - a big slice of a long list's cost. The glyph draw itself is always recorded below.
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
-      var payload = new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke);
-      CreateCommand(payload);
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke);
       return this;
+   }
+
+   private void RecordText(TextRenderingParameters parameters, Size<double> size, TextLayout layout, Brush foreground,
+      Brush background, Brush stroke, Matrix4x4F? transform = null, IReadOnlyList<GlyphEffect> effects = null,
+      RectangleF? window = null, Rect? ink = null)
+   {
+      if (!PaintedText.Fills(foreground, layout))
+      {
+         CreateCommand(new TextPayload(parameters, size, layout, foreground, background, stroke, transform, effects,
+            window) { Ink = ink });
+         return;
+      }
+
+      // An overflow draws a part of its block's own layout, so the letters are those of who draws them.
+      var painted = _painted.GetOrCreateValue(layout).GetOrCreateValue(_currentComponent);
+      painted.Update(parameters, layout, foreground, window);
+      var place = transform ?? Matrix4x4F.Identity;
+
+      // Drawn with the placement itself, which moves an outline and the group a brush may need alike. A mirror is a
+      // matrix of its own, which a placement's would replace.
+      var placement = _placing;
+      if (placement == null)
+      {
+         painted.DrawReflections(this, foreground, place);
+      }
+
+      if (painted.HasQuads(effects))
+      {
+         CreateCommand(new TextPayload(parameters, size, layout, PaintedText.QuadsColor(foreground), background, stroke,
+            transform, effects, window) { Ink = ink });
+      }
+
+      _placing = null;
+      painted.Draw(this, foreground, effects, place, placement);
+      _placing = placement;
    }
 
    IDrawingSession IDrawingSession.DrawText(TextRenderingParameters renderingParameters, Size<double> desiredSize, TextLayout textLayout, Brush foreground, Brush background, Brush stroke, Matrix4x4F transform)
@@ -360,7 +396,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          ((IDrawingSession)this).DrawGeometry(background, new RectangleGeometry(new Rect(desiredSize)), null, transform);
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, transform));
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, transform);
       return this;
    }
 
@@ -388,7 +424,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects));
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, effects: effects);
       return this;
    }
 
@@ -397,7 +433,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (background.IsVisible())
          CreateCommand(new RectanglePayload(background, new Rect(desiredSize), CornerRadius.Empty, null));
 
-      CreateCommand(new TextPayload(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects, window));
+      RecordText(renderingParameters, desiredSize, textLayout, foreground, background, stroke, null, effects, window);
       return this;
    }
 
@@ -409,10 +445,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (fill.IsVisible())
       {
          var layout = run.Layout;
-         CreateCommand(new TextPayload(PlacedGlyphs, layout.CalculatedLayoutSize, layout, fill, null, null, transform)
-         {
-            Ink = run.Bounds
-         });
+         RecordText(PlacedGlyphs, layout.CalculatedLayoutSize, layout, fill, null, null, transform, ink: run.Bounds);
       }
 
       if (stroke != null)

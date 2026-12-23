@@ -5,7 +5,7 @@
 // tiles are checked against. Every brush that fills a shape this way takes its coverage from these and its color from
 // its own maths. The quad itself is CurveQuad.fxh's.
 
-static const uint CurveHeaderWords = 8u;
+static const uint CurveHeaderWords = 9u;
 static const uint CurvePieceWords = 6u;
 
 // The packed curves of the fill the draw is of - see Retained/CurveFill.cs for the layout.
