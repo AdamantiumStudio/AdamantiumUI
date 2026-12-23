@@ -707,9 +707,12 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     /// <summary>A texture of Chromium's the device did not take: browsers made from now on get pixels in memory.</summary>
     internal void SharedTextureRefused() => sharedTextureRefused = true;
 
+    // An IOSurface is read by any card of a Mac; the others' textures, by the card Chromium was given alone.
     private bool SharesTextures() =>
-        !sharedTextureRefused && adapterNamed && SharedSurface.CanCopyFrom(device,
-            OperatingSystem.IsWindows() ? SharedHandleType.D3D11Texture : SharedHandleType.DmaBuf,
+        !sharedTextureRefused && (adapterNamed || OperatingSystem.IsMacOS()) && SharedSurface.CanCopyFrom(device,
+            OperatingSystem.IsWindows() ? SharedHandleType.D3D11Texture
+            : OperatingSystem.IsMacOS() ? SharedHandleType.IOSurface
+            : SharedHandleType.DmaBuf,
             SurfaceFormat.B8G8R8A8.UNorm);
 
     /// <summary>Closes the browsers and CEF, running CEF's work until they have gone; on the UI loop, which CEF was
