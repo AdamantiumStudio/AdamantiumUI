@@ -37,6 +37,9 @@
          grows from the bottom - the control drives its Height the way it drives Width when horizontal. -->
     <Style Selector="ProgressBar">
         <PropertyTrigger Property="Orientation" Value="Vertical">
+            <!-- The least length goes with the bar to its height; across it is as thin as the track. -->
+            <Setter Property="MinWidth" Value="{ResourceReference ProgressBarThickness}"/>
+            <Setter Property="MinHeight" Value="{ResourceReference ControlMinLength}"/>
             <Setter TargetName="PART_Track" Property="Width" Value="{ResourceReference ProgressBarThickness}"/>
             <Setter TargetName="PART_Track" Property="Height" Value="Auto"/>
             <Setter TargetName="PART_Track" Property="HorizontalAlignment" Value="Center"/>
