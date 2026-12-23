@@ -269,7 +269,7 @@ public class PropertyRow : Control
         IsHeading = definition is GroupDefinition;
         IsNestedHeading = definition is GroupDefinition { IsNested: true };
         IsReadOnly = definition.IsReadOnly || owner is { IsReadOnly: true };
-        if (owner != null) ResetButton = owner.ResetButton;
+        TakeResetButton();
 
         if (rebind) Bind();
         else Read();
@@ -447,6 +447,17 @@ public class PropertyRow : Control
         _swatch = null;
     }
 
+    private bool SpansRow => Definition is { SpansRow: true };
+
+    /// <summary>Has the reset button stand as the grid says; none where the value has the whole line.</summary>
+    internal void TakeResetButton()
+    {
+        if (SpansRow)
+            ResetButton = ResetButtonState.Never;
+        else if (Owner != null)
+            ResetButton = Owner.ResetButton;
+    }
+
     /// <summary>Puts the shared name width into the layout. Called by the grid whenever the grip moves - one number for
     /// every row, or the columns of an inspector turn into a staircase.</summary>
     internal void ApplyNameWidth()
@@ -461,6 +472,13 @@ public class PropertyRow : Control
             columns[0].Width = new GridLength(1, GridUnitType.Star);
             columns[1].Width = new GridLength(0);
             columns[2].Width = GridLength.Auto;
+        }
+        else if (SpansRow)
+        {
+            if (columns[0].Width.IsAbsolute && columns[0].Width.Value == 0) return;
+            columns[0].Width = new GridLength(0);
+            columns[1].Width = new GridLength(0);
+            columns[2].Width = _valueColumn;
         }
         else
         {
@@ -493,7 +511,7 @@ public class PropertyRow : Control
     // the grid gives every row the narrowest, so the columns stay one line. Unbounded before the row is laid out.
     internal double NameRoom()
     {
-        if (_layout == null || Owner == null || _layout.ActualWidth <= 0 || IsHeading) return double.MaxValue;
+        if (_layout == null || Owner == null || _layout.ActualWidth <= 0 || IsHeading || SpansRow) return double.MaxValue;
 
         var columns = _layout.ColumnDefinitions;
         var others = 0.0;
@@ -793,7 +811,7 @@ public class PropertyRow : Control
 
         if (_nameHost != null)
         {
-            _nameHost.Content = Definition.Header;
+            _nameHost.Content = SpansRow ? null : Definition.Header;
             _nameHost.ContentTemplate = null;
         }
 

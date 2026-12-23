@@ -60,6 +60,11 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     public static readonly AdamantiumProperty IsVisibleProperty = AdamantiumProperty.Register(nameof(IsVisible),
         typeof(bool), typeof(PropertyDefinition), new PropertyMetadata(true, OnIsVisibleChanged));
 
+    /// <summary>Whether the value has the whole line, its name and its reset button left out: for one that is wide by
+    /// itself, as a row of pictures to choose from. The name is still what the line is found and read out by.</summary>
+    public static readonly AdamantiumProperty SpansRowProperty = AdamantiumProperty.Register(nameof(SpansRow),
+        typeof(bool), typeof(PropertyDefinition), new PropertyMetadata(false, OnRowStateChanged));
+
     /// <summary>Whether the line ends with the "..." button. OFF by default: a button on every line of an inspector is
     /// a column of buttons that mostly do nothing, and a line that offers one had better mean it.</summary>
     public static readonly AdamantiumProperty ShowActionButtonProperty = AdamantiumProperty.Register(
@@ -274,6 +279,12 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     {
         get => GetValue<bool>(IsVisibleProperty);
         set => SetValue(IsVisibleProperty, value);
+    }
+
+    public bool SpansRow
+    {
+        get => GetValue<bool>(SpansRowProperty);
+        set => SetValue(SpansRowProperty, value);
     }
 
     public bool ShowActionButton
