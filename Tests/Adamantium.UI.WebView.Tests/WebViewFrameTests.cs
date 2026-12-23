@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Metal;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
@@ -50,6 +51,11 @@ public partial class WebViewFrameTests
         loop.Run(() =>
         {
             devices = new GraphicsDeviceService(false, GraphicsSettings.CreateDefault());
+            if (TestContext.Parameters.Get("Backend", "") == "Metal")
+            {
+                devices.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithMetalBackend().Build();
+            }
+
             devices.CreateMainDevice("WebViewFrameTests");
             options = new WebViewOptions
             {
@@ -623,6 +629,68 @@ public partial class WebViewFrameTests
             Assert.That(after, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red again after");
             Assert.That(titleKept, Is.True, "the same page");
         });
+    }
+
+    // The back end changed on a Mac with a page open: Vulkan takes no IOSurface, and the browser made in its place draws
+    // into memory.
+    [Test]
+    public void APageOnMetal_IsMadeAgain_WhenTheDeviceBecomesOneOfVulkan()
+    {
+        if (!new MetalBackend().RunsOnThisPlatform)
+        {
+            Assert.Ignore("No Metal 4 here.");
+        }
+
+        var used = devices.GraphicsDeviceFactory;
+        var paths = new List<WebViewFramePath>();
+        byte[] after = null;
+        loop.Run(() =>
+        {
+            var view = new RecordingBrowserView();
+            var next = new RecordingBrowserView();
+            ChangeBackend(GraphicsDeviceFactory.Create().WithMetalBackend().Build());
+            var browser = engine.CreateBrowser(true, view);
+            WebViewBrowser another = null;
+            FrameConsumer consumer = null;
+            try
+            {
+                browser.Create(RedPage, Width, Height, 1, IntPtr.Zero);
+                Pump(() => view.Frames > 0, TimeSpan.FromSeconds(30));
+                paths.Add(browser.FramePath);
+
+                ChangeBackend(GraphicsDeviceFactory.Create().WithVulkanBackend().Build());
+                Pump(() => view.Refused, TimeSpan.FromSeconds(10));
+
+                another = engine.CreateBrowser(true, next);
+                another.Create(RedPage, Width, Height, 1, IntPtr.Zero);
+                consumer = new FrameConsumer(devices);
+                Pump(() => IsRed(consumer.Center()), TimeSpan.FromSeconds(30), next, consumer);
+                paths.Add(another.FramePath);
+                after = consumer.Center();
+            }
+            finally
+            {
+                browser.Dispose();
+                another?.Dispose();
+                Pump(() => false, TimeSpan.FromMilliseconds(300));
+                consumer?.Dispose();
+                ChangeBackend(used);
+            }
+
+            Assert.That(view.Refused, Is.True, "the first browser is told its texture is not taken");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(paths, Is.EqualTo(new[] { WebViewFramePath.SharedTexture, WebViewFramePath.PixelBuffer }));
+            Assert.That(after, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red, as BGRA");
+        });
+
+        void ChangeBackend(IGraphicsDeviceFactory factory)
+        {
+            devices.GraphicsDeviceFactory = factory;
+            devices.ChangeOrCreateMainDevice("WebViewFrameTests", true);
+        }
     }
 
     // An address asked for before the browser is made is gone to once it is.
