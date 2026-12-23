@@ -403,6 +403,11 @@ public abstract class PropertyDefinition : FundamentalUIComponent
     /// moment that each object holds in an offset of its own.</summary>
     protected internal virtual bool SameAsDefault(object value, object fallback) => SameValue(value, fallback);
 
+    /// <summary>Reads what the line would show of <paramref name="target"/>, and of what type that is; false where it
+    /// has no such member.</summary>
+    public bool TryReadValue(object target, out object value, out Type type) =>
+        BoundValue.TryReadOnce(target, Binding, out value, out type);
+
     /// <summary>Whether objects holding different values can all be at <paramref name="fallback"/> - a date or a time,
     /// held by each at an offset or of a kind of its own. False by default.</summary>
     protected internal virtual bool IsMetInManyWays(object fallback) => false;

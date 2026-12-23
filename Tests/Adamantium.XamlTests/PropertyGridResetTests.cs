@@ -381,16 +381,20 @@ public class PropertyGridResetTests
         });
     }
 
-    private sealed class Originals(Plain original) : IPropertyOriginals
+    private sealed class ScaleOf(double scale) : IDefaultValueSource
     {
-        public object OriginalOf(object target) => target is Plain && target != original ? original : null;
+        public bool TryGetDefaultValue(object target, PropertyDefinition definition, out object value)
+        {
+            value = scale;
+            return definition.Header is "Scale";
+        }
     }
 
     [Test]
-    public void AValueOtherThanTheOriginals_IsMarked_AndResetToIt()
+    public void ADefaultTheSourceGives_GoesAheadOfTheDefinitions_AndIsResetTo()
     {
-        var copy = new Plain { Scale = 3 };
-        var section = new PropertySection { Header = "Plain", Target = copy, IsExpanded = true };
+        var plain = new Plain { Scale = 3 };
+        var section = new PropertySection { Header = "Plain", Target = plain, IsExpanded = true };
         section.Properties.Add(new NumericDefinition
         {
             Header = "Scale", DefaultValue = 3.0, Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
@@ -400,19 +404,19 @@ public class PropertyGridResetTests
         var window = new Window { Width = 400, Height = 300, Content = grid };
         Settle(window);
         var row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
-        Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((false, false)), "at its default, made from nothing");
+        Assert.That((row.IsModified, row.HasDefaultFromSource), Is.EqualTo((false, false)), "at its definition's");
 
-        grid.Originals = new Originals(new Plain { Scale = 2 });
+        grid.DefaultValueSource = new ScaleOf(2);
         Settle(window);
         row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
-        Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((true, true)), "its own");
+        Assert.That((row.IsModified, row.HasDefaultFromSource), Is.EqualTo((true, true)), "the source has another");
 
         Assert.That(row.ResetToDefault(), Is.True);
         Settle(window);
         Assert.Multiple(() =>
         {
-            Assert.That(copy.Scale, Is.EqualTo(2), "the original's, not the default");
-            Assert.That((row.IsModified, row.DiffersFromOriginal), Is.EqualTo((false, false)));
+            Assert.That(plain.Scale, Is.EqualTo(2), "the source's, not the definition's");
+            Assert.That(row.IsModified, Is.False);
         });
     }
 }

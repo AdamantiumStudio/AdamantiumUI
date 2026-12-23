@@ -145,12 +145,12 @@ public class PropertyGrid : Control
         nameof(SectionIconTemplateSelector), typeof(DataTemplateSelector), typeof(PropertyGrid),
         new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Rebuild()));
 
-    /// <summary>Tells what each object shown was made from: a line whose value is a number, a flag, a choice or text is
-    /// then modified where the object has another value than its original - marked
-    /// (<see cref="PropertyRow.DiffersFromOriginal"/>), and reset to the original's - whatever
-    /// <see cref="PropertyDefinition.DefaultValue"/> says. None by default.</summary>
-    public static readonly AdamantiumProperty OriginalsProperty = AdamantiumProperty.Register(nameof(Originals),
-        typeof(IPropertyOriginals), typeof(PropertyGrid), new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Refresh()));
+    /// <summary>Gives the objects shown default values of their own, ahead of
+    /// <see cref="PropertyDefinition.DefaultValue"/>: a line is modified by them, and reset to them. For several
+    /// objects, only where they have the same one. None by default.</summary>
+    public static readonly AdamantiumProperty DefaultValueSourceProperty = AdamantiumProperty.Register(
+        nameof(DefaultValueSource), typeof(IDefaultValueSource), typeof(PropertyGrid),
+        new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Refresh()));
 
     /// <summary>Shows only properties whose name contains this, ignoring case; a matching section keeps all its lines.
     /// Folded parts holding matches open while searching.</summary>
@@ -313,14 +313,14 @@ public class PropertyGrid : Control
         set => SetValue(SectionIconTemplateSelectorProperty, value);
     }
 
-    /// <summary>The object being inspected. A section may name its own <see cref="PropertySection.Target"/>; the rest
-    /// read this one.</summary>
-    public IPropertyOriginals Originals
+    public IDefaultValueSource DefaultValueSource
     {
-        get => GetValue<IPropertyOriginals>(OriginalsProperty);
-        set => SetValue(OriginalsProperty, value);
+        get => GetValue<IDefaultValueSource>(DefaultValueSourceProperty);
+        set => SetValue(DefaultValueSourceProperty, value);
     }
 
+    /// <summary>The object being inspected. A section may name its own <see cref="PropertySection.Target"/>; the rest
+    /// read this one.</summary>
     public object SelectedObject
     {
         get => GetValue(SelectedObjectProperty);
