@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
@@ -20,7 +21,7 @@ public class ProgressBar : RangeBase
 
     public static readonly AdamantiumProperty IsIndeterminateProperty = AdamantiumProperty.Register(
         nameof(IsIndeterminate), typeof(bool), typeof(ProgressBar),
-        new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender, OnIsIndeterminateChanged));
 
     public static readonly AdamantiumProperty OrientationProperty = AdamantiumProperty.Register(nameof(Orientation),
         typeof(Orientation), typeof(ProgressBar),
@@ -73,6 +74,12 @@ public class ProgressBar : RangeBase
         var size = base.ArrangeOverride(finalSize);
         UpdateIndicator();   // PART_Track is laid out now, so the fill's pixel width is finally known
         return size;
+    }
+
+    private static void OnIsIndeterminateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        // The value may have moved on while the fill was not shown.
+        ((ProgressBar)component).UpdateIndicator();
     }
 
     // Sizes the fill to Percentage of the track's main axis. Determinate-only - an indeterminate bar is left to the theme.

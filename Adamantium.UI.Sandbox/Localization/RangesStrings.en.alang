@@ -1,6 +1,7 @@
 <Language>
     <Phrase Key="OneValue" Text="One value, many controls"/>
     <Phrase Key="Progress" Text="Progress (bound to the same value):"/>
+    <Phrase Key="LengthUnknown" Text="How much is left is not known"/>
     <Phrase Key="Range" Text="Range (two bounds on the same scale):"/>
     <Phrase Key="Maximum" Text="Maximum (rescales all of the above):"/>
     <Phrase Key="ResetAll" Text="Reset all"/>
