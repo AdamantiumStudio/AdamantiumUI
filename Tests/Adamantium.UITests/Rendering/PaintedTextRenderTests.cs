@@ -56,6 +56,11 @@ public class PaintedTextRenderTests
             TreeLoop.MarksOf(_root).Clear();
         }
 
+        return Pixels();
+    }
+
+    private byte[] Pixels()
+    {
         using var image = _renderer.RenderTarget.ResolveTexture.ToImage();
         var pixels = new byte[(int)image.TotalSizeInBytes];
         Marshal.Copy(image.DataPointer, pixels, 0, pixels.Length);
@@ -395,6 +400,44 @@ public class PaintedTextRenderTests
         var pixels = Draw();
 
         Assert.That(Enumerable.Range(0, Width * Height).Count(at => IsRed(pixels, at * 4)), Is.GreaterThan(400));
+    }
+
+    private static IEnumerable<TestCaseData> Flowing()
+    {
+        foreach (var where in new[] { "Block", "Run", "Reflected" })
+        {
+            yield return new TestCaseData(where, new NoiseBrush { Animate = true, Color1 = Colors.Red, Scale = 20 })
+                .SetName($"AFlowingNoise_FlowsInTheLetters_{where}");
+            yield return new TestCaseData(where, new FractalBrush { Animate = true, Fractal = FractalType.Julia })
+                .SetName($"AMorphingFractal_MorphsInTheLetters_{where}");
+        }
+    }
+
+    [TestCaseSource(nameof(Flowing))]
+    public void ABrushThatFlows_FlowsInTheLetters(string where, Brush brush)
+    {
+        TreeLoop.GiveContext(_root, TreeLoop.Context);
+        if (where == "Run")
+        {
+            _block.Text = null;
+            _block.Inlines.Add(new Run { Text = "Hamburg", Foreground = brush });
+        }
+        else
+        {
+            _block.Foreground = brush;
+            _block.TextReflection = where == "Reflected" ? new TextReflection { Opacity = 1, Size = 1 } : null;
+        }
+
+        var before = Draw();
+        Assert.That(_renderer.Cache.Moves, Is.True, "the frame asks for the next");
+        TreeLoop.Animations.Tick(3);
+        _renderer.RenderFrame(_root);
+        var after = Pixels();
+        TreeLoop.Animations.Reset();
+
+        var changed = Enumerable.Range(0, before.Length).Count(i => Math.Abs(before[i] - after[i]) > 8);
+        TestContext.Out.WriteLine($"{changed} changed");
+        Assert.That(changed, Is.GreaterThan(200), "with no recording between");
     }
 
     [Test]

@@ -100,7 +100,8 @@
             </TextBlock>
             <TextBlock Text="Fractal" Margin="0,0,24,0">
                 <TextBlock.Foreground>
-                    <FractalBrush Fractal="Julia" C="-0.8,0.156" Zoom="1.1" Iterations="120"/>
+                    <FractalBrush Fractal="Julia" C="-0.8,0.156" Zoom="3" Iterations="120" Animate="true"
+                                  Color1="#7C3AED" Color2="#FDE68A"/>
                 </TextBlock.Foreground>
             </TextBlock>
             <TextBlock Text="Acrylic" Margin="0,0,24,0">
