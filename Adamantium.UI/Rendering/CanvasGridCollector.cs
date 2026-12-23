@@ -45,7 +45,7 @@ internal sealed class CanvasGridCollector : SdfBatchCollector<CanvasGridItem>
 
         // No pen and no corners: the grid is the GROUND an element stands on. A stroke or a rounded corner on it would
         // be chrome, and chrome belongs to whatever frames the canvas, drawn as itself.
-        return p.Pen == null;
+        return p.Pen == null && !p.IsOutlineAlone;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);

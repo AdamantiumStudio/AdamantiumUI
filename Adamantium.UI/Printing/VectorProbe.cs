@@ -46,6 +46,11 @@ internal sealed class VectorProbe : IDrawingContext, IDrawingSession
     private IDrawingSession Writes(TextLayout layout, params Brush[] brushes)
     {
         DrawsTextEffects |= layout?.HasGlyphEffects == true;
+        foreach (var run in layout?.AttributedText?.Runs ?? [])
+        {
+            Paints(run.Attributes.Paint as Brush);
+        }
+
         return Paints(brushes);
     }
 

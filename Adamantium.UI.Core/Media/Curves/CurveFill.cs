@@ -6,14 +6,15 @@ namespace Adamantium.UI.Core.Media.Curves;
 /// coordinates as floats relative to the fill's corner, so a fill far from the origin keeps its precision. Made once per
 /// <see cref="PathCurves"/> (<see cref="PathCurves.Fill"/>), where it can be made away from the render thread.</summary>
 /// <remarks>Layout, in 32-bit words: a header of <see cref="HeaderWords"/> - the corner and size of the pieces' box (four
-/// floats), the piece count, the fill rule (0 non-zero, 1 even-odd), the root tile's side (a float) and where the tiles
-/// start - then six floats a piece (start, control, end); then the tiles, <see cref="TileWords"/> each, the root first -
-/// its point (two floats), the winding there (signed), where its list starts and how long it is, and where its first
-/// child is (0: not cut) - then the lists, piece indexes. See <see cref="CurveTileTree"/>.</remarks>
+/// floats), the piece count, the fill rule (0 non-zero, 1 even-odd), the root tile's side (a float), where the tiles
+/// start, and the font's size when the fill is letters (a float, 0 for a shape) - then six floats a piece (start, control,
+/// end); then the tiles, <see cref="TileWords"/> each, the root first - its point (two floats), the winding there
+/// (signed), where its list starts and how long it is, and where its first child is (0: not cut) - then the lists, piece
+/// indexes. See <see cref="CurveTileTree"/>.</remarks>
 internal sealed class CurveFill
 {
     /// <summary>How many words the header takes.</summary>
-    public const int HeaderWords = 8;
+    public const int HeaderWords = 9;
 
     /// <summary>How many words a tile takes.</summary>
     public const int TileWords = 6;
@@ -58,6 +59,7 @@ internal sealed class CurveFill
         words[5] = curves.FillRule == FillRule.EvenOdd ? 1u : 0u;
         words[6] = Word(tiles.Side);
         words[7] = (uint)tilesAt;
+        words[8] = Word(curves.LetterSize);
 
         var origin = new Vector2<double>(bounds.X, bounds.Y);
         for (var i = 0; i < pieces.Length; i++)

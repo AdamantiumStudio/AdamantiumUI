@@ -24,11 +24,7 @@ public sealed partial class PdfContentSession
             return;
         }
 
-        var glyphs = TextGlyph.Of(parameters, layout, said: true);
-
-        // One gradient or tile across the whole text, however many fonts and sizes it is set in.
-        var whole = foreground is GradientBrush or TileBrush ? TextOutlines.InkOf(glyphs) : null;
-        Set(glyphs, foreground, transform, whole);
+        Set(TextGlyph.Of(parameters, layout, said: true), foreground, transform, wholeText: true);
     }
 
     private static List<TextGlyph> GlyphsOf(GlyphRun run)
@@ -47,7 +43,7 @@ public sealed partial class PdfContentSession
 
     /// <summary>The glyphs a font of the document can draw in one color are set in it, stretch by stretch; the others
     /// are filled by their outlines.</summary>
-    private void Set(List<TextGlyph> glyphs, Brush foreground, Matrix4x4F transform, Rect? whole = null)
+    private void Set(List<TextGlyph> glyphs, Brush foreground, Matrix4x4F transform, bool wholeText = false)
     {
         var place = Through(transform);
         if (!Invertible(place))
@@ -67,15 +63,17 @@ public sealed partial class PdfContentSession
             var font = fonts[start];
             var end = start + 1;
             while (end < glyphs.Count && ReferenceEquals(fonts[end], font) && glyphs[end].Color == first.Color &&
-                   glyphs[end].Thickening == first.Thickening)
+                   ReferenceEquals(glyphs[end].Paint, first.Paint) && glyphs[end].Thickening == first.Thickening)
             {
                 end++;
             }
 
             var stretch = glyphs.GetRange(start, end - start);
-            var fill = TextOutlines.Paint(first.Color, foreground);
+            var fill = TextOutlines.Paint(first.Paint, first.Color, foreground);
             if (font == null)
             {
+                var spans = wholeText && fill is GradientBrush or TileBrush;
+                var whole = spans ? TextOutlines.InkOf(glyphs, first.Paint) : null;
                 TextOutlines.Draw(this, TextOutlines.Of(stretch), foreground, Paints,
                     (paint, thickener, outline) => Figures(paint, thickener, outline, transform, whole));
             }
@@ -103,7 +101,8 @@ public sealed partial class PdfContentSession
     // Set in a font of the document: a glyph it can draw, in one color.
     private PdfEmbeddedFont FontOf(TextGlyph glyph, Brush foreground)
     {
-        if (_document == null || glyph.Color == null && foreground is not SolidColorBrush ||
+        if (_document == null ||
+            TextOutlines.Paint(glyph.Paint, glyph.Color, foreground) is not SolidColorBrush ||
             !PdfEmbeddedFont.CanEmbed(glyph.Font))
         {
             return null;

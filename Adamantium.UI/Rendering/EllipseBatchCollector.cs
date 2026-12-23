@@ -90,7 +90,7 @@ internal sealed class EllipseBatchCollector : ShapeSdfCollector<EllipseItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var color = RectBatchCollector.FillColor(p.Brush, opacity);
+        var color = RectBatchCollector.FillColor(p.IsOutlineAlone ? null : p.Brush, opacity);
 
         // Stroke (optional): the full pen baked to the instance (color + device-px width, dash on/gap, offset, trim),
         // CENTER-aligned. Solid/dashed/trimmed all draw analytically in the SDF shader, so a stroked ellipse stays in the
@@ -118,11 +118,12 @@ internal sealed class EllipseBatchCollector : ShapeSdfCollector<EllipseItem>
         return true;
     }
 
-    // The angular cut, in the ellipse's own PARAMETRIC angle (radians) - the angle the tessellator sweeps, so the batch
-    // and the fallback cut at the same place. .z says how the shape closes: 0 whole, 1 sector (through the center),
-    // 2 edge-to-edge (by the chord).
-    private static Vector4F BakeCut(EllipsePayload p, double sx)
+    /// <summary>The angular cut and the ring, as every pass that draws an ellipse reads them (EllipseFigure).</summary>
+    internal static Vector4F BakeCut(EllipsePayload p, double sx)
     {
+        // In the ellipse's own PARAMETRIC angle (radians) - the angle the tessellator sweeps, so the batch and the
+        // fallback cut at the same place. .z says how the shape closes: 0 whole, 1 sector (through the center), 2
+        // edge-to-edge (by the chord).
         // .w is the RING, and it is independent of the cut: a whole ellipse can be a ring, and a sector can have a hole.
         var ring = (float)(p.RingThickness * sx);
         // A WHOLE sweep is not cut at all, and the start angle has nothing to say about it - where a closed contour begins
@@ -142,10 +143,11 @@ internal sealed class EllipseBatchCollector : ShapeSdfCollector<EllipseItem>
         return new Vector4F((float)start, (float)end, kind, ring);
     }
 
-    // Ramanujan's second approximation - exact enough that the dash fit lands on a whole number of periods (the error is
-    // parts per billion for any ratio a UI produces), and there is no closed form to be exact with.
-    private static double EllipsePerimeter(double a, double b)
+    /// <summary>The outline's length of an ellipse of these half axes, for the dashes fitted to it.</summary>
+    internal static double EllipsePerimeter(double a, double b)
     {
+        // Ramanujan's second approximation - exact enough that the dash fit lands on a whole number of periods (the
+        // error is parts per billion for any ratio a UI produces), and there is no closed form to be exact with.
         if (a <= 0 || b <= 0) return 0;
 
         var h = (a - b) * (a - b) / ((a + b) * (a + b));

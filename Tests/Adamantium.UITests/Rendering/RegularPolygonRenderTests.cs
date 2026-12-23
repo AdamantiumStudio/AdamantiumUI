@@ -72,6 +72,23 @@ public class RegularPolygonRenderTests
         return count;
     }
 
+    [TestCase(4, 0.0, 100, 100, 282.843)]
+    [TestCase(4, 45.0, 100, 60, 226.274)]
+    [TestCase(6, 0.0, 100, 100, 300.0)]
+    [TestCase(6, 77.0, 100, 100, 300.0)]
+    [TestCase(3, 90.0, 100, 100, 259.808)]
+    [TestCase(400, 0.0, 100, 100, 314.156)]
+    public void ItsOutlineIsAsLongAsItsSides(int corners, double startAngle, double width, double height, double length)
+    {
+        var payload = new RegularPolygonPayload(Brushes.White, new Rect(5, 9, width, height), corners, null)
+        {
+            StartAngle = startAngle
+        };
+
+        var measured = BrushShape.Polygon(payload, 1).ContourLength(payload.DestinationRect, default);
+        Assert.That(measured, Is.EqualTo(length).Within(0.01));
+    }
+
     [Test]
     public void ATriangle_CutsTheCornerACircleKeeps()
     {

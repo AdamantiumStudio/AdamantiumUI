@@ -57,8 +57,8 @@ float4 RectBatchPS(PSInput input) : SV_Target
 
     if (any(input.Inset > 0.0))
     {
-        float4 bordered = CompositeFillBorder(d, input.Local, input.Half, r4, input.Inset, joinType,
-                                              input.Color, input.StrokeColor, input.Crisp);
+        float4 bordered = CompositeFramed(d, input.Local, input.Half, r4, input.Inset, input.Color, input.StrokeColor,
+                                          input.Crisp);
         return float4(bordered.rgb, bordered.a * clip);
     }
 
@@ -279,77 +279,12 @@ struct EllipsePSInput
     nointerpolation float4 ClipRadii : TEXCOORD7;
 };
 
-float EllipseCutDistance(float2 p, float2 h, float a0, float a1, float kind)
-{
-    float2 p0 = float2(h.x * cos(a0), h.y * sin(a0));   // where the arc starts, in device px
-    float2 p1 = float2(h.x * cos(a1), h.y * sin(a1));   // ...and where it ends
-
-    // Is the fragment inside the swept range? Its parametric angle, wrapped into [0, 2pi) from the start.
-    float t = atan2(p.y * h.x, p.x * h.y);
-    float from = t - a0;
-    from -= 6.28318530718 * floor(from / 6.28318530718);
-    bool within = from <= (a1 - a0);
-
-    if (kind < 1.5)
-    {
-        // SECTOR: the boundary is the two radii. Distance to a SEGMENT (not to the infinite line): past the rim the
-        // nearest point of the boundary is the endpoint itself, which is what keeps the corner where the arc meets the
-        // radius from bleeding outward.
-        float d0 = length(p - p0 * saturate(dot(p, p0) / max(dot(p0, p0), 1e-6)));
-        float d1 = length(p - p1 * saturate(dot(p, p1) / max(dot(p1, p1), 1e-6)));
-        float edge = min(d0, d1);
-        return within ? -edge : edge;
-    }
-
-    // EDGE-TO-EDGE: the boundary is the chord, and the shape is the ellipse on the ARC's side of it. A half-plane, so the
-    // infinite line is the honest distance - the chord's own ends sit on the rim, where the ellipse takes over.
-    float2 chord = p1 - p0;
-    float2 n = normalize(float2(chord.y, -chord.x));       // one of the two normals
-    float2 mid = float2(h.x * cos((a0 + a1) * 0.5), h.y * sin((a0 + a1) * 0.5));   // a point on the arc, to orient it
-    float side = dot(mid - p0, n) >= 0.0 ? 1.0 : -1.0;
-    return -side * dot(p - p0, n);
-}
-
 [shader("fragment")]
 float4 EllipseBatchPS(EllipsePSInput input) : SV_Target
 {
-    float d = SdEllipse(input.Local, input.Half);
-
-    // Sector and segment fills intersect the ellipse with a straight boundary. A sector strokes its closed outline; an
-    // edge-to-edge arc strokes only the ellipse, masked to the swept range.
-    float dStroke = d;
-    float mask = 1.0;
-
-    // A RING is the same trick turned inward: the field MINUS its own inward offset, so the shape is the band between the
-    // outline and a curve `ring` px inside it. That makes a ring gauge geometry rather than a thick stroke - its thickness
-    // stops living in the pen, so the pen is free to outline it - and it composes with the cut below into an annular
-    // sector without either knowing about the other.
-    bool ring = input.Arc.w > 0.0;
-    if (ring)
-    {
-        d = max(d, -(d + input.Arc.w));
-    }
-
-    if (input.Arc.z > 0.5)
-    {
-        d = max(d, EllipseCutDistance(input.Local, input.Half, input.Arc.x, input.Arc.y, input.Arc.z));
-        // A ring's contour is CLOSED whichever way the cut closes it (two arcs and two ends), so it is stroked whole. An
-        // open arc is the one case where the stroke stays on the ellipse and is masked to the sweep instead.
-        if (input.Arc.z > 1.5 && !ring)
-        {
-            // The ends are cut by the two radii - the same wedge a sector is bounded by, used here only as a mask.
-            float dWedge = EllipseCutDistance(input.Local, input.Half, input.Arc.x, input.Arc.y, 1.0);
-            mask = saturate(0.5 - dWedge / EdgeRamp(dWedge, input.Local, 0.0));
-        }
-        else
-        {
-            dStroke = d;
-        }
-    }
-    else if (ring)
-    {
-        dStroke = d;   // a whole ring: two circles, and the stroke follows both
-    }
+    float dStroke;
+    float mask;
+    float d = EllipseFigure(input.Local, input.Half, input.Arc, dStroke, mask);
 
     if (input.Stroke0.z > 0.0 || input.Stroke1.y > 0.0 || input.Stroke1.z < 1.0)   // dashed or trimmed -> arc length
     {
@@ -414,7 +349,7 @@ EllipsePSInput EllipseBatchInstancedVS(uint vertexId : SV_VertexID, uint instanc
     o.Stroke0 = float4(widthPx, item.Stroke0.y, item.Stroke0.z * iso, item.Stroke0.w * iso);
     o.Stroke1 = float4(item.Stroke1.x * iso, item.Stroke1.y, item.Stroke1.z, item.Stroke1.w);
     o.Dash = item.Dash * iso;
-    o.Arc = item.Arc;   // angles are angles: no pixel scale applies to them
+    o.Arc = float4(item.Arc.xyz, item.Arc.w * iso);   // angles are angles; the ring's thickness is a length
     o.ClipBox   = ClipShapeBox(item.Params.z);
     o.ClipRadii = ClipShapeRadii(item.Params.z);
     return o;

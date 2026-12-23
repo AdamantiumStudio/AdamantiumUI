@@ -3,18 +3,22 @@ using Adamantium.Mathematics;
 namespace Adamantium.UI.Core.Media.Curves;
 
 /// <summary>A geometry's outline as quadratic curves, its <see cref="Geometry.Transform"/> applied: what the GPU fills
-/// and strokes exactly at any zoom, rather than the polyline its mesh is cut into.</summary>
+/// and strokes exactly at any zoom, rather than the polyline its mesh is cut into. Letters say their font's size, 0 for
+/// a shape: their edges blend as text's do.</summary>
 internal sealed class PathCurves
 {
     public PathCurves(IReadOnlyList<QuadraticCurve> curves, IReadOnlyList<CurveFigure> figures, FillRule fillRule,
-        int version)
+        int version, double letterSize = 0)
     {
         Curves = curves;
         Figures = figures;
         FillRule = fillRule;
         Version = version;
+        LetterSize = letterSize;
         Bounds = BoundsOf(curves);
     }
+
+    public double LetterSize { get; }
 
     /// <summary>Which points the figures enclose.</summary>
     public FillRule FillRule { get; }
