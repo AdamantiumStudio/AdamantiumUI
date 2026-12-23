@@ -18,6 +18,7 @@ namespace Adamantium.UI.Remote;
 internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 {
     private readonly object _sync = new();
+    private readonly IGraphicsDeviceService _deviceService;
     private readonly Guid _deviceUuid;
     private readonly HashSet<Keys> _keysDown = [];
     private readonly HashSet<MouseButton> _buttonsDown = [];
@@ -46,11 +47,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _holdsBackInput;
     private volatile bool _hostWentDown;
 
-    public RemoteUniverse(Guid deviceUuid)
+    public RemoteUniverse(IGraphicsDeviceService deviceService, Guid deviceUuid)
     {
+        _deviceService = deviceService;
         _deviceUuid = deviceUuid;
         Viewer = new RemoteUniverseViewer(this);
         _frameTaken = OnFrameTaken;
+        deviceService.DeviceChangeEnd += OnDeviceChanged;
     }
 
     /// <summary>What the host tells, given to <see cref="UniverseHostConnection.ConnectAsync"/>.</summary>
@@ -199,6 +202,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             return;
         }
 
+        _deviceService.DeviceChangeEnd -= OnDeviceChanged;
         LeavePanel(tellHost: false);
         _unsent.Clear();
         UniverseHostConnection connection;
@@ -302,6 +306,19 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         _buttonsDown.Clear();
+    }
+
+    // The panel's import went with the former device, and the host, in its own process, does not hear of that: it is asked
+    // for a new surface. One no panel shows is asked for as it is shown.
+    private void OnDeviceChanged(object sender, EventArgs e)
+    {
+        lock (_sync)
+        {
+            if (_panel != null && _descriptorBound)
+            {
+                _host?.AskNewSurface();
+            }
+        }
     }
 
     // Under the lock: the surface handed to the panel, once.
