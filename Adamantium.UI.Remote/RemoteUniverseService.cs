@@ -15,7 +15,7 @@ internal sealed class RemoteUniverseService : IRemoteUniverseService
     public async Task<IRemoteUniverse> ConnectAsync(string pipeName, CancellationToken cancellationToken)
     {
         var device = _devices.MainGraphicsDevice?.GraphicsAdapter.DeviceUuid ?? Guid.Empty;
-        var universe = new RemoteUniverse(device);
+        var universe = new RemoteUniverse(_devices, device);
         try
         {
             var connection = await UniverseHostConnection.ConnectAsync(pipeName, universe.Viewer, cancellationToken);

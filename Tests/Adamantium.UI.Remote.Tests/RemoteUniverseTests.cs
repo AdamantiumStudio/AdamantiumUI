@@ -29,6 +29,7 @@ public class RemoteUniverseTests
     private RecordingHost _host;
     private UniverseViewerConnection _served;
     private RemoteUniverse _universe;
+    private ChangingDevices _devices;
 
     [SetUp]
     public void Connect()
@@ -44,7 +45,8 @@ public class RemoteUniverseTests
         var pipeName = "adamantium-remote-universe-" + Guid.NewGuid().ToString("N");
         using var connecting = new CancellationTokenSource(Patience);
         var accepting = UniverseViewerConnection.AcceptAsync(pipeName, _host, connecting.Token);
-        _universe = new RemoteUniverse(Gpu);
+        _devices = new ChangingDevices();
+        _universe = new RemoteUniverse(_devices, Gpu);
         _universe.ShowIn(_panel);
         _universe.Attach(UniverseHostConnection.ConnectAsync(pipeName, _universe.Viewer, connecting.Token)
             .GetAwaiter().GetResult());
@@ -410,6 +412,51 @@ public class RemoteUniverseTests
             Assert.That(bound, Is.True, "the new one bound");
             Assert.That(other.Source?.MemoryPath, Is.EqualTo("second"));
             Assert.That(_panel.Source, Is.Null, "the first panel let go of its own");
+        });
+    }
+
+    // The panel's import goes with the viewer's device, which the host's process does not hear of.
+    [Test]
+    public void TheViewersDeviceMadeAgain_ANewSurfaceIsAskedFor_AndBoundInThePanel()
+    {
+        _served.Viewer.ShowSurface(SurfaceInMemory("first"));
+        Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
+
+        _devices.ChangeDevice();
+        var asked = SpinWait.SpinUntil(() => _host.NewSurfacesAsked == 1, Patience);
+        _served.Viewer.ShowSurface(SurfaceInMemory("second"));
+        var bound = SpinWait.SpinUntil(() => _panel.Source?.MemoryPath == "second", Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked, Is.True, "a new surface asked for");
+            Assert.That(bound, Is.True, "the new one bound");
+        });
+    }
+
+    // Shown nowhere, it asks once it is shown.
+    [Test]
+    public void TheViewersDeviceMadeAgain_ShownNowhere_NothingIsAskedFor()
+    {
+        _served.Viewer.ShowSurface(SurfaceInMemory("frames"));
+        Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
+
+        _universe.ShowIn(null);
+        _devices.ChangeDevice();
+
+        Assert.That(SpinWait.SpinUntil(() => _host.NewSurfacesAsked > 0, TimeSpan.FromMilliseconds(300)), Is.False);
+    }
+
+    [Test]
+    public void LetGoOf_ItWatchesTheDeviceNoMore()
+    {
+        var watched = _devices.IsWatched;
+        _universe.Dispose();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(watched, Is.True, "while it lives");
+            Assert.That(_devices.IsWatched, Is.False, "let go of");
         });
     }
 
