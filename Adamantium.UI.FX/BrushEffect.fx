@@ -36,7 +36,7 @@ POINTER_PARAMETER(FractalRectData, FractalRects);
 POINTER_PARAMETER(float4, Orbits);
 
 // ---- GradientRect: the SDF rect batch filled with a linear or radial gradient (up to 8 stops) per fragment. Matches
-// the CPU GradientRectItem; strokes via CompositeFillStroke.
+// the CPU GradientRectItem; strokes via CompositeFillStrokeSplit.
 struct GradientRectData
 {
     float4 Bounds;       // world x, y, w, h
@@ -52,7 +52,9 @@ struct GradientRectData
     COLOR_BYTES Stop4; COLOR_BYTES Stop5; COLOR_BYTES Stop6; COLOR_BYTES Stop7;
     float4 Offsets0;     // stop offsets 0..3
     float4 Offsets1;     // stop offsets 4..7
-    float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor in device px (0 none); .zw spare
+    float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor in device px (0 none); .z = 1: the
+                         // gradient colors the outline alone (see OutlineInk); .w spare
+    float4 Inset;        // a rect's border per side in slot units, left, top, right, bottom - see CompositeFramed
 };
 
 
@@ -181,7 +183,7 @@ GradPSInput GradientRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId
     o.Position = mul(worldPos, Projection);
     o.Half   = it.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * it.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
-    o.Radii = ScaleShapeNumbers(it.Radii, iso, step(1.5, it.Geom1.z));   // Geom1.z: 2 = regular polygon
+    o.Radii = ScaleShapeNumbers(it.Radii, iso, it.Geom1.z);
     o.InstId = instanceId;
     o.Scale  = iso;
     // Params.w packs spread (low 3 bits), interp mode (bit 3) and the OPACITY SLOT above them, biased by 1 so 0 = none.
@@ -201,13 +203,13 @@ float4 GradientPS(GradPSInput input) : SV_Target
     POINTER(GradientRectData) items = GradientRects;
     GradientRectData it = items[input.InstId];
 
-    float shape = it.Geom1.z;          // 0 rect, 1 ellipse, 2 regular polygon (its numbers ride in Radii)
+    float shape = it.Geom1.z;          // 0 rect, 1 ellipse, 2 regular polygon (their numbers ride in Radii)
     bool ellipse = shape >= 0.5 && shape < 1.5;
-    bool polygon = shape >= 1.5;
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, step(1.5, shape));
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
     int joinType = int(fmod(floor(it.Stroke1.w / 4096.0), 8.0));
-    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape);
+    float dStroke;
+    float mask;
+    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape, dStroke, mask);
 
     float2 uv = input.Local / max(input.Half * 2.0, float2(1e-4, 1e-4)) + 0.5;   // 0..1 across the bounds
     // Params.w packs spread (low 3 bits), interp mode (bit 3) and the opacity slot above them; the slot is unpacked in
@@ -233,8 +235,7 @@ float4 GradientPS(GradPSInput input) : SV_Target
     // The stroke record is baked in SLOT units; the SDF above is in device pixels, so its LENGTHS convert (align, trim
     // and the packed cap/join flags are unitless). Arc length `perim` already comes out in pixels, so dashes match.
     float sc = input.Scale;
-    float widthPx = it.Stroke0.x * sc;
-    float mask = 1.0;
+    float widthPx = FloorWidthPx(it.Stroke0.x * sc, it.Clip.y);
     if (it.Stroke0.z > 0.0 || it.Stroke1.y > 0.0 || it.Stroke1.z < 1.0)
     {
         float halfW = widthPx * 0.5;
@@ -248,9 +249,21 @@ float4 GradientPS(GradPSInput input) : SV_Target
     }
     // The element's fade came across from the vertex stage - fill and stroke both take it. So did the ancestor clip's
     // shape, and for the same reason; here it is only arithmetic.
-    float4 outColor = CompositeFillStroke(d, input.Local, ShapeDistanceRate(shape, joinType), float4(fill.rgb, fill.a * input.Fade),
-                               COLOR_OF(it.StrokeColor) * float4(1.0, 1.0, 1.0, input.Fade) * (1.0 / 255.0), widthPx,
-                               it.Stroke0.y, mask, 0.0);
+    float4 faded = float4(fill.rgb, fill.a * input.Fade);
+    float4 inside = FillInk(faded, it.Clip.z);
+    float4 stroke = OutlineInk(faded, COLOR_OF(it.StrokeColor) * float4(1.0, 1.0, 1.0, input.Fade) * (1.0 / 255.0),
+                               it.Clip.z);
+    float4 outColor;
+    if (any(it.Inset > 0.0))
+    {
+        outColor = CompositeFramed(d, input.Local, input.Half, r4, InsetPixels(it.Inset, it.Bounds, input.Half), inside,
+                                   stroke, 0.0);
+    }
+    else
+    {
+        outColor = CompositeFillStrokeSplit(d, dStroke, input.Local, ShapeDistanceRate(shape, joinType), inside, stroke,
+                                            widthPx, it.Stroke0.y, mask, 0.0);
+    }
     return float4(outColor.rgb, outColor.a * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
 
@@ -466,7 +479,8 @@ struct PatternRectData
     float4 Anim;         // .x = offset subtracted from the clock while animating, .y = the phase held while paused,
                          // .z = an opacity slot the CPU stamps that NO pass reads (this carrier folds the chain into
                          // Color1/Color2), .w = the ROUNDED CLIP's slot, -1 = none
-    float4 Floor;        // .x the pen's floor in device pixels (0 none), .yzw spare
+    float4 Floor;        // .x the pen's floor in device pixels (0 none), .y = 1: the outline alone is colored, .zw spare
+    float4 Inset;        // a rect's border per side in slot units - see GradientRectData
 };
 
 struct PatternPSInput
@@ -509,7 +523,7 @@ PatternPSInput PatternRectInstancedVS(uint vertexId : SV_VertexID, uint instance
     o.Position = mul(worldPos, Projection);
     o.Half   = it.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * it.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
-    o.Radii = ScaleShapeNumbers(it.Radii, iso, step(it.Params.x, -1.5));   // Params.x: -2 = regular polygon
+    o.Radii = ScaleShapeNumbers(it.Radii, iso, ShapeOf(it.Params.x));
     o.InstId = instanceId;
     o.Scale  = iso;
     ClipShapeBoxAndRadii(it.Anim.w, o.ClipBox, o.ClipRadii);   // the clip slot rides in Anim.w - see PatternRectData
@@ -527,15 +541,14 @@ float4 PatternSdfShade(PatternPSInput input, int kind)
     POINTER(PatternRectData) items = PatternRects;
     PatternRectData it = items[input.InstId];
 
-    // The baked corner radius is the shape flag: >= 0 a rect, -1 an ellipse, -2 a regular polygon (whose corners, start
-    // angle and ring ride in the Radii it has no use for otherwise).
-    float isPolygon = step(it.Params.x, -1.5);
-    float shape = isPolygon * 2.0 + step(it.Params.x, -0.0001) * (1.0 - isPolygon);
+    // An ellipse's cut and a polygon's numbers ride in the Radii they have no use for otherwise.
+    float shape = ShapeOf(it.Params.x);
     bool ellipse = shape > 0.5 && shape < 1.5;   // the arc-length branch below still needs to know which curve it is
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, step(1.5, shape));
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
     int joinType = int(fmod(floor(it.Stroke1.w / 4096.0), 8.0));
-    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape);
+    float dStroke;
+    float mask;
+    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape, dStroke, mask);
 
     // The record is baked in SLOT units, the SDF above is in device pixels - so the CELL (PatternBrush.CellSize /
     // NoiseBrush.Scale share this field) converts too, or the pattern's cell / the noise's grain would change size with
@@ -553,8 +566,7 @@ float4 PatternSdfShade(PatternPSInput input, int kind)
     float4 fill = PatternFillColor(itPx, kind, p, input.Local, input.Half.y);
     // Not faded through the slot: the opacity chain stays in the color here.
 
-    float widthPx = it.Stroke0.x * sc;
-    float mask = 1.0;
+    float widthPx = FloorWidthPx(it.Stroke0.x * sc, it.Floor.x);
     if (it.Stroke0.z > 0.0 || it.Stroke1.y > 0.0 || it.Stroke1.z < 1.0)
     {
         float halfW = widthPx * 0.5;
@@ -567,7 +579,19 @@ float4 PatternSdfShade(PatternPSInput input, int kind)
                             it.Stroke1.z, dPerp * capScl, halfW * capScl, it.Stroke1.w, it.Dash * sc);
     }
     // The shape's own edge is the SDF above; this is the ANCESTOR's rounding, as coverage - and its FADE beside it.
-    float4 patOut = CompositeFillStroke(d, input.Local, ShapeDistanceRate(shape, joinType), fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0), widthPx, it.Stroke0.y, mask, 0.0);
+    float4 inside = FillInk(fill, it.Floor.y);
+    float4 stroke = OutlineInk(fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0), it.Floor.y);
+    float4 patOut;
+    if (any(it.Inset > 0.0))
+    {
+        patOut = CompositeFramed(d, input.Local, input.Half, r4, InsetPixels(it.Inset, it.Bounds, input.Half), inside,
+                                 stroke, 0.0);
+    }
+    else
+    {
+        patOut = CompositeFillStrokeSplit(d, dStroke, input.Local, ShapeDistanceRate(shape, joinType), inside, stroke,
+                                          widthPx, it.Stroke0.y, mask, 0.0);
+    }
     return float4(patOut.rgb, patOut.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
 
@@ -740,8 +764,10 @@ struct TexRectData
     float4 Drawn;      // the content's rect inside ONE tile: offsetXY, scaleXY, both in 0..1 of the tile
     float4 UvRect;     // sub-rectangle of the source: x, y, w, h (normalized)
     COLOR_BYTES Tint;     // multiplied into the sample, straight RGBA in four bytes
-    float4 Clip;       // .x = the ROUNDED CLIP's slot, or -1; .y the fade slot; .z the layer of an array source; .w spare
+    float4 Clip;       // .x = the ROUNDED CLIP's slot, or -1; .y the fade slot; .z the layer of an array source; .w = 1:
+                       // the picture colors the border alone
     float4 Adjust;     // before the tint, zero for none: .x brightness, .y contrast - 1, .z saturation - 1
+    float4 Inset;      // a rect's border per side in slot units - see GradientRectData
 };
 
 struct TexPSInput
@@ -775,7 +801,7 @@ TexPSInput TexRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_
     o.Position = mul(worldPos, Projection);
     o.Half   = it.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * it.Bounds.zw * px + (corner * 2.0 - 1.0);
-    o.Radii = ScaleShapeNumbers(it.Radii, iso, step(it.Params.x, -1.5));   // Params.x: -2 = regular polygon
+    o.Radii = ScaleShapeNumbers(it.Radii, iso, ShapeOf(it.Params.x));
     o.InstId = instanceId;
     o.ClipBox   = ClipShapeBox(it.Clip.x);
     o.ClipRadii = ClipShapeRadii(it.Clip.x);
@@ -792,14 +818,10 @@ float4 TexRectShade(TexPSInput input, int source)
     POINTER(TexRectData) items = TextureRects;
     TexRectData it = items[input.InstId];
 
-    // A NEGATIVE baked corner radius is the ELLIPSE shape flag (a rect passes radius >= 0) - same signal the pattern
-    // pass uses. Both distances are computed and picked by a step.
-    float isPolygon = step(it.Params.x, -1.5);
-    float isEllipse = step(it.Params.x, -0.0001) * (1.0 - isPolygon);
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = lerp(min(input.Radii, float4(lim, lim, lim, lim)), input.Radii, isPolygon);
+    float shape = ShapeOf(it.Params.x);
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
     // round join: the plain Euclidean offset, no stroke here
-    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, isEllipse + isPolygon * 2.0);
+    float d = BrushShapeDistance(input.Local, input.Half, r4, 2, shape);
 
     // 0..1 across the shape -> TILE space -> the content's rect inside one tile -> the source's sub-rectangle. The
     // REPEAT is done here with frac() rather than by a wrapping sampler: the sampler would wrap the WHOLE texture, and
@@ -827,15 +849,25 @@ float4 TexRectShade(TexPSInput input, int source)
     // A SQUARE piece is drawn CRISP, not feathered. Nine-slice cuts a picture into nine quads that share edges, and a
     // coverage ramp puts 0.5 on both sides of every shared edge - alpha-composited that is ~0.75, a dark hairline down
     // every joint. Feathering is for a shape with a curve to it, so only a corner radius earns the ramp.
-    // Picked between the two with a step on the radius.
-    float aa = max(EdgeRamp(d, input.Local, ShapeDistanceRate(isEllipse + isPolygon * 2.0, 2)), 1e-4);
-    float ramp = saturate(0.5 - d / aa);
-    float crisp = step(d, 0.0);
-    fill.a *= lerp(crisp, ramp, max(step(0.001, max(max(r4.x, r4.y), max(r4.z, r4.w))), isEllipse));   // an ellipse is ALL curve, so it always earns the ramp
+    fill.a *= inside;
+    if (any(it.Inset > 0.0))
+    {
+        float dOuter = SdRoundRectJoin(input.Local, input.Half, r4, 0);
+        fill = CompositeFramed(dOuter, input.Local, input.Half, r4, InsetPixels(it.Inset, it.Bounds, input.Half),
+                               FillInk(fill, it.Clip.w), OutlineInk(fill, float4(0.0, 0.0, 0.0, 0.0), it.Clip.w), 0.0);
+    }
+    else
+    {
+        float aa = max(EdgeRamp(d, input.Local, ShapeDistanceRate(shape, 2)), 1e-4);
+        float ramp = saturate(0.5 - d / aa);
+        float crisp = step(d, 0.0);
+        bool isSquare = shape < 0.5 && max(max(r4.x, r4.y), max(r4.z, r4.w)) < 0.001;
+        fill.a *= isSquare ? crisp : ramp;
+    }
     // Both of the ancestor's numbers, fetched in the VERTEX stage and applied here for one multiply each: its FADE and
     // its rounded CLIP. The fade used to be missing - the record dropped the slot the CPU handed it while the bake had
     // already taken the chain out of the tint, so a faded ancestor barely dimmed a picture.
-    fill.a *= inside * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
+    fill.a *= input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
     return fill;
 }
 
@@ -1017,7 +1049,8 @@ float4 TexFringePS(TexFringePSInput input) : SV_Target
 struct FractalRectData
 {
     float4 Bounds;       // NODE-local x, y, w, h
-    float4 Params;       // .x corner radius, .y type (0 Julia/1 Mandelbrot), .z transform slot, .w max iterations
+    float4 Params;       // .x corner radius or the shape (see ShapeOf), .y type (0 Julia/1 Mandelbrot), .z transform
+                         // slot, .w max iterations
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Geom;         // .x/.y complex-plane center, .z zoom, .w morph speed
     float4 Julia;        // .x/.y Julia constant C, .z animate flag, .w reserved
@@ -1029,7 +1062,8 @@ struct FractalRectData
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
     float4 Ref;          // perturbation: .x orbit start index (into Orbits), .y orbit length, .zw the delta offset
     float4 Clip;         // .x = the ROUNDED CLIP's slot, or -1; .y the opacity slot; .z = the pen's floor in device
-                         // px (0 none); .w spare
+                         // px (0 none); .w = 1: the outline alone is colored
+    float4 Inset;        // a rect's border per side in slot units - see GradientRectData
 };
 
 struct FractalPSInput
@@ -1067,7 +1101,7 @@ FractalPSInput FractalRectInstancedVS(uint vertexId : SV_VertexID, uint instance
     o.Position = mul(worldPos, Projection);
     o.Half   = it.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * it.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
-    o.Radii = it.Radii * iso;
+    o.Radii = ScaleShapeNumbers(it.Radii, iso, ShapeOf(it.Params.x));
     o.InstId = instanceId;
     o.Scale  = iso;
     o.ClipBox   = ClipShapeBox(it.Clip.x);
@@ -1120,10 +1154,13 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
     POINTER(FractalRectData) items = FractalRects;
     FractalRectData it = items[input.InstId];
 
-    float lim = min(input.Half.x, input.Half.y);
-    float4 r4 = min(input.Radii, float4(lim, lim, lim, lim));
+    float shape = ShapeOf(it.Params.x);
+    bool ellipse = shape > 0.5 && shape < 1.5;
+    float4 r4 = ShapeNumbers(input.Radii, input.Half, shape);
     int joinType = int(fmod(floor(it.Stroke1.w / 4096.0), 8.0));
-    float d = SdRoundRectJoin(input.Local, input.Half, r4, joinType);
+    float dStroke;
+    float mask;
+    float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape, dStroke, mask);
 
     // Fragment -> complex plane, aspect-correct: the smaller axis spans 3/zoom around the center, so pixels stay square.
     float minHalf = max(min(input.Half.x, input.Half.y), 1e-4);
@@ -1288,20 +1325,31 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
 
     // Stroke lengths: slot units -> device pixels, to match the SDF above (align/trim/flags are unitless).
     float sc = input.Scale;
-    float widthPx = it.Stroke0.x * sc;
-    float mask = 1.0;
+    float widthPx = FloorWidthPx(it.Stroke0.x * sc, it.Clip.z);
     if (it.Stroke0.z > 0.0 || it.Stroke1.y > 0.0 || it.Stroke1.z < 1.0)
     {
         float halfW = widthPx * 0.5;
         float perim;
-        float s = RoundRectArc(input.Local, input.Half, r4, perim);
+        float s = ellipse ? EllipseArc(input.Local, input.Half, perim)
+                          : RoundRectArc(input.Local, input.Half, r4, perim);
         float dPerp = d - it.Stroke0.y * halfW;
-        float capScl = ArcCapScale(RoundRectCurvRadius(input.Local, input.Half, r4), dPerp);
+        float capScl = ArcCapScale(ellipse ? EllipseCurvRadius(input.Local, input.Half) : RoundRectCurvRadius(input.Local, input.Half, r4), dPerp);
         mask = DashTrimMask(s, s, perim, it.Stroke0.z * sc, it.Stroke0.w * sc, it.Stroke1.x * sc, it.Stroke1.y,
                             it.Stroke1.z, dPerp * capScl, halfW * capScl, it.Stroke1.w, it.Dash * sc);
     }
-    float4 fracOut = CompositeFillStroke(d, input.Local, RectDistanceRate(joinType), fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0),
-                                         widthPx, it.Stroke0.y, mask, 0.0);
+    float4 inside = FillInk(fill, it.Clip.w);
+    float4 stroke = OutlineInk(fill, COLOR_OF(it.StrokeColor) * (1.0 / 255.0), it.Clip.w);
+    float4 fracOut;
+    if (any(it.Inset > 0.0))
+    {
+        fracOut = CompositeFramed(d, input.Local, input.Half, r4, InsetPixels(it.Inset, it.Bounds, input.Half), inside,
+                                  stroke, 0.0);
+    }
+    else
+    {
+        fracOut = CompositeFillStrokeSplit(d, dStroke, input.Local, ShapeDistanceRate(shape, joinType), inside, stroke,
+                                           widthPx, it.Stroke0.y, mask, 0.0);
+    }
     return float4(fracOut.rgb, fracOut.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
 }
 

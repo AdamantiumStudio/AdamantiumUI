@@ -57,7 +57,7 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
 
         // A pen would be a border around the ink, which is not a thing ink has. Nothing to draw is not an error either:
         // a stroke with one point is a dot, which is a segment from a point to itself.
-        return p.Pen == null && ink.Count > 0;
+        return p.Pen == null && !p.IsOutlineAlone && ink.Count > 0;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);

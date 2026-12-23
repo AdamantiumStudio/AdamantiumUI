@@ -33,8 +33,7 @@ internal sealed class GradientRectCollector : BrushSdfCollector<GradientRectItem
         if (p.Brush is not GradientBrush g) return false;
         if (g is not MeshGradientBrush && g.GradientStops.Count == 0) return false;   // mesh carries corners, not stops
         if (!GradientBake.FitsBatch(g)) return false;
-        if (!RectBatchCollector.IsPenBatchable(p.Pen)) return false;
-        return true;
+        return RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone);
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
@@ -59,7 +58,17 @@ internal sealed class GradientRectCollector : BrushSdfCollector<GradientRectItem
     {
         item = default;
         if (p.Brush is not GradientBrush g) return false;
-        return BakeGradientItem(g, p.DestinationRect, p.CornerRadius, p.Pen, world, opacity, BrushShape.Rect, transformSlot, fadeSlot, out item);
+        if (!BakeGradientItem(g, p.DestinationRect, p.CornerRadius, p.Pen, world, opacity, BrushShape.Rect, transformSlot,
+                fadeSlot, out item))
+        {
+            return false;
+        }
+
+        var stroke = item.StrokeColor.ToVector4();
+        item.Inset = RectBatchCollector.BakeBorder(p, opacity, world.M11, world.M22, ref stroke);
+        item.StrokeColor = new Color(stroke);
+        item.Clip.Z = p.IsOutlineAlone ? 1 : 0;
+        return true;
     }
 
     // POLYGON variant: a regular polygon with a gradient fill batches into the SAME pass - the shape is still a field, so
@@ -71,7 +80,7 @@ internal sealed class GradientRectCollector : BrushSdfCollector<GradientRectItem
         if (p.Brush is not GradientBrush g) return false;
         if (g is not MeshGradientBrush && g.GradientStops.Count == 0) return false;   // mesh carries corners, not stops
         if (!GradientBake.FitsBatch(g)) return false;
-        if (!RectBatchCollector.IsPenBatchable(p.Pen)) return false;
+        if (!RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)) return false;
         return !RegularPolygonCollector.NeedsArcLength(p.Pen);
     }
 
@@ -93,8 +102,14 @@ internal sealed class GradientRectCollector : BrushSdfCollector<GradientRectItem
     {
         item = default;
         if (p.Brush is not GradientBrush g) return false;
-        return BakeGradientItem(g, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, world, opacity,
-            BrushShape.Polygon(p, (float)world.M11), transformSlot, fadeSlot, out item);
+        if (!BakeGradientItem(g, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, world, opacity,
+                BrushShape.Polygon(p, (float)world.M11), transformSlot, fadeSlot, out item))
+        {
+            return false;
+        }
+
+        item.Clip.Z = p.IsOutlineAlone ? 1 : 0;
+        return true;
     }
 
     // Bake a gradient fill into an instance record (shared by the rect + ellipse gradient batches). Position -> world;
@@ -126,7 +141,8 @@ internal sealed class GradientRectCollector : BrushSdfCollector<GradientRectItem
         item.Geom1.Z = (float)shape.Kind;   // shader shape branch: 0 rounded-rect, 1 ellipse, 2 polygon (Geom1.z is otherwise spare)
         item.Geom1.W = transformSlot;  // transform-table slot (0 = identity world bake; node-local otherwise)
 
-        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1, out var dash);
+        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1,
+            out var dash, shape.ContourLength(dest, corners));
         item.StrokeColor = new Color(strokeColor);
         item.Stroke0 = stroke0;
         item.Stroke1 = stroke1;

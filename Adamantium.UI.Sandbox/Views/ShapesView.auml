@@ -566,6 +566,13 @@
                             BorderThickness="{Binding Border.Thickness}"
                             CornerRadius="{Binding Border.Corners}"/>
                 </Grid>
+                <!-- The same border in whatever brush the pen above paints with: a brush colors it and never changes it. -->
+                <TextBlock x:Name="BorderInPenBrushLabel" Text="{Localize ShapesStrings.InPenBrush}" Margin="0,8,0,4"/>
+                <Border x:Name="BorderInPenBrush" AutomationProperties.LabeledBy="{Binding ElementName=BorderInPenBrushLabel}"
+                        Width="220" Height="140" Background="#1E3A8A"
+                        BorderBrush="{Binding Stroke.StrokeBrush}"
+                        BorderThickness="{Binding Border.Thickness}"
+                        CornerRadius="{Binding Border.Corners}"/>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <TextBlock Text="{Localize ShapesStrings.FlatSwatch}" VerticalAlignment="Center" MinWidth="80"/>
                     <Rectangle Width="130" Height="18" Fill="{Binding Border.SwatchBrush}"/>

@@ -34,9 +34,17 @@ public class MaterialFrameTests
         Assert.Multiple(() =>
         {
             Assert.That(item.StrokeColor, Is.EqualTo(new Vector4F(1, 0, 0, 1)), "the border's color");
-            Assert.That(item.Stroke0.X, Is.EqualTo(2f), "its width");
-            Assert.That(item.Stroke0.Y, Is.EqualTo(-1f), "wholly inside the outline, where a border lies");
+            Assert.That(item.Inset, Is.EqualTo(new Vector4F(2, 2, 2, 2)), "its sides, inside the outline");
+            Assert.That(item.Stroke0.X, Is.Zero, "and no pen");
         });
+    }
+
+    [Test]
+    public void ABorderOfUnequalSidesIsBakedToo()
+    {
+        var item = Bake(Card(new SolidColorBrush(Colors.Red), new Thickness(1, 2, 3, 4)));
+
+        Assert.That(item.Inset, Is.EqualTo(new Vector4F(1, 2, 3, 4)));
     }
 
     [Test]
@@ -52,6 +60,6 @@ public class MaterialFrameTests
     {
         var item = Bake(Card(null, new Thickness(0)));
 
-        Assert.That(item.Stroke0.X, Is.Zero);
+        Assert.That(item.Inset, Is.EqualTo(Vector4F.Zero));
     }
 }

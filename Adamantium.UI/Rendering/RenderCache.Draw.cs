@@ -1277,7 +1277,8 @@ public partial class RenderCache
             // The unit's soft bands (aura / shadow), if it wears any. NOT an alternative to its fill - an addition, so it
             // is collected before the routing chain and drawn first at the flush, which is what puts it UNDER the fills.
             if (device != null && Content != SnapshotContent.GlyphEffects &&
-                (HaloRectCollector.WantsBatch(unit.RenderData) || HaloLivingCollector.WantsBatch(unit.RenderData)))
+                (HaloRectCollector.WantsBatch(unit.RenderData) || HaloLivingCollector.WantsBatch(unit.RenderData)) &&
+                (WearsBands(unit, inner: false) || HasInnerBand(unit.RenderData)))
             {
                 // The band reaches PAST the element, so the overlap test uses the grown box: what it must not be drawn
                 // under is whatever the band itself covers, not just what the element covers. A LIVING band wanders
@@ -1341,8 +1342,7 @@ public partial class RenderCache
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): a batchable rect built no per-unit
                 // machinery, so build its body now and re-bake this frame's transform into it, then it draws below.
-                rru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                rru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit iru && _inkBatch.CanBatch(iru.RectPayload))
             {
@@ -1369,8 +1369,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                iru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                iru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit aru && _arrowBatch.CanBatch(aru.RectPayload))
             {
@@ -1395,8 +1394,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                aru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                aru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit cgru && _canvasGridBatch.CanBatch(cgru.RectPayload))
             {
@@ -1422,8 +1420,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                cgru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                cgru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit grru && _gradientRectBatch.CanBatch(grru.RectPayload))
             {
@@ -1449,8 +1446,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                grru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                grru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit eru && _ellipseBatch.CanBatch(eru.EllipsePayload))
             {
@@ -1474,8 +1470,7 @@ public partial class RenderCache
                     continue;
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): build the body now + re-bake.
-                eru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                eru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit pru2 && _polygonBatch.CanBatch(pru2.PolygonPayload))
             {
@@ -1500,8 +1495,7 @@ public partial class RenderCache
                     continue;
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): build the body now + re-bake.
-                pru2.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                pru2.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit gpru && GradientRectCollector.WantsBatchPolygon(gpru.PolygonPayload))
             {
@@ -1528,8 +1522,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                gpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                gpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit ppru && PatternRectCollector.WantsBatchPolygon(ppru.PolygonPayload))
             {
@@ -1556,8 +1549,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                ppru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                ppru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit tpru && TextureBatchCollector.WantsBatchPolygon(tpru.PolygonPayload))
             {
@@ -1593,12 +1585,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                tpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                tpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit geru && _gradientEllipseBatch.CanBatch(geru.EllipsePayload))
             {
-                // A full ellipse with a LINEAR/RADIAL gradient fill: gradient sibling of the solid ellipse SDF batch.
+                // An ellipse with a LINEAR/RADIAL gradient fill: gradient sibling of the solid ellipse SDF batch.
                 var gradElBounds = LogicalBounds(unit.Component, wt);
                 if (ClipGroupChanged(scissor, unit.Component) || OverlapsLaterLayer(BatchLayer.GradientEllipse, gradElBounds, unit.Component))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -1619,12 +1610,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                geru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                geru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit peru && _patternBatch.CanBatchEllipse(peru.EllipsePayload))
             {
-                // A full ellipse with a PROCEDURAL PATTERN/NOISE fill: routes into the SAME pattern SDF batch (self-AA, no
+                // An ellipse with a PROCEDURAL PATTERN/NOISE fill: routes into the SAME pattern SDF batch (self-AA, no
                 // jagged tessellated edges), the shader branching to the ellipse SDF on the negative baked corner radius.
                 // Same clip group + layer 4 as the pattern rect.
                 var patElBounds = LogicalBounds(unit.Component, wt);
@@ -1650,8 +1640,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                peru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                peru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit mru && MaterialRectCollector.WantsBatch(mru.RectPayload))
             {
@@ -1677,14 +1666,13 @@ public partial class RenderCache
                     }
                 }
 
-                mru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                mru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             // An ELLIPSE or a regular POLYGON filled with a material. Same batch, same pass: the figure rides as a flag
             // in the record and the shader branches on it, exactly as the pattern fills do - so all three shapes get
             // the material rather than only the rectangle.
             else if (device != null && unit is EllipseRenderUnit meru
-                     && MaterialRectCollector.WantsBatch(meru.EllipsePayload.Brush, meru.EllipsePayload.Pen))
+                     && MaterialRectCollector.WantsBatchEllipse(meru.EllipsePayload))
             {
                 if (!Admitted(_materialBatch)) continue;
                 var bounds = LogicalBounds(unit.Component, wt);
@@ -1708,11 +1696,10 @@ public partial class RenderCache
                     }
                 }
 
-                meru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                meru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit mpru
-                     && MaterialRectCollector.WantsBatch(mpru.PolygonPayload.Brush, mpru.PolygonPayload.Pen))
+                     && MaterialRectCollector.WantsBatchPolygon(mpru.PolygonPayload))
             {
                 if (!Admitted(_materialBatch)) continue;
                 var bounds = LogicalBounds(unit.Component, wt);
@@ -1736,8 +1723,7 @@ public partial class RenderCache
                     }
                 }
 
-                mpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                mpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit pru && _patternBatch.CanBatch(pru.RectPayload))
             {
@@ -1772,16 +1758,15 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                pru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                pru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
-            else if (device != null && unit is RectangleRenderUnit fru && _fractalBatch.CanBatch(fru.RectPayload))
+            else if (device != null && FractalRectCollector.FractalOf(unit) is { } fractal)
             {
-                // A rounded rect with an escape-time FRACTAL fill (Julia/Mandelbrot): a new SDF-batch sibling, its own pass
+                // A figure with an escape-time FRACTAL fill (Julia/Mandelbrot): a new SDF-batch sibling, its own pass
                 // iterates z=z²+c per fragment. Shares the clip group with the other batches; auto-morph is a shader-side
-                // Time drift, so this batch is not paint/slot-patchable (no _sdfSlotByUnit entry) - a full walk re-records it.
+                // Time drift.
                 var fractalBounds = LogicalBounds(unit.Component, wt);
-                if (ClipGroupChanged(scissor, unit.Component) || !_fractalBatch.SameKind(FractalRectCollector.KindOf(fru.RectPayload.Brush))
+                if (ClipGroupChanged(scissor, unit.Component) || !_fractalBatch.SameKind(FractalRectCollector.KindOf(fractal))
                     || OverlapsLaterLayer(BatchLayer.Fractal, fractalBounds, unit.Component))
                 {
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -1789,13 +1774,13 @@ public partial class RenderCache
                 var fracBakeWorld = ResolveBake(device, unit, wt, out var slot4Frac);
                 FadeBySlot(unit);   // this pass reads the chain from the slot now - keep it out of the colors
                 if (!Admitted(_fractalBatch)) continue;
-                if (_fractalBatch.TryAdd(fru.RectPayload, fracBakeWorld, fru.FillOpacity, scissor, fractalBounds, slot4Frac,
-                        RoundedClipSlot(unit.Component, fullScissor), fru.FadeSlot))
+                if (_fractalBatch.TryAdd(unit, fracBakeWorld, scissor, fractalBounds, slot4Frac,
+                        RoundedClipSlot(unit.Component, fullScissor)))
                 {
                     if (_recording)
                     {
                         _sdfSlotByUnit[unit] = (SdfSlotKind.Fractal, _fractalBatch.LastSlot);   // see the pattern branch
-                        _fractalKindByUnit[unit] = FractalRectCollector.KindOf(fru.RectPayload.Brush);   // the pass this slot was recorded under
+                        _fractalKindByUnit[unit] = FractalRectCollector.KindOf(fractal);   // the pass this slot was recorded under
                         group.NotBatchable("fractal");
                     }
                     _batchScissor = scissor;
@@ -1803,8 +1788,18 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                fru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                switch (unit)
+                {
+                    case RectangleRenderUnit rect:
+                        rect.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                    case EllipseRenderUnit ellipse:
+                        ellipse.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                    case RegularPolygonRenderUnit polygon:
+                        polygon.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                }
             }
             else if (device != null && unit is RectangleRenderUnit xru && TextureBatchCollector.WantsBatch(xru.RectPayload))
             {
@@ -1851,12 +1846,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                xru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                xru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit xeru && TextureBatchCollector.WantsBatchEllipse(xeru.EllipsePayload))
             {
-                // A full ellipse whose fill is SAMPLED from a texture: the SAME textured batch and layer as the rect, the
+                // An ellipse whose fill is SAMPLED from a texture: the SAME textured batch and layer as the rect, the
                 // shader branching to the ellipse SDF on the negative baked corner radius. Same texture-per-segment rule.
                 var texEllTexture = xeru.BrushTexture();
                 if (texEllTexture == null)
@@ -1891,8 +1885,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                xeru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                xeru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is TextRenderUnit tru && tru.TextComponent is { } tc && _textBatch.CanBatch(tc, out var atlas))
             {
@@ -2125,13 +2118,11 @@ public partial class RenderCache
                 // with NO batching. A batchable fill builds no per-unit machinery (it expects to be batched), so without
                 // building it now its Render() draws NOTHING (a tooltip badge's background vanished). Build the body +
                 // re-bake this frame's transform, exactly as the batch-rejected path does above.
-                rruNoDev.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                rruNoDev.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device == null && unit is EllipseRenderUnit eruNoDev)
             {
-                eruNoDev.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                eruNoDev.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
 
             // A shape built for a batch that no batch takes now - its brush became one no record carries, a radial
@@ -2356,8 +2347,9 @@ public partial class RenderCache
 
     private static BatchLayer LowestHaloLayer(IRenderUnit unit)
     {
-        if (HaloRectCollector.HasSide(unit.RenderData.Halo, false)) return BatchLayer.HaloUnder;
-        if (unit.RenderData.LivingHalo is { Inner: false }) return BatchLayer.HaloLivingUnder;
+        var wearsOuter = WearsBands(unit, inner: false);
+        if (wearsOuter && HaloRectCollector.HasSide(unit.RenderData.Halo, false)) return BatchLayer.HaloUnder;
+        if (wearsOuter && unit.RenderData.LivingHalo is { Inner: false }) return BatchLayer.HaloLivingUnder;
         if (HaloRectCollector.HasSide(unit.RenderData.Halo, true)) return BatchLayer.HaloOver;
 
         return BatchLayer.HaloLivingOver;
@@ -2909,6 +2901,23 @@ public partial class RenderCache
         return SlotsPatchable(u);
     }
 
+    private bool FractalAsRecorded(IRenderUnit u) =>
+        _fractalBatch != null && FractalRectCollector.FractalOf(u) is { } fractal
+        && _fractalKindByUnit.TryGetValue(u, out var kind) && kind == FractalRectCollector.KindOf(fractal);
+
+    private bool PatchFractal(IGraphicsDevice device, IRenderUnit u, int slot, Matrix4x4F bakeWorld, int transformSlot,
+        int clipSlot)
+    {
+        if (FractalRectCollector.FractalOf(u) is not { } fractal
+            || !FractalRectCollector.BakeItem(u, bakeWorld, transformSlot, clipSlot, out var item)) return false;
+
+        // BakeItem does not compute Ref - only a walk builds an orbit. A deep record therefore takes the one its slot
+        // already owns, and refuses when that orbit no longer describes it.
+        if (!_fractalBatch.TryStampOrbit(slot, fractal, ref item)) return false;
+        _fractalBatch.UpdateSlot(device, slot, item);
+        return true;
+    }
+
     private bool SlotsPatchable(IRenderUnit u)
     {
         // A band that APPEARED or went dark is a change of record count in the halo arena, and a patch can only rewrite
@@ -2936,9 +2945,7 @@ public partial class RenderCache
                 // ...and the FORMULA (deep zoom included) must still be the one the segment bound its pass for: the patch
                 // rewrites the record, not the pass. A deep one also has to still fit the reference orbit its slot owns -
                 // that is decided at the patch itself, where the baked record can be measured against the slice.
-                SdfSlotKind.Fractal => _fractalBatch != null && _fractalBatch.CanBatch(rru.RectPayload)
-                                       && _fractalKindByUnit.TryGetValue(u, out var fracKind)
-                                       && fracKind == FractalRectCollector.KindOf(rru.RectPayload.Brush),
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
                 SdfSlotKind.Material => _materialBatch != null && _materialBatch.CanBatch(rru.RectPayload)
                                         && BoundAsRecorded(u, rru.BrushTexture(), rru.RectPayload.Brush),
                 _ => false
@@ -2979,7 +2986,8 @@ public partial class RenderCache
                                        && BoundAsRecorded(u, null, eru.EllipsePayload.Brush),
                 SdfSlotKind.Texture => _texRectBatch != null && _texRectBatch.CanBatchEllipse(eru.EllipsePayload)
                                        && BoundAsRecorded(u, eru.BrushTexture(), eru.EllipsePayload.Brush),
-                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatch(eru.EllipsePayload.Brush, eru.EllipsePayload.Pen)
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
+                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatchEllipse(eru.EllipsePayload)
                                         && BoundAsRecorded(u, eru.BrushTexture(), eru.EllipsePayload.Brush),
                 _ => false
             };
@@ -2993,7 +3001,8 @@ public partial class RenderCache
                                        && BoundAsRecorded(u, null, pru.PolygonPayload.Brush),
                 SdfSlotKind.Texture => _texRectBatch != null && _texRectBatch.CanBatchPolygon(pru.PolygonPayload)
                                        && BoundAsRecorded(u, pru.BrushTexture(), pru.PolygonPayload.Brush),
-                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatch(pru.PolygonPayload.Brush, pru.PolygonPayload.Pen)
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
+                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatchPolygon(pru.PolygonPayload)
                                         && BoundAsRecorded(u, pru.BrushTexture(), pru.PolygonPayload.Brush),
                 _ => false
             };
@@ -3074,12 +3083,7 @@ public partial class RenderCache
 
             if (rectEntry.Kind == SdfSlotKind.Fractal)
             {
-                if (!FractalRectCollector.BakeItem(rru.RectPayload, bakeWorld, rru.FillOpacity, transformSlot, rectClip, rru.FadeSlot, out var fracItem)) return false;
-                // BakeItem does not compute Ref - only a walk builds an orbit. A deep record therefore takes the one its
-                // slot already owns, and refuses when that orbit no longer describes it.
-                if (!_fractalBatch.TryStampOrbit(rectEntry.Slot, rru.RectPayload, ref fracItem)) return false;
-                _fractalBatch.UpdateSlot(device, rectEntry.Slot, fracItem);
-                return true;
+                return PatchFractal(device, u, rectEntry.Slot, bakeWorld, transformSlot, rectClip);
             }
 
             if (rectEntry.Kind == SdfSlotKind.Material)
@@ -3138,7 +3142,7 @@ public partial class RenderCache
 
                 case SdfSlotKind.GradientRect:
                     if (!GradientRectCollector.BakePolygonItem(pru.PolygonPayload, bakeWorld, pru.FillOpacity, transformSlot, pru.FadeSlot, out var gPoly)) return false;
-                    gPoly.Clip = new Vector4F(polyClip, 0, 0, 0);
+                    gPoly.Clip.X = polyClip;
                     _gradientRectBatch.UpdateSlot(device, poly.Slot, gPoly);
                     return true;
 
@@ -3157,6 +3161,9 @@ public partial class RenderCache
                             pru.BrushTexture(), polyClip, out var matPoly)) return false;
                     _materialBatch.UpdateSlot(device, poly.Slot, matPoly);
                     return true;
+
+                case SdfSlotKind.Fractal:
+                    return PatchFractal(device, u, poly.Slot, bakeWorld, transformSlot, polyClip);
 
                 default:
                     return false;
@@ -3191,9 +3198,12 @@ public partial class RenderCache
                 _materialBatch.UpdateSlot(device, entry.Slot, matEl);
                 return true;
 
+            case SdfSlotKind.Fractal:
+                return PatchFractal(device, u, entry.Slot, bakeWorld, transformSlot, elClip);
+
             default:
                 if (!GradientEllipseCollector.BakeItem(eru.EllipsePayload, bakeWorld, eru.FillOpacity, transformSlot, eru.FadeSlot, out var gradEllipse)) return false;
-                gradEllipse.Clip = new Vector4F(elClip, 0, 0, 0);   // as the walk stamps it
+                gradEllipse.Clip.X = elClip;   // as the walk stamps it
                 _gradientEllipseBatch.UpdateSlot(device, entry.Slot, gradEllipse);
                 return true;
         }
@@ -3207,24 +3217,23 @@ public partial class RenderCache
         // without it, a faded shape counts bands the arena does not hold and the unit refuses the patch for good.
         var bands = u.RenderData.Halo;
         var opacity = u.RenderData.Opacity;
+        var under = WearsBands(u, inner: false) ? CountBands(bands, inner: false, opacity) : 0;
+        var over = WearsBands(u, inner: true) ? CountBands(bands, inner: true, opacity) : 0;
+        var live = u.RenderData.LivingHalo;
+        var livingDraws = live is { } lb && lb.Color.W * (float)opacity > 0f && WearsBands(u, lb.Inner);
 
         // No run is not "unchanged": a unit gaining its first band has no run yet (NoteHaloRun), so it must not patch.
         if (_haloRunsByUnit.Count == 0 || !_haloRunsByUnit.TryGetValue(u, out var runs))
         {
-            var appearing = u.RenderData.LivingHalo;
-            var wears = CountBands(bands, inner: false, opacity) != 0 || CountBands(bands, inner: true, opacity) != 0
-                        || appearing is { } band && band.Color.W * (float)opacity > 0f;
-            return !wears || !TryHaloShape(u, out _, out _, out _, out _, out _);
+            return under == 0 && over == 0 && !livingDraws || !TryHaloShape(u, out _, out _, out _, out _, out _);
         }
-        if (CountBands(bands, inner: false, opacity) != runs.UnderCount) return false;
-        if (CountBands(bands, inner: true, opacity) != runs.OverCount) return false;
+        if (under != runs.UnderCount) return false;
+        if (over != runs.OverCount) return false;
         // A reflected layer's shadows, drawn apart, hold the same records again - or none.
         if (runs.ShadowCount != 0 && runs.ShadowCount != runs.UnderCount) return false;
 
         // Same question for the living band, and asked the same way: a band the bake would drop is a band the arena does
         // not hold, whatever the property still says.
-        var live = u.RenderData.LivingHalo;
-        var livingDraws = live is { } lb && lb.Color.W * (float)opacity > 0f;
         if ((livingDraws && live is { Inner: false } ? 1 : 0) != (runs.LivingUnder >= 0 ? 1 : 0)) return false;
         if ((livingDraws && live is { Inner: true } ? 1 : 0) != (runs.LivingOver >= 0 ? 1 : 0)) return false;
 

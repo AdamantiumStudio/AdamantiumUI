@@ -760,37 +760,42 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
     // still allocated lazily on first draw (see UIRenderComponent.SetMesh).
     private void BuildMachinery(RectanglePayload payload)
     {
-        // A framed rect fills only what the border leaves, and the ring is drawn over it.
-        var fillRect = payload.HasFrame ? payload.FrameInnerRect : payload.DestinationRect;
-        var fillCorners = payload.HasFrame ? payload.FrameInnerCorners : payload.CornerRadius;
-        var g = new RectangleGeometry(fillRect, fillCorners);
+        var g = BodyShape(payload);
         g.ProcessGeometry(GeometryType.Both);
         // The LIVE brush, not its snapshot - see GeometryRenderComponent.Render, which dereferences it on every draw. A
         // gradient spans the whole rect, as the batch spans it, even where a frame takes the edge.
-        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.LiveBrush, BufferManager, ResourceFactory)
+        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.BodyBrush, BufferManager, ResourceFactory)
         {
             GradientBox = payload.DestinationRect,
         };
         GeometryRenderer.RenderData = DrawCommand.RenderData;
         GeometryRenderer.Owner = DrawCommand.Component;
-        ProcessFillFringe(g, payload.Brush);
+        ProcessFillFringe(g, payload.BodyBrush?.Snapshot);
         ProcessStrokeData(payload.Pen, g);
         BuildFrame(payload);
     }
 
+    private static Geometry BodyShape(RectanglePayload payload) => payload.IsBorderAlone
+        ? FrameRing(payload)
+        : payload.HasFrame
+            ? new RectangleGeometry(payload.FrameInnerRect, payload.FrameInnerCorners)
+            : new RectangleGeometry(payload.DestinationRect, payload.CornerRadius);
+
     // The ring itself: the outline minus what the fill occupies. Only for the fallback - the batch needs no geometry.
+    private static CombinedGeometry FrameRing(RectanglePayload payload) => new()
+    {
+        GeometryCombineMode = GeometryCombineMode.Exclude,
+        Geometry1 = new RectangleGeometry(payload.DestinationRect, payload.CornerRadius),
+        Geometry2 = new RectangleGeometry(payload.FrameInnerRect, payload.FrameInnerCorners)
+    };
+
     private void BuildFrame(RectanglePayload payload)
     {
         FrameRenderer?.DeferDispose();
         FrameRenderer = null;
         if (!payload.HasFrame || payload.BorderBrush is null) return;
 
-        var ring = new CombinedGeometry
-        {
-            GeometryCombineMode = GeometryCombineMode.Exclude,
-            Geometry1 = new RectangleGeometry(payload.DestinationRect, payload.CornerRadius),
-            Geometry2 = new RectangleGeometry(payload.FrameInnerRect, payload.FrameInnerCorners)
-        };
+        var ring = FrameRing(payload);
         ring.ProcessGeometry(GeometryType.Both);
         FrameRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, ring.Mesh, payload.LiveBorderBrush, BufferManager, ResourceFactory)
         {
@@ -810,15 +815,16 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
     private bool _machineryStale;
 
     // A batchable rect the batch REJECTED this frame (rotated/sheared world, or the instance buffer overflowed) must draw
-    // itself, so build its BODY on demand. No fringe: it would need a PreRender we've already passed this frame; the body
-    // self-fills its buffer in Render.
-    public void EnsureMachinery()
+    // itself, so build its BODY on demand, and its pen; no fringe.
+    public void EnsureMachinery(Matrix4x4F transform, Matrix4x4F projection, double renderScale)
     {
-        if (GeometryRenderer != null && !_machineryStale) return;
+        if (GeometryRenderer == null || _machineryStale) BuildBody();
+        PrepareBuiltLate(transform, projection, renderScale);
+    }
 
-        var fillRect = Payload.HasFrame ? Payload.FrameInnerRect : Payload.DestinationRect;
-        var fillCorners = Payload.HasFrame ? Payload.FrameInnerCorners : Payload.CornerRadius;
-        var g = new RectangleGeometry(fillRect, fillCorners);
+    private void BuildBody()
+    {
+        var g = BodyShape(Payload);
         g.ProcessGeometry(GeometryType.Both);
 
         // Refresh in place when a body is already there: the same mesh update the non-batchable path does, so a rect that
@@ -827,12 +833,12 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
         if (GeometryRenderer is GeometryRenderComponent existing)
         {
             existing.UpdateGeometry(g.Mesh);
-            existing.Background = Payload.LiveBrush;
+            existing.Background = Payload.BodyBrush;
             existing.GradientBox = Payload.DestinationRect;
         }
         else
         {
-            GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.LiveBrush, BufferManager, ResourceFactory)
+            GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.BodyBrush, BufferManager, ResourceFactory)
             {
                 GradientBox = Payload.DestinationRect,
             };
@@ -840,12 +846,12 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
 
         GeometryRenderer.RenderData = DrawCommand.RenderData;
         GeometryRenderer.Owner = DrawCommand.Component;
+        ProcessStrokeData(Payload.Pen, g);
         BuildFrame(Payload);
         _machineryStale = false;
-        _bodyOnly = true;
+        _bodyOnly = true;   // no fringe: a rect that stops being batchable builds all of it
     }
 
-    // The body EnsureMachinery built - no fringe, no stroke: a rect that stops being batchable builds all of it.
     private bool _bodyOnly;
 
     /// <summary>Builds everything this rect draws itself with - body, fringe, stroke, frame - when no batch takes it now
@@ -897,25 +903,33 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
             return;
         }
 
-        // Machinery exists and the rect genuinely needs it: update it incrementally. Whatever staleness it carried from a
-        // spell in the batch is settled here, since everything below is written from the CURRENT payload.
+        // Machinery exists and the rect genuinely needs it: update it incrementally. A spell in the batch left it at the
+        // shape it had before, which the payload since says nothing of.
+        var rebuild = _machineryStale || Payload.RequiresBufferRebuild(inputPayload);
         _machineryStale = false;
         var oldPen = Payload.Pen;
-        var oldBrush = Payload.Brush;
-        var rebuild = Payload.RequiresBufferRebuild(inputPayload);
+        var oldBrush = Payload.BodyBrush?.Snapshot;
 
-        var rectangleGeometry = new RectangleGeometry(inputPayload.DestinationRect, inputPayload.CornerRadius);
+        var rectangleGeometry = BodyShape(inputPayload);
         if (rebuild)
         {
             rectangleGeometry.ProcessGeometry(GeometryType.Both);
             ((GeometryRenderComponent)GeometryRenderer).UpdateGeometry(rectangleGeometry.Mesh);
         }
-        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.LiveBrush;
+        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.BodyBrush;
         ((GeometryRenderComponent)GeometryRenderer).GradientBox = inputPayload.DestinationRect;
         DrawCommand = drawCommand;
         Payload = inputPayload;
         GeometryRenderer.RenderData = DrawCommand.RenderData;
         GeometryRenderer.Owner = DrawCommand.Component;
+        if (!rebuild && inputPayload.BorderBrush != null && FrameRenderer is GeometryRenderComponent ring)
+        {
+            ring.Background = inputPayload.LiveBorderBrush;
+        }
+        else
+        {
+            BuildFrame(inputPayload);
+        }
 
         // Fringe: skip for a batchable rect (the batch self-AAs, and a per-tile fringe rebuilt on resize is the OOM);
         // drop a stale one. Otherwise follow the fill.
@@ -926,7 +940,8 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
         }
         else
         {
-            UpdateFillFringe(rectangleGeometry, inputPayload.Brush, rebuild, !Equals(oldBrush, inputPayload.Brush));
+            var bodyBrush = inputPayload.BodyBrush?.Snapshot;
+            UpdateFillFringe(rectangleGeometry, bodyBrush, rebuild, !Equals(oldBrush, bodyBrush));
         }
 
         // Stroke: geometry change -> full rebuild; pen-only change -> try a cheap uniform repoint (animation), else
@@ -957,23 +972,14 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
     internal ITexture BrushTexture() => TextureBatchCollector.BrushTexture(Payload.Brush, ResourceFactory,
         Payload.DestinationRect.Size, DrawCommand.Component, layers: true);
 
-    // An ellipse the SDF batch will draw (solid fill, no pen, FULL ellipse): the batch shader reconstructs it from an
-    // implicit field and self-anti-aliases, so this unit needs NO tessellated body and NO AA fringe. Building them per
-    // ellipse is pure waste (and their per-unit GPU buffers are exactly what strained device memory). Mirrors
-    // EllipseBatchCollector.CanBatch so "no machinery built" == "the batch will draw it".
     private static bool IsSdfBatchable(EllipsePayload p) =>
-        EllipseBatchCollector.WantsBatch(p) || MaterialRectCollector.WantsBatchEllipse(p);
+        EllipseBatchCollector.WantsBatch(p) || MaterialRectCollector.WantsBatchEllipse(p) ||
+        FractalRectCollector.WantsBatchEllipse(p);
 
-    // A full ellipse the GRADIENT ellipse SDF batch will draw (linear/radial gradient fill). Like IsSdfBatchable it means
-    // "build ZERO per-unit machinery". Mirrors GradientEllipseCollector.CanBatch.
     private static bool IsGradientBatchable(EllipsePayload p) => GradientEllipseCollector.WantsBatch(p);
 
-    // A full ellipse with a PROCEDURAL pattern/noise fill routes into the pattern SDF batch (self-AA) - like the solid/
-    // gradient cases, build ZERO per-unit machinery. Mirrors PatternRectCollector.CanBatchEllipse.
     private static bool IsPatternBatchable(EllipsePayload p) => PatternRectCollector.WantsBatchEllipse(p);
 
-    // A full ellipse whose fill is SAMPLED from a texture routes into the textured SDF batch - again, ZERO per-unit
-    // machinery. Mirrors TextureBatchCollector.CanBatchEllipse.
     private static bool IsTexBatchable(EllipsePayload p) => TextureBatchCollector.WantsBatchEllipse(p);
 
     public EllipseRenderUnit(IDrawCommand command, RenderUnitContext context) : base(command, context)
@@ -992,28 +998,33 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
         var g = EllipseShape(payload);
         g.ProcessGeometry(GeometryType.Both);
         // The LIVE brush, not its snapshot - see GeometryRenderComponent.Render, which dereferences it on every draw.
-        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.LiveBrush, BufferManager, ResourceFactory)
+        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.BodyBrush, BufferManager, ResourceFactory)
         {
             GradientBox = payload.DestinationRect,
         };
         GeometryRenderer.RenderData = DrawCommand.RenderData;
         GeometryRenderer.Owner = DrawCommand.Component;
-        ProcessFillFringe(g, payload.Brush);
+        ProcessFillFringe(g, payload.BodyBrush?.Snapshot);
         ProcessStrokeData(payload.Pen, g);
         _ownDrawing = true;
     }
 
-    // Whether the body, fringe and stroke are all built, rather than the body alone EnsureMachinery makes.
     private bool _ownDrawing;
 
     // A batchable ellipse the batch REJECTED this frame (rotated/sheared world, or overflow) must draw itself, so build
-    // its BODY on demand. No fringe (its PreRender is already past this frame); the body self-fills its buffer in Render.
-    public void EnsureMachinery()
+    // its BODY on demand, and its pen; no fringe.
+    public void EnsureMachinery(Matrix4x4F transform, Matrix4x4F projection, double renderScale)
     {
-        if (GeometryRenderer != null) return;
+        if (GeometryRenderer == null) BuildBody();
+        PrepareBuiltLate(transform, projection, renderScale);
+    }
+
+    private void BuildBody()
+    {
         var g = EllipseShape(Payload);
         g.ProcessGeometry(GeometryType.Both);
-        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.LiveBrush, BufferManager, ResourceFactory)
+        ProcessStrokeData(Payload.Pen, g);
+        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.BodyBrush, BufferManager, ResourceFactory)
         {
             GradientBox = Payload.DestinationRect,
         };
@@ -1122,7 +1133,7 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
 
         // Machinery exists (a non-batchable ellipse, or a kept fallback body): update it incrementally.
         var oldPen = Payload.Pen;
-        var oldBrush = Payload.Brush;
+        var oldBrush = Payload.BodyBrush?.Snapshot;
         var rebuild = Payload.RequiresBufferRebuild(inputPayload);
 
         var ellipseGeometry = EllipseShape(inputPayload);
@@ -1131,7 +1142,7 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
             ellipseGeometry.ProcessGeometry(GeometryType.Both);
             ((GeometryRenderComponent)GeometryRenderer).UpdateGeometry(ellipseGeometry.Mesh);
         }
-        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.LiveBrush;
+        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.BodyBrush;
         ((GeometryRenderComponent)GeometryRenderer).GradientBox = inputPayload.DestinationRect;
         DrawCommand = drawCommand;
         Payload = inputPayload;
@@ -1145,7 +1156,8 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
         }
         else
         {
-            UpdateFillFringe(ellipseGeometry, inputPayload.Brush, rebuild, !Equals(oldBrush, inputPayload.Brush));
+            var bodyBrush = inputPayload.BodyBrush?.Snapshot;
+            UpdateFillFringe(ellipseGeometry, bodyBrush, rebuild, !Equals(oldBrush, bodyBrush));
         }
 
         // Stroke: geometry change -> full rebuild; pen-only change -> try a cheap uniform repoint (animation), else
@@ -1512,7 +1524,7 @@ public class RegularPolygonRenderUnit : RenderUnit<RegularPolygonPayload>
     private static bool IsSdfBatchable(RegularPolygonPayload p) =>
         RegularPolygonCollector.WantsBatch(p) || GradientRectCollector.WantsBatchPolygon(p) ||
         PatternRectCollector.WantsBatchPolygon(p) || TextureBatchCollector.WantsBatchPolygon(p) ||
-        MaterialRectCollector.WantsBatchPolygon(p);
+        MaterialRectCollector.WantsBatchPolygon(p) || FractalRectCollector.WantsBatchPolygon(p);
 
     internal ITexture BrushTexture() => TextureBatchCollector.BrushTexture(Payload.Brush, ResourceFactory,
         Payload.DestinationRect.Size, DrawCommand.Component, layers: true);
@@ -1548,30 +1560,36 @@ public class RegularPolygonRenderUnit : RenderUnit<RegularPolygonPayload>
         var g = PolygonShape(payload);
         g.ProcessGeometry(GeometryType.Both);
         // The LIVE brush, not its snapshot - see GeometryRenderComponent.Render, which dereferences it on every draw.
-        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.LiveBrush, BufferManager, ResourceFactory)
+        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, payload.BodyBrush, BufferManager, ResourceFactory)
         {
             GradientBox = payload.DestinationRect,
         };
         GeometryRenderer.RenderData = DrawCommand.RenderData;
         GeometryRenderer.Owner = DrawCommand.Component;
-        ProcessFillFringe(g, payload.Brush);
+        ProcessFillFringe(g, payload.BodyBrush?.Snapshot);
         ProcessStrokeData(payload.Pen, g);
         _ownDrawing = true;
     }
 
-    // Whether the body, fringe and stroke are all built, rather than the body alone EnsureMachinery makes.
     private bool _ownDrawing;
 
     private static Geometry PolygonShape(RegularPolygonPayload payload) =>
         RegularPolygonGeometry.Build(payload.DestinationRect, payload.Corners, payload.StartAngle, payload.RingThickness);
 
-    // A batchable polygon the batch REJECTED this frame must draw itself, so build its BODY on demand.
-    public void EnsureMachinery()
+    // A batchable polygon the batch REJECTED this frame must draw itself, so build its BODY on demand, and its pen; no
+    // fringe.
+    public void EnsureMachinery(Matrix4x4F transform, Matrix4x4F projection, double renderScale)
     {
-        if (GeometryRenderer != null) return;
+        if (GeometryRenderer == null) BuildBody();
+        PrepareBuiltLate(transform, projection, renderScale);
+    }
+
+    private void BuildBody()
+    {
         var g = PolygonShape(Payload);
         g.ProcessGeometry(GeometryType.Both);
-        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.LiveBrush, BufferManager, ResourceFactory)
+        ProcessStrokeData(Payload.Pen, g);
+        GeometryRenderer = new GeometryRenderComponent(GraphicsDevice, UIBasicEffect, g.Mesh, Payload.BodyBrush, BufferManager, ResourceFactory)
         {
             GradientBox = Payload.DestinationRect,
         };
@@ -1619,7 +1637,7 @@ public class RegularPolygonRenderUnit : RenderUnit<RegularPolygonPayload>
             ((GeometryRenderComponent)GeometryRenderer).UpdateGeometry(geometry.Mesh);
         }
 
-        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.LiveBrush;
+        ((GeometryRenderComponent)GeometryRenderer).Background = inputPayload.BodyBrush;
         ((GeometryRenderComponent)GeometryRenderer).GradientBox = inputPayload.DestinationRect;
         // Asked before the payload is replaced: after it, the pen compared is the new one with itself.
         var penChanged = !Equals(Payload.Pen, inputPayload.Pen);

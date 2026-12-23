@@ -169,7 +169,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
     /// <summary>Whether this fill belongs to the textured batch at all. STATIC because it is asked before the collector
     /// exists: one is built on the first textured fill a cache meets, and most caches never meet one.</summary>
     public static bool WantsBatch(RectanglePayload p) =>
-        Enabled && p.Brush is TileBrush or NineSliceBrush && !p.HasFrame && DrawsNoOutline(p.Pen);
+        Enabled && (p.Brush is TileBrush || p.Brush is NineSliceBrush && !p.IsBorderAlone) && DrawsNoOutline(p.Pen);
 
     // The batch samples the fill and nothing else: a shape with an outline draws itself, outline and all.
     private static bool DrawsNoOutline(Pen pen) => pen == null || pen.Brush == null || pen.Thickness <= 0;
@@ -188,7 +188,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         {
             return false;
         }
-        if (!Bake(p.Brush, p.DestinationRect, p.CornerRadius, BrushShape.Rect, world, opacity, transformSlot, fadeSlot, clipSlot, out var baked, texture))
+        if (!BakeRun(p, world, opacity, transformSlot, fadeSlot, clipSlot, out var baked, texture))
         {
             return false;
         }
@@ -210,8 +210,22 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
     /// <see cref="RecordCount"/> first, as a run whose length changed cannot be rewritten in place.</summary>
     public static bool BakeRun(RectanglePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
         int clipSlot, out TextureItem[] items, ITexture texture = null)
-        => Bake(p.Brush, p.DestinationRect, p.CornerRadius, BrushShape.Rect, world, opacity, transformSlot, fadeSlot,
-            clipSlot, out items, texture);
+    {
+        // The nine pieces fill what a border leaves; a picture is laid over the whole shape, the border cut from it.
+        var isNineSlice = p.Brush is NineSliceBrush;
+        if (!Bake(p.Brush, isNineSlice ? p.FrameInnerRect : p.DestinationRect, p.CornerRadius, BrushShape.Rect, world,
+                opacity, transformSlot, fadeSlot, clipSlot, out items, texture))
+        {
+            return false;
+        }
+
+        if (isNineSlice) return true;
+
+        var none = Vector4F.Zero;
+        items[0].Inset = RectBatchCollector.BakeBorder(p, opacity, world.M11, world.M22, ref none);
+        items[0].Clip.W = p.IsOutlineAlone ? 1 : 0;
+        return true;
+    }
 
     /// <summary>How many records this brush bakes: ONE for a picture, NINE for a nine-slice. The move path asks before
     /// patching - a run whose length changed is not something a rewrite in place can express, and that one takes the
@@ -222,7 +236,8 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
     /// one record (a nine-slice), which cannot be rewritten through a single slot.</summary>
     public static bool BakeSingleEllipse(EllipsePayload p, Matrix4x4F world, double opacity, int transformSlot, int fadeSlot,
         int clipSlot, out TextureItem item)
-        => BakeOne(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, BrushShape.Ellipse, world, opacity, transformSlot, fadeSlot, clipSlot, out item);
+        => BakeOne(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
+            BrushShape.Ellipse(p, (float)world.M11), world, opacity, transformSlot, fadeSlot, clipSlot, out item);
 
     /// <summary>Bake ONE textured regular polygon into a record without appending it; false for a brush that bakes more
     /// than one record (a nine-slice), which cannot be rewritten through a single slot.</summary>
@@ -251,7 +266,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
     /// <inheritdoc cref="LastFirst"/>
     public int LastCount { get; private set; }
 
-    /// <summary>Ellipse variant: a full ellipse with a textured fill batches into the SAME textured pass, the shape told
+    /// <summary>Ellipse variant: an ellipse with a textured fill batches into the SAME textured pass, the shape told
     /// apart by a NEGATIVE baked corner radius (TexRectPS branches SdEllipse for it) - the trick PatternRectCollector
     /// uses, so no second pass and no second batch lifecycle. A <see cref="NineSliceBrush"/> does NOT come here: nine
     /// quads cut on four straight lines have no meaning on a curve, which is why CSS border-image is rect-only too.</summary>
@@ -260,7 +275,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         if (!Enabled) return false;
         if (p.Brush is not TileBrush) return false;
         if (!DrawsNoOutline(p.Pen)) return false;
-        return p.IsWhole;
+        return EllipseBatchCollector.IsCutBatchable(p);
     }
 
     public bool CanBatchEllipse(EllipsePayload p) => WantsBatchEllipse(p);
@@ -273,7 +288,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         {
             return false;
         }
-        if (!Bake(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, BrushShape.Ellipse, world, opacity, transformSlot, fadeSlot, clipSlot, out var baked))
+        if (!BakeSingleEllipse(p, world, opacity, transformSlot, fadeSlot, clipSlot, out var item))
         {
             return false;
         }
@@ -285,7 +300,7 @@ internal sealed class TextureBatchCollector : BrushSdfCollector<TextureItem>
         // dragging a textured polygon by one pixel then rewrote the textured RECTANGLE's record and the rectangle vanished.
         LastFirst = Count;
         LastCount = 1;
-        Items[Count++] = baked[0];
+        Items[Count++] = item;
         MarkPending(scissor, logicalBounds);
         return true;
     }

@@ -112,13 +112,54 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
          return ((IDrawingSession)this).DrawRectangle(background, destinationRect, corners);
       }
 
-      var payload = new RectanglePayload(background, destinationRect, corners, borderBrush, borderThickness)
+      var antiAlias = _currentComponent?.UseAnalyticAA ?? true;
+      if (borderBrush is SolidColorBrush && TakesOutline(background))
       {
-         AntiAlias = _currentComponent?.UseAnalyticAA ?? true
-      };
-      CreateCommand(payload);
+         CreateCommand(new RectanglePayload(background, destinationRect, corners, borderBrush, borderThickness)
+         {
+            AntiAlias = antiAlias
+         });
+         return this;
+      }
+
+      var hasFill = HasFill(background);
+      if (hasFill)
+      {
+         CreateCommand(new RectanglePayload(background, destinationRect, corners, null, borderThickness)
+         {
+            AntiAlias = antiAlias, Part = FigurePart.Fill
+         });
+      }
+
+      CreateCommand(new RectanglePayload(borderBrush, destinationRect, corners, null, borderThickness)
+      {
+         AntiAlias = antiAlias, Part = OutlinePart(hasFill)
+      });
       return this;
    }
+
+   private static bool TakesOutline(Brush fill)
+   {
+      // A picture may draw nothing yet, and its outline stands without it; the canvas's own brushes have no edge.
+      return fill is null or SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush or FractalBrush
+         or MaterialBrush;
+   }
+
+   private static bool HasFill(Brush brush)
+   {
+      // Transparent now, a brush of one's own may be repainted later with nothing recorded again.
+      return brush != null && !ReferenceEquals(brush, Brushes.Transparent);
+   }
+
+   private static Pen DrawnPen(Pen pen) => pen is { Thickness: > 0 } ? pen : null;
+
+   private static bool DrawsPenApart(Pen pen, Brush fill)
+   {
+      // One instance carries one brush besides a color, so a pen in a brush of its own is drawn over the fill apart.
+      return pen?.Brush != null && !(pen.Brush is SolidColorBrush && TakesOutline(fill));
+   }
+
+   private static FigurePart OutlinePart(bool hasFill) => hasFill ? FigurePart.OutlineOverFill : FigurePart.Outline;
 
    IDrawingSession IDrawingSession.DrawRectangle(Brush brush, Rect destinationRect, CornerRadius corners, Pen pen)
    {
@@ -130,19 +171,90 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // The payload keeps the LIVE brush/pen and reads their immutable snapshots (Brush.Snapshot): a brush is animatable,
       // and a paint change repaints by RE-BAKING this payload rather than re-recording the element - so a payload holding a
       // snapshot taken here would pin the color forever.
-      var payload = new RectanglePayload(
-      brush,
-      destinationRect,
-      corners,
-      pen)
-      {
-         // Whether this shape wants a fringe is the COMPONENT's answer, and here is the only place the component is
-         // known - by record time it is gone.
-         AntiAlias = _currentComponent?.UseAnalyticAA ?? true
-      };
-      CreateCommand(payload);
-
+      RecordRectangle(brush, destinationRect, corners, pen);
       return this;
+   }
+
+   private void RecordRectangle(Brush brush, Rect rect, CornerRadius corners, Pen pen)
+   {
+      // Whether this shape wants a fringe is the COMPONENT's answer, and here is the only place the component is
+      // known - by record time it is gone.
+      var antiAlias = _currentComponent?.UseAnalyticAA ?? true;
+      pen = DrawnPen(pen);
+      if (!DrawsPenApart(pen, brush))
+      {
+         CreateCommand(new RectanglePayload(brush, rect, corners, pen) { AntiAlias = antiAlias });
+         return;
+      }
+
+      var hasFill = HasFill(brush);
+      if (hasFill)
+      {
+         CreateCommand(new RectanglePayload(brush, rect, corners, null)
+         {
+            AntiAlias = antiAlias, Part = FigurePart.Fill
+         });
+      }
+
+      CreateCommand(new RectanglePayload(pen.LiveBrush, rect, corners, pen)
+      {
+         AntiAlias = antiAlias, Part = OutlinePart(hasFill)
+      });
+   }
+
+   private void RecordEllipse(Brush brush, Rect rect, double startAngle, double sweepAngle, EllipseType type, Pen pen,
+      double ringThickness)
+   {
+      pen = DrawnPen(pen);
+      if (!DrawsPenApart(pen, brush))
+      {
+         CreateCommand(new EllipsePayload(brush, rect, startAngle, sweepAngle, type, pen)
+         {
+            RingThickness = ringThickness
+         });
+         return;
+      }
+
+      var hasFill = HasFill(brush);
+      if (hasFill)
+      {
+         CreateCommand(new EllipsePayload(brush, rect, startAngle, sweepAngle, type, null)
+         {
+            RingThickness = ringThickness, Part = FigurePart.Fill
+         });
+      }
+
+      CreateCommand(new EllipsePayload(pen.LiveBrush, rect, startAngle, sweepAngle, type, pen)
+      {
+         RingThickness = ringThickness, Part = OutlinePart(hasFill)
+      });
+   }
+
+   private void RecordPolygon(Brush brush, Rect rect, int corners, Pen pen, double ringThickness, double startAngle)
+   {
+      pen = DrawnPen(pen);
+      if (!DrawsPenApart(pen, brush))
+      {
+         CreateCommand(new RegularPolygonPayload(brush, rect, corners, pen)
+         {
+            RingThickness = ringThickness, StartAngle = startAngle
+         });
+         return;
+      }
+
+      var hasFill = HasFill(brush);
+      if (hasFill)
+      {
+         CreateCommand(new RegularPolygonPayload(brush, rect, corners, null)
+         {
+            RingThickness = ringThickness, StartAngle = startAngle, Part = FigurePart.Fill
+         });
+      }
+
+      CreateCommand(new RegularPolygonPayload(pen.LiveBrush, rect, corners, pen)
+      {
+         RingThickness = ringThickness, StartAngle = startAngle, Part = OutlinePart(hasFill)
+      });
    }
 
    IDrawingSession IDrawingSession.DrawEllipse(Rect destinationRect,
@@ -153,18 +265,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       Pen pen,
       double ringThickness)
    {
-      var payload = new EllipsePayload(
-         brush,
-         destinationRect,
-         startAngle,
-         sweepAngle,
-         ellipseType,
-         pen
-      )
-      {
-         RingThickness = ringThickness
-      };
-      CreateCommand(payload);
+      RecordEllipse(brush, destinationRect, startAngle, sweepAngle, ellipseType, pen, ringThickness);
       return this;
    }
 
@@ -173,12 +274,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // Same invisible-draw skip as DrawRectangle: nothing to fill and no stroke records nothing.
       if (!brush.IsVisible() && pen == null) return this;
 
-      var payload = new RegularPolygonPayload(brush, destinationRect, corners, pen)
-      {
-         RingThickness = ringThickness,
-         StartAngle = startAngle
-      };
-      CreateCommand(payload);
+      RecordPolygon(brush, destinationRect, corners, pen, ringThickness, startAngle);
       return this;
    }
 
@@ -222,10 +318,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       BeginPlaced(placement);
       try
       {
-         CreateCommand(new RectanglePayload(brush, destinationRect, corners, pen)
-         {
-            AntiAlias = _currentComponent?.UseAnalyticAA ?? true
-         });
+         RecordRectangle(brush, destinationRect, corners, pen);
       }
       finally
       {
@@ -247,7 +340,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       BeginPlaced(placement);
       try
       {
-         CreateCommand(new EllipsePayload(brush, destinationRect, 0, 360, EllipseType.Sector, pen));
+         RecordEllipse(brush, destinationRect, 0, 360, EllipseType.Sector, pen, 0);
       }
       finally
       {
@@ -270,7 +363,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       BeginPlaced(placement);
       try
       {
-         CreateCommand(new RegularPolygonPayload(brush, destinationRect, corners, pen) { StartAngle = startAngle });
+         RecordPolygon(brush, destinationRect, corners, pen, 0, startAngle);
       }
       finally
       {

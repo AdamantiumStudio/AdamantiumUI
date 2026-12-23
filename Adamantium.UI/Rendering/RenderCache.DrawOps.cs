@@ -233,12 +233,30 @@ public partial class RenderCache
         }
     }
 
+    private static bool WearsBands(IRenderUnit unit, bool inner)
+    {
+        var part = unit switch
+        {
+            RectangleRenderUnit rect => rect.RectPayload.Part,
+            EllipseRenderUnit ellipse => ellipse.EllipsePayload.Part,
+            RegularPolygonRenderUnit polygon => polygon.PolygonPayload.Part,
+            _ => FigurePart.Whole
+        };
+
+        // A fill and its outline drawn apart wear the bands of one figure: the outer under the fill, the inner over the
+        // outline.
+        return part != (inner ? FigurePart.Fill : FigurePart.OutlineOverFill);
+    }
+
+    private static bool HasInnerBand(RenderData data) =>
+        HaloRectCollector.HasSide(data.Halo, true) || data.LivingHalo is { Inner: true };
+
     // Collect this unit's LIVING aura - the band whose reach wanders. Its own collector and its own pass: a still band
     // must not pay for the noise, so the two are never mixed into one draw.
     private bool CollectLivingHalo(IGraphicsDevice device, IRenderUnit unit, Matrix4x4F wt, Rectangle<int> scissor, bool inner,
         double underWidth = 0)
     {
-        if (unit.RenderData.LivingHalo is not { } band || band.Inner != inner) return false;
+        if (unit.RenderData.LivingHalo is not { } band || band.Inner != inner || !WearsBands(unit, inner)) return false;
         if (!TryHaloShape(unit, out var shape, out var corners, out var kind, out var field, out var fieldRange)) return false;
 
         ref var batch = ref inner ? ref _haloLivingOver : ref _haloLivingUnder;
@@ -284,7 +302,7 @@ public partial class RenderCache
         double underWidth = 0, HaloPick pick = HaloPick.All)
     {
         var bands = unit.RenderData.Halo;
-        if (!HaloRectCollector.HasSide(bands, inner)) return false;
+        if (!HaloRectCollector.HasSide(bands, inner) || !WearsBands(unit, inner)) return false;
 
         if (!TryHaloShape(unit, out var shape, out var corners, out var kind, out var field, out var fieldRange))
         {

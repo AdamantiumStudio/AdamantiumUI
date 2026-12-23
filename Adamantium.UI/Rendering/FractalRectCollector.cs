@@ -5,16 +5,17 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.EffectsFramework;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
 
 namespace Adamantium.UI.Rendering;
 
-// Fractal rounded-rect batch: draws MANY rounded-rect fills whose fill is an escape-time fractal (Julia/Mandelbrot) in ONE
-// instanced draw (each fill = one per-instance FractalRectItem; the pixel shader reconstructs the rounded rect from an SDF
-// AND iterates the fractal per fragment). A sibling of the pattern/gradient SDF collectors - a FractalBrush fill routes
-// here. Segment/buffer/overlap/retain machinery comes from SdfBatchCollector; this adds the fractal bake + the Fractal pass.
+// Fractal batch: draws MANY figures (rounded rects, ellipses, regular polygons) filled or outlined in an escape-time
+// fractal (Julia/Mandelbrot) in ONE instanced draw (each = one FractalRectItem; the pixel shader reconstructs the figure
+// from an SDF AND iterates the fractal per fragment). A sibling of the pattern/gradient SDF collectors.
+// Segment/buffer/overlap/retain machinery comes from SdfBatchCollector; this adds the fractal bake + the Fractal pass.
 internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
 {
     /// <summary>What the cache's instance's flow clocks read for the frame being drawn.</summary>
@@ -167,40 +168,47 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
         base.DrawSegment(device, buffer, count, firstInstance, projection);
     }
 
-    // Batchable = a FractalBrush fill, a batchable pen (none or a solid stroke the SDF shader draws), and uniform corner
-    // radius. Mirrors PatternRectCollector.CanBatch.
-    public bool CanBatch(RectanglePayload p)
-    {
-        if (!Enabled)
-        {
-            return false;
-        }
-        if (p.Brush is not FractalBrush)
-        {
-            return false;
-        }
-        if (!RectBatchCollector.IsPenBatchable(p.Pen))
-        {
-            return false;
-        }
-        return true;
-    }
+    /// <summary>THE one statement of which rects this batch draws - render units ask THIS, never a copy.</summary>
+    public static bool WantsBatch(RectanglePayload p) =>
+        Enabled && p.Brush is FractalBrush && RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone);
 
-    // Bake one fractal rounded-rect fill. False only if it can't be baked (rotated/sheared world or a GPU-buffer overflow) -
-    // the caller draws it per-unit (the demo stays axis-aligned).
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds, int transformSlot = 0, int clipSlot = -1, int fadeSlot = -1)
+    /// <inheritdoc cref="WantsBatch"/>
+    public static bool WantsBatchEllipse(EllipsePayload p) =>
+        Enabled && p.Brush is FractalBrush && RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)
+        && EllipseBatchCollector.IsCutBatchable(p);
+
+    /// <inheritdoc cref="WantsBatch"/>
+    public static bool WantsBatchPolygon(RegularPolygonPayload p) =>
+        Enabled && p.Brush is FractalBrush && RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)
+        && !RegularPolygonCollector.NeedsArcLength(p.Pen);
+
+    /// <summary>The fractal this batch draws a unit's figure in, or null for a unit it does not draw.</summary>
+    public static FractalBrush FractalOf(IRenderUnit unit) => unit switch
+    {
+        RenderUnits.RectangleRenderUnit rect when WantsBatch(rect.RectPayload) => rect.RectPayload.Brush as FractalBrush,
+        RenderUnits.EllipseRenderUnit ellipse when WantsBatchEllipse(ellipse.EllipsePayload) =>
+            ellipse.EllipsePayload.Brush as FractalBrush,
+        RenderUnits.RegularPolygonRenderUnit polygon when WantsBatchPolygon(polygon.PolygonPayload) =>
+            polygon.PolygonPayload.Brush as FractalBrush,
+        _ => null
+    };
+
+    // Bake one fractal fill. False only if it can't be baked (rotated/sheared world or a GPU-buffer overflow) - the
+    // caller draws it per-unit (the demo stays axis-aligned).
+    public bool TryAdd(IRenderUnit unit, Matrix4x4F world, Rectangle<int> scissor, Rect logicalBounds,
+        int transformSlot = 0, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
         if (Count + 1 > GpuCapacity)
         {
             return false;
         }
-        if (!BakeItem(p, world, opacity, transformSlot, clipSlot, fadeSlot, out var item))
+        if (FractalOf(unit) is not { } fractal || !BakeItem(unit, world, transformSlot, clipSlot, out var item))
         {
             return false;
         }
-        AppendOrbit(p, ref item);
-        _kind = KindOf(p.Brush);   // the pass this segment draws with; the caller has already flushed on a change
+        AppendOrbit(fractal, ref item);
+        _kind = KindOf(fractal);   // the pass this segment draws with; the caller has already flushed on a change
         Items[Count++] = item;
         MarkPending(scissor, logicalBounds);
         return true;
@@ -227,9 +235,8 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
 
     // Appends the double-precision reference orbit (Quadratic past DeepZoomThreshold only) as hi/lo float pairs, which
     // carry ~1e-14 where one float stops at ~1e-7; deltas stay single floats.
-    private void AppendOrbit(RectanglePayload p, ref FractalRectItem item)
+    private void AppendOrbit(FractalBrush f, ref FractalRectItem item)
     {
-        if (p.Brush is not FractalBrush f) return;
         if (!DeepReference(f, out var refX, out var refY, out var offX, out var offY)) return;
 
         bool mandelbrot = (int)f.Fractal == 1;   // Mandelbrot: z0 = 0, c = center. Julia: z0 = center, c = the constant.
@@ -263,9 +270,8 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
     /// <summary>Stamp a PATCHED record's Ref from the orbit this slot already owns, or false when that orbit no longer
     /// describes it and only a walk can rebuild one. Panning inside a reference cell is the case worth keeping cheap:
     /// the orbit is unchanged and only the offset moves, which is exactly what the grid quantization buys.</summary>
-    public bool TryStampOrbit(int slot, RectanglePayload p, ref FractalRectItem item)
+    public bool TryStampOrbit(int slot, FractalBrush f, ref FractalRectItem item)
     {
-        if (p.Brush is not FractalBrush f) return true;
         if (!DeepReference(f, out var refX, out var refY, out var offX, out var offY)) return true;   // shallow: no orbit to stamp
         if (!_orbitSlices.TryGetValue(slot, out var slice)) return false;
 
@@ -287,17 +293,55 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
         System.Array.Resize(ref _orbitCpu, cap);
     }
 
-    // Bake a fractal fill into an instance record. Position -> world; the fractal maps the fragment to the complex plane
-    // (center/zoom are complex-plane values, NOT scaled by the device scale - only the corner radius + stroke are px).
-    public static bool BakeItem(RectanglePayload p, Matrix4x4F world, double opacity, int transformSlot, int clipSlot, int fadeSlot, out FractalRectItem item)
+    /// <summary>Bake a unit's figure into an instance record without appending it, for the walk and the patch.</summary>
+    public static bool BakeItem(IRenderUnit unit, Matrix4x4F world, int transformSlot, int clipSlot,
+        out FractalRectItem item)
     {
+        var opacity = unit.RenderData?.Opacity ?? 1.0;
+        var scale = (float)world.M11;
+        switch (unit)
+        {
+            case RenderUnits.RectangleRenderUnit { RectPayload: var p }:
+                if (!BakeFigure(p.Brush, p.DestinationRect, p.CornerRadius, BrushShape.Rect, p.Pen, p.IsOutlineAlone,
+                        world, opacity, transformSlot, clipSlot, unit.FadeSlot, out item))
+                {
+                    return false;
+                }
+
+                var stroke = item.StrokeColor.ToVector4();
+                item.Inset = RectBatchCollector.BakeBorder(p, opacity, world.M11, world.M22, ref stroke);
+                item.StrokeColor = new Color(stroke);
+                return true;
+
+            case RenderUnits.EllipseRenderUnit { EllipsePayload: var p }:
+                return BakeFigure(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
+                    BrushShape.Ellipse(p, scale), p.Pen, p.IsOutlineAlone, world, opacity, transformSlot, clipSlot,
+                    unit.FadeSlot, out item);
+
+            case RenderUnits.RegularPolygonRenderUnit { PolygonPayload: var p }:
+                return BakeFigure(p.Brush, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty,
+                    BrushShape.Polygon(p, scale), p.Pen, p.IsOutlineAlone, world, opacity, transformSlot, clipSlot,
+                    unit.FadeSlot, out item);
+
+            default:
+                item = default;
+                return false;
+        }
+    }
+
+    private static bool BakeFigure(Brush brush, Rect r, ProceduralGeometry.CornerRadius corners, BrushShape shape,
+        Pen pen, bool isOutlineAlone, Matrix4x4F world, double opacity, int transformSlot, int clipSlot, int fadeSlot,
+        out FractalRectItem item)
+    {
+        // Position -> world; the fractal maps the fragment to the complex plane (center/zoom are complex-plane values,
+        // NOT scaled by the device scale - only the corner radius + stroke are px).
         item = default;
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps)
         {
             return false;   // rotation/shear -> per-unit
         }
-        if (p.Brush is not FractalBrush f)
+        if (brush is not FractalBrush f)
         {
             return false;
         }
@@ -308,15 +352,15 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
         var c1 = RectBatchCollector.WithOpacity(f.Color1, alpha);
         var c2 = RectBatchCollector.WithOpacity(f.Color2, alpha);
 
-        RectBatchCollector.BakeStroke(p.Pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1, out var dash);
+        RectBatchCollector.BakeStroke(pen, opacity, (float)sx, out var strokeColor, out var stroke0, out var stroke1,
+            out var dash, shape.ContourLength(r, corners));
 
-        var r = p.DestinationRect;
-        var radii = RectBatchCollector.BakeRadii(p.CornerRadius, r, sx);
+        var rectRadii = RectBatchCollector.BakeRadii(corners, r, sx);
         item = new FractalRectItem
         {
             Bounds = new Vector4F((float)(r.X * sx + tx), (float)(r.Y * sy + ty), (float)(r.Width * sx), (float)(r.Height * sy)),
-            Params = new Vector4F(RectBatchCollector.MaxOf(radii), (int)f.Fractal, transformSlot, f.Iterations),
-            Radii = radii,
+            Params = new Vector4F(shape.RadiusFlag(rectRadii), (int)f.Fractal, transformSlot, f.Iterations),
+            Radii = shape.RadiiFor(rectRadii),
             // The center the FLOAT path maps fragments through is the WHOLE center - coarse plus fine. It is the only
             // reader that wants them added: this path lives at shallow zoom, where the sum loses nothing, while the deep
             // path deliberately keeps them apart and sends the small one on its own in Ref.zw.
@@ -332,7 +376,7 @@ internal sealed class FractalRectCollector : BrushSdfCollector<FractalRectItem>
             // .x the rounded ancestor clip, .y the opacity slot its alpha comes from (-1 = none for either). Until the
             // slot was read here a faded ancestor reached a fractal only through a full re-bake, so it lagged behind
             // every neighbor on the Opacity stand until something forced a walk. .z the pen's floor, in device pixels.
-            Clip = new Vector4F(clipSlot, fadeSlot, RectBatchCollector.FloorOf(p.Pen), 0)
+            Clip = new Vector4F(clipSlot, fadeSlot, RectBatchCollector.FloorOf(pen), isOutlineAlone ? 1 : 0)
         };
         return true;
     }

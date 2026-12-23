@@ -66,6 +66,12 @@ public class EllipsePayload(
 
     public bool HasRing => RingThickness > 0;
 
+    public FigurePart Part { get; init; }
+
+    internal bool IsOutlineAlone => Part is FigurePart.Outline or FigurePart.OutlineOverFill;
+
+    internal Brush BodyBrush => IsOutlineAlone ? null : _brush;
+
     public bool RequiresBufferRebuild(IRenderCachePolicy newState)
     {
         if (newState is not EllipsePayload payload) return true;
@@ -79,7 +85,8 @@ public class EllipsePayload(
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(StartAngle, SweepAngle, EllipseType, DestinationRect, Pen, RingThickness, Placement);
+        return HashCode.Combine(StartAngle, SweepAngle, EllipseType, DestinationRect, Pen, RingThickness, Placement,
+            Part);
     }
 
     public bool Equals(EllipsePayload other)
@@ -89,7 +96,8 @@ public class EllipsePayload(
         return Equals(DestinationRect, other.DestinationRect) && Equals(Brush, other.Brush) &&
                StartAngle.Equals(other.StartAngle) && SweepAngle.Equals(other.SweepAngle) &&
                EllipseType == other.EllipseType && Equals(Pen, other.Pen) &&
-               RingThickness.Equals(other.RingThickness) && ReferenceEquals(Placement, other.Placement);
+               RingThickness.Equals(other.RingThickness) && Part == other.Part &&
+               ReferenceEquals(Placement, other.Placement);
     }
 
     public override bool Equals(object obj)

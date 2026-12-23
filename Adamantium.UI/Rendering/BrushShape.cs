@@ -1,15 +1,18 @@
 using Adamantium.Mathematics;
+using Adamantium.ProceduralGeometry;
+using Adamantium.UI.Core;
 using Adamantium.UI.Rendering.Payloads;
 
 namespace Adamantium.UI.Rendering;
 
 // The shape (rounded rect, ellipse, polygon) a brush batch fills, shared with the shader's BrushShapeDistance. It rides
-// in the corner-radius fields: a negative sentinel for non-rects, and the polygon's numbers in the radii.
+// in the corner-radius fields: a negative sentinel for non-rects, and their own numbers in the radii.
 internal readonly record struct BrushShape(BrushShapeKind Kind, Vector4F Numbers)
 {
     public static readonly BrushShape Rect = new(BrushShapeKind.RoundedRect, Vector4F.Zero);
 
-    public static readonly BrushShape Ellipse = new(BrushShapeKind.Ellipse, Vector4F.Zero);
+    public static BrushShape Ellipse(EllipsePayload payload, float scale) =>
+        new(BrushShapeKind.Ellipse, EllipseBatchCollector.BakeCut(payload, scale));
 
     public static BrushShape Polygon(RegularPolygonPayload payload, float scale) =>
         new(BrushShapeKind.Polygon, RegularPolygonCollector.ShapeNumbers(payload, scale));
@@ -23,12 +26,14 @@ internal readonly record struct BrushShape(BrushShapeKind Kind, Vector4F Numbers
         _ => RectBatchCollector.MaxOf(radii)
     };
 
-    /// <summary>What goes into the record's four corner radii: a polygon's own numbers, a rect's radii, nothing at all
-    /// for an ellipse.</summary>
-    public Vector4F RadiiFor(Vector4F rectRadii) => Kind switch
+    /// <summary>The length of the outline a pen's dashes are fitted to; 0 for a polygon, dashed elsewhere.</summary>
+    public double ContourLength(Rect box, CornerRadius corners) => Kind switch
     {
-        BrushShapeKind.Ellipse => Vector4F.Zero,
-        BrushShapeKind.Polygon => Numbers,
-        _ => rectRadii
+        BrushShapeKind.Ellipse => EllipseBatchCollector.EllipsePerimeter(box.Width / 2.0, box.Height / 2.0),
+        BrushShapeKind.Polygon => 0,
+        _ => RectBatchCollector.RoundedRectPerimeter(box, corners)
     };
+
+    /// <summary>What goes into the record's four corner radii: a rect's radii, or another shape's numbers.</summary>
+    public Vector4F RadiiFor(Vector4F rectRadii) => Kind == BrushShapeKind.RoundedRect ? rectRadii : Numbers;
 }

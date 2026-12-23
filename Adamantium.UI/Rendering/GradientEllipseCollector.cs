@@ -8,7 +8,7 @@ using Adamantium.UI.Rendering.Payloads;
 
 namespace Adamantium.UI.Rendering;
 
-// Gradient ellipse batch: draws MANY full-ellipse fills with a LINEAR/RADIAL gradient in ONE instanced draw. Sibling of
+// Gradient ellipse batch: draws MANY ellipse fills with a LINEAR/RADIAL gradient in ONE instanced draw. Sibling of
 // the solid EllipseBatchCollector - a gradient ellipse fill routes here. Reuses the gradient RECT instance record + bake
 // (GradientRectItem / GradientRectCollector.BakeGradientItem) - only the pixel-shader SDF differs (pass GradientEllipse).
 internal sealed class GradientEllipseCollector : BrushSdfCollector<GradientRectItem>
@@ -23,7 +23,6 @@ internal sealed class GradientEllipseCollector : BrushSdfCollector<GradientRectI
 
     protected override EffectParameter GetInstances(BrushEffect effect) => effect.GradientRects;
 
-    // Batchable = a gradient (linear/radial) fill, a batchable pen, a FULL ellipse. Mirrors EllipseRenderUnit.IsGradientBatchable.
     /// <summary>THE one statement of what this batch draws - the render unit asks THIS, never its own copy.</summary>
     public static bool WantsBatch(EllipsePayload p)
     {
@@ -31,8 +30,8 @@ internal sealed class GradientEllipseCollector : BrushSdfCollector<GradientRectI
         if (p.Brush is not GradientBrush g) return false;
         if (g is not MeshGradientBrush && g.GradientStops.Count == 0) return false;   // mesh carries corners, not stops
         if (!GradientBake.FitsBatch(g)) return false;
-        if (!RectBatchCollector.IsPenBatchable(p.Pen)) return false;
-        return EllipseBatchCollector.IsWholeBatchable(p);
+        if (!RectBatchCollector.CarriesPen(p.Pen, p.IsOutlineAlone)) return false;
+        return EllipseBatchCollector.IsCutBatchable(p);
     }
 
     public bool CanBatch(EllipsePayload p) => WantsBatch(p);
@@ -55,7 +54,14 @@ internal sealed class GradientEllipseCollector : BrushSdfCollector<GradientRectI
         item = default;
         if (p.Brush is not GradientBrush g) return false;
         // cornerRadius = 0 (unused by the ellipse branch); the shape selects the ellipse SDF in the shared gradient shader.
-        return GradientRectCollector.BakeGradientItem(g, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen, world, opacity, BrushShape.Ellipse, transformSlot, fadeSlot, out item);
+        if (!GradientRectCollector.BakeGradientItem(g, p.DestinationRect, ProceduralGeometry.CornerRadius.Empty, p.Pen,
+                world, opacity, BrushShape.Ellipse(p, (float)world.M11), transformSlot, fadeSlot, out item))
+        {
+            return false;
+        }
+
+        item.Clip.Z = p.IsOutlineAlone ? 1 : 0;
+        return true;
     }
 
     /// <summary>Bake one unit into the patch stage - see BatchArena. Same bake TryAdd uses; it just lands in the stage

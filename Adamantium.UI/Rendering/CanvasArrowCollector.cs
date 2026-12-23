@@ -45,7 +45,7 @@ internal sealed class CanvasArrowCollector : SdfBatchCollector<CanvasArrowItem>
         if (p.Brush is not CanvasArrowBrush arrow) return false;
 
         // A pen would be a border round the arrow, which is not a thing an arrow has - its own thickness is the shape.
-        return p.Pen == null && arrow.Thickness > 0;
+        return p.Pen == null && !p.IsOutlineAlone && arrow.Thickness > 0;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);

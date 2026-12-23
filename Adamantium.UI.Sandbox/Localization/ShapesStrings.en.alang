@@ -49,6 +49,7 @@
     <Phrase Key="Fill" Text="Fill — off leaves the outline alone, the way a ring gauge is drawn"/>
 
     <Phrase Key="Border" Text="Border — a thickness per side, a radius per corner, all drawn by one SDF instance:"/>
+    <Phrase Key="InPenBrush" Text="In the pen's brush:"/>
     <Phrase Key="FlatSwatch" Text="Flat swatch:"/>
     <Phrase Key="Alpha" Text="Alpha"/>
     <Phrase Key="Sides" Text="Sides"/>

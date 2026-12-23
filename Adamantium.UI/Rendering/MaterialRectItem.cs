@@ -38,7 +38,8 @@ public struct MaterialRectItem
     public Vector4F Stroke0;
     public Vector4F Stroke1;
 
-    /// <summary>.x = the ROUNDED CLIP's slot, or -1; .yzw spare. Its own field rather than one of Stroke1's unused
+    /// <summary>.x = the ROUNDED CLIP's slot, or -1; .y = the pen's floor, in device pixels (0 none); .z = 1: the outline
+    /// alone is colored; .w spare. Its own field rather than one of Stroke1's unused
     /// components: those are the pen's dash/trim/flags, unused only because this batch bakes solid pens today.</summary>
     public Vector4F Clip;
 
@@ -53,4 +54,8 @@ public struct MaterialRectItem
     /// <summary>Surfaces only: .x grain direction and .y light angle (radians), .z light elevation (0 grazing, 1 straight
     /// on), .w the wood figure code (sawing and varnish).</summary>
     public Vector4F Light;
+
+    /// <summary>A rect's border thickness per side - left, top, right, bottom, in <see cref="StrokeColor"/>; all zero for
+    /// none.</summary>
+    public Vector4F Inset;
 }

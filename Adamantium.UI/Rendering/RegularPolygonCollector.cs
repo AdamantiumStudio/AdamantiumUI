@@ -74,7 +74,7 @@ internal sealed class RegularPolygonCollector : ShapeSdfCollector<PolygonItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var color = RectBatchCollector.FillColor(p.Brush, opacity);
+        var color = RectBatchCollector.FillColor(p.IsOutlineAlone ? null : p.Brush, opacity);
 
         var sx = world.M11; var sy = world.M22; var tx = world.M41; var ty = world.M42;
         var r = p.DestinationRect;
