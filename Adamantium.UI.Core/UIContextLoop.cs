@@ -1,9 +1,7 @@
-using Adamantium.UI.Core;
+namespace Adamantium.UI.Core;
 
-namespace Adamantium.UI3D;
-
-/// <summary>Work done on a universe's thread as the loop of its UI: what is made there answers there.</summary>
-internal static class UIContextLoop
+/// <summary>Work done as the loop of a UI context on a thread that runs other work too: a universe's, a page's.</summary>
+public static class UIContextLoop
 {
     /// <summary>Runs <paramref name="work"/> here as the loop of <paramref name="context"/>.</summary>
     public static void RunAsTheLoop(this IUIContext context, Action work)

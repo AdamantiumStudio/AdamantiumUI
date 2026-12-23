@@ -1,3 +1,4 @@
+using System.Globalization;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
@@ -292,6 +293,60 @@ public class InputTests
 
         await _page.MoveMouseAsync(200, AddStage);
         await UntilAsync(async () => await ReadCursorAsync() == "default", "no arrow beside the button");
+    }
+
+    [Test]
+    public async Task AWindowThePageZooms_IsClicked_WhereItShowsTheButton()
+    {
+        const double zoom = 1.5;
+        await ZoomAsync(zoom);
+        await _page.ClickAsync(60 * zoom, Top + (AddStage - Top) * zoom);
+        await _page.ClickAsync(40 * zoom, Top + (Crew - Top) * zoom);
+        await ZoomAsync(1);
+
+        await ShowsAsync(flight =>
+        {
+            flight.Stages = 1;
+            flight.HasCrew = true;
+        });
+
+        Task ZoomAsync(double zoomed) => _page.EvaluateAsync($$"""
+            {
+                const canvas = document.querySelector('canvas');
+                canvas.parentElement.style.width = '{{Width * zoomed}}px';
+                canvas.parentElement.style.height = '{{Height * zoomed}}px';
+                canvas.style.zoom = {{zoomed.ToString(CultureInfo.InvariantCulture)}};
+            }
+            """);
+    }
+
+    [Test]
+    public async Task TheThemesOwnPictures_AreDrawn_OnceTheThemeIsChangedAndBack()
+    {
+        const int themesTop = 2 * Top + 3 * Height;
+        var folder = TestContext.CurrentContext.WorkDirectory;
+        var (expected, seen) = (Path.Combine(folder, "Themes.vulkan.png"), Path.Combine(folder, "Themes.webgpu.png"));
+        using (var picture = SandboxPage.Desktop.Draw<ThemesWindow>(Width, Height))
+        {
+            picture.Save(expected, ImageFileType.Png);
+        }
+
+        await _page.EvaluateAsync($"scrollTo(0, {themesTop})");
+        await UntilAsync(async () => await CountDifferentAsync() < MostDifferent, "the window has not started");
+        await _page.ClickAsync(60, 40);
+        await UntilAsync(async () => await CountDifferentAsync() > MostDifferent, "the theme has not changed");
+        await Task.Delay(500);
+        await _page.ClickAsync(60, 40);
+        await _page.MoveMouseAsync(700, 600);
+
+        await UntilAsync(async () => await CountDifferentAsync() < MostDifferent,
+            $"the window looks different: {expected}, {seen}");
+
+        async Task<int> CountDifferentAsync()
+        {
+            await File.WriteAllBytesAsync(seen, await _page.TakePictureAsync(0, themesTop, Width, Height));
+            return SandboxPage.CountDifferent(expected, seen, Width, Height);
+        }
     }
 
     private static void ScrollToEnd(FlightWindow window) =>

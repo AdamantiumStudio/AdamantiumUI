@@ -1,0 +1,10 @@
+<Window xmlns="http://adamantium/ui"
+        xmlns:x="http://adamantium/ui/xaml/extensions"
+        Title="Themes">
+    <Grid Margin="24" RowDefinitions="Auto,24,Auto" ColumnDefinitions="Auto,24,Auto">
+        <Button Content="Change the theme" Command="{Binding ChangeThemeCommand}"/>
+        <!-- Their arrows are the theme's own drawings. -->
+        <DropDownButton Grid.Row="2" Content="Flight log"/>
+        <SplitButton Grid.Row="2" Grid.Column="2" Content="Dock at Bay 3"/>
+    </Grid>
+</Window>

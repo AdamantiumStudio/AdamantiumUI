@@ -23,6 +23,9 @@ const sizes = new ResizeObserver(entries => {
     sizeAll();
 });
 
+// CSS zoom changes the canvas's size in its own units, though it takes as many pixels as before.
+const zooms = new ResizeObserver(() => sizeAll());
+
 // Browser zoom changes the scale alone, which no observer tells of.
 addEventListener('resize', () => sizeAll());
 
@@ -33,13 +36,16 @@ function findPlace(name) {
         places.find(place => place.dataset.adamantiumWindow === '');
 }
 
+// How many times CSS zoom enlarges what an element shows: a window grows with its place, popups and all.
+const zoomOf = element => element.currentCSSZoom ?? 1;
+
 // Gives the canvas as many pixels as it takes on the screen; true when that is another size or scale than it had.
 function fitPixels(shown) {
     const { canvas, pixels } = shown;
-    const scale = devicePixelRatio;
+    const scale = devicePixelRatio * zoomOf(canvas);
     const box = canvas.getBoundingClientRect();
-    const count = (exact, measured) =>
-        Math.max(1, Math.abs(exact - measured * scale) < 1 ? exact : Math.round(measured * scale));
+    const count = (exact, measured) => Math.max(1,
+        Math.abs(exact - measured * devicePixelRatio) < 1 ? exact : Math.round(measured * devicePixelRatio));
     const width = count(pixels?.width, box.width);
     const height = count(pixels?.height, box.height);
     if (canvas.width === width && canvas.height === height && shown.scale === scale) {
@@ -152,6 +158,8 @@ export function openCanvas(id, name, width, height) {
         sizes.observe(canvas);
     }
 
+    zooms.observe(canvas);
+
     return shown.coversPage;
 }
 
@@ -163,6 +171,11 @@ export function getSize(id) {
 export function closeCanvas(id) {
     const { canvas, text } = canvases.get(id);
     sizes.unobserve(canvas);
+    zooms.unobserve(canvas);
+    if (pressed?.id === id) {
+        pressed = null;
+    }
+
     canvases.delete(id);
     text.remove();
     canvas.remove();

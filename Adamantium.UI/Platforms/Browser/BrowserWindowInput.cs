@@ -62,7 +62,7 @@ internal sealed class BrowserWindowInput : IDisposable
         _input.IsBusy = true;
         try
         {
-            _context.Dispatcher.Drain();
+            _context.RunAsTheLoop(_context.Dispatcher.Drain);
         }
         finally
         {
