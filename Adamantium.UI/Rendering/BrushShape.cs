@@ -26,11 +26,11 @@ internal readonly record struct BrushShape(BrushShapeKind Kind, Vector4F Numbers
         _ => RectBatchCollector.MaxOf(radii)
     };
 
-    /// <summary>The length of the outline a pen's dashes are fitted to; 0 for a polygon, dashed elsewhere.</summary>
+    /// <summary>The length of the outline a pen's dashes are fitted to.</summary>
     public double ContourLength(Rect box, CornerRadius corners) => Kind switch
     {
         BrushShapeKind.Ellipse => EllipseBatchCollector.EllipsePerimeter(box.Width / 2.0, box.Height / 2.0),
-        BrushShapeKind.Polygon => 0,
+        BrushShapeKind.Polygon => RegularPolygonCollector.PolygonPerimeter(box, (int)Numbers.X, Numbers.Y),
         _ => RectBatchCollector.RoundedRectPerimeter(box, corners)
     };
 

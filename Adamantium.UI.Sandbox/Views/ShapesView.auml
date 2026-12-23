@@ -566,8 +566,15 @@
                             BorderThickness="{Binding Border.Thickness}"
                             CornerRadius="{Binding Border.Corners}"/>
                 </Grid>
-                <!-- The same border in whatever brush the pen above paints with: a brush colors it and never changes it. -->
-                <TextBlock x:Name="BorderInPenBrushLabel" Text="{Localize ShapesStrings.InPenBrush}" Margin="0,8,0,4"/>
+                <!-- The same border in the pen's brush, chosen here too: a brush colors it and never changes it. -->
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
+                    <TextBlock x:Name="BorderInPenBrushLabel" Text="{Localize ShapesStrings.InPenBrush}" MinWidth="80"
+                               VerticalAlignment="Center" MarginRight="8"/>
+                    <DropDown AutomationProperties.AutomationId="BorderBrushKind"
+                              AutomationProperties.LabeledBy="{Binding ElementName=BorderInPenBrushLabel}" Width="176"
+                              EnumType="{x:Type vm:StrokeBrushKind}" SelectedItem="{Binding Stroke.BrushKind, Mode=TwoWay}"
+                              ItemTemplate="{ResourceReference ShapesWord}"/>
+                </StackPanel>
                 <Border x:Name="BorderInPenBrush" AutomationProperties.LabeledBy="{Binding ElementName=BorderInPenBrushLabel}"
                         Width="220" Height="140" Background="#1E3A8A"
                         BorderBrush="{Binding Stroke.StrokeBrush}"
