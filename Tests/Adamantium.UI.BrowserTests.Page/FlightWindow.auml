@@ -6,6 +6,9 @@
         <Button Grid.Row="2" Content="Add a stage" Command="{Binding AddStageCommand}" Cursor="Hand"
                 HorizontalAlignment="Left"/>
         <CheckBox Grid.Row="4" Content="With a crew" IsChecked="{Binding HasCrew, Mode=TwoWay}"/>
+        <TextBlock Grid.Row="4" HorizontalAlignment="Right" VerticalAlignment="Center" Focusable="False">
+            <Hyperlink NavigateUri="https://example.com/route" TextDecorations="None">Route</Hyperlink>
+        </TextBlock>
         <StackPanel Grid.Row="6" Spacing="4">
             <TextBlock Text="{Binding Rocket}"/>
             <TextBlock Text="{Binding Stages}"/>

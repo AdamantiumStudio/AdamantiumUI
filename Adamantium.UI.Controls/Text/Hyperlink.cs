@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
 using Adamantium.Core.Commands;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -12,7 +14,7 @@ namespace Adamantium.UI.Controls.Text;
 /// <see cref="Click"/>, runs its <see cref="Command"/>, and asks to go to its <see cref="NavigateUri"/>: unless a
 /// <see cref="RequestNavigate"/> handler takes that on, a web or mail address opens in the system's own handler; any
 /// other scheme (a file, a custom protocol) goes nowhere without a handler.</summary>
-public class Hyperlink : Span
+public partial class Hyperlink : Span
 {
     public static readonly AdamantiumProperty NavigateUriProperty = AdamantiumProperty.Register(nameof(NavigateUri),
         typeof(Uri), typeof(Hyperlink), new PropertyMetadata(null));
@@ -84,6 +86,13 @@ public class Hyperlink : Span
             return false;
         }
 
+        if (OperatingSystem.IsBrowser())
+        {
+            // A page starts no programs: the browser opens a site beside it, and hands a letter to the mail program.
+            OpenFromPage(uri.AbsoluteUri, uri.Scheme == Uri.UriSchemeMailto ? "_self" : "_blank", "noopener");
+            return true;
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
@@ -98,6 +107,11 @@ public class Hyperlink : Span
     /// <summary>Whether <paramref name="uri"/> is an address <see cref="Open"/> hands to the system: a web or mail one.</summary>
     public static bool CanOpen(Uri uri) =>
         uri is { IsAbsoluteUri: true } && uri.Scheme is "http" or "https" or "mailto";
+
+    [SupportedOSPlatform("browser")]
+    [JSImport("globalThis.open")]
+    [return: JSMarshalAs<JSType.Discard>]
+    private static partial void OpenFromPage(string address, string target, string features);
 
     private TextBlock Block()
     {
