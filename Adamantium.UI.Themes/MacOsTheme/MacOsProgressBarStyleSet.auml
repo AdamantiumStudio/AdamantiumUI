@@ -38,6 +38,9 @@
          Width of a horizontal one. -->
     <Style Selector="ProgressBar">
         <PropertyTrigger Property="Orientation" Value="Vertical">
+            <!-- The least length goes with the bar to its height; across it is as thin as the track. -->
+            <Setter Property="MinWidth" Value="{ResourceReference SliderTrackThickness}"/>
+            <Setter Property="MinHeight" Value="{ResourceReference ControlMinLength}"/>
             <Setter TargetName="PART_Track" Property="Width" Value="{ResourceReference SliderTrackThickness}"/>
             <Setter TargetName="PART_Track" Property="Height" Value="Auto"/>
             <Setter TargetName="PART_Track" Property="HorizontalAlignment" Value="Center"/>
