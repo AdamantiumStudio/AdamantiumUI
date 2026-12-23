@@ -75,6 +75,19 @@ public class InputTests
     }
 
     [Test]
+    public async Task ALinkToASite_OpensItInATabOfItsOwn()
+    {
+        await _page.EvaluateAsync("""
+                                  window.opened = [];
+                                  window.open = (address, target) => { window.opened.push(`${address} ${target}`); return null; };
+                                  """);
+        await _page.ClickAsync(210, Crew);
+
+        await UntilAsync(async () => await _page.EvaluateAsync("window.opened.join()") == "https://example.com/route _blank",
+            "the page has opened nothing");
+    }
+
+    [Test]
     public async Task AButtonPressedOutsideTheWindow_PressesNothingInIt()
     {
         await _page.MoveMouseAsync(600, Crew);
