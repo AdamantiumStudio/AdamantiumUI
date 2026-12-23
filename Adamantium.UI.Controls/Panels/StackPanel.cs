@@ -14,6 +14,8 @@ public class StackPanel : VirtualizingPanel
    private const int Buffer = 2;
 
    private double _itemExtent = 1;   // measured (uniform) item size along the stacking axis
+   private IMeasurableComponent _probe;
+   private double _probeExtent;
    private int _lastFirst;           // remembered window start -> the probe index next pass
    private double _lastViewport;     // last FINITE scroll-axis viewport -> window size when a measure comes in infinite (tab-entry)
    private const double DefaultViewport = 1080.0;   // fallback viewport (px) before any real one is known
@@ -340,6 +342,7 @@ public class StackPanel : VirtualizingPanel
 
       probe.Measure(childConstraint);
       var probeExtent = vertical ? probe.DesiredSize.Height : probe.DesiredSize.Width;
+      RememberProbe(probe, probeExtent);
       // Rows laid out on a baseline grid each stand at the same phase of it, so each lays out as the probe did.
       var gridStep = BaselineGridStep;
       _gridPitch = vertical && gridStep > 0 && !double.IsInfinity(gridStep) && LaysOutByPlace(probe) ? gridStep : 0;
@@ -394,6 +397,28 @@ public class StackPanel : VirtualizingPanel
       var slots = SlotCount(count);
       var mainExtent = slots * Pitch + ExtraBefore(slots) - Math.Max(0, Spacing);
       return vertical ? new Size<double>(crossMax, mainExtent) : new Size<double>(mainExtent, crossMax);
+   }
+
+   private void RememberProbe(IMeasurableComponent probe, double extent)
+   {
+      _probe = probe;
+      _probeExtent = extent;
+   }
+
+   protected override void OnChildSizeChanged(MeasurableUIComponent child)
+   {
+      // Every row is as long as the probed one: a picture that loads later makes them all longer.
+      if (IsItemsHost && IsVirtualizing && ReferenceEquals(child, _probe))
+      {
+         var extent = Orientation == Orientation.Vertical ? child.DesiredSize.Height : child.DesiredSize.Width;
+         if (extent > 0 && extent != _probeExtent)
+         {
+            InvalidateMeasure();
+            return;
+         }
+      }
+
+      base.OnChildSizeChanged(child);
    }
 
    protected override void ArrangeVirtualized(Size<double> finalSize, Vector2<double> offset)
@@ -475,6 +500,7 @@ public class StackPanel : VirtualizingPanel
       var probe = (IMeasurableComponent)RealizeInWindow(probeIndex);
       probe.Measure(childConstraint);
       var probeExtent = vertical ? probe.DesiredSize.Height : probe.DesiredSize.Width;
+      RememberProbe(probe, probeExtent);
       if (probeExtent > 0 && ExtraAt(probeIndex) == 0) _itemExtent = probeExtent;
 
       ProbeHeaderExtents(childConstraint, vertical);

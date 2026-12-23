@@ -12,3 +12,5 @@
   and pushed its neighbors away.
 - A binding or a `{ResourceReference}` written inside an `<Aura>` or a `<Shadow>` did nothing and said nothing: the glow
   stayed as it was by default. Both now read the data and the resources of the element wearing them, as a brush does.
+- The rows of a list stayed as low as they were while a picture in them was loading. A virtualized `StackPanel` now follows
+  the row it takes the height from, and a `WrapPanel` grows its cells to an item that got bigger.

@@ -1012,13 +1012,21 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     /// children, so a child's size change DOES propagate up. A virtualizing items host overrides this further.</summary>
     public virtual bool IsMeasureBoundary => !Double.IsNaN(Width) && !Double.IsNaN(Height);
 
-    /// <summary>Decides when a parent must hear that this element's contribution changed: not while the parent measures us,
-    /// and not at a measure boundary (fixed size or virtualizing host).</summary>
+    /// <summary>Tells the parent that this element's contribution changed, unless it is measuring us.</summary>
     internal override void NotifyParentOfContributionChange()
     {
-        if (VisualParent is MeasurableUIComponent { IsMeasureValid: true, _measuring: false, IsMeasureBoundary: false } parent)
+        if (VisualParent is MeasurableUIComponent { IsMeasureValid: true, _measuring: false } parent)
         {
-            parent.InvalidateMeasure();
+            parent.OnChildSizeChanged(this);
+        }
+    }
+
+    /// <summary>A child takes another size than this element was measured with; a measure boundary ignores it.</summary>
+    protected virtual void OnChildSizeChanged(MeasurableUIComponent child)
+    {
+        if (!IsMeasureBoundary)
+        {
+            InvalidateMeasure();
         }
     }
 

@@ -947,6 +947,19 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       return horizontal ? new Size<double>(flow, scroll) : new Size<double>(scroll, flow);
    }
 
+   protected override void OnChildSizeChanged(MeasurableUIComponent child)
+   {
+      // An item that takes more room than its cell - its picture loaded - grows every cell.
+      if (IsItemsHost && IsVirtualizing && Owner.ItemContainerGenerator.IndexFromContainer(child) >= 0
+          && GrowCell(Orientation == Orientation.Horizontal, child.DesiredSize))
+      {
+         InvalidateMeasure();
+         return;
+      }
+
+      base.OnChildSizeChanged(child);
+   }
+
    // Grow the uniform cell to fit a measured item, but never along an axis the user pinned via ItemWidth/ItemHeight.
    private bool GrowCell(bool horizontal, Size<double> desired)
    {
