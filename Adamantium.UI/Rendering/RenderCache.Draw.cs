@@ -680,11 +680,15 @@ public partial class RenderCache
         if (_haloLivingOver != null) _haloLivingOver.DrewMoving = false;
         if (_patternBatch != null) _patternBatch.DrewMoving = false;
         if (_fractalBatch != null) _fractalBatch.DrewMoving = false;
-        if (_instancedFill != null) _instancedFill.DrewMoving = false;
+        if (_instancedFill != null)
+        {
+            _instancedFill.DrewMoving = false;
+            _instancedFill.DrewMovingFractal = false;
+        }
+
         _unitDrewMoving = false;
     }
 
-    // A unit drawn on its own this frame drew something that flows with the noise clock (see IRenderUnit.DrawsMoving).
     private bool _unitDrewMoving;
 
     // What the instance's flow clocks read, taken once a frame: the batches and units read the same.
@@ -704,7 +708,9 @@ public partial class RenderCache
         return (animations?.NoiseClock.Advancing == true
                 && (_haloLivingUnder?.DrewMoving == true || _haloLivingOver?.DrewMoving == true
                     || _patternBatch?.DrewMoving == true || _instancedFill?.DrewMoving == true || _unitDrewMoving))
-               || (animations?.FractalClock.Advancing == true && _fractalBatch?.DrewMoving == true);
+               || (animations?.FractalClock.Advancing == true
+                   && (_fractalBatch?.DrewMoving == true || _instancedFill?.DrewMovingFractal == true
+                       || _unitDrewMoving));
     }
 
     /// <summary>Renders every cached unit with no scissor management. Used by GPU-free tests (no device).</summary>
@@ -2167,7 +2173,7 @@ public partial class RenderCache
             // it (see ExecuteOps). It costs the group its rect-only slot patch, not the node its move.
             if (_recording) group.NotBatchable($"perUnitDraw<{unit.GetType().Name}>");
             RefreshOverlayFade(unit);   // the chain from the table, as the replay does it - see RefreshOverlayFade
-            unit.SetNoisePhase(_flowTimes.Noise);
+            unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
             unit.Render();
             _unitDrewMoving |= unit.DrawsMoving;
             if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder, OrderFirst = _recordOrder });

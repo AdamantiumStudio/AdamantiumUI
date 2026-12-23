@@ -7,7 +7,8 @@
   unequal sides round a material.
 - A ring filled with a gradient, a pattern, noise, a picture or a material was drawn as the whole ellipse, and so was a
   part of an ellipse in a material.
-- A fractal fills an ellipse and a regular polygon, not a rectangle alone.
+- A fractal fills any shape, not a rectangle alone, and a pen in one shows it along any line instead of its two colors
+  mixed into one.
 - A regular polygon in a material stood at the wrong angle and lost its ring.
 - The ground showed faintly through where a border meets its fill along a round corner.
 - An outline over a fill in a gradient or a pattern ignored the pen's `MinimumDeviceThickness` and `FitDashesToContour`.

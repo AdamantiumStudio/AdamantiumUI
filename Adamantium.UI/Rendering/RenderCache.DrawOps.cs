@@ -109,7 +109,7 @@ public partial class RenderCache
                         }
 
                         RefreshOverlayFade(op.Unit);
-                        op.Unit.SetNoisePhase(_flowTimes.Noise);
+                        op.Unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
                         op.Unit.Render();
                         _unitDrewMoving |= op.Unit.DrawsMoving;
                         break;
@@ -172,7 +172,7 @@ public partial class RenderCache
     {
         RepointIfItMoved(unit);
         RefreshOverlayFade(unit);
-        unit.SetNoisePhase(_flowTimes.Noise);
+        unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
         _unitDrewMoving |= unit.DrawsMoving;
     }
 

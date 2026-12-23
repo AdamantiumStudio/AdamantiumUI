@@ -93,7 +93,8 @@ internal sealed class PaintedLetters
     private static void FillThrough(IDrawingSession session, Brush brush, Geometry outline, Pen thickener,
         Matrix4x4F transform, Placement placement)
     {
-        // A brush that fills rectangles alone: its rectangle, seen through the letters.
+        // A brush that fills rectangles alone, or a fractal, which zooms deep there alone: its rectangle, seen through
+        // the letters.
         session.PushGroup(placement != null
             ? new DrawingGroupOptions { Clip = outline, ClipPlacement = placement }
             : thickener != null

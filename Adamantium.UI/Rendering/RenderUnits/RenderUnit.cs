@@ -339,9 +339,12 @@ public abstract class RenderUnit<TPayload> : DeferredDisposableObject, IRenderUn
 
     public bool DrawsMoving => StrokeRenderer is GpuStrokeRenderComponent { DrawsMoving: true };
 
-    public void SetNoisePhase(double phase)
+    public void SetFlowPhases(double noise, double fractal)
     {
-        if (StrokeRenderer is GpuStrokeRenderComponent stroke) stroke.NoisePhase = phase;
+        if (StrokeRenderer is not GpuStrokeRenderComponent stroke) return;
+
+        stroke.NoisePhase = noise;
+        stroke.FractalPhase = fractal;
     }
 
     /// <summary>Places what was just built in the walk - after this frame's <see cref="PreRender"/>, inside the pass - and
@@ -479,16 +482,14 @@ public class GeometryRenderUnit : RenderUnit<GeometryPayload>, IStrokeOnlyUnit
         return true;
     }
 
-    /// <summary>This unit's AA edge rides the instanced flush, where it is drawn AFTER every pending fill - so it is the
-    /// one that can land on a later shape's fill (see the overlap flush in the draw loop).</summary>
     public bool HasInstancedFringe =>
         InstancedFillCollector.Enabled && !DrawsCurves && _frozenMesh is { Ring.Length: > 0 } &&
-        Payload.Brush is SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush;
+        Payload.Brush is SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush or FractalBrush;
 
-    /// <summary>Whether its instanced fill is drawn from its curves, its edge exact with it: no fringe at all.</summary>
     public bool DrawsCurves =>
         InstancedFillCollector.Enabled && InstancedFillCollector.CurvesEnabled && _frozenMesh?.Curves != null &&
-        Payload.Brush is SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush or TileBrush or MaterialBrush;
+        Payload.Brush is SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush or FractalBrush or TileBrush
+            or MaterialBrush;
 
     public override bool TryGetInstancedFill(out GeometryKey key, out object mesh, out Vector4F color)
     {
@@ -525,8 +526,8 @@ public class GeometryRenderUnit : RenderUnit<GeometryPayload>, IStrokeOnlyUnit
         return true;
     }
 
-    // Pattern/noise sibling of TryGetInstancedGradientFill: a PatternBrush/NoiseBrush fill on arbitrary geometry batches
-    // through the pattern instanced-fill path - the SAME procedural brushes the SDF rect batch handles, now on any shape.
+    // Procedural sibling of TryGetInstancedGradientFill: a pattern, noise or fractal on arbitrary geometry batches
+    // through the pattern instanced-fill path - the SAME procedural brushes the SDF batches handle, on any shape.
     // Returns the shared-mesh key, the frozen mesh, the brush, and the shape's LOCAL bounds (the shader maps a fragment's
     // local pos to the pattern origin).
     /// <summary>The distance field a halo on this geometry reads, baked once per SHAPE and shared by every element that
@@ -589,7 +590,7 @@ public class GeometryRenderUnit : RenderUnit<GeometryPayload>, IStrokeOnlyUnit
         out Rect localBounds, out double opacity)
     {
         key = default; mesh = null; brush = null; localBounds = default; opacity = 1.0;
-        if (Payload.Brush is not (PatternBrush or NoiseBrush)) return false;
+        if (Payload.Brush is not (PatternBrush or NoiseBrush or FractalBrush)) return false;
         if (!TryBatchedShape(out var fm, out var shapeKey)) return false;
 
         key = shapeKey;

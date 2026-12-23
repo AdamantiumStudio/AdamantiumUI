@@ -239,6 +239,7 @@ float4 BrushBounds;       // the shape's local bounds: minXY, sizeXY
 #include "Includes/PatternMath.fxh"
 #include "Includes/TileMath.fxh"
 #include "Includes/ColorMath.fxh"
+#include "Includes/FractalMath.fxh"
 
 // A PatternBrush / NoiseBrush, as PatternBrushRecord packs it (see PatternFill).
 float4 PParams;           // .y the kind, .z the cell in local units
@@ -247,6 +248,14 @@ float4 PColor2;
 float4 PColor3;
 float4 PNoise;
 float4 PAnim;
+
+// A FractalBrush, as FractalFill holds it, and which formula it draws.
+float4 FParams;
+float4 FGeom;
+float4 FJulia;
+float4 FColor1;
+float4 FColor2;
+int FFormula;
 
 // A picture, laid out by ImageTiling over the box (see TileSourceUv) - SourceTexture and SourceSampler, or a layer of a
 // texture array.
@@ -985,7 +994,8 @@ void BrushPoint(PSInput input, out float2 p, out float4 box)
 }
 
 // The stroke's color at this pixel. `family` is a literal from the entry point - 0 a solid color or a gradient, 1 a
-// pattern or noise, 2 a picture, 3 a picture in a layer of a texture array - so each pass keeps only its own brush.
+// pattern or noise, 2 a picture, 3 a picture in a layer of a texture array, 4 a fractal - so each pass keeps only
+// its own brush.
 TAKES_PIXEL_INPUT
 float4 StrokeColorAt(PSInput input, int family)
 {
@@ -1007,6 +1017,17 @@ float4 StrokeColorAt(PSInput input, int family)
         it.Noise = PNoise;
         it.Anim = PAnim;
         return PatternFillColor(it, int(PParams.y), p - box.xy, p - (box.xy + box.zw * 0.5), max(box.w * 0.5, 1e-4));
+    }
+
+    if (family == 4)
+    {
+        FractalFill it;
+        it.Params = FParams;
+        it.Geom = FGeom;
+        it.Julia = FJulia;
+        it.Color1 = FColor1;
+        it.Color2 = FColor2;
+        return FractalColor(it, p - (box.xy + box.zw * 0.5), box.zw * 0.5, FFormula);
     }
 
     if (family >= 2)
@@ -1041,6 +1062,7 @@ float4 StrokeShade(PSInput input, int family)
 [shader("fragment")] float4 StrokePatternPS(PSInput input) : SV_Target { LoadUniforms(); return StrokeShade(input, 1); }
 [shader("fragment")] float4 StrokeTexturePS(PSInput input) : SV_Target { LoadUniforms(); return StrokeShade(input, 2); }
 [shader("fragment")] float4 StrokeLayerPS(PSInput input) : SV_Target { LoadUniforms(); return StrokeShade(input, 3); }
+[shader("fragment")] float4 StrokeFractalPS(PSInput input) : SV_Target { LoadUniforms(); return StrokeShade(input, 4); }
 
 // A batched stroke's record, loaded for its fragment, and what its element's fade and rounded clip leave of it.
 TAKES_PIXEL_INPUT
@@ -1116,6 +1138,7 @@ UnionOutput StrokeUnionShade(PSInput input, int family)
 [shader("fragment")] UnionOutput StrokePatternUnionDrawPS(PSInput input) { LoadUniforms(); return StrokeUnionShade(input, 1); }
 [shader("fragment")] UnionOutput StrokeTextureUnionDrawPS(PSInput input) { LoadUniforms(); return StrokeUnionShade(input, 2); }
 [shader("fragment")] UnionOutput StrokeLayerUnionDrawPS(PSInput input) { LoadUniforms(); return StrokeUnionShade(input, 3); }
+[shader("fragment")] UnionOutput StrokeFractalUnionDrawPS(PSInput input) { LoadUniforms(); return StrokeUnionShade(input, 4); }
 
 [shader("fragment")]
 UnionOutput StrokeBatchUnionDrawPS(PSInput input)
@@ -1183,6 +1206,18 @@ technique Stroke
     {
         VertexShader = StrokePullVS;
         PixelShader = StrokeLayerUnionDrawPS;
+    }
+
+    pass FractalDraw
+    {
+        VertexShader = StrokePullVS;
+        PixelShader = StrokeFractalPS;
+    }
+
+    pass FractalUnionDraw
+    {
+        VertexShader = StrokePullVS;
+        PixelShader = StrokeFractalUnionDrawPS;
     }
 
     // A batch of solid strokes, one draw a record: one pass when they are opaque, the union's two when they show through.

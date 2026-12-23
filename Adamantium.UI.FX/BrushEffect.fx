@@ -15,6 +15,7 @@
 #include "Includes/BrushData.fxh"
 #include "Includes/GradientMath.fxh"
 #include "Includes/ColorMath.fxh"
+#include "Includes/FractalMath.fxh"
 #include "Includes/CurveMath.fxh"
 #include "Includes/CurveTiles.fxh"
 #include "Includes/CurveQuad.fxh"
@@ -674,10 +675,29 @@ PatFillPSInput PatternCurveVS(uint vertexId : SV_VertexID, uint instanceId : SV_
     return o;
 }
 
+// A fractal on the same instances, which carry its numbers in the pattern's fields (InstancedFillCollector packs them).
 TAKES_PIXEL_INPUT
-float4 PatternCurveShade(PatFillPSInput input, int kind)
+float4 FractalMeshShade(PatFillPSInput input, int formula)
 {
-    float4 c = PatternMeshShade(input, kind);
+    POINTER(PatternGeomData) items = PatternGeometries;
+    PatternGeomData it = items[input.InstId];
+
+    FractalFill fractal;
+    fractal.Params = float4(0.0, it.Color3.y, 0.0, it.Color3.x);
+    fractal.Geom = float4(it.Anim.xy, it.Params.z, it.Color3.z);
+    fractal.Julia = it.Noise;
+    fractal.Color1 = it.Color1;
+    fractal.Color2 = it.Color2;
+
+    float2 half = it.LocalBounds.zw * 0.5;
+    float4 c = FractalColor(fractal, input.Local - (it.LocalBounds.xy + half), half, formula);
+    return float4(c.rgb, c.a * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii));
+}
+
+// What the curves cover of a color.
+TAKES_PIXEL_INPUT
+float4 CurveCut(PatFillPSInput input, float4 c)
+{
     float coverage = CurveInkCoverage(input.Local, c.rgb);
     if (coverage <= 0.0)
     {
@@ -685,6 +705,18 @@ float4 PatternCurveShade(PatFillPSInput input, int kind)
     }
 
     return float4(c.rgb, c.a * coverage);
+}
+
+TAKES_PIXEL_INPUT
+float4 PatternCurveShade(PatFillPSInput input, int kind)
+{
+    return CurveCut(input, PatternMeshShade(input, kind));
+}
+
+TAKES_PIXEL_INPUT
+float4 FractalCurveShade(PatFillPSInput input, int formula)
+{
+    return CurveCut(input, FractalMeshShade(input, formula));
 }
 
 // ---- ONE ENTRY POINT PER KIND ---------------------------------------------------------------------------------------
@@ -745,6 +777,20 @@ float4 PatternCurveShade(PatFillPSInput input, int kind)
 [shader("fragment")] float4 NoiseVoronoiCurvePS(PatFillPSInput i)     : SV_Target { return PatternCurveShade(i, 106); }
 [shader("fragment")] float4 NoiseCombustibleCurvePS(PatFillPSInput i) : SV_Target { return PatternCurveShade(i, 107); }
 [shader("fragment")] float4 NoiseCircuitCurvePS(PatFillPSInput i)     : SV_Target { return PatternCurveShade(i, 108); }
+
+[shader("fragment")] float4 FractalQuadraticMeshPS(PatFillPSInput i)   : SV_Target { return FractalMeshShade(i, 0); }
+[shader("fragment")] float4 FractalBurningShipMeshPS(PatFillPSInput i) : SV_Target { return FractalMeshShade(i, 1); }
+[shader("fragment")] float4 FractalTricornMeshPS(PatFillPSInput i)     : SV_Target { return FractalMeshShade(i, 2); }
+[shader("fragment")] float4 FractalCelticMeshPS(PatFillPSInput i)      : SV_Target { return FractalMeshShade(i, 3); }
+[shader("fragment")] float4 FractalMultibrotMeshPS(PatFillPSInput i)   : SV_Target { return FractalMeshShade(i, 4); }
+[shader("fragment")] float4 FractalNewtonMeshPS(PatFillPSInput i)      : SV_Target { return FractalMeshShade(i, 5); }
+
+[shader("fragment")] float4 FractalQuadraticCurvePS(PatFillPSInput i)   : SV_Target { return FractalCurveShade(i, 0); }
+[shader("fragment")] float4 FractalBurningShipCurvePS(PatFillPSInput i) : SV_Target { return FractalCurveShade(i, 1); }
+[shader("fragment")] float4 FractalTricornCurvePS(PatFillPSInput i)     : SV_Target { return FractalCurveShade(i, 2); }
+[shader("fragment")] float4 FractalCelticCurvePS(PatFillPSInput i)      : SV_Target { return FractalCurveShade(i, 3); }
+[shader("fragment")] float4 FractalMultibrotCurvePS(PatFillPSInput i)   : SV_Target { return FractalCurveShade(i, 4); }
+[shader("fragment")] float4 FractalNewtonCurvePS(PatFillPSInput i)      : SV_Target { return FractalCurveShade(i, 5); }
 
 
 // ---- TEXTURED rounded rect: a fill whose color is SAMPLED rather than computed - SDF, one uv wrap, one sample, one
@@ -1111,39 +1157,77 @@ FractalPSInput FractalRectInstancedVS(uint vertexId : SV_VertexID, uint instance
     return o;
 }
 
-// Newton fractal for z^3 - 1: iterate z -= (z^3-1)/(3z^2) and color by which of the 3 cube roots of unity it converges to
-// (a different look from escape-time: smooth color basins with a fractal border). The two brush colors take two roots,
-// their blend the third; converging in more steps (near a border) darkens, so the boundary detail shows. Animate flows it.
-float4 NewtonColor(float2 z, int maxIt, bool animate, float4 c1, float4 c2)
+// PERTURBATION deep-zoom path (Quadratic z2+c past the deep threshold alone): iterate the SMALL delta from a
+// high-precision reference orbit (Z_n from Orbits) so the whole shader stays float32 - no fp64, no wall. `ref` is
+// FractalRectData.Ref, `p` the point from the middle of a box of this half size.
+// NOTE: the .fx parser does NOT accept unary '!', so bail flags are tested as (escaped) / (escaped == false).
+float4 FractalDeepColor(FractalFill it, float4 ref, float2 p, float2 half)
 {
-    float2 r0 = float2(1.0, 0.0);
-    float2 r1 = float2(-0.5, 0.8660254);
-    float2 r2 = float2(-0.5, -0.8660254);
-    int hit = -1;
-    int i = 0;
-    for (i = 0; i < maxIt; i++)
+    bool animate = it.Julia.z > 0.5;
+    int maxIt = FractalSteps(it);
+    bool mandelbrot = int(it.Params.y) == 1;   // C-mode: c is the fragment (else c is the Julia constant)
+
+    // One orbit step is a HI/LO pair: .xy the float that holds most of Z_n, .zw the residue it could not. A single
+    // float carries an O(1) reference to ~1e-7 ABSOLUTE, and at zoom 1e8 the whole view is 1.5e-8 across - the
+    // reference missed by more than the picture. The pair carries ~1e-14.
+    POINTER(float4) orbit = Orbits;
+    uint ofs = (uint)ref.x;
+    int rlen = (int)ref.y;
+    // pixel offset from the REFERENCE point: (pixel - view center) + (view center - C_ref). The second term (ref.zw)
+    // lets the CPU pick a reference OFF the view center (a longer-living orbit) without moving the view.
+    float2 delta = FractalOffset(it, p, half) + ref.zw;
+    // Segmented rebasing (Zhuoran): the orbit is indexed by the inner loop counter, and a rebase restarts the outer
+    // loop at j=0. Ref0 keeps its lo residue, or each rebase reinjects ~1e-7 error.
+    float4 Ref0p = orbit[ofs];
+    float2 Ref0 = Ref0p.xy;
+    float2 Ref0l = Ref0p.zw;
+    float2 dz = mandelbrot ? float2(0.0, 0.0) : delta;   // Delta = z - Ref[j]. Julia: z0 offset. Mandelbrot: 0.
+    float2 dc = mandelbrot ? delta : float2(0.0, 0.0);   // per-iteration additive. Mandelbrot: dc. Julia: 0.
+    int pi = 0;                 // true iteration count (drives the smooth color)
+    float2 pz = float2(0.0, 0.0);
+    bool escaped = false;
+    bool done = false;
+    for (int seg = 0; seg < maxIt; seg++)   // one segment per rebase
     {
-        float2 z2 = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y);              // z², проверка UTF-8
-        float2 z3 = float2(z2.x * z.x - z2.y * z.y, z2.x * z.y + z2.y * z.x);    // z^3
-        float2 num = float2(z3.x - 1.0, z3.y);                                  // z^3 - 1
-        float2 den = float2(3.0 * z2.x, 3.0 * z2.y);                            // 3z^2
-        float dd = dot(den, den);
-        if (dd < 1e-12) break;                                                  // derivative ~0: stationary
-        z -= float2(num.x * den.x + num.y * den.y, num.y * den.x - num.x * den.y) / dd;   // z -= num/den (complex divide)
-        if (dot(z - r0, z - r0) < 1e-4) { hit = 0; break; }
-        if (dot(z - r1, z - r1) < 1e-4) { hit = 1; break; }
-        if (dot(z - r2, z - r2) < 1e-4) { hit = 2; break; }
+        bool rebased = false;
+        int j = 0;
+        for (j = 0; j + 1 < rlen; j++)
+        {
+            float4 Zp = orbit[ofs + (uint)j];                 // MONOTONIC reference index
+            float2 Z = Zp.xy;
+            float2 Zl = Zp.zw;
+            // (Z + dz) + Zl, in that order: near a rebase Z and dz nearly cancel, and adding two close floats is
+            // EXACT - so the residue survives instead of being rounded away by an O(1) sum.
+            pz = (Z + dz) + Zl;                               // full z at this true iteration
+            if (dot(pz, pz) > 256.0) { escaped = true; break; }
+            if (pi + 1 >= maxIt) { done = true; break; }
+            // Z*dz with the residue kept as its own product. Each product needs only RELATIVE precision, which a
+            // float has; what a single float could not do is REPRESENT Z closely enough in the first place.
+            float2 zdz = float2(Z.x * dz.x - Z.y * dz.y, Z.x * dz.y + Z.y * dz.x)
+                       + float2(Zl.x * dz.x - Zl.y * dz.y, Zl.x * dz.y + Zl.y * dz.x);
+            float2 dz2 = float2(dz.x * dz.x - dz.y * dz.y, 2.0 * dz.x * dz.y);
+            dz = 2.0 * zdz + dz2 + dc;                        // advance the perturbation
+            pi = pi + 1;
+            float4 Znp = orbit[ofs + (uint)(j + 1)];          // MONOTONIC (j+1)
+            pz = (Znp.xy + dz) + Znp.zw;                      // full z after the advance
+            // Rebase when the delta from Ref0 is smaller, not |pz|: they differ for Julia, its reference starting at z0.
+            float2 rel = (pz - Ref0) - Ref0l;
+            if (dot(rel, rel) < dot(dz, dz)) { dz = rel; rebased = true; break; }
+        }
+        if (escaped) break;
+        if (done) break;
+        if (rebased == false) dz = (pz - Ref0) - Ref0l;   // inner ran out of reference -> rebase, restart at j=0
     }
 
-    float shade = 1.0 - float(i) / float(maxIt);
-    if (animate) shade = frac(shade + Time * 0.05);
+    if (escaped == false)
+    {
+        return float4(0.0, 0.0, 0.0, it.Color1.w);   // inside the set / glitch / ran out of reference: black
+    }
 
-    float4 baseCol;
-    if (hit == 0) baseCol = c1;
-    else if (hit == 1) baseCol = c2;
-    else if (hit == 2) baseCol = lerp(c1, c2, 0.5);
-    else baseCol = float4(0.0, 0.0, 0.0, c1.w);   // never converged
-    return float4(baseCol.rgb * shade, baseCol.w);
+    float sm = float(pi) + 1.0 - log2(max(0.5 * log2(dot(pz, pz)), 1.0));   // smooth continuous escape count
+    float ramp = sqrt(saturate(sm / float(maxIt)));
+    if (animate && mandelbrot) ramp = frac(ramp + Time * 0.06);   // Mandelbrot-mode: flow the color ramp
+    return lerp(it.Color1, it.Color2, ramp);
 }
 
 // One shading body called by a pass per formula with compile-time literals, so each pass keeps only its own arithmetic
@@ -1162,165 +1246,21 @@ float4 FractalShade(FractalPSInput input, int formula, bool deep)
     float mask;
     float d = BrushShapeDistance(input.Local, input.Half, r4, joinType, shape, dStroke, mask);
 
-    // Fragment -> complex plane, aspect-correct: the smaller axis spans 3/zoom around the center, so pixels stay square.
-    float minHalf = max(min(input.Half.x, input.Half.y), 1e-4);
-    float2 cp = it.Geom.xy + (input.Local / minHalf) * (1.5 / max(it.Geom.z, 1e-4));
-
-    bool animate = it.Julia.z > 0.5;
-    int maxIt = min(int(it.Params.w), 2000);   // mirrors FractalRectCollector.MaxIterations - a deep zoom spends its detail here
+    FractalFill fractal;
+    fractal.Params = it.Params;
+    fractal.Geom = it.Geom;
+    fractal.Julia = it.Julia;
+    fractal.Color1 = COLOR_OF(it.Color1) * (1.0 / 255.0);
+    fractal.Color2 = COLOR_OF(it.Color2) * (1.0 / 255.0);
 
     float4 fill;
-    if (formula == 5)   // Newton: convergence basins, not escape-time (C-mode does not apply, so map the raw fragment)
+    if (deep)   // the DEEP pass; the collector batches those instances apart, so Ref carries a reference orbit here
     {
-        fill = NewtonColor(cp, maxIt, animate,
-                           COLOR_OF(it.Color1) * (1.0 / 255.0), COLOR_OF(it.Color2) * (1.0 / 255.0));
+        fill = FractalDeepColor(fractal, it.Ref, input.Local, input.Half);
     }
     else
     {
-        bool mandelbrot = int(it.Params.y) == 1;   // C-mode: c is the fragment (else c is the Julia constant)
-        float zoomAmp = 1.0 / max(it.Geom.z, 1.0);   // shrink morph amplitude as we zoom past 1x, so on-screen morph speed stays constant
-        float expo = it.Geom.w;                       // Multibrot exponent d
-        if (formula == 4 && animate)
-        {
-            expo = max(1.1, it.Geom.w + 2.0 * zoomAmp * sin(Time * 0.6));   // breathe the petals open/closed instead of drifting C
-        }
-
-        // PERTURBATION deep-zoom path (armed only for Quadratic z2+c past the deep threshold): iterate the SMALL delta
-        // from a high-precision reference orbit (Z_n from Orbits) so the whole shader stays float32 - no fp64, no wall.
-        // NOTE: the .fx parser does NOT accept unary '!', so bail flags are tested as (escaped) / (escaped == false).
-        if (deep)   // the DEEP pass; the collector batches those instances apart, so Ref carries a reference orbit here
-        {
-            // One orbit step is a HI/LO pair: .xy the float that holds most of Z_n, .zw the residue it could not. A single
-            // float carries an O(1) reference to ~1e-7 ABSOLUTE, and at zoom 1e8 the whole view is 1.5e-8 across - the
-            // reference missed by more than the picture. The pair carries ~1e-14.
-            POINTER(float4) orbit = Orbits;
-            uint ofs = (uint)it.Ref.x;
-            int rlen = (int)it.Ref.y;
-            // pixel offset from the REFERENCE point: (pixel - view center) + (view center - C_ref). The second term
-            // (Ref.zw) lets the CPU pick a reference OFF the view center (a longer-living orbit) without moving the view.
-            float2 delta = (input.Local / minHalf) * (1.5 / max(it.Geom.z, 1e-4)) + float2(it.Ref.z, it.Ref.w);
-            // Segmented rebasing (Zhuoran): the orbit is indexed by the inner loop counter, and a rebase restarts the outer
-            // loop at j=0. Ref0 keeps its lo residue, or each rebase reinjects ~1e-7 error.
-            float4 Ref0p = orbit[ofs];
-            float2 Ref0 = Ref0p.xy;
-            float2 Ref0l = Ref0p.zw;
-            float2 dz = mandelbrot ? float2(0.0, 0.0) : delta;   // Delta = z - Ref[j]. Julia: z0 offset. Mandelbrot: 0.
-            float2 dc = mandelbrot ? delta : float2(0.0, 0.0);   // per-iteration additive. Mandelbrot: dc. Julia: 0.
-            int pi = 0;                 // true iteration count (drives the smooth color)
-            float2 pz = float2(0.0, 0.0);
-            bool escaped = false;
-            bool done = false;
-            for (int seg = 0; seg < maxIt; seg++)   // one segment per rebase
-            {
-                bool rebased = false;
-                int j = 0;
-                for (j = 0; j + 1 < rlen; j++)
-                {
-                    float4 Zp = orbit[ofs + (uint)j];                 // MONOTONIC reference index
-                    float2 Z = Zp.xy;
-                    float2 Zl = Zp.zw;
-                    // (Z + dz) + Zl, in that order: near a rebase Z and dz nearly cancel, and adding two close floats is
-                    // EXACT - so the residue survives instead of being rounded away by an O(1) sum.
-                    pz = (Z + dz) + Zl;                               // full z at this true iteration
-                    if (dot(pz, pz) > 256.0) { escaped = true; break; }
-                    if (pi + 1 >= maxIt) { done = true; break; }
-                    // Z*dz with the residue kept as its own product. Each product needs only RELATIVE precision, which a
-                    // float has; what a single float could not do is REPRESENT Z closely enough in the first place.
-                    float2 zdz = float2(Z.x * dz.x - Z.y * dz.y, Z.x * dz.y + Z.y * dz.x)
-                               + float2(Zl.x * dz.x - Zl.y * dz.y, Zl.x * dz.y + Zl.y * dz.x);
-                    float2 dz2 = float2(dz.x * dz.x - dz.y * dz.y, 2.0 * dz.x * dz.y);
-                    dz = 2.0 * zdz + dz2 + dc;                        // advance the perturbation
-                    pi = pi + 1;
-                    float4 Znp = orbit[ofs + (uint)(j + 1)];          // MONOTONIC (j+1)
-                    pz = (Znp.xy + dz) + Znp.zw;                      // full z after the advance
-                    // Rebase when the delta from Ref0 is smaller, not |pz|; they differ for Julia, whose reference starts at z0.
-                    float2 rel = (pz - Ref0) - Ref0l;
-                    if (dot(rel, rel) < dot(dz, dz)) { dz = rel; rebased = true; break; }
-                }
-                if (escaped) break;
-                if (done) break;
-                if (rebased == false) dz = (pz - Ref0) - Ref0l;   // inner ran out of reference -> rebase, restart at j=0
-            }
-            if (escaped)
-            {
-                float sm = float(pi) + 1.0 - log2(max(0.5 * log2(dot(pz, pz)), 1.0));   // smooth continuous escape count
-                float ramp = sqrt(saturate(sm / float(maxIt)));
-                if (animate && mandelbrot) ramp = frac(ramp + Time * 0.06);   // Mandelbrot-mode: flow the color ramp
-                fill = lerp(COLOR_OF(it.Color1), COLOR_OF(it.Color2), ramp) * (1.0 / 255.0);
-            }
-            else
-            {
-                fill = float4(0.0, 0.0, 0.0, COLOR_OF(it.Color1).w * (1.0 / 255.0));   // inside the set / glitch / ran out of reference: black
-            }
-        }
-        else
-        {
-
-        // Julia: z0 = fragment, c = constant (drifting when animate). Mandelbrot: z0 = 0, c = fragment.
-        float2 z;
-        float2 cc;
-        if (mandelbrot)
-        {
-            z = float2(0.0, 0.0);
-            cc = cp;
-        }
-        else
-        {
-            z = cp;
-            cc = it.Julia.xy;
-            if (animate && formula != 4)   // drift the Julia constant; amplitude ~ 1/Zoom so the on-screen morph speed is zoom-independent
-            {
-                float amp = 0.18 * zoomAmp;
-                cc += float2(amp * cos(Time), amp * sin(Time * 0.86));
-            }
-
-        }
-
-        int i = 0;
-        for (i = 0; i < maxIt; i++)
-        {
-            if (formula == 1)         // Burning Ship: (|Re z| + i|Im z|)^2 + c
-            {
-                float2 za = float2(abs(z.x), abs(z.y));
-                z = float2(za.x * za.x - za.y * za.y, 2.0 * za.x * za.y) + cc;
-            }
-            else if (formula == 2)    // Tricorn / Mandelbar: conj(z)^2 + c
-            {
-                z = float2(z.x * z.x - z.y * z.y, -2.0 * z.x * z.y) + cc;
-            }
-            else if (formula == 3)    // Celtic: |Re(z^2)| + i*Im(z^2) + c
-            {
-                float2 z2 = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y);
-                z = float2(abs(z2.x), z2.y) + cc;
-            }
-            else if (formula == 4)    // Multibrot: z^d + c (polar power, so d may be fractional / animated)
-            {
-                float rr = length(z);
-                float th = atan2(z.y, z.x);
-                z = pow(rr, expo) * float2(cos(expo * th), sin(expo * th)) + cc;
-            }
-            else                      // Quadratic: z^2 + c
-            {
-                z = float2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + cc;
-            }
-            if (dot(z, z) > 256.0) break;   // large bail radius -> smoother continuous coloring
-        }
-
-        if (i >= maxIt)
-        {
-            fill = float4(0.0, 0.0, 0.0, COLOR_OF(it.Color1).w * (1.0 / 255.0));   // inside the set: black (keep the fill alpha)
-        }
-        else
-        {
-            float sm = float(i) + 1.0 - log2(max(0.5 * log2(dot(z, z)), 1.0));   // smooth (continuous) escape count
-            float ramp = sqrt(saturate(sm / float(maxIt)));
-            if (animate && mandelbrot && formula != 4)   // Mandelbrot-mode: no C to morph, so flow the color ramp instead
-            {
-                ramp = frac(ramp + Time * 0.06);
-            }
-            fill = lerp(COLOR_OF(it.Color1), COLOR_OF(it.Color2), ramp) * (1.0 / 255.0);
-        }
-        }   // end float-path else (perturbation deep path handled above)
+        fill = FractalColor(fractal, input.Local, input.Half, formula);
     }
 
     // Stroke lengths: slot units -> device pixels, to match the SDF above (align/trim/flags are unitless).
@@ -1752,7 +1692,8 @@ technique Texture
 // The backdrop materials live in MaterialEffect.fx.
 
 // Escape-time fractals: z = z^2 + c per fragment, colored by the smooth escape count, with a perturbation path for
-// deep zoom (see Orbits). No Fill/Fringe - a fractal fills a rect, and its edge is the rect's own SDF.
+// deep zoom (see Orbits) on the figures drawn by formula alone. A mesh and curves ride the pattern's instances, and a
+// mesh's fringe is the pattern's too.
 technique Fractal
 {
     pass QuadraticSdf
@@ -1795,5 +1736,77 @@ technique Fractal
     {
         VertexShader = FractalRectInstancedVS;
         PixelShader = FractalDeepPS;
+    }
+
+    pass QuadraticMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalQuadraticMeshPS;
+    }
+
+    pass BurningShipMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalBurningShipMeshPS;
+    }
+
+    pass TricornMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalTricornMeshPS;
+    }
+
+    pass CelticMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalCelticMeshPS;
+    }
+
+    pass MultibrotMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalMultibrotMeshPS;
+    }
+
+    pass NewtonMesh
+    {
+        VertexShader = PatternFillVS;
+        PixelShader = FractalNewtonMeshPS;
+    }
+
+    pass QuadraticCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalQuadraticCurvePS;
+    }
+
+    pass BurningShipCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalBurningShipCurvePS;
+    }
+
+    pass TricornCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalTricornCurvePS;
+    }
+
+    pass CelticCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalCelticCurvePS;
+    }
+
+    pass MultibrotCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalMultibrotCurvePS;
+    }
+
+    pass NewtonCurve
+    {
+        VertexShader = PatternCurveVS;
+        PixelShader = FractalNewtonCurvePS;
     }
 }

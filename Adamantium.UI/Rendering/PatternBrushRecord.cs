@@ -54,6 +54,9 @@ internal readonly struct PatternBrushRecord
     // Patterns and noise share Params.y, so noise codes are offset by 100; the public enums both stay zero-based.
     public const int NoiseBase = 100;
 
+    /// <summary>Where a fractal's formulas start in the same numbering (InstancedFillCollector).</summary>
+    public const int FractalBase = 200;
+
     private static int PatternCode(PatternType pattern) => (int)pattern;
 
     private static int NoiseCode(NoiseType noise) => NoiseBase + (int)noise;
