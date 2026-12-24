@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls.Panels;
 /// menu.</summary>
 public abstract class OverflowPanel : Panel
 {
-    private readonly List<object> _published = [];
+    private List<object> _published;
     private readonly Dictionary<IMeasurableComponent, double> _naturalWidth = new();
 
     /// <summary>How much width the commands may take of <paramref name="available"/>, when all of them together want
@@ -49,10 +49,10 @@ public abstract class OverflowPanel : Panel
         }
 
         // Publishing is a write, and a write from inside layout asks for another pass - only a changed set is worth it.
-        if (!overflow.SequenceEqual(_published))
+        // A new panel - a template's change - publishes its first set whatever it is: the owner still has the last one's.
+        if (_published == null || !overflow.SequenceEqual(_published))
         {
-            _published.Clear();
-            _published.AddRange(overflow);
+            _published = overflow;
             PublishOverflow(overflow);
         }
 

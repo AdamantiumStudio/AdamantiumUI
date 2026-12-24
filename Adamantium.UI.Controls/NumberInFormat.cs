@@ -22,6 +22,13 @@ internal static class NumberInFormat
             return double.TryParse(text, styles, culture, out value);
         }
 
+        // A number written twice leaves no telling which of the two was edited.
+        value = 0;
+        if (format.Replace("{{", "  ").Count(letter => letter == '{') > 1)
+        {
+            return false;
+        }
+
         var (before, after) = WordsOf(format, culture);
         if (!TryReadNumber(text, before, after, styles, culture, out value))
         {
@@ -71,9 +78,15 @@ internal static class NumberInFormat
     private static string WithoutWords(string text, CultureInfo culture)
     {
         var numbers = culture.NumberFormat;
-        var marks = numbers.NegativeSign + numbers.PositiveSign + numbers.NumberDecimalSeparator;
-        var first = text.TakeWhile(letter => !char.IsDigit(letter) && !marks.Contains(letter)).Count();
+        var first = text.TakeWhile(letter => !char.IsDigit(letter) && !numbers.NumberDecimalSeparator.Contains(letter)).Count();
         var last = text.Length - text.Reverse().TakeWhile(letter => !char.IsDigit(letter)).Count();
-        return first < last ? text[first..last] : string.Empty;
+        if (first >= last)
+        {
+            return string.Empty;
+        }
+
+        // The sign may stand apart from the digits, before a word or a percent sign.
+        var sign = text[..first].Contains(numbers.NegativeSign) ? numbers.NegativeSign : string.Empty;
+        return sign + text[first..last];
     }
 }

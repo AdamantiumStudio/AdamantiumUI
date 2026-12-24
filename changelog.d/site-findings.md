@@ -45,3 +45,4 @@
 - Letters filled by a brush are printed with their reflection.
 - The parts of a color glyph that take the text's color are drawn under a brush too, in the color it has there.
 - A theme changed while the keyboard focus was shown could leave "Switching theme…" on the window.
+- A file saved through the Linux portal has the extension of the kind chosen in the dialog.

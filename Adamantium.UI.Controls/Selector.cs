@@ -160,6 +160,24 @@ public abstract class Selector : ItemsControl
 
     private protected TypedSearch Typed { get; } = new();
 
+    /// <summary>Whether the item at an index can be chosen by the user.</summary>
+    private protected virtual bool IsSelectable(int index) => true;
+
+    /// <summary>The next item that can be chosen past an index, a step at a time; -1 for none.</summary>
+    private protected int NextSelectable(int from, int delta)
+    {
+        for (var index = from + delta; index >= 0 && index < Items.Count; index += delta)
+        {
+            if (IsSelectable(index)) return index;
+        }
+
+        return -1;
+    }
+
+    /// <summary>The item at an index, or the first past it, a step at a time, that can be chosen; -1 for none.</summary>
+    private protected int NearestSelectable(int index, int delta) =>
+        IsSelectable(index) ? index : NextSelectable(index, delta);
+
     /// <summary>The index as far from another as the list shows at once, in the same column of a grid.</summary>
     private protected int PageAway(int from, int direction)
     {

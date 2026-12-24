@@ -13,6 +13,7 @@ public abstract class CurveBase : Shape
     private const int MostDenseSteps = 8192;
     private const double MostError = 0.05;
     private const double LeastSpacing = 0.5;
+    private const int LeastSamples = 32;
     private const double LeastStep = 1e-3;
 
     /// <summary>Number of points the curve is flattened into (spaced evenly by arc length). 0, the default, takes as
@@ -51,7 +52,8 @@ public abstract class CurveBase : Shape
     private int SmoothSamples(List<Vector2<double>> points)
     {
         // A chord of a bend stands off it by s²/8r, and the outer edge of a thick line by more: short enough at the
-        // sharpest bend, no corner between two chords is seen.
+        // sharpest bend, no corner between two chords is seen. A bend has a few to spare for a zoom, which draws nothing
+        // again.
         var length = 0.0;
         var sharpest = 0.0;
         var half = StrokeThickness / 2;
@@ -82,6 +84,6 @@ public abstract class CurveBase : Shape
         var scale = this.PixelsPerUnit();
         var spacing = sharpest > 0 ? Math.Sqrt(8 * MostError / (scale * sharpest)) : length;
         spacing = Math.Max(spacing, LeastSpacing / scale);
-        return (int)Math.Clamp(Math.Ceiling(length / spacing) + 1, 2, MostDenseSteps / 4);
+        return (int)Math.Clamp(Math.Ceiling(length / spacing) + 1, sharpest > 0 ? LeastSamples : 2, MostDenseSteps / 4);
     }
 }

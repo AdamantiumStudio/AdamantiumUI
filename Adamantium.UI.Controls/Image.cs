@@ -950,7 +950,10 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       var room = Bounds.Size;
       var fitted = CalculateScaling(Stretch, room, new Size<double>(Source.Width, Source.Height));
       var (across, down) = (room.Width - fitted.Width, room.Height - fitted.Height);
-      if (Math.Min(across, down) < -1e-6 || Math.Max(across, down) < 1e-6)
+
+      // Larger than the room, it is the brush's to cut, but for one that is only ever enlarged: the brush would shrink it.
+      var isCut = Math.Min(across, down) < -1e-6;
+      if (Math.Max(Math.Abs(across), Math.Abs(down)) < 1e-6 || isCut && StretchDirection == StretchDirection.Both)
       {
          return null;
       }

@@ -7,6 +7,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Universes;
 using NUnit.Framework;
 
@@ -415,6 +416,38 @@ public class VirtualWindowChromeTests
 
         LayOut(800);
         Assert.That(more.Visibility, Is.EqualTo(Visibility.Collapsed), "there is room again");
+
+        void LayOut(double width)
+        {
+            window.ClientWidth = width;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(width, 340));
+                window.Arrange(new Rect(0, 0, width, 340));
+            }
+        }
+    }
+
+    // A theme changes the row that lays them out: the new one tells the caption what it has, all of them shown too.
+    [Test]
+    public void AnotherRowWithRoomForAll_TakesTheMenuAway()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.Title = "Helm";
+        window.RightWindowCommands = Enumerable.Range(1, 5).Select(i => new WindowCommand { Label = $"Horn {i}" }).ToList();
+        LayOut(380);
+        var bar = TitleBarOf(window);
+        Assume.That(bar.HasOverflowWindowCommands, Is.True);
+
+        var commands = (ItemsControl)bar.GetTemplateChild("PART_RightCommands");
+        commands.ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult
+        {
+            RootComponent = new Adamantium.UI.Controls.Panels.WindowCommandsPanel(),
+        });
+        LayOut(900);
+
+        Assert.That(TitleBarOf(window).HasOverflowWindowCommands, Is.False);
 
         void LayOut(double width)
         {

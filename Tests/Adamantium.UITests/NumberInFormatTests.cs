@@ -53,4 +53,20 @@ public class NumberInFormatTests
 
         Assert.That(value, Is.EqualTo(0.255).Within(1e-9), written);
     }
+
+    // Two numbers of one leave no telling which was edited; it threw.
+    [Test]
+    public void ANumberWrittenTwice_IsNotRead() =>
+        Assert.That(NumberInFormat.TryRead("13 (1,200 %)", "{0:N0} ({0:P0})", NumberStyles.Any,
+            CultureInfo.InvariantCulture, out _), Is.False);
+
+    [Test]
+    public void ASignApartFromTheDigits_IsRead()
+    {
+        var turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+        NumberInFormat.TryRead("-%45", "P0", NumberStyles.Any, turkish, out var value);
+
+        Assert.That(value, Is.EqualTo(-0.45).Within(1e-9));
+    }
 }

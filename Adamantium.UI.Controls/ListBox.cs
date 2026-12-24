@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -56,7 +57,7 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0 || !IsNearestList(e.OriginalSource as IUIComponent)) return;
 
-        var found = Typed.Find(e.Text, SelectedIndex, Items.Count, at => SearchTextOf(Items[at]), static _ => true);
+        var found = Typed.Find(e.Text, SelectedIndex, Items.Count, at => SearchTextOf(Items[at]), IsSelectable);
         if (found < 0) return;
 
         e.Handled = true;
@@ -118,9 +119,12 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0) return;
 
-        if (FarIndex(e.Key) is { } far)
+        // What is typed in inside a row keeps the keys that move through its text.
+        if (e.OriginalSource is not TextBoxBase && FarIndex(e.Key) is { } far)
         {
             e.Handled = true;
+            if (far < 0) return;
+
             SelectOnly(far);
             if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
             return;
@@ -153,12 +157,15 @@ public class ListBox : Selector
 
     private int? FarIndex(Key key) => key switch
     {
-        Key.Home => 0,
-        Key.End => Items.Count - 1,
-        Key.PageUp => SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, -1),
-        Key.PageDown => SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, 1),
+        Key.Home => NearestSelectable(0, 1),
+        Key.End => NearestSelectable(Items.Count - 1, -1),
+        Key.PageUp => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, -1), 1),
+        Key.PageDown => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, 1), -1),
         _ => null
     };
+
+    private protected override bool IsSelectable(int index) =>
+        ItemContainerGenerator.Inspect(index, container => container is not ListBoxItem { IsEnabled: false });
 
     /// <summary>The item an arrow leads to. Normally the panel's answer, from the geometry of the row the selection is
     /// on - but a selection that has been SCROLLED AWAY FROM has no container to ask about, and answering "nowhere"

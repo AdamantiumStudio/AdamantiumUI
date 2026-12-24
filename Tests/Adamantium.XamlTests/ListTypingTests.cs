@@ -219,4 +219,40 @@ public class ListTypingTests
 
         Assert.That(drop.SelectedIndex, Is.EqualTo(1));
     }
+
+    // A row that cannot be chosen with the mouse is passed by the keys as well.
+    [Test]
+    public void ADisabledRow_IsPassedByLettersAndFarKeys()
+    {
+        var list = new ListBox();
+        foreach (var (name, enabled) in new[] { ("Arc", false), ("Bow", true), ("Mercury", false), ("Mars", true), ("Zed", false) })
+        {
+            list.Items.Add(new ListBoxItem { Content = name, IsEnabled = enabled });
+        }
+
+        Lay(list, 400);
+        Type(list, "m");
+        var typed = list.SelectedIndex;
+        Press(list, Key.End);
+        var end = list.SelectedIndex;
+        Press(list, Key.Home);
+
+        Assert.That((typed, end, list.SelectedIndex), Is.EqualTo((3, 3, 1)));
+    }
+
+    // The keys that move through a text are the text's, though the box stands in a row of a list.
+    [Test]
+    public void FarKeysInATextInsideARow_LeaveTheSelection()
+    {
+        var box = new TextBox { Text = "note" };
+        var list = new ListBox { SelectedIndex = 0 };
+        list.Items.Add(new ListBoxItem { Content = box });
+        list.Items.Add(new ListBoxItem { Content = "last" });
+        list.SelectedIndex = 0;
+        Lay(list, 400);
+
+        Press(box, Key.PageDown);
+
+        Assert.That(list.SelectedIndex, Is.EqualTo(0));
+    }
 }

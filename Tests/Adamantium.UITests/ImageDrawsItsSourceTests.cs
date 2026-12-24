@@ -154,6 +154,22 @@ public class ImageDrawsItsSourceTests
         Assert.That((brush.Viewport.Width, brush.Viewport.Height), Is.EqualTo((64.0, 32.0)));
     }
 
+    // One that is only ever enlarged is not shrunk to the element: it is cut by it.
+    [Test]
+    public void APictureOnlyEnlarged_IsNotDrawnSmaller()
+    {
+        var picture = new BitmapImage(new FrameBitmap(300, 200, SurfaceFormat.R8G8B8A8.UNorm, [new byte[300 * 200 * 4]]));
+        var recorder = new Recorder();
+        var image = new Image { Width = 100, Height = 100, Source = picture, StretchDirection = StretchDirection.UpOnly };
+        var window = new Window { Width = 400, Height = 300, Content = image };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        image.Render(recorder);
+
+        var brush = (ImageBrush)recorder.Session.Rectangles.Single().Brush;
+
+        Assert.That((brush.Viewport.X, brush.Viewport.Width, brush.Viewport.Height), Is.EqualTo((-100.0, 300.0, 200.0)));
+    }
+
     [Test]
     public void APictureWithinTheContentLimit_IsDrawnItself()
     {

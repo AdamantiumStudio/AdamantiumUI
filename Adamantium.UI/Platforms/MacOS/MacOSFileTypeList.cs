@@ -31,12 +31,12 @@ internal sealed unsafe class MacOSFileTypeList : IDisposable
     internal MacOSFileTypeList(IntPtr panel, IReadOnlyList<FileType> types)
     {
         _panel = panel;
-        _types = Offered(types);
+        _types = FileTypes.Offered(types);
         if (_types.Count == 0)
             return;
 
         _picked = _types[0];
-        NSSavePanel.SetExtensions(panel, ExtensionsOf(_picked));
+        NSSavePanel.SetExtensions(panel, FileTypes.ExtensionsOf(_picked));
         if (_types.Count > 1)
             ShowList();
     }
@@ -57,7 +57,7 @@ internal sealed unsafe class MacOSFileTypeList : IDisposable
         ObjCManagedObject.Attach(_target, this);
         var button = NSPopUpButton.Create();
         for (var i = 0; i < _types.Count; i++)
-            NSMenu.AddItem(NSPopUpButton.MenuOf(button), NameOf(_types[i]), _target, "picked:", i, true, false);
+            NSMenu.AddItem(NSPopUpButton.MenuOf(button), FileTypes.NameOf(_types[i]), _target, "picked:", i, true, false);
         NSPopUpButton.Select(button, 0);
         NSPopUpButton.SizeToFit(button);
 
@@ -74,35 +74,11 @@ internal sealed unsafe class MacOSFileTypeList : IDisposable
     {
         var previous = _picked;
         _picked = _types[(int)index];
-        NSSavePanel.SetExtensions(_panel, ExtensionsOf(_picked));
+        NSSavePanel.SetExtensions(_panel, FileTypes.ExtensionsOf(_picked));
         var name = NSSavePanel.NameOf(_panel);
-        if (Renamed(name, previous, _picked) is { } renamed && renamed != name)
+        if (FileTypes.Renamed(name, previous, _picked) is { } renamed && renamed != name)
             NSSavePanel.SetName(_panel, renamed);
     }
-
-    /// <summary>A name to save under with the extension of another kind in place of its own kind's.</summary>
-    internal static string Renamed(string name, FileType from, FileType to)
-    {
-        var extension = Path.GetExtension(name);
-        return extension is { Length: > 1 } && ExtensionsOf(to) is [var first, ..] &&
-            !ExtensionsOf(to).Contains(extension[1..], StringComparer.OrdinalIgnoreCase) &&
-            ExtensionsOf(from).Contains(extension[1..], StringComparer.OrdinalIgnoreCase)
-            ? Path.ChangeExtension(name, first)
-            : name;
-    }
-
-    /// <summary>The kinds that say which files they are.</summary>
-    internal static IReadOnlyList<FileType> Offered(IReadOnlyList<FileType> types) =>
-        (types ?? []).Where(type => type?.Extensions.Count > 0).ToArray();
-
-    /// <summary>The extensions of a kind; none when it is of any file.</summary>
-    internal static IReadOnlyList<string> ExtensionsOf(FileType type) =>
-        type.Extensions.Any(extension => extension is "*" or "*.*") ? [] : type.Extensions;
-
-    /// <summary>What a kind is called: by its extensions when it is not named.</summary>
-    internal static string NameOf(FileType type) => string.IsNullOrEmpty(type.Name)
-        ? string.Join(", ", type.Extensions.Select(extension => "*." + extension))
-        : type.Name;
 
     [UnmanagedCallersOnly]
     private static void OnPicked(IntPtr self, IntPtr selector, IntPtr sender) =>

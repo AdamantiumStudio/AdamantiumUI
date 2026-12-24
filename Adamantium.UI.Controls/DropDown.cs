@@ -197,7 +197,7 @@ public class DropDown : Selector
             Key.PageUp => (PageAway(from, -1), 1),
             _ => (PageAway(from, 1), -1)
         };
-        var next = IsSelectable(target) ? target : NextSelectable(target, back);
+        var next = NearestSelectable(target, back);
         if (next >= 0) Highlight(next);
     }
 
@@ -220,19 +220,9 @@ public class DropDown : Selector
         }
     }
 
-    private int NextSelectable(int from, int delta)
-    {
-        for (var index = from + delta; index >= 0 && index < Items.Count; index += delta)
-        {
-            if (IsSelectable(index)) return index;
-        }
-
-        return -1;
-    }
-
     private int SelectableOrNone(int index) => index >= 0 && IsSelectable(index) ? index : -1;
 
-    private bool IsSelectable(int index) =>
+    private protected override bool IsSelectable(int index) =>
         ItemContainerGenerator.Inspect(index, container => container is not DropDownItem { IsEnabled: false });
 
     // The pointer's highlight follows the pointer and leaves the list where it is; the keyboard's, the value's on opening
