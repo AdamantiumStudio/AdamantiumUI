@@ -108,4 +108,19 @@
         </MultiTrigger>
     </Style>
 
+    <!-- In the caption of an active window, which is the accent itself, the chosen one is turned round: the color of the
+         title, with the caption's on it. -->
+    <Style Selector="TitleBar SegmentedControl">
+        <DataTrigger Binding="{Ancestor Window, IsActive}" Value="true">
+            <Setter Property="Background" Value="Transparent"/>
+        </DataTrigger>
+    </Style>
+
+    <Style Selector="TitleBar SegmentedControlItem">
+        <DataTrigger Binding="{Ancestor Window, IsActive}" Value="true">
+            <Setter Property="BackgroundSelected" Value="{Ancestor TitleBar, Foreground}"/>
+            <Setter Property="ForegroundSelected" Value="{Ancestor TitleBar, Background}"/>
+        </DataTrigger>
+    </Style>
+
 </StyleSet>

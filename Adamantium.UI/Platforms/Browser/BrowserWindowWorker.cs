@@ -118,8 +118,17 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         if (_canvas != 0 && double.IsFinite(clientWidth) && double.IsFinite(clientHeight))
         {
             BrowserPage.SizeCanvas(_canvas, clientWidth, clientHeight);
+            var size = BrowserPage.GetSize(_canvas);
+            var (width, height) = (size[0] / size[2], size[1] / size[2]);
+            var isGiven = Math.Abs(width - clientWidth) <= 1 && Math.Abs(height - clientHeight) <= 1;
+            if (!isGiven && _window is WindowBase window)
+            {
+                // The page has the last word: a canvas over all of it, or in a narrow place, stays as large as that is.
+                window.StopFitting();
+                TakeSize();
+                return;
+            }
 
-            // The page has the last word: a canvas over all of it, or in a narrow place, stays as large as that is.
             PostSize();
         }
     }

@@ -7,11 +7,15 @@
     body { margin: 0; height: 3000px; }
     input { display: block; height: 20px; box-sizing: border-box; outline: none; }
     div { width: 480px; height: 300px; }
+    .small { position: absolute; width: 8px; height: 8px; }
 </style>
 </head>
 <body>
+<div id="elsewhere" class="small" style="top: 2000px" data-adamantium-window="Window"></div>
 <input id="before">
-<div data-adamantium-window="FlightWindow"></div>
+<div data-adamantium-window="FlightWindow">
+    <div id="beside" class="small" data-adamantium-window="Window"></div>
+</div>
 <input id="after">
 <div data-adamantium-window="ButtonsWindow"></div>
 <div data-adamantium-window="DrawingsWindow"></div>
@@ -26,7 +30,13 @@
         said(...words);
     };
     addEventListener('unhandledrejection', event => window.errors.push(`${event.reason?.stack ?? event.reason}`));
-    dotnet.run().catch(error => window.errors.push(`${error?.stack ?? error}`));
+    const run = async () => {
+        const application = await dotnet.create();
+        const { Adamantium } = await application.getAssemblyExports('Adamantium.UI.BrowserTests.Page');
+        window.openAnother = Adamantium.UI.BrowserTests.Page.PageApplication.OpenAnother;
+        await application.runMain();
+    };
+    run().catch(error => window.errors.push(`${error?.stack ?? error}`));
 </script>
 </body>
 </html>

@@ -29,21 +29,36 @@ const zooms = new ResizeObserver(() => sizeAll());
 // Browser zoom changes the scale alone, which no observer tells of.
 addEventListener('resize', () => sizeAll());
 
+// A window opened from another one takes a place within that one's, where there is one for it.
 function findPlace(name) {
     const free = place => !place.querySelector(':scope > canvas[data-adamantium-canvas]');
-    const places = Array.from(document.querySelectorAll('[data-adamantium-window]')).filter(free);
-    return places.find(place => place.dataset.adamantiumWindow === name) ??
-        places.find(place => place.dataset.adamantiumWindow === '');
+    const findIn = part => {
+        const places = Array.from(part.querySelectorAll('[data-adamantium-window]')).filter(free);
+        return places.find(place => place.dataset.adamantiumWindow === name) ??
+            places.find(place => place.dataset.adamantiumWindow === '');
+    };
+    const opener = document.activeElement?.closest('[data-adamantium-window]');
+    return (opener && findIn(opener)) ?? findIn(document);
 }
 
 // How many times CSS zoom enlarges what an element shows: a window grows with its place, popups and all.
 const zoomOf = element => element.currentCSSZoom ?? 1;
 
+// How large the canvas is on the page. In a part that is not shown, a closed tab, it is as large as it was asked to be.
+function measure(canvas) {
+    if (canvas.getClientRects().length > 0) {
+        return canvas.getBoundingClientRect();
+    }
+
+    const asked = length => length.endsWith('px') ? parseFloat(length) * zoomOf(canvas) : 0;
+    return { width: asked(canvas.style.width), height: asked(canvas.style.height) };
+}
+
 // Gives the canvas as many pixels as it takes on the screen; true when that is another size or scale than it had.
 function fitPixels(shown) {
     const { canvas, pixels } = shown;
     const scale = devicePixelRatio * zoomOf(canvas);
-    const box = canvas.getBoundingClientRect();
+    const box = measure(canvas);
     const count = (exact, measured) => Math.max(1,
         Math.abs(exact - measured * devicePixelRatio) < 1 ? exact : Math.round(measured * devicePixelRatio));
     const width = count(pixels?.width, box.width);

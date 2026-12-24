@@ -23,7 +23,9 @@ export function setClipboard(text, html) {
     }
 
     const written = html
-        ? clipboard.write([new ClipboardItem({ 'text/plain': asBlob(text, 'text/plain'), 'text/html': asBlob(html, 'text/html') })])
+        ? clipboard.write([new ClipboardItem({
+            'text/plain': asBlob(text, 'text/plain'), 'text/html': asBlob(html, 'text/html')
+        })])
         : clipboard.writeText(text);
     written.catch(copyByCommand);
 }

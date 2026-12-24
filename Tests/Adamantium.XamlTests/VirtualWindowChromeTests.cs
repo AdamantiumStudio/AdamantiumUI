@@ -5,6 +5,7 @@ using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Universes;
 using NUnit.Framework;
@@ -331,6 +332,27 @@ public class VirtualWindowChromeTests
         });
     }
 
+    // 147 at a scale of 1.5 is 220.5 pixels: the platform gives 221 and tells 147.33.
+    [Test]
+    public void AFittedSize_RoundedToPixels_IsNotAskedForAgain()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.DpiScale = new Vector2<double>(1.5, 1.5);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.Content = new Adamantium.UI.Controls.Text.TextBlock { Text = "Apply?" };
+        Settle(window);
+        var rounded = window.ClientHeight + 1 / 3.0;
+
+        window.UpdateClientSizeFromPlatform(window.ClientWidth, rounded);
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
+            Assert.That(window.ClientHeight, Is.EqualTo(rounded));
+        });
+    }
+
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     public void ACenteredTitle_MovesAside_RatherThanIsCut(string theme)
@@ -356,6 +378,35 @@ public class VirtualWindowChromeTests
             Assert.That(left, Is.GreaterThanOrEqualTo(-0.5));
             Assert.That(left + row.RenderSize.Width, Is.LessThanOrEqualTo(area.RenderSize.Width + 0.5));
         });
+    }
+
+    // Filled with the accent, as the caption of an active window is, the chosen one could not be told from it.
+    [TestCase("Fluent")]
+    [TestCase("MacOs")]
+    [TestCase("Graphite")]
+    public void TheChosenSegmentInACaption_StandsOut(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        var segments = new SegmentedControl();
+        var chosen = new SegmentedControlItem { Content = "Autopilot" };
+        segments.Items.Add(chosen);
+        segments.Items.Add(new SegmentedControlItem { Content = "By hand" });
+        window.TitleBarLeadingContent = segments;
+        window.SetIsActive(true);
+        Settle(window);
+
+        segments.SelectedIndex = 0;
+        Settle(window);
+        var chrome = (Adamantium.UI.Controls.Decorators.Border)chosen.GetTemplateChild("Chrome");
+
+        AssertStandsOut();
+
+        window.SetIsActive(false);
+        Settle(window);
+        AssertStandsOut();
+
+        void AssertStandsOut() => Assert.That(((SolidColorBrush)chrome.Background).Color,
+            Is.Not.EqualTo(((SolidColorBrush)TitleBarOf(window).Background).Color));
     }
 
     [Test]

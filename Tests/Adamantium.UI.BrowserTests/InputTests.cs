@@ -174,6 +174,66 @@ public class InputTests
         await ShowsAsync(flight => flight.Rocket = "Vostok Soyuz");
     }
 
+    [Test]
+    public async Task AWindowOpenedFromAnother_TakesThePlaceBesideIt()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("canvas.parentElement.id"), Is.EqualTo("beside"));
+    }
+
+    [Test]
+    public async Task AFittedWindow_InANarrowPlace_IsAsLargeAsThePlace()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().width)"), Is.EqualTo("8"));
+    }
+
+    [Test]
+    public async Task AFittedWindow_OpenedInAClosedPart_IsFittedOnceThePartIsShown()
+    {
+        await _page.EvaluateAsync("""
+            const place = document.getElementById('beside');
+            place.style.cssText = 'display:none;width:400px;height:200px';
+            """);
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+        await WaitForAnotherAsync("canvas.width");
+        await _page.EvaluateAsync("document.getElementById('beside').style.display = 'block'");
+        await Task.Delay(300);
+
+        var width = await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().width)");
+        Assert.That(int.Parse(width, CultureInfo.InvariantCulture), Is.InRange(80, 250));
+    }
+
+    [Test]
+    public async Task AFittedWindow_WithNoPlace_LiesOverTheWholePage()
+    {
+        await _page.EvaluateAsync("document.querySelectorAll('.small').forEach(place => place.remove())");
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("canvas.getBoundingClientRect().height === innerHeight", "body"),
+            Is.EqualTo("true"));
+    }
+
+    private async Task<string> WaitForAnotherAsync(string asked, string where = ".small")
+    {
+        for (var tries = 0; tries < 200; tries++)
+        {
+            await Task.Delay(50);
+            var told = await _page.EvaluateAsync($$"""
+                (canvas => canvas?.style.visibility === 'visible' ? String({{asked}}) : '')(
+                    document.querySelector('{{where}} > canvas'))
+                """);
+            if (!string.IsNullOrEmpty(told)) return told;
+        }
+
+        return null;
+    }
+
     // As the menu's Paste does: no press of the keys to hand the text with.
     [Test]
     public async Task Pasting_AsksTheBrowser_WhereItHandsNothing()
