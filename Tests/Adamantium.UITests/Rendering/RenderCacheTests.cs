@@ -745,6 +745,8 @@ public class RenderCacheTests
         var b = new Border { Width = 20, Height = 20, Background = brush };
         _root.Add(a);
         _root.Add(b);
+        a.Measure(new Size<double>(20, 20));
+        b.Measure(new Size<double>(20, 20));
         a.Arrange(new Rect(0, 0, 20, 20));
         b.Arrange(new Rect(0, 20, 20, 20));
         RenderFrame();
