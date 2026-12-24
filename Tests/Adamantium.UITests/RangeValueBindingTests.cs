@@ -24,10 +24,10 @@ public class RangeValueBindingTests
     [TestCase("RingProgressBar", 5)]
     public void AMovedValue_ReachesTheSource_WhereAUserMovesIt(string kind, double expected)
     {
-        var source = new Holder { Level = 5 };
+        var source = new LevelSource { Level = 5 };
         var range = Make(kind);
         range.DataContext = source;
-        range.SetBinding(RangeBase.ValueProperty, new Binding(nameof(Holder.Level)));
+        range.SetBinding(RangeBase.ValueProperty, new Binding(nameof(LevelSource.Level)));
         var read = range.Value;
 
         range.SetCurrentValue(RangeBase.ValueProperty, 40.0);
@@ -42,21 +42,11 @@ public class RangeValueBindingTests
     [Test]
     public void ASourceThatCannotBeWritten_LeavesTheSliderWorking()
     {
-        var slider = new Slider { Maximum = 100, DataContext = new Fixed(5) };
-        slider.SetBinding(RangeBase.ValueProperty, new Binding(nameof(Fixed.Level)));
+        var slider = new Slider { Maximum = 100, DataContext = new FixedLevel(5) };
+        slider.SetBinding(RangeBase.ValueProperty, new Binding(nameof(FixedLevel.Level)));
 
         slider.SetCurrentValue(RangeBase.ValueProperty, 40.0);
 
         Assert.That(slider.Value, Is.EqualTo(40));
-    }
-
-    private sealed class Holder
-    {
-        public double Level { get; set; }
-    }
-
-    private sealed class Fixed(double level)
-    {
-        public double Level { get; } = level;
     }
 }

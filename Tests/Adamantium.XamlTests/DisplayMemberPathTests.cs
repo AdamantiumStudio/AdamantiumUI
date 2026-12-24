@@ -19,7 +19,7 @@ namespace Adamantium.XamlTests;
 [TestFixture]
 public class DisplayMemberPathTests
 {
-    private static readonly Ship[] Fleet = [new("Meridian", new Port("Ceres")), new("Long Haul", new Port("Vesta"))];
+    private static readonly NamedShip[] Fleet = [new("Meridian", new HomePort("Ceres")), new("Long Haul", new HomePort("Vesta"))];
 
     [OneTimeSetUp]
     public void EnsureAppContext()
@@ -197,8 +197,4 @@ public class DisplayMemberPathTests
 
     private static IEnumerable<string> Names(ItemsControl list) =>
         list.GetAutomationPeer().GetChildren().Select(child => child.Name);
-
-    private sealed record Port(string City);
-
-    private sealed record Ship(string Name, Port Home);
 }
