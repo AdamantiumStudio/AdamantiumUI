@@ -416,11 +416,13 @@ public class TitleBar : Control
         var sides = _dragArea.VisualParent.VisualChildren.OfType<IMeasurableComponent>()
             .Where(part => !ReferenceEquals(part, _dragArea)).Sum(part => part.DesiredSize.Width);
         var others = sides - _rightCommands.DesiredSize.Width - (_rightOverflowButton?.DesiredSize.Width ?? 0);
-        return Math.Max(0, available - others - Math.Clamp(TitleWidth(), MinTitleRoom, MaxTitleRoom));
+        return Math.Max(0, available - others - TitleInset() - Math.Clamp(TitleWidth(), MinTitleRoom, MaxTitleRoom));
     }
 
     private double TitleWidth() =>
         _titleRow?.VisualChildren.OfType<IMeasurableComponent>().Sum(part => part.DesiredSize.Width) ?? 0;
+
+    private double TitleInset() => _titleRow is { } row ? row.Margin.Left + row.Margin.Right : 0;
 
     // After arrange, publish the drag-area element's bounds (in window-client coords) as the window's ONE draggable
     // caption region. The worker's WM_NCHITTEST checks a point against this rect only - a plain Rect, safe to read from
