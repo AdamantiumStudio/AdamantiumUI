@@ -13,3 +13,5 @@
 
 - An editable `DropDown` whose command took a typed value no item has went back to the item chosen before: the value stays
   in the box while `SelectedValue` holds it.
+- A box that finds as typed (`DropDown.FindsAsTyped`) did not select what it says when the first press also made its window
+  active, and what was typed went into the old name.

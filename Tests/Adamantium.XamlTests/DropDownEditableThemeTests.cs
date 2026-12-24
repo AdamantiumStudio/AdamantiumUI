@@ -247,6 +247,55 @@ public class DropDownEditableThemeTests
         });
     }
 
+    // A window made active by a press gives its box the keyboard first, and the press then put the caret down over the
+    // selected name: what was typed went into it.
+    [Test]
+    public void ThePressThatMakesTheWindowActive_LeavesTheNameSelected_AndTheNextPutsTheCaret()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega" }, SelectedIndex = 0 };
+        Lay(stars);
+        Box(stars).Focus();
+
+        var first = Press(stars);
+        var selected = Box(stars).SelectionLength;
+        var second = Press(stars);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.True, "the first press is taken whole");
+            Assert.That(selected, Is.EqualTo("Vega".Length));
+            Assert.That(second, Is.False, "the next is the box's own");
+        });
+    }
+
+    [Test]
+    public void APressAfterAKey_PutsTheCaret()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega" }, SelectedIndex = 0 };
+        Lay(stars);
+        Box(stars).Focus();
+        Box(stars).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftArrow, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent, OriginalSource = Box(stars)
+        });
+
+        Assert.That(Press(stars), Is.False);
+    }
+
+    private static bool Press(DropDown drop)
+    {
+        var press = new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
+            InputModifiers.LeftMouseButton, 0)
+        {
+            RoutedEvent = PointerEvents.PreviewPointerPressedEvent,
+            Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton),
+        };
+        Box(drop).RaiseEvent(press);
+        return press.Handled;
+    }
+
     // A space typed into the box is part of the name, not a key that opens the list.
     [TestCase("Fluent")]
     [TestCase("Graphite")]

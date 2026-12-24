@@ -65,6 +65,7 @@ public class DropDown : Selector
     private TextBox _text;
     private bool _writingText;
     private bool _edited;
+    private bool _awaitsFirstPress;
     private CommandSourceListener<DropDown> _commandListener;
     private bool _showingAnswer;
     private object _answer;
@@ -97,6 +98,7 @@ public class DropDown : Selector
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        _awaitsFirstPress = false;
         if (e.Handled || !IsEditable || !IsWithin(e.OriginalSource as IUIComponent, _text)) return;
 
         switch (e.Key)
@@ -365,22 +367,36 @@ public class DropDown : Selector
     }
 
     // A box that finds as typed takes its first press whole: the keyboard comes to it with all it says selected, and the
-    // caret is not put down over that.
+    // caret is not put down over that. A press that makes the window active comes after the keyboard, which the window
+    // gave the box on its own: it is the first all the same.
     protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPreviewPointerPressed(e);
         if (e.Handled || !FindsAsTyped || !IsEditable || !IsEnabled || _text == null || e.ChangedButton != MouseButtons.Left
-            || !IsWithin(e.OriginalSource as IUIComponent, _text) || ReferenceEquals(UIContext?.Focus.Focused, _text))
+            || !IsWithin(e.OriginalSource as IUIComponent, _text))
             return;
 
-        _text.Focus();
+        var isFocused = ReferenceEquals(UIContext?.Focus.Focused, _text);
+        if (isFocused && !_awaitsFirstPress)
+            return;
+
+        if (!isFocused)
+        {
+            _text.Focus();
+        }
+
+        _awaitsFirstPress = false;
         e.Handled = true;
     }
 
     // However the keyboard comes to a box that finds as typed - a press, Tab -, all it says is selected.
     private void OnTextGotFocus(object sender, RoutedEventArgs e)
     {
-        if (FindsAsTyped) _text?.SelectAll();
+        if (!FindsAsTyped || _text == null)
+            return;
+
+        _text.SelectAll();
+        _awaitsFirstPress = true;
     }
 
     private static void OnCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -829,8 +845,6 @@ public class DropDown : Selector
         if (e.Property == ContentControl.ContentProperty) UpdateDisplayContent();
     }
 
-    // The value shown though no item has it: what the command answers, or what was typed into an editable one and taken
-    // by its source. While there are no items yet, the value waits for its own.
     private object ValueOfNoItem => _answer ?? (IsEditable && SelectedItem == null && Items.Count > 0 ? SelectedValue : null);
 
     private string TextOf(object item)
