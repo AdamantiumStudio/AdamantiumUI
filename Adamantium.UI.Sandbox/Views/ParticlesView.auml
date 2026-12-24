@@ -1,34 +1,33 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- DataContext is the ParticlesViewModel. One live stand, as the brushes tab has: a preset chosen above starts it,
          and every setting of its particle view is bound to a control beside it; bursts round buttons below. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Orientation="Vertical" Margin="24">
             <TextBlock Text="{Localize ParticlesPageStrings.Title}" FontSize="20" MarginBottom="10"/>
 
-            <!-- Radio buttons styled as toggles, one per preset, all bound to one property via EnumToBoolConverter. -->
+            <!-- Radio buttons styled as toggles, one per preset, all bound to one property via EnumToBooleanConverter. -->
             <WrapPanel Orientation="Horizontal" MarginBottom="10">
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fire}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fire, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Fire, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Sparks}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Sparks, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Sparks, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Stars}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Stars, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Stars, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Confetti}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Confetti, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Confetti, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fireworks}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fireworks, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Fireworks, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Snow}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Snow, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Snow, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Smoke}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Smoke, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Smoke, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Fountain}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fountain, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Fountain, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Magic}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Magic, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Magic, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize ParticlesPageStrings.Sand}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Preset, Converter={conv:EnumToBoolConverter}, ConverterParameter=Sand, Mode=TwoWay}"/>
+                             IsChecked="{Binding Preset, Converter={EnumToBooleanConverter}, ConverterParameter=Sand, Mode=TwoWay}"/>
             </WrapPanel>
 
             <!-- The stand, and beside it bursts round buttons; the settings below take the window's whole width. -->

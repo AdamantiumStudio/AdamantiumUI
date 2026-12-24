@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- Navigated into the text tab's region under the key "Vertical"; the DataContext is the tab's own view-model. -->
     <StackPanel Orientation="Vertical">
         <StackPanel Orientation="Horizontal">
@@ -41,21 +40,21 @@
                          Content="{Localize TextStrings.LineTop}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding LineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
+                         IsChecked="{Binding LineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="LineMiddleRadio"
                          Classes="Toggle"
                          GroupName="LineAlignment"
                          Content="{Localize TextStrings.LineMiddle}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding LineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
+                         IsChecked="{Binding LineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="LineBottomRadio"
                          Classes="Toggle"
                          GroupName="LineAlignment"
                          Content="{Localize TextStrings.LineBottom}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding LineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
+                         IsChecked="{Binding LineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
         </WrapPanel>
 
         <!-- Lines run down and stack from the right; kana and ideographs stand upright in their vertical forms, the

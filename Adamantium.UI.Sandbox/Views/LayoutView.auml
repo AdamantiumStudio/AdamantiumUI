@@ -1,7 +1,6 @@
 <View x:KeepAlive="Required"
       xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
       xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
       xmlns:local="clr-namespace:Adamantium.UI.Sandbox">
     <!-- DataContext is the LayoutViewModel. This file is the tab's FRAME: the stand selector and the region the stands
@@ -15,22 +14,22 @@
                          AutomationProperties.AutomationId="TilesStand"
                          Content="{Localize LayoutStrings.Tiles}"
                          MarginRight="6"
-                         IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Tiles, Mode=TwoWay}"/>
+                         IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Tiles, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle"
                          AutomationProperties.AutomationId="SkeletonsStand"
                          Content="{Localize LayoutStrings.Skeletons}"
                          MarginRight="6"
-                         IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Skeletons, Mode=TwoWay}"/>
+                         IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Skeletons, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle"
                          AutomationProperties.AutomationId="ExpandersStand"
                          Content="{Localize LayoutStrings.Expanders}"
                          MarginRight="6"
-                         IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Expanders, Mode=TwoWay}"/>
+                         IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Expanders, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle"
                          AutomationProperties.AutomationId="TiledPanelStand"
                          Content="{Localize LayoutStrings.TiledPanel}"
                          MarginRight="6"
-                         IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=TiledPanel, Mode=TwoWay}"/>
+                         IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=TiledPanel, Mode=TwoWay}"/>
         </WrapPanel>
 
         <ContentControl Grid.Row="1"

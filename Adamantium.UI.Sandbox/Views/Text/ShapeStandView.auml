@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- Navigated into the text tab's region under the key "Shape"; the DataContext is the tab's own view-model. One text
          and one look, from the controls on top, set inside every shape below; each shape's outline drawn under it. -->
     <ResourceContext.Resources>
@@ -40,13 +39,13 @@
                     Value="{Binding ShapePadding, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ShapeAlignLeftRadio" Classes="Toggle" GroupName="ShapeAlignment"
                          Content="{Localize TextStrings.ShapeAlignLeft}" MarginRight="6"
-                         IsChecked="{Binding ShapeAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShapeAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ShapeAlignCenterRadio" Classes="Toggle" GroupName="ShapeAlignment"
                          Content="{Localize TextStrings.ShapeAlignCenter}" MarginRight="6"
-                         IsChecked="{Binding ShapeAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShapeAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ShapeAlignJustifyRadio" Classes="Toggle" GroupName="ShapeAlignment"
                          Content="{Localize TextStrings.ShapeAlignJustify}"
-                         IsChecked="{Binding ShapeAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShapeAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
         </StackPanel>
 
         <TextBox AutomationProperties.AutomationId="ShapeTextBox"

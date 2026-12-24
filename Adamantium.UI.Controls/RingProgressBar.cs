@@ -30,6 +30,9 @@ public class RingProgressBar : RangeBase
     public static readonly AdamantiumProperty DirectionProperty = AdamantiumProperty.Register(nameof(Direction),
         typeof(SweepDirection), typeof(RingProgressBar), new PropertyMetadata(SweepDirection.Clockwise, OnDirectionChanged));
 
+    public static readonly AdamantiumProperty IndicatorBrushProperty = AdamantiumProperty.Register(
+        nameof(IndicatorBrush), typeof(Brush), typeof(RingProgressBar), new PropertyMetadata(null));
+
     static RingProgressBar()
     {
         // Progress convention: 0..100 (vs RangeBase's 0..1). A metadata default, NOT a constructor set - a set writes Local
@@ -42,6 +45,12 @@ public class RingProgressBar : RangeBase
     {
         get => GetValue<double>(RingThicknessProperty);
         set => SetValue(RingThicknessProperty, value);
+    }
+
+    public Brush IndicatorBrush
+    {
+        get => GetValue<Brush>(IndicatorBrushProperty);
+        set => SetValue(IndicatorBrushProperty, value);
     }
 
     /// <summary>Show the filled percentage centered inside the ring.</summary>

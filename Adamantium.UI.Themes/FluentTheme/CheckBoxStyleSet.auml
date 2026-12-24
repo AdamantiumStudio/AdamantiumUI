@@ -20,7 +20,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
                         <Border x:Name="Box" 
                                          Width="20" 
                                          Height="20" 
@@ -53,14 +53,14 @@
                                         VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
-                        <ContentPresenter x:Name="PART_ContentPresenter"
+                        <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1" TextWrapping="WrapByWords"
                                 Content="{TemplateBinding Content}"
                                 ContentTemplate="{TemplateBinding ContentTemplate}"
                                 Foreground="{TemplateBinding Foreground}"
                                 FontSize="{TemplateBinding FontSize}"
                                 VerticalAlignment="Center"
                                 Margin="8 0 0 0"/>
-                    </StackPanel>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

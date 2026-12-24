@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Adamantium.Core.Commands;
+using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Text;
 
@@ -13,17 +15,24 @@ namespace Adamantium.UI.Controls.Text;
 /// otherwise, that a click, Enter or Space activates while it has the keyboard. Activated, it raises
 /// <see cref="Click"/>, runs its <see cref="Command"/>, and asks to go to its <see cref="NavigateUri"/>: unless a
 /// <see cref="RequestNavigate"/> handler takes that on, a web or mail address opens in the system's own handler; any
-/// other scheme (a file, a custom protocol) goes nowhere without a handler.</summary>
+/// other scheme (a file, a custom protocol) goes nowhere without a handler. While its command cannot run the link is
+/// disabled, as a button is.</summary>
 public partial class Hyperlink : Span
 {
+    private CommandSourceListener<Hyperlink> _commandListener;
+    private TextBlock _heardBlock;
+
     public static readonly AdamantiumProperty NavigateUriProperty = AdamantiumProperty.Register(nameof(NavigateUri),
         typeof(Uri), typeof(Hyperlink), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty CommandProperty = AdamantiumProperty.Register(nameof(Command),
-        typeof(ICommand), typeof(Hyperlink), new PropertyMetadata(null));
+        typeof(ICommand), typeof(Hyperlink), new PropertyMetadata(null, OnCommandChanged));
 
     public static readonly AdamantiumProperty CommandParameterProperty = AdamantiumProperty.Register(
-        nameof(CommandParameter), typeof(object), typeof(Hyperlink), new PropertyMetadata(null));
+        nameof(CommandParameter), typeof(object), typeof(Hyperlink), new PropertyMetadata(null, OnCommandParameterChanged));
+
+    public static readonly AdamantiumProperty IsEnabledProperty = AdamantiumProperty.RegisterReadOnly(nameof(IsEnabled),
+        typeof(bool), typeof(Hyperlink), new PropertyMetadata(true, PropertyMetadataOptions.AffectsMeasure));
 
     static Hyperlink()
     {
@@ -59,9 +68,20 @@ public partial class Hyperlink : Span
         set => SetValue(CommandParameterProperty, value);
     }
 
-    /// <summary>Does what a click on the link does.</summary>
+    public bool IsEnabled
+    {
+        get => GetValue<bool>(IsEnabledProperty);
+        private set => SetReadOnlyValue(IsEnabledProperty, value);
+    }
+
+    /// <summary>Does what a click on the link does; nothing while it is disabled.</summary>
     public void Activate()
     {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
         Click?.Invoke(this, EventArgs.Empty);
         CommandManager.ExecuteFrom(Command, CommandParameter, Block(), null);
         if (NavigateUri is not { } uri)
@@ -112,6 +132,76 @@ public partial class Hyperlink : Span
     [JSImport("globalThis.open")]
     [return: JSMarshalAs<JSType.Discard>]
     private static partial void OpenFromPage(string address, string target, string features);
+
+    internal override void SetInBlock(bool inBlock)
+    {
+        base.SetInBlock(inBlock);
+        HearBlock(inBlock ? Block() : null);
+    }
+
+    protected override void OnDiscarded()
+    {
+        base.OnDiscarded();
+        HearBlock(null);
+    }
+
+    private static void OnCommandChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        var link = (Hyperlink)component;
+        link._commandListener ??= link.NewListener();
+        link._commandListener.Listen(e.NewValue as ICommand);
+        link.UpdateCanExecute();
+    }
+
+    private static void OnCommandParameterChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
+        ((Hyperlink)component).UpdateCanExecute();
+
+    private CommandSourceListener<Hyperlink> NewListener()
+    {
+        var listener = new CommandSourceListener<Hyperlink>(this, static link => link.UpdateCanExecute());
+        if (_heardBlock is { IsAttachedToVisualTree: true })
+        {
+            listener.Attached();
+        }
+
+        return listener;
+    }
+
+    private void UpdateCanExecute() =>
+        IsEnabled = CommandManager.QueryFrom(Command, CommandParameter, Block(), null).CanExecute;
+
+    private void HearBlock(TextBlock block)
+    {
+        // The link is in no visual tree itself: its routed command is listened to while the block it starts from is in one.
+        if (ReferenceEquals(block, _heardBlock))
+        {
+            return;
+        }
+
+        if (_heardBlock != null)
+        {
+            _heardBlock.AttachedToVisualTreeEvent -= OnBlockAttached;
+            _heardBlock.DetachedFromVisualTreeEvent -= OnBlockDetached;
+            _commandListener?.Detached();
+        }
+
+        _heardBlock = block;
+        if (block == null)
+        {
+            return;
+        }
+
+        block.AttachedToVisualTreeEvent += OnBlockAttached;
+        block.DetachedFromVisualTreeEvent += OnBlockDetached;
+        if (block.IsAttachedToVisualTree)
+        {
+            _commandListener?.Attached();
+        }
+    }
+
+    private void OnBlockAttached(object sender, VisualTreeAttachmentEventArgs e) => _commandListener?.Attached();
+
+    private void OnBlockDetached(object sender, VisualTreeAttachmentEventArgs e) => _commandListener?.Detached();
 
     private TextBlock Block()
     {

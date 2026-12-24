@@ -906,7 +906,18 @@ float StrokeCoverage(PSInput input)
     // A pixel's width across the stroke, in local units, where this pixel is - read from the screen, not given: under a
     // perspective it is not the same from one end of the stroke to the other.
     float across = length(float2(ddx(place.x), ddy(place.x)));
+    float pixel = max(max(length(ddx(input.Local)), length(ddy(input.Local))), Fringe);
     float sd;
+    // Past a piece that bends the line is the next one's: the box round the piece reaches over it, and painted there along
+    // the end's tangent, a curve's outer edge came out as flats. A piece goes on a fiftieth of a pixel past its end, over
+    // the slit JoinIsVisible leaves open, and no more: an edge pixel both paint comes out darker - so a pixel right on
+    // the point between them, where a round shape's often are, is the first one's alone.
+    if (Bends != 0u && input.Span.x != input.Span.y &&
+        (place.y > input.Span.y + 0.02 * pixel || place.y < input.Span.x + 0.005 * pixel))
+    {
+        return 0.0;
+    }
+
     if (Runs != 0u)
     {
         RunLocal = input.Local;

@@ -25,6 +25,7 @@
                              which has none - it resolves to null and throws while the template is being BUILT, which
                              leaves every list with no template at all. -->
                         <ScrollViewer x:Name="PART_ScrollHost" CanContentScroll="True"
+                                      FollowsEnd="{TemplateBinding (ScrollViewer.FollowsEnd)}"
                                       HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
                                       VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
                             <ItemsPresenter x:Name="PART_ItemsPresenter"/>

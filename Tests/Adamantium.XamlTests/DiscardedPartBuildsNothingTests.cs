@@ -1,4 +1,5 @@
 using Adamantium.Core.DependencyInjection;
+using Adamantium.UI;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
@@ -47,26 +48,16 @@ public class DiscardedPartBuildsNothingTests
     [Test]
     public async System.Threading.Tasks.Task AButtonTheThemeCollapsed_IsNotBuiltOnTheWayOut()
     {
-        _app.ResourceManager = new ResourceManager();
-        _app.Windows = [];
-        typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
-        var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
-        _app.ThemeManager = themes;
-        var fluent = new Adamantium.UI.Themes.FluentTheme.Fluent();
-        var graphite = new Adamantium.UI.Themes.GraphiteTheme.Graphite();
-        themes.AddTheme(fluent.Name, fluent);
-        themes.AddTheme(graphite.Name, graphite);
-        themes.SetTheme(fluent);
-
+        var application = HeadlessApplication.Start<Adamantium.UI.Themes.FluentTheme.Fluent>();
+        var themes = application.ThemeManager;
         var spinner = new NumericUpDown { AreButtonsVisible = false };
         var window = new Window { Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Content = spinner };
-        _app.Windows = [window];
         await using var session = Adamantium.UI.Automation.AutomationSession.InProcess(window);
         await session.WaitForIdleAsync();
         var old = (TemplatedUIComponent)spinner.GetTemplateChild("PART_Increase");
         Assert.That(old.Visibility, Is.EqualTo(Visibility.Collapsed), "the trigger collapsed it");
 
-        themes.SetTheme(graphite);
+        application.UseTheme(new Adamantium.UI.Themes.GraphiteTheme.Graphite());
         for (var frame = 0; frame < 100 && themes.IsThemeChanging; frame++)
         {
             TreeLoop.Animations.Tick(0.05);

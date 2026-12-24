@@ -34,6 +34,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     private Size<double> _extent;
     private Size<double> _viewport;
     private Vector2<double> _offset;
+    private Vector2<double> _end;
     private readonly PanInertia _inertia;
 
     // How far past its end the content is shown, pulled there by a hand or run there by a flick: on top of the offset,
@@ -142,6 +143,8 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     public bool CanScrollHorizontally { get; set; } = true;
 
     public bool CanScrollVertically { get; set; } = true;
+
+    public bool FollowsEnd { get; set; }
 
     /// <summary>Which axes a content drag pans (set by the <see cref="ScrollViewer"/>). None = drag does nothing.</summary>
     public PanningMode PanningMode { get; set; } = PanningMode.None;
@@ -581,6 +584,8 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         {
             // The virtualizing panel arranges at absolute slots: keep it viewport-sized and slide it by the offset, so a
             // scroll is one translation here.
+            var followed = StayAtEnd(_inner.Offset);
+            if (followed != _inner.Offset) _inner.SetOffset(followed);
             var offset = _inner.Offset;
             _lastTranslatedInnerOffset = offset;   // so OnInnerMetricsChanged only re-invalidates on a REAL offset change
             if (VisualChildren.FirstOrDefault() is IMeasurableComponent inner)
@@ -596,7 +601,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
             return finalSize;
         }
 
-        _offset = ClampOffset(_offset, _extent, finalSize);
+        _offset = ClampOffset(StayAtEnd(_offset), _extent, finalSize);
 
         if (VisualChildren.FirstOrDefault() is IMeasurableComponent content)
         {
@@ -672,7 +677,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     {
         // Re-translate after the panel re-clamps its offset, but only on a real change: this also fires from the panel's
         // own arrange and would loop.
-        if (Delegating && _inner.Offset != _lastTranslatedInnerOffset) InvalidateArrange();
+        if (Delegating && (_inner.Offset != _lastTranslatedInnerOffset || FollowsEnd && End() != _end)) InvalidateArrange();
         if (Delegating && !_measuring && ContentInSlot(_measuredSlot) != _answered) InvalidateMeasure();
         RaiseMetricsChanged();
     }
@@ -680,6 +685,40 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     private Size<double> ContentInSlot(Size<double> slot) => new(
         double.IsInfinity(slot.Width) ? _inner.Extent.Width : Math.Min(_inner.Extent.Width, slot.Width),
         double.IsInfinity(slot.Height) ? _inner.Extent.Height : Math.Min(_inner.Extent.Height, slot.Height));
+
+    private Vector2<double> End() =>
+        ClampOffset(new Vector2<double>(double.MaxValue, double.MaxValue), Extent, _viewport);
+
+    private Vector2<double> StayAtEnd(Vector2<double> offset)
+    {
+        var before = _end;
+        _end = End();
+        if (!FollowsEnd || _end == before) return offset;
+
+        // Shown to the end it had, or on its way there, the content goes on to the end it has; taken back from it, it stays.
+        var aim = _inertia.Target;
+        var velocity = _inertia.Velocity;
+        var left = CanScrollVertically
+            ? IsLeft(aim.Y, velocity.Y, before.Y, _end.Y)
+            : IsLeft(aim.X, velocity.X, before.X, _end.X);
+        if (left) return offset;
+
+        var followed = CanScrollVertically
+            ? new Vector2<double>(offset.X, _end.Y)
+            : new Vector2<double>(_end.X, offset.Y);
+        if (_inertia.IsActive && velocity == Vector2<double>.Zero)
+        {
+            _inertia.GlideTo(followed);
+            return offset;
+        }
+
+        _inertia.Stop();
+        LetGoOfStretch();
+        return followed;
+    }
+
+    private static bool IsLeft(double aim, double velocity, double before, double end) =>
+        velocity < 0 || aim < Math.Min(before, end) - 1;
 
     private void RaiseMetricsChanged() => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
 

@@ -454,12 +454,13 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             : CharacterStyle != null || ParagraphStyle != null ? StyledAttributedText(text, shaping)
             : shaping == null ? null : new AttributedText(text, shaping);
         _inlineBrushes.Take();
-        if (_links.Count > 0 && !Focusable && GetValueSource(FocusableProperty) == ValuePriority.Default)
+        var takesKeyboard = NextLink(-1, 1) >= 0;
+        if (takesKeyboard && !Focusable && GetValueSource(FocusableProperty) == ValuePriority.Default)
         {
             SetCurrentValue(FocusableProperty, true);
             _madeFocusable = true;
         }
-        else if (_links.Count == 0 && _madeFocusable)
+        else if (!takesKeyboard && _madeFocusable)
         {
             ClearValue(FocusableProperty, ValuePriority.Binding);
             _madeFocusable = false;
@@ -2890,7 +2891,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         _focusableForSelection = false;
         ClearValue(KeyboardNavigation.IsTabStopProperty, ValuePriority.Binding);
-        if (_links.Count > 0)
+        if (NextLink(-1, 1) >= 0)
         {
             _madeFocusable = true;
         }
@@ -2962,7 +2963,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     internal void FocusLink(Hyperlink link)
     {
         var index = _links.FindIndex(candidate => ReferenceEquals(candidate.Link, link));
-        if (index < 0 || !Focus())
+        if (index < 0 || !link.IsEnabled || !Focus())
         {
             return;
         }
@@ -2970,6 +2971,21 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _focusedLink = index;
         InvalidateRender(false);
     }
+
+    private int NextLink(int from, int step)
+    {
+        for (var i = from + step; i >= 0 && i < _links.Count; i += step)
+        {
+            if (_links[i].Link.IsEnabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private int EndLink(bool backwards) => backwards ? NextLink(_links.Count, -1) : NextLink(-1, 1);
 
     internal IReadOnlyList<Rect> LinkRects(Hyperlink link)
     {
@@ -3016,7 +3032,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         {
             if (hit.Index >= start && hit.Index < end)
             {
-                return link;
+                return link.IsEnabled ? link : null;
             }
         }
 
@@ -3374,7 +3390,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             !_selectionHoldsFocus)
         {
             var backwards = (FocusManager.ModifiersOf(e) & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
-            _focusedLink = backwards ? _links.Count - 1 : 0;
+            _focusedLink = EndLink(backwards);
             InvalidateRender(false);
         }
     }
@@ -3466,9 +3482,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         const InputModifiers others = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftAlt |
                                       InputModifiers.RightAlt;
         if (!e.Handled && ReferenceEquals(e.OriginalSource, this) && e.Key == Key.Tab && _focusedLink < 0 &&
-            _links.Count > 0 && _selectionHoldsFocus && (e.Modifiers & others) == 0)
+            _selectionHoldsFocus && (e.Modifiers & others) == 0 && EndLink((e.Modifiers & shift) != 0) is >= 0 and var end)
         {
-            _focusedLink = (e.Modifiers & shift) != 0 ? _links.Count - 1 : 0;
+            _focusedLink = end;
             if (UIContext?.Focus.Reveal() != true)
             {
                 RaiseEvent(new RoutedEventArgs(FocusManager.FocusRevealedEvent));
@@ -3493,10 +3509,10 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         switch (e.Key)
         {
             case Key.Tab:
-                var step = (modifiers & shift) != 0 ? -1 : 1;
-                if (_focusedLink + step >= 0 && _focusedLink + step < _links.Count)
+                var next = NextLink(_focusedLink, (modifiers & shift) != 0 ? -1 : 1);
+                if (next >= 0)
                 {
-                    _focusedLink += step;
+                    _focusedLink = next;
                     InvalidateRender(false);
                     e.Handled = true;
                 }
