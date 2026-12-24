@@ -2,6 +2,7 @@ using System;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Primitives;
 
@@ -88,6 +89,34 @@ public class RepeatButton : ButtonBase
     {
         base.OnPointerCaptureLost(e);
         StopTimer();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        // The key's own repeats pass by: the button has its own pace, the same as under the pointer.
+        if (e.Key == Key.Space && !e.IsRepeated && IsPressed)
+        {
+            StartTimer();
+        }
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (!IsPressed)
+        {
+            StopTimer();
+        }
+    }
+
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        if (!IsPressed)
+        {
+            StopTimer();
+        }
     }
 
     private void StartTimer()

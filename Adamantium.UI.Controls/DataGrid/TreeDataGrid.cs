@@ -3319,8 +3319,8 @@ public partial class TreeDataGrid : Selector
         e.Handled = true;
     }
 
-    /// <summary>Walks the table with the arrows, Shift extending from the anchor; on a caption, Left and Right close and open
-    /// it. False for other keys.</summary>
+    /// <summary>Walks the table with the arrows, Shift extending from the anchor; on a caption and in the expander's column,
+    /// Left and Right first close and open the row. False for other keys.</summary>
     public bool Walk(Key key, bool extend = false)
     {
         var rows = Rows;
@@ -3350,6 +3350,20 @@ public partial class TreeDataGrid : Selector
             }
         }
 
+        if (!extend && StandsOnExpander())
+        {
+            switch (key)
+            {
+                case Key.RightArrow when rows[ActiveRow] is { HasChildren: true, IsExpanded: false } shut:
+                    ExpandRow(shut);
+                    return true;
+
+                case Key.LeftArrow when rows[ActiveRow].IsExpanded:
+                    CollapseRow(rows[ActiveRow]);
+                    return true;
+            }
+        }
+
         switch (key)
         {
             case Key.UpArrow: MoveActive(-1, 0, extend); return true;
@@ -3358,6 +3372,16 @@ public partial class TreeDataGrid : Selector
             case Key.RightArrow: MoveActive(0, 1, extend); return true;
             default: return false;
         }
+    }
+
+    private bool StandsOnExpander()
+    {
+        if (ActiveRow < 0 || ActiveRow >= Rows.Count || !HoldsCells(Rows[ActiveRow].Node)) return false;
+
+        // Whole rows are walked there, and which column the frame is in is not seen.
+        if (SelectionUnit == DataGridSelectionUnit.FullRow) return true;
+
+        return ActiveColumn >= 0 && ActiveColumn < Columns.Count && ReferenceEquals(Columns[ActiveColumn], ExpanderColumn);
     }
 
     /// <summary>Takes the whole row - what pressing its number does. A row is a RECTANGLE across every column, which is

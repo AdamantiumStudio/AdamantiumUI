@@ -37,13 +37,13 @@ public class HyperlinkAutomationPeer : AutomationPeer, IInvokeProvider, IElement
 
     public override Rect BoundingRectangle => _blockPeer.LinkBounds(Link);
 
-    public override bool IsEnabled => _blockPeer.IsEnabled;
+    public override bool IsEnabled => _blockPeer.IsEnabled && Link.IsEnabled;
 
     public override bool IsOffscreen => _blockPeer.IsOffscreen;
 
     public override bool HasKeyboardFocus => _block.IsKeyboardFocused && ReferenceEquals(_block.FocusedLink, Link);
 
-    public override bool IsKeyboardFocusable => _block.Focusable;
+    public override bool IsKeyboardFocusable => _block.Focusable && Link.IsEnabled;
 
     public override IReadOnlyList<AutomationPeer> GetChildren() => [];
 

@@ -22,7 +22,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" ColumnSpacing="6">
                         <Grid Width="16" Height="16" VerticalAlignment="Center">
                             <Ellipse x:Name="OuterRing"
                                      Fill="{TemplateBinding Background}"
@@ -37,13 +37,13 @@
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center"/>
                         </Grid>
-                        <ContentPresenter x:Name="PART_ContentPresenter"
+                        <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1" TextWrapping="WrapByWords"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Foreground="{TemplateBinding Foreground}"
                                           FontSize="{TemplateBinding FontSize}"
                                           VerticalAlignment="Center"/>
-                    </StackPanel>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

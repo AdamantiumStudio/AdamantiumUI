@@ -50,6 +50,14 @@ public class ScrollViewer : ContentControl, IScrollViewer
     public static bool GetScrollChaining(AdamantiumComponent e) => e.GetValue<bool>(ScrollChainingProperty);
     public static void SetScrollChaining(AdamantiumComponent e, bool value) => e.SetValue(ScrollChainingProperty, value);
 
+    public static readonly AdamantiumProperty FollowsEndProperty = AdamantiumProperty.RegisterAttached(
+        nameof(FollowsEnd), typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnFollowsEndChanged));
+
+    public static bool GetFollowsEnd(AdamantiumComponent e) => e.GetValue<bool>(FollowsEndProperty);
+
+    /// <summary>Has what is scrolled to its end stay there as it grows - a chat, a log - until it is scrolled back.</summary>
+    public static void SetFollowsEnd(AdamantiumComponent e, bool value) => e.SetValue(FollowsEndProperty, value);
+
     // True while both bars show, so a theme can treat the corner where they cross; read-only, since it reports what the
     // metrics produced.
     public static readonly AdamantiumProperty IsScrollBarCornerOccupiedProperty =
@@ -233,6 +241,17 @@ public class ScrollViewer : ContentControl, IScrollViewer
         if (d is ScrollViewer sv && sv._presenter != null) sv._presenter.IsMiddleButtonPanEnabled = sv.IsMiddleButtonPanEnabled;
     }
 
+    public bool FollowsEnd
+    {
+        get => GetValue<bool>(FollowsEndProperty);
+        set => SetValue(FollowsEndProperty, value);
+    }
+
+    private static void OnFollowsEndChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is ScrollViewer sv && sv._presenter != null) sv._presenter.FollowsEnd = sv.FollowsEnd;
+    }
+
     /// <summary>When true, scrolling is delegated to a virtualizing panel inside the content (item scrolling) rather
     /// than pixel-translating the whole content. Set by item controls whose panel virtualizes.</summary>
     public bool CanContentScroll
@@ -324,6 +343,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
             _presenter.IsTouchScrollEnabled = IsTouchScrollEnabled;
             _presenter.IsMiddleButtonPanEnabled = IsMiddleButtonPanEnabled;
             _presenter.CanContentScroll = CanContentScroll;
+            _presenter.FollowsEnd = FollowsEnd;
             PushInertiaSettings();
             _presenter.ScrollMetricsChanged += OnScrollMetricsChanged;
         }

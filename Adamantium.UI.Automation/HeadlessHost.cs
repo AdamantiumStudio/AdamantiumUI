@@ -96,7 +96,13 @@ public sealed class HeadlessHost : IAutomationHost
             _ownContext?.Dispatcher.Drain();
             foreach (var window in _windows)
             {
-                (window as FundamentalUIComponent)?.ApplyCurrentTheme();
+                // Once a wait: applied on every pass, it hides and shows a theme change's busy overlay each time, and the
+                // pass with nothing to lay out that ends the change never comes.
+                if (pass == 0)
+                {
+                    (window as FundamentalUIComponent)?.ApplyCurrentTheme();
+                }
+
                 WindowExtension.UpdateTree(window);
                 window.UIContext?.Bindings.Flush();
                 window.LayoutPopups();

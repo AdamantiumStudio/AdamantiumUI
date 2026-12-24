@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -27,6 +28,9 @@ public class ProgressBar : RangeBase
         typeof(Orientation), typeof(ProgressBar),
         new PropertyMetadata(Orientation.Horizontal, PropertyMetadataOptions.AffectsMeasure));
 
+    public static readonly AdamantiumProperty IndicatorBrushProperty = AdamantiumProperty.Register(
+        nameof(IndicatorBrush), typeof(Brush), typeof(ProgressBar), new PropertyMetadata(null));
+
     static ProgressBar()
     {
         // Progress convention: a 0..100 range (vs RangeBase's 0..1). A metadata default, NOT a constructor set - a set
@@ -49,6 +53,12 @@ public class ProgressBar : RangeBase
         set => SetValue(OrientationProperty, value);
     }
 
+    public Brush IndicatorBrush
+    {
+        get => GetValue<Brush>(IndicatorBrushProperty);
+        set => SetValue(IndicatorBrushProperty, value);
+    }
+
     /// <summary>The filled fraction, 0..1: (Value - Minimum) / (Maximum - Minimum); 0 when the range is empty.</summary>
     public double Percentage => Maximum > Minimum ? (Value - Minimum) / (Maximum - Minimum) : 0.0;
 
@@ -61,6 +71,8 @@ public class ProgressBar : RangeBase
     }
 
     protected override void OnValueChanged(double oldValue, double newValue) => UpdateIndicator();
+
+    protected override void OnLimitsChanged() => UpdateIndicator();
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
     {

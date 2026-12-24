@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using Adamantium.Core.Commands;
+using Adamantium.MVVM;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -68,6 +70,102 @@ public class HyperlinkTests
         {
             RoutedEvent = Keyboard.KeyDownEvent,
         });
+
+    [Test]
+    public void ALinkWhoseCommandCannotRun_IsDisabled_UntilItCan()
+    {
+        var (text, first, _) = Block();
+        var canRun = false;
+        var runs = 0;
+        var clicks = 0;
+        first.Click += (_, _) => clicks++;
+        var command = new AdamantiumCommand(() => runs++, () => canRun);
+
+        first.Command = command;
+        var atFirst = first.IsEnabled;
+        first.Activate();
+        var whileDisabled = clicks;
+        canRun = true;
+        command.RaiseCanExecuteChanged();
+        first.Activate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atFirst, Is.False);
+            Assert.That(whileDisabled, Is.Zero, "a disabled link does nothing at all");
+            Assert.That(first.IsEnabled, Is.True);
+            Assert.That((clicks, runs), Is.EqualTo((1, 1)));
+        });
+    }
+
+    [Test]
+    public void TheKeyboard_PassesADisabledLinkBy()
+    {
+        var (text, first, second) = Block();
+        first.Command = new AdamantiumCommand(() => { }, () => false);
+        Show(text);
+
+        text.Focus();
+
+        Assert.That(text.FocusedLink, Is.SameAs(second));
+    }
+
+    [Test]
+    public void ABlockOfDisabledLinks_LeavesTheKeyboardAlone()
+    {
+        var (text, first, second) = Block();
+        var command = new AdamantiumCommand(() => { }, () => false);
+        first.Command = second.Command = command;
+        Show(text);
+        var disabled = text.Focusable;
+
+        second.Command = null;
+        Show(text);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(disabled, Is.False);
+            Assert.That(text.Focusable, Is.True);
+        });
+    }
+
+    [Test]
+    public void ALinkWithARoutedCommand_IsAskedForWhereItsBlockStands()
+    {
+        var canRun = false;
+        var command = new RoutedCommand("Open", typeof(HyperlinkTests));
+        var binding = new CommandBinding(command, (_, _) => { }, (_, e) => e.CanExecute = canRun);
+        var link = new Hyperlink { Command = command };
+        link.Inlines.Add(new Run { Text = "open" });
+        var text = new TextBlock();
+        text.Inlines.Add(link);
+        var place = new Border { Child = text };
+        CommandManager.GetCommandBindings(place).Add(binding);
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = place };
+        WindowExtension.UpdateTree(window);
+        var before = link.IsEnabled;
+
+        canRun = true;
+        CommandManager.RequeryNow(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.False);
+            Assert.That(link.IsEnabled, Is.True);
+        });
+    }
+
+    private static void Show(TextBlock text)
+    {
+        TreeLoop.Flush(text);
+        for (IUIComponent at = text; at != null; at = at.VisualParent)
+        {
+            if (at is Window window)
+            {
+                WindowExtension.UpdateTree(window);
+            }
+        }
+    }
 
     [Test]
     public void Activated_ItClicks_RunsItsCommand_AndAsksToNavigate()

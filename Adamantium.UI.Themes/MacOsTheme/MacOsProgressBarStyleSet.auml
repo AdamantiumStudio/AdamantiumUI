@@ -7,6 +7,7 @@
     <Style Selector="ProgressBar">
         <Setter Property="MinWidth" Value="{ResourceReference ControlMinWidth}"/>
         <Setter Property="MinHeight" Value="{ResourceReference SliderTrackThickness}"/>
+        <Setter Property="IndicatorBrush" Value="{ThemeResource AccentFillColorDefault}"/>
     </Style>
 
     <Style Selector="ProgressBar">
@@ -23,7 +24,7 @@
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_Indicator"
                                 Height="{ResourceReference SliderTrackThickness}" CornerRadius="2"
-                                Background="{ThemeResource AccentFillColorDefault}"
+                                Background="{TemplateBinding IndicatorBrush}"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
                                 Width="0"/>
@@ -33,7 +34,7 @@
                                 ClipToBounds="True" VerticalAlignment="Center" Visibility="Collapsed">
                             <Grid>
                                 <Grid x:Name="Across" ColumnDefinitions="*,2*">
-                                    <Border CornerRadius="2" Background="{ThemeResource AccentFillColorDefault}">
+                                    <Border CornerRadius="2" Background="{TemplateBinding IndicatorBrush}">
                                         <Border.RenderTransform>
                                             <Transform x:Name="AcrossSlide" ShiftX="-1"/>
                                         </Border.RenderTransform>
@@ -41,7 +42,7 @@
                                 </Grid>
                                 <Grid x:Name="Up" RowDefinitions="2*,*" Visibility="Collapsed">
                                     <Border Grid.Row="1" CornerRadius="2"
-                                            Background="{ThemeResource AccentFillColorDefault}">
+                                            Background="{TemplateBinding IndicatorBrush}">
                                         <Border.RenderTransform>
                                             <Transform x:Name="UpSlide" ShiftY="1"/>
                                         </Border.RenderTransform>

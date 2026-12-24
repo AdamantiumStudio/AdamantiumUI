@@ -9,7 +9,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ItemsControl">
                     <Border Background="{TemplateBinding Background}">
-                        <ScrollViewer CanContentScroll="True"
+                        <ScrollViewer CanContentScroll="True" FollowsEnd="{TemplateBinding (ScrollViewer.FollowsEnd)}"
                                 HorizontalScrollBarVisibility="Disabled"
                                 VerticalScrollBarVisibility="Auto">
                             <ItemsPresenter x:Name="PART_ItemsPresenter"/>

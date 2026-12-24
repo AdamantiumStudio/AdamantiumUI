@@ -6175,6 +6175,67 @@ public class DataGridTests
         Assert.That(grid.ActiveRow, Is.EqualTo(0), "closed, not stepped out - it was open");
     }
 
+    private static TreeDataGrid Family()
+    {
+        var parent = new Row { Name = "Parent" };
+        parent.Children.Add(new Row { Name = "Child" });
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
+            new DataGridTextColumn { Binding = new Binding("Note"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = new List<Row> { parent };
+        return grid;
+    }
+
+    [Test]
+    public void SidewaysInTheExpandersColumn_OpensABranch_ThenWalks_AndClosesIt()
+    {
+        var grid = Family();
+        grid.SelectCell(0, 0);
+
+        grid.Walk(Key.RightArrow);
+        var opened = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.RightArrow);
+        var walked = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.LeftArrow);
+        var back = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.LeftArrow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo((2, 0)), "opened, standing where it was");
+            Assert.That(walked, Is.EqualTo((2, 1)), "open already: on to the next column");
+            Assert.That(back, Is.EqualTo((2, 0)), "from another column, back to the first");
+            Assert.That(grid.Rows.Count, Is.EqualTo(1), "and closed");
+        });
+    }
+
+    [Test]
+    public void SidewaysWithShift_TakesCells_AndOpensNothing()
+    {
+        var grid = Family();
+        grid.SelectCell(0, 0);
+
+        grid.Walk(Key.RightArrow, extend: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.Rows.Count, Is.EqualTo(1));
+            Assert.That(grid.SelectedCells.Contains(0, 1), Is.True);
+        });
+    }
+
+    [Test]
+    public void WhereWholeRowsAreTaken_SidewaysOpensABranch_FromAnyColumn()
+    {
+        var grid = Family();
+        grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        grid.SelectCell(0, 1);
+
+        grid.Walk(Key.RightArrow);
+
+        Assert.That(grid.Rows.Count, Is.EqualTo(2));
+    }
+
     // Shift is how a block is built, and a caption crossing it must not cost the block already taken.
     [Test]
     public void ExtendingOverACaption_KeepsTheBlock()

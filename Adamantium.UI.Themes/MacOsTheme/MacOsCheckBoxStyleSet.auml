@@ -24,7 +24,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <!-- 6 to the label, not Fluent's 8: the smaller box sits closer to its text, which is what keeps
                          the pair reading as one line. -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" ColumnSpacing="6">
                         <Border x:Name="Box"
                                 Width="16" Height="16" CornerRadius="4"
                                 Background="{TemplateBinding Background}"
@@ -52,13 +52,13 @@
                                         VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
-                        <ContentPresenter x:Name="PART_ContentPresenter"
+                        <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1" TextWrapping="WrapByWords"
                                           Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Foreground="{TemplateBinding Foreground}"
                                           FontSize="{TemplateBinding FontSize}"
                                           VerticalAlignment="Center"/>
-                    </StackPanel>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

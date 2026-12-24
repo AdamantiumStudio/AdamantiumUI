@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Auto">
         <StackPanel Orientation="Vertical"
@@ -25,25 +24,25 @@
                              Content="SingleDate"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding SelectionMode, Converter={conv:EnumToBoolConverter}, ConverterParameter=SingleDate, Mode=TwoWay}"/>
+                             IsChecked="{Binding SelectionMode, Converter={EnumToBooleanConverter}, ConverterParameter=SingleDate, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarSelection"
                              Content="SingleRange"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding SelectionMode, Converter={conv:EnumToBoolConverter}, ConverterParameter=SingleRange, Mode=TwoWay}"/>
+                             IsChecked="{Binding SelectionMode, Converter={EnumToBooleanConverter}, ConverterParameter=SingleRange, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarSelection"
                              Content="MultipleRange"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding SelectionMode, Converter={conv:EnumToBoolConverter}, ConverterParameter=MultipleRange, Mode=TwoWay}"/>
+                             IsChecked="{Binding SelectionMode, Converter={EnumToBooleanConverter}, ConverterParameter=MultipleRange, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarSelection"
                              Content="None"
                              MarginRight="24"
                              MarginBottom="6"
-                             IsChecked="{Binding SelectionMode, Converter={conv:EnumToBoolConverter}, ConverterParameter=None, Mode=TwoWay}"/>
+                             IsChecked="{Binding SelectionMode, Converter={EnumToBooleanConverter}, ConverterParameter=None, Mode=TwoWay}"/>
                 <CheckBox AutomationProperties.AutomationId="WeekNumbersCheck"
                           Content="{Localize DateTimePageStrings.WeekNumbers}"
                           IsChecked="{Binding ShowWeekNumbers, Mode=TwoWay}"
@@ -54,24 +53,24 @@
                              Content="Русский"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarLanguage, Converter={conv:EnumToBoolConverter}, ConverterParameter=ru-RU, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarLanguage, Converter={EnumToBooleanConverter}, ConverterParameter=ru-RU, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarLanguage"
                              Content="English (US)"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarLanguage, Converter={conv:EnumToBoolConverter}, ConverterParameter=en-US, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarLanguage, Converter={EnumToBooleanConverter}, ConverterParameter=en-US, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarLanguage"
                              Content="日本語"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarLanguage, Converter={conv:EnumToBoolConverter}, ConverterParameter=ja-JP, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarLanguage, Converter={EnumToBooleanConverter}, ConverterParameter=ja-JP, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarLanguage"
                              Content="العربية"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarLanguage, Converter={conv:EnumToBoolConverter}, ConverterParameter=ar-EG, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarLanguage, Converter={EnumToBooleanConverter}, ConverterParameter=ar-EG, Mode=TwoWay}"/>
             </WrapPanel>
 
             <!-- Date and time fields in each format and language; the date is the calendars' own. -->
@@ -464,37 +463,37 @@
                              Content="{Localize DateTimePageStrings.ByLanguage}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=Language, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=Language, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarCounting"
                              Content="{Localize DateTimePageStrings.Gregorian}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=Gregorian, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=Gregorian, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarCounting"
                              Content="{Localize DateTimePageStrings.Hijri}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=UmAlQura, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=UmAlQura, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarCounting"
                              Content="{Localize DateTimePageStrings.Persian}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=Persian, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=Persian, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarCounting"
                              Content="{Localize DateTimePageStrings.Hebrew}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=Hebrew, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=Hebrew, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarCounting"
                              Content="{Localize DateTimePageStrings.Japanese}"
                              MarginRight="24"
                              MarginBottom="6"
-                             IsChecked="{Binding CalendarSystem, Converter={conv:EnumToBoolConverter}, ConverterParameter=Japanese, Mode=TwoWay}"/>
+                             IsChecked="{Binding CalendarSystem, Converter={EnumToBooleanConverter}, ConverterParameter=Japanese, Mode=TwoWay}"/>
                 <TextBlock Text="{Localize DateTimePageStrings.Months}"
                            VerticalAlignment="Center"
                            MarginRight="8"
@@ -504,18 +503,18 @@
                              Content="1"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding MonthsShown, Converter={conv:EnumToBoolConverter}, ConverterParameter=1, Mode=TwoWay}"/>
+                             IsChecked="{Binding MonthsShown, Converter={EnumToBooleanConverter}, ConverterParameter=1, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarMonths"
                              Content="2"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding MonthsShown, Converter={conv:EnumToBoolConverter}, ConverterParameter=2, Mode=TwoWay}"/>
+                             IsChecked="{Binding MonthsShown, Converter={EnumToBooleanConverter}, ConverterParameter=2, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              GroupName="CalendarMonths"
                              Content="3"
                              MarginBottom="6"
-                             IsChecked="{Binding MonthsShown, Converter={conv:EnumToBoolConverter}, ConverterParameter=3, Mode=TwoWay}"/>
+                             IsChecked="{Binding MonthsShown, Converter={EnumToBooleanConverter}, ConverterParameter=3, Mode=TwoWay}"/>
             </WrapPanel>
             <Calendar AutomationProperties.AutomationId="MonthsCalendar"
                       MonthsShown="{Binding MonthsShown}"

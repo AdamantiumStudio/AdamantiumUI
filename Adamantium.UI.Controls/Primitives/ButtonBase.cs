@@ -17,6 +17,8 @@ namespace Adamantium.UI.Controls.Primitives;
 /// </summary>
 public abstract class ButtonBase : ContentControl
 {
+    private bool _pressedByKey;
+
     // State brushes the default template's triggers project onto the chrome for hover/press/disabled. Exposing them as
     // properties is what lets ONE template serve every button variant: the Accent style just overrides these brushes
     // (via {ThemeResource}), no second template. Set by the theme; null means "no change in that state".
@@ -306,6 +308,7 @@ public abstract class ButtonBase : ContentControl
         {
             case Key.Space:
                 IsPressed = true;
+                _pressedByKey = true;
                 if (ClickMode == ClickMode.Press) OnClick();
                 e.Handled = true;
                 break;
@@ -323,11 +326,22 @@ public abstract class ButtonBase : ContentControl
 
         var wasPressed = IsPressed;
         IsPressed = false;
+        _pressedByKey = false;
         if (wasPressed && IsEnabled && ClickMode == ClickMode.Release)
         {
             OnClick();
         }
         e.Handled = true;
+    }
+
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        if (!_pressedByKey) return;
+
+        // The key goes up elsewhere: no release will come to say so.
+        _pressedByKey = false;
+        IsPressed = false;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new ButtonAutomationPeer(this);

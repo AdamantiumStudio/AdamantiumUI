@@ -1852,28 +1852,28 @@
                                        Content="{Localize RibbonShellStrings.SelectGizmo}"
                                        Icon="{ObservableResource SelectGizmoIcon}"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Select, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Select, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="MoveGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.MoveGizmo}"
                                        Icon="{ObservableResource MoveGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Move, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Move, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="RotateGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.RotateGizmo}"
                                        Icon="{ObservableResource RotateGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Rotate, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Rotate, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="ScaleGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.ScaleGizmo}"
                                        Icon="{ObservableResource ScaleGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Scale, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Scale, Mode=TwoWay}"/>
                 </RibbonGroup>
 
                 <RibbonGroup Header="{Localize RibbonShellStrings.Primitives}" Icon="{ObservableResource PrimitivesIcon}">

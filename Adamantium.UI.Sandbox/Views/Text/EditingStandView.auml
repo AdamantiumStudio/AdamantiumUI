@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- Navigated into the text tab's region under the key "Editing"; the DataContext is the tab's own view-model. -->
     <StackPanel Orientation="Vertical">
         <!-- Live toggle for the floating-label (watermark) effect. Off = a plain static watermark (shown only when the
@@ -39,18 +38,18 @@
                          GroupName="ShownCase"
                          MarginRight="6"
                          Content="{Localize TextStrings.ShownAsIs}"
-                         IsChecked="{Binding ShownCase, Converter={conv:EnumToBoolConverter}, ConverterParameter=None, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShownCase, Converter={EnumToBooleanConverter}, ConverterParameter=None, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ShownUppercase"
                          Classes="Toggle"
                          GroupName="ShownCase"
                          MarginRight="6"
                          Content="{Localize TextStrings.ShownUppercase}"
-                         IsChecked="{Binding ShownCase, Converter={conv:EnumToBoolConverter}, ConverterParameter=Uppercase, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShownCase, Converter={EnumToBooleanConverter}, ConverterParameter=Uppercase, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ShownLowercase"
                          Classes="Toggle"
                          GroupName="ShownCase"
                          Content="{Localize TextStrings.ShownLowercase}"
-                         IsChecked="{Binding ShownCase, Converter={conv:EnumToBoolConverter}, ConverterParameter=Lowercase, Mode=TwoWay}"/>
+                         IsChecked="{Binding ShownCase, Converter={EnumToBooleanConverter}, ConverterParameter=Lowercase, Mode=TwoWay}"/>
         </StackPanel>
         <TextBox AutomationProperties.AutomationId="ShownUpper"
                  Text="{Binding Message, Mode=TwoWay}"
