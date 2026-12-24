@@ -308,6 +308,8 @@
 
     <!-- The tooltip is a LABEL, not a card: room to the sides of one line of text, almost none above and below. -->
     <Thickness x:Key="ToolTipPadding">6 2 6 2</Thickness>
+    <!-- The width its text wraps at. -->
+    <sys:Double x:Key="ToolTipMaxWidth">320</sys:Double>
 
     <!-- Caption strip: how far the icon stands off the drag area's edge, and the hairline gutter that separates the
          application's own commands from the window's buttons. -->
