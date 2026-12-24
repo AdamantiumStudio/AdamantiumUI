@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Scenario xmlns="http://adamantium/automation/scenario" Platforms="Windows Linux" Description="The caption's overflow button is there only while some of the window's commands have no room, and its menu lists those by their labels. The MacOs theme, which the scenarios start on on macOS, has no such menu.">
   <Expect Target="id=ShowAbout" Name="Help" />
-  <Absent Target="id=MoreWindowCommands" />
+  <Expect Target="id=MoreWindowCommands" Offscreen="True" />
   <Resize Target="id=MainWindow" Size="430,600" />
   <Invoke Target="id=MoreWindowCommands" />
   <Wait Target="id=PART_RightOverflowMenu/name=Help" />
