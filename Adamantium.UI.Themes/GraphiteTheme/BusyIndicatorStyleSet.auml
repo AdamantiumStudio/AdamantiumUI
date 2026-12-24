@@ -141,7 +141,7 @@
                 <ControlTemplate TargetType="BusyIndicator">
                     <!-- ClipToBounds is what makes it a SWEEP and not a stripe wandering across the page: the piece
                          runs from off the left edge to off the right one and the track hides it outside itself. -->
-                    <Border Background="{ResourceReference ControlFillColorTertiary}"
+                    <Border Background="{ResourceReference SelectionControlFillColorOff}"
                             CornerRadius="{ResourceReference BusyPieceRadius}"
                             ClipToBounds="True">
                         <Border x:Name="BarPill"

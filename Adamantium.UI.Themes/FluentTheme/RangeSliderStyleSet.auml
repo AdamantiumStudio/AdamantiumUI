@@ -18,7 +18,7 @@
                 <ControlTemplate TargetType="RangeSlider">
                     <Grid>
                         <Border x:Name="Rail" Height="4" CornerRadius="2"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <RangeTrack x:Name="PART_Track"
                                 Orientation="{TemplateBinding Orientation}"

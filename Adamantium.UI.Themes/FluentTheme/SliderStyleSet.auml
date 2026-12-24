@@ -18,7 +18,7 @@
                 <ControlTemplate TargetType="Slider">
                     <Grid>
                         <Border x:Name="Rail" Height="4" CornerRadius="2"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <!-- The accent fill (start..thumb). The control sets its Width on every Value change (like the
                              ProgressBar fill) so it recomputes live - a part sized only by the Track's arrange does not
@@ -68,7 +68,7 @@
                 <ControlTemplate TargetType="Slider">
                     <Grid>
                         <Border x:Name="Rail" Height="4" CornerRadius="2"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_SelectionRange" Height="4" CornerRadius="2"
                                 Background="{ThemeResource AccentFillColorDefault}"

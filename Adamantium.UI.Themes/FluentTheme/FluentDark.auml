@@ -25,6 +25,8 @@
     <PaletteColor Key="ControlFillColorSecondary" Color="#15FFFFFF"/>
     <PaletteColor Key="ControlFillColorTertiary" Color="#08FFFFFF"/>
     <PaletteColor Key="ControlFillColorDisabled" Color="#0BFFFFFF"/>
+    <!-- The part not reached yet of a slider, a progress bar and a ring: seen on any ground, unlike the fills above. -->
+    <PaletteColor Key="SelectionControlFillColorOff" Color="#29FFFFFF"/>
     <PaletteColor Key="SubtleFillColorSecondary" Color="#0FFFFFFF"/>
     <PaletteColor Key="OnAccentOverlayPointerOver" Color="#40FFFFFF"/>
     <PaletteColor Key="OnAccentOverlayPressed" Color="#73FFFFFF"/>

@@ -34,6 +34,8 @@
     <PaletteColor Key="ControlFillColorSecondary" Color="#12000000"/>
     <PaletteColor Key="ControlFillColorTertiary" Color="#06000000"/>
     <PaletteColor Key="ControlFillColorDisabled" Color="#08000000"/>
+    <!-- The part not reached yet of a slider, a progress bar and a ring: seen on any ground, unlike the fills above. -->
+    <PaletteColor Key="SelectionControlFillColorOff" Color="#2E000000"/>
     <PaletteColor Key="SubtleFillColorSecondary" Color="#0D000000"/>
     <PaletteColor Key="SubtleFillColorTertiary" Color="#08000000"/>
     <!-- Heavier than the dark variant's strokes on purpose: on a light ground a hairline at the same alpha disappears,

@@ -14,7 +14,7 @@
                 <ControlTemplate TargetType="BusyIndicator">
                     <Grid>
                         <!-- The dim full ring the arc travels over. -->
-                        <Ellipse Stroke="{ResourceReference ControlFillColorTertiary}"
+                        <Ellipse Stroke="{ResourceReference SelectionControlFillColorOff}"
                                           StrokeThickness="{ResourceReference BusyArcThickness}"
                                           Fill="Transparent"
                                           EllipseType="EdgeToEdge"/>

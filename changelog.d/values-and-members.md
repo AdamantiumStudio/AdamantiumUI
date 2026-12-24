@@ -15,3 +15,5 @@
   in the box while `SelectedValue` holds it.
 - A box that finds as typed (`DropDown.FindsAsTyped`) did not select what it says when the first press also made its window
   active, and what was typed went into the old name.
+- Graphite, light and dark, and the dark Fluent: the part not reached yet of a slider, a range slider, a progress bar and a
+  ring was all but the ground's own color. It has a color of its own there, `SelectionControlFillColorOff`, as in macOS.

@@ -21,7 +21,7 @@
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
                         <Border x:Name="PART_Track" Height="6" CornerRadius="3"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_Indicator" Height="6" CornerRadius="3"
                                 Background="{TemplateBinding IndicatorBrush}"

@@ -19,7 +19,7 @@
                         <Border x:Name="PART_Track"
                                 Height="{ResourceReference ProgressBarThickness}"
                                 CornerRadius="0"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_Indicator"
                                 Height="{ResourceReference ProgressBarThickness}"
