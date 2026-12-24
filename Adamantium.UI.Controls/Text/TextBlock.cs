@@ -2401,7 +2401,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         ResolveEffects(_resolvedEffects, _effectBrushes, new Vector2F(LinesShift(), 0));
         _effectBrushes.Take();
         // Letters filled by a brush are drawn where the effects put them; quads read the effects from the table.
-        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0 || _drawnEffects.Length > 0 && HasPaint)
+        var paints = HasPaint || _resolvedEffects.Exists(effect => effect.Paint != null) ||
+                     Array.Exists(_drawnEffects, effect => effect.Paint != null);
+        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0 || _drawnEffects.Length > 0 && paints)
         {
             InvalidateRender(false);
         }

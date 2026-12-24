@@ -29,6 +29,7 @@
     <Phrase Key="SortKeyHint" Text="Press to turn it around, drag to change which key decides"/>
     <Phrase Key="RemoveFromSorting" Text="Remove from the sorting"/>
     <Phrase Key="AddRecord" Text="Add a record"/>
+    <Phrase Key="NotExported" Text="The file was not written"/>
     <Phrase Key="Searching" Text="searching…"/>
     <Phrase Key="NoMatches" Text="no matches"/>
     <Phrase Key="MatchOf" Text="{current} of {total}"/>

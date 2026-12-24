@@ -33,13 +33,20 @@ internal sealed class PaintedText
     private Rectangle<int> _area;
     private RectangleF? _window;
     private bool _fillsText;
+    private Fill[] _fills = [];
+    private readonly List<Tint> _tints = [];
 
     private readonly record struct Letter(TextGlyph Glyph, int Position);
 
+    private readonly record struct Fill(int Start, int End, Brush Paint);
+
+    private readonly record struct Tint(int Position, Brush Paint, Rect Box, Vector2<double> At);
+
     private readonly record struct Reflected(PaintedLetters Letters, Matrix4x4F Mirror, Drawing Fade);
 
-    public static bool Fills(Brush foreground, TextLayout layout) =>
-        layout != null && (foreground.AsTextPaint() != null || layout.AttributedText is { } text && HasPaint(text));
+    public static bool Fills(Brush foreground, TextLayout layout, IReadOnlyList<GlyphEffect> effects) =>
+        layout != null && (foreground.AsTextPaint() != null || layout.AttributedText is { } text && HasPaint(text) ||
+                           effects?.Any(effect => effect.Paint is Brush) == true);
 
     /// <summary>The quads' color for the text: none where a brush fills the outlines over them.</summary>
     public static Brush QuadsColor(Brush foreground) =>
@@ -47,19 +54,46 @@ internal sealed class PaintedText
 
     /// <summary>Whether the glyph quads draw something of the text besides, once it is <see cref="Update"/>d.</summary>
     public bool HasQuads(IReadOnlyList<GlyphEffect> effects) =>
-        _hasQuads || effects != null && effects.Any(effect => effect.Color != null);
+        _hasQuads || effects != null && effects.Any(effect => effect.Color != null && effect.Paint == null);
+
+    /// <summary>The effects as the glyph quads take them: the parts of a color glyph in the text's color, which outlines
+    /// do not have, are drawn in the color the glyph's brush has there.</summary>
+    public IReadOnlyList<GlyphEffect> QuadsEffects(IReadOnlyList<GlyphEffect> effects, Brush foreground)
+    {
+        if (_tints.Count == 0)
+        {
+            return effects;
+        }
+
+        var tinted = new List<GlyphEffect>(effects ?? []);
+        foreach (var (position, paint, box, at) in _tints)
+        {
+            var color = (paint ?? foreground).ColorAt(box, at);
+            tinted.Add(new GlyphEffect(position, 1, Matrix3x3F.Identity, true, color.ToVector4()));
+        }
+
+        return tinted;
+    }
 
     /// <summary>Takes the letters anew if the layout, or what is asked of it, is not as it was.</summary>
-    public void Update(TextRenderingParameters parameters, TextLayout layout, Brush foreground, RectangleF? window)
+    public void Update(TextRenderingParameters parameters, TextLayout layout, Brush foreground,
+        IReadOnlyList<GlyphEffect> effects, RectangleF? window)
     {
         var area = parameters?.TextArea ?? default;
         var fillsText = foreground.AsTextPaint() != null;
-        if (_revision == layout.Revision && _area.Equals(area) && _window == window && _fillsText == fillsText)
+        Fill[] fills =
+        [
+            .. (effects ?? []).Where(effect => effect.Color != null || effect.Paint is Brush)
+            .Select(effect => new Fill(effect.Start, effect.End, effect.Paint as Brush)),
+        ];
+        if (_revision == layout.Revision && _area.Equals(area) && _window == window && _fillsText == fillsText &&
+            _fills.AsSpan().SequenceEqual(fills))
         {
             return;
         }
 
-        (_revision, _area, _window, _fillsText) = (layout.Revision, area, window, fillsText);
+        (_revision, _area, _window, _fillsText, _fills) = (layout.Revision, area, window, fillsText, fills);
+        _tints.Clear();
         _letters.Clear();
         _reflected.Clear();
         _moved.Clear();
@@ -75,26 +109,71 @@ internal sealed class PaintedText
         _shapes = [];
         var glyphs = TextGlyph.Of(parameters, layout, said: false);
         _textBox = fillsText ? TextOutlines.InkOf(glyphs) : null;
+        var filled = new List<Letter>();
         var last = -1;
         foreach (var glyph in glyphs)
         {
             var word = glyph.Word;
             last = word.PositionInString >= 0 ? word.PositionInString : last;
-            if (glyph.Color != null || glyph.Paint == null && !fillsText || IsColorGlyph(word) ||
-                !InWindow(word, layout))
-            {
-                continue;
-            }
-
+            var position = word.Annotates ? -1 : last;
             if (glyph.Paint != null && !_boxes.ContainsKey(glyph.Paint))
             {
                 _boxes[glyph.Paint] = TextOutlines.InkOf(glyphs, glyph.Paint);
             }
 
-            _letters.Add(new Letter(glyph, word.Annotates ? -1 : last));
+            if (IsFilled(position, glyph.Paint, glyph.Color, out var paint))
+            {
+                filled.Add(new Letter(glyph with { Paint = paint, Color = null }, position));
+            }
         }
 
+        foreach (var (_, _, paint) in fills)
+        {
+            if (paint != null && !_boxes.ContainsKey(paint))
+            {
+                _boxes[paint] = TextOutlines.InkOf([.. filled.Select(letter => letter.Glyph)], paint);
+            }
+        }
+
+        _letters.AddRange(filled.Where(letter =>
+            !IsColorGlyph(letter.Glyph.Word) && InWindow(letter.Glyph.Word, layout)));
+        Tinge(layout);
+
         Reflect(layout);
+    }
+
+    private bool IsFilled(int position, Brush own, Color? color, out Brush paint)
+    {
+        // Of the effects that give it a brush or a color, the last does; the quads draw a letter in one color.
+        for (var i = _fills.Length - 1; i >= 0 && position >= 0; i--)
+        {
+            if (position >= _fills[i].Start && position < _fills[i].End)
+            {
+                paint = _fills[i].Paint;
+                return paint != null;
+            }
+        }
+
+        paint = own;
+        return own != null || color == null && _fillsText;
+    }
+
+    private void Tinge(TextLayout layout)
+    {
+        foreach (var word in layout.GetTextData())
+        {
+            var own = word.Attributes?.Paint as Brush;
+            if (word.PositionInString < 0 || !IsColorGlyph(word) || !InWindow(word, layout) ||
+                !IsFilled(word.PositionInString, own, word.Attributes?.Foreground, out var paint))
+            {
+                continue;
+            }
+
+            var cell = new Rect(_area.X + word.Rect.X, _area.Y + word.Rect.Y, word.Rect.Width, word.Rect.Height);
+            var box = paint == null ? _textBox : _boxes.GetValueOrDefault(paint);
+            _tints.Add(new Tint(word.PositionInString, paint, box ?? cell,
+                new Vector2<double>(cell.X + cell.Width / 2, cell.Y + cell.Height / 2)));
+        }
     }
 
     /// <summary>Draws the letters' reflections, under all else of the text, where the transform puts it.</summary>
@@ -187,11 +266,11 @@ internal sealed class PaintedText
     private void Stir(IReadOnlyList<GlyphEffect> effects)
     {
         var stirred = new bool[_letters.Count];
-        for (var effect = 0; effect < (effects?.Count ?? 0); effect++)
+        foreach (var effect in (effects ?? []).Where(Moves))
         {
             for (var at = 0; at < stirred.Length; at++)
             {
-                stirred[at] |= Reaches(effects[effect], _letters[at].Position);
+                stirred[at] |= Reaches(effect, _letters[at].Position);
             }
         }
 
@@ -227,12 +306,6 @@ internal sealed class PaintedText
                 continue;
             }
 
-            // The quads draw a letter in the color an effect gives it.
-            if (effect.Color != null)
-            {
-                return;
-            }
-
             move *= MatrixOf(effect, letter.Glyph.Word.Rect);
             clip = effect.Clip ?? clip;
         }
@@ -259,6 +332,9 @@ internal sealed class PaintedText
             session.PopGroup();
         }
     }
+
+    private static bool Moves(GlyphEffect effect) =>
+        !effect.Transform.IsIdentity || effect.Shift != default || effect.Clip != null;
 
     private static bool Reaches(GlyphEffect effect, int position) =>
         position >= 0 && position >= effect.Start && position < effect.End;

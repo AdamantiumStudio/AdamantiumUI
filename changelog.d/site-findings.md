@@ -8,6 +8,9 @@
   row that shows as many commands as fit, for the caption and the ribbon's quick-access bar.
 - `IconPresenter.PathSize`: the side of the square a path was drawn on, from which the icon is scaled to the presenter's
   size, as a picture is.
+- A `TreeDataGrid` writes itself to a file: `ExportCommand`, or `ExportToFileAsync`, asks for a workbook or CSV, marks the
+  CSV for a spreadsheet, and says why a file could not be written in a bar over the rows (`ExportError`).
+- `TextEffect.Foreground` takes any brush: a gradient or a picture spans the letters of the range. It took one color.
 
 ### Changed
 
@@ -39,3 +42,5 @@
   their glass took most of its color from what was behind.
 - A picture with margins round it stands on whole pixels: its edge had a step in it at some scales.
 - `Image.StretchDirection` holds for the picture drawn, not for the size of the element alone.
+- Letters filled by a brush are printed with their reflection.
+- The parts of a color glyph that take the text's color are drawn under a brush too, in the color it has there.
