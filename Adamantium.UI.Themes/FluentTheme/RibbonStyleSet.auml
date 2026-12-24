@@ -1705,6 +1705,7 @@
              overlay on it is all but invisible. -->
         <Setter Property="BackgroundPointerOver" Value="{ResourceReference OnAccentShadePointerOver}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference OnAccentShadePressed}"/>
+        <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
         <Setter Property="MinWidth" Value="{ResourceReference RibbonChipWidth}"/>
