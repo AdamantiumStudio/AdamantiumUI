@@ -126,6 +126,16 @@ public class UniformGrid : VirtualizingPanel
                       maxHeight * rows + (rows - 1) * RowSpacing);
    }
 
+   private bool ScrollsSideways()
+   {
+      for (var node = VisualParent; node != null && !ReferenceEquals(node, Owner); node = node.VisualParent)
+      {
+         if (node is ScrollContentPresenter presenter) return presenter.CanScrollHorizontally;
+      }
+
+      return false;
+   }
+
    private int ShownChildren() => Children.Count(child => child.Visibility != Visibility.Collapsed);
 
    protected override Size<double> ArrangePlain(Size<double> finalSize)
@@ -164,7 +174,7 @@ public class UniformGrid : VirtualizingPanel
       }
 
       GetDimensions(count, availableSize.Width, out _rows, out _columns);
-      _sharesWidth = !double.IsInfinity(availableSize.Width) && (Columns > 0 || Rows <= 0);
+      _sharesWidth = !double.IsInfinity(availableSize.Width) && (Columns > 0 || Rows <= 0 || !ScrollsSideways());
       _sharesHeight = !double.IsInfinity(availableSize.Height) && Rows > 0;
       var sharedWidth = Math.Max(0, (availableSize.Width - (_columns - 1) * ColumnSpacing) / _columns);
       var sharedHeight = Math.Max(0, (availableSize.Height - (_rows - 1) * RowSpacing) / _rows);

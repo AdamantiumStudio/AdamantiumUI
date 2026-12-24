@@ -1,16 +1,21 @@
+### Added
+
+- Letters typed at a `ListBox` or a `DropDown` go to the row that starts so, and the same letter again to the next one. A
+  closed drop-down chooses the row, an open one lights it for Enter. Items shown by a template are found by
+  `DisplayMemberPath`.
+- `Home`, `End`, `PageUp` and `PageDown` select in a `ListBox` and walk an open `DropDown`; they only scrolled.
+
+### Changed
+
+- A `NumericUpDown` reads what is typed by its `StringFormat`: 35 in a percent format is 35 %, with the sign or without -
+  it was taken as 3500 %.
+- One `Escape` over the open list of an editable `DropDown` closes it and gives back what the box said. It took two.
+
 ### Fixed
 
-- Radio buttons with a `GroupName` in an `ItemTemplate` did not clear each other, and every row of the list could be chosen
-  at once. The rows of a list now share the group; a group named in a control's template is still that one control's.
-- A chosen `RadioButton` with the `Toggle` or `PagerPage` look had black text on the accent color in the light Fluent and
-  macOS themes. It now has the text color of a checked `ToggleButton`.
-- `ProgressBar.IsIndeterminate` changed nothing to be seen in any theme. The bar now runs a piece along its track, across
-  or up, until the amount is known, and then shows the value of that moment.
-- A picture bigger than its place was squeezed into it with `Stretch="None"`; an `Image` and an `ImageBrush` now draw it at
-  its own size, cut at the edge. A `DrawingImage` was squeezed so with `UniformToFill` too.
-- An `Image` with `Stretch="UniformToFill"` or `None` took the room of the whole picture, past its `Width` and `Height`,
-  and pushed its neighbors away.
-- A binding or a `{ResourceReference}` written inside an `<Aura>` or a `<Shadow>` did nothing and said nothing: the glow
-  stayed as it was by default. Both now read the data and the resources of the element wearing them, as a brush does.
-- The rows of a list stayed as low as they were while a picture in them was loading. A virtualized `StackPanel` now follows
-  the row it takes the height from, and a `WrapPanel` grows its cells to an item that got bigger.
+- A number in a format with words or a percent sign, "25 %" or "7 kg", could not be edited in place: what was typed was
+  dropped.
+- A `NumericUpDown` with its buttons over the number or under it pressed the number against its frame: it is as high as
+  both lines need.
+- A `SegmentedControl` filled by `EnumType` shows the names of the values' `Display` attributes, as a `DropDown` does.
+- A `UniformGrid` with only `Rows` set shares the width out in a list too, unless the list scrolls sideways.

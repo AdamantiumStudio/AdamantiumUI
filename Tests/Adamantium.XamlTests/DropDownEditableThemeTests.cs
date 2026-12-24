@@ -284,6 +284,37 @@ public class DropDownEditableThemeTests
         Assert.That(Press(stars), Is.False);
     }
 
+    // One Escape: the list closes and the box says what it said before the typing. It took two.
+    [Test]
+    public void EscapeOverTheOpenList_GivesBackWhatWasShown()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega", "Rigel" }, SelectedIndex = 0 };
+        var window = new Window { Width = 400, Height = 300, Content = stars, UIContext = _app.UIContext };
+        for (var pass = 0; pass < 4; pass++)
+        {
+            TreeLoop.Of(window);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+            TreeLoop.Flush(window);
+        }
+
+        Box(stars).Focus();
+        Box(stars).Text = "Ri";
+        var opened = stars.IsDropDownOpen;
+        Box(stars).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent, OriginalSource = Box(stars)
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.True);
+            Assert.That(stars.IsDropDownOpen, Is.False);
+            Assert.That(Box(stars).Text, Is.EqualTo("Vega"));
+            Assert.That(stars.SelectedIndex, Is.Zero);
+        });
+    }
+
     private static bool Press(DropDown drop)
     {
         var press = new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,

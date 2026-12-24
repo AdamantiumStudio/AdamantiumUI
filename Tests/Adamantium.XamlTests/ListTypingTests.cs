@@ -1,0 +1,222 @@
+using System.Linq;
+using Adamantium.Core.DependencyInjection;
+using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Extensions;
+using NUnit.Framework;
+
+namespace Adamantium.XamlTests;
+
+/// <summary>Letters typed at a list and a drop-down, and the keys that go far: to the ends, and a page along.</summary>
+[TestFixture]
+public class ListTypingTests
+{
+    private static readonly string[] Ports =
+        ["Ceres Yard", "Halden", "New Haven", "New York Ring", "Old Harbor", "Vesta Ring", "Vulcan"];
+
+    [OneTimeSetUp]
+    public void EnsureAppContext()
+    {
+        var app = new FakeApp(new AdamantiumDependencyContainer()) { ResourceManager = new ResourceManager() };
+        UIAppContext.Initialize(app, null);
+        typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, app);
+        var themes = new ThemeManager(app.ResourceManager, () => app.Windows);
+        app.ThemeManager = themes;
+        var theme = new Adamantium.UI.Themes.FluentTheme.Fluent();
+        themes.AddTheme(theme.Name, theme);
+        themes.SetTheme(theme);
+    }
+
+    private static void Lay(MeasurableUIComponent control, double height = 100)
+    {
+        TreeLoop.Of(control);
+        control.ApplyCurrentTheme();
+        for (var pass = 0; pass < 3; pass++)
+        {
+            WindowExtension.UpdateTree(control);
+            TreeLoop.Flush(control);
+            control.Measure(new Size<double>(200, height));
+            control.Arrange(new Rect(0, 0, 200, height));
+        }
+    }
+
+    private static bool Type(InputUIComponent at, string text)
+    {
+        var taken = true;
+        foreach (var letter in text)
+        {
+            if (letter == ' ') Press(at, Key.Space);
+            var typed = new TextInputEventArgs(letter.ToString())
+            {
+                RoutedEvent = Keyboard.TextInputEvent, OriginalSource = at
+            };
+            at.RaiseEvent(typed);
+            taken &= typed.Handled;
+        }
+
+        return taken;
+    }
+
+    private static void Press(InputUIComponent at, Key key) =>
+        at.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = at
+        });
+
+    [Test]
+    public void LettersTypedAtAList_GoToTheRowThatStartsSo()
+    {
+        var list = new ListBox { ItemsSource = Ports, SelectedIndex = 0 };
+        Lay(list);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(list, "new y"), Is.True);
+            Assert.That(list.SelectedItem, Is.EqualTo("New York Ring"));
+        });
+    }
+
+    [Test]
+    public void OneLetterAgain_GoesToTheNextRowThatStartsWithIt_AndRound()
+    {
+        var list = new ListBox { ItemsSource = Ports };
+        Lay(list);
+
+        Type(list, "v");
+        var first = list.SelectedItem;
+        Type(list, "v");
+        var second = list.SelectedItem;
+        Type(list, "v");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo("Vesta Ring"));
+            Assert.That(second, Is.EqualTo("Vulcan"));
+            Assert.That(list.SelectedItem, Is.EqualTo("Vesta Ring"));
+        });
+    }
+
+    [Test]
+    public void LettersNoRowStartsWith_AreLeftAlone()
+    {
+        var list = new ListBox { ItemsSource = Ports, SelectedIndex = 1 };
+        Lay(list);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(list, "q"), Is.False);
+            Assert.That(list.SelectedIndex, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AnObject_IsFoundByTheMemberItIsShownBy_AndOneATemplateDraws_ByNothing()
+    {
+        var ships = new[] { new NamedShip("Meridian", null), new NamedShip("Long Haul", null) };
+        var named = new ListBox { ItemsSource = ships, DisplayMemberPath = "Name" };
+        var drawn = new ListBox
+        {
+            ItemsSource = ships,
+            ItemTemplate = new Adamantium.UI.Core.Templates.DataTemplate(() =>
+                new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = new TextBlock { Text = "ship" } })
+        };
+        Lay(named);
+        Lay(drawn);
+
+        Type(named, "lo");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(named.SelectedIndex, Is.EqualTo(1));
+            Assert.That(Type(drawn, "n"), Is.False);
+        });
+    }
+
+    [Test]
+    public void HomeEndAndAPage_SelectInAList()
+    {
+        var list = new ListBox { ItemsSource = Enumerable.Range(1, 200).Select(n => $"Row {n}").ToList(), SelectedIndex = 0 };
+        Lay(list, 200);
+
+        Press(list, Key.PageDown);
+        Lay(list, 200);
+        var page = list.SelectedIndex;
+        Press(list, Key.End);
+        Lay(list, 200);
+        var end = list.SelectedIndex;
+        Press(list, Key.PageUp);
+        Lay(list, 200);
+        var back = list.SelectedIndex;
+        Press(list, Key.Home);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(page, Is.InRange(3, 12), "as many rows as the list shows");
+            Assert.That(end, Is.EqualTo(199));
+            Assert.That(back, Is.EqualTo(199 - page));
+            Assert.That(list.SelectedIndex, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void AClosedDropDown_ChoosesByLetters()
+    {
+        var drop = new DropDown { ItemsSource = Ports, SelectedIndex = 0 };
+        Lay(drop);
+
+        Type(drop, "new y");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(drop.SelectedItem, Is.EqualTo("New York Ring"));
+            Assert.That(drop.IsDropDownOpen, Is.False, "the space is part of the name, not the key that opens the list");
+        });
+    }
+
+    [Test]
+    public void AnOpenDropDown_LightsByLettersAndFarKeys_AndEnterTakes()
+    {
+        var drop = new DropDown { ItemsSource = Ports, SelectedIndex = 0 };
+        Lay(drop);
+        drop.IsDropDownOpen = true;
+
+        Type(drop, "o");
+        var before = drop.SelectedIndex;
+        Press(drop, Key.Enter);
+        var letter = drop.SelectedItem;
+        drop.IsDropDownOpen = true;
+        Press(drop, Key.End);
+        Press(drop, Key.Enter);
+        var end = drop.SelectedItem;
+        drop.IsDropDownOpen = true;
+        Press(drop, Key.Home);
+        Press(drop, Key.Enter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.Zero, "lit, not chosen yet");
+            Assert.That(letter, Is.EqualTo("Old Harbor"));
+            Assert.That(end, Is.EqualTo("Vulcan"));
+            Assert.That(drop.SelectedItem, Is.EqualTo("Ceres Yard"));
+        });
+    }
+
+    [Test]
+    public void ARowThatCannotBeChosen_IsPassedByTheLetters()
+    {
+        var drop = new DropDown
+        {
+            Items = { new DropDownItem { Content = "Vesta", IsEnabled = false }, new DropDownItem { Content = "Vulcan" } }
+        };
+        Lay(drop);
+
+        Type(drop, "v");
+
+        Assert.That(drop.SelectedIndex, Is.EqualTo(1));
+    }
+}

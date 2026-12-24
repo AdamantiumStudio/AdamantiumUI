@@ -96,6 +96,9 @@
     <Thickness x:Key="NumericUnitInset">4,0,0,0</Thickness>
     <!-- Round a number standing vertically: as narrow as the number, so it fits the column of a bar down the side. -->
     <Thickness x:Key="NumericNarrowPadding">2,0</Thickness>
+    <!-- A pair of buttons over the number or under it: the box is as high as both need, not one control's height. -->
+    <Thickness x:Key="NumericStackedPadding">8 5 8 6</Thickness>
+    <sys:Double x:Key="NumericStackedButtonHeight">22</sys:Double>
     <sys:Double x:Key="TabStripHeight">26</sys:Double>
 
     <!-- ── Insets ─────────────────────────────────────────────────────────────────────────────────────────────────

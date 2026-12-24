@@ -46,7 +46,23 @@ public class ListBox : Selector
     /// <summary>Raised on the same gesture, for whoever would rather have an event than a command.</summary>
     public event EventHandler<ItemActivatedEventArgs> ItemActivated;
 
-    public ListBox() => AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+    public ListBox()
+    {
+        AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+        AddHandler(Keyboard.TextInputEvent, new TextInputEventHandler(OnTyped));
+    }
+
+    private void OnTyped(object sender, TextInputEventArgs e)
+    {
+        if (e.Handled || Items == null || Items.Count == 0 || !IsNearestList(e.OriginalSource as IUIComponent)) return;
+
+        var found = Typed.Find(e.Text, SelectedIndex, Items.Count, at => SearchTextOf(Items[at]), static _ => true);
+        if (found < 0) return;
+
+        e.Handled = true;
+        SelectOnly(found);
+        if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+    }
 
     private void OnPressed(object sender, PointerPressedEventArgs e)
     {
@@ -102,6 +118,14 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0) return;
 
+        if (FarIndex(e.Key) is { } far)
+        {
+            e.Handled = true;
+            SelectOnly(far);
+            if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+            return;
+        }
+
         var direction = DirectionOf(e.Key);
         if (direction == null || ItemsHostPanel is not INavigablePanel host) return;
 
@@ -126,6 +150,15 @@ public class ListBox : Selector
         SelectOnly(index);
         if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
     }
+
+    private int? FarIndex(Key key) => key switch
+    {
+        Key.Home => 0,
+        Key.End => Items.Count - 1,
+        Key.PageUp => SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, -1),
+        Key.PageDown => SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, 1),
+        _ => null
+    };
 
     /// <summary>The item an arrow leads to. Normally the panel's answer, from the geometry of the row the selection is
     /// on - but a selection that has been SCROLLED AWAY FROM has no container to ask about, and answering "nowhere"

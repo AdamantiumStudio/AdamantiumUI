@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
@@ -325,5 +326,19 @@ public class SegmentedControlTests
             Assert.That(control.SelectedIndex, Is.EqualTo(2));
             Assert.That(((ISelectionProvider)control.GetAutomationPeer().GetPattern(PatternId.Selection)).CanSelectMultiple, Is.False);
         });
+    }
+
+    [Test]
+    public void AnEnumsValues_AreCalledAsTheirAttributesSay()
+    {
+        var control = new SegmentedControl { EnumType = typeof(ShipState) };
+        var names = control.Items.Cast<object>().Select(item =>
+        {
+            var segment = new SegmentedControlItem();
+            control.PrepareContainer(segment, item);
+            return segment.Content;
+        });
+
+        Assert.That(names, Is.EqualTo(new object[] { "In the dock", "On its way", "Lost" }));
     }
 }
