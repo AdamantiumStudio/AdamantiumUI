@@ -401,6 +401,7 @@ public class InputTests
         {
             flight.Rocket = "Angara";
             flight.HasCrew = true;
+            flight.Destination = "Mercury";
         });
     }
 
