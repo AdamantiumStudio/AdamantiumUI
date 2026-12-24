@@ -16,11 +16,11 @@ public class GeometryBindingTests
     public void AGeometry_AndItsOperands_ReadThePathsData()
     {
         var circle = new EllipseGeometry { RadiusY = 10 };
-        circle.SetBinding(nameof(EllipseGeometry.RadiusX), new Binding(nameof(Lens.Radius)));
+        circle.SetBinding(nameof(EllipseGeometry.RadiusX), new Binding(nameof(LensModel.Radius)));
         var combined = new CombinedGeometry { Geometry1 = circle, Geometry2 = new RectangleGeometry() };
-        combined.SetBinding(nameof(CombinedGeometry.GeometryCombineMode), new Binding(nameof(Lens.Mode)));
+        combined.SetBinding(nameof(CombinedGeometry.GeometryCombineMode), new Binding(nameof(LensModel.Mode)));
 
-        var path = new Path { Data = combined, DataContext = new Lens(GeometryCombineMode.Xor, 25) };
+        var path = new Path { Data = combined, DataContext = new LensModel(GeometryCombineMode.Xor, 25) };
 
         Assert.Multiple(() =>
         {
@@ -28,7 +28,7 @@ public class GeometryBindingTests
             Assert.That(circle.RadiusX, Is.EqualTo(25));
         });
 
-        path.DataContext = new Lens(GeometryCombineMode.Exclude, 40);
+        path.DataContext = new LensModel(GeometryCombineMode.Exclude, 40);
 
         Assert.Multiple(() =>
         {
@@ -41,13 +41,11 @@ public class GeometryBindingTests
     public void AGeometryReplaced_ReadsThePathsDataNoMore()
     {
         var combined = new CombinedGeometry();
-        combined.SetBinding(nameof(CombinedGeometry.GeometryCombineMode), new Binding(nameof(Lens.Mode)));
-        var path = new Path { Data = combined, DataContext = new Lens(GeometryCombineMode.Xor, 1) };
+        combined.SetBinding(nameof(CombinedGeometry.GeometryCombineMode), new Binding(nameof(LensModel.Mode)));
+        var path = new Path { Data = combined, DataContext = new LensModel(GeometryCombineMode.Xor, 1) };
 
         path.Data = null;
 
         Assert.That(combined.InheritanceParent, Is.Null);
     }
-
-    private sealed record Lens(GeometryCombineMode Mode, double Radius);
 }

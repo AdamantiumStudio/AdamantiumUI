@@ -1,5 +1,7 @@
 ### Fixed
 
+- Fluent: a field typed into turned gray, as if it were off. `TextBox`, `PasswordBox`, the date and duration fields and the
+  pickers show their focus by the frame alone.
 - A speck stood in the middle of a filled `Ellipse` whose middle fell on a pixel's: a few pixels there let the background
   through.
 - `QuadraticBezierCurve`, `CubicBezierCurve` and `BezierLine` told the layout no size, and vanished within a parent that
