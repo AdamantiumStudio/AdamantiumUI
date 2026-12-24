@@ -347,7 +347,8 @@ public class DropDown : Selector
 
     /// <summary>Whether a value can be typed into the header, as Word's font and size boxes take one. Enter takes it: the
     /// item that reads the same, ignoring case, or - with a <see cref="Command"/> - the text as a value of the items'
-    /// type, run as a pick is ("13" for a size no item has). Escape, or leaving the box, gives back what was shown.</summary>
+    /// type, run as a pick is ("13" for a size no item has). Such a value stays in the box while
+    /// <see cref="Selector.SelectedValue"/> holds it. Escape, or leaving the box, gives back what was shown.</summary>
     public bool IsEditable
     {
         get => GetValue<bool>(IsEditableProperty);
@@ -516,7 +517,7 @@ public class DropDown : Selector
         _text.Placeholder = Placeholder?.ToString();
         var text = SelectedItem != null
             ? TextOf(SelectedItem)
-            : Convert.ToString(_answer, Languages.Culture) ?? string.Empty;
+            : Convert.ToString(ValueOfNoItem, Languages.Culture) ?? string.Empty;
         if (_text.Text == text) return;
 
         _writingText = true;
@@ -730,7 +731,7 @@ public class DropDown : Selector
     {
         base.OnPropertyChanged(e);
         if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty ||
-            e.Property == DisplayMemberPathProperty)
+            e.Property == DisplayMemberPathProperty || e.Property == SelectedValueProperty && IsEditable)
             UpdateDisplayContent();
     }
 
@@ -817,9 +818,9 @@ public class DropDown : Selector
 
         // The item template is for an item: the placeholder, or nothing, is not one, and a bare value has no member to
         // show.
-        var item = SelectedItem != null || (_answer != null && string.IsNullOrEmpty(DisplayMemberPath));
+        var item = SelectedItem != null || (ValueOfNoItem != null && string.IsNullOrEmpty(DisplayMemberPath));
         DisplayContentTemplate = item ? ItemTemplate : null;
-        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer ?? Placeholder;
+        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : ValueOfNoItem ?? Placeholder;
         ShowText();
     }
 
@@ -827,6 +828,10 @@ public class DropDown : Selector
     {
         if (e.Property == ContentControl.ContentProperty) UpdateDisplayContent();
     }
+
+    // The value shown though no item has it: what the command answers, or what was typed into an editable one and taken
+    // by its source. While there are no items yet, the value waits for its own.
+    private object ValueOfNoItem => _answer ?? (IsEditable && SelectedItem == null && Items.Count > 0 ? SelectedValue : null);
 
     private string TextOf(object item)
     {

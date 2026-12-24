@@ -8,3 +8,8 @@
 
 - `Slider.Value`, `ScrollBar.Value` and `Waveform.Value` bind two-way by default, as `TextBox.Text` and
   `RangeSlider`'s values do: a `{Binding}` with no `Mode` writes back what the user moves. A progress bar's stays one-way.
+
+### Fixed
+
+- An editable `DropDown` whose command took a typed value no item has went back to the item chosen before: the value stays
+  in the box while `SelectedValue` holds it.

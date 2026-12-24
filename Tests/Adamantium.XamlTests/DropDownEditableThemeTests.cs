@@ -136,6 +136,30 @@ public class DropDownEditableThemeTests
         });
     }
 
+    // The command took 13 and the value became 13, but the box went back to the 12 chosen before.
+    [Test]
+    public void AValueTakenThoughNoItemHasIt_StaysInTheBox_UntilAnItemIsChosen()
+    {
+        Use("Fluent");
+        var sizes = new DropDown { IsEditable = true, Items = { 10.0, 12.0 }, SelectedValue = 12.0 };
+        sizes.Command = new AdamantiumCommand<object>(size => sizes.SelectedValue = size);
+        Lay(sizes);
+
+        Value(sizes).SetValue("13");
+        var typed = Value(sizes).Value;
+        Value(sizes).SetValue("14.5");
+        var again = Value(sizes).Value;
+        sizes.SelectedIndex = 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(typed, Is.EqualTo("13"));
+            Assert.That(again, Is.EqualTo("14.5"));
+            Assert.That(Value(sizes).Value, Is.EqualTo("10"));
+            Assert.That(sizes.SelectedValue, Is.EqualTo(10.0));
+        });
+    }
+
     // Typed with the list open, "1" lit 10 on the way and "13" lit nothing: Enter took the 10 passed on the way.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
