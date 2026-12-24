@@ -44,3 +44,4 @@
 - `Image.StretchDirection` holds for the picture drawn, not for the size of the element alone.
 - Letters filled by a brush are printed with their reflection.
 - The parts of a color glyph that take the text's color are drawn under a brush too, in the color it has there.
+- A theme changed while the keyboard focus was shown could leave "Switching theme…" on the window.
