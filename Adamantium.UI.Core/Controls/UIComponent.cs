@@ -474,7 +474,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         {
             aura.Changed += component.OnHaloChanged;
             aura.JoinedBy(component);
-            var letGo = component.HangHalo(aura);
+            var letGo = component.HangPart(aura);
             component.Follow(AuraProperty, () =>
             {
                 aura.Changed -= component.OnHaloChanged;
@@ -496,7 +496,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         if (e.NewValue is Shadow shadow)
         {
             shadow.Changed += component.OnHaloChanged;
-            var letGo = component.HangHalo(shadow);
+            var letGo = component.HangPart(shadow);
             component.Follow(ShadowProperty, () =>
             {
                 shadow.Changed -= component.OnHaloChanged;
@@ -511,11 +511,11 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         component._shadow = component.GetValue<Shadow>(ShadowProperty);
     }
 
-    private Action HangHalo(AdamantiumComponent halo)
-    {
-        // One shared between elements stays with the first of them.
-        return halo.InheritanceParent == null ? Data.BindingEngine.HangUnder(halo, this) : null;
-    }
+    /// <summary>Hangs a part in no tree, as a shadow or a geometry, under this element, whose data its bindings then read;
+    /// returns how to take it off, null where there is nothing to. One shared between elements stays with the first of
+    /// them.</summary>
+    protected Action HangPart(AdamantiumComponent part) =>
+        part.InheritanceParent == null ? Data.BindingEngine.HangUnder(part, this) : null;
 
     private void OnHaloChanged(object sender, EventArgs e) => InvalidateRender(false);
 

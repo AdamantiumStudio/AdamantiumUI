@@ -1,4 +1,3 @@
-using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
@@ -23,16 +22,6 @@ public class QuadraticBezierCurve : BezierCurveBase
         set => SetValue(ControlPointProperty, value);
     }
     
-    protected override void OnRender(IDrawingContext context)
-    {
-        // Samples fully controls curvature (count 2 -> straight chord). FRESH geometry (see CubicBezierCurve).
-        var dense = new List<Vector2<double>>();
-        MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint, EndPoint, 256, dense);
-        var pts = ResampledEvenly(dense, Samples);
-        var geometry = new StreamGeometry();
-        geometry.Open().BeginFigure(pts[0], false, false).PolylineLineTo(pts.Skip(1), true);
-
-        // Open, stroke-only curve: fill with Fill (null = none), not Stroke, and leave the figure open.
-        context.ForControl(this).DrawGeometry(Fill, geometry, GetPen());
-    }
+    protected override void AppendCurve(List<Vector2<double>> points) =>
+        MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint, EndPoint, 256, points);
 }

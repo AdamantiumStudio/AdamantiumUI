@@ -88,4 +88,20 @@ public class IconPresenterTests
 
         Assert.That(presenter.Child, Is.Null);
     }
+
+    [Test]
+    public void PathText_WithNoStroke_IsInTheTextsColor()
+    {
+        var presenter = Shown("M2,2 L14,14");
+        presenter.Foreground = new SolidColorBrush(Colors.Teal);
+        TreeLoop.Flush(presenter);
+
+        Assert.That(((Path)presenter.Child).Stroke, Is.SameAs(presenter.Foreground));
+
+        presenter.Stroke = new SolidColorBrush(Colors.Coral);
+        TreeLoop.Flush(presenter);
+
+        Assert.That(((Path)presenter.Child).Stroke, Is.SameAs(presenter.Stroke));
+    }
+
 }

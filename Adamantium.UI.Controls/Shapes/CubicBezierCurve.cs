@@ -1,4 +1,3 @@
-using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
@@ -33,16 +32,6 @@ public class CubicBezierCurve : BezierCurveBase
         set => SetValue(ControlPoint2Property, value);
     }
 
-    protected override void OnRender(IDrawingContext context)
-    {
-        // Samples fully controls curvature: count 2 -> a straight chord (the resample keeps just the two endpoints);
-        // more points trace the curve. FRESH geometry each render so a geometry/Samples change is seen as a changed
-        // payload (the render cache compares geometry by reference; a reused instance mutated in place looks unchanged).
-        var dense = new List<Vector2<double>>();
-        MathHelper.Curves.AppendCubicBezier(StartPoint, ControlPoint1, ControlPoint2, EndPoint, 256, dense);
-        var pts = ResampledEvenly(dense, Samples);
-        var geometry = new StreamGeometry();
-        geometry.Open().BeginFigure(pts[0], false, false).PolylineLineTo(pts.Skip(1), true);
-        context.ForControl(this).DrawGeometry(Fill, geometry, GetPen());
-    }
+    protected override void AppendCurve(List<Vector2<double>> points) =>
+        MathHelper.Curves.AppendCubicBezier(StartPoint, ControlPoint1, ControlPoint2, EndPoint, 256, points);
 }

@@ -816,8 +816,8 @@ PSInput PullCorner(uint vertexId)
         bool realStart = ContourIsClosed == 0u && i == 0u;
         bool realEnd = ContourIsClosed == 0u && ni + 1u == ContourPointCount;
         CornerSpan = float2(realStart ? -1e30 : along, realEnd ? 1e30 : along + segLen);
-        return Corner(q, plus ? hw : -hw, atB ? back + segLen : back, atB ? fwd - segLen : fwd, frame,
-            float((t * 2u) % 65536u), along + dot(q - p, segDir));
+        float past = dot(q - p, segDir);
+        return Corner(q, plus ? hw : -hw, back + past, fwd - past, frame, float((t * 2u) % 65536u), along + past);
     }
 
     // The join fan: triangle `tri` of it, vertex `v` of that.

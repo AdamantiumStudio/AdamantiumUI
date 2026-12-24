@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- An icon standing loose is in the color of plain text, as TextBlock is; within a control it takes that control's. -->
+    <Style Selector="Image">
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+    </Style>
+
+    <Style Selector="IconPresenter">
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+    </Style>
+
+</StyleSet>
