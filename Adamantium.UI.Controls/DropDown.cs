@@ -514,8 +514,9 @@ public class DropDown : Selector
         if (!IsEditable || _text == null || _edited) return;
 
         _text.Placeholder = Placeholder?.ToString();
-        var shown = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer;
-        var text = Convert.ToString(shown, Languages.Culture) ?? string.Empty;
+        var text = SelectedItem != null
+            ? TextOf(SelectedItem)
+            : Convert.ToString(_answer, Languages.Culture) ?? string.Empty;
         if (_text.Text == text) return;
 
         _writingText = true;
@@ -613,7 +614,7 @@ public class DropDown : Selector
         var value = prefix ? null : ValueOfText(text);
         for (var i = 0; i < Items.Count; i++)
         {
-            var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+            var shown = TextOf(Items[i]);
             if (prefix ? shown.StartsWith(text, StringComparison.CurrentCultureIgnoreCase)
                     : shown.Equals(text, StringComparison.CurrentCultureIgnoreCase) ||
                       (value != null && Equals(value, ValueOf(Items[i]))))
@@ -627,7 +628,7 @@ public class DropDown : Selector
         {
             for (var i = 0; i < Items.Count; i++)
             {
-                var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+                var shown = TextOf(Items[i]);
                 if (shown.Contains(text, StringComparison.CurrentCultureIgnoreCase)) return i;
             }
         }
@@ -728,7 +729,8 @@ public class DropDown : Selector
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty)
+        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty ||
+            e.Property == DisplayMemberPathProperty)
             UpdateDisplayContent();
     }
 
@@ -813,8 +815,9 @@ public class DropDown : Selector
             if (_shown != null) _shown.PropertyChanged += OnShownChanged;
         }
 
-        // The item template is for an item: the placeholder, or nothing, is not one.
-        var item = SelectedItem != null || _answer != null;
+        // The item template is for an item: the placeholder, or nothing, is not one, and a bare value has no member to
+        // show.
+        var item = SelectedItem != null || (_answer != null && string.IsNullOrEmpty(DisplayMemberPath));
         DisplayContentTemplate = item ? ItemTemplate : null;
         DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer ?? Placeholder;
         ShowText();
@@ -823,6 +826,14 @@ public class DropDown : Selector
     private void OnShownChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
         if (e.Property == ContentControl.ContentProperty) UpdateDisplayContent();
+    }
+
+    private string TextOf(object item)
+    {
+        var shown = item is not DropDownItem && TryGetShownMember(item, out var member)
+            ? member
+            : FormatForDisplay(item);
+        return Convert.ToString(shown, Languages.Culture) ?? string.Empty;
     }
 
     // What actually shows for an item. With a user ItemTemplate the raw item flows through (the template formats it). With

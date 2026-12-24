@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Adamantium.Localization;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -115,6 +116,8 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
     protected internal virtual string NameOfItem(object item) => item switch
     {
         null => string.Empty,
+        _ when Owner is ItemsControl list && list.TryGetShownMember(item, out var member) =>
+            Convert.ToString(member, Languages.Culture) ?? string.Empty,
         string text => text,
         _ when item.GetType().GetMethod(nameof(ToString), Type.EmptyTypes)?.DeclaringType == typeof(object) => string.Empty,
         _ => item.ToString()

@@ -760,7 +760,7 @@ public class DataGridDropDownColumn : DataGridColumn
     {
         if (editor is not DropDown drop) return;
 
-        drop.ItemTemplate = DisplayMemberPath is { Length: > 0 } ? DataGridEditors.Label(DisplayMemberPath) : null;
+        drop.DisplayMemberPath = DisplayMemberPath;
         drop.ItemsSource = ChoicesFor(item);
         drop.SelectedItem = Match(drop.ItemsSource, value);
     }
@@ -1090,14 +1090,6 @@ internal static class DataGridEditors
 
         var result = new TemplateResult { RootComponent = check };
         result.AddBinding(check, "IsChecked", new Binding { Mode = BindingMode.OneWay });
-        return result;
-    });
-
-    public static DataTemplate Label(string path) => new(() =>
-    {
-        var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        var result = new TemplateResult { RootComponent = text };
-        result.AddBinding(text, "Text", new Binding(path));
         return result;
     });
 }
