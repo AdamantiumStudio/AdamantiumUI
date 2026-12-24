@@ -598,6 +598,18 @@ public class ScopedStyleTests
             "opened again and again, a view would add them again each time and nothing would take them away");
     }
 
+    // A link stands in the logical tree alone, inside its text.
+    [Test]
+    public void AScopeStyle_ReachesALinkInsideAText()
+    {
+        var link = new Hyperlink { Inlines = { new Run { Text = "docs" } } };
+        var scope = CreateScope(TestStyles.Create(typeof(Hyperlink), "FontSize", 21.0));
+        scope.Children.Add(new TextBlock { Inlines = { new Run { Text = "see " }, link } });
+        Show(scope);
+
+        Assert.That(link.FontSize, Is.EqualTo(21));
+    }
+
     [Test]
     public void AScopeStyleBasedOnAType_TakesTheThemesStyleForIt()
     {

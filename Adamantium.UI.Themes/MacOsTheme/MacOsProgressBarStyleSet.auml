@@ -27,6 +27,28 @@
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
                                 Width="0"/>
+                        <!-- What runs along the track while how much is left is not known: a third of it, from past one end to
+                             past the other. It moves by its own size, which is right at any length of the bar. -->
+                        <Border x:Name="Sweep" Height="{ResourceReference SliderTrackThickness}" CornerRadius="2"
+                                ClipToBounds="True" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Grid>
+                                <Grid x:Name="Across" ColumnDefinitions="*,2*">
+                                    <Border CornerRadius="2" Background="{ThemeResource AccentFillColorDefault}">
+                                        <Border.RenderTransform>
+                                            <Transform x:Name="AcrossSlide" ShiftX="-1"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                                <Grid x:Name="Up" RowDefinitions="2*,*" Visibility="Collapsed">
+                                    <Border Grid.Row="1" CornerRadius="2"
+                                            Background="{ThemeResource AccentFillColorDefault}">
+                                        <Border.RenderTransform>
+                                            <Transform x:Name="UpSlide" ShiftY="1"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -49,7 +71,58 @@
             <Setter TargetName="PART_Indicator" Property="Height" Value="0"/>
             <Setter TargetName="PART_Indicator" Property="HorizontalAlignment" Value="Center"/>
             <Setter TargetName="PART_Indicator" Property="VerticalAlignment" Value="Bottom"/>
+            <Setter TargetName="Sweep" Property="Width" Value="{ResourceReference SliderTrackThickness}"/>
+            <Setter TargetName="Sweep" Property="Height" Value="Auto"/>
+            <Setter TargetName="Sweep" Property="HorizontalAlignment" Value="Center"/>
+            <Setter TargetName="Sweep" Property="VerticalAlignment" Value="Stretch"/>
+            <Setter TargetName="Across" Property="Visibility" Value="Collapsed"/>
+            <Setter TargetName="Up" Property="Visibility" Value="Visible"/>
         </PropertyTrigger>
+    </Style>
+
+    <Style Selector="ProgressBar">
+        <PropertyTrigger Property="IsIndeterminate" Value="True">
+            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
+            <Setter TargetName="Sweep" Property="Visibility" Value="Visible"/>
+        </PropertyTrigger>
+    </Style>
+
+    <!-- The sweep never ends by itself, so it is stopped on the way out. -->
+    <Style Selector="ProgressBar">
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsIndeterminate" Value="True"/>
+                <Condition Property="Orientation" Value="Horizontal"/>
+            </MultiTrigger.Conditions>
+            <MultiTrigger.EnterActions>
+                <RunAnimationAction TargetName="AcrossSlide">
+                    <Animation Duration="0:0:1.6" IterationCount="Infinity" Easing="CubicInOut">
+                        <KeyFrame Cue="0"><Setter Property="ShiftX" Value="-1"/></KeyFrame>
+                        <KeyFrame Cue="1"><Setter Property="ShiftX" Value="3"/></KeyFrame>
+                    </Animation>
+                </RunAnimationAction>
+            </MultiTrigger.EnterActions>
+            <MultiTrigger.ExitActions>
+                <StopAnimationAction TargetName="AcrossSlide"/>
+            </MultiTrigger.ExitActions>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsIndeterminate" Value="True"/>
+                <Condition Property="Orientation" Value="Vertical"/>
+            </MultiTrigger.Conditions>
+            <MultiTrigger.EnterActions>
+                <RunAnimationAction TargetName="UpSlide">
+                    <Animation Duration="0:0:1.6" IterationCount="Infinity" Easing="CubicInOut">
+                        <KeyFrame Cue="0"><Setter Property="ShiftY" Value="1"/></KeyFrame>
+                        <KeyFrame Cue="1"><Setter Property="ShiftY" Value="-3"/></KeyFrame>
+                    </Animation>
+                </RunAnimationAction>
+            </MultiTrigger.EnterActions>
+            <MultiTrigger.ExitActions>
+                <StopAnimationAction TargetName="UpSlide"/>
+            </MultiTrigger.ExitActions>
+        </MultiTrigger>
     </Style>
 
 </StyleSet>

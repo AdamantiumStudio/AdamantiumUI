@@ -26,6 +26,8 @@ public partial class RangesViewModel : TabPageViewModel
 
     [Bindable] private double _maximum = InitialMaximum;
 
+    [Bindable] private bool _isLengthUnknown;
+
     /// <summary>A value either side of zero, on a slider that fills from zero to it.</summary>
     [Bindable] private double _offset = InitialOffset;
 
@@ -72,6 +74,7 @@ public partial class RangesViewModel : TabPageViewModel
         Maximum = InitialMaximum;
         Value = InitialValue;
         Offset = InitialOffset;
+        IsLengthUnknown = false;
 
         // Same reasoning between the two bounds, which clamp against EACH OTHER: move the one traveling away from the
         // other first. Coming down, that is the start (it has room below); going up, it is the end.

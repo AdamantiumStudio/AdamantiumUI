@@ -26,7 +26,18 @@
         </StackPanel>
 
         <TextBlock x:Name="ProgressLabel" Text="{Localize RangesStrings.Progress}" Margin="0,20,0,6"/>
-        <ProgressBar AutomationProperties.AutomationId="Progress" AutomationProperties.LabeledBy="{Binding ElementName=ProgressLabel}" Width="300" Height="12" Value="{Binding Value}" Maximum="{Binding Maximum}" HorizontalAlignment="Left"/>
+        <StackPanel Orientation="Horizontal">
+            <ProgressBar AutomationProperties.AutomationId="Progress" AutomationProperties.LabeledBy="{Binding ElementName=ProgressLabel}"
+                         Width="300" Height="12" VerticalAlignment="Center"
+                         Value="{Binding Value}" Maximum="{Binding Maximum}"
+                         IsIndeterminate="{Binding IsLengthUnknown}"/>
+            <ProgressBar AutomationProperties.AutomationId="ProgressUpright" AutomationProperties.LabeledBy="{Binding ElementName=ProgressLabel}"
+                         Orientation="Vertical" Height="120" Margin="24,0"
+                         Value="{Binding Value}" Maximum="{Binding Maximum}"
+                         IsIndeterminate="{Binding IsLengthUnknown}"/>
+            <CheckBox AutomationProperties.AutomationId="LengthUnknown" Content="{Localize RangesStrings.LengthUnknown}"
+                      VerticalAlignment="Center" IsChecked="{Binding IsLengthUnknown, Mode=TwoWay}"/>
+        </StackPanel>
 
         <!-- A SPAN of the same scale: two handles that cannot cross, plus the band between them, which drags the whole
              span at once. MinimumRangeWidth keeps that band grabbable even when the span is squeezed to nothing. -->

@@ -474,10 +474,12 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         {
             aura.Changed += component.OnHaloChanged;
             aura.JoinedBy(component);
+            var letGo = component.HangHalo(aura);
             component.Follow(AuraProperty, () =>
             {
                 aura.Changed -= component.OnHaloChanged;
                 aura.LeftBy(component);
+                letGo?.Invoke();
             });
         }
         else
@@ -494,7 +496,12 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         if (e.NewValue is Shadow shadow)
         {
             shadow.Changed += component.OnHaloChanged;
-            component.Follow(ShadowProperty, () => shadow.Changed -= component.OnHaloChanged);
+            var letGo = component.HangHalo(shadow);
+            component.Follow(ShadowProperty, () =>
+            {
+                shadow.Changed -= component.OnHaloChanged;
+                letGo?.Invoke();
+            });
         }
         else
         {
@@ -502,6 +509,12 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         }
 
         component._shadow = component.GetValue<Shadow>(ShadowProperty);
+    }
+
+    private Action HangHalo(AdamantiumComponent halo)
+    {
+        // One shared between elements stays with the first of them.
+        return halo.InheritanceParent == null ? Data.BindingEngine.HangUnder(halo, this) : null;
     }
 
     private void OnHaloChanged(object sender, EventArgs e) => InvalidateRender(false);

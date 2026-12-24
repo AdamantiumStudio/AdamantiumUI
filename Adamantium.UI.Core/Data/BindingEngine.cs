@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Data;
 
@@ -126,6 +127,50 @@ public static class BindingEngine
             foreach (var e in owned.Values) e.EstablishConnection();
         Resources.ThemeResource.ConnectWhereUnconnected(target);
         Resources.ObservableResource.ConnectWhereUnconnected(target);
+    }
+
+    /// <summary>Hangs a part in no tree under the element showing it, to resolve there; returns how to take it off.</summary>
+    internal static Action HangUnder(AdamantiumComponent held, AdamantiumComponent owner)
+    {
+        // TWO places to look: an EXPRESSION on one of its properties, and a RESOURCE only a tree-scoped lookup can answer.
+        // Asking about the first alone is how {ResourceReference} on a brush kept resolving to nothing.
+        var hasBindings = HasBindings(held);
+        var hasResources = Resources.ResourceResolver.HasPending(held);
+        if (!hasBindings && !hasResources) return null;
+
+        held.InheritanceParent = owner;
+        if (hasBindings)
+        {
+            RefreshBindings(held);
+
+            // The owner has no ancestors yet: refresh again on attach (for ElementName) and when its DataContext arrives.
+            if (owner is IUIComponent visual) visual.AttachedToVisualTreeEvent += OnAttached;
+            owner.PropertyChanged += OnOwnerPropertyChanged;
+        }
+
+        if (hasResources)
+        {
+            Resources.ResourceResolver.Resolve(held, owner as IUIComponent);
+        }
+
+        return LetGo;
+
+        void OnAttached(object sender, VisualTreeAttachmentEventArgs e) => RefreshBindings(held);
+
+        void OnOwnerPropertyChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+        {
+            if (e.Property == FundamentalUIComponent.DataContextProperty) RefreshBindings(held);
+        }
+
+        void LetGo()
+        {
+            if (owner is IUIComponent visual) visual.AttachedToVisualTreeEvent -= OnAttached;
+            owner.PropertyChanged -= OnOwnerPropertyChanged;
+            if (!ReferenceEquals(held.InheritanceParent, owner)) return;
+
+            held.InheritanceParent = null;
+            DeactivateBindings(held);
+        }
     }
 
     public static void ClearBinding(IAdamantiumComponent target, AdamantiumProperty targetProperty)
