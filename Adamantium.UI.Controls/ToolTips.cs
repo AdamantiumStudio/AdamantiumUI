@@ -303,7 +303,8 @@ internal sealed class ToolTips
     private void LimitWidth(IInputComponent owner, object tip)
     {
         var maxWidth = (double)owner.GetValue(ToolTipService.MaxWidthProperty);
-        if (!double.IsNaN(maxWidth))
+        var isInherited = owner.GetValueSource(ToolTipService.MaxWidthProperty) == ValuePriority.Inherited;
+        if (!double.IsNaN(maxWidth) && !(isInherited && tip is IUIComponent))
         {
             _toolTip.MaxWidth = maxWidth;
         }

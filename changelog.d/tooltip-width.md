@@ -1,8 +1,8 @@
 ### Added
 
 - A tooltip's text goes on in a new line once its card is as wide as the theme allows (`ToolTipMaxWidth`, 320), and
-  `ToolTipService.MaxWidth` sets another width for one element. A tooltip made of elements is as wide as it asks to be
-  until that is set.
+  `ToolTipService.MaxWidth` sets another width, for one element or, inherited, for all inside a window or a panel. A
+  tooltip made of elements is as wide as it asks to be, until that is set on its own element.
 - `RingProgressBar.Diameter`: the size of a ring with no `Width` and no `Height`, given by the theme.
 
 ### Fixed

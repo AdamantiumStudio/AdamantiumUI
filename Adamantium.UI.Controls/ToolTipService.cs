@@ -24,10 +24,11 @@ public static class ToolTipService
         "Placement", typeof(PlacementMode), typeof(AdamantiumComponent), new PropertyMetadata(PlacementMode.Bottom));
 
     /// <summary>The width a card grows to before its text goes on in a new line; NaN, the default, leaves it to the
-    /// theme (<c>ToolTipMaxWidth</c>). A tooltip that is an element is as wide as it asks to be until this is
-    /// set.</summary>
+    /// theme (<c>ToolTipMaxWidth</c>). Inherited: set on a window or a panel, it holds for the texts of all tooltips inside.
+    /// A tooltip that is an element is as wide as it asks to be, until this is set on its own element.</summary>
     public static readonly AdamantiumProperty MaxWidthProperty = AdamantiumProperty.RegisterAttached(
-        "MaxWidth", typeof(double), typeof(AdamantiumComponent), new PropertyMetadata(double.NaN));
+        "MaxWidth", typeof(double), typeof(AdamantiumComponent),
+        new PropertyMetadata(double.NaN, PropertyMetadataOptions.Inherits));
 
     /// <summary>Whether the element takes hover and shows its tooltip though it or an ancestor is disabled - the "why"
     /// beside something that cannot be used (default false).</summary>

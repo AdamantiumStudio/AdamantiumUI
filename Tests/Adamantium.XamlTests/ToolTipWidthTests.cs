@@ -153,6 +153,35 @@ public class ToolTipWidthTests
         });
     }
 
+    [Test]
+    public void AWidthSetOnAPanel_HoldsForTheTextsInside_AndOneElementCanHaveItsOwn()
+    {
+        Use("Fluent");
+        var plain = new Button { Content = "1" };
+        var own = new Button { Content = "2" };
+        var themed = new Button { Content = "3" };
+        var card = new Button { Content = "4" };
+        foreach (var button in new[] { plain, own, themed }) ToolTipService.SetToolTip(button, Long);
+        ToolTipService.SetToolTip(card, new Border { Width = 500, Height = 20 });
+        ToolTipService.SetMaxWidth(own, 500);
+        ToolTipService.SetMaxWidth(themed, double.NaN);
+        var panel = new Adamantium.UI.Controls.Panels.StackPanel { Children = { plain, own, themed, card } };
+        ToolTipService.SetMaxWidth(panel, 160);
+        var window = new Window { Width = 900, Height = 600, Content = panel, UIContext = _app.UIContext };
+        _tips = window.PopupLayer.ToolTips;
+        TreeLoop.Of(window);
+        WindowExtension.UpdateTree(window);
+        TreeLoop.Flush(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShowOver(plain, window).ActualWidth, Is.InRange(100, 160));
+            Assert.That(ShowOver(own, window).ActualWidth, Is.InRange(330, 500));
+            Assert.That(ShowOver(themed, window).ActualWidth, Is.InRange(240, 320), "NaN asks the theme again");
+            Assert.That(ShowOver(card, window).ActualWidth, Is.GreaterThan(500), "a card of elements is not cut");
+        });
+    }
+
     // The window has one card for all its tips: the width of one must not stay for the next.
     [Test]
     public void TheNextTip_IsNotAsWideAsTheLast()
