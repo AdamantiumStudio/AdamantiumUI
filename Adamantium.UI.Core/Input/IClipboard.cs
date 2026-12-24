@@ -4,7 +4,11 @@ namespace Adamantium.UI.Core.Input;
 /// <see cref="Clipboard.Current"/>; controls use the <see cref="Clipboard"/> facade and never see the platform.</summary>
 public interface IClipboard
 {
+    /// <summary>The clipboard's text; in a browser, what was pasted or copied in the application last.</summary>
     string GetText();
+
+    /// <summary>The clipboard's text where reading it takes time: in a browser, which may ask the user first.</summary>
+    Task<string> GetTextAsync() => Task.FromResult(GetText());
 
     /// <summary>Whether there is text to paste, without reading it: asked whenever a Paste row or button checks.</summary>
     bool HasText();

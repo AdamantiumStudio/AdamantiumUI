@@ -152,6 +152,69 @@ public class InputTests
     }
 
     [Test]
+    public async Task TextCopied_GoesToTheBrowsersClipboard()
+    {
+        await PutInClipboardAsync("Soyuz");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok");
+        await _page.PressKeyAsync("KeyA", "a", 65, held: PageKeys.Control);
+        await _page.PressKeyAsync("KeyC", "c", 67, held: PageKeys.Control);
+
+        Assert.That(await _page.EvaluateAsync("window.copied"), Is.EqualTo("Vostok"));
+    }
+
+    [Test]
+    public async Task ThePasteKeys_PutInWhatTheBrowserHandsThePage()
+    {
+        await PutInClipboardAsync("refused");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok ");
+        await PressPasteKeysAsync("Soyuz");
+
+        await ShowsAsync(flight => flight.Rocket = "Vostok Soyuz");
+    }
+
+    // As the menu's Paste does: no press of the keys to hand the text with.
+    [Test]
+    public async Task Pasting_AsksTheBrowser_WhereItHandsNothing()
+    {
+        await PutInClipboardAsync("Soyuz");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok ");
+        await PressPasteKeysAsync(null);
+
+        await ShowsAsync(flight => flight.Rocket = "Vostok Soyuz");
+    }
+
+    private async Task PutInClipboardAsync(string text)
+    {
+        // The page's own: the machine's clipboard belongs to whoever sits at it.
+        await _page.EvaluateAsync($$"""
+            window.copied = '{{text}}';
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+                writeText: async text => { window.copied = text; },
+                readText: async () => window.copied
+            } });
+            """);
+    }
+
+    private Task PressPasteKeysAsync(string handed) => _page.EvaluateAsync($$"""
+        {
+            const field = document.activeElement;
+            const key = { key: 'v', code: 'KeyV', ctrlKey: true, bubbles: true, cancelable: true };
+            field.dispatchEvent(new KeyboardEvent('keydown', key));
+            const handed = {{(handed == null ? "null" : $"'{handed}'")}};
+            if (handed !== null) {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', handed);
+                field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+            }
+
+            field.dispatchEvent(new KeyboardEvent('keyup', key));
+        }
+        """);
+
+    [Test]
     public async Task Text_IsSelected_ByAMouseThatLeavesTheWindow()
     {
         await _page.ClickAsync(Middle, Entry);
