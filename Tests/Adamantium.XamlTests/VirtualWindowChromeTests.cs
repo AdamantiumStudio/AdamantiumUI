@@ -380,6 +380,69 @@ public class VirtualWindowChromeTests
         });
     }
 
+    // The "..." button is there only for the commands that have no room, and its menu holds those alone.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void TheRightCommandsWithNoRoom_GoIntoTheMenu_AndComeBack(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.Title = "Helm";
+        var commands = Enumerable.Range(1, 5).Select(i => new WindowCommand { Label = $"Horn {i}" }).ToList();
+        window.RightWindowCommands = commands;
+        var bar = TitleBarOf(window);
+        var more = (UIComponent)bar.GetTemplateChild("PART_RightOverflowButton");
+        var menu = (ContextMenu)bar.GetTemplateChild("PART_RightOverflowMenu");
+        var close = (UIComponent)bar.GetTemplateChild("PART_CloseButton");
+
+        LayOut(800);
+        Assert.Multiple(() =>
+        {
+            Assert.That(more.Visibility, Is.EqualTo(Visibility.Collapsed), "all of them fit");
+            Assert.That(bar.HasOverflowWindowCommands, Is.False);
+        });
+
+        LayOut(380);
+        var hidden = bar.OverflowWindowCommands.Cast<WindowCommand>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(more.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(hidden, Is.Not.Empty.And.Count.LessThan(5));
+            Assert.That(hidden, Is.EqualTo(commands.Skip(5 - hidden.Count)), "the last ones");
+            Assert.That(menu.ItemsSource, Is.EqualTo(hidden));
+            Assert.That(close.WorldTransform.M41 + close.RenderSize.Width, Is.LessThanOrEqualTo(380.5),
+                "the window's own buttons stay in it");
+        });
+
+        LayOut(800);
+        Assert.That(more.Visibility, Is.EqualTo(Visibility.Collapsed), "there is room again");
+
+        void LayOut(double width)
+        {
+            window.ClientWidth = width;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(width, 340));
+                window.Arrange(new Rect(0, 0, width, 340));
+            }
+        }
+    }
+
+    // What was drawn on the pixels of the old scale is drawn again, though nothing in the layout changed.
+    [Test]
+    public void AnotherScale_DrawsEverythingAgain()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        var text = new DrawnMark();
+        window.Content = text;
+        Settle(window);
+        text.MarkDrawn();
+
+        window.DpiScale = new Vector2<double>(1.5, 1.5);
+
+        Assert.That(text.IsGeometryValid, Is.False);
+    }
+
     // Filled with the accent, as the caption of an active window is, the chosen one could not be told from it.
     [TestCase("Fluent")]
     [TestCase("MacOs")]

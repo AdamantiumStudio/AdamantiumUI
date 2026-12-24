@@ -122,8 +122,11 @@ internal sealed class RecordingDrawingSession : IDrawingSession
         Brush foreground, Brush background, Brush stroke)
     {
         BlockTextSizes.Add(desiredSize);
+        BlockTexts.Add((textLayout, renderingParameters.TextArea.Y));
         return this;
     }
+
+    public List<(TextLayout Layout, int Top)> BlockTexts { get; } = [];
 
     public IDrawingSession DrawText(TextRenderingParameters renderingParameters, Size<double> desiredSize, TextLayout textLayout,
         Brush foreground, Brush background, Brush stroke, Placement placement) =>

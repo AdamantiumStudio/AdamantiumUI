@@ -168,6 +168,10 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (!brush.IsVisible() && pen == null)
          return this;
 
+      // A fill of no area paints nothing: its smoothed edge alone would leave a line a pixel wide.
+      if (pen == null && !(destinationRect.Width > 0 && destinationRect.Height > 0))
+         return this;
+
       // The payload keeps the LIVE brush/pen and reads their immutable snapshots (Brush.Snapshot): a brush is animatable,
       // and a paint change repaints by RE-BAKING this payload rather than re-recording the element - so a payload holding a
       // snapshot taken here would pin the color forever.

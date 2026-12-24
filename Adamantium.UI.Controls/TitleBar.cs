@@ -23,6 +23,9 @@ public class TitleBar : Control
     private const double RevealEdge = 2;
     private const double RevealSlack = 8;
 
+    private const double MinTitleRoom = 80;
+    private const double MaxTitleRoom = 160;
+
     public static readonly AdamantiumProperty TitleProperty = AdamantiumProperty.Register(nameof(Title),
         typeof(string), typeof(TitleBar), new PropertyMetadata(string.Empty));
 
@@ -153,10 +156,22 @@ public class TitleBar : Control
     public static readonly AdamantiumProperty RightWindowCommandsProperty = AdamantiumProperty.Register(nameof(RightWindowCommands),
         typeof(IEnumerable), typeof(TitleBar), new PropertyMetadata(null, OnRightWindowCommandsChanged));
 
-    // Drives the "..." overflow button's visibility: false (no right commands) hides it so an empty caption shows no
-    // orphaned overflow button. Updated whenever RightWindowCommands is (re)assigned.
+    // Whether there are right commands at all. Updated whenever RightWindowCommands is (re)assigned.
     public static readonly AdamantiumProperty HasRightWindowCommandsProperty = AdamantiumProperty.Register(
         nameof(HasRightWindowCommands), typeof(bool), typeof(TitleBar), new PropertyMetadata(false));
+
+    /// <summary>The right commands the caption has no room for: the "..." button offers them in its menu.</summary>
+    public static readonly AdamantiumProperty OverflowWindowCommandsProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(OverflowWindowCommands), typeof(IEnumerable), typeof(TitleBar), new PropertyMetadata(null));
+
+    /// <summary>Whether some right commands have no room; the theme shows the "..." button off this.</summary>
+    public static readonly AdamantiumProperty HasOverflowWindowCommandsProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(HasOverflowWindowCommands), typeof(bool), typeof(TitleBar), new PropertyMetadata(false));
+
+    /// <summary>What the "..." button takes of the caption when it is shown; the theme sets it.</summary>
+    public static readonly AdamantiumProperty OverflowButtonWidthProperty = AdamantiumProperty.Register(
+        nameof(OverflowButtonWidth), typeof(double), typeof(TitleBar),
+        new PropertyMetadata(46.0, PropertyMetadataOptions.AffectsMeasure));
 
     public IEnumerable LeftWindowCommands
     {
@@ -175,6 +190,26 @@ public class TitleBar : Control
         get => GetValue<bool>(HasRightWindowCommandsProperty);
         private set => SetValue(HasRightWindowCommandsProperty, value);
     }
+
+    public IEnumerable OverflowWindowCommands
+    {
+        get => GetValue<IEnumerable>(OverflowWindowCommandsProperty);
+        private set => SetReadOnlyValue(OverflowWindowCommandsProperty, value);
+    }
+
+    public bool HasOverflowWindowCommands
+    {
+        get => GetValue<bool>(HasOverflowWindowCommandsProperty);
+        private set => SetReadOnlyValue(HasOverflowWindowCommandsProperty, value);
+    }
+
+    public double OverflowButtonWidth
+    {
+        get => GetValue<double>(OverflowButtonWidthProperty);
+        set => SetValue(OverflowButtonWidthProperty, value);
+    }
+
+    internal double RightCommandsRoom { get; private set; } = double.PositiveInfinity;
 
     private static void OnRightWindowCommandsChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
@@ -244,6 +279,7 @@ public class TitleBar : Control
     private ButtonBase _minButton;
     private ButtonBase _maxButton;
     private ButtonBase _closeButton;
+    private ItemsControl _rightCommands;
     private ButtonBase _rightOverflowButton;
     private ContextMenu _rightOverflowMenu;
     private IUIComponent _dragArea;    // the ONE draggable region; its bounds become the window's CaptionDragRect
@@ -262,6 +298,7 @@ public class TitleBar : Control
         // Same as the ribbon's chevron: the button owns the close, so its own press must not light-dismiss first.
         if (_rightOverflowMenu != null) 
             _rightOverflowMenu.IgnoreTargetPress = true;
+        _rightCommands = _rightOverflowButton != null ? GetTemplateChild("PART_RightCommands") as ItemsControl : null;
         _dragArea = GetTemplateChild("PART_DragArea") as IUIComponent;
         _titleRow = GetTemplateChild("PART_TitleRow") as IMeasurableComponent;
 
@@ -327,7 +364,7 @@ public class TitleBar : Control
         }
     }
 
-    // "..." button: open the overflow menu (all right commands) against the button. Two-state - the second press puts the
+    // "..." button: open the overflow menu against the button. Two-state - the second press puts the
     // list away - and what "open" means is asked of the MENU, which is the only thing that hears it close itself.
     private void OnRightOverflowClick(object sender, RoutedEventArgs e)
     {
@@ -341,6 +378,49 @@ public class TitleBar : Control
 
         _rightOverflowMenu.Open(_rightOverflowButton as UIComponent);
     }
+
+    /// <summary>Told by the panel of the right commands which of them have no room.</summary>
+    internal void SetOverflow(IReadOnlyList<object> hidden)
+    {
+        OverflowWindowCommands = hidden;
+        HasOverflowWindowCommands = hidden.Count > 0;
+        if (hidden.Count == 0 && _rightOverflowMenu != null)
+        {
+            _rightOverflowMenu.IsOpen = false;
+        }
+    }
+
+    // The right commands get what the rest of the bar leaves, and that is known once the rest has been measured. A title
+    // longer than the room it is always left is cut first, then the commands go into the menu.
+    protected override Size<double> MeasureOverride(Size<double> availableSize)
+    {
+        var size = base.MeasureOverride(availableSize);
+        var room = RoomForRightCommands(availableSize.Width);
+        if (room == RightCommandsRoom || _rightCommands == null)
+        {
+            return size;
+        }
+
+        RightCommandsRoom = room;
+        _rightCommands.ItemsHostPanel?.InvalidateMeasure();
+        return base.MeasureOverride(availableSize);
+    }
+
+    private double RoomForRightCommands(double available)
+    {
+        if (_rightCommands == null || _dragArea?.VisualParent == null || double.IsInfinity(available))
+        {
+            return double.PositiveInfinity;
+        }
+
+        var sides = _dragArea.VisualParent.VisualChildren.OfType<IMeasurableComponent>()
+            .Where(part => !ReferenceEquals(part, _dragArea)).Sum(part => part.DesiredSize.Width);
+        var others = sides - _rightCommands.DesiredSize.Width - (_rightOverflowButton?.DesiredSize.Width ?? 0);
+        return Math.Max(0, available - others - Math.Clamp(TitleWidth(), MinTitleRoom, MaxTitleRoom));
+    }
+
+    private double TitleWidth() =>
+        _titleRow?.VisualChildren.OfType<IMeasurableComponent>().Sum(part => part.DesiredSize.Width) ?? 0;
 
     // After arrange, publish the drag-area element's bounds (in window-client coords) as the window's ONE draggable
     // caption region. The worker's WM_NCHITTEST checks a point against this rect only - a plain Rect, safe to read from
@@ -366,8 +446,7 @@ public class TitleBar : Control
         var rowMargin = _titleRow?.Margin ?? default;
         var difference = (size.Width - area.Right) - area.X + rowMargin.Right - rowMargin.Left;
 
-        var titleWidth = _titleRow?.VisualChildren.OfType<IMeasurableComponent>().Sum(part => part.DesiredSize.Width) ?? 0;
-        var room = Math.Max(0, area.Width - rowMargin.Left - rowMargin.Right - titleWidth);
+        var room = Math.Max(0, area.Width - rowMargin.Left - rowMargin.Right - TitleWidth());
         difference = Math.Clamp(difference, -room, room);
         return difference > 0 ? new Thickness(difference, 0, 0, 0) : new Thickness(0, 0, -difference, 0);
     }

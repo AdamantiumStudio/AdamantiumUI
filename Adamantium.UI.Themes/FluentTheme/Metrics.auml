@@ -71,6 +71,8 @@
     <sys:Double x:Key="RingThickness">5</sys:Double>
     <!-- How far the focus ring stands OFF the control it marks: a ring drawn on the edge reads as a border. -->
     <sys:Double x:Key="FocusRingOutset">2</sys:Double>
+    <!-- The same off a control that ends with its label, as a check box does. -->
+    <sys:Double x:Key="LabelFocusRingOutset">4</sys:Double>
     <sys:Double x:Key="DragHandleWidth">16</sys:Double>
     <sys:Double x:Key="DragHandleHeight">20</sys:Double>
     <!-- A tool bar's grip and its overflow chevron, along the bar. -->

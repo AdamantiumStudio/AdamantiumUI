@@ -264,6 +264,7 @@
     <sys:Double x:Key="RingSize">32</sys:Double>
     <sys:Double x:Key="RingThickness">3</sys:Double>
     <sys:Double x:Key="FocusRingOutset">1</sys:Double>
+    <sys:Double x:Key="LabelFocusRingOutset">3</sys:Double>
     <sys:Double x:Key="DragHandleWidth">12</sys:Double>
     <sys:Double x:Key="DragHandleHeight">16</sys:Double>
     <sys:Double x:Key="ToolBarGripLength">8</sys:Double>

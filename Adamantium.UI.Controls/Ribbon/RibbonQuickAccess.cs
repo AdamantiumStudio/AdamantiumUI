@@ -98,21 +98,13 @@ public class RibbonQuickAccess : ItemsControl
         set => SetValue(OverflowButtonWidthProperty, value);
     }
 
-    /// <summary>Told by the panel, which is the only thing that knows what fit. The ITEMS are published, not the
-    /// containers: the overflow list draws them through its own template, and a container can only be in one place.</summary>
-    internal void SetOverflow(IReadOnlyList<IUIComponent> hidden)
+    /// <summary>Told by the panel, which is the only thing that knows what fit.</summary>
+    internal void SetOverflow(IReadOnlyList<object> hidden)
     {
-        var items = new List<object>(hidden.Count);
-        foreach (var container in hidden)
-        {
-            var index = ItemContainerGenerator.IndexFromContainer(container);
-            items.Add(index >= 0 && index < Items.Count ? Items[index] : container);
-        }
+        OverflowItems = hidden;
+        HasOverflowItems = hidden.Count > 0;
 
-        OverflowItems = items;
-        HasOverflowItems = items.Count > 0;
-
-        if (items.Count == 0)
+        if (hidden.Count == 0)
         {
             IsOverflowOpen = false;
         }
