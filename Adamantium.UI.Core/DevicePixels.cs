@@ -41,6 +41,19 @@ public static class DevicePixels
         return Math.Round(length * scale.X, MidpointRounding.AwayFromZero) / scale.X;
     }
 
+    /// <summary>How many pixels a DIP of <paramref name="element"/> takes on screen, by its window's scale and any zoom it
+    /// is under; 1 out of a window.</summary>
+    public static double PixelsPerUnit(this IUIComponent element)
+    {
+        if (element?.RootVisual?.Window is not { } window) return 1;
+
+        var world = element.WorldTransform;
+        var across = Math.Sqrt((double)world.M11 * world.M11 + (double)world.M12 * world.M12);
+        var down = Math.Sqrt((double)world.M21 * world.M21 + (double)world.M22 * world.M22);
+        var pixels = Math.Max(across * window.DpiScale.X, down * window.DpiScale.Y);
+        return pixels > 0 && double.IsFinite(pixels) ? pixels : 1;
+    }
+
     /// <summary>Where <paramref name="element"/> sits in its window (DIPs) and what a DIP is worth in pixels there.
     /// False when the element is not in a window, or is under anything but a plain offset.</summary>
     private static bool Origin(IUIComponent element, out Vector2<double> at, out Vector2<double> scale)

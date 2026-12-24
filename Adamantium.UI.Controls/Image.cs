@@ -924,11 +924,12 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
    {
       _tiling ??= new ImageBrush();
 
+      var placed = WholePicture();
       _tiling.Source = image;
-      _tiling.Stretch = Stretch;
+      _tiling.Stretch = placed == null ? Stretch : Stretch.Fill;
       _tiling.TileMode = TileMode;
-      _tiling.Viewport = Viewport;
-      _tiling.ViewportUnits = ViewportUnits;
+      _tiling.Viewport = placed ?? Viewport;
+      _tiling.ViewportUnits = placed == null ? ViewportUnits : BrushMappingMode.Absolute;
 
       // The FILTER is what this control has always called its tint - a color multiplied into every sampled pixel -
       // and the brush says the same thing in its own words. White is "leave it alone", which is both defaults.
@@ -937,6 +938,28 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
          (float)Finite(Saturation, 1) - 1f, 0f);
 
       return _tiling;
+   }
+
+   private Rect? WholePicture()
+   {
+      if (TileMode != TileMode.None || ViewportUnits == BrushMappingMode.Absolute || Viewport != new Rect(0, 0, 1, 1))
+      {
+         return null;
+      }
+
+      var room = Bounds.Size;
+      var fitted = CalculateScaling(Stretch, room, new Size<double>(Source.Width, Source.Height));
+      var (across, down) = (room.Width - fitted.Width, room.Height - fitted.Height);
+      if (Math.Min(across, down) < -1e-6 || Math.Max(across, down) < 1e-6)
+      {
+         return null;
+      }
+
+      // On whole pixels: an edge through the middles of pixels took them on one side of the image's diagonal and left
+      // them on the other, a step in a straight edge.
+      var placed = new Rect(across / 2, down / 2, fitted.Width, fitted.Height);
+      this.Snap(ref placed);
+      return placed;
    }
 
    private static double Finite(double value, double otherwise) => double.IsFinite(value) ? value : otherwise;

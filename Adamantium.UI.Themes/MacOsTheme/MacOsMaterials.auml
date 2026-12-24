@@ -2,14 +2,15 @@
         xmlns="http://adamantium/ui">
 
     <!-- The macOS transient surfaces answer the shared role keys with liquid glass, which refracts toward the rim.
-         BlurAmount is a logical-pixel radius blurring the flat middle; the pass halves tint alpha, so 1.0 is the max. -->
+         BlurAmount is a logical-pixel radius blurring the flat middle. -->
 
-    <!-- The flyout surface. The tint is {ObservableResource} so it follows variant switches. A light tint and a narrow
-         lens: the full tint and the material's default refraction read as a thick pale frame round every menu. -->
+    <!-- The flyout surface. The tint is {ObservableResource} so it follows variant switches, and strong enough for its
+         text to be read over anything: black on the light one over a black window, white on the dark one over a white.
+         A narrow lens: the material's default refraction read as a thick pale frame round every menu. -->
     <MaterialBrush x:Key="FlyoutSurfaceFill"
                    Material="LiquidGlass"
                    TintColor="{ObservableResource AcrylicFillColorDefault}"
-                   TintOpacity="0.7"
+                   TintOpacity="0.78"
                    BlurAmount="5"
                    Refraction="5"
                    NoiseAmount="0.02"/>
@@ -19,7 +20,7 @@
     <MaterialBrush x:Key="TooltipSurfaceFill"
                    Material="LiquidGlass"
                    TintColor="{ObservableResource AcrylicFillColorDefault}"
-                   TintOpacity="0.7"
+                   TintOpacity="0.78"
                    BlurAmount="4"
                    Refraction="4"
                    NoiseAmount="0.02"/>

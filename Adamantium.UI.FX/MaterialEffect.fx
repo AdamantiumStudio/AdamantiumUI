@@ -646,8 +646,8 @@ float4 MaterialGlassPS(MaterialPSInput input) : SV_Target
         behind = lerp(blurred, sharp, saturate(curve));
     }
 
-    // A LIGHT tint only: glass takes its color from what is behind it, and a heavy tint turns it back into a panel.
-    float3 color = lerp(behind, it.Tint.rgb, saturate(it.Tint.a) * 0.5);
+    // As strong as it is asked for: a surface with text on it needs more of it than one that only bends the light.
+    float3 color = lerp(behind, it.Tint.rgb, saturate(it.Tint.a));
 
     // The rim highlight, brightest where the surface turns over. Weighted towards the upper-left because that is where
     // light is assumed to come from throughout this engine's shading.

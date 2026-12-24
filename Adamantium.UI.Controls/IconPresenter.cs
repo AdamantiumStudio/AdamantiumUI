@@ -23,9 +23,17 @@ public class IconPresenter : Decorator
     public static readonly AdamantiumProperty StrokeProperty = AdamantiumProperty.Register(nameof(Stroke),
         typeof(Brush), typeof(IconPresenter), new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender, StrokeChanged));
 
-    /// <summary>The width of the stroke path data is drawn with.</summary>
+    /// <summary>The width of the stroke path data is drawn with, in the path's own units.</summary>
     public static readonly AdamantiumProperty StrokeThicknessProperty = AdamantiumProperty.Register(nameof(StrokeThickness),
         typeof(double), typeof(IconPresenter), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsRender));
+
+    /// <summary>The side of the square path data was drawn on, 24 for most sets of icons: from it the icon and its stroke
+    /// are scaled to the presenter's size, as a picture is. NaN, the default, draws path data in its own units.</summary>
+    public static readonly AdamantiumProperty PathSizeProperty = AdamantiumProperty.Register(nameof(PathSize),
+        typeof(double), typeof(IconPresenter),
+        new PropertyMetadata(double.NaN, PropertyMetadataOptions.AffectsMeasure, IconChanged));
+
+    private Path _path;
 
     public object Icon
     {
@@ -45,23 +53,27 @@ public class IconPresenter : Decorator
         set => SetValue(StrokeThicknessProperty, value);
     }
 
+    public double PathSize
+    {
+        get => GetValue<double>(PathSizeProperty);
+        set => SetValue(PathSizeProperty, value);
+    }
+
     private static void IconChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is IconPresenter presenter)
         {
-            presenter.Child = presenter.Draw(e.NewValue);
+            presenter._path = null;
+            presenter.Child = presenter.Draw(presenter.Icon);
         }
     }
 
     private static void StrokeChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
-        if (component is IconPresenter { Child: Path path } presenter)
-        {
-            presenter.BindStroke(path);
-        }
+        (component as IconPresenter)?.BindStroke();
     }
 
-    private void BindStroke(Path path) => path.SetBinding(nameof(Path.Stroke),
+    private void BindStroke() => _path?.SetBinding(nameof(Path.Stroke),
         new Binding(Stroke == null ? nameof(Foreground) : nameof(Stroke)) { Source = this });
 
     private IMeasurableComponent Draw(object icon)
@@ -79,17 +91,24 @@ public class IconPresenter : Decorator
         }
     }
 
-    private Path Outline(Geometry geometry)
+    private IMeasurableComponent Outline(Geometry geometry)
     {
-        var path = new Path
+        _path = new Path
         {
             Data = geometry,
             Fill = Brushes.Transparent,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top
         };
-        BindStroke(path);
-        path.SetBinding(nameof(Path.StrokeThickness), new Binding(nameof(StrokeThickness)) { Source = this });
-        return path;
+        BindStroke();
+        _path.SetBinding(nameof(Path.StrokeThickness), new Binding(nameof(StrokeThickness)) { Source = this });
+        if (!(PathSize > 0))
+        {
+            return _path;
+        }
+
+        _path.Width = PathSize;
+        _path.Height = PathSize;
+        return new Viewbox { Child = _path };
     }
 }

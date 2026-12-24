@@ -1,4 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Shapes;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Collections;
@@ -134,4 +138,56 @@ public class ShapeMeasureTests
         });
     }
 
+    // As many points as it takes for no corner to be seen, at the size and scale it is drawn at.
+    [TestCase(1, 1)]
+    [TestCase(8, 1)]
+    [TestCase(8, 2)]
+    public void ACurve_HasAsManyPointsAsItsSizeOnScreenNeeds(double size, double scale)
+    {
+        var curve = new CubicBezierCurve
+        {
+            StartPoint = new(0, 100 * size), ControlPoint1 = new(0, 0), ControlPoint2 = new(200 * size, 0),
+            EndPoint = new(200 * size, 100 * size), Stroke = Brushes.Red, StrokeThickness = 2,
+        };
+        var window = new Window
+        {
+            Width = 2000, Height = 1200, Content = curve, DpiScale = new Vector2<double>(scale, scale),
+        };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+
+        var points = PointsOf(curve);
+        var sharpest = 0.0;
+        for (var i = 2; i < points.Count; i++)
+        {
+            var (before, after) = (points[i - 1] - points[i - 2], points[i] - points[i - 1]);
+            var turn = Math.Abs(Math.Atan2(before.X * after.Y - before.Y * after.X, before.X * after.X + before.Y * after.Y));
+            sharpest = Math.Max(sharpest, turn * after.Length() / 8 * scale);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sharpest, Is.LessThan(0.08), "how far a chord stands off the curve, in pixels");
+            Assert.That(points.Count, Is.LessThan(400), "and no more than that");
+        });
+    }
+
+    [Test]
+    public void ACurve_HasTheNumberOfPointsAskedFor()
+    {
+        var curve = new BSpline
+        {
+            Points = new PointsCollection { new(0, 0), new(50, 100), new(100, 0) }, Samples = 12, Stroke = Brushes.Red,
+        };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(new Window { Width = 300, Height = 200, Content = curve });
+
+        Assert.That(PointsOf(curve), Has.Count.EqualTo(12));
+    }
+
+    private static List<Vector2<double>> PointsOf(Shape curve)
+    {
+        var context = new Rendering.RecordingDrawingContext();
+        curve.Render(context);
+        var geometry = (StreamGeometry)context.Session.Geometries.Single().Geometry;
+        return geometry.GetFigures().Single().Points.ToList();
+    }
 }

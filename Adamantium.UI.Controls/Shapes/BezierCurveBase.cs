@@ -32,8 +32,8 @@ public abstract class BezierCurveBase : CurveBase
         set => SetValue(EndPointProperty, value);
     }
 
-    /// <summary>Adds the curve's points, close to each other, from its start to its end.</summary>
-    protected abstract void AppendCurve(List<Vector2<double>> points);
+    /// <summary>Adds the curve's points for <paramref name="steps"/> of its parameter, from its start to its end.</summary>
+    protected abstract void AppendCurve(int steps, List<Vector2<double>> points);
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
@@ -49,10 +49,5 @@ public abstract class BezierCurveBase : CurveBase
         DrawOwnStretched(context.ForControl(this), Fill, geometry, GetPen());
     }
 
-    private Vector2<double>[] Trace()
-    {
-        var points = new List<Vector2<double>>();
-        AppendCurve(points);
-        return ResampledEvenly(points, Samples);
-    }
+    private Vector2<double>[] Trace() => Flattened(AppendCurve);
 }

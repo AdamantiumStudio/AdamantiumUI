@@ -77,18 +77,17 @@ public abstract class OverflowPanel : Panel
         return new Size<double>(x, finalSize.Height);
     }
 
-    // The item, not its container: the menu draws it through its own template, and a container can only be in one place.
     private object ItemOf(IUIComponent container)
     {
+        // The item, not its container: the menu draws it through its own template, and a container has one place.
         var index = ItemsOwner?.ItemContainerGenerator.IndexFromContainer(container) ?? -1;
         return index >= 0 && index < ItemsOwner.Items.Count ? ItemsOwner.Items[index] : container;
     }
 
-    // What the command asks for when it is shown. A collapsed one measures to zero, so the width it had while it was
-    // still in the row is remembered: what decides who fits must not be produced BY that decision, or the last command
-    // flickers in and out for ever.
     private double NaturalWidth(IMeasurableComponent child, double height)
     {
+        // A collapsed one measures to zero, so the width it had while it was still in the row is remembered: what decides
+        // who fits must not be produced BY that decision, or the last command flickers in and out for ever.
         if (child.Visibility == Visibility.Collapsed && _naturalWidth.TryGetValue(child, out var remembered))
         {
             return remembered;

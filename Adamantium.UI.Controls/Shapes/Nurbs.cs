@@ -30,15 +30,16 @@ public class Nurbs : BSpline
 
     protected override void OnRender(IDrawingContext context)
     {
-        // Same eval as BSpline but WITH weights. Samples fully controls curvature. FRESH geometry (see CubicBezierCurve).
+        // Same eval as BSpline but WITH weights. FRESH geometry (see Polyline).
         if (Points.Count < 2)
         {
             return;
         }
 
-        var dense = new List<Vector2<double>>();
-        MathHelper.Curves.AppendNurbs<double>([.. Points], [.. Weights ?? []], ResolveDegree(), IsUniform, 256, dense);
-        var pts = ResampledEvenly(dense, Samples);
+        var controls = Points.ToArray();
+        double[] weights = [.. Weights ?? []];
+        var pts = Flattened((steps, points) =>
+            MathHelper.Curves.AppendNurbs<double>(controls, weights, ResolveDegree(), IsUniform, steps, points));
         var geometry = new StreamGeometry { IsClosed = false };
         geometry.Open().BeginFigure(pts[0], false, false).PolylineLineTo(pts.Skip(1), true);
 
