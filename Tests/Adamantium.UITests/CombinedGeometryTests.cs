@@ -12,6 +12,18 @@ namespace Adamantium.UITests;
 // CombinedGeometry's modes (Union / Intersect / Exclude / Xor) on the CPU, through the engine's overlay; no GPU.
 public class CombinedGeometryTests
 {
+    [Test]
+    public void AnotherMode_IsToldOf()
+    {
+        var combined = new CombinedGeometry { Geometry1 = new RectangleGeometry(), Geometry2 = new RectangleGeometry() };
+        var told = 0;
+        combined.ComponentUpdated += (_, _) => told++;
+
+        combined.GeometryCombineMode = GeometryCombineMode.Xor;
+
+        Assert.That(told, Is.GreaterThan(0));
+    }
+
     // ---- disjoint inputs (bounding boxes don't overlap) -> the fixed else-branch ----
 
     [Test]

@@ -19,9 +19,9 @@ public class IconPresenter : Decorator
     public static readonly AdamantiumProperty IconProperty = AdamantiumProperty.Register(nameof(Icon),
         typeof(object), typeof(IconPresenter), new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, IconChanged));
 
-    /// <summary>The color path data is stroked in. A picture keeps its own.</summary>
+    /// <summary>The color path data is stroked in; null, the default, for the Foreground. A picture keeps its own.</summary>
     public static readonly AdamantiumProperty StrokeProperty = AdamantiumProperty.Register(nameof(Stroke),
-        typeof(Brush), typeof(IconPresenter), new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender));
+        typeof(Brush), typeof(IconPresenter), new PropertyMetadata(null, PropertyMetadataOptions.AffectsRender, StrokeChanged));
 
     /// <summary>The width of the stroke path data is drawn with.</summary>
     public static readonly AdamantiumProperty StrokeThicknessProperty = AdamantiumProperty.Register(nameof(StrokeThickness),
@@ -53,6 +53,17 @@ public class IconPresenter : Decorator
         }
     }
 
+    private static void StrokeChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is IconPresenter { Child: Path path } presenter)
+        {
+            presenter.BindStroke(path);
+        }
+    }
+
+    private void BindStroke(Path path) => path.SetBinding(nameof(Path.Stroke),
+        new Binding(Stroke == null ? nameof(Foreground) : nameof(Stroke)) { Source = this });
+
     private IMeasurableComponent Draw(object icon)
     {
         switch (icon)
@@ -77,7 +88,7 @@ public class IconPresenter : Decorator
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top
         };
-        path.SetBinding(nameof(Path.Stroke), new Binding(nameof(Stroke)) { Source = this });
+        BindStroke(path);
         path.SetBinding(nameof(Path.StrokeThickness), new Binding(nameof(StrokeThickness)) { Source = this });
         return path;
     }

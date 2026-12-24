@@ -14,15 +14,15 @@ public class BezierLine : BezierCurveBase
     public static readonly AdamantiumProperty BezierTypeProperty = AdamantiumProperty.Register(nameof(BezierType),
         typeof(BezierType), typeof(BezierLine),
         new PropertyMetadata(BezierType.Quadratic,
-            PropertyMetadataOptions.AffectsRender));
+            PropertyMetadataOptions.AffectsMeasure));
 
     public static readonly AdamantiumProperty ControlPoint1Property = AdamantiumProperty.Register(nameof(ControlPoint1),
         typeof(Vector2<double>), typeof(BezierLine),
-        new PropertyMetadata(default(Vector2<double>), PropertyMetadataOptions.AffectsRender));
+        new PropertyMetadata(default(Vector2<double>), PropertyMetadataOptions.AffectsMeasure));
 
     public static readonly AdamantiumProperty ControlPoint2Property = AdamantiumProperty.Register(nameof(ControlPoint2),
         typeof(Vector2<double>), typeof(BezierLine),
-        new PropertyMetadata(default(Vector2<double>), PropertyMetadataOptions.AffectsRender));
+        new PropertyMetadata(default(Vector2<double>), PropertyMetadataOptions.AffectsMeasure));
 
     public BezierType BezierType
     {
@@ -42,11 +42,15 @@ public class BezierLine : BezierCurveBase
         set => SetValue(ControlPoint2Property, value);
     }
 
-    protected override void OnRender(IDrawingContext context)
+    protected override void AppendCurve(List<Vector2<double>> points)
     {
-        var geometry = new StreamGeometry();
-        var streamContext = geometry.Open();
-        streamContext.BeginFigure(StartPoint, true, false).QuadraticBezierTo(ControlPoint1, EndPoint);
-        context.ForControl(this).DrawGeometry(Fill, geometry, GetPen());
+        if (BezierType == BezierType.Cubic)
+        {
+            MathHelper.Curves.AppendCubicBezier(StartPoint, ControlPoint1, ControlPoint2, EndPoint, 256, points);
+        }
+        else
+        {
+            MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint1, EndPoint, 256, points);
+        }
     }
 }

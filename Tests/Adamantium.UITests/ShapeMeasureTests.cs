@@ -110,4 +110,28 @@ public class ShapeMeasureTests
             Assert.That(path.DesiredSize.Height, Is.GreaterThan(50), "combined-geometry Path must not collapse to 0 height");
         });
     }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ABezierCurve_TakesTheRoomItIsDrawnIn(bool isCubic)
+    {
+        Shape curve = isCubic
+            ? new CubicBezierCurve
+            {
+                StartPoint = new(10, 100), ControlPoint1 = new(10, 20), ControlPoint2 = new(210, 20), EndPoint = new(210, 100)
+            }
+            : new QuadraticBezierCurve { StartPoint = new(10, 100), ControlPoint = new(110, 20), EndPoint = new(210, 100) };
+        curve.Stroke = Brushes.Red;
+        curve.StrokeThickness = 4;
+
+        curve.Measure(new Size<double>(1280, 720));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(curve.DesiredSize.Width, Is.EqualTo(212).Within(2));
+            Assert.That(curve.DesiredSize.Height, Is.EqualTo(102).Within(2));
+            Assert.That(curve.RenderBounds.Y, Is.EqualTo(isCubic ? 38 : 58).Within(1));
+        });
+    }
+
 }

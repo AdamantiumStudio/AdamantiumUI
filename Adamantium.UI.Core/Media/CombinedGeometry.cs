@@ -24,6 +24,15 @@ public class CombinedGeometry : Geometry
 
     public override Rect Bounds => bounds;
 
+    public override IEnumerable<Geometry> Operands
+    {
+        get
+        {
+            if (Geometry1 != null) yield return Geometry1;
+            if (Geometry2 != null) yield return Geometry2;
+        }
+    }
+
     protected override Geometry CloneCore() => new CombinedGeometry
     {
         Geometry1 = Geometry1?.Clone(), Geometry2 = Geometry2?.Clone(), GeometryCombineMode = GeometryCombineMode,
@@ -48,7 +57,7 @@ public class CombinedGeometry : Geometry
             // Was empty: Geometry1's own updates and replacement were silently ignored (asymmetric with Geometry2).
             if (e.OldValue is Geometry oldGeometry) oldGeometry.ComponentUpdated -= combined.GeometryOnComponentUpdated;
             if (e.NewValue is Geometry newGeometry) newGeometry.ComponentUpdated += combined.GeometryOnComponentUpdated;
-            combined.InvalidateGeometry();
+            combined.TellOfChange();
         }
     }
 
@@ -58,11 +67,13 @@ public class CombinedGeometry : Geometry
         {
             if (e.OldValue is Geometry oldGeometry) oldGeometry.ComponentUpdated -= combined.GeometryOnComponentUpdated;
             if (e.NewValue is Geometry newGeometry) newGeometry.ComponentUpdated += combined.GeometryOnComponentUpdated;
-            combined.InvalidateGeometry();
+            combined.TellOfChange();
         }
     }
 
-    private void GeometryOnComponentUpdated(object sender, ComponentUpdatedEventArgs e)
+    private void GeometryOnComponentUpdated(object sender, ComponentUpdatedEventArgs e) => TellOfChange();
+
+    private void TellOfChange()
     {
         if (RefusesChange)
         {
@@ -76,7 +87,7 @@ public class CombinedGeometry : Geometry
     private static void CombineModeChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         // Changing the combine mode must re-run the boolean op, not reuse the stale mesh.
-        if (a is CombinedGeometry combined) combined.InvalidateGeometry();
+        if (a is CombinedGeometry combined) combined.TellOfChange();
     }
 
     public Geometry Geometry1

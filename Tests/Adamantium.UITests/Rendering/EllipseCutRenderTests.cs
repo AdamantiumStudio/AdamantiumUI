@@ -513,4 +513,21 @@ public class EllipseCutRenderTests
         public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
+
+    // The middle on the middle of a pixel, where the distance to the edge had no gradient to be told by.
+    [TestCase(15, 15)]
+    [TestCase(31, 31)]
+    [TestCase(61, 9)]
+    public void TheMiddle_IsFilledWhole(int width, int height)
+    {
+        var px = Render(0, 360, EllipseType.Sector, rect: new Rect(1, 1, width, height));
+
+        Assert.Multiple(() =>
+        {
+            for (var y = height / 2; y <= height / 2 + 2; y++)
+            for (var x = width / 2 - 2; x <= width / 2 + 4; x++)
+                Assert.That(px[(y * Dim + x) * 4], Is.EqualTo(255), $"{x},{y}");
+        });
+    }
+
 }

@@ -25,6 +25,9 @@ public abstract class Geometry : AdamantiumComponent
          WriteCheckCallback = KeptWhenFrozen
       });
 
+   /// <summary>The geometries this one is made of; none for a simple one.</summary>
+   public virtual IEnumerable<Geometry> Operands => [];
+
    // A frozen geometry is not moved; only the transform it has, written again - a binding refreshed - is let through.
    // A value cleared is refused too: what lay under it would come through.
    private static void KeptWhenFrozen(AdamantiumComponent a, object value)

@@ -24,7 +24,12 @@ public class Path : Shape
             if (e.NewValue is Geometry geometry)
             {
                 geometry.ComponentUpdated += path.OnGeometryUpdated;
-                path.Follow(DataProperty, () => geometry.ComponentUpdated -= path.OnGeometryUpdated);
+                var letGo = path.HangGeometry(geometry);
+                path.Follow(DataProperty, () =>
+                {
+                    geometry.ComponentUpdated -= path.OnGeometryUpdated;
+                    letGo?.Invoke();
+                });
             }
             else
             {
@@ -33,6 +38,17 @@ public class Path : Shape
 
             path.ApplyFillRule(e.NewValue as Geometry);
         }
+    }
+
+    private Action HangGeometry(Geometry geometry)
+    {
+        var letGo = HangPart(geometry);
+        foreach (var operand in geometry.Operands)
+        {
+            letGo += HangGeometry(operand);
+        }
+
+        return letGo;
     }
 
     private static void FillRuleChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
