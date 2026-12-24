@@ -280,6 +280,7 @@ internal sealed class ToolTips
 
         // The themed ToolTip control renders both a string (via its template's ContentPresenter) and a UI element as-is.
         _toolTip.Content = tip;
+        LimitWidth(owner, tip);
 
         // A part's tip and one placed at the pointer both stand just under the point the pointer rests on.
         var placementOfOwner = (PlacementMode)owner.GetValue(ToolTipService.PlacementProperty);
@@ -297,6 +298,23 @@ internal sealed class ToolTips
         _popup.Placement = placement;
         _popup.DataContext = owner.DataContext;   // so bindings in a content tooltip resolve
         _popup.IsOpen = true;
+    }
+
+    private void LimitWidth(IInputComponent owner, object tip)
+    {
+        var maxWidth = (double)owner.GetValue(ToolTipService.MaxWidthProperty);
+        if (!double.IsNaN(maxWidth))
+        {
+            _toolTip.MaxWidth = maxWidth;
+        }
+        else if (tip is IUIComponent)
+        {
+            _toolTip.MaxWidth = double.PositiveInfinity;
+        }
+        else
+        {
+            _toolTip.ClearValue(MeasurableUIComponent.MaxWidthProperty);
+        }
     }
 
     // EMPTIED as well as closed: the card lives as long as its host, and what it last showed - the tip and the element

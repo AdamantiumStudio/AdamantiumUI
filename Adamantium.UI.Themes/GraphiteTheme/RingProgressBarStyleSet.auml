@@ -8,8 +8,7 @@
          The control is always square (it says so in its own measure), so centering lets arrange settle onto that square. -->
 
     <Style Selector="RingProgressBar">
-        <Setter Property="MinWidth" Value="{ResourceReference RingSize}"/>
-        <Setter Property="MinHeight" Value="{ResourceReference RingSize}"/>
+        <Setter Property="Diameter" Value="{ResourceReference RingSize}"/>
         <Setter Property="RingThickness" Value="{ResourceReference RingThickness}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

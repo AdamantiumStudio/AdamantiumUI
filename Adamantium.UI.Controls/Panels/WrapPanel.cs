@@ -7,6 +7,7 @@ namespace Adamantium.UI.Controls.Panels;
 
 public class WrapPanel : VirtualizingPanel, IHitTestChildren
 {
+   private readonly List<IMeasurableComponent> _ownSized = [];
    private readonly IUIComponent[] _hitOne = new IUIComponent[1];   // reused single-child hit-test result (no per-move alloc)
 
    // A uniform grid derives every slot from an index, so opening a hole costs one addition per tile - and, unlike a
@@ -62,6 +63,14 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    public override bool TryGetItemRect(int index, out Rect rect)
    {
       rect = default;
+      if (HostsItemsOfTheirOwnSize)
+      {
+         if (Owner.ItemContainerGenerator.ContainerFromIndex(index) is not { } placed) return false;
+
+         rect = placed.Bounds;
+         return true;
+      }
+
       if (!IsItemsHost || _columns <= 0 || _cellFlow <= 0 || _cellScroll <= 0 || index < 0) return false;
 
       if (ShowsGroups)
@@ -171,8 +180,9 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
 
    IReadOnlyList<IUIComponent> IHitTestChildren.GetHitTestChildren(Vector2<double> local)
    {
-      // With groups, headers stand between the lines and the grid arithmetic no longer names the slot: the default walk.
-      if (!IsItemsHost || ShowsGroups) return null;
+      // With groups, headers stand between the lines, and items of their own size stand in no grid: no slot is named by
+      // arithmetic, so the default walk.
+      if (!IsItemsHost || ShowsGroups || HostsItemsOfTheirOwnSize) return null;
       var horizontal = Orientation == Orientation.Horizontal;
       var flow = horizontal ? local.X : local.Y;
       var scroll = horizontal ? local.Y : local.X;
@@ -299,15 +309,16 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    public static readonly AdamantiumProperty WrapSpacingProperty = AdamantiumProperty.Register(nameof(WrapSpacing),
       typeof(Double), typeof(WrapPanel), new PropertyMetadata(0d, PropertyMetadataOptions.AffectsMeasure|PropertyMetadataOptions.AffectsArrange));
 
-   /// <summary>The gap between two neighbors on one line, with explicit children; none before the first or after the
-   /// last.</summary>
+   /// <summary>The gap between two neighbors on one line, with explicit children or items not virtualized; none before
+   /// the first or after the last.</summary>
    public Double ItemSpacing
    {
       get => GetValue<Double>(ItemSpacingProperty);
       set => SetValue(ItemSpacingProperty, value);
    }
 
-   /// <summary>The gap between two lines, with explicit children; none before the first or after the last.</summary>
+   /// <summary>The gap between two lines, with explicit children or items not virtualized; none before the first or
+   /// after the last.</summary>
    public Double WrapSpacing
    {
       get => GetValue<Double>(WrapSpacingProperty);
@@ -317,8 +328,14 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    public WrapPanel()
    { }
 
-   // ---- Plain container layout (a WrapPanel used with explicit Children) -----------------
-   protected override Size<double> MeasurePlain(Size<double> availableSize)
+   private bool HostsItemsOfTheirOwnSize => IsItemsHost && !IsVirtualizing && !ShowsGroups;
+
+   // ---- Lines of children, or items not virtualized, each of its own size -----------------
+   protected override Size<double> MeasurePlain(Size<double> availableSize) => MeasureLines(Children, availableSize);
+
+   protected override Size<double> ArrangePlain(Size<double> finalSize) => ArrangeLines(Children, finalSize);
+
+   private Size<double> MeasureLines(IReadOnlyList<IMeasurableComponent> children, Size<double> availableSize)
    {
       Size<double> desiredSize = new Size<double>();
       Size<double> lineSize = new Size<double>();
@@ -358,7 +375,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       var lineSpacing = WrapSpacing;
       var lines = 0;
       var inLine = 0;
-      foreach (var child in Children)
+      foreach (var child in children)
       {
          child.Measure(new Size<double>(childAvailableWidth, childAvailableHeight));
 
@@ -435,7 +452,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       return desiredSize;
    }
 
-   protected override Size<double> ArrangePlain(Size<double> finalSize)
+   private Size<double> ArrangeLines(IReadOnlyList<IMeasurableComponent> children, Size<double> finalSize)
    {
       double accumulated = 0;
       var lineSize = new Size<double>();
@@ -443,9 +460,9 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       var itemSpacing = ItemSpacing;
       var lineSpacing = WrapSpacing;
       var inLine = 0;
-      for (int i = 0; i < Children.Count; i++)
+      for (int i = 0; i < children.Count; i++)
       {
-         var child = Children[i];
+         var child = children[i];
          if (child.Visibility == Visibility.Collapsed)
          {
             continue;
@@ -472,7 +489,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
             }
             else
             {
-               var controlsInLine = GetControlsBetween(firstChildInLineindex, i);
+               var controlsInLine = GetControlsBetween(children, firstChildInLineindex, i);
                ArrangeLine(accumulated, lineSize.Height, controlsInLine);
                accumulated += lineSize.Height + lineSpacing;
                lineSize = childSize;
@@ -490,7 +507,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
             }
             else
             {
-               var controlsInLine = GetControlsBetween(firstChildInLineindex, i);
+               var controlsInLine = GetControlsBetween(children, firstChildInLineindex, i);
                ArrangeLine(accumulated, lineSize.Width, controlsInLine);
                accumulated += lineSize.Width + lineSpacing;
                lineSize = childSize;
@@ -499,9 +516,9 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
             }
          }
       }
-      if (firstChildInLineindex < Children.Count)
+      if (firstChildInLineindex < children.Count)
       {
-         var controlsInLine = GetControlsBetween(firstChildInLineindex, Children.Count);
+         var controlsInLine = GetControlsBetween(children, firstChildInLineindex, children.Count);
          ArrangeLine(accumulated, Orientation == Orientation.Horizontal ? lineSize.Height : lineSize.Width,
             controlsInLine);
       }
@@ -510,9 +527,10 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
 
    }
 
-   private IEnumerable<IMeasurableComponent> GetControlsBetween(int first, int last)
+   private static IEnumerable<IMeasurableComponent> GetControlsBetween(IReadOnlyList<IMeasurableComponent> children,
+      int first, int last)
    {
-      return Children.Skip(first).Take(last - first);
+      return children.Skip(first).Take(last - first);
    }
 
    private void ArrangeLine(double accumulated, double lineSize, IEnumerable<IMeasurableComponent> controls)
@@ -571,6 +589,9 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
    // base can skip re-realizing it and just slide + track the thumb. Cell not measured yet (_cellScroll <= 0) -> re-realize.
    protected override bool RealizedWindowMovesFor(Vector2<double> from, Vector2<double> to)
    {
+      // Not virtualized, every item is realized already.
+      if (HostsItemsOfTheirOwnSize) return false;
+
       // Headers between the lines move the line boundaries off the grid: always realize again.
       if (_cellScroll <= 0 || ShowsGroups) return true;
       var horizontal = Orientation == Orientation.Horizontal;
@@ -599,6 +620,14 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
 
       // No groups (any more): headers a grouped pass made are put away.
       SetHeaderWindow(0, -1);
+
+      if (HostsItemsOfTheirOwnSize)
+      {
+         foreach (var c in Owner.ItemContainerGenerator.SetWindow(0, count - 1)) ParkContainer(c);
+         _ownSized.Clear();
+         for (var i = 0; i < count; i++) _ownSized.Add((IMeasurableComponent)RealizeInWindow(i));
+         return MeasureLines(_ownSized, availableSize);
+      }
 
       var viewportFlow = horizontal ? availableSize.Width : availableSize.Height;
       var viewportScroll = horizontal ? availableSize.Height : availableSize.Width;
@@ -696,6 +725,13 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       if (ShowsGroups)
       {
          ArrangeGrouped(finalSize);
+         return;
+      }
+
+      if (HostsItemsOfTheirOwnSize)
+      {
+         _stampValid = false;
+         ArrangeLines(_ownSized, finalSize);
          return;
       }
 

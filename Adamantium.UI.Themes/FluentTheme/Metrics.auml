@@ -112,6 +112,9 @@
     <Thickness x:Key="PaddingTab">12 6 12 6</Thickness>
     <Thickness x:Key="PaddingTight">8 4</Thickness>
 
+    <!-- The width a tooltip's text wraps at. -->
+    <sys:Double x:Key="ToolTipMaxWidth">320</sys:Double>
+
     <!-- ── Shape ──────────────────────────────────────────────────────────────────────────────────────────────────
          One radius for everything a hand touches, a larger one for a SURFACE that floats above the window, and the
          tab's top-only pair - a tab is joined to the strip below it, so rounding its bottom would cut it loose. -->

@@ -7,8 +7,7 @@
          convention each concern is its own <Style>. -->
 
     <Style Selector="RingProgressBar">
-        <Setter Property="MinWidth" Value="{ResourceReference RingSize}"/>
-        <Setter Property="MinHeight" Value="{ResourceReference RingSize}"/>
+        <Setter Property="Diameter" Value="{ResourceReference RingSize}"/>
         <Setter Property="RingThickness" Value="{ResourceReference RingThickness}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

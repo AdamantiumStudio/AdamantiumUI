@@ -33,11 +33,22 @@ public class RingProgressBar : RangeBase
     public static readonly AdamantiumProperty IndicatorBrushProperty = AdamantiumProperty.Register(
         nameof(IndicatorBrush), typeof(Brush), typeof(RingProgressBar), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty DiameterProperty = AdamantiumProperty.Register(nameof(Diameter),
+        typeof(double), typeof(RingProgressBar), new PropertyMetadata(0.0, PropertyMetadataOptions.AffectsMeasure));
+
     static RingProgressBar()
     {
         // Progress convention: 0..100 (vs RangeBase's 0..1). A metadata default, NOT a constructor set - a set writes Local
         // priority, which outranks and permanently masks a {Binding}/Style/Trigger on Maximum.
         MaximumProperty.OverrideMetadata(typeof(RingProgressBar), new PropertyMetadata(100.0));
+    }
+
+    /// <summary>The size of the ring while neither <c>Width</c> nor <c>Height</c> is set; the theme gives it. Either of
+    /// them makes it larger or smaller.</summary>
+    public double Diameter
+    {
+        get => GetValue<double>(DiameterProperty);
+        set => SetValue(DiameterProperty, value);
     }
 
     /// <summary>Stroke width of both the track ring and the accent arc, in DIPs.</summary>
@@ -106,10 +117,10 @@ public class RingProgressBar : RangeBase
         if (d is RingProgressBar r) r.UpdateIndicator();
     }
 
-    // Round to a square: the side is whichever of Width/Height the consumer set (both -> the smaller; neither -> the MinWidth
-    // default), reported on BOTH axes and used to measure the template. A Shape sizes its render rect to the space it is
-    // measured with, so measuring against the square keeps the ring's Ellipses in step with the control instead of painting
-    // to the (possibly unbounded) available space.
+    // Round to a square: the side is whichever of Width/Height the consumer set (both -> the smaller; neither -> the
+    // Diameter), reported on BOTH axes and used to measure the template. A Shape sizes its render rect to the space it
+    // is measured with, so measuring against the square keeps the ring's Ellipses in step with the control instead of
+    // painting to the (possibly unbounded) available space.
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
         var w = Width;
@@ -118,7 +129,7 @@ public class RingProgressBar : RangeBase
         if (!double.IsNaN(w) && !double.IsNaN(h)) side = Math.Min(w, h);
         else if (!double.IsNaN(w)) side = w;
         else if (!double.IsNaN(h)) side = h;
-        else side = MinWidth;
+        else side = Math.Max(Diameter, MinWidth);
 
         var square = new Size<double>(side, side);
         base.MeasureOverride(square);

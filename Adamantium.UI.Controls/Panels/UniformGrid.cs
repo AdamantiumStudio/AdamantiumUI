@@ -107,7 +107,7 @@ public class UniformGrid : VirtualizingPanel
 
    protected override Size<double> MeasurePlain(Size<double> availableSize)
    {
-      GetDimensions(Children.Count, availableSize.Width, out var rows, out var columns);
+      GetDimensions(ShownChildren(), availableSize.Width, out var rows, out var columns);
       if (rows == 0 || columns == 0) return new Size<double>();
 
       // The spacing eats into the space available for cells, so each cell is (available - total gaps) / count.
@@ -126,9 +126,11 @@ public class UniformGrid : VirtualizingPanel
                       maxHeight * rows + (rows - 1) * RowSpacing);
    }
 
+   private int ShownChildren() => Children.Count(child => child.Visibility != Visibility.Collapsed);
+
    protected override Size<double> ArrangePlain(Size<double> finalSize)
    {
-      GetDimensions(Children.Count, finalSize.Width, out var rows, out var columns);
+      GetDimensions(ShownChildren(), finalSize.Width, out var rows, out var columns);
       if (rows == 0 || columns == 0) return finalSize;
 
       var cellWidth = (finalSize.Width - (columns - 1) * ColumnSpacing) / columns;
@@ -139,6 +141,8 @@ public class UniformGrid : VirtualizingPanel
       var index = 0;
       foreach (var child in Children)
       {
+         if (child.Visibility == Visibility.Collapsed) continue;
+
          var column = index % columns;
          var row = index / columns;
          child.Arrange(new Rect(column * (cellWidth + ColumnSpacing), row * (cellHeight + RowSpacing), cellWidth, cellHeight));
