@@ -65,6 +65,7 @@ public class DropDown : Selector
     private TextBox _text;
     private bool _writingText;
     private bool _edited;
+    private bool _awaitsFirstPress;
     private CommandSourceListener<DropDown> _commandListener;
     private bool _showingAnswer;
     private object _answer;
@@ -97,6 +98,7 @@ public class DropDown : Selector
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        _awaitsFirstPress = false;
         if (e.Handled || !IsEditable || !IsWithin(e.OriginalSource as IUIComponent, _text)) return;
 
         switch (e.Key)
@@ -347,7 +349,8 @@ public class DropDown : Selector
 
     /// <summary>Whether a value can be typed into the header, as Word's font and size boxes take one. Enter takes it: the
     /// item that reads the same, ignoring case, or - with a <see cref="Command"/> - the text as a value of the items'
-    /// type, run as a pick is ("13" for a size no item has). Escape, or leaving the box, gives back what was shown.</summary>
+    /// type, run as a pick is ("13" for a size no item has). Such a value stays in the box while
+    /// <see cref="Selector.SelectedValue"/> holds it. Escape, or leaving the box, gives back what was shown.</summary>
     public bool IsEditable
     {
         get => GetValue<bool>(IsEditableProperty);
@@ -364,22 +367,36 @@ public class DropDown : Selector
     }
 
     // A box that finds as typed takes its first press whole: the keyboard comes to it with all it says selected, and the
-    // caret is not put down over that.
+    // caret is not put down over that. A press that makes the window active comes after the keyboard, which the window
+    // gave the box on its own: it is the first all the same.
     protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPreviewPointerPressed(e);
         if (e.Handled || !FindsAsTyped || !IsEditable || !IsEnabled || _text == null || e.ChangedButton != MouseButtons.Left
-            || !IsWithin(e.OriginalSource as IUIComponent, _text) || ReferenceEquals(UIContext?.Focus.Focused, _text))
+            || !IsWithin(e.OriginalSource as IUIComponent, _text))
             return;
 
-        _text.Focus();
+        var isFocused = ReferenceEquals(UIContext?.Focus.Focused, _text);
+        if (isFocused && !_awaitsFirstPress)
+            return;
+
+        if (!isFocused)
+        {
+            _text.Focus();
+        }
+
+        _awaitsFirstPress = false;
         e.Handled = true;
     }
 
     // However the keyboard comes to a box that finds as typed - a press, Tab -, all it says is selected.
     private void OnTextGotFocus(object sender, RoutedEventArgs e)
     {
-        if (FindsAsTyped) _text?.SelectAll();
+        if (!FindsAsTyped || _text == null)
+            return;
+
+        _text.SelectAll();
+        _awaitsFirstPress = true;
     }
 
     private static void OnCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -514,8 +531,9 @@ public class DropDown : Selector
         if (!IsEditable || _text == null || _edited) return;
 
         _text.Placeholder = Placeholder?.ToString();
-        var shown = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer;
-        var text = Convert.ToString(shown, Languages.Culture) ?? string.Empty;
+        var text = SelectedItem != null
+            ? TextOf(SelectedItem)
+            : Convert.ToString(ValueOfNoItem, Languages.Culture) ?? string.Empty;
         if (_text.Text == text) return;
 
         _writingText = true;
@@ -613,7 +631,7 @@ public class DropDown : Selector
         var value = prefix ? null : ValueOfText(text);
         for (var i = 0; i < Items.Count; i++)
         {
-            var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+            var shown = TextOf(Items[i]);
             if (prefix ? shown.StartsWith(text, StringComparison.CurrentCultureIgnoreCase)
                     : shown.Equals(text, StringComparison.CurrentCultureIgnoreCase) ||
                       (value != null && Equals(value, ValueOf(Items[i]))))
@@ -627,7 +645,7 @@ public class DropDown : Selector
         {
             for (var i = 0; i < Items.Count; i++)
             {
-                var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+                var shown = TextOf(Items[i]);
                 if (shown.Contains(text, StringComparison.CurrentCultureIgnoreCase)) return i;
             }
         }
@@ -728,7 +746,8 @@ public class DropDown : Selector
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty)
+        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty ||
+            e.Property == DisplayMemberPathProperty || e.Property == SelectedValueProperty && IsEditable)
             UpdateDisplayContent();
     }
 
@@ -813,16 +832,27 @@ public class DropDown : Selector
             if (_shown != null) _shown.PropertyChanged += OnShownChanged;
         }
 
-        // The item template is for an item: the placeholder, or nothing, is not one.
-        var item = SelectedItem != null || _answer != null;
+        // The item template is for an item: the placeholder, or nothing, is not one, and a bare value has no member to
+        // show.
+        var item = SelectedItem != null || (ValueOfNoItem != null && string.IsNullOrEmpty(DisplayMemberPath));
         DisplayContentTemplate = item ? ItemTemplate : null;
-        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer ?? Placeholder;
+        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : ValueOfNoItem ?? Placeholder;
         ShowText();
     }
 
     private void OnShownChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
         if (e.Property == ContentControl.ContentProperty) UpdateDisplayContent();
+    }
+
+    private object ValueOfNoItem => _answer ?? (IsEditable && SelectedItem == null && Items.Count > 0 ? SelectedValue : null);
+
+    private string TextOf(object item)
+    {
+        var shown = item is not DropDownItem && TryGetShownMember(item, out var member)
+            ? member
+            : FormatForDisplay(item);
+        return Convert.ToString(shown, Languages.Culture) ?? string.Empty;
     }
 
     // What actually shows for an item. With a user ItemTemplate the raw item flows through (the template formats it). With

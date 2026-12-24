@@ -55,6 +55,8 @@ public class Slider : RangeBase
         // Slider convention: a 0..100 range (vs RangeBase's 0..1). A metadata default, NOT a constructor set - a set
         // writes Local priority, which outranks and permanently masks a {Binding}/Style/Trigger on Maximum.
         MaximumProperty.OverrideMetadata(typeof(Slider), new PropertyMetadata(100.0));
+        ValueProperty.OverrideMetadata(typeof(Slider),
+            new PropertyMetadata(0.0, PropertyMetadataOptions.BindsTwoWayByDefault));
         // A slider takes keyboard focus (arrows nudge the value). Its Thumb and track RepeatButtons stay non-focusable,
         // so the focus lands on the Slider itself.
         FocusableProperty.OverrideMetadata(typeof(Slider), new PropertyMetadata(true));

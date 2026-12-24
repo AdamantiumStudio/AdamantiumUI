@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Adamantium.Core.Collections;
 using Adamantium.UI.Controls.Generators;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -30,12 +31,19 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     private bool _ringWasVisible;
     // The index a scroll was asked to before the list could make it, or -1.
     private int _pendingScroll = -1;
+    private DataTemplate _memberTemplate;
+    private Func<object, object> _readMember;
 
     public static readonly AdamantiumProperty ItemsSourceProperty = AdamantiumProperty.Register(nameof(ItemsSource),
         typeof(IEnumerable), typeof(ItemsControl), new PropertyMetadata(null, OnItemsSourceChanged));
 
     public static readonly AdamantiumProperty ItemTemplateProperty = AdamantiumProperty.Register(nameof(ItemTemplate),
-        typeof(DataTemplate), typeof(ItemsControl), new PropertyMetadata(null, OnItemTemplateChanged));
+        typeof(DataTemplate), typeof(ItemsControl),
+        new PropertyMetadata(null, OnItemTemplateChanged, CoerceItemTemplate));
+
+    public static readonly AdamantiumProperty DisplayMemberPathProperty = AdamantiumProperty.Register(
+        nameof(DisplayMemberPath), typeof(string), typeof(ItemsControl),
+        new PropertyMetadata(null, OnDisplayMemberPathChanged));
 
     public static readonly AdamantiumProperty ItemTemplateSelectorProperty = AdamantiumProperty.Register(nameof(ItemTemplateSelector),
         typeof(DataTemplateSelector), typeof(ItemsControl), new PropertyMetadata(null, OnRegenerateContainers));
@@ -305,6 +313,14 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         set => SetValue(ItemTemplateProperty, value);
     }
 
+    /// <summary>The path to the member of an item that is shown for it, as text: a list of ships shows their names by
+    /// "Name". An <see cref="ItemTemplate"/> set too draws the item instead.</summary>
+    public string DisplayMemberPath
+    {
+        get => GetValue<string>(DisplayMemberPathProperty);
+        set => SetValue(DisplayMemberPathProperty, value);
+    }
+
     /// <summary>The card shown in the hole a drag opens at its insertion point - "what you are holding lands here".
     /// A DIFFERENT template from <see cref="ItemSkeletonTemplateProperty"/> on purpose: a loading skeleton says content
     /// is on its way, and dressing the two the same would merge two different messages. It also stays out of
@@ -332,7 +348,8 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         internal set => SetReadOnlyValue(IsLoadingItemsProperty, value);
     }
 
-    /// <summary>Picks the <see cref="DataTemplate"/> per item (when no <see cref="ItemTemplate"/> is set).</summary>
+    /// <summary>Picks the <see cref="DataTemplate"/> per item (when neither <see cref="ItemTemplate"/> nor
+    /// <see cref="DisplayMemberPath"/> is set).</summary>
     public DataTemplateSelector ItemTemplateSelector
     {
         get => GetValue<DataTemplateSelector>(ItemTemplateSelectorProperty);
@@ -464,6 +481,34 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     {
         ((ItemsControl)a).OnItemTemplateChangedCore();
         OnRegenerateContainers(a, e);
+    }
+
+    private static object CoerceItemTemplate(AdamantiumComponent a, object baseValue) =>
+        baseValue is DataTemplate ? baseValue : ((ItemsControl)a)._memberTemplate ?? baseValue;
+
+    private static void OnDisplayMemberPathChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        var list = (ItemsControl)a;
+        var path = e.NewValue as string;
+        var isNamed = !string.IsNullOrEmpty(path);
+        list._readMember = isNamed ? TreeChildResolver.ForValuePath(path) : null;
+        list._memberTemplate = isNamed ? MemberTemplate(path) : null;
+        list.CoerceValue(ItemTemplateProperty);
+    }
+
+    private static DataTemplate MemberTemplate(string path) => new(() =>
+    {
+        var text = new TextBlock();
+        var result = new TemplateResult { RootComponent = text };
+        result.AddBinding(text, nameof(TextBlock.Text), new Binding(path));
+        return result;
+    });
+
+    /// <summary>Reads the member of the item that <see cref="DisplayMemberPath"/> names; false for no path.</summary>
+    internal bool TryGetShownMember(object item, out object member)
+    {
+        member = _readMember?.Invoke(item);
+        return _readMember != null;
     }
 
     /// <summary>Called when ItemTemplate changes, before containers regenerate. Overridden where the template drives the

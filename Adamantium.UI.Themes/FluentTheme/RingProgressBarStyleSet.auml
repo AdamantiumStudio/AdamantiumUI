@@ -23,7 +23,7 @@
                     <Grid>
                         <!-- The ring is a shape: Ellipse.RingThickness makes an inward band, swept as an annular sector
                              with radial ends, leaving the stroke free. -->
-                        <Ellipse Fill="{ResourceReference ControlFillColorTertiary}"
+                        <Ellipse Fill="{ResourceReference SelectionControlFillColorOff}"
                                 RingThickness="{TemplateBinding RingThickness}"
                                 EllipseType="Sector"/>
                         <Ellipse x:Name="PART_Indicator"

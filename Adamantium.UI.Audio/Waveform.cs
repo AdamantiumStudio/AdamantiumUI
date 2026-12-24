@@ -26,6 +26,8 @@ public class Waveform : RangeBase
     {
         AddStyleSetToThemes<Themes.WaveformStyleSet>();
         FocusableProperty.OverrideMetadata(typeof(Waveform), new PropertyMetadata(true));
+        ValueProperty.OverrideMetadata(typeof(Waveform),
+            new PropertyMetadata(0.0, PropertyMetadataOptions.BindsTwoWayByDefault));
     }
 
     public Waveform()

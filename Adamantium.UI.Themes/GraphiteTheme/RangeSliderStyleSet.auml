@@ -18,7 +18,7 @@
                     <Grid>
                         <Border x:Name="Rail"
                                 Height="{ResourceReference SliderTrackThickness}" CornerRadius="0"
-                                Background="{ResourceReference ControlFillColorTertiary}"
+                                Background="{ResourceReference SelectionControlFillColorOff}"
                                 VerticalAlignment="Center"/>
                         <RangeTrack x:Name="PART_Track"
                                 Orientation="{TemplateBinding Orientation}"
