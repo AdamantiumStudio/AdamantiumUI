@@ -145,4 +145,11 @@
         </PropertyTrigger>
     </Style>
 
+    <!-- Idle, it is out of sight and holds its place. -->
+    <Style Selector="BusyIndicator">
+        <PropertyTrigger Property="IsActive" Value="False">
+            <Setter Property="Visibility" Value="Hidden"/>
+        </PropertyTrigger>
+    </Style>
+
 </StyleSet>

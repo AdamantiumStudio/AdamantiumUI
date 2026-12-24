@@ -55,6 +55,5 @@ internal sealed class BrowserClipboard : IClipboard
     };
 
     private IDataPackage FindOwn() =>
-        // A page's clipboard takes text and HTML alone: other formats stay here while the text beside them is there still.
         _own != null && GetText() == _ownText ? _own : null;
 }

@@ -310,6 +310,54 @@ public class VirtualWindowChromeTests
         Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
     }
 
+    // Made at a size of its own, the window hears of it from the system only after it was fitted.
+    [Test]
+    public void TheSizeItWasMadeAt_ToldLate_DoesNotEndTheFitting()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.Renderer = new UndrawnRenderer();
+        window.Content = new Adamantium.UI.Controls.Text.TextBlock { Text = "Apply?" };
+        Settle(window);
+        var fitted = window.ClientWidth;
+
+        window.UpdateClientSizeFromPlatform(800, 600);
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
+            Assert.That(window.ClientWidth, Is.EqualTo(fitted).And.LessThan(800));
+        });
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void ACenteredTitle_MovesAside_RatherThanIsCut(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.TitleAlignment = HorizontalAlignment.Center;
+        window.Title = "Helm: autopilot";
+        window.RightWindowCommands = Enumerable.Range(0, 5).Select(_ => new WindowCommand { Label = "Horn" }).ToList();
+        for (var pass = 0; pass < 3; pass++)
+        {
+            Settle(window);
+            window.Measure(new Size<double>(640, 340));
+            window.Arrange(new Rect(0, 0, 640, 340));
+        }
+
+        var bar = TitleBarOf(window);
+        var row = (UIComponent)bar.GetTemplateChild("PART_TitleRow");
+        var area = (UIComponent)bar.GetTemplateChild("PART_DragArea");
+        var left = row.WorldTransform.M41 - area.WorldTransform.M41;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.GreaterThanOrEqualTo(-0.5));
+            Assert.That(left + row.RenderSize.Width, Is.LessThanOrEqualTo(area.RenderSize.Width + 0.5));
+        });
+    }
+
     [Test]
     public void TheOsMaximizingAFittedWindow_DoesNotEndTheFitting_ButTheUserResizingItDoes()
     {

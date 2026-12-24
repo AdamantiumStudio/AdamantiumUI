@@ -365,6 +365,10 @@ public class TitleBar : Control
         var area = RectRelativeTo(_dragArea, this);
         var rowMargin = _titleRow?.Margin ?? default;
         var difference = (size.Width - area.Right) - area.X + rowMargin.Right - rowMargin.Left;
+
+        var titleWidth = _titleRow?.VisualChildren.OfType<IMeasurableComponent>().Sum(part => part.DesiredSize.Width) ?? 0;
+        var room = Math.Max(0, area.Width - rowMargin.Left - rowMargin.Right - titleWidth);
+        difference = Math.Clamp(difference, -room, room);
         return difference > 0 ? new Thickness(difference, 0, 0, 0) : new Thickness(0, 0, -difference, 0);
     }
 

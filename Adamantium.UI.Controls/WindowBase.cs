@@ -1006,7 +1006,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             return;
         }
 
-        var ends = !_sizeFromPlatform || (State == WindowState.Normal && !EchoesAnAskedSize());
+        var isDrawn = Renderer is not { FirstFrameProcessed: false };
+        var ends = !_sizeFromPlatform || (isDrawn && State == WindowState.Normal && !EchoesAnAskedSize());
         if (ends && SizeToContent != SizeToContent.Manual)
         {
             SetCurrentValue(SizeToContentProperty, SizeToContent.Manual);

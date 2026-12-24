@@ -188,7 +188,6 @@ public class InputTests
 
     private async Task PutInClipboardAsync(string text)
     {
-        // The page's own: the machine's clipboard belongs to whoever sits at it.
         await _page.EvaluateAsync($$"""
             window.copied = '{{text}}';
             Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
