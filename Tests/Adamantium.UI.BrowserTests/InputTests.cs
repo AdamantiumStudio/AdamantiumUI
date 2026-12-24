@@ -152,6 +152,128 @@ public class InputTests
     }
 
     [Test]
+    public async Task TextCopied_GoesToTheBrowsersClipboard()
+    {
+        await PutInClipboardAsync("Soyuz");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok");
+        await _page.PressKeyAsync("KeyA", "a", 65, held: PageKeys.Control);
+        await _page.PressKeyAsync("KeyC", "c", 67, held: PageKeys.Control);
+
+        Assert.That(await _page.EvaluateAsync("window.copied"), Is.EqualTo("Vostok"));
+    }
+
+    [Test]
+    public async Task ThePasteKeys_PutInWhatTheBrowserHandsThePage()
+    {
+        await PutInClipboardAsync("refused");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok ");
+        await PressPasteKeysAsync("Soyuz");
+
+        await ShowsAsync(flight => flight.Rocket = "Vostok Soyuz");
+    }
+
+    [Test]
+    public async Task AWindowOpenedFromAnother_TakesThePlaceBesideIt()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("canvas.parentElement.id"), Is.EqualTo("beside"));
+    }
+
+    [Test]
+    public async Task AFittedWindow_InANarrowPlace_IsAsLargeAsThePlace()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().width)"), Is.EqualTo("8"));
+    }
+
+    [Test]
+    public async Task AFittedWindow_OpenedInAClosedPart_IsFittedOnceThePartIsShown()
+    {
+        await _page.EvaluateAsync("""
+            const place = document.getElementById('beside');
+            place.style.cssText = 'display:none;width:400px;height:200px';
+            """);
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.openAnother()");
+        await WaitForAnotherAsync("canvas.width");
+        await _page.EvaluateAsync("document.getElementById('beside').style.display = 'block'");
+        await Task.Delay(300);
+
+        var width = await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().width)");
+        Assert.That(int.Parse(width, CultureInfo.InvariantCulture), Is.InRange(80, 250));
+    }
+
+    [Test]
+    public async Task AFittedWindow_WithNoPlace_LiesOverTheWholePage()
+    {
+        await _page.EvaluateAsync("document.querySelectorAll('.small').forEach(place => place.remove())");
+        await _page.EvaluateAsync("window.openAnother()");
+
+        Assert.That(await WaitForAnotherAsync("canvas.getBoundingClientRect().height === innerHeight", "body"),
+            Is.EqualTo("true"));
+    }
+
+    private async Task<string> WaitForAnotherAsync(string asked, string where = ".small")
+    {
+        for (var tries = 0; tries < 200; tries++)
+        {
+            await Task.Delay(50);
+            var told = await _page.EvaluateAsync($$"""
+                (canvas => canvas?.style.visibility === 'visible' ? String({{asked}}) : '')(
+                    document.querySelector('{{where}} > canvas'))
+                """);
+            if (!string.IsNullOrEmpty(told)) return told;
+        }
+
+        return null;
+    }
+
+    // As the menu's Paste does: no press of the keys to hand the text with.
+    [Test]
+    public async Task Pasting_AsksTheBrowser_WhereItHandsNothing()
+    {
+        await PutInClipboardAsync("Soyuz");
+        await _page.ClickAsync(Middle, Entry);
+        await TypeAsync("Vostok ");
+        await PressPasteKeysAsync(null);
+
+        await ShowsAsync(flight => flight.Rocket = "Vostok Soyuz");
+    }
+
+    private async Task PutInClipboardAsync(string text)
+    {
+        await _page.EvaluateAsync($$"""
+            window.copied = '{{text}}';
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+                writeText: async text => { window.copied = text; },
+                readText: async () => window.copied
+            } });
+            """);
+    }
+
+    private Task PressPasteKeysAsync(string handed) => _page.EvaluateAsync($$"""
+        {
+            const field = document.activeElement;
+            const key = { key: 'v', code: 'KeyV', ctrlKey: true, bubbles: true, cancelable: true };
+            field.dispatchEvent(new KeyboardEvent('keydown', key));
+            const handed = {{(handed == null ? "null" : $"'{handed}'")}};
+            if (handed !== null) {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text/plain', handed);
+                field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+            }
+
+            field.dispatchEvent(new KeyboardEvent('keyup', key));
+        }
+        """);
+
+    [Test]
     public async Task Text_IsSelected_ByAMouseThatLeavesTheWindow()
     {
         await _page.ClickAsync(Middle, Entry);

@@ -1,4 +1,5 @@
-// What the user does on the page, told to the windows. One module with browser.js, which comes before it.
+// What the user does on the page, told to the windows. One module with browser.js, which comes before it, and
+// clipboard.js after it.
 //
 // Each event is told as numbers and words, which C# reads back while it is being told, and is answered with whether the
 // application took it: what it leaves alone is the page's - its scrolling, its shortcuts, Tab out of the window.
@@ -164,7 +165,13 @@ function onKeyDown(shown, event) {
     }
 
     const values = [modifiersOf(event), ageOf(event), event.repeat ? 1 : 0];
-    const isTaken = tell(shown, Input.keyDown, values, `${event.code}\n${event.key}`);
+    const tellOfKey = () => tell(shown, Input.keyDown, values, `${event.code}\n${event.key}`);
+    if (isPasteKey(event)) {
+        holdPaste(tellOfKey);
+        return;
+    }
+
+    const isTaken = tellOfKey();
 
     // The field types by itself, unless the key was taken or moved the focus; what a key types is told even so.
     const isInField = event.target === shown.text && document.activeElement === shown.text;

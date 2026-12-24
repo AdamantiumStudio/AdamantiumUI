@@ -37,6 +37,9 @@ public static class Clipboard
 
     public static string GetText() => Current?.GetText() ?? string.Empty;
 
+    /// <summary>The text to paste: at once on a desktop, once the browser gives it on a page.</summary>
+    public static Task<string> GetTextAsync() => Current?.GetTextAsync() ?? Task.FromResult(string.Empty);
+
     /// <summary>Whether there is text to paste, without reading it.</summary>
     public static bool HasText() => Current?.HasText() == true;
 

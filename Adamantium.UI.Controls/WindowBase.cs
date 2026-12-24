@@ -945,10 +945,16 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private static double Fitted(double content, double min, double max) =>
         double.IsFinite(content) && content > 0 ? Math.Ceiling(Math.Clamp(content, min, Math.Max(min, max))) : double.NaN;
 
+    private static bool IsAnotherSize(double fitted, double current, double scale)
+    {
+        var isRoundedToPixels = Math.Abs(fitted - current) * scale < 1;
+        return !double.IsNaN(fitted) && !isRoundedToPixels;
+    }
+
     private void FitTo(double width, double height)
     {
-        var changesWidth = !double.IsNaN(width) && !width.Equals(ClientWidth);
-        var changesHeight = !double.IsNaN(height) && !height.Equals(ClientHeight);
+        var changesWidth = IsAnotherSize(width, ClientWidth, DpiScale.X);
+        var changesHeight = IsAnotherSize(height, ClientHeight, DpiScale.Y);
         if (!changesWidth && !changesHeight)
         {
             return;
@@ -999,6 +1005,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
+    /// <summary>Ends <see cref="SizeToContent"/> where the platform has no room for the size it asks for.</summary>
+    internal void StopFitting() => SetCurrentValue(SizeToContentProperty, SizeToContent.Manual);
+
     private void SizeGivenFromOutside()
     {
         if (_fitting)
@@ -1006,10 +1015,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             return;
         }
 
-        var ends = !_sizeFromPlatform || (State == WindowState.Normal && !EchoesAnAskedSize());
+        var isDrawn = Renderer is not { FirstFrameProcessed: false };
+        var ends = !_sizeFromPlatform || (isDrawn && State == WindowState.Normal && !EchoesAnAskedSize());
         if (ends && SizeToContent != SizeToContent.Manual)
         {
-            SetCurrentValue(SizeToContentProperty, SizeToContent.Manual);
+            StopFitting();
         }
 
         if (!_sizeFromPlatform)

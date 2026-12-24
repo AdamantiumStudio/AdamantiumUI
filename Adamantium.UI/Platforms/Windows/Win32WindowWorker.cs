@@ -171,8 +171,9 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         chromeCustom = window.UseCustomChrome;
         chromeResizeMode = window.ResizeMode;
         chromeState = window.State;
-        chromeMinWidth = !double.IsNaN(window.MinWidth) && window.MinWidth > 0 ? window.MinWidth : 320;
-        chromeMinHeight = !double.IsNaN(window.MinHeight) && window.MinHeight > 0 ? window.MinHeight : 120;
+        var isFitted = window.SizeToContent != SizeToContent.Manual;
+        chromeMinWidth = !double.IsNaN(window.MinWidth) && window.MinWidth > 0 ? window.MinWidth : isFitted ? 0 : 320;
+        chromeMinHeight = !double.IsNaN(window.MinHeight) && window.MinHeight > 0 ? window.MinHeight : isFitted ? 0 : 120;
         // What the caller ASKED for, in logical units, kept before creation overwrites it. The window has to be created
         // before its monitor - and so its scale - is known, so the geometry is asked for again once it is (below).
         var requestedLeft = window.Left;

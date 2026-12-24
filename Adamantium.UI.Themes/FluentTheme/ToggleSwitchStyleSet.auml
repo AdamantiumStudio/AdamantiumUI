@@ -71,9 +71,18 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="SwitchTrack" Property="Background"
                     Value="{ResourceReference ControlFillColorDisabled}"/>
+            <Setter TargetName="SwitchThumb" Property="Fill" Value="{ObservableResource TextFillColorDisabled}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Foreground"
                     Value="{ResourceReference TextFillColorDisabled}"/>
         </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="SwitchTrack" Property="Background" Value="{ThemeResource AccentFillColorDisabled}"/>
+            <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{ThemeResource AccentFillColorDisabled}"/>
+        </MultiTrigger>
     </Style>
 
 </StyleSet>

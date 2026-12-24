@@ -1374,7 +1374,23 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         ReplaceSelection(string.Empty);
     }
 
-    protected virtual void PasteFromClipboard() => Paste(Clipboard.GetText());
+    protected virtual void PasteFromClipboard()
+    {
+        var reading = Clipboard.GetTextAsync();
+        if (reading.IsCompletedSuccessfully)
+        {
+            Paste(reading.Result);
+            return;
+        }
+
+        _ = PasteOnceReadAsync(reading);
+    }
+
+    private async Task PasteOnceReadAsync(Task<string> reading)
+    {
+        var text = await reading;
+        PostToLoop(() => Paste(text));
+    }
 
     /// <summary>Puts pasted text in place of the selection: from the clipboard, or the primary selection a middle click
     /// pastes.</summary>

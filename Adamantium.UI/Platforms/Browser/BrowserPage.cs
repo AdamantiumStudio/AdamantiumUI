@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Adamantium.UI.Platforms.Browser;
 
-/// <summary>The functions of browser.js and input.js, the page's half of the platform.</summary>
+/// <summary>The functions of browser.js, input.js and clipboard.js, the page's half of the platform.</summary>
 [SupportedOSPlatform("browser")]
 internal static partial class BrowserPage
 {
@@ -75,6 +75,25 @@ internal static partial class BrowserPage
     [JSImport("hideGhost", Module)]
     public static partial void HideGhost();
 
+    /// <summary>The text pasted or copied last; within a press of the paste keys, the clipboard's.</summary>
+    [JSImport("getClipboardText", Module)]
+    public static partial string GetClipboardText();
+
+    /// <summary>The HTML beside <see cref="GetClipboardText"/>; empty for none.</summary>
+    [JSImport("getClipboardHtml", Module)]
+    public static partial string GetClipboardHtml();
+
+    /// <summary>Whether the page is telling of the paste keys now.</summary>
+    [JSImport("isPasteTold", Module)]
+    public static partial bool IsPasteTold();
+
+    [JSImport("setClipboard", Module)]
+    public static partial void SetClipboard(string text, string html);
+
+    /// <summary>Asks the browser for the clipboard's text; the browser may ask the user.</summary>
+    [JSImport("readClipboard", Module)]
+    public static partial Task<string> ReadClipboardAsync();
+
     [JSImport("requestFrame", Module)]
     public static partial void RequestFrame();
 
@@ -106,9 +125,9 @@ internal static partial class BrowserPage
 
     private static string AddressInAssembly()
     {
-        // One module of the two: those of data addresses cannot import each other.
+        // One module of the three: those of data addresses cannot import each other.
         using var copy = new MemoryStream();
-        foreach (var name in new[] { "browser.js", "input.js" })
+        foreach (var name in new[] { "browser.js", "input.js", "clipboard.js" })
         {
             using var script = typeof(BrowserPage).Assembly.GetManifestResourceStream("Adamantium.UI." + name);
             script.CopyTo(copy);
