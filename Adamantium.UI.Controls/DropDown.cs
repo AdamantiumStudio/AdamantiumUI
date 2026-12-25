@@ -13,7 +13,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
-using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
 using Adamantium.Localization;
@@ -207,7 +206,7 @@ public class DropDown : Selector
         if (e.Handled || IsEditable || !IsEnabled || Items.Count == 0) return;
 
         var from = IsDropDownOpen ? _highlightedIndex : SelectedIndex;
-        var found = Typed.Find(e.Text, from, Items.Count, at => ReadShownText(Items[at]), IsSelectable);
+        var found = FindTyped(e.Text, from);
         if (found < 0) return;
 
         e.Handled = true;
@@ -219,54 +218,6 @@ public class DropDown : Selector
         {
             SelectSingle(found);
         }
-    }
-
-    // An item its template draws is found by what its row shows: an enum's value by its name in the user's language.
-    private string ReadShownText(object item) =>
-        !TryGetShownMember(item, out _) && ReadTemplateText(item) is { Length: > 0 } text ? text : SearchTextOf(item);
-
-    /// <summary>What the first text the item template shows of an item says, its triggers applied; empty without one, or
-    /// for an item that is an element itself.</summary>
-    internal string ReadTemplateText(object item)
-    {
-        if (item is null or IUIComponent || ItemTemplate?.Build(this) is not { RootComponent: { } root } row)
-        {
-            return string.Empty;
-        }
-
-        root.DataContext = item;
-        // A text the template writes out is a label, the same for every item.
-        var shown = FindFirstText(root) is { } block &&
-                    BindingEngine.GetBindingExpression(block, TextBlock.TextProperty) != null
-            ? block.Text ?? string.Empty
-            : string.Empty;
-        // Not left on it: the row would listen to the item for as long as the item lives.
-        root.DataContext = null;
-        row.Destroy();
-        return shown;
-    }
-
-    private static TextBlock FindFirstText(IUIComponent element)
-    {
-        if (element.Visibility != Visibility.Visible)
-        {
-            return null;
-        }
-
-        if (element is TextBlock block)
-        {
-            return block;
-        }
-
-        foreach (var child in element.VisualChildren)
-        {
-            if (FindFirstText(child) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 
     private int SelectableOrNone(int index) => index >= 0 && IsSelectable(index) ? index : -1;

@@ -160,6 +160,13 @@ public abstract class Selector : ItemsControl
 
     private protected TypedSearch Typed { get; } = new();
 
+    /// <summary>The item the letters typed lead to past another, by the text its row shows; -1 for none.</summary>
+    private protected int FindTyped(string text, int from)
+    {
+        using var rows = new TemplateTextReader(this);
+        return Typed.Find(text, from, Items.Count, at => SearchTextOf(Items[at], rows), IsSelectable);
+    }
+
     /// <summary>Whether the item at an index can be chosen by the user.</summary>
     private protected virtual bool IsSelectable(int index) => true;
 
