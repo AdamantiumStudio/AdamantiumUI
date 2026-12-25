@@ -12,9 +12,13 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls;
 
 /// <summary>A circular HSV picker: angle is hue, radius is saturation, and <see cref="Value"/> rides a separate slider. HSV is
-/// the source of truth, so hue survives grays.</summary>
+/// the source of truth, so hue survives grays. With the focus on it the arrows move the marker, faster with Shift.
+/// </summary>
 public class ColorWheel : Control
 {
+    // Closer to the center than this no hue can be told.
+    private const double Center = 1e-6;
+
     // HSV is the source of truth: hue 0..360, sat/val 0..1.
     private double _hue;
     private double _sat = 1;
@@ -34,6 +38,11 @@ public class ColorWheel : Control
     public static readonly AdamantiumProperty ValueProperty = AdamantiumProperty.Register(nameof(Value),
         typeof(double), typeof(ColorWheel),
         new PropertyMetadata(1.0, PropertyMetadataOptions.BindsTwoWayByDefault, OnValueChanged));
+
+    static ColorWheel()
+    {
+        FocusableProperty.OverrideMetadata(typeof(ColorWheel), new PropertyMetadata(true));
+    }
 
     /// <summary>The picked color. Two-way; also driven by the wheel drag and <see cref="Value"/>. The clean binding target.</summary>
     public Color SelectedColor { get => GetValue<Color>(SelectedColorProperty); set => SetValue(SelectedColorProperty, value); }
@@ -82,6 +91,7 @@ public class ColorWheel : Control
             return;
         }
 
+        Focus();
         _dragging = true;
         e.Pointer.Capture(this);
         UpdateFromPointer(e);
@@ -108,14 +118,26 @@ public class ColorWheel : Control
         }
     }
 
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || MarkerKeys.StepOf(e) is not { } step)
+        {
+            return;
+        }
+
+        // The marker's place from the center, in radii: a step is a share of the whole wheel, two radii across.
+        var angle = _hue * Math.PI / 180;
+        MoveMarker(_sat * Math.Sin(angle) + step.X * 2, -_sat * Math.Cos(angle) + step.Y * 2);
+        e.Handled = true;
+    }
+
     private static bool Inside(Border area, PointerEventArgs e)
     {
         var p = e.GetPosition(area);
         return p.X >= 0 && p.Y >= 0 && p.X <= area.ActualWidth && p.Y <= area.ActualHeight;
     }
 
-    // Pointer -> (hue, saturation): angle from the center (0 at top, clockwise, matching the conic gradient) is hue;
-    // distance / radius is saturation, clamped so a drag past the rim pins saturation at 1.
     private void UpdateFromPointer(PointerEventArgs e)
     {
         if (_wheel == null)
@@ -127,12 +149,20 @@ public class ColorWheel : Control
         var cx = _wheel.ActualWidth / 2;
         var cy = _wheel.ActualHeight / 2;
         var maxR = Math.Max(1, Math.Min(cx, cy));
-        var dx = p.X - cx;
-        var dy = p.Y - cy;
+        MoveMarker((p.X - cx) / maxR, (p.Y - cy) / maxR);
+    }
 
-        var angle = Math.Atan2(dx, -dy);   // 0 at top, +clockwise (screen y is down) - matches the conic hue layout
-        _hue = ((angle * 180 / Math.PI) % 360 + 360) % 360;
-        _sat = Clamp01(Math.Sqrt(dx * dx + dy * dy) / maxR);
+    // A place from the center, in radii -> (hue, saturation): the angle (0 at top, clockwise, matching the conic
+    // gradient) is hue, the distance is saturation, clamped so that past the rim it stays 1. The very center leaves the hue.
+    private void MoveMarker(double x, double y)
+    {
+        var distance = Math.Sqrt(x * x + y * y);
+        if (distance > Center)
+        {
+            _hue = (Math.Atan2(x, -y) * 180 / Math.PI + 360) % 360;
+        }
+
+        _sat = Clamp01(distance);
         Commit();
     }
 

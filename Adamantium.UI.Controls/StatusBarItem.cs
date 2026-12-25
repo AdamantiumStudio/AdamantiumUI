@@ -3,6 +3,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -10,8 +11,9 @@ namespace Adamantium.UI.Controls;
 /// <summary>A field of a <see cref="StatusBar"/>: a word, a number or a picture that tells one thing. Given a
 /// <see cref="ButtonBase.Command"/> or a <see cref="InputUIComponent.ContextMenu"/> it acts on a press, as an IDE's
 /// fields do - runs the command, or opens the menu where its author placed it and closes it on the next press - and
-/// shows it under the pointer; without them it only tells, and a press goes by it.</summary>
-public class StatusBarItem : ButtonBase
+/// shows it under the pointer; without them it only tells, and a press goes by it. One that acts takes the focus from
+/// the keyboard, but not from a press: the caret stays in the text being written.</summary>
+public class StatusBarItem : ButtonBase, IFocusableInParts
 {
     public static readonly AdamantiumProperty IsInteractiveProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(IsInteractive), typeof(bool), typeof(StatusBarItem), new PropertyMetadata(false));
@@ -33,6 +35,8 @@ public class StatusBarItem : ButtonBase
 
     protected override bool TakesPresses => IsInteractive;
 
+    bool IFocusableInParts.TakesFocusAt(PointerPressedEventArgs e) => false;
+
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -42,6 +46,7 @@ public class StatusBarItem : ButtonBase
         }
 
         IsInteractive = Command != null || ContextMenu != null;
+        SetCurrentValue(FocusableProperty, IsInteractive);
         if (e.Property != ContextMenuProperty)
         {
             return;

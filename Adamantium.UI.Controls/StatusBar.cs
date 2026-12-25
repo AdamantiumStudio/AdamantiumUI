@@ -2,6 +2,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Controls;
 
@@ -9,8 +10,8 @@ namespace Adamantium.UI.Controls;
 /// the file is saved, what the build found - as an IDE's has. Its fields are <see cref="StatusBarItem"/>s written in its
 /// markup, or made for the data items of its <see cref="ItemsControl.ItemsSource"/>; a <see cref="Separator"/> stands
 /// between groups, and any other element written in it - a progress bar - stands as it is. The fields line up from the
-/// left, and one docked right with <c>DockPanel.Dock="Right"</c> from the right. It is no stop for the keyboard: a
-/// field acts on a press.</summary>
+/// left, and one docked right with <c>DockPanel.Dock="Right"</c> from the right. Its fields that act are
+/// one stop for Tab, the arrows go from one to the next; a bar that only tells is none.</summary>
 public class StatusBar : ItemsControl
 {
     /// <summary>How long a field stays as the bar narrows: the fields that do not fit go, the lowest priority first, of the
@@ -28,6 +29,10 @@ public class StatusBar : ItemsControl
     static StatusBar()
     {
         FocusableProperty.OverrideMetadata(typeof(StatusBar), new PropertyMetadata(false));
+        KeyboardNavigation.TabNavigationProperty.OverrideMetadata(typeof(StatusBar),
+            new PropertyMetadata(KeyboardNavigationMode.Once));
+        KeyboardNavigation.DirectionalNavigationProperty.OverrideMetadata(typeof(StatusBar),
+            new PropertyMetadata(KeyboardNavigationMode.Cycle));
     }
 
     public static int GetPriority(IUIComponent field) => field.GetValue<int>(PriorityProperty);

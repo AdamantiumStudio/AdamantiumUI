@@ -30,7 +30,8 @@
                                  white->transparent horizontal (saturation) and a transparent->black vertical (value).
                                  The ring sits OUTSIDE the clipped square, so at an edge or a corner it is whole. Dark,
                                  white, dark: it shows on white, on black and on any hue. -->
-                            <Grid Width="220"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Shade}"
+                                  Width="220"
                                   Height="220">
                                 <Border x:Name="PART_SVArea"
                                         CornerRadius="6"
@@ -73,7 +74,8 @@
                             </Grid>
 
                             <!-- Hue bar (0..360 top->bottom). -->
-                            <Grid Width="22"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Hue}"
+                                  Width="22"
                                   Height="220"
                                   MarginLeft="14">
                                 <Border x:Name="PART_HueArea"
@@ -106,7 +108,8 @@
                             </Grid>
 
                             <!-- Alpha bar (opaque top -> transparent bottom) over a checkerboard backdrop; the gradient is set in code. -->
-                            <Grid Width="22"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Opacity}"
+                                  Width="22"
                                   Height="220"
                                   MarginLeft="14">
                                 <Border x:Name="PART_AlphaArea"

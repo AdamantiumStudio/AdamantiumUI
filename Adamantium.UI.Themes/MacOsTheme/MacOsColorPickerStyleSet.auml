@@ -42,7 +42,8 @@
                                  white->transparent horizontal (saturation) and a transparent->black vertical (value).
                                  The hairline is not decoration: a full-white corner of this square against a light
                                  window has no edge of its own, and the square then has no shape at all. -->
-                            <Grid Width="220"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Shade}"
+                                  Width="220"
                                   Height="220">
                                 <Border x:Name="PART_SVArea"
                                         CornerRadius="{ResourceReference CornerRadiusDefault}"
@@ -87,7 +88,8 @@
                             </Grid>
 
                             <!-- Hue rail (0..360 top->bottom). -->
-                            <Grid Width="14"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Hue}"
+                                  Width="14"
                                   Height="220"
                                   MarginLeft="14">
                                 <Border x:Name="PART_HueArea"
@@ -114,7 +116,8 @@
 
                             <!-- Alpha rail (opaque top -> transparent bottom) over a checkerboard backdrop; the gradient
                                  is set in code. -->
-                            <Grid Width="14"
+                            <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Opacity}"
+                                  Width="14"
                                   Height="220"
                                   MarginLeft="14">
                                 <Border x:Name="PART_AlphaArea"

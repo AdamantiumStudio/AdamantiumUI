@@ -13,7 +13,8 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls;
 
 /// <summary>An inline color picker - saturation/value square, hue and alpha bars, hex and RGBA fields - all bound to
-/// <see cref="SelectedColor"/>. HSV is the source of truth, so hue survives grays.</summary>
+/// <see cref="SelectedColor"/>. HSV is the source of truth, so hue survives grays. The square and the bars take the
+/// focus: the arrows move their markers, faster with Shift.</summary>
 public class ColorPicker : Control
 {
     // HSV is the source of truth: hue 0..360, sat/val/alpha 0..1.
@@ -171,6 +172,7 @@ public class ColorPicker : Control
             return;
         }
 
+        StopOf(_drag)?.Focus();
         e.Pointer.Capture(this);
         UpdateFromPointer(e);
         e.Handled = true;
@@ -193,6 +195,84 @@ public class ColorPicker : Control
             _drag = DragTarget.None;
             e.Pointer.Capture(null);
             e.Handled = true;
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || MarkerKeys.StepOf(e) is not { } step)
+        {
+            return;
+        }
+
+        // Across a bar an arrow is not the bar's: it goes on to what stands beside it.
+        var area = AreaStoppedAt(e.OriginalSource);
+        if (area == DragTarget.None || area != DragTarget.SaturationValue && step.Y == 0)
+        {
+            return;
+        }
+
+        ShowTransparent(area);
+        switch (area)
+        {
+            case DragTarget.SaturationValue:
+                _sat = Clamp01(_sat + step.X);
+                _val = Clamp01(_val - step.Y);
+                break;
+            case DragTarget.Hue:
+                _hue = Clamp01(_hue / 360 + step.Y) * 360;
+                break;
+            default:
+                _alpha = Clamp01(_alpha - step.Y);
+                break;
+        }
+
+        Commit();
+        e.Handled = true;
+    }
+
+    private Border AreaOf(DragTarget target) => target switch
+    {
+        DragTarget.SaturationValue => _svArea,
+        DragTarget.Hue => _hueArea,
+        DragTarget.Alpha => _alphaArea,
+        _ => null
+    };
+
+    // What takes the focus for an area: itself, or what the template has around it - a clipped area cuts off the ring.
+    private IInputComponent StopOf(DragTarget target)
+    {
+        for (IUIComponent node = AreaOf(target); node != null && !ReferenceEquals(node, this); node = node.VisualParent)
+        {
+            if (node is IInputComponent { Focusable: true } stop)
+            {
+                return stop;
+            }
+        }
+
+        return null;
+    }
+
+    private DragTarget AreaStoppedAt(object source)
+    {
+        foreach (var target in new[] { DragTarget.SaturationValue, DragTarget.Hue, DragTarget.Alpha })
+        {
+            if (source != null && ReferenceEquals(StopOf(target), source))
+            {
+                return target;
+            }
+        }
+
+        return DragTarget.None;
+    }
+
+    // A color picked over a fully transparent one is picked to be seen.
+    private void ShowTransparent(DragTarget picked)
+    {
+        if (_alpha == 0 && picked is DragTarget.SaturationValue or DragTarget.Hue)
+        {
+            _alpha = 1;
         }
     }
 
@@ -229,12 +309,7 @@ public class ColorPicker : Control
 
     private void UpdateFromPointer(PointerEventArgs e)
     {
-        // A color picked over a fully transparent one is picked to be seen.
-        if (_alpha == 0 && _drag is DragTarget.SaturationValue or DragTarget.Hue)
-        {
-            _alpha = 1;
-        }
-
+        ShowTransparent(_drag);
         switch (_drag)
         {
             case DragTarget.SaturationValue when _svArea != null:
