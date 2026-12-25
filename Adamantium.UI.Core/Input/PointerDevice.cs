@@ -251,9 +251,9 @@ public sealed class PointerDevice
         }
 
         pointer = new Pointer(e.PointerId, e.PointerType, e.IsPrimary);
-        if (e.PointerType == PointerType.Touch && _lastTap != null)
+        if (_lastTap?.Type == e.PointerType)
         {
-            // Every touch is a new pointer, so a double tap is counted from the finger lifted just before.
+            // A finger, or a pen that was out of range, is a new pointer: a double tap is counted from the one before.
             pointer.ClickCount = _lastTap.ClickCount;
             pointer.LastClickTime = _lastTap.LastClickTime;
             pointer.LastClicked = _lastTap.LastClicked;
@@ -290,6 +290,7 @@ public sealed class PointerDevice
         {
             Manipulations.Up(pointer, modifiers, timestamp);
             _pointers.Remove(pointer.Id);
+            _lastTap = pointer;
         }
     }
 

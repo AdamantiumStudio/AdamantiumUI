@@ -44,7 +44,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         if (coversPage && window is WindowBase { ActivateOnShow: true } another &&
             UIContext.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window))
         {
-            another.ShowCaptionOnPage();
+            another.ShowCaption();
         }
 
         BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);

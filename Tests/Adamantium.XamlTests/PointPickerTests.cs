@@ -206,6 +206,25 @@ public class PointPickerTests(Type themeType)
         Assert.That(activated, Is.EqualTo(new Vector2<double>(0.25, 0.5)));
     }
 
+    // The marks outlive the picker, a view model's list, and held it.
+    [Test]
+    public void ADiscardedPicker_FollowsItsMarksNoMore()
+    {
+        var mark = new PointMarkSample(new Vector2<double>(0.1, 0.1));
+        var marks = new TrackingCollection<PointMarkSample> { mark };
+        var picker = Laid(new PointPicker { Marks = marks });
+        var canvas = (Panel)picker.GetTemplateChild("PART_Marks");
+        Assume.That(canvas.Children, Has.Count.EqualTo(1));
+
+        DiscardedVisuals.Publish(picker);
+        while (TreeLoop.Discards.Drain(64) > 0) { }
+        var shown = canvas.Children.Count;
+        marks.Add(new PointMarkSample(new Vector2<double>(0.5, 0.5)));
+
+        Assert.That(canvas.Children, Has.Count.EqualTo(shown));
+        Assert.That(mark.IsFollowed, Is.False, "each mark holds it as the list does");
+    }
+
     private static BitmapSource Picture(int width, int height) =>
         new((uint)width, (uint)height, 1, 1, SurfaceFormat.R8G8B8A8.UNorm, new byte[width * height * 4]);
 

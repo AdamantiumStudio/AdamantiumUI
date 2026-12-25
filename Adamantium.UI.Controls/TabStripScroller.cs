@@ -7,17 +7,18 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
 /// <summary>
-/// Clips a single child (a tab strip's ItemsPresenter) to its own bounds and PANS it with the mouse wheel along
+/// Clips a single child (a tab strip's ItemsPresenter) to its own bounds and PANS it with the wheel or a finger along
 /// <see cref="Orientation"/> - no scrollbar. Lets a <see cref="TabControl"/>'s headers overflow and be wheeled through,
 /// instead of a ScrollViewer (whose bar overlays the tabs) or the tabs shrinking to fit. Horizontal for a top/bottom
 /// strip, vertical for a left/right one.
 /// </summary>
-public class TabStripScroller : InputUIComponent, IContainer
+public class TabStripScroller : InputUIComponent, IContainer, IFingerScrolled
 {
     private const double WheelStep = 48;   // px panned per wheel notch
 
@@ -40,6 +41,7 @@ public class TabStripScroller : InputUIComponent, IContainer
     private double _offset;      // how far the strip is panned along the axis
     private double _extent;      // the child's length along the axis (from measure)
     private double _viewport;    // our own length along the axis (from arrange)
+    private readonly PanInertia _inertia;
 
     // The strip's panel, when it virtualizes (TabPanel as an items host). It owns which tabs exist, so it has to be told
     // where the strip has been panned to and how much of it shows - otherwise it realizes the window for offset zero
@@ -52,6 +54,8 @@ public class TabStripScroller : InputUIComponent, IContainer
     {
         ClipToBounds = true;
         PointerWheelChanged += OnWheel;
+        _inertia = new PanInertia(this, ReadOffset, ShowAt);
+        _ = new FingerScroll(this, _inertia);
 
         // A drag crossing the strip pans it - but that is driven by the drag itself (DragDrop.AutoScroll), not by a
         // handler here: drop events only reach a DROP TARGET, and a strip that declared itself one would start
@@ -102,6 +106,7 @@ public class TabStripScroller : InputUIComponent, IContainer
     {
         var max = Math.Max(0, _extent - _viewport);
         if (max <= 0) return;
+        _inertia.Stop();
         var step = Math.Max(WheelStep * 2, _viewport * 0.5);
         _offset = Math.Clamp(_offset + Math.Sign(direction) * step, 0, max);
         InvalidateArrange();
@@ -116,6 +121,7 @@ public class TabStripScroller : InputUIComponent, IContainer
         var max = Math.Max(0, _extent - _viewport);
         if (max <= 0) return false;
 
+        _inertia.Stop();
         var next = Math.Clamp(_offset + delta, 0, max);
         if (next.Equals(_offset)) return false;
 
@@ -199,6 +205,7 @@ public class TabStripScroller : InputUIComponent, IContainer
     /// that is what this takes.</summary>
     public bool ScrollIntoView(double start, double size)
     {
+        _inertia.Stop();
         var max = Math.Max(0, _extent - _viewport);
 
         // A tab WIDER than the viewport can never be "fully visible", so the caller's retry loop had nothing to settle
@@ -366,9 +373,38 @@ public class TabStripScroller : InputUIComponent, IContainer
     {
         var max = Math.Max(0, _extent - _viewport);
         if (max <= 0) return;   // nothing to pan
-        _offset = Math.Clamp(_offset - e.Delta / 120.0 * WheelStep, 0, max);
+        _inertia.Stop();
+        // Turned sideways, the wheel goes to the end where turned up or down it goes to the start.
+        var toStart = e.IsHorizontal ? -e.Delta : e.Delta;
+        _offset = Math.Clamp(_offset - toStart / 120.0 * WheelStep, 0, max);
         InvalidateArrange();
         e.Handled = true;
+    }
+
+    // --- A finger: FingerScroll reads it, and scrolls by these ---
+
+    bool IFingerScrolled.IsTouchScrollEnabled => true;
+
+    Vector2<double> IFingerScrolled.LimitToScrollable(Vector2<double> drag) => _extent > _viewport
+        ? IsHorizontal ? new Vector2<double>(drag.X, 0) : new Vector2<double>(0, drag.Y)
+        : Vector2<double>.Zero;
+
+    Vector2<double> IFingerScrolled.GetHandOffset() => ReadOffset();
+
+    void IFingerScrolled.ShowByHand(Vector2<double> wanted) => ShowAt(wanted);
+
+    void IFingerScrolled.LetGo(uint timestamp) => _inertia.Release(timestamp);
+
+    private Vector2<double> ReadOffset() =>
+        IsHorizontal ? new Vector2<double>(_offset, 0) : new Vector2<double>(0, _offset);
+
+    private void ShowAt(Vector2<double> wanted)
+    {
+        var next = Math.Clamp(IsHorizontal ? wanted.X : wanted.Y, 0, Math.Max(0, _extent - _viewport));
+        if (next.Equals(_offset)) return;
+
+        _offset = next;
+        InvalidateArrange();
     }
 
     private void ClampOffset() => _offset = Math.Clamp(_offset, 0, Math.Max(0, _extent - _viewport));

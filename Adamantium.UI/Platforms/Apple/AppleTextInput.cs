@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Adamantium.Apple.Foundation;
 using Adamantium.UI.Core.Input.Raw;
 
-namespace Adamantium.UI.Platforms.MacOS;
+namespace Adamantium.UI.Platforms.Apple;
 
-/// <summary>Where what the input method makes of the keys goes: what it composes, what it types, and the keys it has no use
-/// for. The input method is told of the text typed last, unless the caret was moved since - what it may take back, as the
-/// letter held down does for its accents.</summary>
-internal sealed class MacOSTextInput(ITextInputTarget target)
+/// <summary>What the input method makes of the keys: what it composes, what it types, the keys it has no use for. It
+/// is told of the text typed since the caret last moved, to replace in it a letter held down by its accent.</summary>
+internal sealed class AppleTextInput(ITextInputTarget target)
 {
     private readonly List<Action> _made = [];
     private string _typed = string.Empty;
@@ -37,9 +37,8 @@ internal sealed class MacOSTextInput(ITextInputTarget target)
     /// <summary>Which composition this is, the last one's when none is.</summary>
     internal int CompositionNumber { get; private set; }
 
-    /// <summary>Hands a key to the input method - <paramref name="interpret"/> - and reports what it made of it, with the
-    /// key itself - <paramref name="reportKey"/> - unless the input method kept the key: it works on what is composed, or
-    /// chooses among the accents of a letter held down. False when it has no use for the key at all.</summary>
+    /// <summary>Hands a key to the input method and reports what it made of it, with the key itself unless the input
+    /// method took it for what is composed or for an accent. False when it has no use for the key at all.</summary>
     internal bool Press(Func<bool> interpret, Action reportKey)
     {
         var wasComposing = _isComposing;
@@ -76,6 +75,20 @@ internal sealed class MacOSTextInput(ITextInputTarget target)
     /// <summary>The caret went elsewhere: what was typed is no longer before it.</summary>
     internal void ForgetTyped() => _typed = string.Empty;
 
+    /// <summary>Backspace took the character before the caret, or the last of what is composed.</summary>
+    internal void TakeBackLast()
+    {
+        if (_composed.Length > 0)
+        {
+            var left = WithoutLast(_composed);
+            Compose(left, new NSRange(left.Length, 0), NSRange.None);
+        }
+        else
+        {
+            _typed = WithoutLast(_typed);
+        }
+    }
+
     /// <summary>Text typed; <paramref name="replaced"/>, in <see cref="Text"/>, is what it takes the place of, none for
     /// what is composed.</summary>
     internal void Insert(string text, NSRange replaced)
@@ -96,10 +109,10 @@ internal sealed class MacOSTextInput(ITextInputTarget target)
     {
         _wasTold = true;
         // Composed among what was typed, it would be shown at the caret: what stands after it goes before.
-        if (Erase(replaced) is { Length: > 0 } kept)
+        if (Erase(replaced) is { Length: > 0 } after)
         {
-            _typed += kept;
-            Report(() => target.Type(kept));
+            _typed += after;
+            Report(() => target.Type(after));
         }
 
         if (string.IsNullOrEmpty(text))
@@ -147,20 +160,28 @@ internal sealed class MacOSTextInput(ITextInputTarget target)
         return actual.Length > 0 ? text.Substring((int)actual.Location, (int)actual.Length) : null;
     }
 
-    // What was typed is taken back to the caret, from where the range starts; the answer is what stands after the range, to
-    // be typed again.
+    // What was typed is taken back to the caret, from where the range starts; the answer is what stands after the
+    // range, to be typed again.
     private string Erase(NSRange replaced)
     {
         // While composing, the input method replaces what it composes.
-        if (!replaced.IsFound || replaced.Length <= 0 || _composed.Length > 0 || replaced.Location < 0 || replaced.Location >= _typed.Length)
+        if (!replaced.IsFound || replaced.Length <= 0 || _composed.Length > 0 || replaced.Location < 0 ||
+            replaced.Location >= _typed.Length)
             return string.Empty;
 
         var erased = _typed[(int)replaced.Location..];
-        var kept = replaced.End < _typed.Length ? _typed[(int)replaced.End..] : string.Empty;
+        var after = replaced.End < _typed.Length ? _typed[(int)replaced.End..] : string.Empty;
         _typed = _typed[..(int)replaced.Location];
         _replaced = _inKey;
         Report(() => target.Erase(erased));
-        return kept;
+        return after;
+    }
+
+    // A character of several units, as an emoji, goes whole.
+    private static string WithoutLast(string text)
+    {
+        var starts = StringInfo.ParseCombiningCharacters(text);
+        return starts.Length > 0 ? text[..starts[^1]] : text;
     }
 
     // A key that types nothing may come as a character of AppKit's own.

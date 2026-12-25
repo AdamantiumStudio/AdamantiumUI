@@ -185,6 +185,8 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
             new PropertyMetadata(13.0, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure));
     }
 
+    public TabItem() => AddHandler(Gestures.HoldingEvent, new HoldingEventHandler(OnHolding));
+
     /// <summary>Enter/Space OPENS the tab: picks it and steps into its page. Tab keeps walking the headers, which is how
     /// a strip is read; this is the way IN, so reaching the page never means tabbing past every other header.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
@@ -511,8 +513,10 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
     }
 
     private Vector2<double> _pressPos;
-    private bool _pressed;
+    // A finger that went on to scroll the strip lifts elsewhere, and is not told of here.
+    private Pointer _pressedBy;
     private bool _dragging;
+    private readonly RowTap _tap = new();
 
     private TabControl Owner => this.GetVisualAncestors().OfType<TabControl>().FirstOrDefault();
 
@@ -529,17 +533,36 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         }
 
         e.Handled = true;
+        _pressPos = e.GetPosition(this);
+        _pressedBy = e.Pointer;
+        _dragging = false;
+
+        // A finger selects on its tap: one that goes on to scroll the strip selects nothing.
+        if (Owner is not { } owner || !_tap.Begin(e, owner))
+        {
+            Pick();
+        }
+    }
+
+    private void Pick()
+    {
         Focus();
         Owner?.SelectTab(this);
-        _pressPos = e.GetPosition(this);
-        _pressed = true;
-        _dragging = false;
+    }
+
+    // Held, a finger is about to carry the tab or open its menu, and either is about the tab picked.
+    private void OnHolding(object sender, HoldingEventArgs e)
+    {
+        if (e.HoldingState == HoldingState.Started && _tap.End(e))
+        {
+            Pick();
+        }
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (!_pressed)
+        if (!ReferenceEquals(e.Pointer, _pressedBy))
         {
             return;
         }
@@ -555,8 +578,13 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         // Inside a scroll area a finger can scroll, a finger carries a tab only once it has held it: until then its move
         // is a scroll.
         if (!_dragging && PlatformSettings.ExceedsDragThreshold(e.GetPosition(this) - _pressPos, this) &&
-            ScrollContentPresenter.LetsFingerCarry(e.Pointer, this))
+            FingerScroll.LetsFingerCarry(e.Pointer, this))
         {
+            if (_tap.Take(e.Pointer))
+            {
+                Pick();
+            }
+
             _dragging = true;
             e.Pointer.Capture(this);
             Owner?.BeginDrag(this, e);
@@ -581,6 +609,10 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         {
             Owner?.EndDrag(this);
         }
+        else if (_tap.End(e))
+        {
+            Pick();
+        }
 
         AbandonDrag();
     }
@@ -592,7 +624,7 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
     internal void AbandonDrag()
     {
         ReleasePointerCaptures();
-        _pressed = false;
+        _pressedBy = null;
         _dragging = false;
     }
 

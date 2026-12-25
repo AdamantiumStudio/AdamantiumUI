@@ -21,6 +21,10 @@ public interface IApplicationPlatform : IWindowSystem
     Task RunFramesAsync(Func<TimeSpan?> frame) =>
         throw new PlatformNotSupportedException("The application runs its own loop here.");
 
+    /// <summary>Calls <paramref name="run"/>, the application from start to end, on the calling thread. Where the
+    /// system takes that thread and starts the application itself, this never returns.</summary>
+    void Launch(Action run) => run();
+
     /// <summary>What the connection does once as the application's loop starts on its thread: its menu, its activation,
     /// its timers' resolution.</summary>
     void BeginRunning()

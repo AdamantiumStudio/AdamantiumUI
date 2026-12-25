@@ -545,14 +545,7 @@ public class PropertyRow : Control
     // instead of the object - which the author is free to write - resolves against the tree this row stands in.
     private void Bind()
     {
-        foreach (var bound in _values)
-        {
-            bound.Changed -= OnBoundValueChanged;
-            bound.Release();
-            RemoveLogicalChild(bound);
-        }
-
-        _values.Clear();
+        ReleaseValues();
 
         // NOTHING TO READ, so the row holds nothing. Rows are reused as the grid rebuilds, and one that simply returned
         // here went on showing the value of whatever it stood for last - a list's name wearing the count of the list
@@ -585,6 +578,18 @@ public class PropertyRow : Control
 
         AskDefault();
         Read();
+    }
+
+    private void ReleaseValues()
+    {
+        foreach (var bound in _values)
+        {
+            bound.Changed -= OnBoundValueChanged;
+            bound.Release();
+            RemoveLogicalChild(bound);
+        }
+
+        _values.Clear();
     }
 
     // The default the source gives: only where it gives every object one, and all the same. A line that only holds
@@ -856,6 +861,14 @@ public class PropertyRow : Control
     {
         base.OnDetachedFromVisualTree(e);
         _actionListener?.Detached();
+    }
+
+    /// <summary>Also lets go of the values it reads: they are not in the visual tree, and the objects shown, which
+    /// outlive the row, would hold it through them.</summary>
+    protected override void OnDiscarded()
+    {
+        base.OnDiscarded();
+        ReleaseValues();
     }
 
     private void Unhook()

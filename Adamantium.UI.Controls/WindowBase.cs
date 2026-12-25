@@ -400,10 +400,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     // Modern borderless chrome ON by default: the OS frame is removed and the window draws its own title bar (see the
     // Window ControlTemplate). Read once by the platform worker at create time (the native frame styles are fixed then),
-    // so flip it in markup/ctor before the window is shown. OFF on a page, until the caption holds something of the
-    // application's: its commands would be nowhere else.
+    // so flip it in markup/ctor before the window is shown. OFF where the system places windows, until the caption
+    // holds something of the application's: its commands would be nowhere else.
     public static readonly AdamantiumProperty UseCustomChromeProperty = AdamantiumProperty.Register(nameof(UseCustomChrome),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(!OperatingSystem.IsBrowser()));
+        typeof(bool), typeof(WindowBase), new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem));
 
     // --- Overlay window traits ------------------------------------------------------------------------------------
     // Topmost, click-through, non-activating and transparent; read once at window creation, when native styles are fixed.
@@ -431,9 +431,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
 
     /// <summary>The OS frame around the window: the ambient drop shadow and the accent outline. On by default - it is
-    /// what makes a window look like a window. An overlay turns it off, and on a page it is off: the page frames.</summary>
-    public static readonly AdamantiumProperty ShowWindowBorderProperty = AdamantiumProperty.Register(nameof(ShowWindowBorder),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(!OperatingSystem.IsBrowser(), OverlayTraitChanged));
+    /// what makes a window look like a window. An overlay turns it off, and where the system places windows it is off.
+    /// </summary>
+    public static readonly AdamantiumProperty ShowWindowBorderProperty = AdamantiumProperty.Register(
+        nameof(ShowWindowBorder), typeof(bool), typeof(WindowBase),
+        new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem, OverlayTraitChanged));
 
     public bool ShowWindowBorder
     {
@@ -677,14 +679,14 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     private static void CaptionFilled(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
-        if (OperatingSystem.IsBrowser() && e.NewValue != null && component is WindowBase window)
+        if (Configuration.AreWindowsPlacedBySystem && e.NewValue != null && component is WindowBase window)
         {
-            window.ShowCaptionOnPage();
+            window.ShowCaption();
         }
     }
 
-    /// <summary>Shows the caption of a window on a page, unless its author said otherwise.</summary>
-    internal void ShowCaptionOnPage()
+    /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
+    internal void ShowCaption()
     {
         if (!IsSet(UseCustomChromeProperty))
         {
@@ -1155,11 +1157,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     }
 
     /// <summary>Whether the window may be minimized: not with <see cref="WindowResizeMode.NoResize"/>, as WPF's.</summary>
-    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize && !OperatingSystem.IsBrowser();
+    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize && !Configuration.AreWindowsPlacedBySystem;
 
     /// <summary>Whether the window may be maximized: only when it can be resized.</summary>
     public bool CanMaximize => ResizeMode is WindowResizeMode.CanResize or WindowResizeMode.CanResizeWithGrip &&
-                               !OperatingSystem.IsBrowser();
+                               !Configuration.AreWindowsPlacedBySystem;
 
     // Caption metrics published by a hosted TitleBar on its arrange (loop thread). Read geometrically by the worker's
     // hit-test (OS message thread) - plain doubles, so a torn read is at worst a one-frame-off hit, never a crash. This

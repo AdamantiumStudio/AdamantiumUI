@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Adamantium.Core.Commands;
+using Adamantium.IOS.UIKit;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -111,6 +112,11 @@ public partial class Hyperlink : Span
             // A page starts no programs: the browser opens a site beside it, and hands a letter to the mail program.
             OpenFromPage(uri.AbsoluteUri, uri.Scheme == Uri.UriSchemeMailto ? "_self" : "_blank", "noopener");
             return true;
+        }
+
+        if (OperatingSystem.IsIOS())
+        {
+            return UIApplication.Open(uri.AbsoluteUri);
         }
 
         try

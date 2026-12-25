@@ -7,13 +7,12 @@ namespace Adamantium.UI.Controls.Primitives;
 
 // Weak, so a command owned by a long-lived view-model does not keep a removed source alive; a routed command is
 // listened to only while the source is in a visual tree, where its route has somewhere to go.
-internal sealed class CommandSourceListener<TSource> where TSource : class, IDispatcherComponent
+internal sealed class CommandSourceListener<TSource> where TSource : class, IFundamentalUIComponent
 {
     private readonly TSource _source;
     private readonly Action<TSource> _askAgain;
     private bool _isAttached;
     private ICommand _command;
-    private WeakCanExecuteChangedRelay<TSource> _relay;
 
     public CommandSourceListener(TSource source, Action<TSource> askAgain)
     {
@@ -26,12 +25,11 @@ internal sealed class CommandSourceListener<TSource> where TSource : class, IDis
 
     public void Listen(ICommand command)
     {
-        _relay?.Detach();
-        _relay = null;
+        StopFollowing();
         _command = command;
         if (command != null && (command is not RoutedCommand || _isAttached))
         {
-            _relay = new WeakCanExecuteChangedRelay<TSource>(command, _source, _askAgain);
+            Follow();
         }
     }
 
@@ -40,7 +38,7 @@ internal sealed class CommandSourceListener<TSource> where TSource : class, IDis
         _isAttached = true;
         if (_command is RoutedCommand)
         {
-            _relay ??= new WeakCanExecuteChangedRelay<TSource>(_command, _source, _askAgain);
+            Follow();
             _askAgain(_source);
         }
     }
@@ -50,8 +48,17 @@ internal sealed class CommandSourceListener<TSource> where TSource : class, IDis
         _isAttached = false;
         if (_command is RoutedCommand)
         {
-            _relay?.Detach();
-            _relay = null;
+            StopFollowing();
         }
     }
+
+    // Let go of as the source is discarded too: a command that never tells of a change would hold the relay of every
+    // source it ever had.
+    private void Follow()
+    {
+        var relay = new WeakCanExecuteChangedRelay<TSource>(_command, _source, _askAgain);
+        _source.Follow(this, relay.Detach);
+    }
+
+    private void StopFollowing() => _source.Follow(this, null);
 }

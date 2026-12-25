@@ -108,10 +108,15 @@ public partial class GalleryViewModel
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is PrintingViewModel)) + 1, resolver.Resolve<PrintPageViewModel>());
         // The audio player's station catalog searches the Radio Browser service: from DI, where it stood, after Marquee.
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is MarqueeViewModel)) + 1, resolver.Resolve<AudioPlayerViewModel>());
-        // A page has no Chromium of its own, and the engine draws no scenes on WebGPU yet.
-        if (!OperatingSystem.IsBrowser())
+        // Neither a page nor an iPad has a Chromium of the application's own.
+        if (!OperatingSystem.IsBrowser() && !OperatingSystem.IsIOS())
         {
             Tabs.Add(resolver.Resolve<WebPageViewModel>());
+        }
+
+        // The engine draws no scenes on WebGPU yet.
+        if (!OperatingSystem.IsBrowser())
+        {
             Tabs.Add(resolver.Resolve<SceneViewModel>());
         }
 

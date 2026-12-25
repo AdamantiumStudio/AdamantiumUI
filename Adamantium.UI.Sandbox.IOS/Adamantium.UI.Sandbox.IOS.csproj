@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The sandbox on an iPad: the desktop's own application, from its assembly; what an iPad has none of, Chromium, it
+       leaves out itself. In no solution: it needs a Mac with Xcode and the ios workload, and to be put on an iPad, a
+       signing certificate with a profile for the ApplicationId below.
+       dotnet build Adamantium.UI.Sandbox.IOS -c Release
+       xcrun devicectl device install app, with the device and the .app -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-ios</TargetFramework>
+    <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
+    <!-- The sandbox is a program of its own on the desktop, and a library here. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- What is ours is not trimmed, see below; the rest is not ours to correct. The sandbox saves its columns and
+         graphs as JSON by reflection, which trimming would switch off. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <ApplicationId>com.adamantiumstudio.metaltests</ApplicationId>
+    <ApplicationTitle>Adamantium</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Adamantium.UI.Sandbox\Adamantium.UI.Sandbox.csproj" />
+  </ItemGroup>
+
+  <!-- A project reference does not resolve runtimes/ - only a package does -, so the library for iOS is named here. -->
+  <ItemGroup Condition="'$(UseVulkanSource)' == 'true'">
+    <NativeReference Kind="Dynamic"
+      Include="$(AdamantiumVulkanDir)Adamantium.Vulkan.Spirv\runtimes\ios-arm64\native\libspirv-cross-c-shared.dylib" />
+  </ItemGroup>
+
+  <!-- What the sandbox reads from beside itself goes into the application as it lies there. Left out are the
+       native libraries of the desktops and what the desktop's sandbox brings along to be run. -->
+  <Target Name="PlaceSandboxFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_SandboxFile Include="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('Content/'))
+                   or $([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('Sounds/'))
+                   or '%(RelativePath)' == 'window-icon.png'" />
+      <_LeftOutFile Include="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(FullPath)').Contains('osx-arm64'))
+                   or $([System.String]::Copy('%(Filename)').StartsWith('gameinput-c-shared'))
+                   or '%(Filename)' == 'apphost' or '%(Extension)' == '.json' or '%(Extension)' == '.cur'" />
+      <ResolvedFileToPublish Remove="@(_SandboxFile);@(_LeftOutFile)" />
+      <ResolvedFileToPublish Include="@(_SandboxFile)" PublishFolderType="Resource" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="..\Adamantium.UI.Source.targets" />
+
+</Project>

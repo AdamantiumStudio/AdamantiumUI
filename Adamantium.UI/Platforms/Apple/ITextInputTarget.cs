@@ -1,6 +1,6 @@
 using Adamantium.UI.Core.Input.Raw;
 
-namespace Adamantium.UI.Platforms.MacOS;
+namespace Adamantium.UI.Platforms.Apple;
 
 /// <summary>What text goes to.</summary>
 internal interface ITextInputTarget

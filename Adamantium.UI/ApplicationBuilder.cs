@@ -5,6 +5,7 @@ using Adamantium.Graphics.Core;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Platforms.Browser;
+using Adamantium.UI.Platforms.IOS;
 using Adamantium.UI.Platforms.Linux;
 using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Platforms.Windows;
@@ -33,6 +34,9 @@ public static class ApplicationBuilder
                 break;
             case Platform.Browser when OperatingSystem.IsBrowser():
                 BrowserPlatform.Initialize(container);
+                break;
+            case Platform.IOS when OperatingSystem.IsIOS():
+                IOSPlatform.Initialize(container);
                 break;
         }
     }

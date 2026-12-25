@@ -6,5 +6,6 @@ public enum Platform
     OSX,
     Linux,
     FreeBSD,
-    Browser
+    Browser,
+    IOS
 }

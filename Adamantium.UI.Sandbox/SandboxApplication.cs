@@ -176,7 +176,8 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
     protected override void OnStartup()
     {
         base.OnStartup();
-        if (OperatingSystem.IsBrowser())
+        // Neither a page nor an iPad has a Chromium of the application's own.
+        if (OperatingSystem.IsBrowser() || OperatingSystem.IsIOS())
         {
             return;
         }
