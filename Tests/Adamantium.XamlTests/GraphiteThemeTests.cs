@@ -211,6 +211,10 @@ public class GraphiteThemeTests
             // tabs are square on every side, so there are no corners to follow the strip.
             "Adamantium.UI.Controls.TabItem -> IsStretched",
             "Adamantium.UI.Controls.TabItem -> StripPlacement",
+            // Out of use, the outline of every button of Graphite goes quiet, the accent one's with them.
+            "Adamantium.UI.Controls.Buttons.Button.Accent -> IsEnabled",
+            // A checked button is not filled with the accent here but underlined: the arrow on it reads as before.
+            "Adamantium.UI.Controls.ToolBar -> IsOverflowOpen",
         };
 
         var covered = WatchedStates(graphite);
