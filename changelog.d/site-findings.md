@@ -24,6 +24,8 @@
 - `CurveBase.Samples` is 0 by default: a curve takes as many points as its bends and its size on screen need, where 32 left
   corners on a long one. `BezierCurveBase.AppendCurve` is given the number of steps.
 - `TintOpacity` of a `LiquidGlass` material is as strong as it says; the shader halved it.
+- `AttachStyles` and `DetachStyles` of an element are internal: the theme takes off what they put on. A style for one element
+  goes into its `Styles`, which the theme leaves on, above its own.
 
 ### Fixed
 
