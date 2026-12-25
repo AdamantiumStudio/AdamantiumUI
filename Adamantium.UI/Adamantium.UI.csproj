@@ -98,6 +98,7 @@
 		<AdamantiumEngineReference Include="Adamantium.ECS" />
 		<AdamantiumEngineReference Include="Adamantium.Multiverse" />
 		<AdamantiumEngineReference Include="Adamantium.ProceduralGeometry" />
+		<AdamantiumEngineReference Include="Adamantium.Apple" />
 		<AdamantiumEngineReference Include="Adamantium.MacOS" />
 		<AdamantiumEngineReference Include="Adamantium.Win32" />
 		<AdamantiumEngineReference Include="Adamantium.Wayland" />

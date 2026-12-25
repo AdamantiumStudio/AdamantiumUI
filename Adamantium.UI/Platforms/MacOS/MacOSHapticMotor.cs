@@ -1,8 +1,8 @@
 using System;
-using Adamantium.MacOS.CoreHaptics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.GameController;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.CoreHaptics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.GameController;
+using Adamantium.Apple.ObjectiveC;
 
 namespace Adamantium.UI.Platforms.MacOS;
 

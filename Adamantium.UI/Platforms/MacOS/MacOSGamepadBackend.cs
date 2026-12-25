@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.GameController;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.GameController;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.Multiverse.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;
