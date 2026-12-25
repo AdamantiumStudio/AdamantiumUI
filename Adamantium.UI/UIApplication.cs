@@ -41,6 +41,7 @@ using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Navigation;
 using Adamantium.UI.Platforms.Browser;
+using Adamantium.UI.Platforms.IOS;
 using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Themes.FluentTheme;
@@ -220,7 +221,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return;
         }
 
-        var directory = Path.Combine(AppContext.BaseDirectory, "logs");
+        // On an iPad the application's own folder takes no files, and the console no colors.
+        var place = OperatingSystem.IsIOS() ? ApplicationData.Folder : AppContext.BaseDirectory;
+        var directory = Path.Combine(place, "logs");
         Directory.CreateDirectory(directory);
         SweepOldLogs(directory);
 
@@ -229,7 +232,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .WriteTo.Console(theme: AnsiConsoleTheme.Code)
+            .WriteTo.Console(theme: OperatingSystem.IsIOS() ? ConsoleTheme.None : AnsiConsoleTheme.Code)
             // Stops at the limit instead of rolling: the first occurrences, the ones worth reading, are at the top.
             .WriteTo.File(path, fileSizeLimitBytes: LogSizeLimitBytes, rollOnFileSizeLimit: false)
             .CreateLogger();
@@ -636,6 +639,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 return new Platforms.Wayland.WaylandWindowWorker(uiContext, windowSystem);
             case Platform.Browser when OperatingSystem.IsBrowser():
                 return new BrowserWindowWorker(uiContext, (BrowserPlatform)windowSystem);
+            case Platform.IOS when OperatingSystem.IsIOS():
+                return new IOSWindowWorker(uiContext, (IOSPlatform)windowSystem);
             default:
                 throw new NotSupportedException($"{Configuration.Platform} does not yet supported for windowing system");
         }
@@ -1189,7 +1194,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // ADAM_THEME wins over StartupTheme: a theme is fully exercised only when current from the first frame.
         var requested = Environment.GetEnvironmentVariable("ADAM_THEME");
         var named = string.IsNullOrEmpty(StartupThemeName) ? null : ThemeManager[StartupThemeName];
-        ITheme platformTheme = OperatingSystem.IsMacOS() ? macOs : fluent;
+        ITheme platformTheme = Configuration.IsApple ? macOs : fluent;
         var startOn = string.IsNullOrEmpty(requested)
             ? named ?? StartupThemeInstance() ?? platformTheme
             : ThemeManager[requested];
@@ -1333,7 +1338,17 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             throw new PlatformNotSupportedException("A page in a browser never waits: run the application with RunAsync.");
         }
 
-        if (IsRunning || _drivenByHost || !Start())
+        if (IsRunning || _drivenByHost || !TakeInstanceSlot())
+        {
+            return;
+        }
+
+        ApplicationPlatform.Launch(RunToEnd);
+    }
+
+    private void RunToEnd()
+    {
+        if (!Start())
         {
             return;
         }
@@ -1421,11 +1436,6 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool Start()
     {
-        if (!TakeInstanceSlot())
-        {
-            return false;
-        }
-
         try
         {
             Initialize();
@@ -1633,7 +1643,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        return startup == null ? OperatingSystem.IsMacOS() : typeof(Themes.MacOsTheme.MacOs).IsAssignableFrom(startup);
+        return startup == null ? Configuration.IsApple : typeof(Themes.MacOsTheme.MacOs).IsAssignableFrom(startup);
     }
 
     private WindowPlacement StartupPlacement()
@@ -1777,7 +1787,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             bool started;
             try
             {
-                started = Start();
+                started = TakeInstanceSlot() && Start();
             }
             catch
             {

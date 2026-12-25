@@ -42,7 +42,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
         lock (_lock)
             _sinks[window] = sink;
-        worker.TakeDrops(this, [OwnType, .. MacOSClipboard.DroppedTypes]);
+        worker.TakeDrops(this, [OwnType, .. Apple.PasteboardFormats.DroppedTypes]);
     }
 
     public void UnregisterDropTarget(IWindow window)

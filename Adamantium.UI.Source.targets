@@ -6,6 +6,7 @@
        it is there, otherwise from its packages. -->
   <PropertyGroup>
     <_AdamantiumUIDir>$(MSBuildThisFileDirectory)</_AdamantiumUIDir>
+    <_AdamantiumUITargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_AdamantiumUITargetPlatform>
     <_AdamantiumUIEngineDir>$(MSBuildThisFileDirectory)..\AdamantiumEngine\</_AdamantiumUIEngineDir>
     <_AdamantiumUIEngineSource Condition="'$(UseEngineSource)' != ''">$(UseEngineSource)</_AdamantiumUIEngineSource>
     <_AdamantiumUIEngineSource Condition="'$(UseEngineSource)' == ''">$([System.IO.Directory]::Exists('$(_AdamantiumUIEngineDir)'))</_AdamantiumUIEngineSource>
@@ -18,9 +19,10 @@
   <ItemGroup>
     <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI\Adamantium.UI.csproj" />
     <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" ReferenceOutputAssembly="false" />
-    <!-- Not for a page: it carries its runtime along, and such a program may not reference one that does not. -->
+    <!-- Not for a page or an iPad: those carry their runtime along, and may not reference a program that does not. -->
     <ProjectReference Include="$(_AdamantiumUIDir)Adamantium.UI.Designer.Host\Adamantium.UI.Designer.Host.csproj" ReferenceOutputAssembly="false"
-                      Condition="'$(RuntimeIdentifier)' != 'browser-wasm'" />
+                      Condition="'$(RuntimeIdentifier)' != 'browser-wasm'
+                                 and '$(_AdamantiumUITargetPlatform)' != 'ios'" />
   </ItemGroup>
 
   <!-- A project reference hands its consumer no analyzers: the MVVM and language-table generators, which the packages

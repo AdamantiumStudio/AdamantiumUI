@@ -85,6 +85,8 @@ public class PropertyGridTests
 
         public event PropertyChangedEventHandler PropertyChanged;
 
+        public int Listeners => PropertyChanged?.GetInvocationList().Length ?? 0;
+
         private void Raise(string property) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
     }
@@ -1848,6 +1850,22 @@ public class PropertyGridTests
         GC.Collect();
 
         Assert.That(gone.IsAlive, Is.False);
+    }
+
+    // The object shown outlives the row, and held it, and the page it stood in, through the values the row binds.
+    [Test]
+    public void ADiscardedRow_ListensToTheObjectItShowedNoMore()
+    {
+        var target = new Target();
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var grid = Built(Section(target, name));
+        Settled(grid);
+        Assume.That(target.Listeners, Is.GreaterThan(0));
+
+        DiscardedVisuals.PublishSubtree(RowOf(grid, name));
+        while (TreeLoop.Discards.Drain(64) > 0) { }
+
+        Assert.That(target.Listeners, Is.Zero);
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

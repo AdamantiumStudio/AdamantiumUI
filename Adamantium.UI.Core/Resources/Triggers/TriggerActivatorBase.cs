@@ -246,8 +246,14 @@ public abstract class TriggerActivatorBase : ITriggerActivator
                 break;
 
             case PerTargetValue perTarget:
-                component.SetTriggerValue(prop, perTarget.Create(), setter);
-                _applied[setter] = (component, () => component.ClearTriggerValue(prop, setter));
+                var own = Setter.MakeOwn(perTarget, component);
+                component.SetTriggerValue(prop, own, setter);
+                if (element != null) Setter.FollowOwn(element, (setter, this), own);
+                _applied[setter] = (component, () =>
+                {
+                    component.ClearTriggerValue(prop, setter);
+                    if (element != null) Setter.FollowOwn(element, (setter, this), null);
+                });
                 break;
 
             default:

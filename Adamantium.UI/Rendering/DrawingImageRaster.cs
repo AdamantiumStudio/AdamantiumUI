@@ -444,7 +444,12 @@ internal static class DrawingImageRaster
         // The LOGICAL size lays the host out; the device scale decides how many PIXELS come back. Baking at 1.0 on a
         // 150% display handed the fill a texture two thirds of the resolution it is drawn at - the whole reason a vector
         // source exists is that it does not have to blur.
-        renderer.RequestRender(host, size, key.Scale / 100.0, Colors.Transparent, image => Store(key, image, owner, palette));
+        renderer.RequestRender(host, size, key.Scale / 100.0, Colors.Transparent, image =>
+        {
+            // It listens to the drawing, which would hold it for good.
+            DiscardedVisuals.PublishSubtree(host);
+            Store(key, image, owner, palette);
+        });
     }
 
     // UI thread, once the render thread has drawn and read the bake back.

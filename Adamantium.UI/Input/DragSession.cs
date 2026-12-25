@@ -222,7 +222,7 @@ public sealed partial class DragSession : IDragSession
 
             if (!PlatformSettings.ExceedsDragThreshold(PointerOnScreen() - _startScreen)) return;
             // A finger in a list it can scroll carries a row only once it has held it: until then its move is a scroll.
-            if (!ScrollContentPresenter.LetsFingerCarry(e.Pointer, (IUIComponent)_source)) return;
+            if (!FingerScroll.LetsFingerCarry(e.Pointer, (IUIComponent)_source)) return;
             BeginDrag();
         }
         e.Handled = true;   // the carried thing's, so a scroll area around it does not take the finger

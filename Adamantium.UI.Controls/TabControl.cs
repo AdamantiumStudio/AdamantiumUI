@@ -969,8 +969,9 @@ public class TabControl : Selector
         CancelDrag(tab);
     }
 
-    // Without the reorder: the tab is not ours any more.
-    private void CancelDrag(TabItem tab)
+    /// <summary>Ends the drag without the reorder: the tab went off to a window of its own, or the system took the
+    /// pointer that carried it.</summary>
+    internal void CancelDrag(TabItem tab)
     {
         _dragged = null;
         HoldInStrip(null);

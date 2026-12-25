@@ -52,7 +52,7 @@ internal sealed unsafe class MacOSPasteboardPromise
 
         try
         {
-            if (MacOSClipboard.EncodeAs(type, format, _package.Get(format)) is { } bytes)
+            if (Apple.PasteboardFormats.EncodeAs(type, format, _package.Get(format)) is { } bytes)
                 NSPasteboard.SetData(item, bytes, type);
         }
         catch (Exception e)

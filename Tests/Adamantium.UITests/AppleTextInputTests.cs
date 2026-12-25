@@ -2,24 +2,24 @@ using System;
 using System.Collections.Generic;
 using Adamantium.Apple.Foundation;
 using Adamantium.UI.Core.Input.Raw;
-using Adamantium.UI.Platforms.MacOS;
+using Adamantium.UI.Platforms.Apple;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>What the input method makes of the keys on macOS: the key goes to the application before the text it types,
-/// and not at all while it works on what is composed.</summary>
+/// <summary>What the input method makes of the keys on macOS and iOS: the key goes to the application before the text
+/// it types, and not at all while it works on what is composed.</summary>
 [TestFixture]
-public class MacOSTextInputTests
+public class AppleTextInputTests
 {
     private Target _target;
-    private MacOSTextInput _input;
+    private AppleTextInput _input;
 
     [SetUp]
     public void Make()
     {
         _target = new Target();
-        _input = new MacOSTextInput(_target);
+        _input = new AppleTextInput(_target);
     }
 
     [Test]
@@ -74,7 +74,7 @@ public class MacOSTextInputTests
     {
         Press(() => Compose("に", 1));
         Press(() => Compose("にほ", 2));
-        Press(() => { });   // an arrow among its candidates
+        PressTaken();   // an arrow among its candidates
         Press(_input.Command);
         Press(() => Insert("日本"));
 
@@ -93,13 +93,13 @@ public class MacOSTextInputTests
         Assert.That(_input.MarkedRange.IsFound, Is.False);
     }
 
-    // The letter held down is in the text, and is replaced by the accent chosen for it.
+    // The letter held down is in the text, and is replaced by the accent picked for it.
     [Test]
-    public void AnAccentChosen_TakesThePlaceOfTheLetterHeldDown()
+    public void AnAccentPicked_TakesThePlaceOfTheLetterHeldDown()
     {
         Press(() => Insert("x"));
         Press(() => Insert("a"));
-        Press(() => { });
+        PressTaken();
         Assert.That(_input.SelectedRange, Is.EqualTo(new NSRange(1, 0)), "only what was typed last is told");
         _target.Seen.Clear();
         Press(() => _input.Insert("á", new NSRange(0, 1)));
@@ -130,7 +130,7 @@ public class MacOSTextInputTests
     }
 
     [Test]
-    public void AnAccentShownAsItIsChosen_TakesThePlaceToo()
+    public void AnAccentShownAsItIsPicked_TakesThePlaceToo()
     {
         Press(() => Insert("a"));
         _target.Seen.Clear();
@@ -185,6 +185,31 @@ public class MacOSTextInputTests
         Assert.That(_target.Seen, Is.EqualTo(new[] { "Ended " }));
     }
 
+    // Backspace of the keyboard on the screen.
+    [Test]
+    public void TakenBack_TheLastCharacterGoesWhole()
+    {
+        Insert("a👍🏽");
+        _input.TakeBackLast();
+        Assert.That(_input.Text, Is.EqualTo("a"));
+
+        _input.TakeBackLast();
+        _input.TakeBackLast();
+        Assert.That(_input.Text, Is.Empty);
+    }
+
+    [Test]
+    public void TakenBackWhileComposing_WhatIsComposedIsShorter_ThenEnds()
+    {
+        Compose("にほ", 2);
+        _target.Seen.Clear();
+        _input.TakeBackLast();
+        _input.TakeBackLast();
+
+        Assert.That(_target.Seen, Is.EqualTo(new[] { "Changed に 1", "Ended " }));
+        Assert.That(_input.IsComposing, Is.False);
+    }
+
     [Test]
     public void TheText_IsToldInParts()
     {
@@ -210,6 +235,9 @@ public class MacOSTextInputTests
         made();
         return true;
     }, () => _target.Seen.Add("key"));
+
+    // The input method takes the key and says nothing of it.
+    private void PressTaken() => _input.Press(() => true, () => _target.Seen.Add("key"));
 
     private void Insert(string text) => _input.Insert(text, NSRange.None);
 

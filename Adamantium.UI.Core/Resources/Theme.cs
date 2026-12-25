@@ -176,7 +176,7 @@ public class Theme : AdamantiumComponent, ITheme
 
     private static FontFamily PickSystemDefaultFontFamily() => Named(UIFontVariable) ??
         (OperatingSystem.IsWindows() ? new FontFamily("Segoe UI")
-        : OperatingSystem.IsMacOS() ? FirstInstalled(MacFamilies) ?? new FontFamily(MacFamilies[^1])
+        : Configuration.IsApple ? FirstInstalled(MacFamilies) ?? new FontFamily(MacFamilies[^1])
         : FirstInstalled([SystemAppearance.FontFamily, .. LinuxFamilies]) ?? new FontFamily(LinuxFamilies[0]));
 
     /// <summary>The variable naming the code font every theme starts from instead of the system's monospace one - a
@@ -191,7 +191,7 @@ public class Theme : AdamantiumComponent, ITheme
     private static FontFamily PickSystemMonospaceFontFamily()
     {
         var families = OperatingSystem.IsWindows() ? WindowsMonospaceFamilies
-            : OperatingSystem.IsMacOS() ? MacMonospaceFamilies
+            : Configuration.IsApple ? MacMonospaceFamilies
             : [SystemAppearance.MonospaceFontFamily, .. LinuxMonospaceFamilies];
         return Named(CodeFontVariable) ?? FirstInstalled(families) ?? new FontFamily(families.First(name => name != null));
     }

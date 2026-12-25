@@ -14,6 +14,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Platforms.Apple;
 using Adamantium.UI.Platforms.MacOS.Accessibility;
 
 using Adamantium.UI.Core.Dispatcher;
@@ -26,12 +27,12 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 {
     private const int DefaultWidth = 800;
     private const int DefaultHeight = 600;
-    private const int WheelNotch = 120;
     private const int MinWidth = 320;
     private const int MinHeight = 120;
     private const double SmallestPinch = 0.01;
 
     private readonly MacOSPlatform _platform;
+    private readonly AppleWheel _wheel;
     private IWindow _window;
     private IntPtr _nsWindow;
     // Whether its resize mode lets AppKit's own control take it to a full screen; asked for one, it takes it anyway.
@@ -50,7 +51,6 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private bool _wantsRelativeMouse;
     private bool _fingersRest;
     private volatile nint _number;
-    private double _pinchNotches;
     private CGRect _restoreFrame;
     private bool _topmost;
     private volatile bool _closed;
@@ -61,6 +61,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     {
         UIContext = context;
         _platform = (MacOSPlatform)windowSystem;
+        _wheel = new AppleWheel(context);
     }
 
     public IUIContext UIContext { get; }
@@ -104,7 +105,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate, TurnModal);
-        TextInput = new MacOSTextInput(this);
+        TextInput = new AppleTextInput(this);
         UIContext.Focus.Moved += OnFocusMoved;
         window.Closed += OnWindowClosed;
 
@@ -643,17 +644,16 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return;
 
         var precise = NSEvent.HasPreciseScrollingDeltas(nsEvent);
-        var perNotch = precise ? WheelNotch / 40.0 : WheelNotch;
         var position = PositionOf(nsEvent);
         var modifiers = Modifiers(nsEvent);
         var time = TimeOf(nsEvent);
-        var across = NSEvent.ScrollingDeltaXOf(nsEvent);
-        var down = NSEvent.ScrollingDeltaYOf(nsEvent);
-        var vertical = (int)Math.Round(down * perNotch);
-        var horizontal = (int)Math.Round(-across * perNotch);
-        var pan = precise ? PanOf(nsEvent, window, position, modifiers, time, new Vector2<double>(across, down)) : null;
-        if (pan == null && vertical == 0 && horizontal == 0)
+        var scrolled = new Vector2<double>(NSEvent.ScrollingDeltaXOf(nsEvent), NSEvent.ScrollingDeltaYOf(nsEvent));
+        var pan = precise ? PanOf(nsEvent, window, position, modifiers, time, scrolled) : null;
+        if (pan == null && scrolled == Vector2<double>.Zero)
             return;
+
+        if (!precise)
+            scrolled *= AppleWheel.PointsPerNotch;
 
         var blocked = _modality.IsBlocked;
         if (blocked && (pan == null || IsKeptFrom(pan.Type)))
@@ -664,12 +664,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             if (pan != null && UIContext.Pointers.ProcessTrackpad(pan) || blocked)
                 return;
 
-            if (vertical != 0)
-                UIContext.Pointers.ProcessEvent(
-                    new RawPointerWheelEventArgs(vertical, window, position, modifiers, time, false));
-            if (horizontal != 0 && !_closed)
-                UIContext.Pointers.ProcessEvent(
-                    new RawPointerWheelEventArgs(horizontal, window, position, modifiers, time, true));
+            _wheel.Turn(window, scrolled, position, modifiers, time);
         });
     }
 
@@ -716,25 +711,8 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         Report(() =>
         {
             if (!UIContext.Pointers.ProcessTrackpad(args))
-                TurnWheelByPinch(args);
+                _wheel.TurnByPinch(args);
         });
-    }
-
-    // What takes no pinch is zoomed by it as by the wheel with Control: a whole notch for every tenth, as some step once for
-    // every event, however small.
-    private void TurnWheelByPinch(RawTrackpadEventArgs e)
-    {
-        if (e.Type == RawTrackpadEventType.Started)
-            _pinchNotches = 0;
-
-        _pinchNotches += Math.Log(e.Scale) / Math.Log(1.1);
-        var notches = (int)Math.Truncate(_pinchNotches);
-        if (notches == 0)
-            return;
-
-        _pinchNotches -= notches;
-        UIContext.Pointers.ProcessEvent(new RawPointerWheelEventArgs(notches * WheelNotch, e.RootComponent, e.Position,
-            e.InputModifiers | InputModifiers.LeftControl, e.Timestamp));
     }
 
     internal void OnRotate(IntPtr nsEvent)
@@ -829,7 +807,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     }
 
     /// <summary>What the input method makes of the keys; main thread.</summary>
-    internal MacOSTextInput TextInput { get; private set; }
+    internal AppleTextInput TextInput { get; private set; }
 
     private MacOSAccessibility _accessibility;
 

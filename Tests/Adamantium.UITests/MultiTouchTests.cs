@@ -223,6 +223,27 @@ public class MultiTouchTests
         Assert.That(counts, Is.EqualTo(new[] { 1, 2 }));
     }
 
+    // A pencil on an iPad is out of range as soon as it lifts, and comes back as a new pointer.
+    [Test]
+    public void TwoTapsOfAPenThatLeavesInBetween_AreADoubleTap()
+    {
+        var pad = Hosted(1, _ => Pad())[0];
+        var counts = new List<int>();
+        pad.AddHandler(PointerEvents.PointerPressedEvent,
+            new PointerPressedEventHandler((_, e) => counts.Add(e.ClickCount)), handledEventsToo: true);
+
+        for (uint tap = 0; tap < 2; tap++)
+        {
+            var at = 1000 + 150 * tap;
+            Send(RawPointerEventType.Down, (int)tap, new Vector2<double>(50, 50), at, PointerType.Pen);
+            Send(RawPointerEventType.Up, (int)tap, new Vector2<double>(50, 50), at + 50, PointerType.Pen);
+            Send(RawPointerEventType.LeaveWindow, (int)tap, Vector2<double>.Zero, at + 50, PointerType.Pen);
+            Assert.That(pad.IsPointerOver, Is.False);
+        }
+
+        Assert.That(counts, Is.EqualTo(new[] { 1, 2 }));
+    }
+
     private static Border Pad() =>
         new() { Width = Column, Height = 100, Background = Adamantium.UI.Core.Media.Brushes.Gray };
 

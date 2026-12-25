@@ -19,6 +19,8 @@ internal sealed class SwitchableCommand : ICommand
         }
     }
 
+    public bool IsListenedTo => CanExecuteChanged != null;
+
     public int Runs { get; private set; }
 
     public object LastParameter { get; private set; }

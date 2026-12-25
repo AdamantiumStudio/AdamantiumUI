@@ -1,0 +1,42 @@
+<Project>
+
+  <!-- For an application on an iPad (net11.0-ios). -->
+  <PropertyGroup>
+    <_AdamantiumTargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_AdamantiumTargetPlatform>
+    <_AdamantiumIOSApplication
+      Condition="'$(_AdamantiumTargetPlatform)' == 'ios' And '$(OutputType)' != 'Library'">true</_AdamantiumIOSApplication>
+  </PropertyGroup>
+
+  <!-- The collector lays its whole heap out once and at the start. Left to grow, it asks for 4 GB of addresses in one
+       piece when a new part of the heap lies far from the others, which an iPad does not have: the application ends with
+       an OutOfMemoryException while gigabytes are free. The sizes are in bytes: small objects, large ones, pinned. -->
+  <PropertyGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <AdamantiumSmallObjectHeapLimit Condition="'$(AdamantiumSmallObjectHeapLimit)' == ''">1073741824</AdamantiumSmallObjectHeapLimit>
+    <AdamantiumLargeObjectHeapLimit Condition="'$(AdamantiumLargeObjectHeapLimit)' == ''">1073741824</AdamantiumLargeObjectHeapLimit>
+    <AdamantiumPinnedObjectHeapLimit Condition="'$(AdamantiumPinnedObjectHeapLimit)' == ''">134217728</AdamantiumPinnedObjectHeapLimit>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimitSOH" Value="$(AdamantiumSmallObjectHeapLimit)" />
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimitLOH" Value="$(AdamantiumLargeObjectHeapLimit)" />
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimitPOH" Value="$(AdamantiumPinnedObjectHeapLimit)" />
+  </ItemGroup>
+
+  <!-- Vulkan does not run here, and its bindings compiled ahead take 700 MB: a method for each pair of its
+       structures. -->
+  <ItemGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <PublishReadyToRunExclude Include="Adamantium.Vulkan.dll" />
+  </ItemGroup>
+
+  <!-- The markup, the themes and the containers find types by name: ours are not trimmed, nor the application's. -->
+  <Target Name="AdamantiumIOSKeepsAssemblies" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <ItemGroup>
+      <TrimmerRootAssembly Include="@(ResolvedFileToPublish->'%(Filename)')"
+        Condition="$([System.String]::Copy('%(Filename)%(Extension)').StartsWith('Adamantium.'))
+                   and '%(Extension)' == '.dll'" />
+      <TrimmerRootAssembly Include="$(AssemblyName)" Condition="!$(AssemblyName.StartsWith('Adamantium.'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -48,6 +48,7 @@
 		<None Include="buildTransitive\Adamantium.UI.targets" Pack="true" PackagePath="buildTransitive" />
 		<None Include="buildTransitive\Adamantium.UI.ApplicationIcon.targets" Pack="true" PackagePath="buildTransitive" />
 		<None Include="buildTransitive\Adamantium.UI.Browser.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\Adamantium.UI.IOS.targets" Pack="true" PackagePath="buildTransitive" />
 		<None Include="buildTransitive\fonts\*" Pack="true" PackagePath="buildTransitive\fonts" />
 	</ItemGroup>
 
@@ -100,6 +101,7 @@
 		<AdamantiumEngineReference Include="Adamantium.ProceduralGeometry" />
 		<AdamantiumEngineReference Include="Adamantium.Apple" />
 		<AdamantiumEngineReference Include="Adamantium.MacOS" />
+		<AdamantiumEngineReference Include="Adamantium.IOS" />
 		<AdamantiumEngineReference Include="Adamantium.Win32" />
 		<AdamantiumEngineReference Include="Adamantium.Wayland" />
 		<AdamantiumEngineReference Include="Adamantium.DBus" />

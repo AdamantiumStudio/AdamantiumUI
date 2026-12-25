@@ -22,6 +22,11 @@ public interface IFundamentalUIComponent : IAdamantiumComponent, IDispatcherComp
     internal void AttachStyles(params ReadOnlySpan<Style> styles);
     internal void DetachStyles();
     internal void DetachStyles(params ReadOnlySpan<Style> styles);
+
+    /// <summary>Runs <paramref name="letGo"/> when the element is discarded, or when another is given under
+    /// <paramref name="key"/>; null only runs the one before.</summary>
+    internal void Follow(object key, Action letGo);
+
     public object DataContext { get; set; }
     public IFundamentalUIComponent LogicalParent { get; }
     public IAdamantiumComponent TemplatedParent { get; }
