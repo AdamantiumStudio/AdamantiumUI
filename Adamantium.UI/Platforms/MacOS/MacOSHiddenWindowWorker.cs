@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.QuartzCore;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.QuartzCore;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Internals;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Adamantium.MacOS.Foundation;
+using Adamantium.Apple.Foundation;
 using Adamantium.UI.Core.Input.Raw;
 
 namespace Adamantium.UI.Platforms.MacOS;

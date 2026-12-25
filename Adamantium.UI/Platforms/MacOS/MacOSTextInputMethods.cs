@@ -1,9 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 
 namespace Adamantium.UI.Platforms.MacOS;
 

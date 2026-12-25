@@ -1,8 +1,8 @@
 using System;
 using System.Text;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Platforms.MacOS;
 using NUnit.Framework;

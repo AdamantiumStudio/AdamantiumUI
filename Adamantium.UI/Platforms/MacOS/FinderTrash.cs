@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Platforms.MacOS;
