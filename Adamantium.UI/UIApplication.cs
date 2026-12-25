@@ -1553,7 +1553,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool StartWithSplash()
     {
-        if (_drivenByHost || SplashWindowType() is not { } type)
+        if (_drivenByHost || !SplashScreen.IsShownAtStart || SplashWindowType() is not { } type)
         {
             return false;
         }

@@ -1,6 +1,7 @@
 ### Added
 
 - `TilesHost.RowCount` and `ColumnCount`: the shape the board has, counted from its tiles where only one side is given.
+- `ShowSplash` shows the splash window on a page in a browser too. The start of a page has none, as before.
 
 ### Changed
 
@@ -10,6 +11,8 @@
 
 ### Fixed
 
+- Ctrl+Tab goes into an open `SlidePanel` and back to the page, as with an `OverlayWindow`; the keyboard could not get
+  into it.
 - A `TilesHost` with only `Columns` or only `Rows` set shows its tiles; it was empty.
 - The figures of a digital `Clock`, `CountdownTimer` and `StopwatchTimer` stand in the middle of the room given, their
   cards no higher than the figures.

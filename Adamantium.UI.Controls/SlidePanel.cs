@@ -96,6 +96,12 @@ public class SlidePanel : ContentControl
         _popup = GetTemplateChild("PART_Popup") as Popup;
         if (_popup != null) _popup.DismissRequested += OnPopupDismissRequested;
         _drawer = (GetTemplateChild("PART_Drawer") ?? _popup?.Child) as UIComponent;
+        if (_drawer != null)
+        {
+            // A layer of its own over the page: Ctrl+Tab goes into it and back, Tab stays in the layer it is in.
+            KeyboardNavigation.SetIsFocusArea(_drawer, true);
+        }
+
 
         _closeButton = GetTemplateChild("PART_CloseButton") as Button;
         if (_closeButton != null) _closeButton.Click += OnCloseClick;
