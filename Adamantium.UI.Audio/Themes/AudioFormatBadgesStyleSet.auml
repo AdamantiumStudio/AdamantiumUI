@@ -9,7 +9,7 @@
          its width from track to track. What a cell says comes before its samples: it is what is found by its text. -->
     <Style Selector="AudioFormatBadges">
         <Setter Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
-        <Setter Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
+        <Setter Property="Foreground" Value="{ObservableResource TextFillColorSuccess}"/>
         <Setter Property="FontSize" Value="10"/>
         <Setter Property="Template">
             <Setter.Value>

@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Adamantium.UI;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
@@ -34,6 +36,32 @@ public class TilesHostThemeTests<TTheme> where TTheme : Theme, new()
             Assert.That(board.ColumnCount, Is.EqualTo(4));
             Assert.That(board.Items.Cast<FlipTile>().Select(t => t.RenderSize.Height), Is.All.InRange(80, 100));
         });
+    }
+
+    // Forty tiles are not forty stops for Tab.
+    [Test]
+    public async Task ABoard_IsOneStopForTab_AndTheArrowsAndSpaceTurnItsTiles()
+    {
+        HeadlessApplication.Start<TTheme>();
+        var board = new TilesHost { Columns = 4, Width = 400, Height = 300 };
+        for (var i = 0; i < 8; i++) board.Items.Add(new FlipTile());
+        var after = new Button { Content = "After" };
+        await using var session = AutomationSession.InProcess(new Window
+        {
+            Width = 500, Height = 450, ClientWidth = 500, ClientHeight = 450,
+            Content = new StackPanel { Children = { board, after } }
+        });
+        await session.WaitForIdleAsync();
+
+        await session.PressKeysAsync("Tab");
+        await session.PressKeysAsync("Right");
+        await session.PressKeysAsync("Down");
+        await session.PressKeysAsync("Space");
+        await session.PressKeysAsync("Tab");
+
+        Assert.That(board.Items.Cast<FlipTile>().Select(tile => tile.IsFlipped),
+            Is.EqualTo(new[] { false, false, false, false, false, true, false, false }));
+        Assert.That(after.UIContext.Focus.Focused, Is.SameAs(after));
     }
 
     [Test]

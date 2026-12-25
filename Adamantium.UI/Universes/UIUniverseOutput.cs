@@ -68,8 +68,9 @@ namespace Adamantium.UI.Universes
             return new Vector2F(point.X, point.Y) * PixelsPerPoint;
         }
 
-        /// <summary>The host window's scale, pixels per point; 1 while the surface has no window.</summary>
-        protected float HostScale => HostWindow is { } window ? (float)window.DpiScale.X : 1;
+        /// <summary>The host window's scale in its monitor's own pixels per point; 1 while the surface has no window.
+        /// </summary>
+        protected float HostScale => (float)HostWindow.MonitorPixelsPerUnit();
 
         /// <summary>The host window moved to a screen of another scale; <see cref="HostScale"/> has the new one.</summary>
         protected virtual void OnHostScaleChanged()
@@ -143,6 +144,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged -= HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged -= HostDpiChanged;
                 scaleSource.StateChanged -= HostStateChanged;
                 scaleSource = null;
             }
@@ -285,6 +287,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged -= HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged -= HostDpiChanged;
                 scaleSource.StateChanged -= HostStateChanged;
             }
 
@@ -292,6 +295,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged += HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged += HostDpiChanged;
                 scaleSource.StateChanged += HostStateChanged;
             }
         }

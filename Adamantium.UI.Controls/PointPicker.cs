@@ -48,11 +48,6 @@ public class PointPicker : Control
     public static readonly AdamantiumProperty PictureZoomProperty = AdamantiumProperty.Register(nameof(PictureZoom),
         typeof(double), typeof(PointPicker), new PropertyMetadata(1.0, OnPictureZoomChanged));
 
-    // How far an arrow moves the point, a share of the picture, and with Shift.
-    private const double Step = 0.01;
-    private const double FarStep = 0.1;
-    private const InputModifiers Shift = InputModifiers.LeftShift | InputModifiers.RightShift;
-
     // The parts of the template, and the marks shown on its canvas, each by its item.
     private InputUIComponent _area;
     private Panel _marksCanvas;
@@ -230,22 +225,13 @@ public class PointPicker : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || !IsEnabled || DirectionOf(e.Key) is not { } direction)
+        if (e.Handled || !IsEnabled || MarkerKeys.StepOf(e) is not { } step)
             return;
 
-        var moved = (Point ?? new Vector2<double>(0.5, 0.5)) + direction * ((e.Modifiers & Shift) != 0 ? FarStep : Step);
+        var moved = (Point ?? new Vector2<double>(0.5, 0.5)) + step;
         SetCurrentValue(PointProperty, new Vector2<double>(Math.Clamp(moved.X, 0, 1), Math.Clamp(moved.Y, 0, 1)));
         e.Handled = true;
     }
-
-    private static Vector2<double>? DirectionOf(Key key) => key switch
-    {
-        Key.LeftArrow => new Vector2<double>(-1, 0),
-        Key.RightArrow => new Vector2<double>(1, 0),
-        Key.UpArrow => new Vector2<double>(0, -1),
-        Key.DownArrow => new Vector2<double>(0, 1),
-        _ => null
-    };
 
     private bool IsOver(PointerEventArgs e)
     {

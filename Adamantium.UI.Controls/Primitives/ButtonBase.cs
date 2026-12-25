@@ -226,8 +226,12 @@ public abstract class ButtonBase : ContentControl
 
         e.Handled = true;
 
+        if (this is not IFocusableInParts parts || parts.TakesFocusAt(e))
+        {
+            Focus();
+        }
+
         // Capture so move/up keep arriving even when the pointer leaves the button (press-drag-release semantics).
-        Focus();
         e.Pointer.Capture(this);
         IsPressed = true;
 

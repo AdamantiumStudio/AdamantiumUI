@@ -54,6 +54,11 @@ public static class DevicePixels
         return pixels > 0 && double.IsFinite(pixels) ? pixels : 1;
     }
 
+    /// <summary>How many of its monitor's own pixels a DIP of <paramref name="window"/> takes: what a picture drawn
+    /// apart from the window, and dear to draw, is worth drawing with. 1 without a window.</summary>
+    public static double MonitorPixelsPerUnit(this IWindow window) =>
+        window == null ? 1 : window.DpiScale.X * window.DisplayPixelRatio;
+
     /// <summary>Where <paramref name="element"/> sits in its window (DIPs) and what a DIP is worth in pixels there.
     /// False when the element is not in a window, or is under anything but a plain offset.</summary>
     private static bool Origin(IUIComponent element, out Vector2<double> at, out Vector2<double> scale)

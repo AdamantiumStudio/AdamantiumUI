@@ -17,6 +17,9 @@ namespace Adamantium.UI.Controls;
 /// zooms toward the cursor, dragging pans. Scale and offset are two-way bindable.</summary>
 public class ZoomBox : ContentControl
 {
+    // How far an arrow scrolls for a whole step of a marker: 40 a press, 400 with Shift.
+    private const double KeyScroll = 4000;
+
     private ScrollViewer _scroll;
     private ContentPresenter _surface;
     private readonly Transform _scale = new();   // reused as the surface's LayoutTransform (a fresh one would re-promote each change)
@@ -174,7 +177,17 @@ public class ZoomBox : ContentControl
             new PropertyMetadata(HorizontalAlignment.Left, PropertyMetadataOptions.AffectsArrange));
         VerticalContentAlignmentProperty.OverrideMetadata(typeof(ZoomBox),
             new PropertyMetadata(VerticalAlignment.Top, PropertyMetadataOptions.AffectsArrange));
+        FocusableProperty.OverrideMetadata(typeof(ZoomBox), new PropertyMetadata(true));
+        Bind(ZoomCommands.ZoomIn, static box => box.ZoomInCommand);
+        Bind(ZoomCommands.ZoomOut, static box => box.ZoomOutCommand);
+        Bind(ZoomCommands.ResetZoom, static box => box.ResetZoomCommand);
+        Bind(ZoomCommands.FitContent, static box => box.FitContentCommand);
     }
+
+    private static void Bind(RoutedCommand command, Func<ZoomBox, AdamantiumCommand> step) =>
+        CommandManager.RegisterClassCommandBinding(typeof(ZoomBox), new CommandBinding(command,
+            (sender, _) => step((ZoomBox)sender).Execute(null),
+            (sender, e) => e.CanExecute = step((ZoomBox)sender).CanExecute(null)));
 
     public ZoomBox()
     {
@@ -213,6 +226,21 @@ public class ZoomBox : ContentControl
         PreviewPointerWheelChanged -= OnWheel;
         RemoveHandler(Gestures.ManipulationEvent, new ManipulationEventHandler(OnManipulation));
         if (_scroll != null) _scroll.ScrollChanged -= OnScrollChanged;
+    }
+
+    /// <summary>With the focus on the box itself the arrows move the view over content larger than it.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || _scroll == null || !ReferenceEquals(e.OriginalSource, this) ||
+            MarkerKeys.StepOf(e) is not { } step)
+        {
+            return;
+        }
+
+        var before = _scroll.ScrollOffset;
+        _scroll.SetScrollOffset(before + step * KeyScroll);
+        e.Handled = _scroll.ScrollOffset != before;
     }
 
     private void OnManipulation(object sender, ManipulationEventArgs e)

@@ -46,6 +46,10 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _disposed;
     private bool _holdsBackInput;
     private volatile bool _hostWentDown;
+    // The panel's own, kept for whichever thread asks.
+    private volatile float _resolutionScale = 1;
+    // The most pixels a unit of the panel takes, for its frame to fit the device's largest texture; kept as well.
+    private volatile float _mostPixelsPerPoint = float.PositiveInfinity;
 
     public RemoteUniverse(IGraphicsDeviceService deviceService, Guid deviceUuid)
     {
@@ -89,7 +93,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    public float PixelsPerPoint => _window is { } window ? (float)window.DpiScale.X : 1;
+    public float PixelsPerPoint =>
+        Math.Min((float)_window.MonitorPixelsPerUnit() * _resolutionScale, _mostPixelsPerPoint);
 
     public bool TakesKeyboard => HasKeyboard;
 
@@ -148,6 +153,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _inputMethod.ShowCaret(_inputMethodCaret);
         }
 
+        _resolutionScale = (float)panel.ResolutionScale;
+        panel.ResolutionScaleChanged += OnResolutionScaleChanged;
         panel.SizeChanged += OnSizeChanged;
         panel.PointerMoved += OnPointerMoved;
         panel.PointerExited += OnPointerExited;
@@ -261,6 +268,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _inputMethod = null;
         }
 
+        panel.ResolutionScaleChanged -= OnResolutionScaleChanged;
         panel.SizeChanged -= OnSizeChanged;
         panel.PointerMoved -= OnPointerMoved;
         panel.PointerExited -= OnPointerExited;
@@ -601,6 +609,12 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private void MeasurePanel(out uint width, out uint height)
     {
         var panel = _panel;
+        if (panel != null
+            && _deviceService.ResourceLoaderDevice?.Adapter is { MaxTextureDimension2D: > 0 and var largest })
+        {
+            _mostPixelsPerPoint = (float)panel.MostPixelsPerUnit(largest);
+        }
+
         var scale = PixelsPerPoint;
         width = panel == null ? 0 : (uint)Math.Round(panel.ActualWidth * scale);
         height = panel == null ? 0 : (uint)Math.Round(panel.ActualHeight * scale);
@@ -694,6 +708,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         if (window != null)
         {
             window.DpiChanged += OnDpiChanged;
+            window.DisplayPixelRatioChanged += OnDpiChanged;
             window.PropertyChanged += OnWindowPropertyChanged;
         }
     }
@@ -706,8 +721,15 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         _window.DpiChanged -= OnDpiChanged;
+        _window.DisplayPixelRatioChanged -= OnDpiChanged;
         _window.PropertyChanged -= OnWindowPropertyChanged;
         _window = null;
+    }
+
+    private void OnResolutionScaleChanged(object sender, EventArgs e)
+    {
+        _resolutionScale = (float)_panel.ResolutionScale;
+        OnDpiChanged(sender, e);
     }
 
     private void OnDpiChanged(object sender, EventArgs e)

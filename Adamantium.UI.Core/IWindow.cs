@@ -162,6 +162,10 @@ public interface IWindow : IRootVisualComponent, IContentControl
     /// <summary>The refresh rate of the window's monitor in hertz, set by the platform; 0 when unknown.</summary>
     double DisplayRefreshRate { get; set; }
 
+    /// <summary>How many pixels of the window's monitor show one the window draws, set by the platform; below 1 where
+    /// the desktop is drawn larger than the monitor and shrunk to it (<see cref="ScreenInfo.PixelRatio"/>).</summary>
+    double DisplayPixelRatio { get; set; }
+
     /// <summary>The ONE draggable caption region (client DIP): the bounds of the title bar's drag-area element. A point
     /// inside it is HTCAPTION (native window drag + Aero Snap); everything else - commands, buttons - stays HTCLIENT and
     /// clickable. A TitleBar publishes this on layout; the platform worker reads it (a plain Rect, thread-safe) from the
@@ -223,6 +227,9 @@ public interface IWindow : IRootVisualComponent, IContentControl
 
     /// <summary>Raised after <see cref="DpiScale"/> changes (the window moved to a monitor with a different scale).</summary>
     event EventHandler<EventArgs> DpiChanged;
+
+    /// <summary>Raised after <see cref="DisplayPixelRatio"/> changes.</summary>
+    event EventHandler<EventArgs> DisplayPixelRatioChanged;
 
     event EventHandler<EventArgs> Closed;
 

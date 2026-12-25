@@ -32,6 +32,9 @@ internal sealed unsafe class MacOSDisplays : IDisplayPlatform
         NSNotificationCenter.AddObserver(observer, "screensChanged:", NSScreen.ParametersChangedNotification);
     }
 
+    /// <summary>Raised on the main thread once changed monitors are read.</summary>
+    internal event EventHandler<EventArgs> Changed;
+
     public IReadOnlyList<ScreenInfo> Screens => System.Threading.Volatile.Read(ref _screens);
 
     public Rect VirtualScreen
@@ -54,6 +57,19 @@ internal sealed unsafe class MacOSDisplays : IDisplayPlatform
     {
         var displays = _displays;
         return displays.Length == 0 ? 1 : Nearest(displays, left, top, true).Scale;
+    }
+
+    /// <summary>How many pixels of the monitor behind an NSScreen show one of its desktop: a scaled mode draws the
+    /// desktop larger than the monitor, and the window server shrinks it.</summary>
+    internal static double PixelRatioOf(IntPtr screen)
+    {
+        if (screen == IntPtr.Zero)
+            return 1;
+
+        var points = NSScreen.FrameOf(screen).Size;
+        var drawn = Math.Max(points.Width, points.Height) * NSScreen.BackingScaleFactorOf(screen);
+        var shown = CGDisplay.LongerSideOf(NSScreen.DisplayIdOf(screen));
+        return shown > 0 && drawn > shown ? shown / drawn : 1;
     }
 
     /// <summary>The physical pixel at a point of AppKit's desktop.</summary>
@@ -143,7 +159,7 @@ internal sealed unsafe class MacOSDisplays : IDisplayPlatform
                 work.Width * scale, work.Height * scale);
             displays[i] = new Display(points, pixels, scale);
             screens[i] = new ScreenInfo(IdOf(all[i], ids), pixels, workArea, scale, i == 0,
-                NSScreen.MaximumFramesPerSecondOf(all[i]));
+                NSScreen.MaximumFramesPerSecondOf(all[i]), PixelRatioOf(all[i]));
         }
 
         _displays = displays;
@@ -167,8 +183,14 @@ internal sealed unsafe class MacOSDisplays : IDisplayPlatform
         new(frame.Origin.X, primaryHeight - frame.Origin.Y - frame.Size.Height, frame.Size.Width, frame.Size.Height);
 
     [UnmanagedCallersOnly]
-    private static void OnScreensChanged(IntPtr self, IntPtr selector, IntPtr notification) =>
-        ObjCManagedObject.Get<MacOSDisplays>(self)?.Read();
+    private static void OnScreensChanged(IntPtr self, IntPtr selector, IntPtr notification)
+    {
+        if (ObjCManagedObject.Get<MacOSDisplays>(self) is not { } displays)
+            return;
+
+        displays.Read();
+        displays.Changed?.Invoke(displays, EventArgs.Empty);
+    }
 
     private sealed record Display(Rect Points, Rect Pixels, double Scale);
 }

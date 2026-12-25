@@ -294,7 +294,9 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         var placement = Current;
         var bounds = placement.Bounds;
         _window.DpiScale = new Vector2<double>(placement.Scale, placement.Scale);
-        _window.DisplayRefreshRate = ScreenOf(bounds)?.RefreshRate ?? 60;
+        var screen = ScreenOf(bounds);
+        _window.DisplayRefreshRate = screen?.RefreshRate ?? 60;
+        _window.DisplayPixelRatio = screen?.PixelRatio ?? 1;
         _window.Width = bounds.Width;
         _window.Height = bounds.Height;
         _window.UpdatePositionFromPlatform(bounds.X, bounds.Y);

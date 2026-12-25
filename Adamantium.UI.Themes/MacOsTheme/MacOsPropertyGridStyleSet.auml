@@ -309,7 +309,7 @@
                             <Setter TargetName="OriginBadge" Property="Background" Value="{ObservableResource SystemFillColorSuccessBackground}"/>
                             <Setter TargetName="OriginBadge" Property="ToolTipService.ToolTip" Value="{Localize PropertyGridStrings.OriginLocal}"/>
                             <Setter TargetName="OriginLetter" Property="Text" Value="L"/>
-                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource SystemFillColorSuccess}"/>
+                            <Setter TargetName="OriginLetter" Property="Foreground" Value="{ObservableResource TextFillColorSuccess}"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="Origin" Value="Animation">
                             <Setter TargetName="OriginBadge" Property="Visibility" Value="Visible"/>

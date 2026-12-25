@@ -62,6 +62,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     // How many asked the input method off and have not yet asked it back on.
     private int _inputMethodOffBy;
     private double _displayRefreshRate;
+    private double _displayPixelRatio = 1;
     private bool _fitting;
     private bool _centering;
     private bool _sizeFromPlatform;
@@ -547,6 +548,23 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             RequestFrame();
         }
     }
+
+    public double DisplayPixelRatio
+    {
+        get => System.Threading.Volatile.Read(ref _displayPixelRatio);
+        set
+        {
+            if (System.Threading.Volatile.Read(ref _displayPixelRatio) == value)
+            {
+                return;
+            }
+
+            System.Threading.Volatile.Write(ref _displayPixelRatio, value);
+            DisplayPixelRatioChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler<EventArgs> DisplayPixelRatioChanged;
 
     /// <summary>Uniform translucency of the whole window, 0..1, so the content underneath shows through live - which is
     /// what a docking preview rectangle is. The desktop applies it where it can (Win32, Wayland's alpha modifier);

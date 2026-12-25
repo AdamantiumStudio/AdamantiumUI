@@ -45,6 +45,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         public uint RoundSegments;   // the triangles a point keeps for its join - depends on the join only (caps are analytic)
         public uint PointCount;
         public uint VertexCount;     // the draw's vertex count
+        public float LongestMiter = 1f;   // how far its joins reach past the points, in half thicknesses
         public float[] PointsData;   // x,y interleaved - re-uploaded to the current ring slot when stale
         public ReusableBuffer PointsBuffer;
         public float[] ControlsData; // each point's piece's control, x,y interleaved; null when every piece is straight
@@ -148,57 +149,84 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     // bends: its pieces' quads are their own, so a miter is a wedge of two.
     private void SetJoinTriangles(Contour c)
     {
+        var anyPastLimit = false;
+        c.LongestMiter = _joinType == 0u ? LongestMiter(c, out anyPastLimit) : 1f;
         c.RoundSegments = _joinType switch
         {
             2u => RoundSegmentsCount,
             1u => 2u,
-            _ => c.ControlsData != null || AnyCornerPastLimit(c) ? 2u : 0u,
+            _ => c.ControlsData != null || anyPastLimit ? 2u : 0u,
         };
         c.VertexCount = c.PointCount * (6u + c.RoundSegments * 3u);
     }
 
-    private bool AnyCornerPastLimit(Contour c)
+    /// <summary>How far past its points the ribbon's joins reach, in half thicknesses: the point of its sharpest corner
+    /// within the miter limit, one where it has none.</summary>
+    internal float LongestJoin
     {
-        var limit = MiterLimitValue;
+        get
+        {
+            var longest = 1f;
+            foreach (var c in _contours)
+            {
+                longest = MathF.Max(longest, c.LongestMiter);
+            }
+
+            return longest;
+        }
+    }
+
+    private float LongestMiter(Contour c, out bool anyPastLimit)
+    {
+        anyPastLimit = false;
         if (!c.Batched)
-            return AnyCornerPastLimit(c.PointsData, c.ControlsData, 0, (int)c.PointCount, c.IsClosed, limit);
+            return LongestMiter(c, 0, (int)c.PointCount, c.IsClosed, ref anyPastLimit);
+
+        var longest = 1f;
         for (var k = 0; k + 2 < c.ContoursData.Length; k += 3)
         {
-            if (AnyCornerPastLimit(c.PointsData, c.ControlsData, (int)c.ContoursData[k], (int)c.ContoursData[k + 1],
-                    c.ContoursData[k + 2] != 0, limit))
-            {
-                return true;
-            }
+            longest = MathF.Max(longest, LongestMiter(c, (int)c.ContoursData[k], (int)c.ContoursData[k + 1],
+                c.ContoursData[k + 2] != 0, ref anyPastLimit));
         }
 
-        return false;
+        return longest;
     }
 
     // The shader's test (StrokeEffect.fx PastMiterLimit): the cosine of half the turn times the limit below 1 - with a
     // little room, so a corner the shader's float arithmetic bevels always has its two triangles. The turn is the
     // tangents': into a point from its piece's control before, out of it toward its own.
-    private static bool AnyCornerPastLimit(float[] points, float[] controls, int first, int count, bool closed,
-        float limit)
+    private float LongestMiter(Contour c, int first, int count, bool closed, ref bool anyPastLimit)
     {
+        var limit = MiterLimitValue;
+        var points = c.PointsData;
+        var controls = c.ControlsData;
+        var bends = controls ?? points;
+        var longest = 1f;
         for (var i = 0; i < count; i++)
         {
             if (!closed && (i == 0 || i == count - 1)) continue;
             var previous = first + (i + count - 1) % count;
             var here = first + i;
             var next = first + (i + 1) % count;
-            var bends = controls ?? points;
             var outAt = controls != null ? here : next;
             var inX = points[2 * here] - bends[2 * previous];
             var inY = points[2 * here + 1] - bends[2 * previous + 1];
             var outX = bends[2 * outAt] - points[2 * here];
             var outY = bends[2 * outAt + 1] - points[2 * here + 1];
             var lengths = MathF.Sqrt(inX * inX + inY * inY) * MathF.Sqrt(outX * outX + outY * outY);
-            if (lengths <= 0) return true;
-            var halfTurnCos = MathF.Sqrt(MathF.Max(0f, (1f + (inX * outX + inY * outY) / lengths) / 2f));
-            if (halfTurnCos * limit < 1.001f) return true;
+            var halfTurnCos = lengths <= 0 ? 0f
+                : MathF.Sqrt(MathF.Max(0f, (1f + (inX * outX + inY * outY) / lengths) / 2f));
+            if (halfTurnCos * limit < 1.001f)
+            {
+                anyPastLimit = true;
+                // Within the room left for the shader's arithmetic, it may be a miter still.
+                if (halfTurnCos * limit < 0.999f) continue;
+            }
+
+            longest = MathF.Max(longest, 1f / halfTurnCos);
         }
 
-        return false;
+        return longest;
     }
 
     private float MiterLimitValue => (float)Pen.ClampMiterLimit(_pen.MiterLimit);

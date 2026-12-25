@@ -872,6 +872,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     // Family by family, and within one key by key - as DrawFlushRecord draws them.
     private static int DrawOrder(InstanceFamily family, int keyAt) => (int)family << 24 | keyAt;
 
+    // The outlines of the pending shapes are drawn at the end of the flush, over every fill of it.
+    private const int OutlineOrder = int.MaxValue;
+
     // One shape joins the pending group, at its key's place in the flush.
     private void NotePending(KeySegment seg, InstanceFamily family, GeometryRenderUnit unit, Rect drawn)
     {
@@ -883,6 +886,10 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
 
         _drawOrder.Note(DrawOrder(family, seg.PendingAt), drawn);
+        if (unit.StrokeRenderer != null)
+        {
+            _drawOrder.Note(OutlineOrder, drawn);
+        }
 
         AddPendingUnit(unit);
         NoteFringed(unit, drawn);
@@ -913,7 +920,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Would this shape, joining the pending group, be drawn UNDER a pending shape painted before it? A flush
     /// draws family by family and, within one, key by key - so a shape whose key already waits takes that key's place,
-    /// under every later key and family. The caller flushes first when it would.</summary>
+    /// under every later key and family, and every fill lies under the outlines. The caller flushes first when it
+    /// would. </summary>
     public bool DrawsUnderPending(GeometryRenderUnit unit, InstanceFamily family, Rect bounds)
     {
         // A key not yet waiting joins at the end of its family.

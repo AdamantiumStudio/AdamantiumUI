@@ -75,6 +75,8 @@
     <PaletteColor Key="SystemFillColorAttention" Color="#4AA8FF"/>
     <PaletteColor Key="SystemFillColorAttentionBackground" Color="#1B2C40"/>
     <PaletteColor Key="SystemFillColorSuccessBackground" Color="#1C3224"/>
+    <!-- What is written on that ground: as the color itself, or darker where it is too pale to read. -->
+    <PaletteColor Key="TextFillColorSuccess" Color="#5FD07A"/>
     <PaletteColor Key="SystemFillColorCautionBackground" Color="#382C19"/>
     <PaletteColor Key="SystemFillColorCriticalBackground" Color="#3A2322"/>
     <!-- The mark cut in a severity icon: dark on these light fills. -->

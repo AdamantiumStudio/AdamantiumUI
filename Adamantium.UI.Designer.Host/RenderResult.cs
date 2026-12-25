@@ -33,6 +33,9 @@ public sealed record RenderResult
     /// a selection that hit nothing (it was cleared).</summary>
     public HitTestResult Hit { get; init; } = HitTestResult.None;
 
+    /// <summary>The elements that can be dragged, when the request asks for them; else null.</summary>
+    public IReadOnlyList<MovableElement> Movables { get; init; }
+
     /// <summary>Where the first error in the markup is; default when there is none, or none with a known place. A frame
     /// may come with one: the rest of the markup is shown.</summary>
     public AumlSourceSpan FirstErrorAt { get; init; }

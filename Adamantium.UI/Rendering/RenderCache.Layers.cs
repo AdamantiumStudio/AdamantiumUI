@@ -17,6 +17,13 @@ public partial class RenderCache
     // How far a stroke reaches past its points, in thicknesses: a miter's point up to half its limit, two at least.
     private static double MiterReach(Pen pen) =>
         System.Math.Max(2.0, pen?.PenLineJoin == PenLineJoin.Miter ? Pen.ClampMiterLimit(pen.MiterLimit) / 2 : 0.0);
+
+    // As above, of a stroke whose corners are known: as far as its sharpest one, not as the limit would let it.
+    private static double MiterReach(GeometryRenderUnit shape) =>
+        shape.StrokeRenderer is GpuStrokeRenderComponent stroke
+            ? System.Math.Max(2.0, stroke.LongestJoin / 2)
+            : MiterReach(shape.Payload.Pen);
+
     private const double TextOverhang = 0.25;
     private const ulong PrintSeed = 0xCBF29CE484222325UL;
 
@@ -826,7 +833,7 @@ public partial class RenderCache
                 break;
             case GeometryRenderUnit { Payload.Geometry: { } geometry } shape:
                 var place = PlacedNow(shape.Payload);
-                var stroke = MiterReach(shape.Payload.Pen) * LocalWidth(shape.Payload.Pen, place * World(shape.Component));
+                var stroke = MiterReach(shape) * LocalWidth(shape.Payload.Pen, place * World(shape.Component));
                 ink = geometry.Bounds.Inflate(stroke).TransformToAABB(place);
                 break;
             case LineRenderUnit { Payload: { } line }:

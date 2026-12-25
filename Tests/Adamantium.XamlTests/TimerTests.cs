@@ -217,6 +217,27 @@ public class TimerTests
         }
     }
 
+    // Whatever their figures: a 1 ends sooner than an 8.
+    [Test]
+    public void TheTimesOfTheLaps_StandInOneColumn()
+    {
+        var stopwatch = Shown(new StopwatchTimer());
+        stopwatch.Start();
+        for (var i = 0; i < 4; i++)
+        {
+            Run(() => false, 130);
+            stopwatch.Lap();
+        }
+
+        Settle();
+        var left = Within<TextBlock>((IUIComponent)stopwatch.GetTemplateChild("PART_Laps"))
+            .Where(text => text.Text?.Contains('.') == true && text.Visibility == Visibility.Visible)
+            .Select(text => Math.Round(text.TranslatePoint(default, stopwatch).X, 2)).ToList();
+
+        Assert.That(left, Has.Count.EqualTo(8));
+        Assert.That(left.Distinct().Count(), Is.EqualTo(2), string.Join(" ", left));
+    }
+
     [Test]
     public void AStopwatch_Counts_TakesLaps_AndResetsToNothing()
     {

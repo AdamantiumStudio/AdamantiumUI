@@ -657,7 +657,7 @@
                         </PropertyTrigger>
                         <PropertyTrigger Property="State" Value="Success">
                             <Setter TargetName="PART_ContentPresenter" Property="Foreground"
-                                    Value="{ObservableResource SystemFillColorSuccess}"/>
+                                    Value="{ObservableResource TextFillColorSuccess}"/>
                         </PropertyTrigger>
                         <!-- A value another than it was - a debugger's values from one stop to the next. -->
                         <PropertyTrigger Property="State" Value="Changed">

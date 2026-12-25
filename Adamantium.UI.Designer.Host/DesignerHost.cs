@@ -16,6 +16,12 @@ namespace Adamantium.UI.Designer.Host;
 ///        Also optional: "assembly" - the built assembly of the file's project - with "references", the files of those it
 ///        loads, from a client that builds the project itself; without them the host looks for the last build.
 ///        "transparent":true - a root that is no window stands on nothing.
+///        "fill":true - a root with no size of its own fills the design size, not shown as large as its content.
+///        "movables":true - the answer tells the elements that can be dragged, those a grid or a canvas of the file
+///        holds, all in the panel's units, "origin" and "scale" taking them to the design space:
+///        "movables":[{"line":..,"column":..,"type":"Button","bounds":[x,y,width,height],"slot":[x,y,width,height],
+///        "margin":[left,top,right,bottom],"origin":[x,y],"scale":[x,y],"horizontal":"Left","vertical":"Top",
+///        "canvas":false}]
 ///   &lt;- {"frames":["&lt;path&gt;"],"animating":false,"width":1280,"height":720,"scale":1.0,"diagnostics":[...]}
 ///        or {"error":"&lt;message&gt;","diagnostics":[...]}; either with "errorLine" and "errorColumn" when the markup has
 ///        an error with a known place,
@@ -216,6 +222,7 @@ public static class DesignerHost
         response.DesignHeight = result.DesignHeight;
         response.Scale = result.Scale;
         response.Hit = DesignerHit.From(result.Hit);
+        response.Movables = result.Movables?.Select(DesignerMovable.From).ToArray();
         return response;
     }
 
