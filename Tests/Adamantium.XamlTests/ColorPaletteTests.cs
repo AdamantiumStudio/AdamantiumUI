@@ -155,6 +155,32 @@ public class ColorPaletteTests
         });
     }
 
+    // Open from markup or by a binding, as by a press; the color may come after, as a binding gives it.
+    [Test]
+    public void ThePickerOpenedByTheProperty_ShowsTheSelectedColor()
+    {
+        Use(ThemeNamed("Fluent"));
+        var red = Color.FromRgba(192, 0, 0);
+        var blue = Color.FromRgba(0, 112, 192);
+        var openFromTheStart = new ColorPalette { IsMoreColorsOpen = true, SelectedColor = red };
+        var openedLater = new ColorPalette { SelectedColor = red };
+        Lay(openFromTheStart);
+        Lay(openedLater);
+        var first = (ColorPicker)openFromTheStart.GetTemplateChild("PART_Picker");
+        var second = (ColorPicker)openedLater.GetTemplateChild("PART_Picker");
+
+        var atTheStart = first.SelectedColor;
+        openFromTheStart.SelectedColor = blue;
+        openedLater.IsMoreColorsOpen = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atTheStart, Is.EqualTo(red));
+            Assert.That(first.SelectedColor, Is.EqualTo(blue), "a color given while it is open");
+            Assert.That(second.SelectedColor, Is.EqualTo(red));
+        });
+    }
+
     // Word's "Recent colors": a row of places, empty until colors are applied through "More colors"; the latest first,
     // one applied there again moves to the front, a pick from the row keeps the order, and the oldest goes past the count.
     [Test]

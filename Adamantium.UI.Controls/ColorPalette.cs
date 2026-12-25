@@ -57,7 +57,8 @@ public class ColorPalette : Control
         typeof(object), typeof(ColorPalette), new PropertyMetadata(null, (a, _) => ((ColorPalette)a).ShowNoColor()));
 
     public static readonly AdamantiumProperty IsMoreColorsOpenProperty = AdamantiumProperty.Register(
-        nameof(IsMoreColorsOpen), typeof(bool), typeof(ColorPalette), new PropertyMetadata(false));
+        nameof(IsMoreColorsOpen), typeof(bool), typeof(ColorPalette),
+        new PropertyMetadata(false, (a, _) => ((ColorPalette)a).ShowInPicker()));
 
     public static readonly AdamantiumProperty RecentColorsProperty = AdamantiumProperty.Register(nameof(RecentColors),
         typeof(IList<Color>), typeof(ColorPalette), new PropertyMetadata(null, OnRecentColorsChanged));
@@ -173,6 +174,7 @@ public class ColorPalette : Control
         if (_moreColors != null) _moreColors.Click += OnMoreColorsClick;
         if (_apply != null) _apply.Click += OnApplyClick;
         ShowNoColor();
+        ShowInPicker();
     }
 
     /// <summary>Let the template's parts go when the template does - see ScrollBar.OnRemoveTemplate.</summary>
@@ -217,6 +219,15 @@ public class ColorPalette : Control
         var palette = (ColorPalette)a;
         foreach (var place in palette.ColorPlaces ?? []) place.SelectedColor = palette.SelectedColor;
         foreach (var place in palette.RecentPlaces ?? []) place.SelectedColor = palette.SelectedColor;
+        palette.ShowInPicker();
+    }
+
+    private void ShowInPicker()
+    {
+        if (IsMoreColorsOpen && _picker != null)
+        {
+            _picker.SelectedColor = SelectedColor ?? Color.FromRgba(0, 0, 0, 255);
+        }
     }
 
     internal void Pick(Color? color, bool custom = false)
@@ -338,15 +349,8 @@ public class ColorPalette : Control
 
     private void OnNoColorClick(object sender, RoutedEventArgs e) => Pick(null);
 
-    private void OnMoreColorsClick(object sender, RoutedEventArgs e)
-    {
-        if (!IsMoreColorsOpen && _picker != null)
-        {
-            _picker.SelectedColor = SelectedColor ?? Color.FromRgba(0, 0, 0, 255);
-        }
-
+    private void OnMoreColorsClick(object sender, RoutedEventArgs e) =>
         SetCurrentValue(IsMoreColorsOpenProperty, !IsMoreColorsOpen);
-    }
 
     private void OnApplyClick(object sender, RoutedEventArgs e)
     {
