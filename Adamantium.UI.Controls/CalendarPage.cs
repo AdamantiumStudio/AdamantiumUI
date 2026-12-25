@@ -52,9 +52,7 @@ public class CalendarPage : Control
         base.OnApplyTemplate();
         _monthsPanel = GetTemplateChild("PART_Months") as Panel;
         _cellsPanel = GetTemplateChild("PART_Cells") as Panel;
-        _months.Clear();
-        _cells.Clear();
-        _days.Clear();
+        LetGoOfCells();
         _daysStale = true;
         Owner?.OnPartsReady();
     }
@@ -64,9 +62,7 @@ public class CalendarPage : Control
         base.OnRemoveTemplate();
         _monthsPanel = null;
         _cellsPanel = null;
-        _months.Clear();
-        _cells.Clear();
-        _days.Clear();
+        LetGoOfCells();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => null;
@@ -75,13 +71,14 @@ public class CalendarPage : Control
     {
         if (_monthsPanel != null && _months.Count != months)
         {
+            _months.ForEach(month => month.LetGoOfDays());
             CalendarParts.Fill(_monthsPanel, _months, months, i => new CalendarMonth { Owner = Owner, Index = i });
             _daysStale = true;
         }
 
         if (_cellsPanel != null && _cells.Count != cells)
         {
-            CalendarParts.Fill(_cellsPanel, _cells, cells, i => new CalendarButton { Owner = Owner, Index = i });
+            CalendarParts.Fill(_cellsPanel, _cells, cells, i => new CalendarButton { Owner = Owner, Index = i }, Owner);
             if (_cellsPanel is UniformGrid { Columns: > 0 } grid)
             {
                 grid.Rows = (cells + grid.Columns - 1) / grid.Columns;
@@ -103,4 +100,12 @@ public class CalendarPage : Control
     }
 
     internal void ForgetDays() => _daysStale = true;
+
+    internal void LetGoOfCells()
+    {
+        _months.ForEach(month => month.LetGoOfDays());
+        _months.Clear();
+        _days.Clear();
+        CalendarParts.LetGo(_cells, Owner);
+    }
 }

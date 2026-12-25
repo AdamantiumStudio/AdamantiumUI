@@ -27,7 +27,7 @@ namespace Adamantium.UI.Controls;
 /// a run, or several runs, with Ctrl, Shift and a drag - and <see cref="BlackoutDates"/> cannot be. Names of months and
 /// days, the first day of the week and week numbers follow the element's <c>Language</c>, months and years the
 /// <see cref="CalendarSystem"/>. Laid out to whatever size it is given: its cells share the room.</summary>
-public class Calendar : Control
+public partial class Calendar : Control
 {
     public static readonly AdamantiumProperty DisplayDateProperty = AdamantiumProperty.Register(nameof(DisplayDate),
         typeof(DateTime), typeof(Calendar),
@@ -474,6 +474,7 @@ public class Calendar : Control
             SetCurrentValue(SelectedDateProperty, FirstSelected());
         }
 
+        ShowSelectedRange();
         if (!_selecting)
         {
             _anchor = FirstSelected();
@@ -1612,6 +1613,8 @@ public class Calendar : Control
         _header = null;
         _pagesHost?.Children.Clear();
         _pagesHost = null;
+        _pages[0]?.LetGoOfCells();
+        _pages[1]?.LetGoOfCells();
         _pages[0] = null;
         _pages[1] = null;
         _current = 0;

@@ -77,7 +77,8 @@ public class CalendarMonth : Control
             _ => new TextBlock { Classes = Classes.Parse("CalendarDayName") });
         CalendarParts.Fill(GetTemplateChild("PART_WeekNumbers") as Panel, _weeks, DayRows,
             _ => new TextBlock { Classes = Classes.Parse("CalendarWeekNumber") });
-        CalendarParts.Fill(DaysPanel, _days, Days, i => new CalendarDayButton { Owner = Owner, Index = Index * Days + i });
+        CalendarParts.Fill(DaysPanel, _days, Days,
+            i => new CalendarDayButton { Owner = Owner, Index = Index * Days + i }, Owner);
         Owner?.OnPartsReady();
     }
 
@@ -85,11 +86,13 @@ public class CalendarMonth : Control
     {
         base.OnRemoveTemplate();
         DaysPanel = null;
-        _days.Clear();
+        LetGoOfDays();
         _dayNames.Clear();
         _weeks.Clear();
         Owner?.OnPartsReady();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new CalendarMonthAutomationPeer(this);
+
+    internal void LetGoOfDays() => CalendarParts.LetGo(_days, Owner);
 }

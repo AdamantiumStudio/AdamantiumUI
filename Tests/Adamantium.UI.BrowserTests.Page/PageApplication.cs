@@ -24,6 +24,7 @@ public partial class PageApplication : UIApplication
         base.OnStartup();
         new FlightWindow { DataContext = new FlightViewModel() }.Show();
         new DrawingsWindow { DataContext = new DrawingsViewModel() }.Show();
+        new CalendarsWindow().Show();
         new ThemesWindow { DataContext = new ThemesViewModel() }.Show();
     }
 }

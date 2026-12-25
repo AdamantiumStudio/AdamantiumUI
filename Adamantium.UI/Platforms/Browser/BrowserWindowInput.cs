@@ -249,6 +249,8 @@ internal sealed class BrowserWindowInput : IDisposable
         {
             KeyboardNavigation.MoveInto(_window,
                 direction: from > 0 ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous);
+            // Becoming active the window may have put the focus there already, without a ring.
+            _context.Focus.Reveal();
         }
 
         return false;

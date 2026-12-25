@@ -49,6 +49,12 @@ public class InputTests
     {
         await _page.GoAsync(_server.Address + "input.html");
         await ShowsAsync(_ => { }, "the page has not started");
+
+        // A window takes the focus as it opens: with the last one open, it stays where a test puts it.
+        await UntilAsync(async () => await _page.EvaluateAsync("""
+            [...document.querySelectorAll('[data-adamantium-window]:not(.small)')].every(place =>
+                [...place.children].some(child => child.style.visibility === 'visible'))
+            """) == bool.TrueString, "not every window has opened");
     }
 
     [TearDown]
@@ -381,6 +387,32 @@ public class InputTests
             flight.HasCrew = true;
             flight.Destination = "Venus";
         });
+    }
+
+    // A tab away and back inside the window puts the ring on the same row.
+    [Test]
+    public async Task WhereTabComesInFromThePage_ThereIsARing_AsInsideTheWindow()
+    {
+        var folder = TestContext.CurrentContext.WorkDirectory;
+        var (first, back) = (Path.Combine(folder, "RingFromThePage.png"), Path.Combine(folder, "RingInside.png"));
+        await _page.MoveMouseAsync(700, 600);
+        await _page.EvaluateAsync("document.getElementById('after').focus()");
+        await TabAsync(PageKeys.Shift);
+        await Task.Delay(500);
+        await File.WriteAllBytesAsync(first, await _page.TakePictureAsync(0, Top, Width, Height));
+
+        await TabAsync(PageKeys.Shift);
+        await Task.Delay(500);
+        await File.WriteAllBytesAsync(back, await _page.TakePictureAsync(0, Top, Width, Height));
+        Assert.That(SandboxPage.CountDifferent(first, back, Width, Height), Is.GreaterThan(MostDifferent),
+            $"it leaves the row: {first}, {back}");
+
+        await TabAsync();
+        await UntilAsync(async () =>
+        {
+            await File.WriteAllBytesAsync(back, await _page.TakePictureAsync(0, Top, Width, Height));
+            return SandboxPage.CountDifferent(first, back, Width, Height) < MostDifferent;
+        }, $"the ring is not the same: {first}, {back}");
     }
 
     [Test]

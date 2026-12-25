@@ -252,6 +252,8 @@ public class HyperlinkTests
             WindowExtension.UpdateTree(window);
         }
 
+        // Off the links: the pointer stands where the test before left it.
+        TreeLoop.Context.Pointers.SetExternalMousePosition(window, new PixelPoint(599, 299));
         PointerInput.PreviewPress(text);
 
         Assert.That(text.IsKeyboardFocused, Is.False);

@@ -47,6 +47,10 @@ public class SandboxPageTests
             window => window.DataContext = new DrawingsViewModel());
 
     [Test]
+    public void WeeksOfALanguageWithoutACountry_AreAsOnTheDesktop() =>
+        ExpectAsOnTheDesktop<CalendarsWindow>("Calendars", 600, 300);
+
+    [Test]
     public void AWindowThatDoesNotChange_IsNotDrawnAgain() => Assert.That(_reports["IdleFrames"], Is.EqualTo("0"));
 
     private void ExpectAsOnTheDesktop<TWindow>(string report, int width, int height, Action<TWindow> prepare = null)

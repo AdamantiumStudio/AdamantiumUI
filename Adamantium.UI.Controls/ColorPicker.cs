@@ -92,8 +92,6 @@ public class ColorPicker : Control
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
-        DetachAreas();
-
         DetachParts();   // a template swap re-runs this; drop the old wiring first
 
         _svArea = GetTemplateChild("PART_SVArea") as Border;
@@ -105,20 +103,14 @@ public class ColorPicker : Control
         _hueThumb = GetTemplateChild("PART_HueThumb") as MeasurableUIComponent;
         _alphaThumb = GetTemplateChild("PART_AlphaThumb") as MeasurableUIComponent;
 
+        foreach (var part in SizedParts())
+        {
+            part.SizeChanged += OnPartSizeChanged;
+        }
+
         if (_svArea != null)
         {
             _svArea.Background = _hueBrush;
-            _svArea.SizeChanged += OnAreaSizeChanged;
-        }
-
-        if (_hueArea != null)
-        {
-            _hueArea.SizeChanged += OnAreaSizeChanged;
-        }
-
-        if (_alphaArea != null)
-        {
-            _alphaArea.SizeChanged += OnAreaSizeChanged;
         }
 
         if (_alphaGradient != null)
@@ -145,33 +137,23 @@ public class ColorPicker : Control
 
     private void DetachParts()
     {
-        if (_svArea != null) _svArea.SizeChanged -= OnAreaSizeChanged;
-        if (_hueArea != null) _hueArea.SizeChanged -= OnAreaSizeChanged;
-        if (_alphaArea != null) _alphaArea.SizeChanged -= OnAreaSizeChanged;
+        foreach (var part in SizedParts())
+        {
+            part.SizeChanged -= OnPartSizeChanged;
+        }
+
         _svArea = null;
         _hueArea = null;
         _alphaArea = null;
+        _svThumb = null;
+        _hueThumb = null;
+        _alphaThumb = null;
     }
 
-    private void DetachAreas()
-    {
-        if (_svArea != null)
-        {
-            _svArea.SizeChanged -= OnAreaSizeChanged;
-        }
+    private IEnumerable<MeasurableUIComponent> SizedParts() =>
+        new[] { _svArea, _hueArea, _alphaArea, _svThumb, _hueThumb, _alphaThumb }.Where(part => part != null);
 
-        if (_hueArea != null)
-        {
-            _hueArea.SizeChanged -= OnAreaSizeChanged;
-        }
-
-        if (_alphaArea != null)
-        {
-            _alphaArea.SizeChanged -= OnAreaSizeChanged;
-        }
-    }
-
-    private void OnAreaSizeChanged(object sender, SizeChangedEventArgs e) => UpdateThumbs();
+    private void OnPartSizeChanged(object sender, SizeChangedEventArgs e) => UpdateThumbs();
 
     // ---- Pointer drag over the three areas -----------------------------------------------------------------------
 
@@ -221,12 +203,12 @@ public class ColorPicker : Control
             return DragTarget.SaturationValue;
         }
 
-        if (Inside(_hueArea, e))
+        if (Inside(_hueArea, e) || Inside(_hueThumb as InputUIComponent, e))
         {
             return DragTarget.Hue;
         }
 
-        if (Inside(_alphaArea, e))
+        if (Inside(_alphaArea, e) || Inside(_alphaThumb as InputUIComponent, e))
         {
             return DragTarget.Alpha;
         }
