@@ -13,19 +13,6 @@ public static class GraphicsBackendSwitch
 {
     private static string FilePath => Path.Combine(ApplicationData.Folder, "graphics-backend.txt");
 
-    /// <summary>Has <paramref name="graphics"/> draw with <paramref name="backend"/>, or with what the platform has where
-    /// that does not run.</summary>
-    public static GraphicsDeviceFactoryBuilder WithSelectedBackend(this GraphicsDeviceFactoryBuilder graphics,
-        GraphicsBackendKind backend)
-    {
-        if (backend == GraphicsBackendKind.Metal)
-        {
-            graphics.WithMetalBackend();
-        }
-
-        return graphics.WithPlatformBackends();
-    }
-
     /// <summary>The back ends this machine has; Metal answers for itself.</summary>
     public static IReadOnlyList<GraphicsBackendKind> FindAvailable()
     {

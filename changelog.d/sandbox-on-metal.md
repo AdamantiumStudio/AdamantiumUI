@@ -2,8 +2,8 @@
 
 - The sandbox draws with Vulkan or Metal on a Mac: its settings panel switches between them at once, and the next start
   keeps the choice. An application chooses what it starts with in `UIApplication.ConfigureGraphicsBackends`:
-  `graphics.WithMetalBackend()` or `graphics.WithVulkanBackend()`, and changes it while it runs by setting
-  `IGraphicsDeviceService.GraphicsDeviceFactory`.
+  `graphics.WithMetalBackend()`, `graphics.WithVulkanBackend()` or `graphics.WithBackend(kind)` for a setting, and
+  changes it while it runs by setting `IGraphicsDeviceService.GraphicsDeviceFactory`.
 
 ### Changed
 

@@ -170,7 +170,7 @@ public partial class MainViewModel
     public bool HasGraphicsBackendChoice => GraphicsBackends.Count > 1;
 
     partial void OnGraphicsBackendChanged(GraphicsBackendKind value) =>
-        _graphics.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithSelectedBackend(value).Build();
+        _graphics.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithBackend(value).Build();
 
     // Another device, maybe of another back end: it could be made, so the next start takes it too, and which descriptor
     // models it has is asked anew.
