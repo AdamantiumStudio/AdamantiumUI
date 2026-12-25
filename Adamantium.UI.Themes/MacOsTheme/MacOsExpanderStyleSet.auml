@@ -16,9 +16,9 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
-                    <Grid RowDefinitions="Auto,Auto">
+                    <DockPanel LastChildFill="True">
                         <!-- A header's text does not select - see Fluent's Expander. -->
-                        <Border Grid.Row="0" x:Name="PART_Header"
+                        <Border DockPanel.Dock="Top" x:Name="PART_Header"
                                 TextBlock.IsTextSelectionEnabled="False"
                                 Background="Transparent"
                                 CornerRadius="{ResourceReference CornerRadiusDefault}"
@@ -46,7 +46,8 @@
                         </Border>
 
                         <!-- Indented under the triangle, not boxed: the indent is what says "this belongs to that". -->
-                        <RevealDecorator Grid.Row="1" x:Name="PART_Reveal" Visibility="Collapsed">
+                        <RevealDecorator x:Name="PART_Reveal" Visibility="Collapsed"
+                                         Direction="{TemplateBinding ExpandDirection}">
                             <Border x:Name="PART_Content" Margin="15 2 0 6">
                                 <ContentPresenter
                                         x:Name="PART_ContentPresenter"
@@ -56,8 +57,23 @@
                                         ContentTemplate="{TemplateBinding ContentTemplate}"/>
                             </Border>
                         </RevealDecorator>
-                    </Grid>
+                    </DockPanel>
                     <ControlTemplate.Triggers>
+                        <!-- Where the header sits; to its side the content stands off it, with no triangle to stand under. -->
+                        <PropertyTrigger Property="ExpandDirection" Value="Up">
+                            <Setter TargetName="PART_Header" Property="DockPanel.Dock" Value="Bottom"/>
+                            <Setter TargetName="PART_Content" Property="Margin" Value="15 6 0 2"/>
+                            <Setter TargetName="PART_Reveal" Property="VerticalAlignment" Value="Bottom"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="ExpandDirection" Value="Left">
+                            <Setter TargetName="PART_Header" Property="DockPanel.Dock" Value="Right"/>
+                            <Setter TargetName="PART_Content" Property="Margin" Value="0 0 8 0"/>
+                            <Setter TargetName="PART_Reveal" Property="HorizontalAlignment" Value="Right"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="ExpandDirection" Value="Right">
+                            <Setter TargetName="PART_Header" Property="DockPanel.Dock" Value="Left"/>
+                            <Setter TargetName="PART_Content" Property="Margin" Value="8 0 0 0"/>
+                        </PropertyTrigger>
                         <PropertyTrigger Property="IsPointerOver" Value="true">
                             <Setter TargetName="PART_Header" Property="Background"
                                     Value="{ResourceReference SubtleFillColorSecondary}"/>

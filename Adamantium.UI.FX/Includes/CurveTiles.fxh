@@ -25,9 +25,9 @@ float CurveYAt(float2 start, float2 control, float2 end, float value)
 
 // How a crossing distance pixels from the pixel's centre along a ray softens the winding there: by how much of the
 // pixel lies before it, less the whole crossing when the hard count has it - one past the centre.
-float CurveSoftening(float distance)
+float CurveSoftening(float distance, bool isPast)
 {
-    return saturate(distance + 0.5) - (distance > 0.0 ? 1.0 : 0.0);
+    return saturate(distance + 0.5) - (isPast ? 1.0 : 0.0);
 }
 
 // How much of the pixel at local - the fill's local space - the fill covers, 0..1. Takes derivatives, so it is called
@@ -38,6 +38,10 @@ float CurveSoftening(float distance)
 // the pixel, then up or down its column to it: toward +x a piece passed going right is lost and one passed going left
 // gained, and the same toward +y. Near the pixel each piece crossed is softened over the pixel it falls in; each ray
 // softens only the edges it crosses, and the one with a crossing nearer the pixel speaks for it.
+//
+// Which side of a piece a point is on is found once, by the row through it or by the column, and the other step is told:
+// each finding it for itself, the two disagree by a rounding where an edge passes through the point, and the whole
+// column beyond it would count as inside.
 float CurveTileCoverage(float2 local)
 {
     POINTER(uint) words = CurveData;
@@ -86,28 +90,40 @@ float CurveTileCoverage(float2 local)
         float2 end = CurvePoint(at + 4u);
         float turnX = end.y > start.y ? 1.0 : -1.0;
         float turnY = end.x < start.x ? 1.0 : -1.0;
+        float2 low = min(start, end);
+        float2 high = max(start, end);
+        bool isRising = (end.x > start.x) == (end.y > start.y);
+        bool isOverColumn = position.x >= low.x && position.x < high.x;
 
-        if (tilePoint.y >= min(start.y, end.y) && tilePoint.y < max(start.y, end.y))
+        // Whether the piece meets the column past the tile point's row, and the pixel's row past its column.
+        bool isPastRow = tilePoint.y < low.y;
+        bool isPastColumn = position.x < low.x;
+
+        if (tilePoint.y >= low.y && tilePoint.y < high.y)
         {
             float hitX = CurveXAt(start, control, end, tilePoint.y);
-            if (position.x > tilePoint.x && hitX > tilePoint.x && hitX <= position.x) hardWinding -= turnX;
-            if (position.x < tilePoint.x && hitX > position.x && hitX <= tilePoint.x) hardWinding += turnX;
+            bool isReached = isOverColumn ? hitX <= position.x : position.x >= high.x;
+            isPastRow = isReached == isRising;
+            if (position.x > tilePoint.x && hitX > tilePoint.x && isReached) hardWinding -= turnX;
+            if (position.x < tilePoint.x && hitX <= tilePoint.x && !isReached) hardWinding += turnX;
         }
 
-        if (position.x >= min(start.x, end.x) && position.x < max(start.x, end.x))
+        if (isOverColumn)
         {
             float hitY = CurveYAt(start, control, end, position.x);
-            if (position.y > tilePoint.y && hitY > tilePoint.y && hitY <= position.y) hardWinding -= turnY;
-            if (position.y < tilePoint.y && hitY > position.y && hitY <= tilePoint.y) hardWinding += turnY;
+            bool isReached = hitY <= position.y;
+            isPastColumn = isReached == isRising;
+            if (position.y > tilePoint.y && isPastRow && isReached) hardWinding -= turnY;
+            if (position.y < tilePoint.y && !isPastRow && !isReached) hardWinding += turnY;
             float distance = (hitY - position.y) * pixelsPerUnitY;
-            softY += turnY * CurveSoftening(distance);
+            softY += turnY * CurveSoftening(distance, !isReached);
             nearestY = min(nearestY, abs(distance));
         }
 
-        if (position.y >= min(start.y, end.y) && position.y < max(start.y, end.y))
+        if (position.y >= low.y && position.y < high.y)
         {
             float distance = (CurveXAt(start, control, end, position.y) - position.x) * pixelsPerUnitX;
-            softX += turnX * CurveSoftening(distance);
+            softX += turnX * CurveSoftening(distance, isPastColumn);
             nearestX = min(nearestX, abs(distance));
         }
     }
