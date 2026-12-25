@@ -98,11 +98,11 @@
     <PaletteColor Key="DockCompassStrokeColor" Color="#4D000000"/>
     <PaletteColor Key="DockCompassPreviewColor" Color="#59007AFF"/>
 
-    <!-- The same fixed alphas macOS uses for secondary and tertiary text, over black this time. -->
+    <!-- The same alphas as in the dark variant, of black this time. -->
     <PaletteColor Key="TextFillColorPrimary" Color="#000000"/>
     <PaletteColor Key="TextFillColorSecondary" Color="#8C000000"/>
-    <PaletteColor Key="TextFillColorTertiary" Color="#40000000"/>
-    <PaletteColor Key="TextFillColorDisabled" Color="#40000000"/>
+    <PaletteColor Key="TextFillColorTertiary" Color="#66000000"/>
+    <PaletteColor Key="TextFillColorDisabled" Color="#66000000"/>
 
     <PaletteColor Key="SystemFillColorSuccess" Color="#28CD41"/>
     <PaletteColor Key="SystemFillColorCaution" Color="#FFCC00"/>

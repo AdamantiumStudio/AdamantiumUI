@@ -15,7 +15,8 @@
         <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="ForegroundPressed" Value="{ObservableResource TextFillColorPrimary}"/>
-        <Setter Property="ForegroundDisabled" Value="{ObservableResource TextFillColorDisabled}"/>
+        <!-- In full: the whole content of a disabled button is dimmed below, its pictures with its text. -->
+        <Setter Property="ForegroundDisabled" Value="{ObservableResource TextFillColorPrimary}"/>
 
         <Setter Property="MinHeight" Value="{ResourceReference ControlHeight}"/>
         <Setter Property="Padding" Value="{ResourceReference PaddingControl}"/>

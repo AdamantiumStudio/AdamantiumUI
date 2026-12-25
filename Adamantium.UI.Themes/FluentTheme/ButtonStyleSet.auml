@@ -15,7 +15,8 @@
         <Setter Property="BackgroundPressed" Value="{ResourceReference ControlFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ResourceReference ControlFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ResourceReference TextFillColorSecondary}"/>
-        <Setter Property="ForegroundDisabled" Value="{ResourceReference TextFillColorDisabled}"/>
+        <!-- In full: the whole content of a disabled button is dimmed below, its pictures with its text. -->
+        <Setter Property="ForegroundDisabled" Value="{ResourceReference TextFillColorPrimary}"/>
 
         <Setter Property="BorderThickness" Value="{ResourceReference StrokeControl}"/>
         <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
