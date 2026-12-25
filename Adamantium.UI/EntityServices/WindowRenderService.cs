@@ -361,6 +361,11 @@ public class WindowRenderService : UiRenderService
         }
 
         GraphicsDevice.EndDraw();
+        if (GraphicsDevice.IsFrameIncomplete)
+        {
+            windowRenderer.RequestFrame();
+        }
+
         // A failed acquire leaves nothing to copy into and nothing to present.
         var drawn = GraphicsDevice.CurrentRenderTarget.ResolveTexture;
         var shown = windowRenderer.Presenter.GetCurrentImage();
