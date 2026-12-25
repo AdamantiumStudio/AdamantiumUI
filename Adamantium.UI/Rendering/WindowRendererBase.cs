@@ -494,7 +494,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     public virtual void OnFrameEnded()
     {
         FirstFrameProcessed = true;
-        if (GraphicsDevice.CanPresent && DrawsRecordedContent)
+        if (GraphicsDevice.CanPresent && !GraphicsDevice.IsFrameIncomplete && DrawsRecordedContent)
         {
             DeliverScreenshots();
         }
@@ -515,7 +515,8 @@ public abstract class WindowRendererBase : IWindowRenderer
             }
 
             Interlocked.Increment(ref _presentedFrames);
-            if (DrawsRecordedContent)
+            // A window is first seen whole, all its shaders made.
+            if (DrawsRecordedContent && !GraphicsDevice.IsFrameIncomplete)
             {
                 Volatile.Write(ref _presentedContent, true);
             }
