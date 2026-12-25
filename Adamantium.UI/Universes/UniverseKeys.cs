@@ -9,7 +9,7 @@ namespace Adamantium.UI.Universes;
 /// <summary>The keys of the UI and the keys of a universe's input (USB HID usages) one for the other: a key pressed in the
 /// panel a universe is shown in goes to it as its own, and a key the universe's input carries goes to the scene's controls
 /// as the UI's.</summary>
-internal static class UniverseKeys
+public static class UniverseKeys
 {
     private static readonly HashSet<Keys> KnownKeys = [.. Enum.GetValues<Keys>()];
 
@@ -21,7 +21,7 @@ internal static class UniverseKeys
 
     /// <summary>The universe's key for <paramref name="key"/> pressed at <paramref name="physicalKey"/>: the place on the
     /// keyboard when the platform says it, else the key.</summary>
-    internal static bool TryTranslate(Key key, uint physicalKey, out Keys result)
+    public static bool TryTranslate(Key key, uint physicalKey, out Keys result)
     {
         if (physicalKey != 0 && KnownKeys.Contains((Keys)physicalKey))
         {
@@ -33,7 +33,7 @@ internal static class UniverseKeys
     }
 
     /// <summary>The UI's key for the universe's <paramref name="key"/>; its place on the keyboard is the key itself.</summary>
-    internal static bool TryTranslate(Keys key, out Key result) => Back.TryGetValue(key, out result);
+    public static bool TryTranslate(Keys key, out Key result) => Back.TryGetValue(key, out result);
 
     /// <summary>The UI's modifiers as the universe's: either side's key for each.</summary>
     internal static UniverseModifierKeys ModifierKeysOf(InputModifiers modifiers)

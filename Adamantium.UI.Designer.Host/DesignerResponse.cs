@@ -15,6 +15,7 @@ internal sealed class DesignerResponse
     public int? ErrorColumn { get; set; }
     public List<string> Diagnostics { get; set; }
     public DesignerHit Hit { get; set; }
+    public DesignerMovable[] Movables { get; set; }
     public bool? Restart { get; set; }
     // scroll: whether the preview took the wheel; when not, the client scrolls its own view.
     public bool? Handled { get; set; }

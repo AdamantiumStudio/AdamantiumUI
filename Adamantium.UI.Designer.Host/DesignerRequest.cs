@@ -19,6 +19,10 @@ internal sealed class DesignerRequest
     public string[] References { get; set; }
     // render: a root that is no window stands on nothing.
     public bool? Transparent { get; set; }
+    // render: a root with no size of its own fills the design size, as it does the output it is made for.
+    public bool? Fill { get; set; }
+    // render: the elements that can be dragged are told with the frame.
+    public bool? Movables { get; set; }
     // hittest: the caret in the markup, 1-based, instead of a point.
     public int? Line { get; set; }
     public int? Column { get; set; }
@@ -45,6 +49,8 @@ internal sealed class DesignerRequest
         Scale = Scale ?? 1.0,
         Live = Live ?? false,
         Transparent = Transparent ?? false,
+        Fill = Fill ?? false,
+        TellsMovables = Movables ?? false,
         Project = Project
     };
 }

@@ -206,7 +206,11 @@ public sealed class DesignerSession : IDisposable
                 win.ClientWidth = dw;
                 win.ClientHeight = dh;
                 win.Update(_app.ThemeManager, new AppTime());
-                (dw, dh) = ShrinkToContent(win, _liveAuthoredRoot, src, dw, dh);
+                if (!request.Fill)
+                {
+                    (dw, dh) = ShrinkToContent(win, _liveAuthoredRoot, src, dw, dh);
+                }
+
                 // Reconcile keeps the SAME control instances (same RenderIds), so their cached render units are still
                 // valid - do NOT reset the cache (that would dispose every unit, and unchanged/clean controls record
                 // nothing to rebuild them -> white screen). The changed control re-renders itself via its invalidation.
@@ -324,7 +328,11 @@ public sealed class DesignerSession : IDisposable
         _app.Dispatcher.Drain();
         window.Update(_app.ThemeManager, new AppTime());
 
-        (designWidth, designHeight) = ShrinkToContent(window, authoredVisual, sizeSource, designWidth, designHeight);
+        if (!request.Fill)
+        {
+            (designWidth, designHeight) =
+                ShrinkToContent(window, authoredVisual, sizeSource, designWidth, designHeight);
+        }
 
         // Keep the laid-out tree + source map + AST for a follow-up hittest and for reconciling the next edit. A template
         // is rebuilt on every edit: its content is not a live tree the reconciler can patch.
@@ -603,7 +611,11 @@ public sealed class DesignerSession : IDisposable
 
         var animating = request.Live && (Animations.HasActiveAnimations || DesignTimeMediaClock.HasActiveMedia);
         return RenderResult.Ok([request.OutPath], diagnostics, _liveTargetWidth, _liveTargetHeight, renderScale, designW, designH, animating)
-            with { FirstErrorAt = load.FirstErrorAt };
+            with
+            {
+                FirstErrorAt = load.FirstErrorAt,
+                Movables = request.TellsMovables ? MovableElement.FindAll(_lastSourceMap) : null
+            };
     }
 
     // The animations of the session's instance: its preview trees play in them.
@@ -790,7 +802,8 @@ public sealed class DesignerSession : IDisposable
         // most controls' rect is origin + RenderSize. A shape's layout box, though, spans from (0,0) to the geometry's
         // max (it reserves space for the geometry's coordinate origin, like WPF Stretch=None), so for a Path/Line we
         // report the geometry's tight bounds instead.
-        var pos = current.WorldTransform.TranslationVector;
+        var world = current.WorldTransform;
+        var pos = world.TranslationVector;
         if (current is Adamantium.UI.Controls.Shapes.Path { Data: { } geometry })
         {
             geometry.RecalculateBounds();
@@ -803,8 +816,11 @@ public sealed class DesignerSession : IDisposable
             return new HitTestResult(line, column,
                 pos.X + minX, pos.Y + minY, Math.Abs(ln.X2 - ln.X1), Math.Abs(ln.Y2 - ln.Y1), type, file);
         }
+        // In the frame's space, as the position is: under a Viewbox the element is shown larger or smaller than it is.
         var size = current.RenderSize;
-        return new HitTestResult(line, column, pos.X, pos.Y, size.Width, size.Height, type, file);
+        var width = size.Width * Math.Sqrt(world.M11 * world.M11 + world.M12 * world.M12);
+        var height = size.Height * Math.Sqrt(world.M21 * world.M21 + world.M22 * world.M22);
+        return new HitTestResult(line, column, pos.X, pos.Y, width, height, type, file);
     }
 
     /// <summary>Finds the innermost element shown that a caret in the markup is in, as <see cref="HitTest(double, double)"/>

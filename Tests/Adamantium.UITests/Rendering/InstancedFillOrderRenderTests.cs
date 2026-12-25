@@ -79,4 +79,79 @@ public class InstancedFillOrderRenderTests
             Assert.That(away.G, Is.GreaterThan(200), $"the first arrow where it was drawn: {away}");
         });
     }
+
+    // The outlines of a run of shapes are drawn after all their fills: one lying under a later shape stays under it.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AnOutline_LiesUnderTheShapeDrawnOverIt(bool gradient)
+    {
+        var device = GpuTestDevice.Device;
+        using var renderer = new OffscreenTestRenderer(device,
+            new RenderUnitFactory(device, new DeviceResourceFactory(device)), Dim, Dim)
+        {
+            ClearColor = Colors.Black
+        };
+
+        var outlined = new GeometryParser().Parse("M 10,10 L 60,10 L 60,60 L 10,60 Z");
+        var over = new GeometryParser().Parse("M 30,30 L 90,30 L 90,90 L 30,90 Z");
+        Brush fill = gradient
+            ? new LinearGradientBrush([new GradientStop(Colors.Blue, 0), new GradientStop(Colors.Blue, 1)])
+            : Brushes.Blue;
+        var stage = Placed(new Rect(0, 0, Dim, Dim));
+        stage.RenderAction = s =>
+        {
+            s.DrawGeometry(Brushes.Red, outlined, new Pen(Brushes.Yellow, 6));
+            s.DrawGeometry(fill, over);
+        };
+
+        var root = new VisualRoot(stage, Dim, Dim);
+        Assert.That(renderer.RenderFrame(root), Is.True);
+        TreeLoop.MarksOf(root).Clear();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Pixel(renderer, 60, 45), Is.EqualTo(new Color(0, 0, 255)), "the later shape over the outline");
+            Assert.That(Pixel(renderer, 60, 20), Is.EqualTo(new Color(255, 255, 0)),
+                "the outline where nothing covers it");
+        });
+    }
+
+    // A sharp corner's outline reaches several thicknesses past the shape: there too it lies under what comes later.
+    [Test]
+    public void AnOutlinesSharpPoint_LiesUnderTheShapeDrawnOverIt()
+    {
+        var device = GpuTestDevice.Device;
+        using var renderer = new OffscreenTestRenderer(device,
+            new RenderUnitFactory(device, new DeviceResourceFactory(device)), Dim, Dim)
+        {
+            ClearColor = Colors.Black
+        };
+
+        // Its point is at 50, its outline's some 15 further.
+        var pointed = new GeometryParser().Parse("M 10,40 L 50,48 L 10,56 Z");
+        var over = new GeometryParser().Parse("M 58,30 L 90,30 L 90,66 L 58,66 Z");
+        var stage = Placed(new Rect(0, 0, Dim, Dim));
+        void Draw(bool withOver) => stage.RenderAction = s =>
+        {
+            s.DrawGeometry(Brushes.Red, pointed, new Pen(Brushes.Yellow, 6));
+            if (withOver)
+                s.DrawGeometry(Brushes.Blue, over);
+        };
+
+        var root = new VisualRoot(stage, Dim, Dim);
+        Draw(false);
+        Assert.That(renderer.RenderFrame(root), Is.True);
+        TreeLoop.MarksOf(root).Clear();
+        var bare = Pixel(renderer, 60, 48);
+        Draw(true);
+        stage.Invalidate();
+        Assert.That(renderer.RenderFrame(root), Is.True);
+        TreeLoop.MarksOf(root).Clear();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bare.R, Is.GreaterThan(200), $"the outline reaches there: {bare}");
+            Assert.That(Pixel(renderer, 60, 48), Is.EqualTo(new Color(0, 0, 255)));
+        });
+    }
 }

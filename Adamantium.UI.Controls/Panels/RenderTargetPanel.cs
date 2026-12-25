@@ -86,6 +86,47 @@ public class RenderTargetPanel : Grid
       set => SetValue(FrameSharingProperty, value);
    }
 
+   /// <summary>The least <see cref="ResolutionScale"/>.</summary>
+   public const double LeastResolutionScale = 0.1;
+
+   /// <summary>The most <see cref="ResolutionScale"/>.</summary>
+   public const double MostResolutionScale = 4;
+
+   public static readonly AdamantiumProperty ResolutionScaleProperty = AdamantiumProperty.Register(
+      nameof(ResolutionScale), typeof(double), typeof(RenderTargetPanel),
+      new PropertyMetadata(1.0, OnResolutionScaleChanged, CoerceResolutionScale));
+
+   /// <summary>How many pixels the hosted universe is drawn with for each of the monitor's, along a side: above 1 fine
+   /// patterns shimmer less, below 1 a frame costs less. The frame is stretched to the panel either way, and is never
+   /// larger than the device's largest texture. Default 1.</summary>
+   public double ResolutionScale
+   {
+      get => GetValue<double>(ResolutionScaleProperty);
+      set => SetValue(ResolutionScaleProperty, value);
+   }
+
+   /// <summary>Raised after <see cref="ResolutionScale"/> changes.</summary>
+   public event EventHandler<EventArgs> ResolutionScaleChanged;
+
+   private static void OnResolutionScaleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+   {
+      var panel = (RenderTargetPanel)component;
+      panel.ResolutionScaleChanged?.Invoke(panel, EventArgs.Empty);
+   }
+
+   /// <summary>The most pixels a unit of the panel can take for its frame to fit a texture
+   /// <paramref name="largestSide"/> pixels a side.</summary>
+   public double MostPixelsPerUnit(uint largestSide)
+   {
+      var longer = Math.Max(ActualWidth, ActualHeight);
+      return longer > 0 ? largestSide / longer : double.PositiveInfinity;
+   }
+
+   private static object CoerceResolutionScale(AdamantiumComponent component, object value) =>
+      value is double scale && double.IsFinite(scale)
+         ? Math.Clamp(scale, LeastResolutionScale, MostResolutionScale)
+         : 1.0;
+
    // Whether a key the hosted universe took is kept from focus navigation: Tab only while the panel accepts it, and no
    // key the window binds to a command.
    internal bool SpendsKey(KeyEventArgs e) =>
