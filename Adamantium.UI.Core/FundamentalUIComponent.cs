@@ -927,6 +927,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _follows[key] = letGo;
     }
 
+    void IFundamentalUIComponent.Follow(object key, Action letGo) => Follow(key, letGo);
+
     private void LetGoOfFollowed()
     {
         var follows = _follows;

@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.Linq;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Resources.Triggers;
 using NUnit.Framework;
@@ -53,6 +56,70 @@ public class PerTargetSetterValueTests
         Assert.That(first.ContextMenu, Is.Not.SameAs(second.ContextMenu),
             "a menu belongs to the element it sits on - sharing one is the bug this fixes");
     }
+
+    // A style over its base gives the property twice, and one style may outrank another: the menu no one shows was held
+    // by the theme's brushes, and held the element it was made for.
+    [Test]
+    public void EveryMenuMadeForAnElement_GoesWithIt()
+    {
+        var made = new List<ContextMenu>();
+        var element = new Button();
+        StyleMaking(made).Attach(element);
+        StyleMaking(made).Attach(element);
+        Assume.That(made, Has.Count.EqualTo(2));
+
+        DiscardedVisuals.Publish(element);
+        while (TreeLoop.Discards.Drain(64) > 0) { }
+
+        Assert.That(made.Select(menu => menu.IsDiscarded), Is.All.True);
+    }
+
+    [Test]
+    public void AMenuMadeForAnElement_GoesWithItsStyle()
+    {
+        var made = new List<ContextMenu>();
+        var element = new Button();
+        var style = StyleMaking(made);
+        style.Attach(element);
+        style.Detach(element);
+
+        Assert.That(element.ContextMenu, Is.Null);
+        Assert.That(made.Single().IsDiscarded, Is.True);
+    }
+
+    [Test]
+    public void AMenuATriggerMadeForAnElement_GoesAsTheTriggerLeaves()
+    {
+        var made = new List<ContextMenu>();
+        var trigger = new PropertyTrigger { Property = "IsEnabled", Value = false };
+        trigger.Add(SetterMaking(made));
+        var style = new Style();
+        style.Selector.Types.Add(typeof(Button));
+        style.Triggers.Add(trigger);
+        var element = new Button();
+        style.Attach(element);
+
+        element.IsEnabled = false;
+        Assert.That(made.Single().MadeFor, Is.SameAs(element));
+
+        element.IsEnabled = true;
+        Assert.That(made.Single().IsDiscarded, Is.True);
+    }
+
+    private static Style StyleMaking(List<ContextMenu> made)
+    {
+        var style = new Style();
+        style.Selector.Types.Add(typeof(Button));
+        style.Setters.Add(SetterMaking(made));
+        return style;
+    }
+
+    private static Setter SetterMaking(List<ContextMenu> made) => new("ContextMenu", new PerTargetValue(() =>
+    {
+        var menu = new ContextMenu();
+        made.Add(menu);
+        return menu;
+    }));
 
     [Test]
     public void APerTargetTriggerValueGivesEachTargetItsOwn()

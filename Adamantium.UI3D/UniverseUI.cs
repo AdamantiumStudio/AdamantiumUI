@@ -302,6 +302,8 @@ public class UniverseUI : IUniverseUI
             return same;
         }
 
-        return OperatingSystem.IsMacOS() ? _themes.Themes.First(theme => theme is MacOs) : _themes.Themes.First(theme => theme is Fluent);
+        return Configuration.IsApple
+            ? _themes.Themes.First(theme => theme is MacOs)
+            : _themes.Themes.First(theme => theme is Fluent);
     }
 }

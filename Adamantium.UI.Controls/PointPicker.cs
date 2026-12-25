@@ -53,7 +53,6 @@ public class PointPicker : Control
     private Panel _marksCanvas;
     private MeasurableUIComponent _pointMark;
     private readonly List<ContentPresenter> _shownMarks = [];
-    private INotifyCollectionChanged _followedMarks;
     private bool _dragging;
 
     /// <summary>The picture pointed at; none, an empty area.</summary>
@@ -252,7 +251,7 @@ public class PointPicker : Control
     private static void OnMarksChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var picker = (PointPicker)component;
-        picker.Follow(e.NewValue as IEnumerable);
+        picker.Follow(MarksProperty, e.NewValue as INotifyCollectionChanged, picker.OnMarksCollectionChanged);
         picker.ShowMarks();
     }
 
@@ -284,16 +283,6 @@ public class PointPicker : Control
         }
     }
 
-    private void Follow(IEnumerable marks)
-    {
-        if (_followedMarks != null)
-            _followedMarks.CollectionChanged -= OnMarksCollectionChanged;
-
-        _followedMarks = marks as INotifyCollectionChanged;
-        if (_followedMarks != null)
-            _followedMarks.CollectionChanged += OnMarksCollectionChanged;
-    }
-
     private void OnMarksCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) => ShowMarks();
 
     // A presenter a mark on the canvas, in the marks' order: those there before kept for marks now, the rest let go.
@@ -313,7 +302,7 @@ public class PointPicker : Control
         {
             var gone = _shownMarks[^1];
             _shownMarks.RemoveAt(_shownMarks.Count - 1);
-            Forget(gone);
+            Follow(gone, null);
             _marksCanvas?.Children.Remove(gone);
         }
 
@@ -331,22 +320,14 @@ public class PointPicker : Control
             var shown = _shownMarks[i];
             if (!ReferenceEquals(shown.Content, marks[i]))
             {
-                Forget(shown);
+                Follow(shown, marks[i] as INotifyPropertyChanged, OnMarkChanged);
                 shown.Content = marks[i];
-                if (marks[i] is INotifyPropertyChanged told)
-                    told.PropertyChanged += OnMarkChanged;
             }
 
             shown.ContentTemplate = MarkTemplate;
         }
 
         PlaceMarks();
-    }
-
-    private void Forget(ContentPresenter presenter)
-    {
-        if (presenter.Content is INotifyPropertyChanged told)
-            told.PropertyChanged -= OnMarkChanged;
     }
 
     private void OnMarkChanged(object sender, PropertyChangedEventArgs e)
@@ -399,7 +380,7 @@ public class PointPicker : Control
 
         foreach (var shown in _shownMarks)
         {
-            Forget(shown);
+            Follow(shown, null);
             shown.SizeChanged -= OnLaidOut;
             _marksCanvas?.Children.Remove(shown);
         }

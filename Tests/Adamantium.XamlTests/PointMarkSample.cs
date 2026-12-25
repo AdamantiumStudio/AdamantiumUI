@@ -11,6 +11,8 @@ internal sealed class PointMarkSample(Vector2<double> position) : IPointMark, IN
 
     public event PropertyChangedEventHandler PropertyChanged;
 
+    public bool IsFollowed => PropertyChanged != null;
+
     public Vector2<double> Position
     {
         get => _position;

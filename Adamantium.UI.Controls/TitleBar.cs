@@ -56,10 +56,10 @@ public class TitleBar : Control
     }
 
     public static readonly AdamantiumProperty ShowMinButtonProperty = AdamantiumProperty.Register(nameof(ShowMinButton),
-        typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsBrowser()));
+        typeof(bool), typeof(TitleBar), new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem));
 
     public static readonly AdamantiumProperty ShowMaxRestoreButtonProperty = AdamantiumProperty.Register(nameof(ShowMaxRestoreButton),
-        typeof(bool), typeof(TitleBar), new PropertyMetadata(!OperatingSystem.IsBrowser()));
+        typeof(bool), typeof(TitleBar), new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem));
 
     public static readonly AdamantiumProperty ShowCloseButtonProperty = AdamantiumProperty.Register(nameof(ShowCloseButton),
         typeof(bool), typeof(TitleBar), new PropertyMetadata(true));
@@ -74,7 +74,7 @@ public class TitleBar : Control
     /// <summary>The side the operating system keeps window buttons on: where every theme has them until it, or the
     /// application, says otherwise.</summary>
     internal static CaptionButtonPlacement SystemCaptionButtonPlacement =>
-        OperatingSystem.IsMacOS() ? CaptionButtonPlacement.Left : CaptionButtonPlacement.Right;
+        Configuration.IsApple ? CaptionButtonPlacement.Left : CaptionButtonPlacement.Right;
 
     public CaptionButtonPlacement CaptionButtonPlacement
     {
@@ -501,8 +501,9 @@ public class TitleBar : Control
             _window.AddHandler(PointerEvents.PointerExitedEvent, (PointerEventHandler)OnWindowPointerExited, true);
             ShowState(_window.State);
 
-            // Closing the page's own window is the browser's to do.
-            if (OperatingSystem.IsBrowser() && ReferenceEquals(UIContext?.UIApplication?.MainWindow, _window))
+            // Closing the application's own window is the system's to do.
+            if (Configuration.AreWindowsPlacedBySystem &&
+                ReferenceEquals(UIContext?.UIApplication?.MainWindow, _window))
             {
                 SetCurrentValue(ShowCloseButtonProperty, false);
             }

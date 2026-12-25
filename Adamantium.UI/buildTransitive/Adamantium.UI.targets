@@ -2,6 +2,7 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Adamantium.UI.ApplicationIcon.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Adamantium.UI.Browser.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Adamantium.UI.IOS.targets" />
 
   <!-- What a project needs for its .auml files to become classes: the files handed to the generator, and the two build
        properties it reads. A project that lists its .auml files itself keeps its list: those are not added twice.

@@ -9,7 +9,7 @@ public class ObservableUIComponent : UIComponent, IObservableComponent
     private readonly object handlersLock = new();
     private volatile EventHandlerSet[] eventHandlers = [];
 
-    public IObservableComponent ObservableParent => ((IUIComponent)this).VisualParent as IObservableComponent;
+    public IObservableComponent ObservableParent => VisualParent as IObservableComponent;
 
     /// <summary>Adds a handler for <paramref name="routedEvent"/>. Added by a handler of this element during a raise, it
     /// runs from the next raise on; added to an element the route has yet to reach, it runs in this one.</summary>

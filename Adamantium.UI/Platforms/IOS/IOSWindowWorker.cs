@@ -1,0 +1,366 @@
+using System;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
+using Adamantium.Apple.QuartzCore;
+using Adamantium.IOS.UIKit;
+using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Internals;
+using Adamantium.UI.Core;
+using Adamantium.UI.Core.RoutedEvents;
+
+namespace Adamantium.UI.Platforms.IOS;
+
+/// <summary>A window on an iPad: a UIWindow over the whole scene, which sizes it. UIKit is called on the main thread,
+/// the application's own; what it tells reaches the window as the next frame begins.</summary>
+internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService
+{
+    private IWindow _window;
+    private IntPtr _root;
+    private IntPtr _content;
+    private IntPtr _layer;
+    private double _scale = 1;
+    private CGPoint _corner;
+    private IntPtr _text;
+    private IOSBackdrop _backdrop;
+    private bool _isTextSecret;
+
+    // From when the window takes the size the keyboard left it until it has been laid out in it.
+    private bool _showsEntry;
+
+    public IUIContext UIContext => context;
+
+    public Rect RestoreBounds => Rect.Empty;
+
+    /// <summary>The UIWindow; null once closed.</summary>
+    internal IntPtr Handle { get; private set; }
+
+    internal bool IsShown { get; private set; }
+
+    internal IOSTouches Touches { get; private set; }
+
+    internal IOSPointer Pointer { get; private set; }
+
+    internal IOSTrackpad Trackpad { get; private set; }
+
+    internal IOSPresses Presses { get; private set; }
+
+    internal IOSTextInput TextInput { get; private set; }
+
+    public void SetWindow(IWindow window)
+    {
+        _window = window;
+        TextInput = new IOSTextInput(window, context);
+        TextInput.SetSecret(_isTextSecret);
+        Touches = new IOSTouches(window, context, platform.Input, TextInput);
+        Pointer = new IOSPointer(window, context, platform.Input, TextInput);
+        Trackpad = new IOSTrackpad(window, context, platform.Input);
+        Presses = new IOSPresses(window, context, platform.Input, platform.KeyRepeat, TextInput);
+        window.Closed += OnWindowClosed;
+
+        // Not the one the application began with: only its own caption can close it.
+        if (window is WindowBase { ActivateOnShow: true } another &&
+            context.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window))
+        {
+            another.ShowCaption();
+        }
+
+        platform.RunOnMainThread(Open);
+        platform.Register(this);
+        window.SetHandle(Handle);
+        window.SetSurfaceHandle(_layer);
+        TakeSize();
+        context.ThemeManager.ApplyCurrentTheme(window);
+        context.UIApplication.AddWindow(window);
+        FollowSight();
+        window.OnSourceInitialized();
+        window.StateChanged += OnStateChanged;
+        LayoutManager.GetOrCreate(window).LayoutUpdated += OnLayoutUpdated;
+    }
+
+    /// <summary>Lays what the window draws below the status bar and above the keyboard, and has the window take the
+    /// size that leaves.</summary>
+    internal void LayOut()
+    {
+        var bounds = UIView.BoundsOf(_root);
+        var insets = UIView.SafeAreaInsetsOf(_root);
+        var covered = MeasureCovered(bounds.Size.Height);
+        var frame = new CGRect(insets.Left, insets.Top, bounds.Size.Width - insets.Left - insets.Right,
+            bounds.Size.Height - insets.Top - covered);
+        if (frame == UIView.FrameOf(_content) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
+        {
+            return;
+        }
+
+        UIView.SetFrame(_content, frame);
+        UIView.SetFrame(_text, frame);
+        _corner = frame.Origin;
+        SizeLayer(frame.Size);
+        context.Dispatcher.Post(() =>
+        {
+            _showsEntry = covered > 0;
+            TakeSize();
+        });
+    }
+
+    /// <summary>The keyboard on the display is about to come, to go or to change its size.</summary>
+    internal void MakeRoom() => UIView.SetNeedsLayout(_root);
+
+    /// <summary>Goes into the scene the user opened after closing the one before.</summary>
+    internal void JoinScene()
+    {
+        UIWindow.SetScene(Handle, platform.Scene);
+        TakeDisplay();
+        UIWindow.SetHidden(Handle, !IsShown);
+        SetTitle(_window.Title);
+    }
+
+    internal void LeaveScene() => UIWindow.SetScene(Handle, IntPtr.Zero);
+
+    /// <summary>Has the window drawn while the user can see the scene, shown or not: its first frame shows it.</summary>
+    internal void FollowSight() =>
+        ((UIApplication)context.UIApplication).SetWindowHidden(_window, !platform.IsSceneInSight);
+
+    internal void BecomeActive() => context.Dispatcher.Post(() =>
+    {
+        if (!_window.IsClosed && !_window.IsActive)
+        {
+            _window.BecomeActive(context.UIApplication);
+            TextInput.FollowFocus();
+        }
+    });
+
+    internal void StopBeingActive() => context.Dispatcher.Post(() =>
+    {
+        if (!_window.IsClosed && _window.IsActive)
+        {
+            _window.StopBeingActive(context.UIApplication);
+        }
+    });
+
+    public void SetTitle(string title) => platform.RunOnMainThread(() =>
+    {
+        if (ReferenceEquals(context.UIApplication.MainWindow, _window) && platform.Scene != IntPtr.Zero)
+        {
+            UIScene.SetTitle(platform.Scene, title);
+        }
+    });
+
+    public void ShowWindow(WindowState windowState) => Show(windowState != WindowState.Minimized);
+
+    public void HideWindow() => Show(false);
+
+    public void Activate() => platform.RunOnMainThread(() =>
+    {
+        if (IsShown)
+        {
+            platform.PutInFront(this);
+            UIWindow.MakeKeyAndVisible(Handle);
+        }
+    });
+
+    public PixelPoint ScreenToClient(PixelPoint screen)
+    {
+        var corner = FindCorner();
+        return new PixelPoint(screen.X - corner.X, screen.Y - corner.Y);
+    }
+
+    public PixelPoint ClientToScreen(PixelPoint client)
+    {
+        var corner = FindCorner();
+        return new PixelPoint(client.X + corner.X, client.Y + corner.Y);
+    }
+
+    /// <summary>Nothing to do: the system places the window.</summary>
+    public void SetPosition(double left, double top)
+    {
+    }
+
+    /// <summary>The scene has the last word: the window stays as large as it is.</summary>
+    public void SetSize(double clientWidth, double clientHeight)
+    {
+        if (_window is WindowBase window)
+        {
+            window.StopFitting();
+        }
+
+        context.Dispatcher.Post(TakeSize);
+    }
+
+    public void UpdateOverlayTraits()
+    {
+    }
+
+    /// <summary>Activates it too: a window fills the scene, and the keys are for the one the user sees.</summary>
+    public void RaiseWithoutActivation() => Activate();
+
+    public void SetMouseCapture(bool capture)
+    {
+    }
+
+    public void SetRelativeMouseMode(bool enabled, PixelPoint restoreScreen)
+    {
+    }
+
+    /// <summary>Turned off by what takes a secret: the keyboard then remembers nothing and suggests nothing.</summary>
+    public void SetInputMethodEnabled(bool enabled)
+    {
+        _isTextSecret = !enabled;
+        TextInput?.SetSecret(_isTextSecret);
+    }
+
+    public void BeginMoveDrag()
+    {
+    }
+
+    private void Open()
+    {
+        Handle = UIWindow.Create(platform.Scene);
+        var bounds = UIView.BoundsOf(Handle);
+        _root = IOSRootView.Create(this, bounds);
+        _content = IOSContentView.Create(this, bounds);
+        _layer = UIView.LayerOf(_content);
+        CALayer.PinContentsToTopLeft(_layer);
+        CAMetalLayer.SetOpaque(_layer, true);
+        _text = IOSTextView.Create(this, bounds);
+        UIView.AddSubview(_root, _content);
+        UIView.AddSubview(_root, _text);
+        UIWindow.SetContent(Handle, _root);
+        TextInput.Attach(_text, _content);
+        if (_window is WindowBase window)
+        {
+            _backdrop = new IOSBackdrop(window, _root);
+        }
+
+        TakeDisplay();
+        SizeLayer(bounds.Size);
+    }
+
+    private void TakeDisplay()
+    {
+        _scale = platform.Scale;
+        UIView.SetContentScale(_content, _scale);
+        _window.DisplayRefreshRate = UIScreen.MaximumFramesPerSecondOf(UIScene.ScreenOf(platform.Scene));
+    }
+
+    private void SizeLayer(CGSize points) => CAMetalLayer.SetDrawableSize(_layer,
+        new CGSize(Math.Round(points.Width * _scale), Math.Round(points.Height * _scale)));
+
+    private void TakeSize()
+    {
+        if (Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var size = UIView.BoundsOf(_content).Size;
+        _window.DpiScale = new Vector2<double>(_scale, _scale);
+        _window.Width = size.Width * _scale;
+        _window.Height = size.Height * _scale;
+        _window.UpdateClientSizeFromPlatform(size.Width, size.Height);
+    }
+
+    private void Show(bool isShown) => platform.RunOnMainThread(() =>
+    {
+        if (Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var wasShown = IsShown;
+        IsShown = isShown;
+        if (!isShown)
+        {
+            Disappear();
+            return;
+        }
+
+        UIWindow.SetHidden(Handle, false);
+        if (!wasShown)
+        {
+            platform.PutInFront(this);
+        }
+
+        if (_window.ActivateOnShow)
+        {
+            Activate();
+        }
+    });
+
+    // The keys go to the window seen next.
+    private void Disappear()
+    {
+        var hadKeys = UIWindow.IsKey(Handle);
+        UIWindow.SetHidden(Handle, true);
+        if (hadKeys)
+        {
+            platform.ReleaseKeys();
+            platform.ActivateFront();
+        }
+    }
+
+    // How much of the window's bottom the keyboard covers: one that stands there, not one the user floats over it.
+    private double MeasureCovered(double height)
+    {
+        if (platform.KeyboardFrame.Size.Height <= 0)
+        {
+            return 0;
+        }
+
+        var keyboard = UIView.ConvertFromScreen(_root, platform.KeyboardFrame, UIScene.ScreenOf(platform.Scene));
+        return keyboard.Origin.Y + keyboard.Size.Height >= height
+            ? Math.Clamp(height - keyboard.Origin.Y, 0, height)
+            : 0;
+    }
+
+    private PixelPoint FindCorner() =>
+        new((int)Math.Round(_corner.X * _scale), (int)Math.Round(_corner.Y * _scale));
+
+    // One not shown yet, or hidden, is shown in its state later.
+    private void OnStateChanged(object sender, StateChangedEventArgs e)
+    {
+        if (_window.IsDisplayed)
+        {
+            ShowWindow(e.State);
+        }
+    }
+
+    private void OnLayoutUpdated(object sender, EventArgs e)
+    {
+        if (_showsEntry)
+        {
+            _showsEntry = false;
+            TextInput.ShowEntry();
+        }
+    }
+
+    private void OnWindowClosed(object sender, EventArgs e)
+    {
+        _window.Closed -= OnWindowClosed;
+        _window.StateChanged -= OnStateChanged;
+        LayoutManager.GetOrCreate(_window).LayoutUpdated -= OnLayoutUpdated;
+        _backdrop?.Detach();
+        TextInput.Detach();
+        Touches.LetGo();
+        platform.Unregister(this);
+        context.UIApplication.RemoveWindow(_window);
+        _window.SetHandle(IntPtr.Zero);
+        platform.RunOnMainThread(Close);
+    }
+
+    private void Close()
+    {
+        IsShown = false;
+        Trackpad.StopGliding();
+        Disappear();
+        LeaveScene();
+        ObjCManagedObject.Release(_root);
+        ObjCManagedObject.Release(_content);
+        IOSTextView.Release(_text);
+        NSObject.Release(_content);
+        NSObject.Release(_root);
+        NSObject.Release(Handle);
+        Handle = IntPtr.Zero;
+    }
+}
