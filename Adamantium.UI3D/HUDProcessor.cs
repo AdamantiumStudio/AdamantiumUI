@@ -18,9 +18,10 @@ namespace Adamantium.UI3D;
 /// <summary>Draws the HUD (<see cref="Hud"/>) of its output over everything the output shows - the scene, its controls,
 /// the tools - laid out over the whole output as a window's content is, its view model taken as a window's view takes
 /// its own (<c>x:ViewModel</c>). The HUD is the one the output's scene starts with (<see cref="Scene.Hud"/>), else the one
-/// the game's code starts with in any scene (<see cref="StartupHudAttribute"/>); with neither, the processor draws nothing
-/// and costs nothing. Its mouse and keys reach the HUD as they reach the scene's
-/// controls. One for each output, attached as the output is.</summary>
+/// the game's code starts with in any scene (<see cref="StartupHudAttribute"/>). Under it lies the HUD of what the
+/// player is in charge of in the scene (<see cref="Scene.PlayerControlled"/>), whichever camera is looked through; it
+/// comes and goes with the player. With none of them, the processor draws nothing and costs nothing. Its mouse and keys
+/// reach the HUD as they reach the scene's controls. One for each output, attached as the output is.</summary>
 public sealed class HUDProcessor : RenderingProcessor
 {
     private IUniverseUI _ui;
@@ -35,6 +36,13 @@ public sealed class HUDProcessor : RenderingProcessor
     private IReadOnlyList<Assembly> _lookedIn;
     private string _sceneHudLookedUp;
     private Type _startup;
+    private HudLayer _games = new();
+    // What the HUD of what the player is in charge of was looked up by, and what was found.
+    private IReadOnlyList<Assembly> _playedLookedIn;
+    private string _playedHudLookedUp;
+    private string _standardLookedUp;
+    private Type _playedHud;
+    private HudLayer _played = new();
 
     /// <summary>Over everything an output draws: last but the editor's tools drawn on top of all.</summary>
     public override int Order => int.MaxValue - 1;
@@ -48,8 +56,11 @@ public sealed class HUDProcessor : RenderingProcessor
     /// the scene there, as an editor's view its tool bars. None for a game's own output.</summary>
     public Thickness Inset { get; init; }
 
-    /// <summary>The HUD shown on the output; null while none is.</summary>
-    public Hud Shown { get; private set; }
+    /// <summary>The scene's or the game's HUD shown on the output; null while none is.</summary>
+    public Hud Shown => _games.Shown;
+
+    /// <summary>The HUD shown on the output of what the player is in charge of; null while none is.</summary>
+    public Hud ShownOfPlayed => _played.Shown;
 
     protected override void CreateDeviceResources()
     {
@@ -145,50 +156,81 @@ public sealed class HUDProcessor : RenderingProcessor
     {
     }
 
-    // The HUD the code starts with, made and shown on the output once there is one; let go of once there is none. True
-    // while one is shown.
+    // The HUDs named now, made and shown on the output; those named no more let go of. True while one is shown.
     private bool Follow(IUniverseUI ui)
     {
-        var startup = ShowsOnlyWhilePlayed && Scene is not { IsPlayed: true } ? null : StartupHud();
-        if (Shown != null && Shown.GetType() == startup)
+        var shows = !ShowsOnlyWhilePlayed || Scene is { IsPlayed: true };
+        var startup = shows ? StartupHud() : null;
+        var played = shows ? PlayedHud() : null;
+        if (_games.Differs(startup) || _played.Differs(played))
         {
-            return true;
+            if (_overlay == null)
+            {
+                _overlay = new SceneOverlay { UIContext = ui.UIContext, FillsView = true, Inset = Inset };
+                _overlay.ClaimRenderScope(_marks);
+                ui.Show(_overlay);
+                _input?.Show(_overlay, Window);
+            }
+
+            if (_played.Differs(played))
+            {
+                _played.Show(played, _overlay, isUnder: true);
+            }
+
+            if (_games.Differs(startup))
+            {
+                _games.Show(startup, _overlay, isUnder: false);
+            }
         }
 
-        if (Shown != null)
+        return Shown != null || ShownOfPlayed != null;
+    }
+
+    // The HUD of what the player is in charge of: its own, of the world's code, else the one it comes with, whose
+    // assembly is brought in for it. Looked up again once the code is replaced or another is named.
+    private Type PlayedHud()
+    {
+        if (Scene?.PlayerControlled is not { } played)
         {
-            _overlay.Children.Remove(Shown);
-            Release(Shown);
-            Shown = null;
+            return null;
         }
 
-        if (startup == null)
+        var hasCode = EntityWorld.Satellites.TryGet(out IWorldCode worldCode);
+        var code = hasCode ? worldCode.Assemblies : [];
+        if (ReferenceEquals(code, _playedLookedIn) && played.Hud == _playedHudLookedUp
+            && played.StandardHud == _standardLookedUp)
         {
-            return false;
+            return _playedHud;
         }
 
-        if (_overlay == null)
+        _playedLookedIn = code;
+        _playedHudLookedUp = played.Hud;
+        _standardLookedUp = played.StandardHud;
+        _playedHud = null;
+        if (played.Hud is { Length: 0 })
         {
-            _overlay = new SceneOverlay { UIContext = ui.UIContext, FillsView = true, Inset = Inset };
-            _overlay.ClaimRenderScope(_marks);
-            ui.Show(_overlay);
-            _input?.Show(_overlay, Window);
+            return null;
         }
 
-        try
+        if (played.Hud != null)
         {
-            Shown = (Hud)Activator.CreateInstance(startup);
-        }
-        catch (Exception exception)
-        {
-            Log.Logger.Error(exception, "The HUD {Hud} could not be made", startup.FullName);
-            _startup = null;
-            return false;
+            _playedHud = hasCode ? worldCode.FindType<Hud>(played.Hud) : null;
+            if (_playedHud != null)
+            {
+                return _playedHud;
+            }
+
+            Log.Logger.Warning("The HUD {Hud} of {Entity} is not of the game's code: the one it comes with is shown",
+                played.Hud, played.Owner.Name);
         }
 
-        // Under the overlay its view model is taken, as a view's is once it joins a tree.
-        _overlay.Children.Add(Shown);
-        return true;
+        if (played.StandardHud != null)
+        {
+            var standard = Type.GetType(played.StandardHud, throwOnError: false);
+            _playedHud = typeof(Hud).IsAssignableFrom(standard) ? standard : null;
+        }
+
+        return _playedHud;
     }
 
     // The scene's startup HUD, else the game's, of the world's code: looked up again once the code is replaced or the
@@ -227,12 +269,6 @@ public sealed class HUDProcessor : RenderingProcessor
         }
 
         return _startup;
-    }
-
-    // A HUD let go of takes its view model with it: made for its showing alone, as an overlay's is.
-    private static void Release(Hud hud)
-    {
-        (hud.DataContext as IDisposable)?.Dispose();
     }
 
     private void TakeUniverseUI()
@@ -303,12 +339,15 @@ public sealed class HUDProcessor : RenderingProcessor
     private void Forget()
     {
         var overlay = _overlay;
-        var shown = Shown;
+        var games = _games;
+        var played = _played;
         var marks = _marks;
+        _games = new HudLayer();
+        _played = new HudLayer();
         _marks = new RenderDirtyScope();
         _overlay = null;
-        Shown = null;
         _lookedIn = null;
+        _playedLookedIn = null;
         if (_ui is not { } ui || overlay == null)
         {
             return;
@@ -320,7 +359,8 @@ public sealed class HUDProcessor : RenderingProcessor
         {
             input?.Forget(overlay);
             overlay.Children.Clear();
-            if (shown != null) Release(shown);
+            games.Release();
+            played.Release();
             marks.Retire();
         });
     }

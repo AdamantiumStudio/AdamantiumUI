@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Adamantium.Apple.Foundation;
 using Adamantium.Apple.GameController;
 using Adamantium.Apple.ObjectiveC;
+using Adamantium.MacOS.IOKit;
 using Adamantium.Multiverse.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;
@@ -12,6 +13,7 @@ internal sealed class MacOSGamepad : Gamepad
 {
     private static readonly IntPtr GuideProperty = Property("buttonHome");
     private static readonly IntPtr ShareProperty = Property("buttonShare");
+    private static readonly IntPtr FirstPaddleProperty = Property("paddleButton1");
 
     private static readonly (GamepadButton Button, IntPtr Selector)[] Buttons =
     [
@@ -24,7 +26,7 @@ internal sealed class MacOSGamepad : Gamepad
         // An Xbox gamepad's. The Elite's paddles are buttons of their own on its default profile only: on another they
         // press what it maps them to.
         (GamepadButton.Share, ShareProperty),
-        (GamepadButton.Paddle1, Property("paddleButton1")), (GamepadButton.Paddle2, Property("paddleButton2")),
+        (GamepadButton.Paddle1, FirstPaddleProperty), (GamepadButton.Paddle2, Property("paddleButton2")),
         (GamepadButton.Paddle3, Property("paddleButton3")), (GamepadButton.Paddle4, Property("paddleButton4"))
     ];
 
@@ -51,6 +53,8 @@ internal sealed class MacOSGamepad : Gamepad
     private readonly MacOSGamepadMotor _leftTrigger;
     private readonly MacOSGamepadMotor _rightTrigger;
     private readonly bool _hasMotorsApart;
+    // Null for a gamepad with no paddles.
+    private readonly MacOSElitePaddles _paddles;
     private IntPtr _controller;
 
     internal MacOSGamepad(IntPtr controller)
@@ -58,6 +62,13 @@ internal sealed class MacOSGamepad : Gamepad
         _controller = NSObject.Retain(controller);
         Name = GCController.NameOf(controller) ?? string.Empty;
         Face = FaceOf(GCController.CategoryOf(controller));
+        // GameController tells no numbers: the device of the same name among the system's has them.
+        Model = HidDevices.TryFind(Name, out var vendor, out var product)
+            ? GamepadModels.Of(vendor, product)
+            : ModelOf(GCController.CategoryOf(controller));
+        if (Model == GamepadModel.XboxElite)
+            _paddles = new MacOSElitePaddles(vendor, product);
+
         var gamepad = GCController.GamepadOf(controller);
         // A property of its kind that is empty now - the Elite's paddles before it is on its default profile - is read all
         // the same.
@@ -104,7 +115,13 @@ internal sealed class MacOSGamepad : Gamepad
 
     public override GamepadFace Face { get; }
 
+    public override GamepadModel Model { get; }
+
     public override GamepadButton SupportedButtons => Ask(SupportedBy);
+
+    public override GamepadButton WithheldButtons => Ask(WithheldBy);
+
+    public override void RequestWithheldButtons() => HidAccess.Request();
 
     public override GamepadState GetState() => Ask(Read);
 
@@ -123,6 +140,7 @@ internal sealed class MacOSGamepad : Gamepad
         {
             controller = _controller;
             _controller = IntPtr.Zero;
+            _paddles?.Dispose();
         }
 
         if (controller == IntPtr.Zero)
@@ -163,8 +181,23 @@ internal sealed class MacOSGamepad : Gamepad
                 supported |= button;
         }
 
+        if (ReadsPaddlesItself(supported) && _paddles.TryRead(out _))
+            supported |= MacOSElitePaddles.All;
+
         return supported;
     }
+
+    private GamepadButton WithheldBy(IntPtr gamepad)
+    {
+        if (!ReadsPaddlesItself(SupportedBy(gamepad)) || !_paddles.IsWithheld)
+            return GamepadButton.None;
+
+        return MacOSElitePaddles.All;
+    }
+
+    // GameController gives some Elites' paddles and says nothing of others'.
+    private bool ReadsPaddlesItself(GamepadButton supported) =>
+        _paddles != null && (supported & MacOSElitePaddles.All) == 0;
 
     private GamepadState Read(IntPtr gamepad)
     {
@@ -174,6 +207,10 @@ internal sealed class MacOSGamepad : Gamepad
             if (GCController.IsPressed(GCController.PartOf(gamepad, selector)))
                 buttons |= button;
         }
+
+        if (_paddles != null && GCController.PartOf(gamepad, FirstPaddleProperty) == IntPtr.Zero
+            && _paddles.TryRead(out var paddles))
+            buttons |= paddles;
 
         var dpad = GCController.PartOf(gamepad, DpadProperty);
         foreach (var (button, selector) in Directions)
@@ -207,6 +244,15 @@ internal sealed class MacOSGamepad : Gamepad
         _ when category.Contains("Switch", StringComparison.OrdinalIgnoreCase) ||
                category.Contains("Joy-Con", StringComparison.OrdinalIgnoreCase) => GamepadFace.Nintendo,
         _ => GamepadFace.Unknown
+    };
+
+    // What the category alone tells: an Elite is "Xbox One" as the others are.
+    internal static GamepadModel ModelOf(string category) => category switch
+    {
+        "DualSense" => GamepadModel.DualSense,
+        "DualShock 4" => GamepadModel.DualShock4,
+        _ when FaceOf(category) == GamepadFace.Xbox => GamepadModel.Xbox,
+        _ => GamepadModel.Unknown
     };
 
     private static IntPtr Property(string name) => ObjCRuntime.RegisterSelector(name);

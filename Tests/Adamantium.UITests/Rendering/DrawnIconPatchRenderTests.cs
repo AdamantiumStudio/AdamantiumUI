@@ -69,7 +69,8 @@ public class DrawnIconPatchRenderTests
             var session = context.ForControl(this);
             for (var i = 0; i < Count; i++)
             {
-                session.DrawGeometry(_fill, _shape, Outline, Matrix4x4.CreateTranslation<float>(10, 40 + i * 24, 0));
+                // Clear of one another, outlines included: one lying on another is drawn in a flush after it.
+                session.DrawGeometry(_fill, _shape, Outline, Matrix4x4.CreateTranslation<float>(10, 40 + i * 36, 0));
             }
         }
     }

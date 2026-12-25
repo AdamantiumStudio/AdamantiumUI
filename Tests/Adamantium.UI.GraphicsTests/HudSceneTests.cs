@@ -196,6 +196,46 @@ public partial class HudSceneTests
         });
     }
 
+    // What the player is in charge of brings its HUD, under the game's own; with the player gone, it goes.
+    [Test]
+    public void WhatThePlayerIsInChargeOf_BringsItsHud_UnderTheGames()
+    {
+        GiveCode();
+        var car = new PlayedCar { IsPlayerControlled = true };
+        var entity = new Entity(null, "Car");
+        entity.AddComponent(car);
+        _universe.EntityWorld.EntityManager.AddEntity(entity);
+
+        var both = Draw("hud-played-car.png");
+        var shown = _hud.ShownOfPlayed;
+        car.IsPlayerControlled = false;
+        var left = Draw("hud-left-car.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.InstanceOf<TopHud>(), "the one it comes with");
+            Assert.That(Shows(both, new Vector2F(20, 8), Red), Is.True, Describe(both, new Vector2F(20, 8)));
+            Assert.That(Shows(both, new Vector2F(20, Size - 8), Red), Is.True, "the game's too");
+            Assert.That(_hud.ShownOfPlayed, Is.Null);
+            Assert.That(Shows(left, new Vector2F(20, 8), Red), Is.False, "gone with the player");
+            Assert.That(Shows(left, new Vector2F(20, Size - 8), Red), Is.True, "the game's stays");
+        });
+    }
+
+    [TestCase("", null, TestName = "AnEmptyHudName_IsNone")]
+    [TestCase("Adamantium.UI.GraphicsTests.NoSuchHud", typeof(TopHud), TestName = "AHudNotFound_IsTheStandardOne")]
+    public void TheHudOfWhatThePlayerIsInChargeOf(string named, Type expected)
+    {
+        GiveCode();
+        var entity = new Entity(null, "Car");
+        entity.AddComponent(new PlayedCar { IsPlayerControlled = true, Hud = named });
+        _universe.EntityWorld.EntityManager.AddEntity(entity);
+
+        Draw("hud-named.png");
+
+        Assert.That(_hud.ShownOfPlayed?.GetType(), Is.EqualTo(expected));
+    }
+
     [Test]
     public void CodeNamingNoHud_DrawsNone()
     {

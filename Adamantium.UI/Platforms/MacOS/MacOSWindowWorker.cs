@@ -108,6 +108,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         TextInput = new AppleTextInput(this);
         UIContext.Focus.Moved += OnFocusMoved;
         window.Closed += OnWindowClosed;
+        _platform.Screens.Changed += OnScreensChanged;
 
         var width = InitialExtent(window.ClientWidth, window.Width, DefaultWidth);
         var height = InitialExtent(window.ClientHeight, window.Height, DefaultHeight);
@@ -153,6 +154,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         window.SetSurfaceHandle(_layer);
         window.DpiScale = new Vector2<double>(_scale, _scale);
         window.DisplayRefreshRate = RefreshRate();
+        window.DisplayPixelRatio = MacOSDisplays.PixelRatioOf(ScreenOfWindow);
         var frame = NSWindow.FrameOf(_nsWindow);
         window.Width = frame.Size.Width * _scale;
         window.Height = frame.Size.Height * _scale;
@@ -1085,6 +1087,13 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         });
     }
 
+    // Another mode of the monitor may keep the window's scale, and AppKit tells the window nothing then.
+    private void OnScreensChanged(object sender, EventArgs e)
+    {
+        if (!_closed)
+            OnScaleChanged();
+    }
+
     internal void OnScaleChanged()
     {
         _scale = NSWindow.BackingScaleFactorOf(_nsWindow);
@@ -1093,6 +1102,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         UpdatePlacement();
         var scale = new Vector2<double>(_scale, _scale);
         var rate = RefreshRate();
+        var pixelRatio = MacOSDisplays.PixelRatioOf(ScreenOfWindow);
         var frame = NSWindow.FrameOf(_nsWindow);
         var width = frame.Size.Width * _scale;
         var height = frame.Size.Height * _scale;
@@ -1105,6 +1115,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _window.Width = width;
             _window.Height = height;
             _window.DisplayRefreshRate = rate;
+            _window.DisplayPixelRatio = pixelRatio;
         });
     }
 
@@ -1305,6 +1316,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _closed = true;
         UIContext.Focus.Moved -= OnFocusMoved;
+        _platform.Screens.Changed -= OnScreensChanged;
         _window.StateChanged -= WindowOnStateChanged;
         _window.ResizeModeChanged -= WindowOnResizeModeChanged;
         _platform.Unregister(this);
@@ -1345,10 +1357,15 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         CAMetalLayer.SetDrawableSize(_layer, new CGSize(width * _scale, height * _scale));
     }
 
-    private double RefreshRate()
+    private double RefreshRate() => NSScreen.MaximumFramesPerSecondOf(ScreenOfWindow);
+
+    private IntPtr ScreenOfWindow
     {
-        var screen = NSWindow.ScreenOf(_nsWindow);
-        return NSScreen.MaximumFramesPerSecondOf(screen != IntPtr.Zero ? screen : NSScreen.Main);
+        get
+        {
+            var screen = NSWindow.ScreenOf(_nsWindow);
+            return screen != IntPtr.Zero ? screen : NSScreen.Main;
+        }
     }
 
     private Vector2<double> PositionOf(IntPtr nsEvent)
