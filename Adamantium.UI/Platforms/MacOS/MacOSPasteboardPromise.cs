@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;

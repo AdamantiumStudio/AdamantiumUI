@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
+using Adamantium.Apple.QuartzCore;
 using Adamantium.MacOS.AppKit;
 using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
-using Adamantium.MacOS.QuartzCore;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
@@ -426,7 +427,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         BringCursorIn();
         _relativeMouse = true;
         _platform.IsMouseRelative = true;
-        CoreGraphicsInterop.AssociateMouseAndCursor(false);
+        CGMouseCursor.AssociateWithMouse(false);
         NSCursor.Hide();
     }
 
@@ -444,7 +445,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         }
 
         var fromTop = NSScreen.FrameOf(screens[0]).Size.Height - (client.Origin.Y + client.Size.Height / 2);
-        CoreGraphicsInterop.WarpCursor(new CGPoint(client.Origin.X + client.Size.Width / 2, fromTop));
+        CGMouseCursor.Warp(new CGPoint(client.Origin.X + client.Size.Width / 2, fromTop));
     }
 
     private void LeaveRelativeMouse()
@@ -454,7 +455,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _relativeMouse = false;
         _platform.IsMouseRelative = false;
-        CoreGraphicsInterop.AssociateMouseAndCursor(true);
+        CGMouseCursor.AssociateWithMouse(true);
         NSCursor.Unhide();
     }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;

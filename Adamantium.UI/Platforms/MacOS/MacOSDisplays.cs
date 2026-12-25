@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
 using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 
@@ -153,8 +154,8 @@ internal sealed unsafe class MacOSDisplays : IDisplayPlatform
     private static string IdOf(IntPtr screen, HashSet<string> taken)
     {
         var display = NSScreen.DisplayIdOf(screen);
-        var id = $"{CoreGraphicsInterop.DisplayVendor(display):X}-{CoreGraphicsInterop.DisplayModel(display):X}-" +
-                 $"{CoreGraphicsInterop.DisplaySerial(display):X}";
+        var id = $"{CGDisplay.GetVendor(display):X}-{CGDisplay.GetModel(display):X}-" +
+                 $"{CGDisplay.GetSerialNumber(display):X}";
         var unique = id;
         for (var next = 2; !taken.Add(unique); next++)
             unique = $"{id}-{next}";
