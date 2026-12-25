@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -130,7 +131,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
 
     public static readonly AdamantiumProperty InertiaFrictionProperty = AdamantiumProperty.Register(
         nameof(InertiaFriction), typeof(double), typeof(ScrollViewer),
-        new PropertyMetadata(6.0, OnInertiaSettingChanged));
+        new PropertyMetadata(PanInertia.ListFriction, OnInertiaSettingChanged));
 
     public static readonly AdamantiumProperty InertiaSmoothRateProperty = AdamantiumProperty.Register(
         nameof(InertiaSmoothRate), typeof(double), typeof(ScrollViewer),
@@ -272,7 +273,8 @@ public class ScrollViewer : ContentControl, IScrollViewer
         set => SetValue(IsInertiaEnabledProperty, value);
     }
 
-    /// <summary>Flick velocity decay per second - higher stops a fling sooner (coasts less). Default 6.</summary>
+    /// <summary>Flick velocity decay per second - higher stops a fling sooner (coasts less). Default 2, as the
+    /// lists of iOS.</summary>
     public double InertiaFriction
     {
         get => GetValue<double>(InertiaFrictionProperty);

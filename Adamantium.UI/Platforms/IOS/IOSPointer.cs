@@ -14,6 +14,9 @@ internal sealed class IOSPointer(IWindow window, IUIContext context, IOSInput in
 {
     private InputModifiers _held;
 
+    /// <summary>Whether a button is held.</summary>
+    internal bool IsDown => _held != InputModifiers.None;
+
     /// <summary>A step of a hover (<see cref="UIHoverGestureRecognizer"/>).</summary>
     internal void Hover(IntPtr recognizer, IntPtr view)
     {

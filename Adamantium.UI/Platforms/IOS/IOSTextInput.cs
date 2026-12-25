@@ -33,6 +33,9 @@ internal sealed class IOSTextInput : ITextInputTarget
         context.Focus.Moved += OnFocusMoved;
     }
 
+    /// <summary>The caret was put elsewhere: by typing, by a tap or with the focus.</summary>
+    internal event Action CaretMoved;
+
     internal bool TakesText { get; private set; }
 
     /// <summary>Whether an entry with the focus brings the keyboard on the display up: not until the user first touches
@@ -83,6 +86,7 @@ internal sealed class IOSTextInput : ITextInputTarget
     /// <summary>Has the keys go where the focus is, and shows the keyboard or hides it.</summary>
     internal void FollowFocus()
     {
+        CaretMoved?.Invoke();
         TakesText = FindEntry() != null;
         var view = TakesText ? _textView : _keysView;
         var showedKeyboard = ShowsKeyboard;
@@ -119,8 +123,10 @@ internal sealed class IOSTextInput : ITextInputTarget
         }
     }
 
-    /// <summary>Scrolls the entry typed into back into view: the keyboard may have come up over it.</summary>
-    internal void ShowEntry() => (FindEntry() as UIComponent)?.BringIntoView();
+    /// <summary>What the user is to see as they type: the entry, or a tall one's caret; empty for none.</summary>
+    internal Rect FindShown() => FindEntry() is IUIComponent entry
+        ? EntryAboveKeyboard.FindShown(entry.TransformBoundsToVisual(_window), _window.InputMethodCaret)
+        : Rect.Empty;
 
     internal void SetSecret(bool isSecret)
     {
@@ -292,6 +298,7 @@ internal sealed class IOSTextInput : ITextInputTarget
         if (!_window.IsClosed)
         {
             report();
+            CaretMoved?.Invoke();
         }
     });
 }

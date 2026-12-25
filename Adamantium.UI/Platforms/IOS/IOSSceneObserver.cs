@@ -96,7 +96,8 @@ internal static unsafe class IOSSceneObserver
 
     [UnmanagedCallersOnly]
     private static void OnKeyboardMoving(IntPtr self, IntPtr selector, IntPtr notification) =>
-        PlatformOf(self).MakeRoomForKeyboard(UIKeyboard.FrameOf(notification));
+        PlatformOf(self).MakeRoomForKeyboard(UIKeyboard.FrameOf(notification), UIKeyboard.DurationOf(notification),
+            UIKeyboard.CurveOf(notification));
 
     [UnmanagedCallersOnly]
     private static void OnStart(IntPtr self, IntPtr selector, IntPtr nothing) => PlatformOf(self).RunApplication();

@@ -12,6 +12,11 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class PanInertia
 {
+    /// <summary>The <see cref="Friction"/> of a flicked list: as those of iOS, which slow by 0.998 a millisecond.</summary>
+    internal const double ListFriction = 2.0;
+
+    // In seconds.
+    private const double SlowestWayIn = 0.25;
     private const double SettledDistance = 0.5;
     private const double StuckDistance = 0.01;
 
@@ -292,7 +297,7 @@ public sealed class PanInertia
 
         var past = position - edge;
 
-        // A throw back in glides as inside while it can still reach the edge; the spring's own way back does not.
+        // A throw back in glides as inside while it soon reaches the edge; the spring's own way back does not.
         thrownIn = thrownIn && ThrownIn(past, velocity);
 
         if (past == 0 || thrownIn)
@@ -325,8 +330,10 @@ public sealed class PanInertia
         return (edge + left, rest, false);
     }
 
+    // Fast enough to glide to the edge within SlowestWayIn; a slower one would crawl there, and is the spring's.
     private bool ThrownIn(double past, double velocity) =>
-        past != 0 && Math.Sign(velocity) != Math.Sign(past) && Math.Abs(velocity) / Friction >= Math.Abs(past);
+        past != 0 && Math.Sign(velocity) != Math.Sign(past) &&
+        Math.Abs(velocity) * (1 - Math.Exp(-Friction * SlowestWayIn)) >= Math.Abs(past) * Friction;
 
     private double Cap(double velocity, double farthest)
     {

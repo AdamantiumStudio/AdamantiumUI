@@ -64,6 +64,11 @@ internal static unsafe class IOSContentView
                 window.Touches.Take(touch, uiEvent, view, type);
             }
         }
+
+        if (type is RawPointerEventType.Up or RawPointerEventType.Cancel)
+        {
+            window.SlideAfterRelease();
+        }
     }
 
     [UnmanagedCallersOnly]

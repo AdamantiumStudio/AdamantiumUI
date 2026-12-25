@@ -6,6 +6,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
+using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Platforms.Apple;
 
 namespace Adamantium.UI.Platforms.IOS;
@@ -16,11 +17,11 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
 {
     private const double SmallestPinch = 0.01;
 
-    // How UIKit's own lists slow down, by 0.998 a millisecond, and the speed they stop at, in points a second.
-    private const double SlowingPerSecond = 2.002;
+    // The speed UIKit's own lists stop at, in points a second.
     private const double SlowestGlide = 15;
 
     private readonly AppleWheel _wheel = new(context);
+    private Vector2<double> _panned;
     private IntPtr _glide;
     private Vector2<double> _speed;
     private double _shownAt;
@@ -37,7 +38,15 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
 
         StopGliding();
         Note(recognizer, view);
-        Scroll(type, ToVector(UIPanGestureRecognizer.TakeTranslation(recognizer, view)));
+        if (type == RawTrackpadEventType.Started)
+        {
+            _panned = Vector2<double>.Zero;
+        }
+
+        // Not taken from the recognizer, which would forget how fast the fingers go.
+        var panned = ToVector(UIPanGestureRecognizer.TranslationIn(recognizer, view));
+        Scroll(type, panned - _panned);
+        _panned = panned;
         var speed = ToVector(UIPanGestureRecognizer.VelocityIn(recognizer, view));
         if (UIGestureRecognizer.StateOf(recognizer) == UIGestureRecognizerState.Ended && speed.Length() > SlowestGlide)
         {
@@ -102,8 +111,8 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
         var shownAt = CADisplayLink.TargetTimestampOf(link);
         var elapsed = shownAt - (_shownAt == 0 ? CADisplayLink.TimestampOf(link) : _shownAt);
         _shownAt = shownAt;
-        var left = Math.Exp(-SlowingPerSecond * elapsed);
-        var moved = _speed * ((1 - left) / SlowingPerSecond);
+        var left = Math.Exp(-PanInertia.ListFriction * elapsed);
+        var moved = _speed * ((1 - left) / PanInertia.ListFriction);
         _speed *= left;
         Scroll(RawTrackpadEventType.Inertia, moved);
         if (_speed.Length() < SlowestGlide)

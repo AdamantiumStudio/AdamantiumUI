@@ -54,7 +54,7 @@ public class TabStripScroller : InputUIComponent, IContainer, IFingerScrolled
     {
         ClipToBounds = true;
         PointerWheelChanged += OnWheel;
-        _inertia = new PanInertia(this, ReadOffset, ShowAt);
+        _inertia = new PanInertia(this, ReadOffset, ShowAt) { Friction = PanInertia.ListFriction };
         _ = new FingerScroll(this, _inertia);
 
         // A drag crossing the strip pans it - but that is driven by the drag itself (DragDrop.AutoScroll), not by a
