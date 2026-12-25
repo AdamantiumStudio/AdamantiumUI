@@ -41,6 +41,10 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <!-- Down the side of a window the line is between the tray and what stands beside it. -->
+        <PropertyTrigger Property="Orientation" Value="Vertical">
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+        </PropertyTrigger>
     </Style>
 
     <!-- A bar's grip: two hairline rules, the editor's grip - tertiary at rest, primary under the pointer, as a row's drag

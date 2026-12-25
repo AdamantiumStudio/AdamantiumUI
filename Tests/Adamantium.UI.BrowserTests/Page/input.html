@@ -35,6 +35,7 @@
         const application = await dotnet.create();
         const { Adamantium } = await application.getAssemblyExports('Adamantium.UI.BrowserTests.Page');
         window.openAnother = Adamantium.UI.BrowserTests.Page.PageApplication.OpenAnother;
+        window.showSplash = Adamantium.UI.BrowserTests.Page.PageApplication.ShowSplashFor;
         await application.runMain();
     };
     run().catch(error => window.errors.push(`${error?.stack ?? error}`));

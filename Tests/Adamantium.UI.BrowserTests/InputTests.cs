@@ -225,6 +225,18 @@ public class InputTests
             Is.EqualTo("true"));
     }
 
+    [Test]
+    public async Task TheSplashWindow_IsShown_UntilTheWorkIsDone()
+    {
+        await _page.EvaluateAsync("document.getElementById('beside').dataset.adamantiumWindow = 'SplashWindow'");
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("window.showSplash(500)");
+
+        Assert.That(await WaitForAnotherAsync("canvas.parentElement.id"), Is.EqualTo("beside"));
+        await UntilAsync(async () => await _page.EvaluateAsync("document.querySelector('#beside > canvas') === null")
+            == bool.TrueString, "the splash window has not gone");
+    }
+
     private async Task<string> WaitForAnotherAsync(string asked, string where = ".small")
     {
         for (var tries = 0; tries < 200; tries++)

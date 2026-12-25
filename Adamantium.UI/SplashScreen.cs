@@ -12,8 +12,9 @@ using Adamantium.UI.Platforms.Windows;
 namespace Adamantium.UI;
 
 /// <summary>Runs the splash window on a thread and a connection to the window system of its own, so that it
-/// shows, moves and answers its close button while the application's own thread is busy starting. On macOS the thread is
-/// the application's own (<see cref="IsOnApplicationThread"/>): it draws throughout and answers between steps.</summary>
+/// shows, moves and answers its close button while the application's own thread is busy starting. On macOS and on a page
+/// in a browser the thread is the application's own (<see cref="IsOnApplicationThread"/>): it answers between steps.
+/// </summary>
 internal sealed class SplashScreen : ISplashScreen
 {
     private readonly UIApplication _application;
@@ -64,12 +65,16 @@ internal sealed class SplashScreen : ISplashScreen
     /// <summary>Whether the window was closed, or asked to close, already.</summary>
     public bool IsHandedOver => Volatile.Read(ref _handedOver) != 0;
 
-    /// <summary>Whether this platform shows a splash window.</summary>
-    public static bool IsSupported => Configuration.Platform is Platform.Linux or Platform.Windows or Platform.OSX;
+    /// <summary>Whether this platform shows a splash window while the application runs.</summary>
+    public static bool IsSupported => IsShownAtStart || OperatingSystem.IsBrowser();
 
-    /// <summary>Whether the window lives on the application's own thread - AppKit knows no other - which then has to
-    /// answer it between the steps of the start.</summary>
-    public bool IsOnApplicationThread => Configuration.Platform == Platform.OSX;
+    /// <summary>Whether it shows one while the application starts too. A page in a browser does not: it is not drawn
+    /// before the start's steps are through.</summary>
+    public static bool IsShownAtStart => Configuration.Platform is Platform.Linux or Platform.Windows or Platform.OSX;
+
+    /// <summary>Whether the window lives on the application's own thread - AppKit and a page know no other - which then
+    /// has to answer it between the steps of the start.</summary>
+    public bool IsOnApplicationThread => Configuration.Platform == Platform.OSX || OperatingSystem.IsBrowser();
 
     public void Start()
     {
@@ -77,14 +82,15 @@ internal sealed class SplashScreen : ISplashScreen
         if (IsOnApplicationThread)
         {
             _stop.Token.Register(End);
-            ((MacOSPlatform)_application.Container.Resolve<IApplicationPlatform>()).RunOnMainThread(() =>
+            if (_application.Container.Resolve<IApplicationPlatform>() is MacOSPlatform macOS)
             {
-                TryOpen();
-                if (Window == null)
-                {
-                    _stop.Cancel();
-                }
-            });
+                macOS.RunOnMainThread(OpenOrEnd);
+            }
+            else
+            {
+                OpenOrEnd();
+            }
+
             return;
         }
 
@@ -129,6 +135,15 @@ internal sealed class SplashScreen : ISplashScreen
     {
         Interlocked.Exchange(ref _handedOver, 1);
         _stop.Cancel();
+    }
+
+    private void OpenOrEnd()
+    {
+        TryOpen();
+        if (Window == null)
+        {
+            _stop.Cancel();
+        }
     }
 
     private void TryOpen()
@@ -260,11 +275,20 @@ internal sealed class SplashScreen : ISplashScreen
         _platform.InvokeAsync(_stop.Cancel);
     }
 
-    private IApplicationPlatform CreatePlatform() => Configuration.Platform switch
+    private IApplicationPlatform CreatePlatform()
     {
-        Platform.Linux => new WaylandPlatform(false),
-        Platform.Windows => new WindowsPlatform(false),
-        Platform.OSX => new MacOSPlatform((MacOSPlatform)_application.Container.Resolve<IApplicationPlatform>()),
-        _ => throw new PlatformNotSupportedException($"No splash window on {Configuration.Platform} yet.")
-    };
+        // A page has one window system: the splash window is one canvas more.
+        if (OperatingSystem.IsBrowser())
+        {
+            return _application.Container.Resolve<IApplicationPlatform>();
+        }
+
+        return Configuration.Platform switch
+        {
+            Platform.Linux => new WaylandPlatform(false),
+            Platform.Windows => new WindowsPlatform(false),
+            Platform.OSX => new MacOSPlatform((MacOSPlatform)_application.Container.Resolve<IApplicationPlatform>()),
+            _ => throw new PlatformNotSupportedException($"No splash window on {Configuration.Platform} yet.")
+        };
+    }
 }

@@ -86,6 +86,11 @@
         <Setter Property="BackgroundPressed" Value="{ThemeResource AccentFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ThemeResource AccentFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ThemeResource AccentForegroundColor}"/>
+        <!-- Out of use, the outline of any button: a bright one round a gray button reads as the ring of the focus. -->
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="InnerBorder" Property="BorderBrush"
+                    Value="{ResourceReference ControlStrokeColorDefault}"/>
+        </PropertyTrigger>
     </Style>
 
     <!-- The borderless icon button: a subtle plate under the pointer that pressing darkens. -->

@@ -388,7 +388,12 @@ public class Clock : Control
 
     private void BuildDigital()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        // As high as its figures, in the middle of whatever room the clock is given.
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         _host.Children.Add(row);
         if (ClockStyle == ClockStyle.Text)
         {

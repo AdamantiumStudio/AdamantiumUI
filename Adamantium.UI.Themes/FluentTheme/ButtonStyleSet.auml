@@ -92,6 +92,10 @@
         <Setter Property="BackgroundPressed" Value="{ThemeResource AccentFillColorTertiary}"/>
         <Setter Property="BackgroundDisabled" Value="{ThemeResource AccentFillColorDisabled}"/>
         <Setter Property="ForegroundPressed" Value="{ThemeResource AccentForegroundColor}"/>
+        <!-- The outline goes out with the fill: a bright one round a gray button reads as the ring of the focus. -->
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="InnerBorder" Property="BorderBrush" Value="{ThemeResource AccentFillColorDisabled}"/>
+        </PropertyTrigger>
     </Style>
 
     <!-- A pager's step arrow: the button template without resting chrome, fixed height and minimum width like every

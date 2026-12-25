@@ -1260,7 +1260,7 @@ public class ToolBarTrayTests
     }
 
     // The room between bars is the tray's, only between neighbors: a bar alone down the side stands in the middle of
-    // its tray, and along a row the last bar ends where the tray's padding begins.
+    // its tray, the line at the tray's side apart, and along a row the last bar ends where the tray's padding begins.
     [TestCaseSource(nameof(StyleSets))]
     public void TheRoomBetweenBars_IsOnlyBetweenThem(System.Type styleSet)
     {
@@ -1272,7 +1272,7 @@ public class ToolBarTrayTests
         var column = new Border { Width = 400, Height = 800, Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { side } } };
         Show(column);
         var leftRoom = At(down, side).X;
-        var rightRoom = side.RenderSize.Width - leftRoom - down.RenderSize.Width;
+        var rightRoom = side.RenderSize.Width - side.BorderThickness.Right - leftRoom - down.RenderSize.Width;
 
         var first = Bar("First", 0, 0);
         var second = Bar("Second", 0, 1);

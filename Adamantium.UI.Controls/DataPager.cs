@@ -56,6 +56,7 @@ public class DataPager : Control
     private NumericUpDown _pageBox;
     private DropDown _pageSizes;
     private IPagedSource _paged;
+    private bool _isPageSizeTaken;
 
     // The parts the WIDTH took away, as opposed to the ones the author turned off. Kept apart so the two can be told
     // apart: an author's DisplayMode is a decision and this is a consequence, and mixing them would make a part that
@@ -79,7 +80,8 @@ public class DataPager : Control
     public static readonly AdamantiumProperty PagedSourceProperty = AdamantiumProperty.Register(nameof(PagedSource),
         typeof(object), typeof(DataPager), new PropertyMetadata(null));
 
-    /// <summary>How many items a page holds.</summary>
+    /// <summary>How many items a page holds. Until it is set, as many as the source says; 25 of one that does not.
+    /// </summary>
     public static readonly AdamantiumProperty PageSizeProperty = AdamantiumProperty.Register(nameof(PageSize),
         typeof(int), typeof(DataPager), new PropertyMetadata(25, OnPageSizeChanged));
 
@@ -424,8 +426,13 @@ public class DataPager : Control
     // finally makes the selection possible.
     private void SyncPageSizePicker()
     {
-        if (_pageSizes == null || Equals(_pageSizes.SelectedItem, PageSize)) return;
-        if (_pageSizes.Items.Contains(PageSize)) _pageSizes.SelectedItem = PageSize;
+        if (_pageSizes == null) return;
+
+        // A size not on offer - the source's own - is shown all the same.
+        _pageSizes.Placeholder = PageSize;
+        if (Equals(_pageSizes.SelectedItem, PageSize)) return;
+
+        _pageSizes.SelectedItem = _pageSizes.Items.Contains(PageSize) ? PageSize : null;
     }
 
     private void OnFirstClick(object sender, RoutedEventArgs e) => MoveToFirstPage();
@@ -466,6 +473,7 @@ public class DataPager : Control
         if (component is not DataPager pager) return;
 
         var size = (int)e.NewValue;
+        pager._isPageSizeTaken = false;
         if (pager._paged != null) pager._paged.PageSize = size;
 
         // The picker follows a size set from anywhere else - a binding, code, another pager over the same view - so the
@@ -511,7 +519,7 @@ public class DataPager : Control
             if (Math.Abs(step - PageSize) < Math.Abs(nearest - PageSize))
                 nearest = step;
 
-        SetCurrentValue(PageSizeProperty, nearest);
+        TakePageSize(nearest);
     }
 
     private static void OnDisplayModeChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
@@ -770,7 +778,14 @@ public class DataPager : Control
 
         if (_paged != null)
         {
-            _paged.PageSize = PageSize;
+            if (_paged.PageSize <= 0 || IsPageSizeGiven())
+            {
+                _paged.PageSize = PageSize;
+            }
+            else
+            {
+                TakePageSize(_paged.PageSize);
+            }
         }
 
         Follow(nameof(_paged), _paged, OnPagedPropertyChanged);
@@ -779,6 +794,15 @@ public class DataPager : Control
             : null);
         PagedSource = _paged;
         Refresh();
+    }
+
+    private bool IsPageSizeGiven() => GetValueSource(PageSizeProperty) != ValuePriority.Default && !_isPageSizeTaken;
+
+    private void TakePageSize(int size)
+    {
+        var isTaken = !IsPageSizeGiven();
+        SetCurrentValue(PageSizeProperty, size);
+        _isPageSizeTaken = isTaken;
     }
 
     // A view the pager makes lives on the pager's loop: changes from other threads are taken in there.
@@ -811,6 +835,7 @@ public class DataPager : Control
         PageCount = pages ?? -1;
         TotalItemCount = _paged.TotalItemCount ?? -1;
         IsPageChanging = _paged.IsPageChanging;
+        if (_paged.PageSize > 0 && _paged.PageSize != PageSize) TakePageSize(_paged.PageSize);
 
         if (PageIndex != _paged.PageIndex) SetCurrentValue(PageIndexProperty, _paged.PageIndex);
 

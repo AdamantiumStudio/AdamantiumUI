@@ -12,7 +12,8 @@ namespace Adamantium.UI.Controls;
 /// Closing it before then cancels the start. It wears a theme of its own, never the application's, which is not made
 /// yet when it appears. It is in the task bar while it is up and, where the platform does that, stays above the main
 /// window. On macOS its thread is the application's own: it is drawn throughout the start, but answers the mouse only
-/// between the start's steps.</summary>
+/// between the start's steps. A page in a browser has none at the start, only when it is asked for by
+/// <see cref="IUIApplication.ShowSplash()"/>.</summary>
 public class SplashWindow : Window
 {
     public static readonly AdamantiumProperty ShowCloseButtonProperty = AdamantiumProperty.Register(nameof(ShowCloseButton),

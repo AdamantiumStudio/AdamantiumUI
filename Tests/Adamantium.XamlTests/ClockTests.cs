@@ -5,6 +5,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -254,6 +255,22 @@ public class ClockTests
 
         segments.MarkedParts = DurationParts.None;
         Assert.That(segments.Digits.SelectMany(d => d).Any(s => s.Classes.Contains("ClockSegmentMarked")), Is.False);
+    }
+
+    [TestCase(ClockStyle.Text)]
+    [TestCase(ClockStyle.SevenSegment)]
+    [TestCase(ClockStyle.Flip)]
+    public void InMoreRoomThanTheyNeed_TheFigures_StandInTheMiddle(ClockStyle style)
+    {
+        var clock = At(style, 18, 0, 0);
+        clock.Height = 300;
+        Shown(clock);
+
+        var row = clock.GetVisualDescendants().OfType<StackPanel>().First();
+        var above = row.ClipRectangle.Y;
+
+        Assert.That(row.RenderSize.Height, Is.LessThan(200));
+        Assert.That(above, Is.EqualTo(300 - above - row.RenderSize.Height).Within(1));
     }
 
     [Test]

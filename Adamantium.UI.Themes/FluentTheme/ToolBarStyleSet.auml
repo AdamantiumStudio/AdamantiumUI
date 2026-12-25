@@ -126,7 +126,7 @@
                                                 BorderThickness="{ResourceReference ToolBarContextFrameThickness}"
                                                 CornerRadius="{ResourceReference CornerRadiusDefault}"
                                                 Visibility="Collapsed"/>
-                                        <Path Data="M0,0 L4,4 L8,0"
+                                        <Path x:Name="OverflowGlyph" Data="M0,0 L4,4 L8,0"
                                               Stroke="{ResourceReference TextFillColorPrimary}" StrokeThickness="1"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Grid>
@@ -191,6 +191,10 @@
     <Style Selector="ToolBar">
         <PropertyTrigger Property="HasOverflowItems" Value="true">
             <Setter TargetName="PART_OverflowButton" Property="Visibility" Value="Visible"/>
+        </PropertyTrigger>
+        <!-- With its menu open the button is filled with the accent, and the arrow reads on it. -->
+        <PropertyTrigger Property="IsOverflowOpen" Value="true">
+            <Setter TargetName="OverflowGlyph" Property="Stroke" Value="{ThemeResource AccentForegroundColor}"/>
         </PropertyTrigger>
         <PropertyTrigger Property="ToolBarTray.IsLocked" Value="true">
             <Setter TargetName="PART_Grip" Property="Visibility" Value="Collapsed"/>
