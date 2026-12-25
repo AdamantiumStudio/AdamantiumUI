@@ -16,8 +16,13 @@ namespace Adamantium.UI.Platforms.IOS;
 /// the application's own; what it tells reaches the window as the next frame begins.</summary>
 internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService
 {
+    // How the window follows a caret that goes under the keyboard, or from under it; the curve is UIViewAnimationCurve's.
+    private const double CaretSlideSeconds = 0.2;
+    private const nint EaseInOut = 0;
+
     private IWindow _window;
     private IntPtr _root;
+    private IntPtr _belowStatusBar;
     private IntPtr _content;
     private IntPtr _layer;
     private double _scale = 1;
@@ -26,8 +31,10 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private IOSBackdrop _backdrop;
     private bool _isTextSecret;
 
-    // From when the window takes the size the keyboard left it until it has been laid out in it.
-    private bool _showsEntry;
+    // How far what the window draws is slid up for the keyboard, in points.
+    private double _raised;
+    private bool _slidesOnceReleased;
+    private bool _slidesOnceLaidOut;
 
     public IUIContext UIContext => context;
 
@@ -53,6 +60,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _window = window;
         TextInput = new IOSTextInput(window, context);
         TextInput.SetSecret(_isTextSecret);
+        TextInput.CaretMoved += FollowCaret;
         Touches = new IOSTouches(window, context, platform.Input, TextInput);
         Pointer = new IOSPointer(window, context, platform.Input, TextInput);
         Trackpad = new IOSTrackpad(window, context, platform.Input);
@@ -79,33 +87,44 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         LayoutManager.GetOrCreate(window).LayoutUpdated += OnLayoutUpdated;
     }
 
-    /// <summary>Lays what the window draws below the status bar and above the keyboard, and has the window take the
-    /// size that leaves.</summary>
+    /// <summary>Lays what the window draws below the status bar, and has the window take the size that leaves.</summary>
     internal void LayOut()
     {
         var bounds = UIView.BoundsOf(_root);
         var insets = UIView.SafeAreaInsetsOf(_root);
-        var covered = MeasureCovered(bounds.Size.Height);
         var frame = new CGRect(insets.Left, insets.Top, bounds.Size.Width - insets.Left - insets.Right,
-            bounds.Size.Height - insets.Top - covered);
-        if (frame == UIView.FrameOf(_content) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
+            bounds.Size.Height - insets.Top);
+        if (frame == UIView.FrameOf(_belowStatusBar) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
         {
             return;
         }
 
-        UIView.SetFrame(_content, frame);
-        UIView.SetFrame(_text, frame);
+        UIView.SetFrame(_belowStatusBar, frame);
         _corner = frame.Origin;
+        _raised = Math.Min(_raised, MeasureCovered());
+        UIView.SetFrame(_content, FindPlace());
+        UIView.SetFrame(_text, FindPlace());
         SizeLayer(frame.Size);
         context.Dispatcher.Post(() =>
         {
-            _showsEntry = covered > 0;
             TakeSize();
+            _slidesOnceLaidOut = true;
         });
     }
 
-    /// <summary>The keyboard on the display is about to come, to go or to change its size.</summary>
-    internal void MakeRoom() => UIView.SetNeedsLayout(_root);
+    /// <summary>Slides what the window draws, its size as it was, no further than the entry typed into needs to be above
+    /// the keyboard: in <paramref name="seconds"/>, along <paramref name="curve"/>.</summary>
+    internal void FollowKeyboard(double seconds, nint curve) =>
+        context.Dispatcher.Post(() => Slide(seconds, curve));
+
+    /// <summary>A finger or a button was let go: the window slides if it had to wait for that.</summary>
+    internal void SlideAfterRelease() => context.Dispatcher.Post(() =>
+    {
+        if (_slidesOnceReleased)
+        {
+            Slide(CaretSlideSeconds, EaseInOut);
+        }
+    });
 
     /// <summary>Goes into the scene the user opened after closing the one before.</summary>
     internal void JoinScene()
@@ -114,6 +133,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         TakeDisplay();
         UIWindow.SetHidden(Handle, !IsShown);
         SetTitle(_window.Title);
+        FollowCaret();
     }
 
     internal void LeaveScene() => UIWindow.SetScene(Handle, IntPtr.Zero);
@@ -219,13 +239,16 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         Handle = UIWindow.Create(platform.Scene);
         var bounds = UIView.BoundsOf(Handle);
         _root = IOSRootView.Create(this, bounds);
+        _belowStatusBar = UIView.Create(ObjCRuntime.GetClass("UIView"), bounds);
+        UIView.SetClipsToBounds(_belowStatusBar, true);
         _content = IOSContentView.Create(this, bounds);
         _layer = UIView.LayerOf(_content);
         CALayer.PinContentsToTopLeft(_layer);
         CAMetalLayer.SetOpaque(_layer, true);
         _text = IOSTextView.Create(this, bounds);
-        UIView.AddSubview(_root, _content);
-        UIView.AddSubview(_root, _text);
+        UIView.AddSubview(_root, _belowStatusBar);
+        UIView.AddSubview(_belowStatusBar, _content);
+        UIView.AddSubview(_belowStatusBar, _text);
         UIWindow.SetContent(Handle, _root);
         TextInput.Attach(_text, _content);
         if (_window is WindowBase window)
@@ -301,21 +324,34 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     }
 
     // How much of the window's bottom the keyboard covers: one that stands there, not one the user floats over it.
-    private double MeasureCovered(double height)
+    private double MeasureCovered()
     {
         if (platform.KeyboardFrame.Size.Height <= 0)
         {
             return 0;
         }
 
+        var height = UIView.BoundsOf(_root).Size.Height;
         var keyboard = UIView.ConvertFromScreen(_root, platform.KeyboardFrame, UIScene.ScreenOf(platform.Scene));
         return keyboard.Origin.Y + keyboard.Size.Height >= height
-            ? Math.Clamp(height - keyboard.Origin.Y, 0, height)
+            ? Math.Clamp(height - keyboard.Origin.Y, 0, UIView.BoundsOf(_belowStatusBar).Size.Height)
             : 0;
     }
 
+    private double FindRaise()
+    {
+        var height = UIView.BoundsOf(_belowStatusBar).Size.Height;
+        return Math.Round(EntryAboveKeyboard.FindRaise(_raised, TextInput.FindShown(), height, MeasureCovered()));
+    }
+
+    private CGRect FindPlace()
+    {
+        var size = UIView.BoundsOf(_belowStatusBar).Size;
+        return new CGRect(0, -_raised, size.Width, size.Height);
+    }
+
     private PixelPoint FindCorner() =>
-        new((int)Math.Round(_corner.X * _scale), (int)Math.Round(_corner.Y * _scale));
+        new((int)Math.Round(_corner.X * _scale), (int)Math.Round((_corner.Y - _raised) * _scale));
 
     // One not shown yet, or hidden, is shown in its state later.
     private void OnStateChanged(object sender, StateChangedEventArgs e)
@@ -328,11 +364,38 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     private void OnLayoutUpdated(object sender, EventArgs e)
     {
-        if (_showsEntry)
+        if (_slidesOnceLaidOut)
         {
-            _showsEntry = false;
-            TextInput.ShowEntry();
+            _slidesOnceLaidOut = false;
+            FollowKeyboard(CaretSlideSeconds, EaseInOut);
         }
+    }
+
+    // Again once laid out: what was typed may have moved the entry.
+    private void FollowCaret()
+    {
+        _slidesOnceLaidOut = true;
+        FollowKeyboard(CaretSlideSeconds, EaseInOut);
+    }
+
+    // Not under a finger: what it pressed would no longer be where it lifts.
+    private void Slide(double seconds, nint curve)
+    {
+        if (Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        _slidesOnceReleased = Touches.AreDown || Pointer.IsDown;
+        var raise = _slidesOnceReleased ? _raised : FindRaise();
+        if (raise == _raised)
+        {
+            return;
+        }
+
+        _raised = raise;
+        UIView.AnimateFrame(_content, FindPlace(), seconds, curve);
+        UIView.AnimateFrame(_text, FindPlace(), seconds, curve);
     }
 
     private void OnWindowClosed(object sender, EventArgs e)
@@ -341,6 +404,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _window.StateChanged -= OnStateChanged;
         LayoutManager.GetOrCreate(_window).LayoutUpdated -= OnLayoutUpdated;
         _backdrop?.Detach();
+        TextInput.CaretMoved -= FollowCaret;
         TextInput.Detach();
         Touches.LetGo();
         platform.Unregister(this);
@@ -359,6 +423,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         ObjCManagedObject.Release(_content);
         IOSTextView.Release(_text);
         NSObject.Release(_content);
+        NSObject.Release(_belowStatusBar);
         NSObject.Release(_root);
         NSObject.Release(Handle);
         Handle = IntPtr.Zero;

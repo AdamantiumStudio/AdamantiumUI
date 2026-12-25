@@ -307,6 +307,23 @@ public class PanInertiaTests
         Assert.That(_position.X, Is.LessThan(-150), "it crossed the edge at its own speed and coasted well in");
     }
 
+    // With a list's long coasting it would get to the edge too, but only after more than a second of crawling.
+    [Test]
+    public void ASlowThrowBackInIsTakenToTheEdgeByTheSpring()
+    {
+        var inertia = WithEdges();
+        inertia.Friction = PanInertia.ListFriction;
+        _position = new Vector2<double>(140, 0);
+
+        inertia.Fling(new Vector2<double>(-90, 0));
+        for (var i = 0; i < 40; i++)
+        {
+            TreeLoop.Animations.Tick(1.0 / 60.0);
+        }
+
+        Assert.That(_position.X, Is.EqualTo(100).Within(0.5));
+    }
+
     [Test]
     public void ASpringBackSettlesOnce()
     {

@@ -255,13 +255,14 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Input.ReleaseAll();
     }
 
-    /// <summary>The keyboard on the display is about to be at <paramref name="keyboard"/>.</summary>
-    internal void MakeRoomForKeyboard(CGRect keyboard)
+    /// <summary>The keyboard on the display is about to be at <paramref name="keyboard"/>, to which it goes in
+    /// <paramref name="seconds"/> along <paramref name="curve"/>.</summary>
+    internal void MakeRoomForKeyboard(CGRect keyboard, double seconds, nint curve)
     {
         KeyboardFrame = keyboard;
         foreach (var window in _windows)
         {
-            window.MakeRoom();
+            window.FollowKeyboard(seconds, curve);
         }
     }
 

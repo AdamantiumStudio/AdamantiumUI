@@ -15,6 +15,9 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
     private readonly Dictionary<IntPtr, uint> _pointers = [];
     private uint _firstFinger;
 
+    /// <summary>Whether a finger or the pencil is on the window.</summary>
+    internal bool AreDown => _pointers.Count > 0;
+
     /// <summary>Hands on what one touch did; main thread.</summary>
     internal void Take(IntPtr touch, IntPtr uiEvent, IntPtr view, RawPointerEventType type)
     {
