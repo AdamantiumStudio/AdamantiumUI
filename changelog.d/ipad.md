@@ -18,3 +18,5 @@
   `PropertyGrid` stayed held by the object shown, a `PointPicker` by the list of its marks, and each picture made of a
   `DrawingImage` left its host behind. A command held something of every button it ever had.
 - Two taps of a pen that goes out of range in between are a double tap.
+- A tab carried along the strip stayed hanging out of its place when the system took the pointer that carried it, and
+  another finger on it dropped it.

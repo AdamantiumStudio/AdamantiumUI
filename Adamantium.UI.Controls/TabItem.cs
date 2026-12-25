@@ -533,9 +533,14 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         }
 
         e.Handled = true;
+        if (_dragging)
+        {
+            // Another finger on the tab one carries already.
+            return;
+        }
+
         _pressPos = e.GetPosition(this);
         _pressedBy = e.Pointer;
-        _dragging = false;
 
         // A finger selects on its tap: one that goes on to scroll the strip selects nothing.
         if (Owner is not { } owner || !_tap.Begin(e, owner))
@@ -600,7 +605,7 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (e.ChangedButton != MouseButtons.Left)
+        if (e.ChangedButton != MouseButtons.Left || !ReferenceEquals(e.Pointer, _pressedBy))
         {
             return;
         }
@@ -623,9 +628,19 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
     /// over it, with nothing pressed, walks straight into the drag path and tears it out again.</para></summary>
     internal void AbandonDrag()
     {
-        ReleasePointerCaptures();
         _pressedBy = null;
         _dragging = false;
+        ReleasePointerCaptures();
+    }
+
+    // The system took the finger, or something else the pointer: nobody will tell of a button-up.
+    protected override void OnPointerCaptureLost(PointerEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (_dragging && ReferenceEquals(e.Pointer, _pressedBy) && !ReferenceEquals(e.Pointer.Captured, this))
+        {
+            Owner?.CancelDrag(this);
+        }
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TabItemAutomationPeer(this);

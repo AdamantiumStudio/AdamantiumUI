@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -114,6 +115,41 @@ public class TabStripTouchTests
     }
 
     [Test]
+    public void AFingerOnATabTheMouseCarries_NeitherStopsNorDropsIt()
+    {
+        var carried = CarryFirstWithMouse();
+
+        Send(RawPointerEventType.Down, 60);
+        SendMouse(RawPointerEventType.Move, 80, InputModifiers.LeftMouseButton);
+        var offset = ((Transform)carried.RenderTransform).TranslateX;
+        Send(RawPointerEventType.Up, 60);
+        var isCarried = carried.ZIndex != 0;
+        SendMouse(RawPointerEventType.Cancel, 80, InputModifiers.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(offset, Is.EqualTo(20).Within(0.5), "the tab went on with the mouse, from where it was taken");
+            Assert.That(isCarried, Is.True, "the finger's lift did not drop it");
+        });
+    }
+
+    // Nobody tells of a button-up then.
+    [Test]
+    public void ACarriedTabWhosePointerTheSystemTook_GoesBackToItsPlace()
+    {
+        var carried = CarryFirstWithMouse();
+
+        SendMouse(RawPointerEventType.Cancel, 60, InputModifiers.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(carried.ZIndex, Is.Zero);
+            Assert.That((carried.RenderTransform as Transform)?.TranslateX ?? 0, Is.Zero);
+            Assert.That(_tabs.Items[0], Is.SameAs(carried));
+        });
+    }
+
+    [Test]
     public void ATapSelectsTheTab_OnlyAsTheFingerLifts()
     {
         Send(RawPointerEventType.Down, 150);
@@ -163,12 +199,28 @@ public class TabStripTouchTests
         Update();
     }
 
-    private void MoveMouseHeld(double x) =>
-        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(RawPointerEventType.Move, _window,
-            new Vector2<double>(x, 15), InputModifiers.LeftMouseButton, 0)
+    private TabItem CarryFirstWithMouse()
+    {
+        _tabs.AllowTabDrag = true;
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
+        SendMouse(RawPointerEventType.Move, 10, InputModifiers.None);
+        SendMouse(RawPointerEventType.Down, 10, InputModifiers.LeftMouseButton);
+        SendMouse(RawPointerEventType.Move, 60, InputModifiers.LeftMouseButton);
+
+        var first = (TabItem)_tabs.Items[0];
+        Assert.That(first.ZIndex, Is.Not.Zero, "the mouse carries the tab");
+        return first;
+    }
+
+    private void MoveMouseHeld(double x) => SendMouse(RawPointerEventType.Move, x, InputModifiers.LeftMouseButton);
+
+    private void SendMouse(RawPointerEventType type, double x, InputModifiers modifiers) =>
+        TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window,
+            new Vector2<double>(x, 15), modifiers, 0)
         {
             PointerId = PointerDevice.MouseId,
             PointerType = PointerType.Mouse,
+            ChangedButton = type == RawPointerEventType.Down ? MouseButtons.Left : MouseButtons.None,
             IsPrimary = true
         });
 

@@ -317,7 +317,14 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private PixelPoint FindCorner() =>
         new((int)Math.Round(_corner.X * _scale), (int)Math.Round(_corner.Y * _scale));
 
-    private void OnStateChanged(object sender, StateChangedEventArgs e) => ShowWindow(e.State);
+    // One not shown yet, or hidden, is shown in its state later.
+    private void OnStateChanged(object sender, StateChangedEventArgs e)
+    {
+        if (_window.IsDisplayed)
+        {
+            ShowWindow(e.State);
+        }
+    }
 
     private void OnLayoutUpdated(object sender, EventArgs e)
     {
