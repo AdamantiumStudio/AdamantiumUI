@@ -6,8 +6,10 @@ const longest = 90_000;
 const started = performance.now();
 const place = document.getElementById('place');
 const drawingsPlace = document.getElementById('drawings');
+const calendarsPlace = document.getElementById('calendars');
 const errors = [];
 let drawings = '';
+let calendars = '';
 let picture = '';
 let first = '';
 let changed = 0;
@@ -40,6 +42,7 @@ function pictureOf(window) {
 
 function look() {
     drawings = pictureOf(drawingsPlace) || drawings;
+    calendars = pictureOf(calendarsPlace) || calendars;
     const seen = pictureOf(place);
     if (!seen) {
         return;
@@ -94,6 +97,7 @@ try {
     await wait(2000);
     await report('IdleFrames', `${frames - before}`);
     await report('Drawings', drawings);
+    await report('Calendars', calendars);
 
     first = '';
     place.style.width = '600px';

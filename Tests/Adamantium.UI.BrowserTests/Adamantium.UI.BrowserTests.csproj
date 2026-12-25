@@ -34,6 +34,7 @@
   </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\ButtonsWindow.auml" Link="ButtonsWindow.auml" />
+    <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\CalendarsWindow.auml" Link="CalendarsWindow.auml" />
     <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\DrawingsWindow.auml" Link="DrawingsWindow.auml" />
     <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\FlightWindow.auml" Link="FlightWindow.auml" />
     <AdditionalFiles Include="..\Adamantium.UI.BrowserTests.Page\ThemesWindow.auml" Link="ThemesWindow.auml" />

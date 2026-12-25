@@ -42,89 +42,93 @@
                                  white->transparent horizontal (saturation) and a transparent->black vertical (value).
                                  The hairline is not decoration: a full-white corner of this square against a light
                                  window has no edge of its own, and the square then has no shape at all. -->
-                            <Border x:Name="PART_SVArea"
-                                    Width="220"
-                                    Height="220"
-                                    CornerRadius="{ResourceReference CornerRadiusDefault}"
-                                    BorderBrush="{ResourceReference ControlStrokeColorDefault}"
-                                    BorderThickness="{ResourceReference StrokeControl}"
-                                    ClipToBounds="True">
-                                <Grid>
-                                    <Border>
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#FFFFFFFF" Offset="0"/>
-                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                    </Border>
-                                    <Border>
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#00000000" Offset="0"/>
-                                                <GradientStop Color="#FF000000" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                    </Border>
-                                    <!-- A RING, so the color under it is what is read rather than the marker: the
-                                         whole point of this square is the pixel the grip is standing on. -->
-                                    <Border x:Name="PART_SVThumb"
-                                            Width="16"
-                                            Height="16"
-                                            CornerRadius="8"
-                                            BorderThickness="3"
-                                            BorderBrush="White"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Top">
-                                        <Border.Shadow>
-                                            <Shadow OffsetY="1" BlurRadius="3" Opacity="1"
-                                                    Color="{ObservableResource SliderKnobShadowColor}"/>
-                                        </Border.Shadow>
-                                    </Border>
-                                </Grid>
-                            </Border>
+                            <Grid Width="220"
+                                  Height="220">
+                                <Border x:Name="PART_SVArea"
+                                        CornerRadius="{ResourceReference CornerRadiusDefault}"
+                                        BorderBrush="{ResourceReference ControlStrokeColorDefault}"
+                                        BorderThickness="{ResourceReference StrokeControl}"
+                                        ClipToBounds="True">
+                                    <Grid>
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00000000" Offset="0"/>
+                                                    <GradientStop Color="#FF000000" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <!-- A RING, so the color under it is what is read rather than the marker: the
+                                     whole point of this square is the pixel the grip is standing on. Outside the
+                                     clipped square: at an edge it is whole. -->
+                                <Border x:Name="PART_SVThumb"
+                                        Width="16"
+                                        Height="16"
+                                        CornerRadius="8"
+                                        BorderThickness="3"
+                                        BorderBrush="White"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top">
+                                    <Border.Shadow>
+                                        <Shadow OffsetY="1" BlurRadius="3" Opacity="1"
+                                                Color="{ObservableResource SliderKnobShadowColor}"/>
+                                    </Border.Shadow>
+                                </Border>
+                            </Grid>
 
                             <!-- Hue rail (0..360 top->bottom). -->
-                            <Border x:Name="PART_HueArea"
-                                    Width="14"
-                                    Height="220"
-                                    CornerRadius="7"
-                                    ClipToBounds="True"
-                                    MarginLeft="14">
-                                <Grid>
-                                    <Border>
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#FFFF0000" Offset="0"/>
-                                                <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
-                                                <GradientStop Color="#FF00FF00" Offset="0.3333"/>
-                                                <GradientStop Color="#FF00FFFF" Offset="0.5"/>
-                                                <GradientStop Color="#FF0000FF" Offset="0.6667"/>
-                                                <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
-                                                <GradientStop Color="#FFFF0000" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                    </Border>
-                                    <Border x:Name="PART_HueThumb" Classes="ColorRailKnob"/>
-                                </Grid>
-                            </Border>
+                            <Grid Width="14"
+                                  Height="220"
+                                  MarginLeft="14">
+                                <Border x:Name="PART_HueArea"
+                                        CornerRadius="7"
+                                        ClipToBounds="True">
+                                    <Grid>
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#FFFF0000" Offset="0"/>
+                                                    <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
+                                                    <GradientStop Color="#FF00FF00" Offset="0.3333"/>
+                                                    <GradientStop Color="#FF00FFFF" Offset="0.5"/>
+                                                    <GradientStop Color="#FF0000FF" Offset="0.6667"/>
+                                                    <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
+                                                    <GradientStop Color="#FFFF0000" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="PART_HueThumb" Classes="ColorRailKnob"/>
+                            </Grid>
 
                             <!-- Alpha rail (opaque top -> transparent bottom) over a checkerboard backdrop; the gradient
                                  is set in code. -->
-                            <Border x:Name="PART_AlphaArea"
-                                    Width="14"
-                                    Height="220"
-                                    CornerRadius="7"
-                                    ClipToBounds="True"
-                                    MarginLeft="14">
-                                <Border.Background>
-                                    <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC" CellSize="6"/>
-                                </Border.Background>
-                                <Grid>
-                                    <Border x:Name="PART_AlphaGradient"/>
-                                    <Border x:Name="PART_AlphaThumb" Classes="ColorRailKnob"/>
-                                </Grid>
-                            </Border>
+                            <Grid Width="14"
+                                  Height="220"
+                                  MarginLeft="14">
+                                <Border x:Name="PART_AlphaArea"
+                                        CornerRadius="7"
+                                        ClipToBounds="True">
+                                    <Border.Background>
+                                        <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC" CellSize="6"/>
+                                    </Border.Background>
+                                    <Grid>
+                                        <Border x:Name="PART_AlphaGradient"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="PART_AlphaThumb" Classes="ColorRailKnob"/>
+                            </Grid>
 
                             <!-- Preview swatch + text fields. -->
                             <StackPanel Orientation="Vertical"

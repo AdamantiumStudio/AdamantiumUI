@@ -24,98 +24,101 @@
                             <!-- Saturation across, value down. Background is the pure hue (from code); over it a
                                  white-to-clear horizontal and a clear-to-black vertical. -->
                             <StackPanel Orientation="Horizontal">
-                                <Border x:Name="PART_SVArea"
-                                        Width="{ResourceReference ColorAreaSize}"
-                                        Height="{ResourceReference ColorAreaSize}"
-                                        CornerRadius="0"
-                                        ClipToBounds="True">
-                                    <Grid>
-                                        <Border>
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="#FFFFFFFF" Offset="0"/>
-                                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-                                        <Border>
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#00000000" Offset="0"/>
-                                                    <GradientStop Color="#FF000000" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-                                        <Border x:Name="PART_SVThumb"
-                                                Width="{ResourceReference ColorThumbSize}"
-                                                Height="{ResourceReference ColorThumbSize}"
-                                                CornerRadius="0"
-                                                BorderThickness="{ResourceReference StrokeThin}"
-                                                BorderBrush="Black"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Top">
-                                            <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
+                                <Grid Width="{ResourceReference ColorAreaSize}"
+                                      Height="{ResourceReference ColorAreaSize}">
+                                    <Border x:Name="PART_SVArea"
+                                            CornerRadius="0"
+                                            ClipToBounds="True">
+                                        <Grid>
+                                            <Border>
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                            <Border>
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                        <GradientStop Color="#00000000" Offset="0"/>
+                                                        <GradientStop Color="#FF000000" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="PART_SVThumb"
+                                            Width="{ResourceReference ColorThumbSize}"
+                                            Height="{ResourceReference ColorThumbSize}"
+                                            CornerRadius="0"
+                                            BorderThickness="{ResourceReference StrokeThin}"
+                                            BorderBrush="Black"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Top">
+                                        <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
+                                    </Border>
+                                </Grid>
 
                                 <!-- Hue, 0..360 top to bottom. -->
-                                <Border x:Name="PART_HueArea"
-                                        Width="{ResourceReference ColorBarWidth}"
-                                        Height="{ResourceReference ColorAreaSize}"
-                                        CornerRadius="0"
-                                        ClipToBounds="True"
-                                        MarginLeft="{ResourceReference GapSmall}">
-                                    <Grid>
-                                        <Border>
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#FFFF0000" Offset="0"/>
-                                                    <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
-                                                    <GradientStop Color="#FF00FF00" Offset="0.3333"/>
-                                                    <GradientStop Color="#FF00FFFF" Offset="0.5"/>
-                                                    <GradientStop Color="#FF0000FF" Offset="0.6667"/>
-                                                    <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
-                                                    <GradientStop Color="#FFFF0000" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-                                        <Border x:Name="PART_HueThumb"
-                                                Height="{ResourceReference ColorBarThumbHeight}"
-                                                CornerRadius="0"
-                                                BorderThickness="{ResourceReference StrokeThin}"
-                                                BorderBrush="Black"
-                                                HorizontalAlignment="Stretch"
-                                                VerticalAlignment="Top">
-                                            <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
+                                <Grid Width="{ResourceReference ColorBarWidth}"
+                                      Height="{ResourceReference ColorAreaSize}"
+                                      MarginLeft="{ResourceReference GapSmall}">
+                                    <Border x:Name="PART_HueArea"
+                                            CornerRadius="0"
+                                            ClipToBounds="True">
+                                        <Grid>
+                                            <Border>
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                        <GradientStop Color="#FFFF0000" Offset="0"/>
+                                                        <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
+                                                        <GradientStop Color="#FF00FF00" Offset="0.3333"/>
+                                                        <GradientStop Color="#FF00FFFF" Offset="0.5"/>
+                                                        <GradientStop Color="#FF0000FF" Offset="0.6667"/>
+                                                        <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
+                                                        <GradientStop Color="#FFFF0000" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="PART_HueThumb"
+                                            Height="{ResourceReference ColorBarThumbHeight}"
+                                            CornerRadius="0"
+                                            BorderThickness="{ResourceReference StrokeThin}"
+                                            BorderBrush="Black"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Top">
+                                        <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
+                                    </Border>
+                                </Grid>
 
                                 <!-- Alpha, opaque to clear, over a checkerboard so the transparency reads truthfully. -->
-                                <Border x:Name="PART_AlphaArea"
-                                        Width="{ResourceReference ColorBarWidth}"
-                                        Height="{ResourceReference ColorAreaSize}"
-                                        CornerRadius="0"
-                                        ClipToBounds="True"
-                                        MarginLeft="{ResourceReference GapSmall}">
-                                    <Border.Background>
-                                        <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC"
-                                                CellSize="{ResourceReference ColorCheckerCell}"/>
-                                    </Border.Background>
-                                    <Grid>
-                                        <Border x:Name="PART_AlphaGradient"/>
-                                        <Border x:Name="PART_AlphaThumb"
-                                                Height="{ResourceReference ColorBarThumbHeight}"
-                                                CornerRadius="0"
-                                                BorderThickness="{ResourceReference StrokeThin}"
-                                                BorderBrush="Black"
-                                                HorizontalAlignment="Stretch"
-                                                VerticalAlignment="Top">
-                                            <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
-                                        </Border>
-                                    </Grid>
-                                </Border>
+                                <Grid Width="{ResourceReference ColorBarWidth}"
+                                      Height="{ResourceReference ColorAreaSize}"
+                                      MarginLeft="{ResourceReference GapSmall}">
+                                    <Border x:Name="PART_AlphaArea"
+                                            CornerRadius="0"
+                                            ClipToBounds="True">
+                                        <Border.Background>
+                                            <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC"
+                                                    CellSize="{ResourceReference ColorCheckerCell}"/>
+                                        </Border.Background>
+                                        <Grid>
+                                            <Border x:Name="PART_AlphaGradient"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="PART_AlphaThumb"
+                                            Height="{ResourceReference ColorBarThumbHeight}"
+                                            CornerRadius="0"
+                                            BorderThickness="{ResourceReference StrokeThin}"
+                                            BorderBrush="Black"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Top">
+                                        <Border BorderThickness="{ResourceReference StrokeThin}" BorderBrush="White"/>
+                                    </Border>
+                                </Grid>
                             </StackPanel>
 
                             <!-- The preview, full width under the square: the color is what this whole thing is for,

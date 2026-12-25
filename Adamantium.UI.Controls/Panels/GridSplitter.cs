@@ -7,7 +7,9 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Panels;
 
-public class GridSplitter:Thumb, ISplitter
+/// <summary>A bar between two columns or rows of a <see cref="Grid"/> that shares their room out anew: dragged, or
+/// moved with the arrow keys once Tab has brought the focus to it. A drag leaves the focus where it was.</summary>
+public class GridSplitter:Thumb, ISplitter, IFocusableInParts
 {
    public static readonly AdamantiumProperty ResizeDirectionProperty =
       AdamantiumProperty.Register(nameof(ResizeDirection),
@@ -34,6 +36,15 @@ public class GridSplitter:Thumb, ISplitter
       AdamantiumProperty.Register(nameof(DeferredResizeEnabled), typeof (Boolean),
          typeof (GridSplitter), new PropertyMetadata(false));
 
+   public static readonly AdamantiumProperty KeyboardIncrementProperty =
+      AdamantiumProperty.Register(nameof(KeyboardIncrement), typeof(double), typeof(GridSplitter),
+         new PropertyMetadata(10.0));
+
+   static GridSplitter()
+   {
+      FocusableProperty.OverrideMetadata(typeof(GridSplitter), new PropertyMetadata(true));
+   }
+
    public ResizeDirection ResizeDirection
    {
       get => GetValue<ResizeDirection>(ResizeDirectionProperty);
@@ -50,6 +61,13 @@ public class GridSplitter:Thumb, ISplitter
    {
       get => GetValue<Boolean>(DeferredResizeEnabledProperty);
       set => SetValue(DeferredResizeEnabledProperty, value);
+   }
+
+   /// <summary>How far an arrow key moves the splitter, in its own units; 10 by default.</summary>
+   public double KeyboardIncrement
+   {
+      get => GetValue<double>(KeyboardIncrementProperty);
+      set => SetValue(KeyboardIncrementProperty, value);
    }
 
    public GridSplitter()
@@ -101,6 +119,29 @@ public class GridSplitter:Thumb, ISplitter
          SetLength(definition1LengthNew, definition2LengthNew);
       }
    }
+
+   protected override void OnKeyDown(KeyEventArgs e)
+   {
+      base.OnKeyDown(e);
+      if (e.Handled || !IsEnabled || !((ISplitter)this).CanMoveSplit)
+      {
+         return;
+      }
+
+      var steps = (e.Key, ResizeDirection) switch
+      {
+         (Key.LeftArrow, ResizeDirection.Columns) or (Key.UpArrow, ResizeDirection.Rows) => -1,
+         (Key.RightArrow, ResizeDirection.Columns) or (Key.DownArrow, ResizeDirection.Rows) => 1,
+         _ => 0
+      };
+      if (steps != 0)
+      {
+         ((ISplitter)this).MoveSplit(steps * KeyboardIncrement);
+         e.Handled = true;
+      }
+   }
+
+   bool IFocusableInParts.TakesFocusAt(PointerPressedEventArgs e) => false;
 
    bool ISplitter.MovesAcross => ResizeDirection == ResizeDirection.Columns;
 

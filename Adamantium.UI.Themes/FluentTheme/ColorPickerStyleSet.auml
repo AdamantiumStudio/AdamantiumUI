@@ -73,59 +73,61 @@
                             </Grid>
 
                             <!-- Hue bar (0..360 top->bottom). -->
-                            <Border x:Name="PART_HueArea"
-                                             Width="22"
-                                             Height="220"
-                                             CornerRadius="4"
-                                             ClipToBounds="True"
-                                             MarginLeft="14">
-                                <Grid>
-                                    <Border>
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#FFFF0000" Offset="0"/>
-                                                <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
-                                                <GradientStop Color="#FF00FF00" Offset="0.3333"/>
-                                                <GradientStop Color="#FF00FFFF" Offset="0.5"/>
-                                                <GradientStop Color="#FF0000FF" Offset="0.6667"/>
-                                                <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
-                                                <GradientStop Color="#FFFF0000" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                    </Border>
-                                    <Border x:Name="PART_HueThumb"
-                                                     Height="8"
-                                                     CornerRadius="2"
-                                                     Background="White"
-                                                     BorderThickness="1.5"
-                                                     BorderBrush="#FF1A1A1A"
-                                                     HorizontalAlignment="Stretch"
-                                                     VerticalAlignment="Top"/>
-                                </Grid>
-                            </Border>
+                            <Grid Width="22"
+                                  Height="220"
+                                  MarginLeft="14">
+                                <Border x:Name="PART_HueArea"
+                                                 CornerRadius="4"
+                                                 ClipToBounds="True">
+                                    <Grid>
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#FFFF0000" Offset="0"/>
+                                                    <GradientStop Color="#FFFFFF00" Offset="0.1667"/>
+                                                    <GradientStop Color="#FF00FF00" Offset="0.3333"/>
+                                                    <GradientStop Color="#FF00FFFF" Offset="0.5"/>
+                                                    <GradientStop Color="#FF0000FF" Offset="0.6667"/>
+                                                    <GradientStop Color="#FFFF00FF" Offset="0.8333"/>
+                                                    <GradientStop Color="#FFFF0000" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="PART_HueThumb"
+                                                 Height="8"
+                                                 CornerRadius="2"
+                                                 Background="White"
+                                                 BorderThickness="1.5"
+                                                 BorderBrush="#FF1A1A1A"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Top"/>
+                            </Grid>
 
                             <!-- Alpha bar (opaque top -> transparent bottom) over a checkerboard backdrop; the gradient is set in code. -->
-                            <Border x:Name="PART_AlphaArea"
-                                             Width="22"
-                                             Height="220"
-                                             CornerRadius="4"
-                                             ClipToBounds="True"
-                                             MarginLeft="14">
-                                <Border.Background>
-                                    <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC" CellSize="6"/>
-                                </Border.Background>
-                                <Grid>
-                                    <Border x:Name="PART_AlphaGradient"/>
-                                    <Border x:Name="PART_AlphaThumb"
-                                                     Height="8"
-                                                     CornerRadius="2"
-                                                     Background="White"
-                                                     BorderThickness="1.5"
-                                                     BorderBrush="#FF1A1A1A"
-                                                     HorizontalAlignment="Stretch"
-                                                     VerticalAlignment="Top"/>
-                                </Grid>
-                            </Border>
+                            <Grid Width="22"
+                                  Height="220"
+                                  MarginLeft="14">
+                                <Border x:Name="PART_AlphaArea"
+                                                 CornerRadius="4"
+                                                 ClipToBounds="True">
+                                    <Border.Background>
+                                        <PatternBrush Pattern="Checkerboard" Color1="#FFFFFFFF" Color2="#FFCCCCCC" CellSize="6"/>
+                                    </Border.Background>
+                                    <Grid>
+                                        <Border x:Name="PART_AlphaGradient"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="PART_AlphaThumb"
+                                                 Height="8"
+                                                 CornerRadius="2"
+                                                 Background="White"
+                                                 BorderThickness="1.5"
+                                                 BorderBrush="#FF1A1A1A"
+                                                 HorizontalAlignment="Stretch"
+                                                 VerticalAlignment="Top"/>
+                            </Grid>
 
                             <!-- Preview swatch + text fields. -->
                             <StackPanel Orientation="Vertical"

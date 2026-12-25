@@ -11,6 +11,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Markup;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Resources;
@@ -775,6 +776,160 @@ public class CalendarTests
             Assert.That(Day(20).IsMarked, Is.True, "a mark added");
             Assert.That(Day(20).Classes, Is.Null.Or.Empty);
         });
+    }
+
+    // A style among the resources of the page around the calendar, as it reaches a list's rows.
+    [Test]
+    public void AStyleAroundTheCalendar_DressesTheDaysOfAMark()
+    {
+        var loaded = AumlLoader.Load(
+            """
+            <StackPanel xmlns="http://adamantium/ui" xmlns:x="http://adamantium/ui/xaml/extensions">
+                <ResourceContext.Resources>
+                    <Style Selector="CalendarDayButton.Storm"><Setter Property="Opacity" Value="0.25"/></Style>
+                    <Style Selector="CalendarButton"><Setter Property="Opacity" Value="0.5"/></Style>
+                </ResourceContext.Resources>
+                <Calendar TransitionDuration="0"/>
+            </StackPanel>
+            """);
+        Assert.That(loaded.Diagnostics, Is.Empty, string.Join(" | ", loaded.Diagnostics));
+        var panel = (StackPanel)loaded.Root;
+        var calendar = (Calendar)panel.Children[0];
+        var mark = new CalendarDateMark { Start = new DateTime(2026, 10, 5), Classes = "Storm" };
+        calendar.DisplayDate = October;
+        calendar.MarkedDates = [mark, new() { Start = new DateTime(2026, 11, 3), Classes = "Storm" }];
+        _window = new Window { Width = 1400, Height = 900, Content = panel };
+        TreeLoop.Of(_window);
+        _window.ApplyCurrentTheme();
+        Settle();
+        double[] Dressed() => [.. calendar.DayButtons.Where(d => d.Opacity < 1).Select(d => (double)d.Date.Day)];
+
+        Assert.That(Dressed(), Is.EqualTo(new[] { 5.0, 3.0 }), "November's first days are seen after October");
+
+        mark.Start = new DateTime(2026, 10, 7);
+        Assert.That(Dressed(), Is.EqualTo(new[] { 7.0, 3.0 }), "the day it left is as the others");
+
+        calendar.DisplayDate = new DateTime(2026, 11, 1);
+        Settle();
+        Assert.That(Dressed(), Is.EqualTo(new[] { 3.0 }), "another month");
+
+        calendar.DisplayMode = CalendarMode.Year;
+        Settle();
+        Assert.That(calendar.CalendarButtons.All(cell => cell.Opacity == 0.5), Is.True, "the months of a year too");
+    }
+
+    [Test]
+    public void TheCalendar_HoldsTheCellsItShows_AndNoOthers()
+    {
+        var calendar = Shown(new Calendar { DisplayDate = October });
+        int Held() => ((IFundamentalUIComponent)calendar).LogicalChildren.OfType<CalendarButtonBase>().Count();
+        var once = Held();
+
+        calendar.MonthsShown = 3;
+        Settle();
+        calendar.MonthsShown = 1;
+        Settle();
+
+        Assert.That(Held(), Is.EqualTo(once));
+
+        calendar.Template = null;
+        Settle();
+
+        Assert.That(Held(), Is.Zero);
+    }
+
+    [Test]
+    public void TheSelectedRange_FollowsADrag_FirstDayToLast()
+    {
+        var calendar = Shown(new Calendar { DisplayDate = October, SelectionMode = CalendarSelectionMode.SingleRange });
+
+        Drag(calendar, InputModifiers.None, new DateTime(2026, 10, 14), new DateTime(2026, 10, 10));
+
+        Assert.That((calendar.SelectedRange.Start, calendar.SelectedRange.End),
+            Is.EqualTo((new DateTime(2026, 10, 10), new DateTime(2026, 10, 14))));
+
+        calendar.SelectedDates.Clear();
+
+        Assert.That(calendar.SelectedRange, Is.Null);
+    }
+
+    [Test]
+    public void ARangeGiven_IsSelected_AndNullSelectsNothing()
+    {
+        var calendar = Shown(new Calendar { DisplayDate = October, SelectionMode = CalendarSelectionMode.SingleRange });
+        var changes = 0;
+        calendar.SelectedDatesChanged += (_, _) => changes++;
+
+        var range = new CalendarDateRange(new DateTime(2026, 12, 3), new DateTime(2026, 12, 1));
+        calendar.SelectedRange = range;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(calendar.SelectedDates.Select(d => d.Day), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(calendar.SelectedDate, Is.EqualTo(new DateTime(2026, 12, 1)));
+            Assert.That(calendar.SelectedRange, Is.SameAs(range), "the one given stays");
+            Assert.That(calendar.DisplayDate.Month, Is.EqualTo(12), "brought into sight");
+            Assert.That(changes, Is.EqualTo(1));
+        });
+
+        calendar.SelectedRange = null;
+
+        Assert.That(calendar.SelectedDates, Is.Empty);
+    }
+
+    [TestCase(CalendarSelectionMode.SingleRange, 8, 12, Description = "over a day struck through")]
+    [TestCase(CalendarSelectionMode.SingleRange, 28, 30, Description = "past the last day")]
+    [TestCase(CalendarSelectionMode.SingleDate, 5, 6, Description = "several days where one is selected")]
+    [TestCase(CalendarSelectionMode.None, 5, 5, Description = "a day where none is")]
+    public void ARangeThatCannotBeSelected_IsRefused(CalendarSelectionMode mode, int first, int last)
+    {
+        var calendar = Shown(new Calendar
+        {
+            DisplayDate = October, DisplayDateEnd = new DateTime(2026, 10, 29), SelectionMode = mode
+        });
+        calendar.BlackoutDates.Add(new CalendarDateRange(new DateTime(2026, 10, 10)));
+        calendar.SelectedDate = new DateTime(2026, 10, 2);
+        var selected = calendar.SelectedDates.ToArray();
+
+        calendar.SelectedRange = new CalendarDateRange(new DateTime(2026, 10, first), new DateTime(2026, 10, last));
+
+        Assert.That(calendar.SelectedDates, Is.EqualTo(selected));
+        Assert.That(calendar.SelectedRange?.Start, Is.EqualTo(selected.Length > 0 ? selected[0] : null));
+    }
+
+    [Test]
+    public void OfSeveralRuns_TheSelectedRangeIsTheOneOfTheSelectedDate()
+    {
+        var calendar = Shown(new Calendar
+        {
+            DisplayDate = October, SelectionMode = CalendarSelectionMode.MultipleRange
+        });
+
+        calendar.SelectedDates.AddRange(new DateTime(2026, 10, 12), new DateTime(2026, 10, 14));
+        calendar.SelectedDates.AddRange(new DateTime(2026, 10, 20), new DateTime(2026, 10, 21));
+
+        Assert.That((calendar.SelectedRange.Start.Day, calendar.SelectedRange.End.Day), Is.EqualTo((12, 14)));
+    }
+
+    // Whichever is written first, and both ways; another calendar stands for the view model.
+    [TestCase("SelectionMode=\"SingleRange\" SelectedRange=\"{Binding SelectedRange}\"")]
+    [TestCase("SelectedRange=\"{Binding SelectedRange}\" SelectionMode=\"SingleRange\"")]
+    public void ABoundRange_GoesBothWays(string attributes)
+    {
+        var model = new Calendar { SelectionMode = CalendarSelectionMode.SingleRange };
+        model.SelectedRange = new CalendarDateRange(new DateTime(2026, 10, 5), new DateTime(2026, 10, 8));
+        var loaded = AumlLoader.Load($"<Calendar xmlns=\"http://adamantium/ui\" {attributes}/>");
+        Assert.That(loaded.Diagnostics, Is.Empty, string.Join(" | ", loaded.Diagnostics));
+        var calendar = (Calendar)loaded.Root;
+        calendar.DisplayDate = October;
+        calendar.DataContext = model;
+        Shown(calendar);
+
+        Assert.That(calendar.SelectedDates, Has.Count.EqualTo(4), "from the view model");
+
+        Drag(calendar, InputModifiers.None, new DateTime(2026, 10, 20), new DateTime(2026, 10, 21));
+
+        Assert.That((model.SelectedRange.Start.Day, model.SelectedRange.End.Day), Is.EqualTo((20, 21)), "and back");
     }
 
     [Test]

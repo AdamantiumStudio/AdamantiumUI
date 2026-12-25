@@ -11,10 +11,10 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>The Fluent picker's saturation/value ring. White puts it on the square's corner, and a ring clipped by the
-/// square there was all but gone - and white on white on top of that.</summary>
+/// <summary>The markers of a picker's square and bars. White puts the ring on the square's corner, and a ring clipped
+/// by the square there was all but gone - and white on white on top of that.</summary>
 [TestFixture]
-public class FluentColorPickerRingTests
+public class ColorPickerMarkerTests
 {
     private FakeApp _app;
 
@@ -26,14 +26,15 @@ public class FluentColorPickerRingTests
     }
 
     [SetUp]
-    public void Fresh()
+    public void Fresh() => Use(new Fluent());
+
+    private void Use(Theme theme)
     {
         _app.ResourceManager = new ResourceManager();
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
 
-        var theme = new Fluent();
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
     }
@@ -118,6 +119,32 @@ public class FluentColorPickerRingTests
         }
 
         return origin;
+    }
+
+    // White, opaque and without a hue: each marker is at the end of what it moves along.
+    [Test]
+    public void EveryMarkerAtAnEnd_IsWhole([Values("Fluent", "Graphite", "MacOs")] string theme,
+        [Values("SV", "Hue", "Alpha")] string part)
+    {
+        Use(theme switch
+        {
+            "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+            "MacOs" => new Adamantium.UI.Themes.MacOsTheme.MacOs(),
+            _ => new Fluent()
+        });
+        var picker = Built(new Color(255, 255, 255, 255));
+        var area = (MeasurableUIComponent)picker.GetTemplateChild($"PART_{part}Area");
+        var marker = (MeasurableUIComponent)picker.GetTemplateChild($"PART_{part}Thumb");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Origin(marker, picker).Y + marker.ActualHeight / 2,
+                Is.EqualTo(Origin(area, picker).Y).Within(0.5));
+            for (var parent = marker.VisualParent; parent != null && parent != picker; parent = parent.VisualParent)
+            {
+                Assert.That(parent.ClipToBounds, Is.False, $"{parent.GetType().Name} cuts the marker");
+            }
+        });
     }
 
     [Test]
