@@ -513,24 +513,34 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         return _readMember != null;
     }
 
-    /// <summary>What letters typed at the list find an item by; empty for one that a template alone draws.</summary>
-    internal string SearchTextOf(object item)
+    /// <summary>What the first text the item template shows of an item says; empty without one.</summary>
+    internal string ReadTemplateText(object item)
+    {
+        using var row = new TemplateTextReader(this);
+        return row.Read(item);
+    }
+
+    /// <summary>What letters typed at the list find an item by: the member it shows, what its row says - an enum's value
+    /// by its name in the user's language - or its own text; empty for one that a template draws without a text.</summary>
+    internal string SearchTextOf(object item, TemplateTextReader rows)
     {
         if (TryGetShownMember(item, out var member))
         {
             return Convert.ToString(member, Languages.Culture) ?? string.Empty;
         }
 
-        return item switch
-        {
-            string text => text,
-            ContentControl { Content: not IUIComponent } container => SearchTextOf(container.Content),
-            null or IUIComponent => string.Empty,
-            _ when ItemTemplate != null || ItemTemplateSelector != null => string.Empty,
-            Enum value => EnumNames.Of(value),
-            _ => Convert.ToString(item, Languages.Culture) ?? string.Empty
-        };
+        return rows.Read(item) is { Length: > 0 } shown ? shown : OwnTextOf(item);
     }
+
+    private string OwnTextOf(object item) => item switch
+    {
+        string text => text,
+        ContentControl { Content: not IUIComponent } container => OwnTextOf(container.Content),
+        null or IUIComponent => string.Empty,
+        _ when ItemTemplate != null || ItemTemplateSelector != null => string.Empty,
+        Enum value => EnumNames.Of(value),
+        _ => Convert.ToString(item, Languages.Culture) ?? string.Empty
+    };
 
     /// <summary>Called when ItemTemplate changes, before containers regenerate. Overridden where the template drives the
     /// backing list (TreeView resolves each node's children from the HierarchicalDataTemplate's ItemsSource path).</summary>
