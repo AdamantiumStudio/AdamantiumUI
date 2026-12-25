@@ -666,7 +666,7 @@ public class UIRoot3DPlacementTests
         Assert.Multiple(() =>
         {
             Assert.That(plate.Anchor, Is.SameAs(place));
-            Assert.That(place.GetComponent<ControlsPlace>().IsKept, Is.False, "made where the code puts it");
+            Assert.That(place.GetComponent<ControlsPlace>().IsSaved, Is.False, "made where the code puts it");
             Assert.That(stands.X, Is.EqualTo(0).Within(1e-4));
             Assert.That(stands.Y, Is.EqualTo(-2).Within(1e-4));
             Assert.That(stands.Z, Is.EqualTo(0).Within(1e-4));
