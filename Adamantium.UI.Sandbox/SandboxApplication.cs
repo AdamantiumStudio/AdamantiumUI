@@ -57,8 +57,9 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         });
     }
 
+    // The platform's after the one selected: a page in a browser has neither Vulkan nor Metal.
     protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics) =>
-        graphics.WithSelectedBackend(GraphicsBackendSwitch.Read());
+        graphics.WithBackend(GraphicsBackendSwitch.Read()).WithPlatformBackends();
 
     protected override Adamantium.Graphics.Core.GraphicsSettings CreateGraphicsSettings()
     {
