@@ -27,6 +27,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private IntPtr _layer;
     private double _scale = 1;
     private CGPoint _corner;
+    private Thickness _buttonsRoom;
     private IntPtr _text;
     private IOSBackdrop _backdrop;
     private bool _isTextSecret;
@@ -92,8 +93,10 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         var bounds = UIView.BoundsOf(_root);
         var insets = UIView.SafeAreaInsetsOf(_root);
-        var frame = new CGRect(insets.Left, insets.Top, bounds.Size.Width - insets.Left - insets.Right,
-            bounds.Size.Height - insets.Top);
+        LeaveRoomForButtons(insets);
+        var top = _window.UseCustomChrome ? insets.Top : FindTopBelowButtons(insets);
+        var frame = new CGRect(insets.Left, top, bounds.Size.Width - insets.Left - insets.Right,
+            bounds.Size.Height - top);
         if (frame == UIView.FrameOf(_belowStatusBar) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
         {
             return;
@@ -283,6 +286,32 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _window.Height = size.Height * _scale;
         _window.UpdateClientSizeFromPlatform(size.Width, size.Height);
     }
+
+    // Over a window smaller than the screen the system lays buttons of its own, from iPadOS 26 on: the window's caption
+    // goes on beside them.
+    private void LeaveRoomForButtons(UIEdgeInsets safeArea)
+    {
+        var room = default(Thickness);
+        if (_window.UseCustomChrome && OperatingSystem.IsIOSVersionAtLeast(26))
+        {
+            var beside = UIView.InsetsOf(_root, UIViewLayoutRegion.CreateBesideCorners());
+            var left = beside.Left - safeArea.Left;
+            var right = beside.Right - safeArea.Right;
+            // The same on both sides is the screen's round corners alone: the buttons are at one side.
+            room = left == right ? default : new Thickness(left, 0, right, 0);
+        }
+
+        if (_buttonsRoom != room)
+        {
+            _buttonsRoom = room;
+            context.Dispatcher.Post(() => _window.SystemButtonsInset = room);
+        }
+    }
+
+    // A window without a caption has nothing to lay beside them.
+    private double FindTopBelowButtons(UIEdgeInsets safeArea) => OperatingSystem.IsIOSVersionAtLeast(26)
+        ? UIView.InsetsOf(_root, UIViewLayoutRegion.CreateBelowCorners()).Top
+        : safeArea.Top;
 
     private void Show(bool isShown) => platform.RunOnMainThread(() =>
     {

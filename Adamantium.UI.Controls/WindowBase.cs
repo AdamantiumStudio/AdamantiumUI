@@ -733,6 +733,17 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         set => SetValue(TitleBarHeightProperty, value);
     }
 
+    public static readonly AdamantiumProperty SystemButtonsInsetProperty = AdamantiumProperty.Register(
+        nameof(SystemButtonsInset), typeof(Thickness), typeof(WindowBase),
+        new PropertyMetadata(default(Thickness), PropertyMetadataOptions.AffectsMeasure));
+
+    /// <inheritdoc/>
+    public Thickness SystemButtonsInset
+    {
+        get => GetValue<Thickness>(SystemButtonsInsetProperty);
+        set => SetValue(SystemButtonsInsetProperty, value);
+    }
+
     /// <summary>Which side the caption buttons sit on. Stated on the WINDOW for the same reason the caption's height is:
     /// it is a property of the window's chrome, a theme sets it with an ordinary setter, and the template hands it down
     /// to the title bar. A platform theme therefore says "left" once instead of every window saying it.</summary>

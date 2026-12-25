@@ -356,66 +356,69 @@
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                             <Button Command="{Ancestor local:AudioPlayerControl, PreviousCommand}" Width="34" Height="30" Padding="0"
+                                    VerticalAlignment="Center"
                                     ToolTipService.ToolTip="{Localize AudioPlayerStrings.Previous}"
                                     AutomationProperties.AutomationId="AudioPrevious"
                                     AutomationProperties.Name="{Localize AudioPlayerStrings.Previous}">
-                                <Path Width="12" Height="12" Fill="{Ancestor Button, Foreground}"
-                                      Data="M3,3 L5,3 L5,13 L3,13 Z M13,3 L13,13 L6,8 Z"/>
+                                <Path Width="10" Height="10" Fill="{Ancestor Button, Foreground}"
+                                      Data="M0,0 L2,0 L2,10 L0,10 Z M10,0 L10,10 L3,5 Z"/>
                             </Button>
                             <Button x:Name="PlayButton" Classes="Accent" Command="{Ancestor local:AudioPlayerControl, PlayPauseCommand}"
-                                    Width="44" Height="36" Padding="0"
+                                    Width="44" Height="36" Padding="0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="AudioPlayPause"
                                     AutomationProperties.Name="{Localize AudioPlayerStrings.Play}">
                                 <Grid>
-                                    <Path x:Name="PlayGlyph" Width="14" Height="14"
-                                          Fill="{Ancestor Button, Foreground}" Data="M4,2.5 L13,8 L4,13.5 Z"/>
-                                    <Path x:Name="PauseGlyph" Width="14" Height="14" Visibility="Collapsed"
+                                    <Path x:Name="PlayGlyph" Width="10" Height="12"
+                                          Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,6 L0,12 Z"/>
+                                    <Path x:Name="PauseGlyph" Width="8" Height="12" Visibility="Collapsed"
                                           Fill="{Ancestor Button, Foreground}"
-                                          Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
-                                    <Path x:Name="StopGlyph" Width="11" Height="11" Visibility="Collapsed"
-                                          Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                                          Data="M0,0 L3,0 L3,12 L0,12 Z M5,0 L8,0 L8,12 L5,12 Z"/>
+                                    <Path x:Name="StopGlyph" Width="10" Height="10" Visibility="Collapsed"
+                                          Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                                 </Grid>
                             </Button>
                             <Button Command="{Ancestor local:AudioPlayerControl, StopCommand}" Width="34" Height="30" Padding="0"
+                                    VerticalAlignment="Center"
                                     ToolTipService.ToolTip="{Localize AudioPlayerStrings.Stop}"
                                     AutomationProperties.AutomationId="AudioStop"
                                     AutomationProperties.Name="{Localize AudioPlayerStrings.Stop}">
                                 <Path Width="10" Height="10" Fill="{Ancestor Button, Foreground}"
-                                      Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                                      Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                             </Button>
                             <Button Command="{Ancestor local:AudioPlayerControl, NextCommand}" Width="34" Height="30" Padding="0"
+                                    VerticalAlignment="Center"
                                     ToolTipService.ToolTip="{Localize AudioPlayerStrings.Next}"
                                     AutomationProperties.AutomationId="AudioNext"
                                     AutomationProperties.Name="{Localize AudioPlayerStrings.Next}">
-                                <Path Width="12" Height="12" Fill="{Ancestor Button, Foreground}"
-                                      Data="M11,3 L13,3 L13,13 L11,13 Z M3,3 L3,13 L10,8 Z"/>
+                                <Path Width="10" Height="10" Fill="{Ancestor Button, Foreground}"
+                                      Data="M8,0 L10,0 L10,10 L8,10 Z M0,0 L0,10 L7,5 Z"/>
                             </Button>
                             <Button x:Name="RepeatButton" Command="{Ancestor local:AudioPlayerControl, RepeatCommand}"
-                                    Width="34" Height="30" Padding="0" MarginLeft="8"
+                                    Width="34" Height="30" Padding="0" VerticalAlignment="Center" MarginLeft="8"
                                     ToolTipService.ToolTip="{Localize AudioPlayerStrings.RepeatOff}"
                                     AutomationProperties.AutomationId="AudioRepeat"
                                     AutomationProperties.Name="{Localize AudioPlayerStrings.Repeat}">
                                 <Grid>
-                                    <Path x:Name="RepeatGlyph" Width="15" Height="15" StrokeThickness="1.6"
+                                    <Path x:Name="RepeatGlyph" Width="14" Height="14" StrokeThickness="1.6"
                                           Stroke="{Ancestor Button, Foreground}"
-                                          Data="M3,9 L3,5 L14,5 M12,3 L14,5 L12,7 M15,9 L15,13 L4,13 M6,11 L4,13 L6,15"/>
+                                          Data="M1,7 L1,3 L12,3 M10,1 L12,3 L10,5 M13,7 L13,11 L2,11 M4,9 L2,11 L4,13"/>
                                     <TextBlock x:Name="RepeatOne" Text="1" FontSize="8" FontWeight="Bold" Visibility="Collapsed"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                Foreground="{ThemeResource AccentFillColorDefault}"/>
                                 </Grid>
                             </Button>
                             <ToggleButton x:Name="ShuffleButton" IsChecked="{Ancestor local:AudioPlayerControl, IsShuffled, Mode=TwoWay}"
-                                          Width="34" Height="30" Padding="0"
+                                          Width="34" Height="30" Padding="0" VerticalAlignment="Center"
                                           ToolTipService.ToolTip="{Localize AudioPlayerStrings.Shuffle}"
                                           AutomationProperties.AutomationId="AudioShuffle"
                                           AutomationProperties.Name="{Localize AudioPlayerStrings.Shuffle}">
-                                <Path Width="15" Height="15" StrokeThickness="1.6"
+                                <Path Width="16" Height="16" StrokeThickness="1.6"
                                       Stroke="{Ancestor ToggleButton, Foreground}"
-                                      Data="M2,5 L5,5 L12,13 L16,13 M2,13 L5,13 L7,10.7 M11,6.3 L12,5 L16,5 M14,3 L16,5 L14,7 M14,11 L16,13 L14,15"/>
+                                      Data="M0.5,4 L3.5,4 L10.5,12 L14.5,12 M0.5,12 L3.5,12 L5.5,9.7 M9.5,5.3 L10.5,4 L14.5,4 M12.5,2 L14.5,4 L12.5,6 M12.5,10 L14.5,12 L12.5,14"/>
                             </ToggleButton>
                         </StackPanel>
-                        <Path Grid.Column="2" Width="14" Height="14" VerticalAlignment="Center"
-                              Fill="{ObservableResource TextFillColorSecondary}" Data="M3,7 L6,7 L10,4 L10,14 L6,11 L3,11 Z"/>
+                        <Path Grid.Column="2" Width="7" Height="10" VerticalAlignment="Center"
+                              Fill="{ObservableResource TextFillColorSecondary}" Data="M0,3 L3,3 L7,0 L7,10 L3,7 L0,7 Z"/>
                         <Slider Grid.Column="3" Width="110" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="1"
                                 Value="{Ancestor local:AudioPlayerControl, Volume, Mode=TwoWay}"
                                 AutomationProperties.AutomationId="AudioVolume"
@@ -768,25 +771,26 @@
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Button x:Name="PlayButton" Classes="Accent" Command="{Ancestor local:AudioPlayerControl, PlayPauseCommand}"
-                                Width="36" Height="32" Padding="0"
+                                Width="36" Height="32" Padding="0" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="AudioPlayPause"
                                 AutomationProperties.Name="{Localize AudioPlayerStrings.Play}">
                             <Grid>
-                                <Path x:Name="PlayGlyph" Width="12" Height="12"
-                                      Fill="{Ancestor Button, Foreground}" Data="M4,2.5 L13,8 L4,13.5 Z"/>
-                                <Path x:Name="PauseGlyph" Width="12" Height="12" Visibility="Collapsed"
+                                <Path x:Name="PlayGlyph" Width="10" Height="12"
+                                      Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,6 L0,12 Z"/>
+                                <Path x:Name="PauseGlyph" Width="8" Height="12" Visibility="Collapsed"
                                       Fill="{Ancestor Button, Foreground}"
-                                      Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                                      Data="M0,0 L3,0 L3,12 L0,12 Z M5,0 L8,0 L8,12 L5,12 Z"/>
                                 <Path x:Name="StopGlyph" Width="10" Height="10" Visibility="Collapsed"
-                                      Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                                      Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                             </Grid>
                         </Button>
                         <Button Command="{Ancestor local:AudioPlayerControl, StopCommand}" Width="30" Height="28" Padding="0"
+                                VerticalAlignment="Center"
                                 ToolTipService.ToolTip="{Localize AudioPlayerStrings.Stop}"
                                 AutomationProperties.AutomationId="AudioStop"
                                 AutomationProperties.Name="{Localize AudioPlayerStrings.Stop}">
-                            <Path Width="9" Height="9" Fill="{Ancestor Button, Foreground}"
-                                  Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                            <Path Width="10" Height="10" Fill="{Ancestor Button, Foreground}"
+                                  Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                         </Button>
                     </StackPanel>
                     <DataTemplate.Triggers>
@@ -828,14 +832,14 @@
                                     <Grid>
                                         <Path x:Name="RepeatGlyph" Width="14" Height="14" StrokeThickness="1.6"
                                               Stroke="{Ancestor Button, Foreground}"
-                                              Data="M3,9 L3,5 L14,5 M12,3 L14,5 L12,7 M15,9 L15,13 L4,13 M6,11 L4,13 L6,15"/>
+                                              Data="M1,7 L1,3 L12,3 M10,1 L12,3 L10,5 M13,7 L13,11 L2,11 M4,9 L2,11 L4,13"/>
                                         <TextBlock x:Name="RepeatOne" Text="1" FontSize="8" FontWeight="Bold" Visibility="Collapsed"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{ThemeResource AccentFillColorDefault}"/>
                                     </Grid>
                                 </Button>
-                                <Path Grid.Column="5" Width="14" Height="14" VerticalAlignment="Center"
-                                      Fill="{ObservableResource TextFillColorSecondary}" Data="M3,7 L6,7 L10,4 L10,14 L6,11 L3,11 Z"/>
+                                <Path Grid.Column="5" Width="7" Height="10" VerticalAlignment="Center"
+                                      Fill="{ObservableResource TextFillColorSecondary}" Data="M0,3 L3,3 L7,0 L7,10 L3,7 L0,7 Z"/>
                                 <Slider Grid.Column="6" Width="72" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="1"
                                         Value="{Ancestor local:AudioPlayerControl, Volume, Mode=TwoWay}"
                                         AutomationProperties.AutomationId="AudioVolume"
@@ -950,10 +954,12 @@
                                                  AutomationProperties.AutomationId="AudioFormat"/>
                         <StackPanel x:Name="Times" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <!-- Its sound waits for its storage: the time stands, the arc turns before it. -->
-                            <BusyIndicator x:Name="Buffering" Classes="Arc" Width="12" Height="12" IsActive="False"
-                                           VerticalAlignment="Center" Visibility="Collapsed"
-                                           AutomationProperties.AutomationId="AudioBuffering"
-                                           AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
+                            <Grid x:Name="Buffering" VerticalAlignment="Center" Visibility="Collapsed">
+                                <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
+                                               VerticalAlignment="Center"
+                                               AutomationProperties.AutomationId="AudioBuffering"
+                                               AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
+                            </Grid>
                             <TextBlock FontSize="12" FontFamily="{ThemeResource CodeFontFamily}"
                                        Foreground="{ThemeResource AccentFillColorDefault}"
                                        Text="{Ancestor local:AudioPlayerControl, Position, Converter={TimeSpanToClockTextConverter}}"
@@ -989,13 +995,13 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
                             <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Buffering" Property="IsActive" Value="True"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
                         <!-- Connected to again, the try where its song is - its arc says the wait too -; the time goes
                              on. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
                             <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="Buffering" Property="IsActive" Value="False"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
@@ -1014,13 +1020,13 @@
                             AutomationProperties.AutomationId="AudioPlayPause"
                             AutomationProperties.Name="{Localize AudioPlayerStrings.Play}">
                         <Grid>
-                            <Path x:Name="PlayGlyph" Width="11" Height="11"
-                                  Fill="{Ancestor Button, Foreground}" Data="M4,2.5 L13,8 L4,13.5 Z"/>
-                            <Path x:Name="PauseGlyph" Width="11" Height="11" Visibility="Collapsed"
+                            <Path x:Name="PlayGlyph" Width="10" Height="12"
+                                  Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,6 L0,12 Z"/>
+                            <Path x:Name="PauseGlyph" Width="8" Height="12" Visibility="Collapsed"
                                   Fill="{Ancestor Button, Foreground}"
-                                  Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                                  Data="M0,0 L3,0 L3,12 L0,12 Z M5,0 L8,0 L8,12 L5,12 Z"/>
                             <Path x:Name="StopGlyph" Width="10" Height="10" Visibility="Collapsed"
-                                  Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                                  Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                         </Grid>
                     </Button>
                     <DataTemplate.Triggers>
@@ -1146,13 +1152,18 @@
                                    Foreground="{ThemeResource AccentFillColorDefault}"
                                    Text="{Ancestor local:AudioPlayerControl, Position, Converter={TimeSpanToClockTextConverter}}"
                                    AutomationProperties.AutomationId="AudioTime"/>
-                        <BusyIndicator x:Name="Connecting" Classes="Arc" Width="12" Height="12" IsActive="False"
-                                       VerticalAlignment="Center" Visibility="Collapsed"/>
-                        <!-- Its sound waits for its storage: the time stands, the arc turns after it. -->
-                        <BusyIndicator x:Name="Buffering" Classes="Arc" Width="12" Height="12" IsActive="False"
-                                       VerticalAlignment="Center" Visibility="Collapsed"
-                                       AutomationProperties.AutomationId="AudioBuffering"
-                                       AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
+                        <Grid x:Name="Connecting" VerticalAlignment="Center" Visibility="Collapsed">
+                            <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
+                                           VerticalAlignment="Center"/>
+                        </Grid>
+                        <!-- Its sound waits for its storage: the time stands, the arc turns after it. An arc at rest is hidden
+                             by its theme and keeps its room: what it stands in is collapsed. -->
+                        <Grid x:Name="Buffering" VerticalAlignment="Center" Visibility="Collapsed">
+                            <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
+                                           VerticalAlignment="Center"
+                                           AutomationProperties.AutomationId="AudioBuffering"
+                                           AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
+                        </Grid>
                         <StackPanel x:Name="Reconnecting"
                                     Orientation="Horizontal"
                                     Spacing="6"
@@ -1188,17 +1199,17 @@
                             <Setter TargetName="Time" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Connecting" Property="IsActive" Value="True"/>
+                            <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
                             <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
-                            <Setter TargetName="Buffering" Property="IsActive" Value="True"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
                         <!-- After the wait's: the try's arc says it. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsReconnecting}" Value="true">
                             <Setter TargetName="Live" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
-                            <Setter TargetName="Buffering" Property="IsActive" Value="False"/>
+                            <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
@@ -1214,13 +1225,13 @@
                             AutomationProperties.AutomationId="AudioPlayPause"
                             AutomationProperties.Name="{Localize AudioPlayerStrings.Play}">
                         <Grid>
-                            <Path x:Name="PlayGlyph" Width="11" Height="11"
-                                  Fill="{Ancestor Button, Foreground}" Data="M4,2.5 L13,8 L4,13.5 Z"/>
-                            <Path x:Name="PauseGlyph" Width="11" Height="11" Visibility="Collapsed"
+                            <Path x:Name="PlayGlyph" Width="10" Height="12"
+                                  Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,6 L0,12 Z"/>
+                            <Path x:Name="PauseGlyph" Width="8" Height="12" Visibility="Collapsed"
                                   Fill="{Ancestor Button, Foreground}"
-                                  Data="M4,2.5 L7,2.5 L7,13.5 L4,13.5 Z M9,2.5 L12,2.5 L12,13.5 L9,13.5 Z"/>
+                                  Data="M0,0 L3,0 L3,12 L0,12 Z M5,0 L8,0 L8,12 L5,12 Z"/>
                             <Path x:Name="StopGlyph" Width="10" Height="10" Visibility="Collapsed"
-                                  Fill="{Ancestor Button, Foreground}" Data="M3,3 L13,3 L13,13 L3,13 Z"/>
+                                  Fill="{Ancestor Button, Foreground}" Data="M0,0 L10,0 L10,10 L0,10 Z"/>
                         </Grid>
                     </Button>
                     <DataTemplate.Triggers>
