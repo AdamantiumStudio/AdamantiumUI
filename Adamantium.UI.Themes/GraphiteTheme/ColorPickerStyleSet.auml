@@ -24,7 +24,8 @@
                             <!-- Saturation across, value down. Background is the pure hue (from code); over it a
                                  white-to-clear horizontal and a clear-to-black vertical. -->
                             <StackPanel Orientation="Horizontal">
-                                <Grid Width="{ResourceReference ColorAreaSize}"
+                                <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Shade}"
+                                      Width="{ResourceReference ColorAreaSize}"
                                       Height="{ResourceReference ColorAreaSize}">
                                     <Border x:Name="PART_SVArea"
                                             CornerRadius="0"
@@ -61,7 +62,8 @@
                                 </Grid>
 
                                 <!-- Hue, 0..360 top to bottom. -->
-                                <Grid Width="{ResourceReference ColorBarWidth}"
+                                <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Hue}"
+                                      Width="{ResourceReference ColorBarWidth}"
                                       Height="{ResourceReference ColorAreaSize}"
                                       MarginLeft="{ResourceReference GapSmall}">
                                     <Border x:Name="PART_HueArea"
@@ -95,7 +97,8 @@
                                 </Grid>
 
                                 <!-- Alpha, opaque to clear, over a checkerboard so the transparency reads truthfully. -->
-                                <Grid Width="{ResourceReference ColorBarWidth}"
+                                <Grid Focusable="True" AutomationProperties.Name="{Localize ColorPickerStrings.Opacity}"
+                                      Width="{ResourceReference ColorBarWidth}"
                                       Height="{ResourceReference ColorAreaSize}"
                                       MarginLeft="{ResourceReference GapSmall}">
                                     <Border x:Name="PART_AlphaArea"

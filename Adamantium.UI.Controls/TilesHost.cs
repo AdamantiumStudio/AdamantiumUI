@@ -57,6 +57,13 @@ public class TilesHost : ItemsControl
     public static readonly AdamantiumProperty WaveDurationProperty = AdamantiumProperty.Register(nameof(WaveDuration),
         typeof(double), typeof(TilesHost), new PropertyMetadata(0.6));
 
+    static TilesHost()
+    {
+        // One stop for Tab, the arrows from tile to tile: a board of forty is not forty stops.
+        KeyboardNavigation.TabNavigationProperty.OverrideMetadata(typeof(TilesHost),
+            new PropertyMetadata(KeyboardNavigationMode.Once));
+    }
+
     public ImageSource Photo { get => GetValue<ImageSource>(PhotoProperty); set => SetValue(PhotoProperty, value); }
     public int Columns { get => GetValue<int>(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
     public int Rows { get => GetValue<int>(RowsProperty); set => SetValue(RowsProperty, value); }
