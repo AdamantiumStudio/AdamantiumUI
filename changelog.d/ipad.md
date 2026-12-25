@@ -2,8 +2,8 @@
 
 - iPad: an application runs on iPadOS 26 and later, built for `net11.0-ios` - its windows in the scene the user opens,
   drawn with Metal. Touches, a trackpad and a mouse, an attached keyboard and the one on the display, the pasteboard,
-  the light or dark appearance, sound. The window makes room for the keyboard and shows the field typed into. The first
-  theme is that of macOS.
+  the light or dark appearance, sound. The keyboard comes up once the user touches a field, not as a window
+  opens; the window makes room for it and shows the field typed into. The first theme is that of macOS.
 - The application's `Info.plist` needs a `UIApplicationSceneManifest` with a configuration, and
   `UIApplicationSupportsIndirectInputEvents`, without which a trackpad comes as a finger.
 - `Adamantium.UI.Sandbox.IOS`: the sandbox for the iPad.

@@ -23,6 +23,7 @@ internal sealed class IOSTextInput : ITextInputTarget
     private IntPtr _keysView;
     private NSRange _selected = NSRange.None;
     private Vector2<double> _wentDownAt;
+    private bool _isTouched;
 
     internal IOSTextInput(IWindow window, IUIContext context)
     {
@@ -33,6 +34,10 @@ internal sealed class IOSTextInput : ITextInputTarget
     }
 
     internal bool TakesText { get; private set; }
+
+    /// <summary>Whether an entry with the focus brings the keyboard on the display up: not until the user first touches
+    /// the window, as a window that opens has the focus in its first field. Attached keys type from the start.</summary>
+    internal bool ShowsKeyboard { get; private set; }
 
     internal bool IsComposing => _typed.IsComposing;
 
@@ -80,9 +85,20 @@ internal sealed class IOSTextInput : ITextInputTarget
     {
         TakesText = FindEntry() != null;
         var view = TakesText ? _textView : _keysView;
-        if (view != IntPtr.Zero && !UIResponder.IsFirst(view))
+        var showedKeyboard = ShowsKeyboard;
+        ShowsKeyboard = _isTouched;
+        if (view == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!UIResponder.IsFirst(view))
         {
             UIResponder.BecomeFirst(view);
+        }
+        else if (TakesText && ShowsKeyboard != showedKeyboard)
+        {
+            UIResponder.ReloadInputViews(view);
         }
     }
 
@@ -93,6 +109,7 @@ internal sealed class IOSTextInput : ITextInputTarget
         if (told.EventType == RawPointerEventType.Down)
         {
             _wentDownAt = told.Position;
+            _isTouched = true;
         }
         else if (told.EventType == RawPointerEventType.Up &&
                  (told.Position - _wentDownAt).Length() < IOSInput.DragDistance &&

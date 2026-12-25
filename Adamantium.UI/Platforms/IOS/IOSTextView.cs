@@ -14,6 +14,7 @@ internal static unsafe class IOSTextView
     private const string Range = "{_NSRange=QQ}";
     private const string Rectangle = "{CGRect={CGPoint=dd}{CGSize=dd}}";
     private const string Tokenizer = "adamantiumTokenizer";
+    private const string NoKeyboard = "adamantiumNoKeyboard";
 
     // UITextLayoutDirection: right 2, left 3, up 4, down 5.
     private const nint ToRight = 2;
@@ -22,7 +23,9 @@ internal static unsafe class IOSTextView
 
     private static readonly IntPtr Class = new ObjCClassBuilder("AdamantiumTextView", "UIView")
         .AddInteger(Tokenizer)
+        .AddInteger(NoKeyboard)
         .AddPresses()
+        .AddMethod("inputView", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr>)&GetKeyboard, "@@:")
         .AddMethod("hasText", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, byte>)&HasText, "B@:")
         .AddMethod("insertText:", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&Insert, "v@:@")
         .AddMethod("deleteBackward", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, void>)&DeleteBackward, "v@:")
@@ -91,6 +94,7 @@ internal static unsafe class IOSTextView
         ObjCManagedObject.Attach(view, window);
         UIView.SetIgnoresTouches(view, true);
         ObjCInteger.Set(view, Tokenizer, UITextInput.CreateTokenizer(view));
+        ObjCInteger.Set(view, NoKeyboard, UIView.Create(ObjCRuntime.GetClass("UIView"), default));
         return view;
     }
 
@@ -99,6 +103,8 @@ internal static unsafe class IOSTextView
     {
         NSObject.Release(ObjCInteger.Get(view, Tokenizer));
         ObjCInteger.Set(view, Tokenizer, IntPtr.Zero);
+        NSObject.Release(ObjCInteger.Get(view, NoKeyboard));
+        ObjCInteger.Set(view, NoKeyboard, IntPtr.Zero);
         ObjCManagedObject.Release(view);
         NSObject.Release(view);
     }
@@ -113,6 +119,11 @@ internal static unsafe class IOSTextView
 
     private static IntPtr PositionIn(IntPtr view, nint offset) =>
         offset < 0 || offset > LengthOf(view) ? IntPtr.Zero : UITextPosition.Create(offset);
+
+    // The view in place of the system's keyboard; null for the system's.
+    [UnmanagedCallersOnly]
+    private static IntPtr GetKeyboard(IntPtr self, IntPtr selector) =>
+        InputOf(self) is { ShowsKeyboard: false } ? ObjCInteger.Get(self, NoKeyboard) : IntPtr.Zero;
 
     // Backspace is wanted always: the text is longer than the keyboard knows.
     [UnmanagedCallersOnly]
