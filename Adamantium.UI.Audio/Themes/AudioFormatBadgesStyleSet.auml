@@ -25,7 +25,7 @@
                         </Border>
                         <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="4 1"
                                 Visibility="{Ancestor local:AudioFormatBadges, ShowsKilohertz, Converter={BooleanToVisibilityConverter}}">
-                            <StackPanel Orientation="Horizontal" Spacing="3">
+                            <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
                                 <Grid>
                                     <TextBlock Text="{TemplateBinding Kilohertz}" FontWeight="SemiBold" HorizontalAlignment="Right"
                                                Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"/>
@@ -38,7 +38,7 @@
                         </Border>
                         <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="4 1"
                                 Visibility="{Ancestor local:AudioFormatBadges, ShowsKilobits, Converter={BooleanToVisibilityConverter}}">
-                            <StackPanel Orientation="Horizontal" Spacing="3">
+                            <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center">
                                 <Grid>
                                     <TextBlock Text="{TemplateBinding Kilobits}" FontWeight="SemiBold" HorizontalAlignment="Right"
                                                Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"/>

@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Adamantium.UI.Controls.Generators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -19,12 +20,20 @@ public class TilesHost : ItemsControl
     /// read the shape back off its panel would answer differently - or not at all - the moment somebody templated a
     /// different one in. The theme's ItemsPanel is handed these; see the TilesHost style sets.</summary>
     public static readonly AdamantiumProperty ColumnsProperty = AdamantiumProperty.Register(nameof(Columns),
-        typeof(int), typeof(TilesHost), new PropertyMetadata(0, PropertyMetadataOptions.AffectsMeasure));
+        typeof(int), typeof(TilesHost),
+        new PropertyMetadata(0, PropertyMetadataOptions.AffectsMeasure, OnShapeChanged));
 
     /// <summary>How many rows the board stands in. Left at zero it follows from <see cref="Columns"/> and the item
     /// count, which is the usual case - a board is authored as "twelve across".</summary>
     public static readonly AdamantiumProperty RowsProperty = AdamantiumProperty.Register(nameof(Rows),
-        typeof(int), typeof(TilesHost), new PropertyMetadata(0, PropertyMetadataOptions.AffectsMeasure));
+        typeof(int), typeof(TilesHost),
+        new PropertyMetadata(0, PropertyMetadataOptions.AffectsMeasure, OnShapeChanged));
+
+    public static readonly AdamantiumProperty RowCountProperty = AdamantiumProperty.RegisterReadOnly(nameof(RowCount),
+        typeof(int), typeof(TilesHost), new PropertyMetadata(0));
+
+    public static readonly AdamantiumProperty ColumnCountProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(ColumnCount), typeof(int), typeof(TilesHost), new PropertyMetadata(0));
 
     /// <summary>The gap between tiles, stated once for the board rather than as a margin on every tile - so a tile is
     /// exactly its cell, which is what lets the photo's lines run straight across the gaps.</summary>
@@ -51,6 +60,23 @@ public class TilesHost : ItemsControl
     public ImageSource Photo { get => GetValue<ImageSource>(PhotoProperty); set => SetValue(PhotoProperty, value); }
     public int Columns { get => GetValue<int>(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
     public int Rows { get => GetValue<int>(RowsProperty); set => SetValue(RowsProperty, value); }
+
+    /// <summary>The rows the board has: <see cref="Rows"/>, or as many as its tiles take in <see cref="Columns"/>. What
+    /// the theme's panel shares its height into.</summary>
+    public int RowCount
+    {
+        get => GetValue<int>(RowCountProperty);
+        private set => SetReadOnlyValue(RowCountProperty, value);
+    }
+
+    /// <summary>The columns the board has: <see cref="Columns"/>, or as many as its tiles take in <see cref="Rows"/>.
+    /// </summary>
+    public int ColumnCount
+    {
+        get => GetValue<int>(ColumnCountProperty);
+        private set => SetReadOnlyValue(ColumnCountProperty, value);
+    }
+
     public double Spacing { get => GetValue<double>(SpacingProperty); set => SetValue(SpacingProperty, value); }
     public bool IsFlipped { get => GetValue<bool>(IsFlippedProperty); set => SetValue(IsFlippedProperty, value); }
     public double TiltMaxAngle { get => GetValue<double>(TiltMaxAngleProperty); set => SetValue(TiltMaxAngleProperty, value); }
@@ -64,6 +90,21 @@ public class TilesHost : ItemsControl
     {
         PointerMoved += OnHostPointerMoved;
         PointerExited += OnHostPointerExited;
+    }
+
+    protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
+    {
+        base.OnItemsChanged(e);
+        Shape();
+    }
+
+    private static void OnShapeChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e) =>
+        ((TilesHost)a).Shape();
+
+    private void Shape()
+    {
+        RowCount = Rows > 0 ? Rows : Columns > 0 ? (Items.Count + Columns - 1) / Columns : 0;
+        ColumnCount = Columns > 0 ? Columns : Rows > 0 ? (Items.Count + Rows - 1) / Rows : 0;
     }
 
     // Re-assign fragments after each layout pass so tiles realized while scrolling get their UVs; render-only writes, so
@@ -127,10 +168,9 @@ public class TilesHost : ItemsControl
         var count = Items.Count;
         if (count == 0) return null;
 
-        var cols = Columns > 0 ? Columns : Rows > 0 ? (count + Rows - 1) / Rows : 0;
+        var (cols, rows) = (ColumnCount, RowCount);
         if (cols <= 0) return null;
 
-        var rows = Rows > 0 ? Rows : (count + cols - 1) / cols;
         var box = ItemsHostPanel?.RenderSize ?? default;
         var tileW = (box.Width - (cols - 1) * Spacing) / cols;
         var tileH = (box.Height - (rows - 1) * Spacing) / rows;

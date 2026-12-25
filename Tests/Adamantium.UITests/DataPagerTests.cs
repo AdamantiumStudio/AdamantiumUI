@@ -86,6 +86,44 @@ public class DataPagerTests
     }
 
     [Test]
+    public void UntilASizeIsGiven_ThePageIsAsLongAsTheSourceSays()
+    {
+        var server = Server([9], ["a", "b", "c"]);
+        var pager = new DataPager { Source = server };
+        var taken = pager.PageSize;
+
+        server.PageSize = 4;
+        var followed = pager.PageSize;
+        pager.Source = new CollectionView(new[] { 1, 2, 3 }) { PageSize = 2 };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken, Is.EqualTo(3));
+            Assert.That(followed, Is.EqualTo(4));
+            Assert.That(pager.PageSize, Is.EqualTo(2), "what it took from one source is not a size given to it");
+        });
+    }
+
+    [Test]
+    public void ASizeGiven_IsTheSources()
+    {
+        var view = new CollectionView(new[] { 1, 2, 3 }) { PageSize = 2 };
+
+        _ = new DataPager { PageSize = 25, Source = view };
+
+        Assert.That(view.PageSize, Is.EqualTo(25), "a size given is one, even the usual one");
+    }
+
+    [Test]
+    public void ASourceThatSaysNoSize_IsPagedByTheUsualOne()
+    {
+        var pager = new DataPager { Source = Enumerable.Range(1, 60).ToArray() };
+
+        Assert.That(pager.PageSize, Is.EqualTo(25));
+        Assert.That(pager.PageCount, Is.EqualTo(3));
+    }
+
+    [Test]
     public void AnAlreadyPageableSource_IsDrivenAsItIs()
     {
         var view = new CollectionView(new[] { 1, 2, 3, 4 });

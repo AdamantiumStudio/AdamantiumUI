@@ -1102,7 +1102,7 @@ public class BindingExpression : BindingExpressionBase
          // A producer feeds a trigger's condition or a MultiBinding's converter, and both of those compare against
          // NULL, not against the engine's unset token. The distinction is the target property's business, and a
          // producer has none.
-         var produced = ComputeValue(typeof(object));
+         var produced = ReadValue(typeof(object));
          if (ProducesText)
          {
             produced = Formatted(produced, typeof(string));
@@ -1123,11 +1123,13 @@ public class BindingExpression : BindingExpressionBase
 
    // StringFormat lived on every binding, traveled into every expression, and was read by NOBODY except MultiBinding:
    // a single binding took the format, ignored it and showed the raw value without a word. Only where it can mean
-   // something - a string target, a value that exists. A PRODUCER (trigger condition, MultiBinding input) asks for
-   // object and must keep its type: a comparison against a formatted string is not the comparison that was written.
+   // something - a target of text, or of anything, as a button's content is, and a value that exists. A PRODUCER
+   // (trigger condition, MultiBinding input) is not formatted: a comparison against a formatted string is not the
+   // comparison that was written.
    private object Formatted(object value, Type targetType)
    {
-      if (targetType != typeof(string) || string.IsNullOrEmpty(BindingBase.StringFormat)) return value;
+      if (targetType != typeof(string) && targetType != typeof(object)) return value;
+      if (string.IsNullOrEmpty(BindingBase.StringFormat)) return value;
       if (value == null || ReferenceEquals(value, AdamantiumProperty.UnsetValue)) return value;
 
       return string.Format(FormatCulture, BindingBase.StringFormat, value);

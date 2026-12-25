@@ -10,7 +10,7 @@
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
-                    <UniformGrid Columns="{TemplateBinding Columns}" Rows="{TemplateBinding Rows}"
+                    <UniformGrid Columns="{TemplateBinding ColumnCount}" Rows="{TemplateBinding RowCount}"
                                  ColumnSpacing="{TemplateBinding Spacing}" RowSpacing="{TemplateBinding Spacing}"/>
                 </ItemsPanelTemplate>
             </Setter.Value>
