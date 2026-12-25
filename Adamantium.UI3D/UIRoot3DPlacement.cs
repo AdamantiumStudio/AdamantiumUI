@@ -454,7 +454,7 @@ internal sealed class UIRoot3DPlacement
     // The code that put the plate gone, a place made only where that code put it goes with it; one its model keeps stays.
     private void LeavePlaceOf(UIRoot3D plate)
     {
-        if (plate.Anchor.GetComponent<ControlsPlace>() is { IsKept: false })
+        if (plate.Anchor.GetComponent<ControlsPlace>() is { IsSaved: false })
         {
             _left.Add(plate.Anchor);
         }

@@ -201,7 +201,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         if (StandsOnPlace)
         {
             var isMoved = Offset != _givenOffset || Rotation != _givenRotation;
-            StandOn(_anchor, isMoved && _anchor.GetComponent<ControlsPlace>() is { IsKept: false });
+            StandOn(_anchor, isMoved && _anchor.GetComponent<ControlsPlace>() is { IsSaved: false });
         }
     }
 
