@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
@@ -50,10 +51,12 @@ public class AttributedTextColorRenderTests
     {
         private readonly AttributedText _text;
         private readonly TextLayout _layout;
+        private readonly Brush _foreground;
 
-        public AttributedTextView(AttributedText text)
+        public AttributedTextView(AttributedText text, Brush foreground = null)
         {
             _text = text;
+            _foreground = foreground ?? Brushes.White;
             var font = DefaultFontFamily;
             _layout = new TextLayout(font.Typeface, font.Fonts[0]);
         }
@@ -75,7 +78,7 @@ public class AttributedTextColorRenderTests
                 Color = Colors.White,
                 TextArea = new Rectangle<int>(new Vector2F().As<int>(), DesiredSize.As<int>())
             };
-            context.ForControl(this).DrawText(parameters, DesiredSize, _layout, Brushes.White, Brushes.Transparent,
+            context.ForControl(this).DrawText(parameters, DesiredSize, _layout, _foreground, Brushes.Transparent,
                 Brushes.Transparent);
         }
     }
@@ -84,15 +87,43 @@ public class AttributedTextColorRenderTests
     [TestCase(false)]
     public void EachRangeDrawsInItsOwnColor(bool batched)
     {
-        var device = GpuTestDevice.Device;
-        var factory = new RenderUnitFactory(device, new FontResourceFactory());
-        using var renderer = new OffscreenTestRenderer(device, factory, Width, Height) { ClearColor = Colors.Black };
-
         var text = new AttributedText("HHHH HHHH HHHH")
             .Apply(0, 4, new TextAttributes { Foreground = Colors.Red })
             .Apply(5, 4, new TextAttributes { Foreground = Colors.Lime });
+        var (red, green, white) = CountColors(Draw(new AttributedTextView(text), batched));
+
+        Assert.That(red, Is.GreaterThan(20), "the first word is red");
+        Assert.That(green, Is.GreaterThan(20), "the second word is green");
+        Assert.That(white, Is.GreaterThan(20), "the third word takes the element's white");
+    }
+
+    [Test]
+    public void TranslucentText_IsAsFaintAsItsColorSays([Values] bool batched, [Values] TranslucentBy by)
+    {
+        const int half = 128;
+        var faint = new Color(255, 255, 255, half);
+        var text = new AttributedText("HHHH");
+        if (by == TranslucentBy.Range)
+        {
+            text = text.Apply(0, 4, new TextAttributes { Foreground = faint });
+        }
+
+        var view = new AttributedTextView(text, by == TranslucentBy.Foreground ? new SolidColorBrush(faint) : null)
+        {
+            Opacity = by == TranslucentBy.Element ? half / 255.0 : 1
+        };
+
+        Assert.That(Draw(view, batched).Where((_, at) => at % 4 == 0).Max(), Is.EqualTo(half).Within(2),
+            "the middle of a stem, over black");
+    }
+
+    private static byte[] Draw(AttributedTextView view, bool batched)
+    {
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new FontResourceFactory());
+        using var renderer = new OffscreenTestRenderer(device, factory, Width, Height) { ClearColor = Colors.Black };
         var stack = new StackPanel { Orientation = Orientation.Vertical };
-        stack.Children.Add(new AttributedTextView(text));
+        stack.Children.Add(view);
         var root = new VisualRoot(stack, Width, Height);
 
         var wasBatched = FontRenderer.UseTextBatch;
@@ -109,11 +140,7 @@ public class AttributedTextColorRenderTests
             using var image = renderer.RenderTarget.ResolveTexture.ToImage();
             var pixels = new byte[(int)image.TotalSizeInBytes];
             Marshal.Copy(image.DataPointer, pixels, 0, pixels.Length);
-            var (red, green, white) = CountColors(pixels);
-
-            Assert.That(red, Is.GreaterThan(20), "the first word is red");
-            Assert.That(green, Is.GreaterThan(20), "the second word is green");
-            Assert.That(white, Is.GreaterThan(20), "the third word takes the element's white");
+            return pixels;
         }
         finally
         {

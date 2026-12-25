@@ -98,12 +98,12 @@
     <PaletteColor Key="DockCompassStrokeColor" Color="#4DFFFFFF"/>
     <PaletteColor Key="DockCompassPreviewColor" Color="#590A84FF"/>
 
-    <!-- Text. macOS states its secondary and tertiary text as fixed alphas of the primary - 55% and 25% - which is why
-         these are translucent white rather than three grays. -->
+    <!-- Text. macOS states its secondary and tertiary text as fixed alphas of the primary, which is why these are
+         translucent white rather than three grays: 55% as there, and 40% where macOS has 25%, too faint for a hint. -->
     <PaletteColor Key="TextFillColorPrimary" Color="#FFFFFF"/>
     <PaletteColor Key="TextFillColorSecondary" Color="#8CFFFFFF"/>
-    <PaletteColor Key="TextFillColorTertiary" Color="#40FFFFFF"/>
-    <PaletteColor Key="TextFillColorDisabled" Color="#40FFFFFF"/>
+    <PaletteColor Key="TextFillColorTertiary" Color="#66FFFFFF"/>
+    <PaletteColor Key="TextFillColorDisabled" Color="#66FFFFFF"/>
 
     <!-- The system colors, as macOS states them for dark appearance. -->
     <PaletteColor Key="SystemFillColorSuccess" Color="#32D74B"/>
