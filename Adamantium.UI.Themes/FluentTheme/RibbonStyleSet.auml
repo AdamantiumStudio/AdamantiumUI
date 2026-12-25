@@ -1657,6 +1657,7 @@
                     <Button Classes="QuickAccessButton"
                             Ribbon.IsInQuickAccess="True"
                             ToolTip="{Binding ToolTip}"
+                            AutomationProperties.AutomationId="{Binding AutomationId}"
                             Command="{Binding Command}"
                             CommandParameter="{Binding CommandParameter}">
                         <Button.ContextMenu>
