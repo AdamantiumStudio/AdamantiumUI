@@ -97,10 +97,12 @@ public class GridSplitter:Thumb, ISplitter, IFocusableInParts
    // the press - see Thumb.DragPosition), so the resize is measured from THESE, not the current (already-resized) lengths.
    private double originLength1;
    private double originLength2;
+   private double lengthBeforeMove = double.NaN;
 
    protected override void OnDragStarted(DragStartedEventArgs e)
    {
       base.OnDragStarted(e);
+      lengthBeforeMove = double.NaN;
       if (isResizeBehaviorValid)
       {
          originLength1 = GetActualLength(definition1);
@@ -154,8 +156,12 @@ public class GridSplitter:Thumb, ISplitter, IFocusableInParts
          return;
       }
 
-      originLength1 = GetActualLength(definition1);
-      originLength2 = GetActualLength(definition2);
+      // Moved again before the grid is laid out anew, it goes on from where the last move put it.
+      var length = GetActualLength(definition1);
+      var isWaiting = !(grid.IsMeasureValid && grid.IsArrangeValid) && length == lengthBeforeMove;
+      originLength1 = isWaiting ? definition1LengthNew : length;
+      originLength2 = isWaiting ? definition2LengthNew : GetActualLength(definition2);
+      lengthBeforeMove = length;
       Spread(delta);
       SetLength(definition1LengthNew, definition2LengthNew);
    }

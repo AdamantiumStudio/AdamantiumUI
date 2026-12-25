@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.FluentTheme;
 using NUnit.Framework;
@@ -102,6 +103,30 @@ public class GridSplitterKeyboardTests
         await session.WaitForIdleAsync();
         Assert.That(First(), Is.EqualTo(175).Within(0.01), "the least the part allows");
         Assert.That(field.IsKeyboardFocused, Is.False);
+    }
+
+    // A key held down repeats faster than the grid is laid out.
+    [Test]
+    public async Task ArrowsBetweenTwoLayouts_AllCount()
+    {
+        var (session, grid, splitter, _) = Show(ResizeDirection.Columns);
+        await using var closing = session;
+        await session.WaitForIdleAsync();
+
+        for (var i = 0; i < 3; i++)
+        {
+            splitter.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.RightArrow, InputModifiers.None, 0)
+            {
+                RoutedEvent = Keyboard.KeyDownEvent
+            });
+        }
+
+        await session.WaitForIdleAsync();
+        Assert.That(grid.ColumnDefinitions[0].ActualWidth, Is.EqualTo(230).Within(0.01));
+
+        await session.Find(By.Id("Splitter")).MoveByAsync(-10, 0);
+        await session.WaitForIdleAsync();
+        Assert.That(grid.ColumnDefinitions[0].ActualWidth, Is.EqualTo(220).Within(0.01), "from where it stands now");
     }
 
     [Test]
