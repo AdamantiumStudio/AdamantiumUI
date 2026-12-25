@@ -5,7 +5,9 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -176,6 +178,143 @@ public class ListTypingTests
             Assert.That(drop.SelectedItem, Is.EqualTo("New York Ring"));
             Assert.That(drop.IsDropDownOpen, Is.False, "the space is part of the name, not the key that opens the list");
         });
+    }
+
+    // An enum's values named by a template are found by those names, the values' own names not shown.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ADropDownOfTemplatedItems_FindsThemByWhatTheTemplateShows(bool open)
+    {
+        var drop = MakeTemplatedDropDown();
+        drop.IsDropDownOpen = open;
+
+        var taken = Type(drop, "shown c");
+        if (open)
+        {
+            Press(drop, Key.Enter);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken, Is.True);
+            Assert.That(drop.SelectedItem, Is.EqualTo(Visibility.Collapsed));
+        });
+    }
+
+    [Test]
+    public void ADropDownOfTemplatedItems_FindsNoneByANameTheTemplateDoesNotShow()
+    {
+        var drop = MakeTemplatedDropDown();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(drop, "c"), Is.False);
+            Assert.That(drop.SelectedItem, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
+    // As the print dialog's collation: one title is the template's own, the other a trigger's.
+    [TestCase("apart", false)]
+    [TestCase("together", true)]
+    public void ADropDownOfTemplatedItems_FindsThemByATextATriggerSets(string typed, bool found)
+    {
+        var loaded = AumlLoader.Load(
+            """
+            <DropDown xmlns="http://adamantium/ui" xmlns:x="http://adamantium/ui/xaml/extensions">
+                <DropDown.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock x:Name="Title" Text="{Binding StringFormat='Together {0}'}"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="false">
+                                <Setter TargetName="Title" Property="Text" Value="Apart"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </DropDown.ItemTemplate>
+            </DropDown>
+            """);
+        Assert.That(loaded.Diagnostics, Is.Empty, string.Join(" | ", loaded.Diagnostics));
+        var drop = (DropDown)loaded.Root;
+        drop.ItemsSource = new object[] { true, false };
+        drop.SelectedIndex = found ? 1 : 0;
+        Lay(drop);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(drop, typed), Is.True);
+            Assert.That(drop.SelectedItem, Is.EqualTo(found));
+        });
+    }
+
+    // A string that is a key, its template showing the phrase: the phrase finds it, the key does not.
+    [Test]
+    public void ADropDownOfTemplatedStrings_FindsThemByWhatTheTemplateShows()
+    {
+        var drop = MakeTemplatedDropDown();
+        drop.EnumType = null;
+        drop.ItemsSource = new[] { "first", "second" };
+        drop.SelectedIndex = 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(drop, "shown s"), Is.True);
+            Assert.That(drop.SelectedItem, Is.EqualTo("second"));
+        });
+    }
+
+    // Of two texts a row swaps by its item, the one it shows is what letters find it by - as "no graph" of a mixer.
+    [Test]
+    public void ADropDownOfTemplatedItems_FindsThemByTheTextNotHidden()
+    {
+        var loaded = AumlLoader.Load(
+            """
+            <DropDown xmlns="http://adamantium/ui" xmlns:x="http://adamantium/ui/xaml/extensions">
+                <DropDown.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock x:Name="Own" Text="{Binding StringFormat='Own {0}'}"/>
+                            <TextBlock x:Name="Other" Text="{Binding StringFormat='Other {0}'}"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="false">
+                                <Setter TargetName="Own" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </DropDown.ItemTemplate>
+            </DropDown>
+            """);
+        Assert.That(loaded.Diagnostics, Is.Empty, string.Join(" | ", loaded.Diagnostics));
+        var drop = (DropDown)loaded.Root;
+        drop.ItemsSource = new object[] { true, false };
+        drop.SelectedIndex = 0;
+        Lay(drop);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(drop, "other"), Is.True);
+            Assert.That(drop.SelectedItem, Is.EqualTo(false));
+        });
+    }
+
+    private static DropDown MakeTemplatedDropDown()
+    {
+        var drop = new DropDown
+        {
+            EnumType = typeof(Visibility),
+            SelectedIndex = 0,
+            ItemTemplate = new Adamantium.UI.Core.Templates.DataTemplate(() =>
+            {
+                var text = new TextBlock();
+                var result = new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = text };
+                result.AddBinding(text, nameof(TextBlock.Text), new Binding { StringFormat = "Shown {0}" });
+                return result;
+            })
+        };
+        Lay(drop);
+        return drop;
     }
 
     [Test]
