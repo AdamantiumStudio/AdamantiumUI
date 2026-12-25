@@ -35,6 +35,8 @@ public partial class TreeDataGrid : Selector
     {
         FindCommand = new AdamantiumCommand<string>(Find);
         FindPreviousCommand = new AdamantiumCommand<string>(FindPrevious);
+        ExportCommand = new AdamantiumAsyncCommand<string>((name, _) => ExportToFileAsync(name),
+            _ => FileDialog.IsAvailable);
         Columns.CollectionChanged += OnColumnsChanged;
         GroupDescriptions.CollectionChanged += OnGroupDescriptionsChanged;
         SortDescriptions.CollectionChanged += OnSortDescriptionsChanged;
@@ -2711,6 +2713,7 @@ public partial class TreeDataGrid : Selector
         if (_chooserPopup != null) _chooserPopup.PlacementTarget = _chooserButton as UIComponent;
 
         _dropIndicator = GetTemplateChild("PART_DropIndicator") as MeasurableUIComponent;
+        TakeExportProblem(GetTemplateChild("PART_ExportProblem") as InfoBar);
 
         if (_scroll != null)
         {
@@ -2741,6 +2744,7 @@ public partial class TreeDataGrid : Selector
         _chooserButton = null;
         _chooserPopup = null;
         _columnChooser = null;
+        TakeExportProblem(null);
     }
 
     // The rows scroll sideways inside their scroller; the HEADER strip is outside it (it must not scroll away

@@ -117,7 +117,8 @@ public class ProgressBar : RangeBase
     // settles instead of looping (NaN means "never set yet", so always set the first time).
     private void SetIfChanged(AdamantiumProperty property, double target, double current)
     {
-        if (double.IsNaN(current) || Math.Abs(current - target) > 0.5)
+        var emptied = target == 0 && current != 0;
+        if (double.IsNaN(current) || Math.Abs(current - target) > 0.5 || emptied)
             _indicator.SetValue(property, target);
     }
 

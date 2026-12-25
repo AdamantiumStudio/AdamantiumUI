@@ -23,8 +23,8 @@ public sealed class StrokeSettings : AdamantiumViewModel
     public double OverlapAlpha { get => _overlapAlpha; set => SetProperty(ref _overlapAlpha, value); }
 
     // Curve tessellation density: number of points each Bézier/NURBS/B-spline is sampled into (evenly by arc length).
-    // 0 = automatic (~3px spacing). The curves bind their Samples to this so the panel drives them all.
-    private double _samples = 32;   // demo slider START only; the real default lives on CurveBase.Samples (32)
+    // 0 = as many as it takes to look smooth. The curves bind their Samples to this so the panel drives them all.
+    private double _samples;
     public double Samples { get => _samples; set => SetProperty(ref _samples, value); }
 
     // --- NURBS playground (the demo NURBS has 6 control points) --------------------------------------------------------

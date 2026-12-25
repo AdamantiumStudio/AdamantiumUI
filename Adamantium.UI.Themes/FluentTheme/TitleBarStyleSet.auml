@@ -14,6 +14,7 @@
              wins over this - the window is the one that has to know how tall its caption is. -->
         <Setter Property="Height" Value="{ResourceReference TitleBarHeight}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeChrome}"/>
+        <Setter Property="OverflowButtonWidth" Value="{ResourceReference TitleBarButtonWidth}"/>
     </Style>
 
     <Style Selector="TitleBar">
@@ -79,9 +80,10 @@
 
                         <!-- RIGHT zone (interactive): right commands + "..." overflow menu + the window buttons. -->
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Stretch">
-                            <ItemsControl ItemsSource="{TemplateBinding RightWindowCommands}" VerticalAlignment="Stretch">
+                            <ItemsControl x:Name="PART_RightCommands"
+                                    ItemsSource="{TemplateBinding RightWindowCommands}" VerticalAlignment="Stretch">
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate><WindowCommandsPanel/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -111,7 +113,7 @@
                             </Button>
 
                             <ContextMenu x:Name="PART_RightOverflowMenu"
-                                    ItemsSource="{TemplateBinding RightWindowCommands}">
+                                    ItemsSource="{TemplateBinding OverflowWindowCommands}">
                                 <ContextMenu.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding OverflowLabel}"/>
@@ -209,8 +211,8 @@
         <PropertyTrigger Property="ShowIcon" Value="false">
             <Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
-        <!-- No right commands -> hide the "..." overflow button so an empty caption doesn't show an orphaned button. -->
-        <PropertyTrigger Property="HasRightWindowCommands" Value="false">
+        <!-- The "..." button is there only for the commands that have no room. -->
+        <PropertyTrigger Property="HasOverflowWindowCommands" Value="false">
             <Setter TargetName="PART_RightOverflowButton" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
         <!-- Maximized: hide the single-square (maximize) glyph, show the overlapping-squares (restore) glyph. A trigger

@@ -46,11 +46,10 @@ public class AdornerLayer
 
         Drop(_focus);
         _focus = new FocusAdorner(element);
-        // The control's own ring, where it asked for one. Attached here rather than left to the stage's ApplyTheme:
-        // attached styles are applied AFTER the theme, so a control's FocusVisualStyle overrides the theme's ring
-        // instead of being overwritten by it.
+        // The control's own ring, where it asked for one: a style of the ring itself, so the theming that follows leaves it
+        // on, above the theme's.
         if (element is InputUIComponent { FocusVisualStyle: { } style })
-            _focus.AttachStyles(style);
+            _focus.Styles.Add(style);
     }
 
     /// <summary>Takes the focus ring down if it decorates something inside <paramref name="root"/>; a closing overlay calls it,

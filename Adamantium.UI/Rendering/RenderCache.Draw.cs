@@ -1315,8 +1315,9 @@ public partial class RenderCache
             }
 
             // A snapshot of the bands alone has drawn all it draws of this unit; one of the glyphs' effects draws only a
-            // block of text, which draws its effects alone.
-            if (DrawsBandsAlone || Content == SnapshotContent.GlyphEffects && unit is not TextRenderUnit)
+            // block of text, which draws its effects alone, and the reflection of letters a brush fills.
+            if (DrawsBandsAlone || Content == SnapshotContent.GlyphEffects && unit is not TextRenderUnit &&
+                unit.RenderData?.DrawsTextEffect != true)
             {
                 continue;
             }

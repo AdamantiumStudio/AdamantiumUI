@@ -1817,6 +1817,14 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             // Clean-frame op-replay then keeps showing the OLD-scale content (shrunken in the corner) until an unrelated
             // mark (a mouse move's hover) forces a walk. Force full render walks until the layout settles.
             VisualTreeNotifications.RaiseStateSwapStarted(this);
+            // Edges and lines were drawn on the pixels of the old scale, whatever their size in the layout, which may not
+            // change at all.
+            InvalidateRender(true);
+            foreach (var popup in PopupRoots)
+            {
+                popup.InvalidateRender(true);
+            }
+
             DpiChanged?.Invoke(this, EventArgs.Empty);
         }
     }

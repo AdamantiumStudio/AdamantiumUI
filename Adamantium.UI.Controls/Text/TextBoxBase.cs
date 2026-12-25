@@ -1860,14 +1860,17 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         var floatFs = FontSize + (FontSize * FloatScale - FontSize) * t;
         EnsurePlaceholderShaped(floatFs);
         var (x, y) = PlaceholderAt(size);
-        // Rest (t=0): at the text; floated (t=1): in the strip - above horizontal lines, right of vertical ones.
+        // Rest (t=0): in the middle of a single-line field, its strip counted in, or on the first of several lines;
+        // floated (t=1): in the strip - above horizontal lines, right of vertical ones.
+        var intoStrip = !AcceptsNewLines && _lastShapedGrid == null ? FloatStripHeight() / 2 : 0;
         if (Vertical)
         {
+            x += intoStrip;
             x += (size.Width - _placeholderLayout.CalculatedLayoutSize.Width - x) * t;
         }
         else
         {
-            y -= y * t;
+            y = (y - intoStrip) * (1 - t);
         }
 
         var brush = FloatLabelBrush(t);

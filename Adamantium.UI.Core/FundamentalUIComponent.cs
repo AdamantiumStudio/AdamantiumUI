@@ -982,7 +982,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         behaviors.Clear();
     }
 
-    public void AttachStyles(params ReadOnlySpan<Style> styles)
+    internal void AttachStyles(params ReadOnlySpan<Style> styles)
     {
         foreach (var style in styles)
         {
@@ -1018,7 +1018,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         }
     }
 
-    public void DetachStyles()
+    internal void DetachStyles()
     {
         if (_attachedStyles == null)
         {
@@ -1032,7 +1032,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _attachedStyles.Clear();
     }
 
-    public void DetachStyles(params ReadOnlySpan<Style> styles)
+    internal void DetachStyles(params ReadOnlySpan<Style> styles)
     {
         foreach (var style in styles)
         {
@@ -1040,6 +1040,12 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             _attachedStyles?.Remove(style);
         }
     }
+
+    void IFundamentalUIComponent.AttachStyles(params ReadOnlySpan<Style> styles) => AttachStyles(styles);
+
+    void IFundamentalUIComponent.DetachStyles() => DetachStyles();
+
+    void IFundamentalUIComponent.DetachStyles(params ReadOnlySpan<Style> styles) => DetachStyles(styles);
 
     public IFundamentalUIComponent LogicalParent => parent;
     

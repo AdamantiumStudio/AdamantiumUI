@@ -42,15 +42,15 @@ public class BezierLine : BezierCurveBase
         set => SetValue(ControlPoint2Property, value);
     }
 
-    protected override void AppendCurve(List<Vector2<double>> points)
+    protected override void AppendCurve(int steps, List<Vector2<double>> points)
     {
         if (BezierType == BezierType.Cubic)
         {
-            MathHelper.Curves.AppendCubicBezier(StartPoint, ControlPoint1, ControlPoint2, EndPoint, 256, points);
+            MathHelper.Curves.AppendCubicBezier(StartPoint, ControlPoint1, ControlPoint2, EndPoint, steps, points);
         }
         else
         {
-            MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint1, EndPoint, 256, points);
+            MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint1, EndPoint, steps, points);
         }
     }
 }

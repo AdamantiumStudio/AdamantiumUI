@@ -74,6 +74,9 @@
     <Thickness x:Key="NumericUnitInset">4,0,0,0</Thickness>
     <!-- Round a number standing vertically: as narrow as the number, so it fits the column of a bar down the side. -->
     <Thickness x:Key="NumericNarrowPadding">2,0</Thickness>
+    <!-- A pair of buttons over the number or under it: the box is as high as both need, not one control's height. -->
+    <Thickness x:Key="NumericStackedPadding">8 3 8 4</Thickness>
+    <sys:Double x:Key="NumericStackedButtonHeight">18</sys:Double>
 
     <!-- A HAIRLINE, not a stroke. Fluent draws control borders 2 wide; a Mac's are one device pixel and are there to
          seat the control on its surface rather than to outline it. -->

@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Adamantium.Core.Collections;
+using Adamantium.Localization;
 using Adamantium.UI.Controls.Generators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
@@ -314,7 +315,8 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     }
 
     /// <summary>The path to the member of an item that is shown for it, as text: a list of ships shows their names by
-    /// "Name". An <see cref="ItemTemplate"/> set too draws the item instead.</summary>
+    /// "Name". An <see cref="ItemTemplate"/> set too draws the item instead, and the path still says what letters typed at
+    /// the list find it by.</summary>
     public string DisplayMemberPath
     {
         get => GetValue<string>(DisplayMemberPathProperty);
@@ -509,6 +511,25 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     {
         member = _readMember?.Invoke(item);
         return _readMember != null;
+    }
+
+    /// <summary>What letters typed at the list find an item by; empty for one that a template alone draws.</summary>
+    internal string SearchTextOf(object item)
+    {
+        if (TryGetShownMember(item, out var member))
+        {
+            return Convert.ToString(member, Languages.Culture) ?? string.Empty;
+        }
+
+        return item switch
+        {
+            string text => text,
+            ContentControl { Content: not IUIComponent } container => SearchTextOf(container.Content),
+            null or IUIComponent => string.Empty,
+            _ when ItemTemplate != null || ItemTemplateSelector != null => string.Empty,
+            Enum value => EnumNames.Of(value),
+            _ => Convert.ToString(item, Languages.Culture) ?? string.Empty
+        };
     }
 
     /// <summary>Called when ItemTemplate changes, before containers regenerate. Overridden where the template drives the

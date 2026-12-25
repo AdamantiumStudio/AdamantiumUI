@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -156,6 +157,52 @@ public abstract class Selector : ItemsControl
     private protected virtual object HiddenItemOf(object value) => null;
 
     private Func<object, object> _readValue;
+
+    private protected TypedSearch Typed { get; } = new();
+
+    /// <summary>Whether the item at an index can be chosen by the user.</summary>
+    private protected virtual bool IsSelectable(int index) => true;
+
+    /// <summary>The next item that can be chosen past an index, a step at a time; -1 for none.</summary>
+    private protected int NextSelectable(int from, int delta)
+    {
+        for (var index = from + delta; index >= 0 && index < Items.Count; index += delta)
+        {
+            if (IsSelectable(index)) return index;
+        }
+
+        return -1;
+    }
+
+    /// <summary>The item at an index, or the first past it, a step at a time, that can be chosen; -1 for none.</summary>
+    private protected int NearestSelectable(int index, int delta) =>
+        IsSelectable(index) ? index : NextSelectable(index, delta);
+
+    /// <summary>The index as far from another as the list shows at once, in the same column of a grid.</summary>
+    private protected int PageAway(int from, int direction)
+    {
+        var last = Items.Count - 1;
+        var viewer = ItemsHostPanel?.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
+        if (viewer == null || ItemsHostPanel is not VirtualizingPanel panel || !panel.TryGetItemRect(from, out var start))
+        {
+            return Math.Clamp(from + direction * 10, 0, last);
+        }
+
+        var isSideways = viewer.ExtentSize.Width > viewer.ViewportSize.Width &&
+                         viewer.ExtentSize.Height <= viewer.ViewportSize.Height;
+        var room = isSideways ? viewer.ViewportSize.Width - start.Width : viewer.ViewportSize.Height - start.Height;
+        var landed = from;
+        for (var at = from + direction; at >= 0 && at <= last && panel.TryGetItemRect(at, out var place); at += direction)
+        {
+            var away = Math.Abs(isSideways ? place.X - start.X : place.Y - start.Y);
+            if (away > room + 0.5) break;
+
+            var aside = Math.Abs(isSideways ? place.Y - start.Y : place.X - start.X);
+            if (aside < 0.5) landed = at;
+        }
+
+        return landed == from ? Math.Clamp(from + direction, 0, last) : landed;
+    }
 
     private protected object ValueOf(object item) => _readValue == null || item == null ? item : _readValue(item);
 

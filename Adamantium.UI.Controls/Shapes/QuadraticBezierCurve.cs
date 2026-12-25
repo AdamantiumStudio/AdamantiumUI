@@ -22,6 +22,6 @@ public class QuadraticBezierCurve : BezierCurveBase
         set => SetValue(ControlPointProperty, value);
     }
     
-    protected override void AppendCurve(List<Vector2<double>> points) =>
-        MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint, EndPoint, 256, points);
+    protected override void AppendCurve(int steps, List<Vector2<double>> points) =>
+        MathHelper.Curves.AppendQuadraticBezier(StartPoint, ControlPoint, EndPoint, steps, points);
 }

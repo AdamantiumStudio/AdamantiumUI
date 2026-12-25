@@ -86,6 +86,12 @@
                                 <ItemsPresenter x:Name="PART_ItemsPresenter"/>
                             </ScrollViewer>
 
+                            <!-- Why the last export was not written: over the rows, so nothing in the table moves. -->
+                            <InfoBar x:Name="PART_ExportProblem" Grid.Row="4" Grid.Column="0" IsOpen="False"
+                                     VerticalAlignment="Bottom" Margin="12" Severity="Error"
+                                     Title="{Localize DataGridStrings.NotExported}"
+                                     Message="{TemplateBinding ExportError}"/>
+
                             <!-- The totals, outside the vertical scroller - see the macOS set. -->
                             <!-- The empty row - where adding is on, a new record is typed into it - ABOVE the totals
                                  and outside the vertical scroller: it is not one of the rows, and nobody should have to

@@ -19,7 +19,8 @@ namespace Adamantium.UI.Controls;
 public class SegmentedControl : Selector
 {
     /// <summary>Fills the segments with an enum's values, as <see cref="DropDown.EnumType"/> does; the chosen value is the
-    /// selected item. Each shows its name unless an item template says otherwise.</summary>
+    /// selected item. Each shows its name - the one its <c>Display</c> attribute gives, if it has one - unless an item
+    /// template says otherwise.</summary>
     public static readonly AdamantiumProperty EnumTypeProperty = AdamantiumProperty.Register(nameof(EnumType),
         typeof(Type), typeof(SegmentedControl), new PropertyMetadata(null, OnEnumTypeChanged));
 
@@ -66,7 +67,9 @@ public class SegmentedControl : Selector
             segment.DataContext = item;
             segment.ContentTemplate = ItemTemplate;
             segment.ContentTemplateSelector = ItemTemplateSelector;
-            segment.Content = item;
+            segment.Content = item is Enum value && ItemTemplate == null && ItemTemplateSelector == null
+                ? EnumNames.Of(value)
+                : item;
         }
 
         segment.Owner = this;

@@ -197,6 +197,30 @@ public class NumericUpDownPlacementThemeTests
         });
     }
 
+    // Two lines in the height of one pressed the number against the frame.
+    [TestCase("Fluent", NumericButtonsPlacement.Top)]
+    [TestCase("Fluent", NumericButtonsPlacement.Bottom)]
+    [TestCase("Graphite", NumericButtonsPlacement.Top)]
+    [TestCase("MacOs", NumericButtonsPlacement.Bottom)]
+    public void ButtonsOverOrUnderTheNumber_LeaveItRoom(string theme, NumericButtonsPlacement placement)
+    {
+        Use(theme);
+        var box = new NumericUpDown { Value = 24, ButtonsPlacement = placement, VerticalAlignment = VerticalAlignment.Top };
+        var window = new Window { Width = 300, Height = 200, Content = box };
+        Show(window);
+
+        var number = (TextBox)box.GetTemplateChild("PART_TextBox");
+        var button = (RepeatButton)box.GetTemplateChild("PART_Increase");
+        var middle = Middle(number, box).Y;
+        var over = placement == NumericButtonsPlacement.Top ? box.ActualHeight - middle : middle;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(over - number.ActualHeight / 2, Is.GreaterThanOrEqualTo(3), "between the number and the frame");
+            Assert.That(button.ActualHeight, Is.GreaterThanOrEqualTo(16));
+        });
+    }
+
     // Down the side of a bar the box stands vertically, as narrow as the column; set to stand along, it stays so, and is
     // folded as too wide.
     [TestCase("Fluent")]

@@ -241,4 +241,22 @@ public class BindingBatchingTests
             Assert.That(target.Text, Is.EqualTo("B"), "applied by the next frame's pass");
         });
     }
+
+    // Nor does it say the layout settled: a theme change that ended on it hid its busy overlay while the frame was
+    // recorded, and the overlay stayed on screen.
+    [Test]
+    public void APassWhileRecording_DoesNotSayTheLayoutSettled()
+    {
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
+        var layout = LayoutManager.GetOrCreate(new TextBlock { UIContext = context });
+        layout.ExecuteLayoutPass();
+        var told = 0;
+        context.LayoutSettled += _ => told++;
+
+        layout.ExecuteLayoutPassWhileRecording();
+        var whileRecording = told;
+        layout.ExecuteLayoutPass();
+
+        Assert.That((whileRecording, told), Is.EqualTo((0, 1)));
+    }
 }

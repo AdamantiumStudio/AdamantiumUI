@@ -55,6 +55,8 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
    // Inside a group's masks: what is drawn there is drawn at full strength, with no bands (RenderData.DrawsMask).
    private int _drawingMask;
 
+   private bool _drawingTextEffect;
+
    // Per-frame WorldTransform memo: the property recomposes the O(depth) chain on every call, and recording asks once
    // per draw command. Composed exactly as the property does.
    private readonly Dictionary<IUIComponent, Matrix4x4F> _worldMemo = new();
@@ -166,6 +168,10 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       // No visible fill and no pen: create no render unit (transparent is the default Background; hit-testing uses
       // bounds).
       if (!brush.IsVisible() && pen == null)
+         return this;
+
+      // A fill of no area paints nothing: its smoothed edge alone would leave a line a pixel wide.
+      if (pen == null && !(destinationRect.Width > 0 && destinationRect.Height > 0))
          return this;
 
       // The payload keeps the LIVE brush/pen and reads their immutable snapshots (Brush.Snapshot): a brush is animatable,
@@ -451,7 +457,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       Brush background, Brush stroke, Matrix4x4F? transform = null, IReadOnlyList<GlyphEffect> effects = null,
       RectangleF? window = null, Rect? ink = null)
    {
-      if (!PaintedText.Fills(foreground, layout))
+      if (!PaintedText.Fills(foreground, layout, effects))
       {
          CreateCommand(new TextPayload(parameters, size, layout, foreground, background, stroke, transform, effects,
             window) { Ink = ink });
@@ -460,7 +466,7 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
 
       // An overflow draws a part of its block's own layout, so the letters are those of who draws them.
       var painted = _painted.GetOrCreateValue(layout).GetOrCreateValue(_currentComponent);
-      painted.Update(parameters, layout, foreground, window);
+      painted.Update(parameters, layout, foreground, effects, window);
       var place = transform ?? Matrix4x4F.Identity;
 
       // Drawn with the placement itself, which moves an outline and the group a brush may need alike. A mirror is a
@@ -468,13 +474,15 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       var placement = _placing;
       if (placement == null)
       {
+         _drawingTextEffect = true;
          painted.DrawReflections(this, foreground, place);
+         _drawingTextEffect = false;
       }
 
       if (painted.HasQuads(effects))
       {
          CreateCommand(new TextPayload(parameters, size, layout, PaintedText.QuadsColor(foreground), background, stroke,
-            transform, effects, window) { Ink = ink });
+            transform, painted.QuadsEffects(effects, foreground), window) { Ink = ink });
       }
 
       _placing = null;
@@ -643,13 +651,13 @@ public class DrawingContext : IDrawingContext, IDrawingContextInternal, IDrawing
       if (_drawingMask > 0)
       {
          return new RenderData(1f, World(_currentComponent), _currentComponent.ClipToBounds,
-            _currentComponent.ClipRectangle) { DrawsMask = true };
+            _currentComponent.ClipRectangle) { DrawsMask = true, DrawsTextEffect = _drawingTextEffect };
       }
 
       var renderData = new RenderData(GetEffectiveOpacity(),
          World(_currentComponent),
          _currentComponent.ClipToBounds,
-         _currentComponent.ClipRectangle);
+         _currentComponent.ClipRectangle) { DrawsTextEffect = _drawingTextEffect };
       // Baked HERE, on the record thread: the aura/shadow objects are edited from the loop thread, so the renderer gets
       // values, never the live objects. Read ONCE - both bakes want the aura, and a property read is not free.
       var aura = _currentComponent.Aura;

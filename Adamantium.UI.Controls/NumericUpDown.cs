@@ -79,7 +79,8 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
         nameof(DecreaseButtonContent), typeof(object), typeof(NumericUpDown), new PropertyMetadata("−"));
 
     /// <summary>How the value is written out: either a plain .NET numeric format ("N2", "P0") or a full composite
-    /// format string ("{0:N2} kg"). Empty = the culture's own default.</summary>
+    /// format string ("{0:N2} kg"). Empty = the culture's own default. What is typed is read back by it: 35 in a percent
+    /// format is 35 %, with the sign or without.</summary>
     public static readonly AdamantiumProperty StringFormatProperty = AdamantiumProperty.Register(
         nameof(StringFormat), typeof(string), typeof(NumericUpDown), new PropertyMetadata(null, OnFormatChanged));
 
@@ -620,14 +621,11 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     private string FormatValue(double value, CultureInfo culture)
     {
         var format = StringFormat;
-        if (string.IsNullOrEmpty(format)) return value.ToString(culture);
-        return format.Contains('{')
-            ? string.Format(culture, format, value)
-            : value.ToString(format, culture);
+        return string.IsNullOrEmpty(format) ? value.ToString(culture) : NumberInFormat.Write(value, format, culture);
     }
 
     private bool TryParse(string text, out double value)
-        => double.TryParse(text, ParsingNumberStyle, EffectiveCulture, out value);
+        => NumberInFormat.TryRead(text, StringFormat, ParsingNumberStyle, EffectiveCulture, out value);
 
     private string ValueText() => Value.HasValue ? FormatValue(Value.Value) : string.Empty;
 

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -46,7 +47,23 @@ public class ListBox : Selector
     /// <summary>Raised on the same gesture, for whoever would rather have an event than a command.</summary>
     public event EventHandler<ItemActivatedEventArgs> ItemActivated;
 
-    public ListBox() => AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+    public ListBox()
+    {
+        AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+        AddHandler(Keyboard.TextInputEvent, new TextInputEventHandler(OnTyped));
+    }
+
+    private void OnTyped(object sender, TextInputEventArgs e)
+    {
+        if (e.Handled || Items == null || Items.Count == 0 || !IsNearestList(e.OriginalSource as IUIComponent)) return;
+
+        var found = Typed.Find(e.Text, SelectedIndex, Items.Count, at => SearchTextOf(Items[at]), IsSelectable);
+        if (found < 0) return;
+
+        e.Handled = true;
+        SelectOnly(found);
+        if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+    }
 
     private void OnPressed(object sender, PointerPressedEventArgs e)
     {
@@ -102,6 +119,17 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0) return;
 
+        // What is typed in inside a row keeps the keys that move through its text.
+        if (e.OriginalSource is not TextBoxBase && FarIndex(e.Key) is { } far)
+        {
+            e.Handled = true;
+            if (far < 0) return;
+
+            SelectOnly(far);
+            if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+            return;
+        }
+
         var direction = DirectionOf(e.Key);
         if (direction == null || ItemsHostPanel is not INavigablePanel host) return;
 
@@ -126,6 +154,18 @@ public class ListBox : Selector
         SelectOnly(index);
         if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
     }
+
+    private int? FarIndex(Key key) => key switch
+    {
+        Key.Home => NearestSelectable(0, 1),
+        Key.End => NearestSelectable(Items.Count - 1, -1),
+        Key.PageUp => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, -1), 1),
+        Key.PageDown => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, 1), -1),
+        _ => null
+    };
+
+    private protected override bool IsSelectable(int index) =>
+        ItemContainerGenerator.Inspect(index, container => container is not ListBoxItem { IsEnabled: false });
 
     /// <summary>The item an arrow leads to. Normally the panel's answer, from the geometry of the row the selection is
     /// on - but a selection that has been SCROLLED AWAY FROM has no container to ask about, and answering "nowhere"

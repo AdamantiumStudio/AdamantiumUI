@@ -67,8 +67,8 @@ public sealed class TextEffect : FundamentalUIComponent, ITransformHolder
         set => SetValue(TransformProperty, value);
     }
 
-    /// <summary>A solid color brush the range is drawn in, its opacity with it; null keeps the text's color. A glyph's
-    /// own colors, such as an emoji's, stay.</summary>
+    /// <summary>The brush the range is drawn in, a gradient or a picture spanning the letters of the range, its opacity
+    /// with it; null keeps the text's color. A glyph's own colors, such as an emoji's, stay.</summary>
     public Brush Foreground
     {
         get => GetValue<Brush>(ForegroundProperty);
@@ -259,6 +259,13 @@ public sealed class TextEffect : FundamentalUIComponent, ITransformHolder
             color = straight;
         }
 
+        // The block fills the letters with a brush of more than one color itself, over glyphs drawn in none.
+        var paint = Foreground.AsTextPaint();
+        if (paint != null)
+        {
+            color = default(Vector4F);
+        }
+
         var matrix = Matrix3x3F.Identity;
         if (Transform?.Matrix is { } m)
         {
@@ -281,7 +288,8 @@ public sealed class TextEffect : FundamentalUIComponent, ITransformHolder
             return false;
         }
 
-        effect = new GlyphEffect(offset + start, (int)(end - start), matrix, aroundGlyph, color, shift, clip);
+        effect = new GlyphEffect(offset + start, (int)(end - start), matrix, aroundGlyph, color, shift, clip,
+            paint);
         return true;
     }
 

@@ -21,4 +21,24 @@
         </Setter>
     </Style>
 
+    <!-- A label that ends the control has no edge of its own, so the ring stands off farther, clear of its letters. The
+         toggle looks of a radio button have an edge again. -->
+    <Style Selector="CheckBox, RadioButton, ToggleSwitch">
+        <Setter Property="FocusVisualStyle">
+            <Setter.Value>
+                <Style Selector="FocusAdorner">
+                    <Setter Property="Outset" Value="{ResourceReference LabelFocusRingOutset}"/>
+                </Style>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style Selector="RadioButton.Toggle">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+
+    <Style Selector="RadioButton.PagerPage">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+
 </StyleSet>

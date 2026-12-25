@@ -149,6 +149,9 @@
             <Setter TargetName="PART_Increase" Property="Width" Value="Auto"/>
             <Setter TargetName="ValueArea" Property="Grid.Column" Value="0"/>
             <Setter TargetName="ValueArea" Property="Grid.ColumnSpan" Value="6"/>
+            <Setter TargetName="PART_Decrease" Property="MinHeight" Value="{ResourceReference NumericStackedButtonHeight}"/>
+            <Setter TargetName="PART_Increase" Property="MinHeight" Value="{ResourceReference NumericStackedButtonHeight}"/>
+            <Setter TargetName="ValueArea" Property="Margin" Value="{ResourceReference NumericStackedPadding}"/>
         </PropertyTrigger>
         <MultiTrigger>
             <MultiTrigger.Conditions>
@@ -171,6 +174,9 @@
             <Setter TargetName="PART_Increase" Property="Width" Value="Auto"/>
             <Setter TargetName="ValueArea" Property="Grid.Column" Value="0"/>
             <Setter TargetName="ValueArea" Property="Grid.ColumnSpan" Value="6"/>
+            <Setter TargetName="PART_Decrease" Property="MinHeight" Value="{ResourceReference NumericStackedButtonHeight}"/>
+            <Setter TargetName="PART_Increase" Property="MinHeight" Value="{ResourceReference NumericStackedButtonHeight}"/>
+            <Setter TargetName="ValueArea" Property="Margin" Value="{ResourceReference NumericStackedPadding}"/>
         </PropertyTrigger>
         <MultiTrigger>
             <MultiTrigger.Conditions>

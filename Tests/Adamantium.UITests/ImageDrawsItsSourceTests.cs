@@ -107,6 +107,69 @@ public class ImageDrawsItsSourceTests
         }), Is.SameAs(picture));
     }
 
+    // Its edges on whole pixels: one through the middles of pixels was drawn with a step in it.
+    [TestCase(Stretch.Uniform, 160)]
+    [TestCase(Stretch.None, 100)]
+    public void APictureWithMargins_StandsOnWholePixels(Stretch stretch, double size)
+    {
+        var picture = new BitmapImage(new FrameBitmap(100, 100, SurfaceFormat.R8G8B8A8.UNorm, [new byte[100 * 100 * 4]]));
+        var image = new Image { Width = 280.5, Height = 160, Source = picture, Stretch = stretch };
+        var recorder = new Recorder();
+        var window = new Window
+        {
+            Width = 400, Height = 300, Content = image, DpiScale = new Adamantium.Mathematics.Vector2<double>(1.5, 1.5),
+        };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        image.Render(recorder);
+
+        var brush = (ImageBrush)recorder.Session.Rectangles.Single().Brush;
+        var left = (image.WorldTransform.M41 + brush.Viewport.X) * 1.5;
+        var right = left + brush.Viewport.Width * 1.5;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(brush.ViewportUnits, Is.EqualTo(BrushMappingMode.Absolute));
+            Assert.That(left, Is.EqualTo(Math.Round(left)).Within(1e-3));
+            Assert.That(right, Is.EqualTo(Math.Round(right)).Within(1e-3));
+            Assert.That(brush.Viewport.Width, Is.EqualTo(size).Within(0.7));
+        });
+    }
+
+    // In a slot larger than it, a picture that is only ever shrunk keeps its size, as its layout says.
+    [Test]
+    public void APictureOnlyShrunk_IsNotDrawnLarger()
+    {
+        var picture = new BitmapImage(new FrameBitmap(64, 32, SurfaceFormat.R8G8B8A8.UNorm, [new byte[64 * 32 * 4]]));
+        var recorder = new Recorder();
+        var image = new Image
+        {
+            Width = 200, Height = 200, Source = picture, StretchDirection = StretchDirection.DownOnly,
+        };
+        var window = new Window { Width = 400, Height = 300, Content = image };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        image.Render(recorder);
+
+        var brush = (ImageBrush)recorder.Session.Rectangles.Single().Brush;
+
+        Assert.That((brush.Viewport.Width, brush.Viewport.Height), Is.EqualTo((64.0, 32.0)));
+    }
+
+    // One that is only ever enlarged is not shrunk to the element: it is cut by it.
+    [Test]
+    public void APictureOnlyEnlarged_IsNotDrawnSmaller()
+    {
+        var picture = new BitmapImage(new FrameBitmap(300, 200, SurfaceFormat.R8G8B8A8.UNorm, [new byte[300 * 200 * 4]]));
+        var recorder = new Recorder();
+        var image = new Image { Width = 100, Height = 100, Source = picture, StretchDirection = StretchDirection.UpOnly };
+        var window = new Window { Width = 400, Height = 300, Content = image };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        image.Render(recorder);
+
+        var brush = (ImageBrush)recorder.Session.Rectangles.Single().Brush;
+
+        Assert.That((brush.Viewport.X, brush.Viewport.Width, brush.Viewport.Height), Is.EqualTo((-100.0, 300.0, 200.0)));
+    }
+
     [Test]
     public void APictureWithinTheContentLimit_IsDrawnItself()
     {

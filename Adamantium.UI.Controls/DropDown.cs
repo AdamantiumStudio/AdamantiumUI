@@ -131,6 +131,10 @@ public class DropDown : Selector
         if (IsEditable && IsWithin(e.OriginalSource as IUIComponent, _text))
             return;
 
+        // A space among the letters of a name is one of them: it comes as text next.
+        if (e.Key == Key.Space && Typed.IsGoing)
+            return;
+
         if (!IsDropDownOpen)
         {
             // Enter and Space open it - NOT an arrow. In this engine the arrows are how the keyboard moves BETWEEN
@@ -149,6 +153,10 @@ public class DropDown : Selector
             case Key.DownArrow:
             case Key.UpArrow:
                 StepHighlight(e.Key == Key.DownArrow ? 1 : -1);
+                e.Handled = true;
+                break;
+            case Key.Home or Key.End or Key.PageUp or Key.PageDown:
+                HighlightFar(e.Key);
                 e.Handled = true;
                 break;
             case Key.Enter or Key.Space:
@@ -177,19 +185,44 @@ public class DropDown : Selector
         if (next >= 0) Highlight(next);
     }
 
-    private int NextSelectable(int from, int delta)
+    private void HighlightFar(Key key)
     {
-        for (var index = from + delta; index >= 0 && index < Items.Count; index += delta)
-        {
-            if (IsSelectable(index)) return index;
-        }
+        if (Items.Count == 0) return;
 
-        return -1;
+        var from = Math.Max(0, _highlightedIndex);
+        var (target, back) = key switch
+        {
+            Key.Home => (0, 1),
+            Key.End => (Items.Count - 1, -1),
+            Key.PageUp => (PageAway(from, -1), 1),
+            _ => (PageAway(from, 1), -1)
+        };
+        var next = NearestSelectable(target, back);
+        if (next >= 0) Highlight(next);
+    }
+
+    private void OnTyped(object sender, TextInputEventArgs e)
+    {
+        if (e.Handled || IsEditable || !IsEnabled || Items.Count == 0) return;
+
+        var from = IsDropDownOpen ? _highlightedIndex : SelectedIndex;
+        var found = Typed.Find(e.Text, from, Items.Count, at => SearchTextOf(Items[at]), IsSelectable);
+        if (found < 0) return;
+
+        e.Handled = true;
+        if (IsDropDownOpen)
+        {
+            Highlight(found);
+        }
+        else if (found != SelectedIndex)
+        {
+            SelectSingle(found);
+        }
     }
 
     private int SelectableOrNone(int index) => index >= 0 && IsSelectable(index) ? index : -1;
 
-    private bool IsSelectable(int index) =>
+    private protected override bool IsSelectable(int index) =>
         ItemContainerGenerator.Inspect(index, container => container is not DropDownItem { IsEnabled: false });
 
     // The pointer's highlight follows the pointer and leaves the list where it is; the keyboard's, the value's on opening
@@ -237,6 +270,7 @@ public class DropDown : Selector
             RunCommand();
         };
         PointerWheelChanged += OnHeaderWheel;
+        AddHandler(Keyboard.TextInputEvent, new TextInputEventHandler(OnTyped));
     }
 
     // A row of markup the list never showed is no container the selection reaches: it is told itself, so what it says
@@ -481,6 +515,8 @@ public class DropDown : Selector
             _popup.DataContext = this;                  // the card binds our ActualWidth / MaxDropDownHeight through it
             _popup.Closed -= OnPopupClosed;
             _popup.Closed += OnPopupClosed;
+            _popup.DismissRequested -= OnPopupEscaped;
+            _popup.DismissRequested += OnPopupEscaped;
             _popup.ContentBuilt -= OnPopupContentBuilt;
             _popup.ContentBuilt += OnPopupContentBuilt;
             _popup.IsOpen = IsDropDownOpen;
@@ -508,6 +544,7 @@ public class DropDown : Selector
         if (_popup != null)
         {
             _popup.Closed -= OnPopupClosed;
+            _popup.DismissRequested -= OnPopupEscaped;
             _popup.ContentBuilt -= OnPopupContentBuilt;
         }
         _popup = null;
@@ -867,14 +904,9 @@ public class DropDown : Selector
 
         // A template (fixed OR selector-chosen) renders the raw item itself, so pass it through untouched - flattening an
         // enum to its friendly string here would hand the template/selector a string instead of the real value.
-        if (ItemTemplate != null || ItemTemplateSelector != null || item is not Enum e) return item;
-        var field = e.GetType().GetField(e.ToString());
-        if (field != null)
-        {
-            if (field.GetCustomAttribute<DisplayAttribute>()?.GetName() is { } displayName) return displayName;
-            if (field.GetCustomAttribute<DescriptionAttribute>()?.Description is { } description) return description;
-        }
-        return e.ToString();
+        if (ItemTemplate != null || ItemTemplateSelector != null || item is not Enum value) return item;
+
+        return EnumNames.Of(value);
     }
 
     private static void OnPlaceholderChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -905,6 +937,14 @@ public class DropDown : Selector
             dd.ForgetPendingScroll();   // a scroll still waiting does not wait for the next opening
         }
         AutomationEvents.RaiseExpandCollapse(dd, open);
+    }
+
+    private void OnPopupEscaped(object sender, RoutedEventArgs e)
+    {
+        if (!IsEditable || !_edited) return;
+
+        _edited = false;
+        ShowText();
     }
 
     // The popup light-dismissed (a click outside the control + list) - reflect it so the next header click reopens.

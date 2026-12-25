@@ -71,6 +71,8 @@
     <sys:Double x:Key="RingThickness">5</sys:Double>
     <!-- How far the focus ring stands OFF the control it marks: a ring drawn on the edge reads as a border. -->
     <sys:Double x:Key="FocusRingOutset">2</sys:Double>
+    <!-- The same off a control that ends with its label, as a check box does. -->
+    <sys:Double x:Key="LabelFocusRingOutset">4</sys:Double>
     <sys:Double x:Key="DragHandleWidth">16</sys:Double>
     <sys:Double x:Key="DragHandleHeight">20</sys:Double>
     <!-- A tool bar's grip and its overflow chevron, along the bar. -->
@@ -96,6 +98,9 @@
     <Thickness x:Key="NumericUnitInset">4,0,0,0</Thickness>
     <!-- Round a number standing vertically: as narrow as the number, so it fits the column of a bar down the side. -->
     <Thickness x:Key="NumericNarrowPadding">2,0</Thickness>
+    <!-- A pair of buttons over the number or under it: the box is as high as both need, not one control's height. -->
+    <Thickness x:Key="NumericStackedPadding">8 5 8 6</Thickness>
+    <sys:Double x:Key="NumericStackedButtonHeight">22</sys:Double>
     <sys:Double x:Key="TabStripHeight">26</sys:Double>
 
     <!-- ── Insets ─────────────────────────────────────────────────────────────────────────────────────────────────

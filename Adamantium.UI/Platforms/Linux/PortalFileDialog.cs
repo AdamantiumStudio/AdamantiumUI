@@ -33,7 +33,7 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
     public async Task<string> SaveAsync(SaveFileRequest request)
     {
         var path = (await AskAsync("SaveFile", request?.Owner ?? IntPtr.Zero, request?.Title ?? "Save",
-            SaveOptions(request))).FirstOrDefault();
+            SaveOptions(request), response => Saved(response, request?.FileTypes))).FirstOrDefault();
         if (path != null && request?.DefaultExtension is { Length: > 0 } extension && Path.GetExtension(path).Length == 0)
         {
             path += "." + extension;
@@ -109,7 +109,7 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
 
     // The local files chosen; none when nothing was, or the portal could not be asked.
     private async Task<IReadOnlyList<string>> AskAsync(string method, IntPtr owner, string title,
-        Dictionary<string, DBusVariant> options)
+        Dictionary<string, DBusVariant> options, Func<DBusMessage, IReadOnlyList<string>> read = null)
     {
         try
         {
@@ -122,7 +122,7 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
                    {
                        try
                        {
-                           answered.TrySetResult(AllChosen(response));
+                           answered.TrySetResult((read ?? AllChosen)(response));
                        }
                        finally
                        {
@@ -159,6 +159,25 @@ internal sealed class PortalFileDialog : IFileDialogPlatform
     /// <summary>The path a Response signal carries; null when the user chose nothing, or something that is not a local
     /// file.</summary>
     internal static string Chosen(DBusMessage response) => AllChosen(response).FirstOrDefault();
+
+    /// <summary>The path a Response signal of a save dialog carries, as <see cref="AllChosen"/> reads it, with the
+    /// extension of the kind chosen there: a portal may leave the name with that of the kind it was offered with.</summary>
+    internal static IReadOnlyList<string> Saved(DBusMessage response, IReadOnlyList<FileType> types)
+    {
+        var chosen = AllChosen(response);
+        var offered = FileTypes.Offered(types);
+        var reader = response.Reader();
+        reader.ReadUInt32();
+        var results = (Dictionary<object, object>)reader.ReadValue("a{sv}");
+        if (chosen.Count == 0 || !results.TryGetValue("current_filter", out var filter)
+            || (((DBusVariant)filter).Value as IReadOnlyList<object>)?[0] is not string name
+            || offered.FirstOrDefault(type => type.Name == name) is not { } kind)
+        {
+            return chosen;
+        }
+
+        return [offered.Aggregate(chosen[0], (path, other) => FileTypes.Renamed(path, other, kind))];
+    }
 
     /// <summary>The local files a Response signal carries, in its order; what is not a local file is passed by.</summary>
     internal static IReadOnlyList<string> AllChosen(DBusMessage response)

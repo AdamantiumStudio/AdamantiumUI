@@ -299,6 +299,88 @@ public class PaintedTextRenderTests
         ExpectSame(plain, Draw(), 0.09);
     }
 
+    // An effect's brush of one color looks as that color does, and leaves the letters outside its range as they were.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AnEffectsBrush_FillsItsRange_AsAColorDoes(bool overABrush)
+    {
+        if (overABrush)
+        {
+            _block.Foreground = Gradient(Colors.Gray, Colors.Gray);
+        }
+
+        var effect = new TextEffect
+        {
+            PositionStart = 2, PositionCount = 3, Foreground = Brushes.White,
+            Transform = new Transform { TranslateY = 6 },
+        };
+        _block.TextEffects.Add(effect);
+        var plain = Draw();
+        effect.Foreground = Flat();
+
+        ExpectSame(plain, Draw(), 0.09);
+    }
+
+    [Test]
+    public void AnEffectsGradient_SpansTheLettersOfItsRange()
+    {
+        _block.Foreground = Brushes.Lime;
+        _block.TextEffects.Add(new TextEffect
+        {
+            PositionStart = 0, PositionCount = 4, Foreground = Gradient(Colors.Red, Colors.Blue),
+        });
+        var pixels = Draw();
+        var last = LastLitColumn(pixels);
+        var start = Channels(pixels, 20, 40);
+        var end = Channels(pixels, 90, 115);
+        var beyond = Channels(pixels, last - 20, last);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Math.Sign(start.First - start.Third), Is.EqualTo(-Math.Sign(end.First - end.Third)),
+                "one end of the range is red, the other blue");
+            Assert.That(beyond, Is.EqualTo((0L, 0L)), "past the range the text's own color, green");
+        });
+    }
+
+    [Test]
+    public void AColorGlyphsPartsInTheTextsColor_AreDrawnUnderABrush()
+    {
+        var path = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "Fonts", "test_glyphs-glyf_colr_1.ttf");
+        var font = Adamantium.Fonts.Typeface.LoadFont(path, 3).GetFont(0);
+        var inTheTextsColor = Enumerable.Range(0xF0000, 0x1000).First(codepoint =>
+            font.TryGetGlyphIndex(codepoint, out var glyph) && font.GetColorPaint(glyph).Any(operation =>
+                operation.Fill?.Stops is { Count: 1 } stops && stops[0].Color == null));
+        _block.FontFamily = new FontFamily(new Uri(path));
+        _block.Text = char.ConvertFromUtf32(inTheTextsColor);
+        var plain = Draw();
+        _block.Foreground = Flat();
+
+        ExpectSame(plain, Draw(), 0.02);
+    }
+
+    // What a print lays under the glyphs as a picture.
+    [Test]
+    public void ASnapshotOfTheEffects_HasTheReflectionOfTheLettersOfABrush_WithoutTheLetters()
+    {
+        _block.TextReflection = new TextReflection { Opacity = 1, Size = 1 };
+        var plain = SnapshotOfEffects();
+        _block.Foreground = Flat();
+
+        ExpectSame(plain, SnapshotOfEffects(), 0.15);
+
+        byte[] SnapshotOfEffects()
+        {
+            Draw();
+            _renderer.Cache.SetContent(Adamantium.UI.Core.Rendering.SnapshotContent.GlyphEffects);
+            _renderer.Cache.Dirty.MarkStructural();
+            Assert.That(_renderer.RenderFrame(_root), Is.True);
+            var pixels = Pixels();
+            _renderer.Cache.SetContent(Adamantium.UI.Core.Rendering.SnapshotContent.Subtree);
+            return pixels;
+        }
+    }
+
     [Test]
     public void AStopRecolored_RepaintsTheLetters()
     {
