@@ -57,7 +57,7 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0 || !IsNearestList(e.OriginalSource as IUIComponent)) return;
 
-        var found = Typed.Find(e.Text, SelectedIndex, Items.Count, at => SearchTextOf(Items[at]), IsSelectable);
+        var found = FindTyped(e.Text, SelectedIndex);
         if (found < 0) return;
 
         e.Handled = true;

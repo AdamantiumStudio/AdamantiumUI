@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
@@ -299,23 +300,104 @@ public class ListTypingTests
         });
     }
 
+    // A list as a drop-down: by the phrase its template shows, not by the key.
+    [Test]
+    public void AListOfTemplatedStrings_FindsThemByWhatTheTemplateShows()
+    {
+        var list = new ListBox
+        {
+            ItemsSource = new[] { "first", "second" }, SelectedIndex = 0, ItemTemplate = MakeShownTemplate()
+        };
+        Lay(list);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(list, "shown s"), Is.True);
+            Assert.That(list.SelectedItem, Is.EqualTo("second"));
+        });
+    }
+
+    [Test]
+    public void AListOfTemplatedStrings_FindsNoneByAKeyTheTemplateDoesNotShow()
+    {
+        var list = new ListBox { ItemsSource = new[] { "first", "second" }, ItemTemplate = MakeShownTemplate() };
+        Lay(list);
+
+        Assert.That(Type(list, "f"), Is.False);
+    }
+
+    // One row reads the items in turn: what a trigger set for one is gone for the next.
+    [Test]
+    public void ATextATriggerSets_IsNotReadForTheItemAfter()
+    {
+        var loaded = AumlLoader.Load(
+            """
+            <ListBox xmlns="http://adamantium/ui" xmlns:x="http://adamantium/ui/xaml/extensions">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock x:Name="Title" Text="{Binding StringFormat='Together {0}'}"/>
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="false">
+                                <Setter TargetName="Title" Property="Text" Value="Apart"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            """);
+        Assert.That(loaded.Diagnostics, Is.Empty, string.Join(" | ", loaded.Diagnostics));
+        var list = (ListBox)loaded.Root;
+        list.ItemsSource = new object[] { "start", false, true };
+        list.SelectedIndex = 0;
+        Lay(list);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(list, "together t"), Is.True);
+            Assert.That(list.SelectedItem, Is.EqualTo(true));
+        });
+    }
+
+    // Built for each of thousands, rows held up every letter.
+    [Test]
+    public void ALetter_BuildsOneRow_HoweverLongTheList()
+    {
+        var built = 0;
+        var drop = new DropDown
+        {
+            ItemsSource = Enumerable.Range(0, 1000).ToList(), SelectedIndex = 0,
+            ItemTemplate = MakeShownTemplate(() => built++)
+        };
+        Lay(drop);
+        built = 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Type(drop, "q"), Is.False);
+            Assert.That(built, Is.EqualTo(1));
+        });
+    }
+
     private static DropDown MakeTemplatedDropDown()
     {
         var drop = new DropDown
         {
-            EnumType = typeof(Visibility),
-            SelectedIndex = 0,
-            ItemTemplate = new Adamantium.UI.Core.Templates.DataTemplate(() =>
-            {
-                var text = new TextBlock();
-                var result = new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = text };
-                result.AddBinding(text, nameof(TextBlock.Text), new Binding { StringFormat = "Shown {0}" });
-                return result;
-            })
+            EnumType = typeof(Visibility), SelectedIndex = 0, ItemTemplate = MakeShownTemplate()
         };
         Lay(drop);
         return drop;
     }
+
+    private static Adamantium.UI.Core.Templates.DataTemplate MakeShownTemplate(Action built = null) => new(() =>
+    {
+        built?.Invoke();
+        var text = new TextBlock();
+        var result = new Adamantium.UI.Core.Templates.TemplateResult { RootComponent = text };
+        result.AddBinding(text, nameof(TextBlock.Text), new Binding { StringFormat = "Shown {0}" });
+        return result;
+    });
 
     [Test]
     public void AnOpenDropDown_LightsByLettersAndFarKeys_AndEnterTakes()
