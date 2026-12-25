@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
@@ -85,6 +86,28 @@ public class RibbonTests
 
         Assert.That(header.Content, Is.EqualTo("Главная"));
     }
+
+    // Automation finds a tab's header whatever the language says: by the id written on the tab, or by the tab's name.
+    [Test]
+    public void TheHeadersAutomationId_IsItsTabs()
+    {
+        var ribbon = WithTabs("Home", "View");
+        AutomationProperties.SetAutomationId((RibbonTab)ribbon.Items[0], "HomeTab");
+        ((RibbonTab)ribbon.Items[1]).Name = "ViewTab";
+        ribbon.Measure(new Size<double>(800, 200));
+        ribbon.Arrange(new Rect(0, 0, 800, 200));
+
+        ((RibbonTab)ribbon.Items[0]).Header = "Главная";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HeaderAt(ribbon, 0).GetAutomationPeer().AutomationId, Is.EqualTo("HomeTab"));
+            Assert.That(HeaderAt(ribbon, 1).GetAutomationPeer().AutomationId, Is.EqualTo("ViewTab"));
+        });
+    }
+
+    private static RibbonTabHeader HeaderAt(Ribbon ribbon, int index) =>
+        (RibbonTabHeader)ribbon.ItemContainerGenerator.ContainerFromIndex(index);
 
     // Selecting reflects onto the strip: exactly one header is lit, and it is the open tab's.
     [Test]

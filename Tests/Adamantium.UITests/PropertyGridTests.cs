@@ -12,6 +12,7 @@ using Adamantium.UI.Controls.Canvases;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
@@ -189,6 +190,24 @@ public class PropertyGridTests
         {
             Assert.That(RowOf(grid, name)?.Value, Is.EqualTo("entity"));
             Assert.That(RowOf(grid, scale)?.Value, Is.EqualTo(1.5));
+        });
+    }
+
+    // Automation finds a row whatever the language says: by the id written on its line, else by the path it is bound by.
+    [Test]
+    public void ARowsAutomationId_IsItsLinesOwn_ElseThePathItIsBoundBy()
+    {
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name") };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale") };
+        AutomationProperties.SetAutomationId(scale, "Size");
+        var grid = Built(Section(new Target(), name, scale));
+
+        name.Header = "Имя";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RowOf(grid, name).GetAutomationPeer().AutomationId, Is.EqualTo("Name"));
+            Assert.That(RowOf(grid, scale).GetAutomationPeer().AutomationId, Is.EqualTo("Size"));
         });
     }
 
