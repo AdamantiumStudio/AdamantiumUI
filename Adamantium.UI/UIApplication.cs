@@ -2555,7 +2555,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             CountWindowFrame();
         }
 
-        var heldBack = Rendering.RenderCache.WithheldFrames != withheld;
+        var heldBack = Rendering.RenderCache.WithheldFrames != withheld || DrewIncomplete();
         if (heldBack)
         {
             _withheldSinceShown = true;
@@ -2572,6 +2572,19 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         DrawingRecovered();
         ReleaseIdleWaiters();
+    }
+
+    private bool DrewIncomplete()
+    {
+        foreach (var service in windowToSystem.Values)
+        {
+            if (service.DrawsThisFrame && service.GraphicsDevice.IsFrameIncomplete)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A frame drew: frames that were failing are said to draw again, and the next failure waits the shortest time.

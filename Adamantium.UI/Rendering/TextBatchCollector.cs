@@ -163,7 +163,6 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         var color = solid.Color.ToVector4();
         var opacity = (float)tc.RenderData.Opacity;
         color.W *= opacity;   // the same fold PackInto does - one color, computed one way
-        var ownFade = MathF.Pow(opacity, 2.2f);
 
         var span = Items.AsSpan(first, count);
         var run = tc.GlyphRun;
@@ -171,9 +170,9 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         for (var i = 0; i < span.Length; i++)
         {
             var target = i < run.Count ? GlyphColor(run.Glyphs[i], color, opacity) : color;
-            if (span[i].Color == target && span[i].Paint.Y == ownFade) continue;
+            if (span[i].Color == target && span[i].Paint.Y == opacity) continue;
             span[i].Color = target;
-            span[i].Paint.Y = ownFade;
+            span[i].Paint.Y = opacity;
             changed = true;
         }
 
@@ -240,7 +239,7 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
                 Params = new Vector4F(transformSlot, glyphs[i].Layer, glyphs[i].Depth, fadeSlot),
                 Clip = new Vector4F(clipSlot, synthesis.X, synthesis.Y, synthesis.Z),
                 Color = GlyphColor(glyphs[i], color, opacity),
-                Paint = new Vector4F(glyphs[i].Paint.X, MathF.Pow(opacity, 2.2f), synthesis.W, glyphs[i].Paint.Z),
+                Paint = new Vector4F(glyphs[i].Paint.X, opacity, synthesis.W, glyphs[i].Paint.Z),
                 SecondSource = glyphs[i].SecondSource,
                 Second = new Vector4F(glyphs[i].Second.X, glyphs[i].Second.Y, glyphs[i].Rotation, glyphs[i].Paint.W),
                 Cell = glyphs[i].Cell,
