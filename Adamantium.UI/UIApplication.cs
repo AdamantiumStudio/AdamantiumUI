@@ -606,6 +606,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
             betweenFrames?.Invoke();
         }
+
+        if (!hidden)
+        {
+            // What moves in it waited for it to be seen.
+            Dispatcher.Request();
+        }
     }
 
     public void SetActiveWindow(IWindow window)
@@ -2089,7 +2095,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         var due = _loopFrameDue + period;
         PumpUntil(UnlimitedUpdateRate || SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
 
-        if (!UnlimitedUpdateRate && UpdateRate == 0 && !Marks.AnyHasWork && !Animations.HasActiveAnimations)
+        if (!UnlimitedUpdateRate && UpdateRate == 0 && !Marks.AnyHasWork && !IsAnimated())
         {
             PumpUntil(Stopwatch.GetTimestamp() + IdleWakeMs * Stopwatch.Frequency / 1000, untilAsked: true);
         }
@@ -2098,6 +2104,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         _loopFrameDue = Math.Abs(start - due) < period ? due : start;
         _lastWaitSeconds = Stopwatch.GetElapsedTime(waitStart, start).TotalSeconds;
     }
+
+    // With no window in sight, only by what ends by itself: a player shows nobody where in the track it is.
+    private bool IsAnimated() => Animations.IsSettling || Animations.HasActiveAnimations && IsAnyWindowDrawn();
 
     private double ApplyLoopRate()
     {

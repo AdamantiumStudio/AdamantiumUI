@@ -11,7 +11,7 @@ namespace Adamantium.UI.Platforms.IOS;
 internal sealed class IOSPresses(IWindow window, IUIContext context, IOSInput input, IOSKeyRepeat repeat,
     IOSTextInput text)
 {
-    /// <summary>A key (<see cref="UIKey"/>) goes down; true when it is for the input method, alone or too.</summary>
+    /// <summary>A key (<see cref="UIKey"/>) goes down; true when it is for the system, alone or too.</summary>
     internal bool Press(IntPtr key)
     {
         if (key == IntPtr.Zero)
@@ -21,6 +21,11 @@ internal sealed class IOSPresses(IWindow window, IUIContext context, IOSInput in
 
         var usage = UIKey.UsageOf(key);
         var flags = UIKey.ModifierFlagsOf(key);
+        if (IOSKeys.SwitchesLanguage(usage, flags))
+        {
+            return true;
+        }
+
         var isModifier = IOSKeys.IsModifier(usage);
         var isShortcut = !isModifier && (flags & (UIKeyModifierFlags.Command | UIKeyModifierFlags.Control)) != 0;
         if (!isModifier)
@@ -44,7 +49,8 @@ internal sealed class IOSPresses(IWindow window, IUIContext context, IOSInput in
         Report(pressed, usage, input.Read(flags), isDown: true, isRepeated: false);
         if (isModifier)
         {
-            return false;
+            // Caps Lock may switch the language, and what is typed next is typed with the others.
+            return true;
         }
 
         if (text.TakesText && IOSKeys.Types(usage) && !isShortcut)

@@ -21,8 +21,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TitleBar">
                     <!-- Columns for each side, with the title and drag area spanning all three, so the title centers on
-                         the window. A Border draws the hairline under the caption. -->
-                    <Border Background="{TemplateBinding Background}"
+                         the window, or on what the system's own buttons leave of it. A Border draws the hairline
+                         under the caption. -->
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
                             BorderThickness="0 0 0 1" BorderBrush="{ObservableResource ControlStrokeColorDefault}">
                     <Grid ColumnDefinitions="Auto,*,Auto">
 

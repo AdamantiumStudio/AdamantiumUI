@@ -189,7 +189,9 @@ export function openCanvas(id, name, width, height, floats) {
         style.height = `${toWholePixels(canvas, height)}px`;
     }
 
-    const shown = { id, canvas, coversPage: !place && !floats, floats, pixels: null, scale: 0 };
+    const shown = {
+        id, canvas, coversPage: !place && !floats, floats, pixels: null, scale: 0, opacity: 1, isCarried: false
+    };
     canvases.set(id, shown);
     fitPixels(shown);
     listen(shown);

@@ -172,6 +172,11 @@ public interface IWindow : IRootVisualComponent, IContentControl
     /// OS message thread. Empty = nothing draggable (custom chrome off, or no title bar).</summary>
     Rect CaptionDragRect { get; set; }
 
+    /// <summary>The room at the sides of the caption that the system's own buttons lie over, as those of an iPad do
+    /// over a window smaller than the screen: the caption lays nothing out there. Set by the platform; zero where the
+    /// system lays none.</summary>
+    Thickness SystemButtonsInset { get; set; }
+
     /// <summary>The resize grip's bounds in client DIPs, hit-tested as the bottom-right sizing corner; empty means no
     /// grip.</summary>
     Rect ResizeGripRect { get; set; }

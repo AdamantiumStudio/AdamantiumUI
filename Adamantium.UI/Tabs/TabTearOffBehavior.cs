@@ -84,6 +84,7 @@ public class TabTearOffBehavior : Behavior<TabControl>
         var content = e.ContentSize.Width > 0 && e.ContentSize.Height > 0 ? e.ContentSize : DefaultContentSize;
         var window = new Window
         {
+            FloatsOverOthers = true,
             RemembersPlacement = false,
             ClientWidth = content.Width,
             DataContext = e.Item,
@@ -127,12 +128,12 @@ public class TabTearOffBehavior : Behavior<TabControl>
         window.Show();
         window.ClientHeight = content.Height + window.TitleBarHeight;
 
-        var grab = PixelPoint.FromLogical(new Vector2<double>(window.ClientWidth / 2, window.TitleBarHeight / 2),
-            window.DpiScale);
-        window.Position = (gesture.IsMade ? gesture.Pointer : Mouse.PointerOf(tabs).GetScreenPosition()) - grab;
+        var grab = new Vector2<double>(window.ClientWidth / 2, window.TitleBarHeight / 2);
+        window.Position = (gesture.IsMade ? gesture.Pointer : Mouse.PointerOf(tabs).GetScreenPosition()) -
+                          PixelPoint.FromLogical(grab, window.DpiScale);
         if (!gesture.IsMade)
         {
-            window.DragMove();
+            window.DragMove(grab);
         }
     }
 

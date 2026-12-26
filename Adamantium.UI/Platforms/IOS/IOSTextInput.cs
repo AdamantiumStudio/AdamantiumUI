@@ -24,6 +24,7 @@ internal sealed class IOSTextInput : ITextInputTarget
     private NSRange _selected = NSRange.None;
     private Vector2<double> _wentDownAt;
     private bool _isTouched;
+    private bool _hasKeys;
 
     internal IOSTextInput(IWindow window, IUIContext context)
     {
@@ -84,13 +85,26 @@ internal sealed class IOSTextInput : ITextInputTarget
     }
 
     /// <summary>Has the keys go where the focus is, and shows the keyboard or hides it.</summary>
-    internal void FollowFocus()
+    internal void FollowFocus() => Follow(_isTouched);
+
+    /// <summary>The window has the keys, and its focus back: they go there, with the keyboard as it was left.</summary>
+    internal void TakeKeys()
+    {
+        _hasKeys = true;
+        DropTyped();
+        Follow(ShowsKeyboard);
+    }
+
+    /// <summary>The window has the keys no longer, and is about to let its focus go.</summary>
+    internal void LeaveKeys() => _hasKeys = false;
+
+    private void Follow(bool showsKeyboard)
     {
         CaretMoved?.Invoke();
         TakesText = FindEntry() != null;
         var view = TakesText ? _textView : _keysView;
         var showedKeyboard = ShowsKeyboard;
-        ShowsKeyboard = _isTouched;
+        ShowsKeyboard = TakesText && showsKeyboard;
         if (view == IntPtr.Zero)
         {
             return;
@@ -242,13 +256,17 @@ internal sealed class IOSTextInput : ITextInputTarget
 
     private void OnFocusMoved(object sender, FocusMovedEventArgs e)
     {
-        if (!_window.IsActive)
+        // Without the keys the focus is followed as they are taken.
+        if (_hasKeys)
         {
-            // It follows the focus as it becomes active.
-            return;
+            DropTyped();
+            FollowFocus();
         }
+    }
 
-        // What was composed was for where the focus was.
+    // What was typed, and what is composed still, was for where the focus was.
+    private void DropTyped()
+    {
         if (_typed.IsComposing || Text.Length > 0)
         {
             Change(() =>
@@ -257,8 +275,6 @@ internal sealed class IOSTextInput : ITextInputTarget
                 _typed.ForgetTyped();
             });
         }
-
-        FollowFocus();
     }
 
     private ITextEntry FindEntry()
