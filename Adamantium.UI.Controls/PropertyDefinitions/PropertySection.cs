@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -334,6 +335,8 @@ public class PropertySection : Expander
             e.Handled = true;
         }
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new PropertySectionAutomationPeer(this);
 
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {

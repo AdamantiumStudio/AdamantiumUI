@@ -11,8 +11,9 @@
         StyleSet,
         ThemeVariant,
 
-        /// <summary>Any other UI element - a ribbon tab, a group, a panel. A file with it at the root is a class deriving
-        /// from it, which other markup places by name.</summary>
+        /// <summary>Any other UI element - a ribbon tab, a group, a panel - or a part of one that is not drawn itself,
+        /// as a group of a property grid's lines, unless its type is sealed. A file with it at the root is a class
+        /// deriving from it, which other markup places by name.</summary>
         Control,
 
         /// <summary>What an application starts with. A project holds one; the build makes it a class, names it to the
