@@ -4,35 +4,80 @@ using Adamantium.IOS.UIKit;
 
 namespace Adamantium.UI.Platforms.IOS;
 
-/// <summary>The outlines (<see cref="UIBezierPath"/>) of the pointers iPadOS has no shape for, in points and
-/// autoreleased. The pointer is where the top left corner of an outline is.</summary>
+/// <summary>The outlines (<see cref="UIBezierPath"/>) of the pointers iPadOS has no shape for, in points around where
+/// the pointer is and autoreleased.</summary>
 internal static class IOSPointerOutlines
 {
+    private const double Right = 0;
+    private const double Down = Math.PI / 2;
+    private const double Left = Math.PI;
+    private const double Up = -Math.PI / 2;
     private const double Diagonal = Math.PI / 4;
 
-    internal static IntPtr CreatePlus()
+    private const double SizeReach = 12;
+    private const double SizeHalfLine = 1.3;
+
+    // For each point of its height.
+    private const double HourglassWidth = 0.72;
+
+    private static readonly CGPoint Pointer = new(0, 0);
+
+    // Where what an arrow is marked with begins: below its head, to the right.
+    private static readonly CGPoint BadgeCorner = new(14, 13);
+
+    internal static IntPtr CreateCrosshair()
     {
-        const double arm = 4;
-        const double width = 2;
+        const double gap = 4;
+        const double length = 12;
+        const double halfLine = 0.9;
         var path = UIBezierPath.Create();
-        AddPolygon(path,
-            new CGPoint(arm, 0), new CGPoint(arm + width, 0), new CGPoint(arm + width, arm),
-            new CGPoint(2 * arm + width, arm), new CGPoint(2 * arm + width, arm + width),
-            new CGPoint(arm + width, arm + width), new CGPoint(arm + width, 2 * arm + width),
-            new CGPoint(arm, 2 * arm + width), new CGPoint(arm, arm + width), new CGPoint(0, arm + width),
-            new CGPoint(0, arm), new CGPoint(arm, arm));
+        AddCircle(path, Pointer, halfLine);
+        foreach (var angle in (ReadOnlySpan<double>)[Right, Down, Left, Up])
+        {
+            AddCapsule(path, PointAt(Pointer, gap, angle), PointAt(Pointer, length, angle), halfLine);
+        }
+
         return path;
     }
 
-    /// <summary>A ring with a bar across: two holes that wind against the disc they are in.</summary>
-    internal static IntPtr CreateNo()
+    internal static IntPtr CreateSizeAcross() => CreateSizing(Left, Right);
+
+    internal static IntPtr CreateSizeUpright() => CreateSizing(Up, Down);
+
+    /// <summary>For the top left corner and the bottom right one.</summary>
+    internal static IntPtr CreateSizeFalling() => CreateSizing(Left + Diagonal, Right + Diagonal);
+
+    /// <summary>For the bottom left corner and the top right one.</summary>
+    internal static IntPtr CreateSizeRising() => CreateSizing(Up + Diagonal, Down + Diagonal);
+
+    internal static IntPtr CreateSizeAll() => CreateSizing(Right, Down, Left, Up);
+
+    internal static IntPtr CreateArrowWithPlus()
     {
-        const double outer = 6;
-        const double inner = 4.4;
-        const double halfBar = 0.8;
-        var center = new CGPoint(outer, outer);
+        const double arm = 4.2;
+        const double width = 2.4;
+        const double length = 2 * arm + width;
+        var (left, top) = (BadgeCorner.X, BadgeCorner.Y);
+        var path = CreateArrow();
+        AddPolygon(path,
+            new CGPoint(left + arm, top), new CGPoint(left + arm + width, top),
+            new CGPoint(left + arm + width, top + arm), new CGPoint(left + length, top + arm),
+            new CGPoint(left + length, top + arm + width), new CGPoint(left + arm + width, top + arm + width),
+            new CGPoint(left + arm + width, top + length), new CGPoint(left + arm, top + length),
+            new CGPoint(left + arm, top + arm + width), new CGPoint(left, top + arm + width),
+            new CGPoint(left, top + arm), new CGPoint(left + arm, top + arm));
+        return path;
+    }
+
+    /// <summary>Marked with a ring with a bar across: two holes that wind against the disc they are in.</summary>
+    internal static IntPtr CreateArrowWithNo()
+    {
+        const double outer = 7;
+        const double inner = 5;
+        const double halfBar = 1;
+        var center = new CGPoint(BadgeCorner.X + outer, BadgeCorner.Y + outer);
         var bar = Math.Asin(halfBar / inner);
-        var path = UIBezierPath.Create();
+        var path = CreateArrow();
         AddCircle(path, center, outer);
         UIBezierPath.MoveTo(path, PointAt(center, inner, Diagonal + Math.PI - bar));
         UIBezierPath.AddArc(path, center, inner, Diagonal + Math.PI - bar, Diagonal + bar, false);
@@ -43,68 +88,78 @@ internal static class IOSPointerOutlines
         return path;
     }
 
-    /// <summary>Four arrows out of one place.</summary>
-    internal static IntPtr CreateMove()
+    /// <summary>Marked with four arrows out of one place.</summary>
+    internal static IntPtr CreateArrowWithMove()
     {
-        const double reach = 7;
-        const double head = 2.6;
-        const double halfHead = 2.4;
-        const double halfLine = 0.8;
-        var center = new CGPoint(reach, reach);
-        var path = UIBezierPath.Create();
-        for (var number = 0; number < 4; number++)
-        {
-            var angle = number * Math.PI / 2;
-            AddPolygon(path,
-                Turn(center, 0, -halfLine, angle), Turn(center, reach - head, -halfLine, angle),
-                Turn(center, reach - head, -halfHead, angle), Turn(center, reach, 0, angle),
-                Turn(center, reach - head, halfHead, angle), Turn(center, reach - head, halfLine, angle),
-                Turn(center, 0, halfLine, angle));
-        }
-
-        AddCircle(path, center, halfLine);
+        const double reach = 7.5;
+        const double halfLine = 0.9;
+        var center = new CGPoint(BadgeCorner.X + reach, BadgeCorner.Y + reach);
+        var path = CreateArrow();
+        AddStraightArrows(path, center, reach, halfLine, Right, Down, Left, Up);
         return path;
     }
 
-    internal static IntPtr CreateQuestion()
+    /// <summary>Marked with a short arrow up to the right, as a shortcut is.</summary>
+    internal static IntPtr CreateArrowWithLink()
     {
-        const double outer = 4;
-        const double inner = 2.2;
+        const double length = 13;
+        const double halfLine = 1.1;
+        var from = new CGPoint(BadgeCorner.X + halfLine, BadgeCorner.Y + 11);
+        var path = CreateArrow();
+        AddStraightArrows(path, from, length, halfLine, Up + Diagonal);
+        return path;
+    }
+
+    internal static IntPtr CreateArrowWithQuestion()
+    {
+        const double outer = 4.4;
+        const double inner = 2.4;
         const double halfLine = (outer - inner) / 2;
-        const double stemBottom = 9.4;
-        const double dot = 1.2;
-        var center = new CGPoint(outer, outer);
-        var path = UIBezierPath.Create();
-        UIBezierPath.MoveTo(path, new CGPoint(0, outer));
+        const double stemBottom = 10;
+        const double dot = 1.3;
+        var (left, top) = (BadgeCorner.X, BadgeCorner.Y);
+        var center = new CGPoint(left + outer, top + outer);
+        var path = CreateArrow();
+        UIBezierPath.MoveTo(path, new CGPoint(left, top + outer));
         UIBezierPath.AddArc(path, center, outer, Math.PI, Math.Tau + Math.PI / 2, true);
         UIBezierPath.AddArc(path, center, inner, Math.Tau + Math.PI / 2, Math.PI, false);
         UIBezierPath.Close(path);
-        AddCapsule(path, new CGPoint(outer, outer + inner + halfLine), new CGPoint(outer, stemBottom - halfLine),
-            halfLine);
-        AddCircle(path, new CGPoint(outer, stemBottom + 2 * dot), dot);
+        AddCapsule(path, new CGPoint(center.X, center.Y + inner + halfLine),
+            new CGPoint(center.X, top + stemBottom - halfLine), halfLine);
+        AddCircle(path, new CGPoint(center.X, top + stemBottom + 2 * dot), dot);
         return path;
     }
 
-    /// <summary>An hourglass <paramref name="height"/> high.</summary>
-    internal static IntPtr CreateHourglass(double height)
+    internal static IntPtr CreateArrowWithHourglass()
     {
-        var width = height * 0.72;
-        var rim = height * 0.07;
-        var inset = width * 0.12;
-        var neck = width * 0.07;
-        var center = width / 2;
-        var path = UIBezierPath.Create();
-        AddCapsule(path, new CGPoint(rim, rim), new CGPoint(width - rim, rim), rim);
-        AddCapsule(path, new CGPoint(rim, height - rim), new CGPoint(width - rim, height - rim), rim);
-        AddPolygon(path,
-            new CGPoint(inset, rim), new CGPoint(width - inset, rim), new CGPoint(center + neck, height / 2),
-            new CGPoint(width - inset, height - rim), new CGPoint(inset, height - rim),
-            new CGPoint(center - neck, height / 2));
+        const double height = 14;
+        var path = CreateArrow();
+        AddHourglass(path, BadgeCorner, height);
         return path;
     }
 
-    /// <summary>A fist with its first finger up. The finger is the leftmost, for the pointer to be at its tip.
-    /// </summary>
+    internal static IntPtr CreateHourglass()
+    {
+        const double height = 24;
+        var path = UIBezierPath.Create();
+        AddHourglass(path, new CGPoint(-height * HourglassWidth / 2, -height / 2), height);
+        return path;
+    }
+
+    internal static IntPtr CreateUpArrow()
+    {
+        const double halfHead = 6;
+        const double head = 8;
+        const double halfLine = 1.5;
+        const double length = 23;
+        var path = UIBezierPath.Create();
+        AddPolygon(path,
+            Pointer, new CGPoint(halfHead, head), new CGPoint(halfLine, head), new CGPoint(halfLine, length),
+            new CGPoint(-halfLine, length), new CGPoint(-halfLine, head), new CGPoint(-halfHead, head));
+        return path;
+    }
+
+    /// <summary>A fist with its first finger up, the pointer at its tip.</summary>
     internal static IntPtr CreatePointingHand()
     {
         const double finger = 2.5;
@@ -113,9 +168,9 @@ internal static class IOSPointerOutlines
         const double knuckles = 10;
         const double bottom = 24;
         var path = UIBezierPath.Create();
-        UIBezierPath.MoveTo(path, new CGPoint(0, bottom - wrist));
-        UIBezierPath.AddArc(path, new CGPoint(finger, finger), finger, Math.PI, Math.Tau, true);
-        var left = 2 * finger;
+        UIBezierPath.MoveTo(path, new CGPoint(-finger, bottom - wrist));
+        UIBezierPath.AddArc(path, new CGPoint(0, finger), finger, Math.PI, Math.Tau, true);
+        var left = finger;
         for (var number = 0; number < 3; number++)
         {
             UIBezierPath.AddArc(path, new CGPoint(left + knuckle, knuckles + knuckle), knuckle, Math.PI, Math.Tau,
@@ -124,35 +179,54 @@ internal static class IOSPointerOutlines
         }
 
         UIBezierPath.AddArc(path, new CGPoint(left - wrist, bottom - wrist), wrist, 0, Math.PI / 2, true);
-        UIBezierPath.AddArc(path, new CGPoint(wrist, bottom - wrist), wrist, Math.PI / 2, Math.PI, true);
+        UIBezierPath.AddArc(path, new CGPoint(wrist - finger, bottom - wrist), wrist, Math.PI / 2, Math.PI, true);
         UIBezierPath.Close(path);
         return path;
     }
 
+    /// <summary>The pointer is in its palm, as it is in that of the closed one.</summary>
     internal static IntPtr CreateOpenHand()
     {
         const double finger = 1.8;
+        const double bottom = -2;
         var path = UIBezierPath.Create();
-        AddRounded(path, new CGRect(5.2, 11, 16.2, 13), 5.5);
-        AddCapsule(path, new CGPoint(7, 14), new CGPoint(7, 5), finger);
-        AddCapsule(path, new CGPoint(11.2, 14), new CGPoint(11.2, finger), finger);
-        AddCapsule(path, new CGPoint(15.4, 14), new CGPoint(15.4, 2.8), finger);
-        AddCapsule(path, new CGPoint(19.6, 14), new CGPoint(19.6, 6), finger);
-        AddCapsule(path, new CGPoint(8, 20), new CGPoint(finger, 13.4), finger);
+        AddRounded(path, new CGRect(-8.1, -5, 16.2, 13), 5.5);
+        AddCapsule(path, new CGPoint(-6.3, bottom), new CGPoint(-6.3, -11), finger);
+        AddCapsule(path, new CGPoint(-2.1, bottom), new CGPoint(-2.1, -14.2), finger);
+        AddCapsule(path, new CGPoint(2.1, bottom), new CGPoint(2.1, -13.2), finger);
+        AddCapsule(path, new CGPoint(6.3, bottom), new CGPoint(6.3, -10), finger);
+        AddCapsule(path, new CGPoint(-5.3, 4), new CGPoint(-11.5, -2.6), finger);
         return path;
     }
 
     internal static IntPtr CreateClosedHand()
     {
         const double finger = 2;
-        const double bottom = 6;
+        const double bottom = -2;
         var path = UIBezierPath.Create();
-        AddRounded(path, new CGRect(2, 3.6, 17, 12.4), 5);
-        AddCapsule(path, new CGPoint(4, bottom), new CGPoint(4, 3.2), finger);
-        AddCapsule(path, new CGPoint(8.4, bottom), new CGPoint(8.4, finger), finger);
-        AddCapsule(path, new CGPoint(12.8, bottom), new CGPoint(12.8, 2.4), finger);
-        AddCapsule(path, new CGPoint(17, bottom), new CGPoint(17, 3.8), finger);
-        AddCapsule(path, new CGPoint(5, 12.6), new CGPoint(finger, 8.6), finger);
+        AddRounded(path, new CGRect(-8.5, -4.4, 17, 12.4), 5);
+        AddCapsule(path, new CGPoint(-6.5, bottom), new CGPoint(-6.5, -4.8), finger);
+        AddCapsule(path, new CGPoint(-2.1, bottom), new CGPoint(-2.1, -6), finger);
+        AddCapsule(path, new CGPoint(2.3, bottom), new CGPoint(2.3, -5.6), finger);
+        AddCapsule(path, new CGPoint(6.5, bottom), new CGPoint(6.5, -4.2), finger);
+        AddCapsule(path, new CGPoint(-5.5, 4.6), new CGPoint(-8.5, 0.6), finger);
+        return path;
+    }
+
+    private static IntPtr CreateSizing(params ReadOnlySpan<double> angles)
+    {
+        var path = UIBezierPath.Create();
+        AddStraightArrows(path, Pointer, SizeReach, SizeHalfLine, angles);
+        return path;
+    }
+
+    // The usual arrow, the pointer at its tip.
+    private static IntPtr CreateArrow()
+    {
+        var path = UIBezierPath.Create();
+        AddPolygon(path,
+            Pointer, new CGPoint(12, 12), new CGPoint(7, 12), new CGPoint(9.8, 18.4),
+            new CGPoint(7, 19.6), new CGPoint(4.2, 13.2), new CGPoint(0, 17));
         return path;
     }
 
@@ -166,6 +240,39 @@ internal static class IOSPointerOutlines
         }
 
         UIBezierPath.Close(path);
+    }
+
+    private static void AddStraightArrows(IntPtr path, CGPoint from, double length, double halfLine,
+        params ReadOnlySpan<double> angles)
+    {
+        var halfHead = halfLine * 3;
+        var neck = length - halfLine * 3.6;
+        foreach (var angle in angles)
+        {
+            AddPolygon(path,
+                Turn(from, 0, -halfLine, angle), Turn(from, neck, -halfLine, angle),
+                Turn(from, neck, -halfHead, angle), Turn(from, length, 0, angle), Turn(from, neck, halfHead, angle),
+                Turn(from, neck, halfLine, angle), Turn(from, 0, halfLine, angle));
+        }
+
+        AddCircle(path, from, halfLine);
+    }
+
+    private static void AddHourglass(IntPtr path, CGPoint corner, double height)
+    {
+        var width = height * HourglassWidth;
+        var rim = height * 0.07;
+        var inset = width * 0.12;
+        var neck = width * 0.07;
+        var (left, top) = (corner.X, corner.Y);
+        var center = left + width / 2;
+        AddCapsule(path, new CGPoint(left + rim, top + rim), new CGPoint(left + width - rim, top + rim), rim);
+        AddCapsule(path, new CGPoint(left + rim, top + height - rim),
+            new CGPoint(left + width - rim, top + height - rim), rim);
+        AddPolygon(path,
+            new CGPoint(left + inset, top + rim), new CGPoint(left + width - inset, top + rim),
+            new CGPoint(center + neck, top + height / 2), new CGPoint(left + width - inset, top + height - rim),
+            new CGPoint(left + inset, top + height - rim), new CGPoint(center - neck, top + height / 2));
     }
 
     private static void AddCircle(IntPtr path, CGPoint center, double radius)
