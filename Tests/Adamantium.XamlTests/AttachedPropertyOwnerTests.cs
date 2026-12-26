@@ -54,6 +54,33 @@ public class AttachedPropertyOwnerTests
         });
     }
 
+    // Written as an element it looks like a property of the ribbon's own.
+    [Test]
+    public void AnAttachedPropertyOfTheElementsOwnType_IsSetByAnElement()
+    {
+        const string body = "<Ribbon><Ribbon.CommandContextMenuTemplate><DataTemplate><Border/></DataTemplate>" +
+                            "</Ribbon.CommandContextMenuTemplate></Ribbon>";
+
+        var code = AumlCodegenHarness.Generate(AumlCodegenHarness.WindowHeader + ">" + body + "</Window>", out var errors);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Is.Empty);
+            Assert.That(code, Does.Contain("Ribbon.SetCommandContextMenuTemplate("));
+            Assert.That(AumlValidator.Validate(Root + body + "</Window>", _model), Is.Empty);
+        });
+    }
+
+    // Every element has a SetValue, which attaches nothing.
+    [Test]
+    public void AnElementOfNoProperty_IsFlagged_ThoughAMethodSetsSomethingOfTheName()
+    {
+        const string body = "<Border><Border.Value>1</Border.Value></Border>";
+
+        Assert.That(AumlValidator.Validate(Root + body + "</Window>", _model).Select(d => d.Message),
+            Has.Some.Contains("Value"));
+    }
+
     [TestCase("<Grid><Border Grid.Row=\"1\"/></Grid>")]
     [TestCase("<Border><ResourceContext.Resources></ResourceContext.Resources></Border>")]
     [TestCase("<Grid><Grid.RowDefinitions><RowDefinition/></Grid.RowDefinitions></Grid>")]
