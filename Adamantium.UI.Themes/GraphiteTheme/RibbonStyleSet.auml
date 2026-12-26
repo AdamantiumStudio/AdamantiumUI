@@ -1406,6 +1406,27 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding ForegroundDisabled}"/>
         </PropertyTrigger>
+        <!-- What it stands for is in effect - the tool picked from it is in use: lit as a toggle that is on. -->
+        <PropertyTrigger Property="IsChecked" Value="true">
+            <Setter TargetName="Chrome" Property="Background" Value="{ResourceReference ControlFillColorSecondary}"/>
+            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ThemeResource AccentFillColorDefault}"/>
+            <Setter TargetName="PART_Icon" Property="Foreground" Value="{ThemeResource AccentFillColorDefault}"/>
+        </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ResourceReference ControlFillColorSecondary}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundDisabled}"/>
+            <Setter TargetName="PART_Icon" Property="Foreground" Value="{TemplateBinding ForegroundDisabled}"/>
+        </MultiTrigger>
         <!-- The command stays lit for as long as its flyout is down. Same standing plate as the toggle, for the same
              reason. -->
         <PropertyTrigger Property="IsDropDownOpen" Value="true">

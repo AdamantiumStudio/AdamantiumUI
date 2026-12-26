@@ -2,10 +2,12 @@ using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
 
@@ -68,6 +70,33 @@ public class RibbonCollapsedAndGalleryThemeTests
     private static TextBlock LabelOf(RibbonGroup group, string header) =>
         ((IUIComponent)group.GetTemplateChild("PART_CollapsedButton")).GetVisualDescendants().OfType<TextBlock>()
         .Single(text => text.Text?.Replace('\n', ' ') == header);
+
+    // A drop-down that says what was picked from it is in effect is lit as a toggle that is on, and goes out with it.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ADropDownThatIsOn_IsLit_AsAToggleIs(string theme)
+    {
+        Use(theme);
+        var dropDown = new RibbonDropDownButton { Content = "Sand" };
+        var toggle = new RibbonToggleButton { Content = "Sand", IsChecked = true };
+        Lay(dropDown, 100, 100);
+        Lay(toggle, 100, 100);
+        var off = PlateOf(dropDown);
+
+        dropDown.IsChecked = true;
+        var on = PlateOf(dropDown);
+        dropDown.IsChecked = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(on, Is.EqualTo(PlateOf(toggle)).And.Not.EqualTo(off));
+            Assert.That(PlateOf(dropDown), Is.EqualTo(off));
+        });
+    }
+
+    private static Color PlateOf(RibbonToggleButton button) =>
+        ((SolidColorBrush)((Border)button.GetTemplateChild("Chrome")).Background).Color;
 
     // A short label leaves the button at the theme's width; a long word widens it instead of being cut.
     [TestCase("Fluent")]
