@@ -15,9 +15,11 @@ internal sealed class IOSDragGhost(IOSPlatform platform) : IDragGhost
     private const double UsualDpi = 96;
 
     private IntPtr _window;
+    private double _scale;
     private CGSize _size;
 
-    public uint Dpi => (uint)Math.Round(UsualDpi * platform.Scale);
+    /// <summary>Of the scene the user drags in: UIKit carries nothing of the application's into another.</summary>
+    public uint Dpi => (uint)Math.Round(UsualDpi * platform.ActiveScene.Scale);
 
     public event Action<uint> DpiChanged
     {
@@ -32,17 +34,18 @@ internal sealed class IOSDragGhost(IOSPlatform platform) : IDragGhost
         {
             if (_window == IntPtr.Zero)
             {
-                _window = UIWindow.Create(platform.Scene);
+                var scene = platform.ActiveScene;
+                _window = UIWindow.Create(scene.Handle);
+                _scale = scene.Scale;
                 UIWindow.SetLevel(_window, UIWindow.AlertLevel);
                 UIView.SetIgnoresTouches(_window, true);
             }
 
-            var scale = platform.Scale;
-            _size = new CGSize(width / scale, height / scale);
+            _size = new CGSize(width / _scale, height / _scale);
             var layer = UIView.LayerOf(_window);
             var image = CGImage.FromPremultipliedBgra(pixels, width, height);
             CALayer.SetContents(layer, image);
-            CALayer.SetContentsScale(layer, scale);
+            CALayer.SetContentsScale(layer, _scale);
             CoreGraphicsInterop.Release(image);
             Place(screenX, screenY);
             UIWindow.SetHidden(_window, false);
@@ -73,9 +76,6 @@ internal sealed class IOSDragGhost(IOSPlatform platform) : IDragGhost
 
     public void Dispose() => Hide();
 
-    private void Place(int screenX, int screenY)
-    {
-        var scale = platform.Scale;
-        UIView.SetFrame(_window, new CGRect(screenX / scale, screenY / scale, _size.Width, _size.Height));
-    }
+    private void Place(int screenX, int screenY) =>
+        UIView.SetFrame(_window, new CGRect(screenX / _scale, screenY / _scale, _size.Width, _size.Height));
 }
