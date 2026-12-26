@@ -16,4 +16,6 @@ public class DockingWindow : Window
     /// the root it stands for - the window is what the platform hands back from a move, and the root is what the model
     /// knows.</summary>
     public DockingArea Area { get; internal set; }
+
+    internal override bool FloatsOnPage => true;
 }

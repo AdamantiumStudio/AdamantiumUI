@@ -47,6 +47,12 @@ internal sealed class BrowserInput : INativeMouse, INativeKeyboard, INativePlatf
 
     public bool IsBusy { get; set; }
 
+    /// <summary>The mouse buttons held, by what any window was told last.</summary>
+    public MouseButtons Held { get; set; }
+
+    /// <summary>The floating window the mouse carries; null while it carries none.</summary>
+    public CarriedWindow Carried { get; set; }
+
     /// <summary>Asks the page what does not change while it is open.</summary>
     public void Open()
     {

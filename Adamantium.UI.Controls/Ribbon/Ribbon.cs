@@ -195,7 +195,7 @@ public class Ribbon : Selector
     /// own menu. Inherited; unset means no menu.</summary>
     public static readonly AdamantiumProperty CommandContextMenuTemplateProperty = AdamantiumProperty.RegisterAttached(
         "CommandContextMenuTemplate", typeof(DataTemplate), typeof(AdamantiumComponent),
-        new PropertyMetadata(null, PropertyMetadataOptions.Inherits));
+        new PropertyMetadata(null, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.InheritsFromTypeStyle));
 
     public static DataTemplate GetCommandContextMenuTemplate(IAdamantiumComponent element) =>
         element.GetValue<DataTemplate>(CommandContextMenuTemplateProperty);
@@ -254,6 +254,12 @@ public class Ribbon : Selector
 
         return false;
     }
+
+    /// <summary>Whether the application has a bar to put commands in: it gave its items or a command to add one, or hears
+    /// the request.</summary>
+    internal static bool HasQuickAccess(IAdamantiumComponent command) =>
+        GetIsInQuickAccess(command) || GetQuickAccessItems(command) != null || GetAddToQuickAccessCommand(command) != null
+        || command is ObservableUIComponent source && source.WouldBeHeard(AddToQuickAccessRequestedEvent);
 
     /// <summary>Run when a command asks to join the bar, with a <see cref="RibbonQuickAccessEventArgs"/> as its
     /// parameter. INHERITED, so it is bound once on the ribbon and every command in the band finds it.</summary>

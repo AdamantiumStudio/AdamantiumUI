@@ -703,6 +703,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
+    /// <summary>Whether, on a page in a browser, the window lies over the page as large as it is, and not over all of it.
+    /// </summary>
+    internal virtual bool FloatsOnPage => false;
+
     /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
     internal void ShowCaption()
     {

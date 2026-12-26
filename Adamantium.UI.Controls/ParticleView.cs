@@ -267,6 +267,13 @@ public class ParticleView : MeasurableUIComponent, IParticleView
         Tick();
     }
 
+    // An item made from a template is attached before it joins the instance: laid out, it is in it.
+    protected override Size<double> ArrangeOverride(Size<double> finalSize)
+    {
+        Tick();
+        return base.ArrangeOverride(finalSize);
+    }
+
     protected override void OnRender(IDrawingContext context)
     {
         base.OnRender(context);

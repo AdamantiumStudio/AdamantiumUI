@@ -59,6 +59,18 @@ public class TiledPanelTests
         Assert.That(children[0].Bounds, Is.EqualTo(new Rect(0, 0, 49, 100)));
     }
 
+    // As markup makes a split: the attribute first, the parts after it.
+    [Test]
+    public void TheSharesWrittenBeforeTheParts_AreTheParts()
+    {
+        var layout = new TileSplit { Shares = [25, 75] };
+        layout.Children.Add(new Tile());
+        layout.Children.Add(new Tile());
+        var (_, children) = Laid(layout, 2);
+
+        Assert.That(children[0].Bounds, Is.EqualTo(new Rect(0, 0, 49, 100)));
+    }
+
     [Test]
     public void ANamedTile_TakesTheChildOfItsName_TheRestFlowInOrder()
     {

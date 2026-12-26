@@ -11,8 +11,8 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Platforms.Browser;
 
 /// <summary>A window on a page: a canvas in the element the page marks with <c>data-adamantium-window</c> - the
-/// window's type as its value, or none for any window - and over the whole page without one. The page sizes it.
-/// </summary>
+/// window's type as its value, or none for any window - and over the whole page without one. The page sizes it. One that
+/// floats lies over the page, as large as it is, and is carried by its caption.</summary>
 [SupportedOSPlatform("browser")]
 internal sealed class BrowserWindowWorker : IWindowWorkerService
 {
@@ -21,6 +21,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
     private BrowserWindowInput _input;
     private int _canvas;
     private bool _isInputMethodOff;
+    private bool _floats;
 
     public BrowserWindowWorker(IUIContext context, BrowserPlatform platform)
     {
@@ -37,16 +38,18 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         _window = window;
         _canvas = _platform.Add(this);
         window.Closed += OnWindowClosed;
-        var coversPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name,
-            Extent(window.ClientWidth, window.Width), Extent(window.ClientHeight, window.Height));
+        _floats = window is WindowBase { FloatsOnPage: true };
+        var isOverPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name, Extent(window.ClientWidth, window.Width),
+            Extent(window.ClientHeight, window.Height), _floats);
 
-        // Over the whole page and not the one it was opened for: only its own caption can close it.
-        if (coversPage && window is WindowBase { ActivateOnShow: true } another &&
-            UIContext.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window))
+        // Over the page and not the one it was opened for: only its own caption can close it.
+        if (isOverPage && window is WindowBase { ActivateOnShow: true } another &&
+            (_floats || UIContext.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window)))
         {
             another.ShowCaption();
         }
 
+        SetPosition(window.Left, window.Top);
         BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);
         window.SetHandle(_canvas);
         window.SetSurfaceHandle(_canvas);
@@ -74,6 +77,11 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         if (_canvas == 0)
         {
             return;
+        }
+
+        if (_platform.Input.Carried?.Window == this)
+        {
+            _platform.Input.Carried = null;
         }
 
         _input.Dispose();
@@ -159,6 +167,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
             return;
         }
 
+        RaiseWithoutActivation();
         UIContext.UIApplication.ActiveWindow?.StopBeingActive(UIContext.UIApplication);
         _window.BecomeActive(UIContext.UIApplication);
     }
@@ -175,10 +184,25 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         return new PixelPoint(client.X + corner.X, client.Y + corner.Y);
     }
 
-    /// <summary>Nothing to do: the page places the canvas.</summary>
+    /// <summary>Of a floating window alone: the page places any other.</summary>
     public void SetPosition(double left, double top)
     {
+        if (_floats && _canvas != 0 && double.IsFinite(left) && double.IsFinite(top))
+        {
+            BrowserPage.PlaceCanvas(_canvas, left, top);
+        }
     }
+
+    /// <summary>Moves the window as its user carries it.</summary>
+    public void MoveTo(double left, double top)
+    {
+        SetPosition(left, top);
+        _window.UpdatePositionFromPlatform(left, top);
+        ((WindowBase)_window).RaiseWindowMoving();
+    }
+
+    /// <summary>The user let go of the window they carried.</summary>
+    public void EndMove() => ((WindowBase)_window).RaiseWindowMoveCompleted();
 
     public void UpdateOverlayTraits()
     {
@@ -186,6 +210,10 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
     public void RaiseWithoutActivation()
     {
+        if (_floats && _canvas != 0)
+        {
+            BrowserPage.RaiseCanvas(_canvas);
+        }
     }
 
     public void SetMouseCapture(bool capture)
@@ -211,6 +239,25 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
     public void BeginMoveDrag()
     {
+        var corner = FindCorner();
+        var pointer = _platform.Input.Position;
+        Carry(new Vector2<double>(pointer.X - corner.X, pointer.Y - corner.Y));
+    }
+
+    public void BeginMoveDrag(Vector2<double> grab) => Carry(grab * _window.DpiScale);
+
+    // By a mouse whose button is still down: a page has no move of its own to hand the window to.
+    private void Carry(Vector2<double> grab)
+    {
+        var input = _platform.Input;
+        if (!_floats || _canvas == 0 || !input.Held.HasFlag(MouseButtons.Left))
+        {
+            return;
+        }
+
+        BrowserPage.HoldMouse(_canvas);
+        input.Carried = new CarriedWindow(this, grab);
+        input.Carried.Follow(input.Position);
     }
 
     private static double Extent(double client, double outer)
