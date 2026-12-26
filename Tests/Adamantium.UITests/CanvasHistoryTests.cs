@@ -38,6 +38,22 @@ public class CanvasHistoryTests
         });
     }
 
+    // What the next undo and redo are of is shown beside their buttons, and follows each step as the buttons do.
+    [Test]
+    public void WhatIsNext_IsToldWithEveryStep()
+    {
+        var scene = new CanvasScene();
+        var history = new CanvasHistory();
+        var told = new HashSet<string>();
+        history.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        history.Record(scene, "Route", () => scene.Add(Box(0, 0)));
+        history.Undo(scene);
+
+        Assert.That(told, Is.SupersetOf(new[] { nameof(CanvasHistory.NextUndo), nameof(CanvasHistory.NextRedo) }));
+        Assert.That(history.NextRedo, Is.EqualTo("Route"));
+    }
+
     // Something taken out comes back - in its own PLACE in paint order, not on top. Order here is what the drawing
     // looks like, so a step put back in the wrong order is a different drawing.
     [Test]

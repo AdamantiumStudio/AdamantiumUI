@@ -1966,6 +1966,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
         // The frame is drawn in design mode only, so where it goes is worked out again.
         MarkChrome();
+        _chromeLayer?.SyncSelection();
         Repaint();
     }
 
