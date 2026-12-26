@@ -252,12 +252,12 @@ public class DrawnIconPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "the walk draws the third shape and its outline");
     }
 
-    // A splice stages what it re-issues and is done with it once the frame is drawn. The stage was kept until the same
+    // A splice stages what it re-issues and is done with it once the frame is drawn. The stage was held until the same
     // family was spliced again, and with it each control last spliced, whatever it reached - a whole page for each. The
     // neighbor draws another shape, so its own splices go through another stage, and keeps the frames going: what one
     // frame holds until the next is let go of by the next.
     [Test]
-    public void AControlOnceSplicedIn_IsNotKeptAfterItIsThrownAway()
+    public void AControlOnceSplicedIn_IsNotHeldAfterItIsThrownAway()
     {
         var device = GpuTestDevice.Device;
         var factory = new RenderUnitFactory(device, new StubResourceFactory());

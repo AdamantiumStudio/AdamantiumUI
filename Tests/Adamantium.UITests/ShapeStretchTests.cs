@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // A geometry shape under a Stretch fits its geometry to its size as WPF's does: the geometry's bounds scaled - the
-// stroke not, and kept inside -, from the top-left; the geometry given is not changed.
+// stroke not, and staying inside -, from the top-left; the geometry given is not changed.
 [TestFixture]
 public class ShapeStretchTests
 {
@@ -167,7 +167,7 @@ public class ShapeStretchTests
         });
     }
 
-    // A stroke shown, and thickened, on a stretched path refits it: room kept inside for the stroke each time.
+    // A stroke shown, and thickened, on a stretched path refits it: room reserved inside for the stroke each time.
     [Test]
     public void AStrokeShownOnAStretchedPath_RefitsIt()
     {

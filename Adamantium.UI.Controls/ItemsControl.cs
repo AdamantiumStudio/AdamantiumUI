@@ -108,7 +108,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         }
     }
 
-    /// <summary>Folds the group at <paramref name="place"/> to its header, or opens it: kept by the group's path of
+    /// <summary>Folds the group at <paramref name="place"/> to its header, or opens it: recorded by the group's path of
     /// names, so it holds across changes of the items. What a <see cref="GroupHeader"/>'s <c>IsExpanded</c> tells.</summary>
     internal void SetGroupExpanded(int place, bool expanded)
     {
@@ -193,7 +193,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     public ItemCollection Items { get; }
 
     /// <summary>Whether <paramref name="content"/> a template part shows for this control is still this control's to
-    /// show again - what a view kept for it (<c>x:KeepAlive</c>) is kept for.</summary>
+    /// show again - what a view parked for it (<c>x:KeepAlive</c>) is parked for.</summary>
     internal virtual bool HoldsContent(object content) => HasItem(content);
 
     /// <summary>Whether this is one of the control's items, shown or not.</summary>
@@ -207,7 +207,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
 
     public ItemContainerGenerator ItemContainerGenerator { get; }
 
-    /// <summary>The index in <see cref="Items"/> of the item the keyboard is on, or -1. It is kept as the place, not as a
+    /// <summary>The index in <see cref="Items"/> of the item the keyboard is on, or -1. It is stored as the place, not as a
     /// container: a virtualizing panel hands containers to other items as it scrolls, and the focus follows whichever
     /// container shows this one. It moves with the items as they are inserted and removed.</summary>
     protected int KeyboardIndex { get; set; } = -1;
@@ -871,7 +871,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     }
 
     /// <summary>A container made or rebound for an item now stands at <paramref name="index"/>: a virtualizing list makes
-    /// rows as it scrolls, so state kept by index (a highlight) reaches the row here.</summary>
+    /// rows as it scrolls, so state stored by index (a highlight) reaches the row here.</summary>
     internal virtual void OnContainerPlaced(IUIComponent container, int index)
     {
     }

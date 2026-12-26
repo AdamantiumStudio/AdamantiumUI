@@ -58,7 +58,7 @@ public class DataPager : Control
     private IPagedSource _paged;
     private bool _isPageSizeTaken;
 
-    // The parts the WIDTH took away, as opposed to the ones the author turned off. Kept apart so the two can be told
+    // The parts the WIDTH took away, as opposed to the ones the author turned off. Stored apart so the two can be told
     // apart: an author's DisplayMode is a decision and this is a consequence, and mixing them would make a part that
     // came back on a wider window look like a setting that changed itself.
     private PagerDisplayMode _shed = PagerDisplayMode.None;

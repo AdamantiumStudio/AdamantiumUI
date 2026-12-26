@@ -18,7 +18,7 @@ namespace Adamantium.UI.Controls.DataGrid;
 /// column and which item it stands for and reads both from there, so it survives being recycled onto another row.</summary>
 public class DataGridCell : ContentControl
 {
-    // A cell clips only while editing, since a scissor ends the draw batch; ordinary content is kept in by TextTrimming.
+    // A cell clips only while editing, since a scissor ends the draw batch; ordinary content is held in by TextTrimming.
 
     public static readonly AdamantiumProperty IsSelectedProperty = AdamantiumProperty.Register(nameof(IsSelected),
         typeof(bool), typeof(DataGridCell), new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
@@ -360,7 +360,7 @@ public class DataGridCell : ContentControl
         if (ReferenceEquals(EditedValue, seed)) EditedValue = null;
 
         // ...and what the user typed REPLACES what the editor was prepared with: typing over a cell is how a value is
-        // replaced everywhere else, and an editor that kept the old value and appended would spell nonsense.
+        // replaced everywhere else, and an editor that still had the old value and appended would spell nonsense.
         if (seed is { Length: > 0 } && _editor is Text.TextBox typed)
         {
             typed.Text = seed;

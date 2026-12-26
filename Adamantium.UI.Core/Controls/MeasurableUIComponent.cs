@@ -303,7 +303,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     private bool MeasureWaitsBelow => _waitingBelowIn != null && _waitingBelowIn.MeasureQueueRanDry == _waitingBelowSince;
 
     // Measuring only to reach what waits below, not told to: a child changed there is heard after, as one measured from
-    // the queue would have been - what it kept of its children was not dropped.
+    // the queue would have been - what it retained of its children was not dropped.
     private bool _measuringDown;
     private bool _childChangedWhileMeasuringDown;
 
@@ -347,7 +347,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
         _placedTopKnown = false;
     }
 
-    // PlacedTop, kept until the slot, the parent or this element's own measure or arrange changes it.
+    // PlacedTop, cached until the slot, the parent or this element's own measure or arrange changes it.
     private double KnownPlacedTop()
     {
         if (!_placedTopKnown)
@@ -1086,7 +1086,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
         // "already invalid" and drops itself. Re-stating the request is cheap - the manager's queue is a set.
         IsArrangeValid = false;
         InvalidateGeometryFromLayout();
-        // _previousArrange is KEPT (the last correct slot) - see InvalidateMeasure. IsArrangeValid=false forces re-arrange.
+        // _previousArrange STAYS (the last correct slot) - see InvalidateMeasure. IsArrangeValid=false forces re-arrange.
 
         if (_previousArrange != null && !LayoutManager.HasCollapsedAncestor(this))
         {

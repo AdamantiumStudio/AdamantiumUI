@@ -144,20 +144,20 @@ internal sealed class CanvasStep : ICanvasStep
             placeAfter[_after[index]] = index;
         }
 
-        var kept = new List<ICanvasItem>(_before.Count);
+        var common = new List<ICanvasItem>(_before.Count);
         var places = new List<int>(_before.Count);
         foreach (var item in _before)
         {
             if (placeAfter.TryGetValue(item, out var place))
             {
-                kept.Add(item);
+                common.Add(item);
                 places.Add(place);
             }
         }
 
         var inOrder = LongestRising(places);
         HashSet<object> named = null;
-        for (var index = 0; index < kept.Count; index++)
+        for (var index = 0; index < common.Count; index++)
         {
             if (inOrder[index])
             {
@@ -165,9 +165,9 @@ internal sealed class CanvasStep : ICanvasStep
             }
 
             named ??= new HashSet<object>(changed, ReferenceEqualityComparer.Instance);
-            if (named.Add(kept[index]))
+            if (named.Add(common[index]))
             {
-                changed.Add(kept[index]);
+                changed.Add(common[index]);
             }
         }
     }

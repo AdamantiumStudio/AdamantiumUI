@@ -18,14 +18,14 @@ public class CanvasSelectionTests
 
         var scene = new CanvasScene();
         var gone = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 10, 10), Brushes.White, 1);
-        var kept = new ShapeItem(CanvasShape.Rectangle, new Rect(50, 0, 10, 10), Brushes.White, 1);
+        var remaining = new ShapeItem(CanvasShape.Rectangle, new Rect(50, 0, 10, 10), Brushes.White, 1);
         scene.Add(gone);
-        scene.Add(kept);
+        scene.Add(remaining);
         canvas.Scene = scene;
 
-        canvas.SelectMany([gone, kept], false);
+        canvas.SelectMany([gone, remaining], false);
         scene.Remove(gone);
 
-        Assert.That(canvas.Selection, Is.EqualTo(new[] { kept }));
+        Assert.That(canvas.Selection, Is.EqualTo(new[] { remaining }));
     }
 }

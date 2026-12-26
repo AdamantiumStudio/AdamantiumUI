@@ -45,7 +45,7 @@ public class Paragraph : Span
     }
 
     /// <summary>Left and right keep its lines from the block's edges; top and bottom are the room above and below it.
-    /// Between two paragraphs only the larger of the two rooms is kept, none above the first or below the last, and
+    /// Between two paragraphs only the larger of the two rooms counts, none above the first or below the last, and
     /// none at the top of a column. Its lines never start past the block's edges.</summary>
     public Thickness Margin
     {

@@ -553,7 +553,7 @@ public sealed class CompletionEngine
             var owner = ResolveType(prefix, partial[..dot], namespaces);
             if (owner is null) return [];
             var memberPartial = partial[(dot + 1)..];
-            var ownerDot = partial[..(dot + 1)];   // "Owner." — kept so the inserted local name stays whole
+            var ownerDot = partial[..(dot + 1)];   // "Owner." — included so the inserted local name stays whole
             return _model.GetProperties(owner, includeReadOnlyCollections: true)
                 .Concat(_model.GetAttachedProperties(owner))
                 .DistinctBy(p => p.Name)
@@ -886,7 +886,7 @@ public sealed class CompletionEngine
         }
 
         // No prefix yet: offer types from EVERY declared namespace so a view-model in a clr-namespace shows while you
-        // type its bare name (without it, only the default xmlns was offered, so the list kept vanishing). A type
+        // type its bare name (without it, only the default xmlns was offered, so the list always vanished). A type
         // outside the default xmlns is inserted prefix-qualified ("vm:MainViewModel") so it resolves; filterText (the
         // bare name) keeps the client filtering the list as you type.
         var items = new List<AumlCompletionItem>();
@@ -964,7 +964,7 @@ public sealed class CompletionEngine
 
         partial = partial.Replace('\\', '/');
         int slash = partial.LastIndexOf('/');
-        var dirPart = slash >= 0 ? partial[..(slash + 1)] : "";          // "Textures/" (kept, never re-inserted)
+        var dirPart = slash >= 0 ? partial[..(slash + 1)] : "";          // "Textures/" (left as is, never re-inserted)
         var namePrefix = slash >= 0 ? partial[(slash + 1)..] : partial;  // the segment being typed
 
         // Replace only the segment typed after the last '/' (so the client filters/replaces on the segment, not the

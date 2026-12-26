@@ -129,7 +129,7 @@ public class ZoomBox : ContentControl
     /// a slider for a zoom that keeps the content's proportions.</summary>
     public double Zoom { get => GetValue<double>(ZoomProperty); set => SetValue(ZoomProperty, value); }
 
-    /// <summary>Whether the content is shown whole, as large as the view lets it be, and kept so as the view or the
+    /// <summary>Whether the content is shown whole, as large as the view lets it be, and stays so as the view or the
     /// content changes size; zooming any other way turns it off. Bindable two-way.</summary>
     public bool FitsContent { get => GetValue<bool>(FitsContentProperty); set => SetValue(FitsContentProperty, value); }
 
@@ -530,7 +530,7 @@ public class ZoomBox : ContentControl
         _syncingOffset = false;
     }
 
-    /// <summary>Zooms both axes to <paramref name="scale"/>, kept between <see cref="MinScale"/> and
+    /// <summary>Zooms both axes to <paramref name="scale"/>, clamped between <see cref="MinScale"/> and
     /// <see cref="MaxScale"/>, holding the middle of the view where it is.</summary>
     public void ZoomTo(double scale)
     {

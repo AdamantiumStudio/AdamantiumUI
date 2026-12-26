@@ -234,7 +234,7 @@ public class FractalView : Rectangle
 
     internal const double MostZoomExp = MaxExp;
 
-    /// <summary>Zooms to <paramref name="exp"/> (log10 of the zoom), kept within the view's reach, about the middle of
+    /// <summary>Zooms to <paramref name="exp"/> (log10 of the zoom), held within the view's reach, about the middle of
     /// the view - where the center already is - and at once, ending any easing the wheel started.</summary>
     internal void ZoomTo(double exp)
     {

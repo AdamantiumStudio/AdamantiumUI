@@ -269,7 +269,7 @@ public class RibbonCollapsedAndGalleryThemeTests
     }
 
     // A group whose caption alone changes - another language, its commands icons only - is as wide as it now measures,
-    // and the next group starts after it: what the commands cost had not changed, so the width kept was the old one.
+    // and the next group starts after it: what the commands cost had not changed, so the width stored was the old one.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]

@@ -8,7 +8,7 @@ using Adamantium.Win32.WinRT;
 namespace Adamantium.UI.Platforms.Windows;
 
 /// <summary>The languages the user added to Windows (Windows.System.UserProfile.GlobalizationPreferences), most wanted
-/// first. Kept once read and read again only after the user's language list in the registry changed, so asking costs
+/// first. Cached once read and read again only after the user's language list in the registry changed, so asking costs
 /// a glance at an event; it may be asked from any thread.</summary>
 internal sealed class WindowsUserLanguages : IDisposable
 {

@@ -532,7 +532,7 @@ public class Theme : AdamantiumComponent, ITheme
         variant.Colors.CollectionChanged += (_, _) => RegisterPaletteKeys(variant);
     }
 
-    // Keys served as a raw Color rather than as a brush - a gradient STOP takes a color. Kept beside the brushes
+    // Keys served as a raw Color rather than as a brush - a gradient STOP takes a color. Stored beside the brushes
     // rather than in a second collection on the variant: one palette, two ways of being asked for.
     private readonly Dictionary<string, Color> _rawColors = new();
 

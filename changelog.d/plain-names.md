@@ -1,3 +1,3 @@
 ### Changed
 
-- `UIRoot3D` follows the engine's `ControlsPlace.IsSaved`, called `IsKept` before.
+- `UIRoot3D` follows the engine's rename of a `ControlsPlace` property to `IsSaved`.

@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace Adamantium.UI.WebView.Cef;
 
 /// <summary>
-/// The answers sites were given, one per site and permission, kept in the profile's folder so they outlive the run - as
+/// The answers sites were given, one per site and permission, held in the profile's folder so they outlive the run - as
 /// a browser keeps them. Chromium keeps answers of its own, but tells nobody which; these are the ones the application
-/// lists and lets the user take back. Kept on the UI loop, read on CEF's thread too.
+/// lists and lets the user take back. Written on the UI loop, read on CEF's thread too.
 /// </summary>
 internal sealed class WebViewSitePermissions
 {
@@ -32,14 +32,14 @@ internal sealed class WebViewSitePermissions
         var allAllowed = true;
         foreach (var permission in Each(permissions))
         {
-            var kept = Find(site, permission);
-            if (kept == null)
+            var saved = Find(site, permission);
+            if (saved == null)
             {
                 allAllowed = false;
                 continue;
             }
 
-            if (!kept.IsAllowed)
+            if (!saved.IsAllowed)
             {
                 return false;
             }
@@ -52,12 +52,12 @@ internal sealed class WebViewSitePermissions
     /// </summary>
     public void Keep(string site, WebPermission permissions, bool allowed)
     {
-        // What the screen shows is asked every time, as browsers ask it: kept, a site would take it unasked.
-        var kept = Each(permissions & ~WebPermission.ScreenCapture).ToList();
+        // What the screen shows is asked every time, as browsers ask it: saved, a site would take it unasked.
+        var lasting = Each(permissions & ~WebPermission.ScreenCapture).ToList();
         lock (keeping)
         {
-            List<WebSitePermission> changed = [.. answers.Where(answer => answer.Site != site || !kept.Contains(answer.Permission))];
-            changed.AddRange(kept.Select(permission => new WebSitePermission(site, permission, allowed)));
+            List<WebSitePermission> changed = [.. answers.Where(answer => answer.Site != site || !lasting.Contains(answer.Permission))];
+            changed.AddRange(lasting.Select(permission => new WebSitePermission(site, permission, allowed)));
             changed.Sort((a, b) => string.CompareOrdinal(a.Site, b.Site) is var bySite and not 0
                 ? bySite
                 : a.Permission.CompareTo(b.Permission));
@@ -107,11 +107,11 @@ internal sealed class WebViewSitePermissions
 
         try
         {
-            var kept = JsonSerializer.Deserialize<List<WebViewKeptPermission>>(File.ReadAllText(file));
+            var saved = JsonSerializer.Deserialize<List<WebViewSavedPermission>>(File.ReadAllText(file));
             List<WebSitePermission> loaded = [];
-            foreach (var answer in kept ?? [])
+            foreach (var answer in saved ?? [])
             {
-                // The screen is never kept: asked every time, whatever a file says.
+                // The screen is never remembered: asked every time, whatever a file says.
                 if (!string.IsNullOrEmpty(answer.Site) && Each(answer.Permission).Count() == 1 &&
                     answer.Permission != WebPermission.ScreenCapture)
                 {
@@ -137,11 +137,11 @@ internal sealed class WebViewSitePermissions
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            var kept = answers.Select(answer => new WebViewKeptPermission(answer.Site, answer.Permission, answer.IsAllowed))
+            var saved = answers.Select(answer => new WebViewSavedPermission(answer.Site, answer.Permission, answer.IsAllowed))
                 .ToList();
             // Whole or not at all: a file cut off midway would lose every answer.
             var writing = file + ".new";
-            File.WriteAllText(writing, JsonSerializer.Serialize(kept));
+            File.WriteAllText(writing, JsonSerializer.Serialize(saved));
             File.Move(writing, file, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

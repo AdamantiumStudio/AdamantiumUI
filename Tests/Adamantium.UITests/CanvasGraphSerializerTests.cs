@@ -148,13 +148,13 @@ public class CanvasGraphSerializerTests
     public void AVersionThatIsNoNumberIsRefused(string version)
     {
         var (canvas, scene) = Stage();
-        var kept = new ElementItem(Made("Kept"), new Rect(0, 0, 160, 90));
-        scene.Add(kept);
+        var existing = new ElementItem(Made("Existing"), new Rect(0, 0, 160, 90));
+        scene.Add(existing);
 
         Assert.Multiple(() =>
         {
             Assert.That(CanvasGraphSerializer.Load(canvas, $"{{\"version\": {version}, \"nodes\": []}}"), Is.False);
-            Assert.That(scene.Items, Does.Contain(kept), "a refused file changed the canvas");
+            Assert.That(scene.Items, Does.Contain(existing), "a refused file changed the canvas");
         });
     }
 
@@ -343,10 +343,10 @@ public class CanvasGraphSerializerTests
     public void TextThisVersionCannotReadIsRefused(string text)
     {
         var (canvas, scene) = Stage();
-        var kept = new ElementItem(Made("Multiply"), new Rect(0, 0, 160, 90));
-        scene.Add(kept);
+        var existing = new ElementItem(Made("Multiply"), new Rect(0, 0, 160, 90));
+        scene.Add(existing);
 
         Assert.That(CanvasGraphSerializer.Load(canvas, text), Is.False);
-        Assert.That(scene.Items, Does.Contain(kept), "a refused file emptied the canvas anyway");
+        Assert.That(scene.Items, Does.Contain(existing), "a refused file emptied the canvas anyway");
     }
 }

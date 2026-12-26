@@ -101,7 +101,7 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
         };
 
         // SyncFold too: a rebuild ADDS panes after the state that caused the fold was set, so a pane arriving later
-        // never learned it was in a folded strip and kept measuring for a label lying flat (measured: of three tabs,
+        // never learned it was in a folded strip and went on measuring for a label lying flat (measured: of three tabs,
         // only the last carried the turned footprint and all three drew on top of each other).
         Items.CollectionChanged += (_, _) =>
         {
@@ -518,7 +518,7 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
         if (e.Property == TabItem.HeaderProperty) SyncChrome();
     }
 
-    // A pane outliving its group - kept by id, moved to another - must not keep the group it left alive.
+    // A pane outliving its group - held by id, moved to another - must not keep the group it left alive.
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);

@@ -354,7 +354,7 @@ public class PropertyGridThemeTests
             Assert.That(widths, Is.Not.Empty);
             Assert.That(widths.Distinct().Count(), Is.EqualTo(1), "one width for every row");
             Assert.That(widths[0], Is.LessThan(160), "narrowed");
-            Assert.That(grid.NameColumnWidth, Is.EqualTo(160), "and the width given is kept for a wider grid");
+            Assert.That(grid.NameColumnWidth, Is.EqualTo(160), "and the width given stays for a wider grid");
         });
     }
 

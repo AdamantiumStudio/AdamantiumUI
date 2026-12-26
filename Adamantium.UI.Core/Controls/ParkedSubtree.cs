@@ -19,7 +19,7 @@ public static class ParkedSubtree
     }
 
     /// <summary>The reverse, after the subtree is back in the tree: clears the mark and remeasures. Nothing is marked
-    /// render-dirty: that would re-record the units parking kept.</summary>
+    /// render-dirty: that would re-record the units parking preserved.</summary>
     public static void Unpark(IUIComponent root, bool remeasure = true)
     {
         Mark(root, false);

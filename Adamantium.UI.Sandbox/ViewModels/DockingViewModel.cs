@@ -123,7 +123,7 @@ public partial class DockingViewModel : TabPageViewModel
 
     // --- The arrangement, owned by the VIEW MODEL --------------------------------------------------------------------
     // The view points the area at this object (docking:Workspace.Source); everything else happens here. The control
-    // never learns where a layout is kept - a file, a setting, a server - which is the application's business.
+    // never learns where a layout is saved - a file, a setting, a server - which is the application's business.
 
     /// <summary>The docking area's arrangement. The view binds the area to it; these commands drive it.</summary>
     public DockingWorkspace Workspace { get; }
@@ -231,7 +231,7 @@ public partial class DockingViewModel : TabPageViewModel
         }
 
         e.CancelAll = true;
-        Answer(DockingAnswer.UserKept, e.PaneId);
+        Answer(DockingAnswer.UserLeftOpen, e.PaneId);
     }
 
     /// <summary>The "Unsaved changes" box inside a document. A command rather than a bound property because the demo's

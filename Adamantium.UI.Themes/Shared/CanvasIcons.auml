@@ -323,7 +323,7 @@
                          Brush="{ResourceReference TextFillColorSecondary}"/>
     </DrawingImage>
 
-    <!-- ...and the same bookmark struck through: the kept view given up, so Home means the origin again. -->
+    <!-- ...and the same bookmark struck through: the saved view given up, so Home means the origin again. -->
     <DrawingImage x:Key="CanvasForgetViewIcon">
         <GeometryDrawing Geometry="M2.6,1.4 L7.4,1.4 L7.4,8.6 L5,6.5 L2.6,8.6 Z M1,9.4 L9,1"
                          Stroke="{ResourceReference TextFillColorSecondary}"

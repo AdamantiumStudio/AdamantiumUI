@@ -167,10 +167,10 @@ public class WindowKeyBindingTests
         Assert.That((elsewhere, around, own, unbound), Is.EqualTo((true, true, false, false)));
     }
 
-    // A list's Delete, kept to the focus being in the list: pressed while the user works elsewhere - in a view of a
+    // A list's Delete, limited to the focus being in the list: pressed while the user works elsewhere - in a view of a
     // scene - it takes nothing out of the list; with the focus in the list it runs.
     [Test]
-    public void ABindingKeptToItsElement_RunsOnlyWithTheFocusInIt()
+    public void ABindingLimitedToItsElement_RunsOnlyWithTheFocusInIt()
     {
         var (window, field, side) = Layout();
         var inSide = (Button)side.Children[0];

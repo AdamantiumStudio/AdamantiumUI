@@ -182,7 +182,7 @@ internal sealed class CanvasDrawingHost
         return new ElementItem(null, box) { Model = model };
     }
 
-    // Whether the item kept for an object still is what draws it: the application may have changed what it holds.
+    // Whether the item stored for an object still is what draws it: the application may have changed what it holds.
     private static bool Fits(ICanvasItem item, ICanvasObject model) =>
         model.Content is ICanvasShapeDescription shape
             ? item is ShapeItem drawn && drawn.Shape == shape.Shape

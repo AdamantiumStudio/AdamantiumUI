@@ -88,7 +88,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
     private bool Begin(MacOSWindowWorker worker, DragGhostImage ghost)
     {
-        // Let go of already: what is promised would be kept for nothing.
+        // Let go of already: what is promised would be held for nothing.
         if (!worker.IsPressed)
             return false;
 
@@ -149,7 +149,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
         var offered = NSDragging.OperationsOf(info);
         var allowed = Effects(offered);
-        // Come over one that a modal window kept from it, too.
+        // Come over one that a modal window withheld from it, too.
         entered |= !ReferenceEquals(_overWindow, window);
         if (entered)
         {

@@ -96,7 +96,7 @@ public sealed class WebViewBridge
     public event EventHandler<WebDownloadRequestedEventArgs> DownloadRequested;
 
     /// <summary>A site or a proxy asks to sign in: a handler may answer or refuse it; left alone, the view answers from
-    /// the engine's kept sign-ins or asks its user.</summary>
+    /// the engine's saved sign-ins or asks its user.</summary>
     public event EventHandler<WebSignInRequestedEventArgs> SignInRequested;
 
     /// <summary>The page is about to make a request - its document, a frame's, a script, an image, a fetch: a handler

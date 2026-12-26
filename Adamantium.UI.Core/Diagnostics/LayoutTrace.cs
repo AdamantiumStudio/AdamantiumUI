@@ -51,7 +51,7 @@ public static class LayoutTrace
         if (Enabled) Sink?.Invoke(message);
     }
 
-    /// <summary>Turns the counters on. Kept separate from <see cref="Enabled"/>: the narrating trace and the counters are
+    /// <summary>Turns the counters on. Separate from <see cref="Enabled"/>: the narrating trace and the counters are
     /// used on different scenes and never at the same time.</summary>
     public static bool Counting;
 

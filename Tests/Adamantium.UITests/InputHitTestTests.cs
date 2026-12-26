@@ -172,7 +172,7 @@ public class InputHitTestTests
     }
 
     // A control painted ON TOP of a full-size background panel (overlapping siblings): clicking it must hit the control,
-    // not the panel behind it. (Designer repro: selecting a control kept selecting the background panel.)
+    // not the panel behind it. (Designer repro: selecting a control always selected the background panel.)
     [Test]
     public void HitTest_ReturnsForegroundControl_OverBackgroundPanel()
     {
@@ -209,7 +209,7 @@ public class InputHitTestTests
     }
 
     // A CENTERED shape over a full-size background panel: clicking the shape must hit it, not the panel. (Designer repro:
-    // a centered shape - a rounded rect "pill" - kept selecting the background panel instead of itself.)
+    // a centered shape - a rounded rect "pill" - always selected the background panel instead of itself.)
     [Test]
     public void HitTest_ReturnsCenteredShape_OverBackgroundPanel()
     {

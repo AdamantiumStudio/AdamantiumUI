@@ -27,7 +27,7 @@ public partial class RenderCache
 
     // The placements whose slots each element holds, so they go back to the table when it stops drawing them.
     private readonly Dictionary<IUIComponent, HashSet<Placement>> _placementsByOwner = new();
-    private readonly HashSet<Placement> _placementsKept = new();
+    private readonly HashSet<Placement> _placementsInUse = new();
     private readonly List<Placement> _placementsGone = new();
     private readonly List<IUIComponent> _placementOwnersMoved = new();
 
@@ -216,19 +216,19 @@ public partial class RenderCache
             return;
         }
 
-        _placementsKept.Clear();
+        _placementsInUse.Clear();
         foreach (var command in commands)
         {
             if (command.Payload is IPlacedPayload { Placement: { } placement })
             {
-                _placementsKept.Add(placement);
+                _placementsInUse.Add(placement);
             }
         }
 
         _placementsGone.Clear();
         foreach (var placement in held)
         {
-            if (!_placementsKept.Contains(placement))
+            if (!_placementsInUse.Contains(placement))
             {
                 _placementsGone.Add(placement);
             }
@@ -245,7 +245,7 @@ public partial class RenderCache
             _placementsByOwner.Remove(component);
         }
 
-        _placementsKept.Clear();
+        _placementsInUse.Clear();
         _placementsGone.Clear();
     }
 

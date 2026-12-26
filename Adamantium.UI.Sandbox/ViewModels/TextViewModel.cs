@@ -243,7 +243,7 @@ public partial class TextViewModel : TabPageViewModel
 
     public SpacingRange GlyphScaling => Range(GlyphMinimum, 100, GlyphMaximum);
 
-    // InDesign's justification settings of the paragraph topic, in percents of the space; the desired value kept between
+    // InDesign's justification settings of the paragraph topic, in percents of the space; the desired value stays between
     // the two a range slider sets.
     public SpacingRange WordSpacing => Range(WordMinimum, 100, WordMaximum);
 
@@ -385,7 +385,7 @@ public partial class TextViewModel : TabPageViewModel
 
     [Bindable] private string _colorMegabytes = "0";
 
-    // All 600 tiles at once: what the atlas kept before it let images go.
+    // All 600 tiles at once: what the atlas stored before it let images go.
     public string AllTilesLayers => Math.Ceiling(600.0 / TilesInALayer).ToString();
 
     public string AllTilesMegabytes => (Math.Ceiling(600.0 / TilesInALayer) * LayerMegabytes).ToString("0");

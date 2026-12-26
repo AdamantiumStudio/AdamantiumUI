@@ -9,5 +9,5 @@
 
 ### Changed
 
-- Windows spell checking sees the user adding or removing a language on its next call, where it kept the languages it
+- Windows spell checking sees the user adding or removing a language on its next call, where it held the languages it
   found until the application restarted.

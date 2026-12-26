@@ -3,7 +3,7 @@ using Adamantium.UI.Rendering.Payloads;
 
 namespace Adamantium.UI.Rendering.RenderUnits;
 
-/// <summary>An element's particles, kept on the card by their own component from moment to moment.</summary>
+/// <summary>An element's particles, stored on the card by their own component from moment to moment.</summary>
 public class ParticlesRenderUnit : RenderUnit<ParticlesPayload>
 {
     // The same component as the geometry renderer, held as what it is so each moment can reach it.

@@ -51,7 +51,7 @@ public class WebViewPageBackgroundTests
     }
 
     // Left unset, what shows under the page follows the scheme the pages are asked in - no white gap behind a frame on
-    // its way in a dark one; one set is kept. The engine here has no CEF, so it only answers for its scheme.
+    // its way in a dark one; one set stays. The engine here has no CEF, so it only answers for its scheme.
     [Test]
     public async Task UnderThePage_TheGroundFollowsTheScheme_UnlessOneIsSet()
     {
@@ -75,7 +75,7 @@ public class WebViewPageBackgroundTests
         Assert.Multiple(() =>
         {
             Assert.That(dark, Is.EqualTo(new Color(18, 18, 18)), "dark under a dark page");
-            Assert.That(set, Is.EqualTo(Colors.White), "one set is kept, white too");
+            Assert.That(set, Is.EqualTo(Colors.White), "one set stays, white too");
             Assert.That(followsAgain, Is.EqualTo(new Color(18, 18, 18)), "and taken away, the scheme is followed again");
         });
     }

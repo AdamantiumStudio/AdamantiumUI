@@ -46,7 +46,7 @@ public sealed class DesignerSession : IDisposable
     // renderer AND the adorner processor (selection frames), exactly like the runtime path.
     private DesignerRenderService _renderService;
 
-    // The last rendered tree, kept so a follow-up hittest request (designer click/hover) can map a point back to
+    // The last rendered tree, saved so a follow-up hittest request (designer click/hover) can map a point back to
     // the authored element and its markup position without re-rendering.
     private IWindow _lastWindow;
     private IReadOnlyDictionary<object, AumlSourceSpan> _lastSourceMap;
@@ -54,7 +54,7 @@ public sealed class DesignerSession : IDisposable
     // stays over the same element (the common case) - only an element CHANGE warrants a new frame.
     private object _lastHoverElement;
 
-    // The live preview session: the tree/renderer/target from the last Render, kept alive so the streaming "frame" op
+    // The live preview session: the tree/renderer/target from the last Render, held alive so the streaming "frame" op
     // (RenderNextFrame) advances and re-renders the SAME scene each tick instead of re-capturing a batch.
     private IWindow _liveWindow;
     private uint _liveTargetWidth;
@@ -78,7 +78,7 @@ public sealed class DesignerSession : IDisposable
     private readonly ProjectAssemblies _assemblies = new();
 
     // Every element the markup built for the window shown, by the first load and by each edit reconciled into it. Weak:
-    // what an edit took out is released already and must not be kept for the next rebuild to release again.
+    // what an edit took out is released already and must not be left for the next rebuild to release again.
     private System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, object> _built = new();
 
     private const double DefaultWidth = 1280;

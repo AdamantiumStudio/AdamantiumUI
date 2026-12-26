@@ -60,7 +60,7 @@ public class PropertyRow : Control
         new PropertyMetadata(ResetButtonState.Always, PropertyMetadataOptions.AffectsRender));
 
     /// <summary>Where the value comes from, when the grid tells it (<see cref="PropertyGrid.ShowValueOrigins"/>): the
-    /// theme draws it as a tag beside the value, kept current as the value changes.</summary>
+    /// theme draws it as a tag beside the value, up to date as the value changes.</summary>
     public static readonly AdamantiumProperty OriginProperty = AdamantiumProperty.Register(nameof(Origin),
         typeof(ValuePriority), typeof(PropertyRow), new PropertyMetadata(ValuePriority.Default, PropertyMetadataOptions.AffectsRender));
 

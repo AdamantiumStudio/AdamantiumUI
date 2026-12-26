@@ -68,7 +68,7 @@ public interface IWindow : IRootVisualComponent, IContentControl
     SizeToContent SizeToContent { get; set; }
 
     /// <summary>When true the OS frame is removed (WM_NCCALCSIZE reclaims the non-client area) and the window draws its
-    /// own chrome (title bar) - the modern borderless look. WS_THICKFRAME is kept so native resize borders, Aero Snap,
+    /// own chrome (title bar) - the modern borderless look. WS_THICKFRAME stays so native resize borders, Aero Snap,
     /// the drop shadow and maximize-to-work-area still work. Read by the platform worker.</summary>
     bool UseCustomChrome { get; }
 
@@ -187,7 +187,7 @@ public interface IWindow : IRootVisualComponent, IContentControl
 
     /// <summary>Turns the input method off while the window takes text that must not pass through it - a password,
     /// which an input method would show in clear and may remember - and back on after. Each off is matched by an on:
-    /// it is on again once every one that turned it off turned it back on. Kept until the native window exists.</summary>
+    /// it is on again once every one that turned it off turned it back on. Remembered until the native window exists.</summary>
     void SetInputMethodEnabled(bool enabled);
 
     /// <summary>Per-window DPI scale (device pixels per DIP), separate X/Y (usually equal on desktop). 1,1 = 96 DPI /

@@ -114,7 +114,7 @@ public class NodeGraph : InfiniteCanvas
         graph.SocketKindsChanged?.Invoke(graph, EventArgs.Empty);
     }
 
-    /// <summary>The application's FRAMES (<see cref="ICanvasFrame"/>), kept in step with what the plane draws both ways,
+    /// <summary>The application's FRAMES (<see cref="ICanvasFrame"/>), in step with what the plane draws both ways,
     /// as <see cref="Nodes"/> are: a frame drawn round the selection joins it, made by its sort in
     /// <see cref="FrameKinds"/>. Changes made here are undoable when recorded, as for <see cref="Nodes"/>. Set to null,
     /// the frames it held leave the plane, and frames drawn there stay the plane's own.</summary>

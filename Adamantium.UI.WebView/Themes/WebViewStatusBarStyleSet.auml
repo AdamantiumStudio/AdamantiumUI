@@ -5,7 +5,7 @@
 
     <!-- The theme's status bar, telling of its view: the link under the pointer from the left; from the right the
          DevTools, then the zoom - a step down, the percentage (pressed, back to 100%), a step up. Its fields read the
-         view itself, its data context. A long link is cut short, the zoom and the DevTools kept. -->
+         view itself, its data context. A long link is cut short, the zoom and the DevTools stay. -->
     <Style Selector="WebViewStatusBar">
         <Setter Property="Template">
             <Setter.Value>

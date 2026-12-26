@@ -1089,9 +1089,9 @@ float LoadBatched(PSInput input)
 [shader("fragment")]
 float4 StrokeBatchPS(PSInput input) : SV_Target
 {
-    float kept = LoadBatched(input);
+    float visible = LoadBatched(input);
     float4 c = StrokeShade(input, 0);
-    c.a *= kept;
+    c.a *= visible;
     return c;
 }
 
@@ -1154,9 +1154,9 @@ UnionOutput StrokeUnionShade(PSInput input, int family)
 [shader("fragment")]
 UnionOutput StrokeBatchUnionDrawPS(PSInput input)
 {
-    float kept = LoadBatched(input);
+    float visible = LoadBatched(input);
     UnionOutput o = StrokeUnionShade(input, 0);
-    o.Color.a *= kept;
+    o.Color.a *= visible;
     return o;
 }
 

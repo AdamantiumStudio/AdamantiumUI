@@ -69,7 +69,7 @@ public class ThemeTemplateBindingTests
     /// is threaded through rather than decided per line.</summary>
     private static string StripComments(string line, ref bool inComment)
     {
-        var kept = new System.Text.StringBuilder();
+        var stripped = new System.Text.StringBuilder();
         var i = 0;
 
         while (i < line.Length)
@@ -84,14 +84,14 @@ public class ThemeTemplateBindingTests
             }
 
             var start = line.IndexOf("<!--", i, StringComparison.Ordinal);
-            if (start < 0) { kept.Append(line, i, line.Length - i); break; }
+            if (start < 0) { stripped.Append(line, i, line.Length - i); break; }
 
-            kept.Append(line, i, start - i);
+            stripped.Append(line, i, start - i);
             inComment = true;
             i = start + 4;
         }
 
-        return kept.ToString();
+        return stripped.ToString();
     }
 
     /// <summary>Types are named bare in markup ("SlidePanel"), so they are found by simple name across the loaded

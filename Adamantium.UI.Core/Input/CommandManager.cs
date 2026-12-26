@@ -549,7 +549,7 @@ public static partial class CommandManager
 
                 foreach (var binding in bindings)
                 {
-                    // One kept to the focus being in its element is no key of the window's: elsewhere it runs nothing.
+                    // One tied to the focus being in its element is no key of the window's: elsewhere it runs nothing.
                     if (!binding.Gesture.Matches(e.Key, e.Modifiers) || !CanRun(binding, host) ||
                         (binding.Reach == KeyBindingReach.FocusWithin && !focusChain.Contains(host)))
                     {

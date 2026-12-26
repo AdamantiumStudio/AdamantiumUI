@@ -20,7 +20,7 @@
   <!-- Back as the page opens: the smallest cell. -->
   <Set Target="id=CellWidth" Value="24" />
   <Set Target="id=CellHeight" Value="24" />
-  <!-- The page is kept: come back to, its list stands where it was left and scrolls on. -->
+  <!-- The page is cached: come back to, its list stands where it was left and scrolls on. -->
   <Scroll Target="id=TileGrid" Vertical="60" />
   <Select Target="id=GalleryTabs/id=Buttons" />
   <Wait Target="id=ButtonsView/id=ClickCount" Timeout="20s" />

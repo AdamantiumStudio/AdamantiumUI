@@ -49,7 +49,7 @@
     <Thickness x:Key="PaddingField">10 4 10 5</Thickness>
 
     <!-- The pager's cell, stated HERE and not left to Fluent's: this theme's controls are 28 where Windows uses 32, and
-         a row of page buttons that kept Fluent's height would be the one strip in the theme that did not get shorter.
+         a row of page buttons still at Fluent's height would be the one strip in the theme that did not get shorter.
          Height is fixed and width is a floor - see the Fluent metrics for why that asymmetry is the point. -->
     <sys:Double x:Key="PagerButtonMinWidth">30</sys:Double>
     <sys:Double x:Key="PagerButtonHeight">28</sys:Double>

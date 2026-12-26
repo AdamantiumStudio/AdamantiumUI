@@ -7,7 +7,7 @@ using Adamantium.Win32.Shell;
 
 namespace Adamantium.UI.Platforms.Windows;
 
-// DesktopWallpaper via the shell's per-monitor wallpaper service; the COM object is created once and kept.
+// DesktopWallpaper via the shell's per-monitor wallpaper service; the COM object is created once and reused.
 internal sealed class WindowsDesktopWallpaper : IDesktopWallpaperPlatform
 {
     private IDesktopWallpaper _shell;

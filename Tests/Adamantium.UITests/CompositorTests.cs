@@ -289,7 +289,7 @@ public class CompositorTests
         Assert.That(element.IsRenderMotionNode, Is.False);
     }
 
-    // A page torn down with an animation still running - an endless spinner on a tab left during a theme swap - kept it
+    // A page torn down with an animation still running - an endless spinner on a tab left during a theme swap - left it
     // running for good, and through it the whole page.
     [Test]
     public void ADiscardedElementLetsGoOfItsAnimations()

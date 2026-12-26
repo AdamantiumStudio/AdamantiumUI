@@ -129,7 +129,7 @@ public class RangeSlider : RangeLimitsBase
         set => SetValue(IsSnapToTickEnabledProperty, value);
     }
 
-    // Each bound is clamped against the other. The request itself is kept by the property system, so a bound that had to
+    // Each bound is clamped against the other. The request itself is retained by the property system, so a bound that had to
     // be clamped while the other was still elsewhere is restored by re-coercion once there is room - see CoerceValue.
     private static object CoerceLowerValue(AdamantiumComponent a, object value)
     {
@@ -457,7 +457,7 @@ public class RangeSlider : RangeLimitsBase
     }
 
     // Two badges, one per bound - dragging the band moves both values, and a single badge would have to pick one to lie
-    // about. Built lazily (only for sliders that ask for them) and kept as LOGICAL children only: a popup is a portal
+    // about. Built lazily (only for sliders that ask for them) and held as LOGICAL children only: a popup is a portal
     // rendered on the window's popup layer, and putting it in the visual tree would invalidate this control's measure on
     // every drag (see the same note on Slider).
     private void ShowValueBadges(Thumb grabbed)

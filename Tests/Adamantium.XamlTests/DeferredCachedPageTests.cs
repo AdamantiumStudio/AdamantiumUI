@@ -16,11 +16,11 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>
-/// A page kept between visits (<c>x:KeepAlive</c>) built in the background (<c>DeferContent</c>) while its tab is left and
-/// entered again: one page is shown, and no second copy is kept beside it or put in its place.
+/// A page cached between visits (<c>x:KeepAlive</c>) built in the background (<c>DeferContent</c>) while its tab is left and
+/// entered again: one page is shown, and no second copy is parked beside it or put in its place.
 /// </summary>
 [TestFixture]
-public class DeferredKeptPageTests
+public class DeferredCachedPageTests
 {
     private FakeApp _app;
 
@@ -69,7 +69,7 @@ public class DeferredKeptPageTests
             Assert.That(pages, Has.Length.EqualTo(2), "built twice");
             Assert.That(ShownPage(control), Is.SameAs(pages[0]), "the first page is shown");
             Assert.That(pages[1].IsDiscarded, Is.True, "the second copy is let go");
-            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing kept beside it");
+            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing parked beside it");
         });
     }
 
@@ -133,7 +133,7 @@ public class DeferredKeptPageTests
             Assert.That(shown, Is.SameAs(pages[0]), "the first page taken up");
             Assert.That(ShownPage(control), Is.SameAs(pages[0]), "and still shown");
             Assert.That(pages[1].IsDiscarded, Is.True, "the late copy is let go");
-            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing kept beside it");
+            Assert.That(TreeLoop.Parked.Holds(control, "Two"), Is.False, "nothing parked beside it");
         });
     }
 
@@ -177,7 +177,7 @@ public class DeferredKeptPageTests
             Header = content,
             Content = content,
             HeaderTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new Adamantium.UI.Controls.Text.TextBlock { Text = "Header" } }),
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         Lay(control);
         var page = Shown(control, "PART_ContentPresenter");
@@ -202,10 +202,10 @@ public class DeferredKeptPageTests
         ContentTemplate = new DataTemplate(builds.Build),
     };
 
-    private static KeptPage ShownPage(TabControl control) => Shown(control, "PART_SelectedContentHost");
+    private static CachedPage ShownPage(TabControl control) => Shown(control, "PART_SelectedContentHost");
 
-    private static KeptPage Shown(TemplatedUIComponent control, string part) =>
-        (control.GetTemplateChild(part) as IUIComponent)?.VisualChildren.OfType<KeptPage>().FirstOrDefault();
+    private static CachedPage Shown(TemplatedUIComponent control, string part) =>
+        (control.GetTemplateChild(part) as IUIComponent)?.VisualChildren.OfType<CachedPage>().FirstOrDefault();
 
     private static bool PumpUntil(MeasurableUIComponent control, Func<bool> done, double seconds = 5)
     {

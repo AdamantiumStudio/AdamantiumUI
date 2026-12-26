@@ -432,7 +432,7 @@ public class RibbonApplicationMenu : Selector
         }
     }
 
-    /// <summary>The chosen row is the backstage's: it is the place navigated to, kept for the next time. The dropped
+    /// <summary>The chosen row is the backstage's: it is the place navigated to, saved for the next time. The dropped
     /// panel lights only the row under the pointer, so it shows no choice at all.</summary>
     protected override bool IsItemSelected(object item) => IsBackstage && base.IsItemSelected(item);
 

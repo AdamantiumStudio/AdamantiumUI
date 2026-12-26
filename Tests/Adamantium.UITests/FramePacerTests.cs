@@ -122,7 +122,7 @@ public class FramePacerTests
     }
 
     [Test]
-    public void AMinimumAboveTheMaximum_IsKeptForNewsToo()
+    public void AMinimumAboveTheMaximum_HoldsForNewsToo()
     {
         var pacer = Pacer(0, 120, 60);
 

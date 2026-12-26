@@ -43,7 +43,7 @@ public sealed class RenderDirtyScope
 
     private IUIContext _context;
 
-    // The set context's loop, kept: every mark asks it for a frame.
+    // The set context's loop, cached: every mark asks it for a frame.
     private IDispatcher _dispatcher;
 
     /// <summary>The loop the marks ask for a frame: the scope's context's.</summary>
@@ -303,7 +303,7 @@ public sealed class RenderDirtyScope
     private bool _structuralUnknown;
 
     // Something LEFT the visual tree. Its cached groups are withdrawn by the renderer's reconcile, which used to run only
-    // inside a full walk - and full walks are rare by design now, so a view that left kept its place in the paint order and
+    // inside a full walk - and full walks are rare by design now, so a view that left retained its place in the paint order and
     // the retained op stream went on re-issuing it: the tab that was left drawn on top of the tab that replaced it.
     private long _detachGeneration;
 

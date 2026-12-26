@@ -71,14 +71,14 @@ public class PrintSheetsTests
         Assert.That(PageRange.TryParse(text, out _), Is.False);
 
     [Test]
-    public void TheCurrentPage_IsTheOneShown_KeptInTheDocument()
+    public void TheCurrentPage_IsTheOneShown_LimitedToTheDocument()
     {
         Assert.That(PageRange.Current.Pages(5, 3), Is.EqualTo(new[] { 3 }));
         Assert.That(PageRange.Current.Pages(5, 9), Is.EqualTo(new[] { 4 }));
         Assert.That(PageRange.All.Pages(3, 0), Is.EqualTo(new[] { 0, 1, 2 }));
     }
 
-    // A choice the printer does not offer goes back to its default; what it offers is kept.
+    // A choice the printer does not offer goes back to its default; what it offers stays.
     [Test]
     public void SettingsFittedToAPrinter_KeepOnlyWhatItOffers()
     {
@@ -115,7 +115,7 @@ public class PrintSheetsTests
             Assert.That(fitted.Duplex, Is.EqualTo(DuplexMode.OneSided));
             Assert.That(fitted.Color, Is.EqualTo(PrintColorMode.Grayscale));
             Assert.That(fitted.Quality, Is.EqualTo(new PrintQuality(600, 600)));
-            Assert.That(fitted.Tray, Is.EqualTo("Manual"), "offered, so kept");
+            Assert.That(fitted.Tray, Is.EqualTo("Manual"), "offered, so it stays");
             Assert.That(fitted.PagesPerSheet, Is.EqualTo(1));
             Assert.That(fitted.ScalePercent, Is.EqualTo(400));
             Assert.That(fitted.Collate, Is.False, "it does not collate");
@@ -325,7 +325,7 @@ public class PrintSheetsTests
         });
     }
 
-    // Margins chosen go with the paper turned, kept within what it allows: never where the printer cannot reach, and
+    // Margins chosen go with the paper turned, limited to what it allows: never where the printer cannot reach, and
     // leaving room on the sheet lying across, lower than it is wide.
     [Test]
     public void MarginsChosen_OnThePaperTurned_StayWithinWhatItAllows()
@@ -405,9 +405,9 @@ public class PrintSheetsTests
         });
     }
 
-    // Copies sent are kept within the most sent, whoever asks.
+    // Copies sent are limited to the most sent, whoever asks.
     [Test]
-    public void CopiesSent_AreKeptWithinTheMostSent()
+    public void CopiesSent_AreLimitedToTheMostSent()
     {
         var sheets = new PrintSheets(new Pages(1),
             new PrintSettings { Printer = new Printer("p", "P"), Copies = 100_000 }, new PrinterCapabilities());

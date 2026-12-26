@@ -88,7 +88,7 @@ public class TitleBar : Control
             new PropertyMetadata(13.0, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsMeasure));
     }
 
-    // Reflects the owning window's maximized state (kept in sync via its StateChanged). The theme swaps the maximize
+    // Reflects the owning window's maximized state (synced via its StateChanged). The theme swaps the maximize
     // button's glyph (maximize <-> restore) off this via a trigger.
     public static readonly AdamantiumProperty IsWindowMaximizedProperty = AdamantiumProperty.Register(nameof(IsWindowMaximized),
         typeof(bool), typeof(TitleBar), new PropertyMetadata(false));
@@ -99,7 +99,7 @@ public class TitleBar : Control
         set => SetValue(IsWindowMaximizedProperty, value);
     }
 
-    // Reflects the owning window's full screen, kept in sync as IsWindowMaximized is: the theme hides the title bar off
+    // Reflects the owning window's full screen, synced as IsWindowMaximized is: the theme hides the title bar off
     // this, as a full screen shows nothing but the content.
     public static readonly AdamantiumProperty IsWindowFullScreenProperty = AdamantiumProperty.Register(
         nameof(IsWindowFullScreen), typeof(bool), typeof(TitleBar), new PropertyMetadata(false));

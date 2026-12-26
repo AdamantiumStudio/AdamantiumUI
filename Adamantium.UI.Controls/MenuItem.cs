@@ -375,7 +375,7 @@ public class MenuItem : ItemsControl, IHeaderedItemsControl
 
     /// <summary>Let the template's parts go when the template does - see ScrollBar.OnRemoveTemplate. This one matters
     /// most of the family: the popup OUTLIVES nothing here, but the handler was never removed at all, and the popup
-    /// reference was not even kept - so there was no way to remove it later.</summary>
+    /// reference was not even stored - so there was no way to remove it later.</summary>
     public override void OnRemoveTemplate()
     {
         base.OnRemoveTemplate();

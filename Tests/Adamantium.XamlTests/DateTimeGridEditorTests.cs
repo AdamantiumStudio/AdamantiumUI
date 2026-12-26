@@ -205,7 +205,7 @@ public class DateTimeGridEditorTests
         Assert.Multiple(() =>
         {
             Assert.That(record.Day, Is.EqualTo(new DateOnly(2026, 12, 31)));
-            Assert.That(record.Stamp, Is.EqualTo(new DateTimeOffset(2027, 1, 2, 8, 0, 0, TimeSpan.FromHours(3))), "its offset kept");
+            Assert.That(record.Stamp, Is.EqualTo(new DateTimeOffset(2027, 1, 2, 8, 0, 0, TimeSpan.FromHours(3))), "its offset stays");
             Assert.That(record.At, Is.EqualTo(new TimeOnly(18, 45)));
         });
     }
@@ -403,7 +403,7 @@ public class DateTimeGridEditorTests
             Assert.That(lengths.ValueOfText("30:00:00", null), Is.EqualTo(record.Length), "what is copied pastes as itself");
             Assert.That(dates.ValueOfText(shownDate, null), Is.EqualTo(record.Due.Date));
             Assert.That(dates.ValueOfText(shownDate, record.Due), Is.EqualTo(record.Due),
-                "the time a short date does not show is kept from the value pasted over");
+                "the time a short date does not show is carried over from the value pasted over");
             Assert.That(((Adamantium.UI.Controls.Automation.DataGridCellAutomationPeer)grid.CellFor(0, 1).GetAutomationPeer()).Value,
                 Is.EqualTo("30:00:00"), "automation reads the whole length");
         });
@@ -517,7 +517,7 @@ public class DateTimeGridEditorTests
         Assert.Multiple(() =>
         {
             Assert.That(grid.IsEditing, Is.False, "a click elsewhere closed it");
-            Assert.That(record.Day, Is.EqualTo(new DateOnly(2026, 12, 1)), "and what was picked was kept");
+            Assert.That(record.Day, Is.EqualTo(new DateOnly(2026, 12, 1)), "and what was picked was saved");
         });
     }
 
@@ -745,8 +745,8 @@ public class DateTimeGridEditorTests
             Assert.That(line.TryConvert(shown, typeof(DateTime), held, out var date), Is.True);
             Assert.That(date, Is.EqualTo(held), "the time a short date does not show");
             Assert.That(length.TryConvert(length.AutomationTextOf(TimeSpan.FromMilliseconds(1500)), typeof(TimeSpan),
-                TimeSpan.FromMilliseconds(1500), out var kept), Is.True);
-            Assert.That(kept, Is.EqualTo(TimeSpan.FromMilliseconds(1500)));
+                TimeSpan.FromMilliseconds(1500), out var duration), Is.True);
+            Assert.That(duration, Is.EqualTo(TimeSpan.FromMilliseconds(1500)));
             Assert.That(line.TryConvert("2026-10-20T10:30:00Z", typeof(DateTimeOffset), null, out var moment), Is.True);
             Assert.That(moment, Is.EqualTo(new DateTimeOffset(2026, 10, 20, 10, 30, 0, TimeSpan.Zero)), "a moment");
             var atMoscow = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(3));
@@ -929,7 +929,7 @@ public class DateTimeGridEditorTests
         Assert.Multiple(() =>
         {
             Assert.That(read, Is.InstanceOf<DateTime>());
-            Assert.That(read, Is.EqualTo(new DateTime(2026, 10, 5, 14, 30, 45)), "the seconds it does not name are kept");
+            Assert.That(read, Is.EqualTo(new DateTime(2026, 10, 5, 14, 30, 45)), "the seconds it does not name stay");
             Assert.That(DateTimeValues.FromDateTime((DateTime)read, typeof(DateTime), utc),
                 Is.EqualTo(new DateTime(2026, 10, 5, 14, 30, 45, DateTimeKind.Utc)));
             Assert.That(Read("2026-10-05T14:30Z", "dd.MM.yyyy", utc), Is.InstanceOf<DateTimeOffset>(), "one naming its zone is a moment");

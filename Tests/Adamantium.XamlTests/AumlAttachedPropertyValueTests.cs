@@ -32,7 +32,7 @@ public class AumlAttachedPropertyValueTests
 
         Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
         Assert.That(code, Does.Contain("SetColumn"),
-            "the attached setter was never called - the value went nowhere and the property kept its default\n" + code);
+            "the attached setter was never called - the value went nowhere and the property has its default\n" + code);
         Assert.That(code, Does.Contain("MinBindsPerPassDefault"), "and it has to be the member, read where it is used\n" + code);
     }
 

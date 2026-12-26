@@ -35,7 +35,7 @@ internal sealed class FakeApp : AdamantiumComponent, IUIApplication
     public IWindow ActiveWindow { get; set; }
     public IReadOnlyList<IWindow> Windows { get; set; } = Array.Empty<IWindow>();
     public INavigationService Navigation => null;
-    // Kept by the application's instance, as the real application gives its loop its own.
+    // Held by the application's instance, as the real application gives its loop its own.
     public IResourceManager ResourceManager
     {
         get => _resources;

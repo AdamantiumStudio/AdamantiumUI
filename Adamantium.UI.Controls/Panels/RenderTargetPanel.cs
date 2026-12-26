@@ -127,7 +127,7 @@ public class RenderTargetPanel : Grid
          ? Math.Clamp(scale, LeastResolutionScale, MostResolutionScale)
          : 1.0;
 
-   // Whether a key the hosted universe took is kept from focus navigation: Tab only while the panel accepts it, and no
+   // Whether a key the hosted universe took is held from focus navigation: Tab only while the panel accepts it, and no
    // key the window binds to a command.
    internal bool SpendsKey(KeyEventArgs e) =>
       (e.Key != Key.Tab || AcceptsTab && (e.Modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) == 0)

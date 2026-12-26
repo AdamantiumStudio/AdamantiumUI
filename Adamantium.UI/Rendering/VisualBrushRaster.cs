@@ -14,8 +14,8 @@ namespace Adamantium.UI.Rendering;
 // (IVisualRenderer.RequestSnapshot); nothing is drawn until the picture lands.
 internal static class VisualBrushRaster
 {
-    // What is known about each SOURCE - which elements are sources at all - kept WITH the source, weakly: a source thrown
-    // away is not kept alive by having once been painted from. Two strong sets of sources stood here ("being taken",
+    // What is known about each SOURCE - which elements are sources at all - stored WITH the source, weakly: a source thrown
+    // away does not stay alive by having once been painted from. Two strong sets of sources stood here ("being taken",
     // "being woken"), and an entry left in one held a discarded source and the whole page above it.
     private static readonly ConditionalWeakTable<IUIComponent, Source> _sources = new();
 
@@ -87,7 +87,7 @@ internal static class VisualBrushRaster
         }
 
         // Cleared only now that the request is really going out. Clearing it on the way to a DROPPED request threw the
-        // change away: the source kept moving while a bake ran, and the fill stayed at whatever that bake had caught -
+        // change away: the source still moved while a bake ran, and the fill stayed at whatever that bake had caught -
         // drag the source's slider back and the picture stood at the far end.
         origin.NeedsBake = false;
         dispatcher.Invoke(() => Take(visual));

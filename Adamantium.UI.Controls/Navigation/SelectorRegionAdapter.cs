@@ -7,7 +7,7 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls.Navigation;
 
 /// <summary>Region on a <see cref="Selector"/> (covers <see cref="TabControl"/>): the region's
-/// <see cref="IRegion.ActiveViewModels"/> are the items/tabs, and its <see cref="IRegion.CurrentViewModel"/> is kept in
+/// <see cref="IRegion.ActiveViewModels"/> are the items/tabs, and its <see cref="IRegion.CurrentViewModel"/> stays in
 /// two-way sync with <see cref="Selector.SelectedItem"/>. For a TabControl the tab bodies are resolved view-by-view-model.
 /// This is "a TabControl driven purely by the navigation manager".</summary>
 public sealed class SelectorRegionAdapter : IRegionAdapter
@@ -56,7 +56,7 @@ public sealed class SelectorRegionAdapter : IRegionAdapter
 
         // A region is resolved by NAME and outlives any host bound to it (GetOrCreateRegion hands back the same instance),
         // so these handlers MUST come off when this host goes away. Without that, re-opening the window left the previous
-        // TabControl still subscribed: it kept syncing its own dead item list, and - through SelectionChanged below - kept
+        // TabControl still subscribed: it still synced its own dead item list, and - through SelectionChanged below - went on
         // ACTIVATING view models on the live region, so two controls drove one region and the new tabs came out wrong.
         void OnActiveViewsChanged(object sender, System.EventArgs e)
         {
@@ -86,7 +86,7 @@ public sealed class SelectorRegionAdapter : IRegionAdapter
         region.PropertyChanged += OnRegionPropertyChanged;
         selector.SelectionChanged += OnSelectionChanged;
 
-        // Let go when the selector is DISCARDED, not when it leaves the tree: a selector on a kept page leaves and comes
+        // Let go when the selector is DISCARDED, not when it leaves the tree: a selector on a cached page leaves and comes
         // back, and one that had let go at leaving no longer followed its region after the return.
         selector.Follow((this, region), () =>
         {

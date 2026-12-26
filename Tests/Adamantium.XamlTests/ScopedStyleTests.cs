@@ -448,20 +448,20 @@ public class ScopedStyleTests
         _app.ResourceManager.AddSource(_app, CreateDictionary(
             TestStyles.Create(typeof(TextBlock), "Height", 10.0, className: "Hint")), ResourceScope.Global);
         var allowed = new TextBlock { Text = "allowed", Classes = Classes.Parse("Hint") };
-        var kept = new TextBlock { Text = "kept", Classes = Classes.Parse("Hint") };
+        var guarded = new TextBlock { Text = "guarded", Classes = Classes.Parse("Hint") };
         Show(new StackPanel
         {
             Children =
             {
                 Shown(allowed, canOverride: true),
-                Shown(kept, canOverride: false),
+                Shown(guarded, canOverride: false),
             },
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(allowed.Height, Is.EqualTo(10), "a template that can be overridden");
-            Assert.That(kept.Height, Is.Not.EqualTo(10), "one that cannot keeps what it builds its own");
+            Assert.That(guarded.Height, Is.Not.EqualTo(10), "one that cannot keeps what it builds its own");
         });
     }
 
@@ -525,7 +525,7 @@ public class ScopedStyleTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(before, Is.Not.EqualTo(10), "kept its own first");
+            Assert.That(before, Is.Not.EqualTo(10), "its own height first");
             Assert.That(drawn.Height, Is.EqualTo(10), "the application's style, once the template lets it");
         });
     }

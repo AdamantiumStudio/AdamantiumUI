@@ -60,7 +60,7 @@ public partial class RenderCache
 
         Dirty.SnapshotGeometryInto(_geometryDirtyBuffer);
         Core.Diagnostics.RuntimeStats.LastRecordDirty = _geometryDirtyBuffer.Count;
-        // KEPT, positionally: the commit loop below walks this very buffer again and would otherwise re-derive every one
+        // STORED, positionally: the commit loop below walks this very buffer again and would otherwise re-derive every one
         // of these decisions - the same ancestor walk, twice per component per frame. Skip is the placeholder for the
         // entries this loop steps over; the commit loop steps over exactly the same ones.
         _dirtyDecisions.Clear();
@@ -138,7 +138,7 @@ public partial class RenderCache
             // back is a refill of a group that never moved rather than a placement.
             if (component.Visibility == Visibility.Collapsed) continue;
             // ...but what came under something hidden after it was hidden left the order (PlanNewChildren) and waits to
-            // be shown; ranking it here would put its kept group back on screen.
+            // be shown; ranking it here would put its retained group back on screen.
             var hidden = hiddenByAncestor || component.Visibility != Visibility.Visible;
             if (hidden && !_rankedBeforeRenumber.Contains(component)) continue;
             if (!visited.Add(component)) continue;
@@ -373,7 +373,7 @@ public partial class RenderCache
 
             // Ask the mirror of the applier's groups (_recordedUnits), NOT the rank: the rank is dropped the moment a
             // component leaves the drawn set, so a component whose rank was gone but whose GROUP still existed was silently
-            // skipped - the applier kept painting it, frozen at its last slot on top of real content (the stuck skeleton card).
+            // skipped - the applier went on painting it, frozen at its last slot on top of real content (the stuck skeleton card).
             var known = HoldsGroup(c) || HasRank(c);
             if (known && _removedSet.Add(c))
             {
@@ -389,7 +389,7 @@ public partial class RenderCache
     }
 
     // Give one component its new rank: a re-record when it draws something new (a freshly realized tile), or just the rank
-    // when it kept its units and only moved in the order (a recycled container re-added at another index).
+    // when it still has its units and only moved in the order (a recycled container re-added at another index).
     private void RankAndRecord(IUIComponent component, long rank, RenderPacket packet)
     {
         _orderByControl[component] = rank;
@@ -431,7 +431,7 @@ public partial class RenderCache
     }
 
     // COMMIT a planned removal. Both fates drop the RANK and the frozen layout (re-frozen on return); they differ in the
-    // units - a DETACHED component's are freed, a HIDDEN one's are kept (and so is its mirror entry, for a re-show).
+    // units - a DETACHED component's are freed, a HIDDEN one's stay (and so does its mirror entry, for a re-show).
     private void FreeComponent(IUIComponent component, RenderPacket packet, bool detached)
     {
         _orderByControl.Remove(component);

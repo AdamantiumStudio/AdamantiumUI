@@ -41,7 +41,7 @@ public class DesignSourceTests
     }
 
     [Test]
-    public void WhatAnElementStandsFor_IsKept_OnlyInTheDesigner()
+    public void WhatAnElementStandsFor_IsStored_OnlyInTheDesigner()
     {
         var wasDesignMode = Design.IsDesignMode;
         try
@@ -68,7 +68,7 @@ public class DesignSourceTests
     }
 
     [Test]
-    public void ASourceIsKept_OnlyInTheDesigner()
+    public void ASourceIsStored_OnlyInTheDesigner()
     {
         var wasDesignMode = Design.IsDesignMode;
         try

@@ -38,7 +38,7 @@ public class DevicePixelRoundingTests
         }
     }
 
-    // The default is what the engine used, and it is what broke: kept as an executable statement of why the rule is
+    // The default is what the engine used, and it is what broke: it stays as an executable statement of why the rule is
     // stated explicitly, so nobody restores the shorter call.
     [Test]
     public void TheDefaultRuleIsWhatSplitThem()

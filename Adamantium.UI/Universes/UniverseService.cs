@@ -109,7 +109,7 @@ public class UniverseService : IUniverseService
         }, cancellationToken);
 
         bool closed;
-        // Read once under the lock: one canceled after it gets the universe kept, not dropped with no one to remove it.
+        // Read once under the lock: one canceled later gets the universe added, not dropped with no one to remove it.
         bool canceled;
         lock (_locker)
         {

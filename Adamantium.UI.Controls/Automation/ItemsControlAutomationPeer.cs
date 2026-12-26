@@ -31,7 +31,7 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
     }
 
     private Dictionary<object, ItemAutomationPeer> _itemPeers = new(ReferenceEqualityComparer.Instance);
-    private Dictionary<object, ItemAutomationPeer> _keptPeers = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<object, ItemAutomationPeer> _peersInUse = new(ReferenceEqualityComparer.Instance);
     private ScrollViewerAutomationPeer _scroll;
 
     public ItemsControlAutomationPeer(ItemsControl owner) : base(owner)
@@ -106,8 +106,8 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
             }
         }
 
-        (_itemPeers, _keptPeers) = (_keptPeers, _itemPeers);
-        _keptPeers.Clear();
+        (_itemPeers, _peersInUse) = (_peersInUse, _itemPeers);
+        _peersInUse.Clear();
         return children;
     }
 
@@ -239,12 +239,12 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
             return CreateItemPeer(null);
         }
 
-        if (!_keptPeers.TryGetValue(item, out var peer) && !_itemPeers.TryGetValue(item, out peer))
+        if (!_peersInUse.TryGetValue(item, out var peer) && !_itemPeers.TryGetValue(item, out peer))
         {
             peer = CreateItemPeer(item);
         }
 
-        _keptPeers[item] = peer;
+        _peersInUse[item] = peer;
         return peer;
     }
 }

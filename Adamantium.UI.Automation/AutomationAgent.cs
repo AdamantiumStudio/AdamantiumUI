@@ -52,7 +52,7 @@ public sealed class AutomationAgent : IDisposable
                 }
                 catch (TimeoutException)
                 {
-                    // A busy loop still gives the pointer back once it gets to it; the next client is not kept waiting.
+                    // A busy loop still gives the pointer back once it gets to it; the next client is not left waiting.
                 }
             }
         }

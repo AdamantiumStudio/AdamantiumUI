@@ -493,7 +493,7 @@ internal sealed partial class XpsDrawingSession
 
         if (stops.Count == 1)
         {
-            // One color: the stop's, tinted already, its own alpha kept - only the brush's goes to a canvas apart.
+            // One color: the stop's, tinted already, its own alpha preserved - only the brush's goes to a canvas apart.
             var only = stops[0];
             var opacity = _alphaApart ? 1 : Math.Clamp(brush.Opacity, 0, 1);
             Check(_factory.CreateSolidColorBrush(XpsColor.FromSrgb((byte)Math.Round(only.Alpha * opacity * 255),

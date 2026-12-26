@@ -20,7 +20,7 @@ namespace Adamantium.UI.Rendering;
 /// </summary>
 internal sealed class StrokeBatchCollector : BatchCollector<StrokeRecord>
 {
-    /// <summary>Kept in the record's flags for the collector alone: its segment takes the union's two passes.</summary>
+    /// <summary>In the record's flags for the collector alone: its segment takes the union's two passes.</summary>
     private const uint UnionFlag = 1u << 16;
 
 

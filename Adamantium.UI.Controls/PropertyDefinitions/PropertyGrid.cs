@@ -1173,7 +1173,7 @@ public class PropertyGrid : Control
         return ofType;
     }
 
-    // The sections the builder makes for the item, made once and kept while the item is in the source.
+    // The sections the builder makes for the item, made once and cached while the item is in the source.
     private IReadOnlyList<PropertySection> SectionsFor(object item)
     {
         if (!_built.TryGetValue(item, out var sections))
@@ -1364,7 +1364,7 @@ public class PropertyGrid : Control
         if (HideDefaultValues && definition.IsLeftAtDefault(targets)) return;
 
         // The row already at this place, if there is one. Re-aimed rather than replaced - see the note where the panel
-        // is kept.
+        // is reused.
         PropertyRow row;
         if (at < host.Children.Count && host.Children[at] is PropertyRow standing)
         {

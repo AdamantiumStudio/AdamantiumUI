@@ -663,7 +663,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     }
 
     // The least local->window scale over the corners of the contours' extent, w-divided as the rasterizer divides.
-    // The extent is the one kept with the contours, not walked again: a batch's record asks every frame.
+    // The extent is the one stored with the contours, not walked again: a batch's record asks every frame.
     private float LeastProjectedScale(Matrix4x4F t)
     {
         var minX = _localBounds.X;

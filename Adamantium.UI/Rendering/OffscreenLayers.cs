@@ -256,7 +256,7 @@ internal sealed class OffscreenLayers : IDisposable
     /// space drawing lands in: drawn <paramref name="whole"/>, the region's own; otherwise the one opened over, its
     /// <paramref name="projection"/> and <paramref name="bounds"/>. <paramref name="reused"/> means its
     /// texture already holds a drawing with this <paramref name="print"/>: draw nothing until <see cref="End"/>, which
-    /// lays it down. Otherwise drawing lands in a fresh texture, kept for reuse when <paramref name="reusable"/>.</summary>
+    /// lays it down. Otherwise drawing lands in a fresh texture, cached for reuse when <paramref name="reusable"/>.</summary>
     public DrawSpace Begin(IGraphicsDevice gd, object owner, Rectangle<int> region, ulong print, bool reusable,
         bool allowReuse, Matrix4x4F projection, Rectangle<int> bounds, bool whole, out bool reused) =>
         Open(gd, owner, region, print, reusable, allowReuse, projection, bounds, whole, Colors.Transparent, out reused);
@@ -279,7 +279,7 @@ internal sealed class OffscreenLayers : IDisposable
     }
 
     // ---- GROUP TARGETS: drawn and laid down within one frame, so they are shared - taken from a store as a group opens
-    // and given back when it is laid down. Kept per group, each held a ring of its own the size of what it covers, and a
+    // and given back when it is laid down. Held per group, each had a ring of its own the size of what it covers, and a
     // page of hundreds of cut groups drawn as a raster held gigabytes. The window has a store, and so has each raster's
     // texture, for the groups inside it: each lets go of what its last pass did not need.
 
@@ -463,12 +463,12 @@ internal sealed class OffscreenLayers : IDisposable
 
     // ---- THE TEXTURE of an element drawn as a raster (DrawingMode.Raster) ------------------------------------------
 
-    /// <summary>Whether the texture kept under <paramref name="key"/> holds a drawing with this <paramref name="print"/>.
+    /// <summary>Whether the texture cached under <paramref name="key"/> holds a drawing with this <paramref name="print"/>.
     /// </summary>
     public bool HoldsTile(object key, ulong print) =>
         _cached.TryGetValue(key, out var entry) && entry.Valid && entry.Latest >= 0 && entry.Print == print;
 
-    /// <summary>Whether the texture kept under <paramref name="key"/> holds a drawing, whatever its print.</summary>
+    /// <summary>Whether the texture cached under <paramref name="key"/> holds a drawing, whatever its print.</summary>
     public bool HoldsAnyTile(object key) => _cached.TryGetValue(key, out var entry) && entry.Valid && entry.Latest >= 0;
 
     // ---- Drawn anew square by square: a texture beside the one laid down, each square drawn into a small target of its
@@ -482,7 +482,7 @@ internal sealed class OffscreenLayers : IDisposable
     public bool DrawsAnew(object key, ulong print) =>
         _cached.TryGetValue(key, out var entry) && entry.Pending != null && entry.PendingPrint == print;
 
-    /// <summary>Starts drawing anew the texture kept under <paramref name="key"/>: <paramref name="width"/> by
+    /// <summary>Starts drawing anew the texture cached under <paramref name="key"/>: <paramref name="width"/> by
     /// <paramref name="height"/> texels holding <paramref name="print"/>, beside the one laid down.</summary>
     public void StartDrawingAnew(IGraphicsDevice gd, object key, ulong print, int width, int height)
     {
@@ -544,7 +544,7 @@ internal sealed class OffscreenLayers : IDisposable
         {
             gd.EndRendering();
 
-            // Into the texture being drawn anew, what is in it kept - cleared once, when its first square goes in.
+            // Into the texture being drawn anew, what is in it preserved - cleared once, when its first square goes in.
             BeginInto(gd, entry.Pending, null, entry.PendingCleared ? LoadAction.Load : LoadAction.Clear, Colors.Transparent,
                 new NativePoint(0, 0));
             gd.SetViewports(new Viewport<float>(0, 0, entry.PendingWidth, entry.PendingHeight, 0, 1));
@@ -632,7 +632,7 @@ internal sealed class OffscreenLayers : IDisposable
         entry.Store?.EndPass(gd, _takenGroupTargets);
     }
 
-    /// <summary>Lays the tile kept under <paramref name="key"/> over <paramref name="box"/> - window device pixels, not
+    /// <summary>Lays the tile under <paramref name="key"/> over <paramref name="box"/> - window device pixels, not
     /// whole ones: the camera puts a tile anywhere and at any scale - stretched to it, cut by <paramref name="scissor"/>.
     /// False when it holds no drawing.</summary>
     public bool LayDownTile(IGraphicsDevice gd, object key, Vector4F box, Rectangle<int> scissor, float alpha = 1f)

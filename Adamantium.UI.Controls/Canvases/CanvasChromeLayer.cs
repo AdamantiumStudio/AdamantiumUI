@@ -332,7 +332,7 @@ public class CanvasChromeLayer : Panel
 
                 default:
                     // Asked to open at a POINT - here is where both the room and the pane's own size are known, so
-                    // here is where that point becomes the fraction everything else is kept in.
+                    // here is where that point becomes the fraction everything else is stored in.
                     if (pane.TakePending(out var asked))
                         pane.Anchor = CanvasPane.AnchorFor(asked, area, size);
 

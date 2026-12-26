@@ -114,7 +114,7 @@ An Office-style ribbon:
 - an unbounded plane with pan and zoom, a minimap and a view bar;
 - `DrawingBoard`: pen, shapes, curves, paths, text, images and an eraser, with selection handles, transforms and
   alignment;
-- `NodeGraph`: nodes with typed sockets, wires, groups and a node palette. The graph is kept evaluated while it is
+- `NodeGraph`: nodes with typed sockets, wires, groups and a node palette. The graph stays evaluated while it is
   edited: only changed nodes are recomputed, in dependency order;
 - an inspector and an undo history;
 - SVG import and export; scenes and graphs saved and loaded.

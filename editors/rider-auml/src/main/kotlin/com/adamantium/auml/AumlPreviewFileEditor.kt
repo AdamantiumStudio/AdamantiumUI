@@ -130,7 +130,7 @@ class AumlPreviewFileEditor(
     }
     private val sizeLabel = JBLabel().apply { border = JBUI.Borders.emptyLeft(8) }
     // Non-fatal designer diagnostics (e.g. "Cannot convert '75,75' to Vector2", unresolved behavior): the preview
-    // still renders, but the user must see what silently didn't apply. Kept as a compact "⚠ N" badge (fixed,
+    // still renders, but the user must see what silently didn't apply. Shown as a compact "⚠ N" badge (fixed,
     // tiny width so it never blocks the preview from shrinking); click it for the full list in a popup.
     private var currentDiagnostics: List<String> = emptyList()
     // Floating "⚠ N" badge over the canvas: drag to reposition, click (without dragging) opens the full list in a
@@ -662,7 +662,7 @@ class AumlPreviewFileEditor(
             repaint()
         }
 
-        // When a render fails (transiently invalid markup mid-edit), the last good frame is kept but dimmed, so it's
+        // When a render fails (transiently invalid markup mid-edit), the last good frame stays but dimmed, so it's
         // clear the preview is frozen at the last successful state rather than reflecting the current broken markup.
         private var stale = false
 
@@ -724,7 +724,7 @@ class AumlPreviewFileEditor(
             val y = max(0, (height - size.height) / 2)
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
             g2.drawImage(img, x, y, size.width, size.height, null)
-            // Stale: the current markup didn't render (transiently invalid); dim the kept last-good frame.
+            // Stale: the current markup didn't render (transiently invalid); dim the retained last-good frame.
             if (stale) {
                 g2.color = STALE_OVERLAY
                 g2.fillRect(x, y, size.width, size.height)
@@ -765,7 +765,7 @@ class AumlPreviewFileEditor(
         private const val MAX_SCALE = 8.0
         private val ZOOM_PRESETS = listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0)
         private const val CHECKER_TILE = 12
-        private val STALE_OVERLAY = java.awt.Color(0, 0, 0, 90)   // ~35% dim over the kept frame when the markup is broken
+        private val STALE_OVERLAY = java.awt.Color(0, 0, 0, 90)   // ~35% dim over the last good frame when the markup is broken
         private val CHECKER_DARK = JBColor(0xC8C8C8, 0x3C3F41)
         private val CHECKER_LIGHT = JBColor(0xE8E8E8, 0x4B4F52)
         private val SOLID_DARK = JBColor(0x2B2B2B, 0x2B2B2B)

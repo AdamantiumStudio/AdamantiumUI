@@ -98,7 +98,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
 
     // Changing bar visibility at runtime (e.g. a TextBox toggling wrap) must re-push the CanScroll flags onto the
     // presenter - Disabled means "don't scroll this axis" (measure the content to the viewport so it wraps/fits), any
-    // other value means "scrollable". Without this the presenter kept the flags captured once in OnApplyTemplate.
+    // other value means "scrollable". Without this the presenter stayed on the flags captured once in OnApplyTemplate.
     private static void OnScrollBarVisibilityChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
     {
         if (d is not ScrollViewer sv || sv._presenter == null) return;

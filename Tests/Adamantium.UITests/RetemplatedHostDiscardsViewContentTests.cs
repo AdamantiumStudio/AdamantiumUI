@@ -13,7 +13,7 @@ namespace Adamantium.UITests;
 /// <summary>
 /// A theme swap re-templates a host whose presenter built a view, and the view itself; the view's markup content must be
 /// discarded with it. It was left alive and out of the tree, so a behavior on it never detached - the sandbox's 3D view
-/// kept one universe per swap running for good.
+/// left one universe per swap running for good.
 /// </summary>
 [TestFixture]
 public class RetemplatedHostDiscardsViewContentTests

@@ -25,7 +25,7 @@
 
 - A binding of `DataContext` waiting for its element to join a tree no longer waits twice, leaving a handler behind.
 - A binding told to resolve again (`Reconnect`) while it was resolving - from another thread, the editor's inspector
-  moving a plate - is resolved again, where the request was lost and the old source kept.
+  moving a plate - is resolved again, where the request was lost and the old source stayed.
 - A binding of a type deriving from `Binding` written with no prefix - `{UniverseBinding IsEnabled}` - is taken as a
   binding where markup judges the value before resolving it, as the condition of `x:Load`; it was refused there. Such a
   type is found as the transformer finds any type, through the assembly's lookups, no longer by a scan of its types.

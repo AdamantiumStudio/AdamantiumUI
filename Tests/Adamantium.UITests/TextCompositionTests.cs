@@ -22,7 +22,7 @@ public class TextCompositionTests
     }
 
     [Test]
-    public void AnElementsComposition_IsItsSettings_TheLastOneKeptWhileTheyHold()
+    public void AnElementsComposition_IsItsSettings_TheLastOneReusedWhileTheyHold()
     {
         var border = new Border { Hyphens = Hyphens.Auto, WordSpacing = new SpacingRange(0.7, 1, 1.5) };
 

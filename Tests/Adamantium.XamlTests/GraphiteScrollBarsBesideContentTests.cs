@@ -124,7 +124,7 @@ public class GraphiteScrollBarsBesideContentTests
         Assert.That(content.RenderSize.Width, Is.EqualTo(200).Within(0.5), "no bar, no strip");
     }
 
-    // Content kept to its proportions grows shorter as it narrows: the bar's strip taking the overflow away must not set
+    // Content held to its proportions grows shorter as it narrows: the bar's strip taking the overflow away must not set
     // the bar going on and off pass after pass.
     [Test]
     public void InGraphite_ContentShorterWhenNarrower_DoesNotSetTheBarFlickering()

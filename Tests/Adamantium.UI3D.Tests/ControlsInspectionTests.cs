@@ -133,7 +133,7 @@ public class ControlsInspectionTests
     }
 
     [Test]
-    public void PickingStopped_TheChosenFrameIsGone_TheChoiceKept_AndAChoiceFromATreeIsFramed()
+    public void PickingStopped_TheChosenFrameIsGone_TheChoiceStays_AndAChoiceFromATreeIsFramed()
     {
         Frame(Move(150, 120, 1), Press(150, 120, 2));
         Frame(Release(150, 120, 3));
@@ -141,7 +141,7 @@ public class ControlsInspectionTests
         _inspection.IsPicking = false;
         Flush();
         var stopped = Framed<SelectionAdorner>();
-        var kept = _inspection.Chosen;
+        var chosen = _inspection.Chosen;
         _inspection.Choose(_button);
         Flush();
 
@@ -149,7 +149,7 @@ public class ControlsInspectionTests
         {
             Assert.That(framed, Is.EqualTo(new[] { _swatch }));
             Assert.That(stopped, Is.Empty, "no frame stays once the picking stops");
-            Assert.That(kept, Is.SameAs(_swatch));
+            Assert.That(chosen, Is.SameAs(_swatch));
             Assert.That(Framed<SelectionAdorner>(), Is.EqualTo(new[] { _button }), "a row chosen in a tree is framed");
         });
     }

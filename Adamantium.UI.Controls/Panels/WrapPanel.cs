@@ -248,7 +248,7 @@ public class WrapPanel : VirtualizingPanel, IHitTestChildren
       _cellGrew |= GrowCell(_measuringHorizontal, m.DesiredSize);
    }
 
-   // What every tile's rect is a function of. While these hold still, a tile that kept its index kept its rect, so
+   // What every tile's rect is a function of. While these hold still, a tile still at its index has the same rect, so
    // visiting it can only produce a short-circuit inside Arrange - which is what 20-178 thousand visits a second were
    // buying (10-95 ms/s of it). Any change here forces one full pass, and a full pass re-stamps.
    private int _stampColumns = -1;

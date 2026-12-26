@@ -24,7 +24,7 @@ internal sealed class KeySegment
     /// </summary>
     public IBuffer CurveBuffer;
 
-    /// <summary>When, in stopwatch ticks, the key was last asked for: a key is kept by being used.</summary>
+    /// <summary>When, in stopwatch ticks, the key was last asked for: a key stays by being used.</summary>
     public long LastUsed;
 
     /// <summary>The device memory its mesh, ring and curve buffers hold - what the budget counts.</summary>

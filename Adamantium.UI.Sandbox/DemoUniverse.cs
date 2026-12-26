@@ -130,7 +130,7 @@ namespace Adamantium.UI.Sandbox
         protected override void LoadContent()
         {
             base.LoadContent();
-            // Kept, not dropped: the task is what anyone waiting for the startup model has to hold on to, and it is
+            // Stored, not dropped: the task is what anyone waiting for the startup model has to hold on to, and it is
             // also what keeps this from starting a second load - LoadContent runs again when the device is recreated.
             _startupLoad ??= LoadModels();
         }

@@ -247,7 +247,7 @@ public class PropertyMetadata
    }
 
    /// <summary>Asked before a value is written to the property, to refuse it - a component that no longer changes - so
-   /// the refused value is not kept, as a coercion would keep it to map again later. Null for none; an override that
+   /// the refused value is not stored, as a coercion would keep it to map again later. Null for none; an override that
    /// states none keeps the base's.</summary>
    public WriteCheckCallback WriteCheckCallback { get; init; }
 

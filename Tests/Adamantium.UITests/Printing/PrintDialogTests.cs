@@ -78,7 +78,7 @@ public class PrintDialogTests
         var upright = dialog.SheetCount;
 
         dialog.Orientation = PrintOrientation.Landscape;
-        var keptWhileWaiting = dialog.SheetCount;
+        var countWhileWaiting = dialog.SheetCount;
         var sideways = document.Asked[^1];
         dialog.Orientation = PrintOrientation.Portrait;
         var calledOff = sideways.Cancellation.IsCancellationRequested;
@@ -90,7 +90,7 @@ public class PrintDialogTests
         {
             Assert.That(shownWhileWaiting, Is.Null, "nothing shown before it is laid out");
             Assert.That(upright, Is.EqualTo(3));
-            Assert.That(keptWhileWaiting, Is.EqualTo(3), "the sheets shown stay meanwhile");
+            Assert.That(countWhileWaiting, Is.EqualTo(3), "the sheets shown stay meanwhile");
             Assert.That(calledOff, Is.True, "the layout no longer wanted is called off");
             Assert.That(afterCalledOff, Is.EqualTo(3), "and never shown");
             Assert.That(dialog.SheetCount, Is.EqualTo(3));
@@ -404,7 +404,7 @@ public class PrintDialogTests
 
         dialog.PagesPerSheet = 4;
         Assert.That(dialog.SheetCount, Is.EqualTo(3));
-        Assert.That(dialog.Sheet, Is.EqualTo(2), "the preview kept among the sheets there are");
+        Assert.That(dialog.Sheet, Is.EqualTo(2), "the preview stays among the sheets there are");
         Assert.That(dialog.NextSheetCommand.CanExecute(), Is.False);
         Assert.That(dialog.PreviousSheetCommand.CanExecute(), Is.True);
     }
@@ -427,7 +427,7 @@ public class PrintDialogTests
     }
 
     // The driver's own window: offered where the printer has one; what it is left with is printed - the dialog's options
-    // as it set them, its own kept - and another printer starts without them.
+    // as it set them, its own left alone - and another printer starts without them.
     [Test]
     public void ThePrintersOwnSettings_AreOfferedWhereItHasThem_AndWhatTheyAreLeftWithIsPrinted()
     {
@@ -541,7 +541,7 @@ public class PrintDialogTests
             Assert.That(plain.Margins, Is.EqualTo(PrintMargins.Normal));
             Assert.That(own.MarginsChoices.Select(choice => choice.Margins), Does.Contain(PrintMargins.Document));
             Assert.That(own.Margins, Is.EqualTo(PrintMargins.Document));
-            Assert.That(own.Sheets.Sheet.Margins, Is.Null, "its own kept");
+            Assert.That(own.Sheets.Sheet.Margins, Is.Null, "its own left alone");
         });
     }
 
@@ -568,7 +568,7 @@ public class PrintDialogTests
 
     // Each side's box stops at what the printer reaches and at what leaves room on the sheet.
     [Test]
-    public void EachSidesBox_IsKeptWithinTheSheet()
+    public void EachSidesBox_StaysWithinTheSheet()
     {
         var dialog = new PrintDialog { Document = new Pages(2), Paper = PaperSize.A4 };
         var unit = dialog.MarginsUnit == "Millimeters" ? 96 / 25.4 : 96;

@@ -16,7 +16,7 @@ public sealed class DockingRegion : IDockingRegion
 
     private IDockingHost _host;
 
-    // What the host held at its last report, by view model: the events are the difference to the next one. Kept across a
+    // What the host held at its last report, by view model: the events are the difference to the next one. Survives a
     // host leaving, off screen, so the control that replaces it opens and closes only what really changed.
     private Dictionary<object, DockedPane> _known = new(ReferenceEqualityComparer.Instance);
     private object _active;
@@ -218,7 +218,7 @@ public sealed class DockingRegion : IDockingRegion
 
     private void OnHostChanged(object sender, EventArgs e) => Refresh();
 
-    // Kept where they were, so the next control opens and closes nothing it does not change; only off screen. Floating
+    // Left where they were, so the next control opens and closes nothing it does not change; only off screen. Floating
     // ones too: their windows go with the control.
     private void LeaveScreen()
     {

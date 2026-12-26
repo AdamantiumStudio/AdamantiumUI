@@ -177,11 +177,11 @@ public class CanvasInspectorChoiceTests
         Use(new Adamantium.UI.Themes.FluentTheme.Fluent());
         var canvas = WithNodeSelected();
         var inspector = Found<CanvasInspector>(canvas);
-        var kept = (CanvasInspectorSections)typeof(CanvasInspector)
+        var stored = (CanvasInspectorSections)typeof(CanvasInspector)
             .GetField("_selectionSections", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             .GetValue(inspector);
         var hidden = new List<PropertySection>();
-        foreach (var set in kept.Sets)
+        foreach (var set in stored.Sets)
         {
             foreach (var section in set.Sections)
             {

@@ -83,12 +83,12 @@ public class BindingBatchingTests
 
         vm.Name = "B";
         target.SetCurrentValue(TextBlock.TextProperty, "stale");
-        var kept = vm.Name;
+        var sourceName = vm.Name;
         TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept, Is.EqualTo("B"));
+            Assert.That(sourceName, Is.EqualTo("B"));
             Assert.That(target.Text, Is.EqualTo("B"));
         });
     }

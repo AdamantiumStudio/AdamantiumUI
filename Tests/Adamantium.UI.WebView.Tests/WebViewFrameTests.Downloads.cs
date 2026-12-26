@@ -179,7 +179,7 @@ public partial class WebViewFrameTests
         WebDownload asked = null;
         var stateAfter = WebDownloadState.Asked;
         long receivedAtClose = 0;
-        var keptAfterClose = 0;
+        var browsersAfterClose = 0;
         try
         {
             loop.Run(() =>
@@ -199,7 +199,7 @@ public partial class WebViewFrameTests
                     receivedAtClose = asked.ReceivedBytes;
                 });
                 // ShowPage has closed the page; the download goes on, or not.
-                keptAfterClose = engine.BrowserCount;
+                browsersAfterClose = engine.BrowserCount;
                 Pump(() => asked == null || asked.IsFinished, TimeSpan.FromSeconds(30));
                 stateAfter = asked?.State ?? WebDownloadState.Asked;
             });
@@ -212,10 +212,10 @@ public partial class WebViewFrameTests
             Assert.Multiple(() =>
             {
                 Assert.That(receivedAtClose, Is.LessThan(1_000_000), "closed while it came in");
-                Assert.That(keptAfterClose, Is.EqualTo(1), "the page was kept for it");
+                Assert.That(browsersAfterClose, Is.EqualTo(1), "the page stayed for it");
                 Assert.That(stateAfter, Is.EqualTo(WebDownloadState.Completed));
                 Assert.That(File.Exists(target) ? new FileInfo(target).Length : 0, Is.EqualTo(1_000_000));
-                Assert.That(left, Is.Zero, "the page kept for the download closed once it was done");
+                Assert.That(left, Is.Zero, "the page held for the download closed once it was done");
             });
         }
         finally
@@ -428,7 +428,7 @@ public partial class WebViewFrameTests
     {
         using var site = new LocalSite("<title>files</title>", fileBytes: 50_000);
         var folder = Path.Combine(Path.GetTempPath(), "AdamantiumDownloads", Guid.NewGuid().ToString("N"));
-        var target = Path.Combine(folder, "kept.bin");
+        var target = Path.Combine(folder, "listed.bin");
         WebDownload asked = null;
         WebDownload restored = null;
         string page = null;
@@ -441,7 +441,7 @@ public partial class WebViewFrameTests
             {
                 ShowPage(WebViewFramePath.PixelBuffer, site.Origin + "/", (browser, view) =>
                 {
-                    browser.Navigate(site.Origin + "/download/kept.bin");
+                    browser.Navigate(site.Origin + "/download/listed.bin");
                     Pump(() => view.Downloads.Count > 0, TimeSpan.FromSeconds(10));
                     asked = view.Downloads.FirstOrDefault();
                     if (asked == null)
@@ -458,7 +458,7 @@ public partial class WebViewFrameTests
 
                 // Written off the loop: the next run comes once the file says it completed.
                 var written = Path.Combine(profile, "downloads.json");
-                SpinWait.SpinUntil(() => ReadsCompleted(written, "kept.bin"), TimeSpan.FromSeconds(5));
+                SpinWait.SpinUntil(() => ReadsCompleted(written, "listed.bin"), TimeSpan.FromSeconds(5));
                 zone = OperatingSystem.IsWindows() && File.Exists(target + ":Zone.Identifier")
                     ? File.ReadAllText(target + ":Zone.Identifier")
                     : null;
@@ -482,7 +482,7 @@ public partial class WebViewFrameTests
                 Assert.That(ended, Is.GreaterThanOrEqualTo(started));
                 Assert.That(restored, Is.Not.Null, "listed by the next run");
                 Assert.That(restored?.State, Is.EqualTo(WebDownloadState.Completed));
-                Assert.That(restored?.SuggestedName, Is.EqualTo("kept.bin"));
+                Assert.That(restored?.SuggestedName, Is.EqualTo("listed.bin"));
                 Assert.That(restored?.Address, Is.EqualTo(asked?.Address));
                 Assert.That(restored?.PageAddress, Is.EqualTo(page));
                 Assert.That(restored?.TotalBytes, Is.EqualTo(50_000));
@@ -504,7 +504,7 @@ public partial class WebViewFrameTests
     }
 
     [Test]
-    public void ADownloadKeptComingIn_IsListedInterrupted_CannotGoOn_AndIsForgottenOrGivenUp()
+    public void ADownloadSavedComingIn_IsListedInterrupted_CannotGoOn_AndIsForgottenOrGivenUp()
     {
         var folder = Path.Combine(Path.GetTempPath(), "AdamantiumWebViewTests", Guid.NewGuid().ToString("N"));
         var part = Path.Combine(Directory.CreateDirectory(folder).FullName, "a.zip.crdownload");
@@ -530,7 +530,7 @@ public partial class WebViewFrameTests
         WebDownloadState? comingInState = null;
         WebDownloadInterruption? comingInReason = null;
         DateTimeOffset? interruptedEnd = DateTimeOffset.MinValue;
-        IReadOnlyList<WebViewKeptDownload> written = null;
+        IReadOnlyList<WebViewSavedDownload> written = null;
         try
         {
             loop.Run(() =>
@@ -558,15 +558,15 @@ public partial class WebViewFrameTests
                 }
             });
 
-            using (var kept = new WebViewDownloadHistory(folder))
+            using (var history = new WebViewDownloadHistory(folder))
             {
-                written = kept.Load();
+                written = history.Load();
             }
 
             Assert.Multiple(() =>
             {
                 Assert.That(count, Is.EqualTo(3), "one without an address, or with a state not named, is left out");
-                Assert.That(unknownSize, Is.EqualTo(-1), "a size not kept is not known");
+                Assert.That(unknownSize, Is.EqualTo(-1), "a size not saved is not known");
                 Assert.That(interruptedEnd, Is.Null, "only completing ends it");
                 Assert.That(File.Exists(part), Is.False, "the part an earlier run left goes with it");
                 Assert.That(comingInState, Is.EqualTo(WebDownloadState.Interrupted), "coming in when the run ended");
@@ -578,7 +578,7 @@ public partial class WebViewFrameTests
                 Assert.That(interrupted?.State, Is.EqualTo(WebDownloadState.Cancelled), "given up");
                 Assert.That(completed?.State, Is.EqualTo(WebDownloadState.Completed));
                 Assert.That(completed?.Progress, Is.EqualTo(1));
-                Assert.That(forgotten, Is.True, "an interrupted one kept from before can be forgotten");
+                Assert.That(forgotten, Is.True, "an interrupted one left from before can be forgotten");
                 Assert.That(forgottenAgain, Is.False);
                 Assert.That(written?.Select(download => download.Name), Is.EqualTo(new[] { "b.zip", "c.pdf" }));
                 Assert.That(written?[0].State, Is.EqualTo(WebDownloadState.Cancelled));
@@ -598,7 +598,7 @@ public partial class WebViewFrameTests
         File.WriteAllText(file, "[{\"Address\":");
         try
         {
-            IReadOnlyList<WebViewKeptDownload> loaded;
+            IReadOnlyList<WebViewSavedDownload> loaded;
             using (var history = new WebViewDownloadHistory(folder))
             {
                 loaded = history.Load();
@@ -608,7 +608,7 @@ public partial class WebViewFrameTests
             {
                 Assert.That(loaded, Is.Empty);
                 Assert.That(File.Exists(file), Is.False);
-                Assert.That(File.ReadAllText(file + ".damaged"), Is.EqualTo("[{\"Address\":"), "kept, not written over");
+                Assert.That(File.ReadAllText(file + ".damaged"), Is.EqualTo("[{\"Address\":"), "set aside, not written over");
             });
         }
         finally

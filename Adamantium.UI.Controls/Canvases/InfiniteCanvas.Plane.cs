@@ -24,17 +24,17 @@ public partial class InfiniteCanvas
     // How far one notch of the wheel scrolls, in screen pixels - three lines, as a scroll viewer's.
     private const double WheelScrollPixels = 48;
 
-    // The wheel's scroll, gliding to where the notches add up to - written like any other move, so kept on the plane.
+    // The wheel's scroll, gliding to where the notches add up to - written like any other move, so held on the plane.
     private readonly PanInertia _glide;
 
-    // A hand's flick on a plane with edges, and the way back from past one: written as it is, past the edges, and kept
+    // A hand's flick on a plane with edges, and the way back from past one: written as it is, past the edges, and held
     // in by the inertia itself against the edge as it is at each step - so a zoom or a resize meanwhile does not leave
     // it aimed at an edge long gone.
     private readonly PanInertia _edgeCoast;
 
     private const double FarthestPastShare = 0.12;
 
-    // The viewport the camera is kept against. Set by the arrange pass, which is the one that knows it first.
+    // The viewport the camera is held against. Set by the arrange pass, which is the one that knows it first.
     private Size<double> _viewport;
 
     // Where the ground was last asked to cover: the viewport's place and size.
@@ -124,8 +124,8 @@ public partial class InfiniteCanvas
         return canvas.ClampToPlane(offset, canvas.Scale);
     }
 
-    // Puts the camera back on the plane where it stands, after what it is kept against changed - the viewport, the
-    // panels, the scale, the edges. A written move, so the shown offset and the one kept are the same.
+    // Puts the camera back on the plane where it stands, after what it is held against changed - the viewport, the
+    // panels, the scale, the edges. A written move, so the shown offset and the stored one are the same.
     private void Reclamp()
     {
         // A flick running past an edge is measured against the edge as it is at each step, and brought back by itself.
@@ -146,7 +146,7 @@ public partial class InfiniteCanvas
     }
 
     /// <summary>The panels were placed again: what docked ones take may have changed, and the camera and the scroll
-    /// bars are kept against the room they leave.</summary>
+    /// bars are fitted to the room they leave.</summary>
     internal void OnChromeArranged()
     {
         // The viewport gave room to something else beside it, which the canvas itself is not laid out for.
@@ -258,7 +258,7 @@ public partial class InfiniteCanvas
     }
 
     // The hand let go: a flick alone coasts on, out past an edge and back on a spring; with a pinch's zoom coasting too
-    // it goes the ordinary way, kept on the plane, since the two would each place the plane their own way; anything
+    // it goes the ordinary way, staying on the plane, since the two would each place the plane their own way; anything
     // else springs back to the edge.
     private void LetGoByHand(bool panCoasts, bool zoomCoasts)
     {

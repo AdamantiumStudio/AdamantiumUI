@@ -187,7 +187,7 @@ public class IsEnabledFromAncestorsTests
         Assert.That(field.IsEnabled, Is.False, "the binding says no");
         source.Allowed = true;
         Settle();
-        Assert.That(field.IsEnabled, Is.True, "both allow - the binding was kept");
+        Assert.That(field.IsEnabled, Is.True, "both allow - the binding is still there");
     }
 
     [Test]

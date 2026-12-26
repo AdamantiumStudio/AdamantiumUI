@@ -360,7 +360,7 @@ public class RibbonApplicationMenuTests
     // The row chosen in the backstage stayed lit in the dropped panel whatever the pointer went to - the panel shows no
     // choice. The backstage keeps it for when it is back.
     [Test]
-    public void TheBackstagesChoice_IsNotLitInTheDroppedPanel_AndIsKeptForTheBackstage()
+    public void TheBackstagesChoice_IsNotLitInTheDroppedPanel_AndStaysForTheBackstage()
     {
         var first = Row("New", "the templates");
         var second = Row("Import", "the formats");

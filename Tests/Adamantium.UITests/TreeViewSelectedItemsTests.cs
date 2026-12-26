@@ -10,7 +10,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>A tree's SelectedItems kept in step with a view-model's list both ways: what is written into it is selected,
+/// <summary>A tree's SelectedItems held in step with a view-model's list both ways: what is written into it is selected,
 /// down in closed branches too, and what the user selects is written into it.</summary>
 [TestFixture]
 public class TreeViewSelectedItemsTests

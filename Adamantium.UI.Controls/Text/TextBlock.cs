@@ -146,7 +146,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         // Foreground is the inherited property from UIComponent; keep the White default + render flag a TextBlock had,
         // and preserve Inherits so an ancestor's set Foreground cascades into unstyled text. NOT two-way: a brush is
         // something text is PAINTED with, never something it edits, and a color written back into whatever supplied it
-        // is how a selected tab's label kept the selected color after the tab lost selection.
+        // is how a selected tab's label stayed in the selected color after the tab lost selection.
         ForegroundProperty.OverrideMetadata(typeof(TextBlock),
             new PropertyMetadata(Brushes.White,
                 PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsRender));
@@ -282,7 +282,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     // The overflows the text runs on into, in order, and how many of the layout's frames are the block's own: none
     // while it runs into no overflow.
     private List<TextBlockOverflow> _overflows = [];
-    // Kept as numbers: a room not yet known is NaN, and Size's equality would never find it the same.
+    // Stored as numbers: a room not yet known is NaN, and Size's equality would never find it the same.
     private readonly List<(double Width, double Height, double Phase)> _lastRooms = [];
     private int _ownFrames;
     private const int MostColumnGrowth = 200;
@@ -1438,7 +1438,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
     // Each paragraph is a stretch of the text ended by U+2029. The inlines between two paragraphs make one of their own,
     // as text outside a p does in HTML, unless they hold nothing but white space. Where each top-level inline starts is
-    // kept, so the attributes go where its text went; -1 for one left out.
+    // recorded, so the attributes go where its text went; -1 for one left out.
     private string InlineText()
     {
         if (_inlinesDirty || _inlineText == null)

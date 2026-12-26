@@ -10,7 +10,7 @@ public interface ITriggerActivator
 
     /// <summary>The host has left the visual tree: stop anything the trigger left RUNNING, but keep the condition and
     /// the applied setters, because the host is expected back. Deactivate is the wrong tool here - it forgets the state
-    /// - and doing nothing is what leaked: a looping loading pulse whose page was navigated away kept ticking for the
+    /// - and doing nothing is what leaked: a looping loading pulse whose page was navigated away still ticked for the
     /// rest of the session, one orphan per indicator, and the frame paid for all of them.</summary>
     void SuspendActions();
 

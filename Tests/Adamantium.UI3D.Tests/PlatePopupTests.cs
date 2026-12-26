@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UI3D.Tests;
 
-/// <summary>A popup a plate's control opens is the plate's: drawn in its plane, kept inside the camera's view as a window
+/// <summary>A popup a plate's control opens is the plate's: drawn in its plane, held inside the camera's view as a window
 /// keeps one inside itself, found under the pointer, and closed by a press beside the plates.</summary>
 [TestFixture]
 public class PlatePopupTests
@@ -32,7 +32,7 @@ public class PlatePopupTests
     }
 
     [Test]
-    public void APlatesPopup_IsKeptInsideTheCamerasView_AsAWindowKeepsIt()
+    public void APlatesPopup_StaysInsideTheCamerasView_AsAWindowKeepsIt()
     {
         var scene = Open(plateX: 100, plateY: 220);
 

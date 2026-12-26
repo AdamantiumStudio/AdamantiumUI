@@ -141,7 +141,7 @@ public class TabControlDeferredOverflowTests
     }
 
     /// <summary>A flyout dismissed from OUTSIDE (a click elsewhere closes the popup on its own) has to be re-openable by
-    /// the very next press of the arrow. The arrow's checked state and the popup's open state are two facts kept in step
+    /// the very next press of the arrow. The arrow's checked state and the popup's open state are two facts held in step
     /// by three handlers, and if the dismissal leaves them disagreeing the next press only puts them back in step -
     /// which from outside looks like a button that sometimes works and sometimes does nothing.</summary>
     [Test]

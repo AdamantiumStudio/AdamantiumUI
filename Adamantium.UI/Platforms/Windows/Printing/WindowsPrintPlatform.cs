@@ -21,7 +21,7 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
     // What each printer was last described as - its schema and the ticket it starts from - by its queue's name.
     private readonly Dictionary<string, Described> _described = new();
 
-    // The provider choices are put right through, kept open for the printer and the thread asking: the dialog asks on
+    // The provider choices are put right through, left open for the printer and the thread asking: the dialog asks on
     // every change, and opening one costs more than asking it.
     private PrintTicketProvider _reconciling;
     private string _reconcilingPrinter;
@@ -98,7 +98,7 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
         {
             try
             {
-                // Asked upright: margins are kept for the paper standing up, and turned with it when laid out.
+                // Asked upright: margins are stored for the paper standing up, and turned with it when laid out.
                 var upright = described.Schema.Write(valid, result with { Orientation = PrintOrientation.Portrait });
                 if (PrintSchema.MarginsIn(provider.Capabilities(upright), result.Paper) is { } margins)
                 {
@@ -115,7 +115,7 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
     }
 
     /// <summary>The driver's window over the window in front, starting from the ticket the settings make; its answer
-    /// put right by the driver and read back - the dialog's options as it left them, the rest kept as the job's ticket.
+    /// put right by the driver and read back - the dialog's options as it left them, the rest left as the job's ticket.
     /// </summary>
     public PrintSettings EditDriverSettings(PrinterCapabilities capabilities, PrintSettings settings)
     {
@@ -153,7 +153,7 @@ internal sealed class WindowsPrintPlatform : IPrintPlatform
     private static XDocument BaseTicket(Described described, PrintSettings settings) =>
         settings.DriverSettings as XDocument ?? described.Ticket;
 
-    /// <summary>The provider of <paramref name="printer"/> on this thread, kept open while the same printer is asked
+    /// <summary>The provider of <paramref name="printer"/> on this thread, left open while the same printer is asked
     /// about from it.</summary>
     private PrintTicketProvider ReconcilingProvider(string printer)
     {

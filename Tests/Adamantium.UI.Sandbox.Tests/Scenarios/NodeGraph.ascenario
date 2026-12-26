@@ -43,7 +43,7 @@
   <Expect Target="id=Canvas>name=Mix" Expanded="Collapsed" />
   <Expand Target="id=Canvas>name=Mix" />
   <Expect Target="id=Canvas>name=Mix" Expanded="Expanded" />
-  <Invoke Target="id=PART_ViewBar/name=Back to the kept view" />
+  <Invoke Target="id=PART_ViewBar/name=Back to the saved view" />
   <!-- The panel's two tabs stay when it is folded; the Add tab on the strip opens it on the list of node kinds. -->
   <Click Target="id=FoldButton" />
   <Expect Target="id=FoldedInspectorTab" Offscreen="False" />

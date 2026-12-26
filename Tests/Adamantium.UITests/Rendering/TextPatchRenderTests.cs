@@ -194,7 +194,7 @@ public class TextPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "the neighbor's glyphs must be recolored where they are now");
     }
 
-    // An underline is drawn after the text, so the neighbor's group is the text's and the line's rects are kept apart:
+    // An underline is drawn after the text, so the neighbor's group is the text's and the line's rects stay separate:
     // its glyph run still describes its text alone after the move, and a recolor patches it instead of walking the scene.
     [Test]
     public void AGrownRun_LeavesAnUnderlinedNeighborPatchable()

@@ -24,7 +24,7 @@ internal sealed class WebViewDevTools
     /// </summary>
     public const string FunctionKey = "__adamantiumFunction";
 
-    // hostObjects.name.method(...) is a promise of the call's answer; a function among the arguments is kept by the
+    // hostObjects.name.method(...) is a promise of the call's answer; a function among the arguments is stored by the
     // page under a number - until the call is refused, the method does not take it, or the application lets go of
     // it - and the object an answer may be stands for one of the application's until it, and every method taken from
     // it, is let go of.
@@ -326,7 +326,7 @@ internal sealed class WebViewDevTools
     private unsafe void RemoveScript(CefBrowserHost* host, string identifier) =>
         Send(host, "Page.removeScriptToEvaluateOnNewDocument", writer => writer.WriteString("identifier", identifier));
 
-    // The answer to a script for new documents asked for under id: its identifier is kept, or the script removed when
+    // The answer to a script for new documents asked for under id: its identifier is stored, or the script removed when
     // it was let go of meanwhile.
     private unsafe void TakeScriptAnswer(CefBrowserHost* host, int id, ReadOnlySpan<byte> message)
     {

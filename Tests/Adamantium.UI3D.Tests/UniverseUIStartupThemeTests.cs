@@ -78,7 +78,7 @@ public class UniverseUIStartupThemeTests
     }
 
     [Test]
-    public void OnceStarted_TheStartupThemeIsRefused_AndTheWornOneKept()
+    public void OnceStarted_TheStartupThemeIsRefused_AndTheWornOneStays()
     {
         var ui = Started(new UniverseUI { StartupThemeName = "Fluent" });
 
@@ -90,7 +90,7 @@ public class UniverseUIStartupThemeTests
     }
 
     [Test]
-    public void AThemeTheGameSetBeforeTheStart_IsKept()
+    public void AThemeTheGameSetBeforeTheStart_Stays()
     {
         var ui = new UniverseUI { StartupThemeName = "Fluent" };
         ui.ThemeManager.SetTheme(ui.ThemeManager["Graphite"]);

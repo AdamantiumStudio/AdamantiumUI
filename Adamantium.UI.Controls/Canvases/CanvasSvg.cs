@@ -103,7 +103,7 @@ public static class CanvasSvg
             if (item == null) continue;
 
             // THE NUMBER FROM THE FILE where the file has one, the place in the document where it does not - which is
-            // what a stranger's drawing gives us, and reading it top to bottom is the same answer. Kept rather than
+            // what a stranger's drawing gives us, and reading it top to bottom is the same answer. Stored rather than
             // renumbered because the holes are the point: a drawing written out of a scene that also held controls
             // comes back knowing which places were not its own, and the scene it lands in decides what that means.
             item.Order = (int)Number(child, "data-adm-order", at);

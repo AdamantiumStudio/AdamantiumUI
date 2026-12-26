@@ -21,8 +21,8 @@ public class DeferredContentTests
 {
     private static readonly Size<double> Host = new(100, 100);
 
-    // A view that asks to be kept - what x:KeepAlive states in markup, which generated code-behind overrides the same way.
-    private sealed class KeptBorder : Border
+    // A view that asks to be cached - what x:KeepAlive states in markup, which generated code-behind overrides the same way.
+    private sealed class CachedBorder : Border
     {
         public override NavigationCacheMode KeepAlive => NavigationCacheMode.Required;
     }
@@ -82,7 +82,7 @@ public class DeferredContentTests
     }
 
     // A user who leaves before the content is ready must not be shown it when it lands - the tab they LEFT would take the
-    // place of the one they chose. The work is not thrown away either: a view that asked to be kept waits by reference,
+    // place of the one they chose. The work is not thrown away either: a view asking to be cached waits by reference,
     // so coming back is a return rather than a rebuild.
     [Test]
     public void LeavingBeforeItLands_ParksTheFinishedContent_InsteadOfShowingIt()
@@ -94,7 +94,7 @@ public class DeferredContentTests
         var firstTemplate = new DataTemplate(() =>
         {
             firstBuilds++;
-            return new TemplateResult { RootComponent = new KeptBorder { Width = 40, Height = 30 } };
+            return new TemplateResult { RootComponent = new CachedBorder { Width = 40, Height = 30 } };
         });
 
         var presenter = new ContentPresenter
@@ -120,7 +120,7 @@ public class DeferredContentTests
         Assert.That(SizeOfChild(presenter), Is.EqualTo(new Size<double>(12, 12)),
             "a build the user walked away from must never replace the content they chose");
 
-        // ...and it was kept, not destroyed: coming back takes it out of the park instead of building it again.
+        // ...and it was preserved, not destroyed: coming back takes it out of the park instead of building it again.
         presenter.ContentTemplate = firstTemplate;
         presenter.Content = first;
         Assert.That(PumpUntil(() => SizeOfChild(presenter) == new Size<double>(40, 30), presenter), Is.True,

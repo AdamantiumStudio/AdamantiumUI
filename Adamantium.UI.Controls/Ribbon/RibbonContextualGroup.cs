@@ -65,6 +65,6 @@ public class RibbonContextualGroup : AdamantiumComponent
     }
 
     /// <summary>When this group last became active. Groups are laid out in this order, so tabs that appeared LAST stand
-    /// furthest right and do not shift what someone was already aiming at. Kept by the ribbon.</summary>
+    /// furthest right and do not shift what someone was already aiming at. Set by the ribbon.</summary>
     internal long ActivatedAt { get; set; }
 }

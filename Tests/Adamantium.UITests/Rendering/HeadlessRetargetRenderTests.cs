@@ -199,7 +199,7 @@ public class HeadlessRetargetRenderTests
         }
     }
 
-    /// <summary>The designer builds a fresh tree for every render into the same cache. Freeing the units kept the old
+    /// <summary>The designer builds a fresh tree for every render into the same cache. Freeing the units left the old
     /// tree's transform slots, so the table grew with every render until one outgrew its buffer mid-frame and drew
     /// everything past the old end in the wrong place.</summary>
     [Test]

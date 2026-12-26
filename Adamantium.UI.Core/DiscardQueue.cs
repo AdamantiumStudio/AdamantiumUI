@@ -29,7 +29,7 @@ public sealed class DiscardQueue
     }
 
     /// <summary>Raised from the drain once per released batch, on the loop's thread, after the loop's own animations,
-    /// layout and parked views have let go. Handlers must not throw; the batch is a span so it cannot be kept.</summary>
+    /// layout and parked views have let go. Handlers must not throw; the batch is a span so it cannot be held.</summary>
     public event DiscardedVisuals.DiscardedHandler Released;
 
     /// <summary>How many are still waiting. Zero means the last teardown has been fully paid for.</summary>

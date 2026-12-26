@@ -66,7 +66,7 @@ internal sealed unsafe class WebViewResourceRequestHandler : CefObject
                 frame != null && frame->is_main(frame) != 0);
             var id = request->get_identifier(request);
 
-            // The request and the callback are kept until the view decides; they came with a reference each.
+            // The request and the callback are held until the view decides; they came with a reference each.
             handler.AddReference();
             handler.waiting[id] = new WebViewWaitingRequest(request, callback);
             ApplicationDispatcher.Post(() => handler.Decide(asked, id));

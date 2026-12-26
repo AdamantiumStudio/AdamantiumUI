@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>A name and a comment on anything drawn: the name is what the plane's list calls it and what a search finds,
-/// the comment a note kept apart - both carried by a copy and by SVG, and the inspector's list narrowed by the plane's
+/// the comment a separate note - both carried by a copy and by SVG, and the inspector's list narrowed by the plane's
 /// search.</summary>
 [TestFixture]
 public class CanvasItemNamesTests

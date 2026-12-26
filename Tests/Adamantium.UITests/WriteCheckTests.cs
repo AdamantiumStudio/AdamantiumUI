@@ -50,7 +50,7 @@ public class WriteCheckTests
     }
 
     [Test]
-    public void ARefusedValue_IsNotKept()
+    public void ARefusedValue_IsNotStored()
     {
         var lockable = new Lockable { Locked = true };
 

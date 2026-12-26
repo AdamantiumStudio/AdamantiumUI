@@ -48,7 +48,7 @@ public class StatusBarPanel : Panel
 
         if (width > availableSize.Width)
         {
-            // The least kept first: the lowest priority, of the same the one written later.
+            // The first to go first: the lowest priority, of the same the one written later.
             _shown.Sort(static (a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : b.Index.CompareTo(a.Index));
             var given = Math.Min(width - availableSize.Width, shrinkable);
             if (given > 0)
@@ -118,7 +118,7 @@ public class StatusBarPanel : Panel
         return finalSize;
     }
 
-    // The fields that shrink give up `over` between them, the least kept first; one left with no width goes.
+    // The fields that shrink give up `over` between them, the first to go first; one left with no width goes.
     private void Shrink(double over, double height)
     {
         foreach (var field in _shown)
@@ -135,21 +135,21 @@ public class StatusBarPanel : Panel
 
             var element = field.Element;
             var desired = element.DesiredSize.Width;
-            var kept = Math.Max(0, desired - over);
-            over -= desired - kept;
-            if (kept <= 0)
+            var narrowed = Math.Max(0, desired - over);
+            over -= desired - narrowed;
+            if (narrowed <= 0)
             {
                 _gone.Add(element);
             }
             else
             {
-                element.Measure(new Size<double>(kept, height));
-                _narrowed[element] = kept;
+                element.Measure(new Size<double>(narrowed, height));
+                _narrowed[element] = narrowed;
             }
         }
     }
 
-    // A separator stays only between two fields kept on its side of the bar; returns the width the ones gone took.
+    // A separator stays only between two fields left on its side of the bar; returns the width the ones gone took.
     private double DropLoneSeparators()
     {
         return DropLoneSeparators(Dock.Left) + DropLoneSeparators(Dock.Right);

@@ -7,10 +7,10 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>A closed window is never shown again, so it is discarded with everything in it. Kept alive, it stayed an
+/// <summary>A closed window is never shown again, so it is discarded with everything in it. Left alive, it stayed an
 /// owner of every theme brush it painted with - a window is its own root, so to a brush it never leaves a tree - and
 /// its renderer went on recording frames nobody drew: the sandbox's ribbon window, opened and closed once per run of
-/// its scenario, kept hundreds of megabytes each time.</summary>
+/// its scenario, leaked hundreds of megabytes each time.</summary>
 [TestFixture]
 public class ClosedWindowDiscardTests
 {
@@ -65,9 +65,9 @@ public class ClosedWindowDiscardTests
         Assert.That(ring.IsDiscarded, Is.True);
     }
 
-    // ...and not kept by the element it ringed, which listed it as an inheritance child for as long as the element lived.
+    // ...and not held by the element it ringed, which listed it as an inheritance child for as long as the element lived.
     [Test]
-    public void AFocusRingReplaced_IsNotKeptByTheElementItRinged()
+    public void AFocusRingReplaced_IsNotHeldByTheElementItRinged()
     {
         var first = new Adamantium.UI.Controls.Buttons.Button();
         var layer = new Adamantium.UI.Controls.Adorners.AdornerLayer();

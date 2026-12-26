@@ -90,7 +90,7 @@
             </TextBlock.Inlines>
         </TextBlock>
 
-        <!-- Paragraphs: a centered heading, a justified body with a first-line indent, a quote kept in from both edges
+        <!-- Paragraphs: a centered heading, a justified body with a first-line indent, a quote set in from both edges
              with taller lines, and loose text after them as a paragraph of its own. -->
         <TextBlock Text="{Localize TextStrings.ParagraphsTitle}"
                    Margin="0,20,0,6"/>

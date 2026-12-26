@@ -27,7 +27,7 @@ public class DockingRoot
 
     public PaneNode Content { get; set; }
 
-    /// <summary>The panels put away against each edge, shown as tab strips. Kept out of <see cref="Content"/> so nothing inside
+    /// <summary>The panels put away against each edge, shown as tab strips. Not in <see cref="Content"/>, so nothing inside
     /// the tree disturbs them.</summary>
     public Dictionary<DockZone, List<PaneGroupNode>> Bars { get; } = new()
     {

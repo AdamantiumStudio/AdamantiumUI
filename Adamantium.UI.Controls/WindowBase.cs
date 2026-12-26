@@ -26,7 +26,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     internal static void WatchHolds() =>
         Gestures.HoldingEvent.RegisterClassHandler<IInputComponent>(new HoldingEventHandler(ShowHoldHandler), true);
 
-    // The cue a held contact wears while it holds, kept with the contact itself: the hold starts and ends on the same
+    // The cue a held contact wears while it holds, stored with the contact itself: the hold starts and ends on the same
     // pointer, so the cue comes down from the window it went up in even when the element held left it meanwhile. The
     // class handler runs on every element of the route, so the first one shows the cue and the first one after the
     // hold takes it down.
@@ -428,7 +428,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// <summary>False to show without taking focus - an overlay that stole activation would end the very drag it is
     /// there to help with - and on Windows not to take it on a click either (WS_EX_NOACTIVATE), as an on-screen
     /// keyboard leaves the window it types into active; <see cref="Activate"/> still activates it. Such a window is
-    /// kept out of the task bar.</summary>
+    /// left out of the task bar.</summary>
     public static readonly AdamantiumProperty ActivateOnShowProperty = AdamantiumProperty.Register(nameof(ActivateOnShow),
         typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
 
@@ -875,7 +875,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         // swaps still force one.
 
         // Tell the OS window, exactly as a Left/Top change does. Without this the client size was a managed number the
-        // window itself never followed: it kept whatever it was created with, so nothing could be resized from code
+        // window itself never followed: it had whatever it was created with, so nothing could be resized from code
         // after it opened (found on the docking compass overlay, which is re-sized to the area it covers).
         component.SizeGivenFromOutside();
 
@@ -1296,7 +1296,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             context.ThemeManager.ApplyCurrentTheme(this);
         }
 
-        // The themes of its own instance, kept to be let go of the same ones on closing.
+        // The themes of its own instance, remembered to be let go of the same ones on closing.
         var themes = ThemeManager;
         _themesHeard = themes;
         if (themes != null)
@@ -1522,7 +1522,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     }
 
     /// <summary>Shows the window modally over its <see cref="Owner"/>: the application's other windows, those that are
-    /// there now, take no input until this window closes or is hidden, which ends the task; how they are kept from input
+    /// there now, take no input until this window closes or is hidden, which ends the task; how they are barred from input
     /// is the platform's. With no owner, the active window becomes it, else the application's main window. A window
     /// already closed ends the task at once.</summary>
 
@@ -1762,7 +1762,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         {
             CloseCore();
             RememberPlacement();
-            // The theme manager outlives every window, so a closed one that stayed subscribed would be kept alive by it.
+            // The theme manager outlives every window, so a closed one that stayed subscribed would be held alive by it.
             var themes = _themesHeard;
             _themesHeard = null;
             if (themes != null)

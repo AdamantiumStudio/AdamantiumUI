@@ -1294,7 +1294,7 @@ public class AumlLowering
                 return EmitExtension(extension, type, diagnostics, isResource);
             }
 
-            // A converter is what its ProvideObject gives. Given only constants it is made once for its place and kept
+            // A converter is what its ProvideObject gives. Given only constants it is made once for its place and held
             // for every build of it - a template's thousandth copy makes none; given anything else, once per build.
             if (!IsConstant(extension))
             {
@@ -1328,7 +1328,7 @@ public class AumlLowering
     private static CastValue Provided(IResolvedType type, BuildValue extension, BuildValue context = null) =>
         new(Type(type), new CallValue(extension, "ProvideObject", context ?? NullValue.Instance));
 
-    // What an extension written on an element's property gives it: a converter as any converter is, kept for its place;
+    // What an extension written on an element's property gives it: a converter as any converter is, held for its place;
     // any other made at each build and asked by its ProvideObject, told the element and the property, the answer seen as
     // the property's type.
     private BuildValue ProvidedFor(AumlAstMarkupExtensionNode extension, BuildValue target, string property,

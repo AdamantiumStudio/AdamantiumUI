@@ -153,7 +153,7 @@ public class GeneratedLabelFollowsPresenterTests
         Assert.Multiple(() =>
         {
             Assert.That(said, Is.EqualTo(new[] { "one", "two", "three", "four", "5" }));
-            Assert.That(LabelOf(presenter), Is.SameAs(label), "the label is kept");
+            Assert.That(LabelOf(presenter), Is.SameAs(label), "the label is reused");
         });
     }
 }

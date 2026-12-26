@@ -7,12 +7,12 @@ public sealed unsafe partial class WebViewEngine
 {
     private WebViewProxy proxy = WebViewProxy.System;
 
-    /// <summary>Where the sign-ins the user asks to remember are kept, and asked for before the sign-in dialog shows;
+    /// <summary>Where the sign-ins the user asks to remember are stored, and asked for before the sign-in dialog shows;
     /// null - the default - remembers nothing and offers nothing to tick.</summary>
     public IWebCredentialStore Credentials { get; set; }
 
     /// <summary>How the profile goes out to the network; the system's way by default. Set, it holds for every page from
-    /// their next request; not kept past the run - the application sets it again at each start. Throws for a server
+    /// their next request; not saved past the run - the application sets it again at each start. Throws for a server
     /// with no host or a port out of range, and a script with no address.</summary>
     public WebViewProxy Proxy
     {

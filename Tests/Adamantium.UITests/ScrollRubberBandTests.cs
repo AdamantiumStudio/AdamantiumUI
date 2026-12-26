@@ -436,7 +436,7 @@ public class ScrollRubberBandTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(turner.Moves, Is.GreaterThan(0), "the view kept its drag");
+            Assert.That(turner.Moves, Is.GreaterThan(0), "the view still has its drag");
             Assert.That(_scroller.Offset.Y, Is.EqualTo(0));
             Assert.That(ShownTop, Is.EqualTo(0), "and nothing stretched");
         });

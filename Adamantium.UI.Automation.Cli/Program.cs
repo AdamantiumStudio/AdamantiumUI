@@ -33,7 +33,7 @@ public static class Program
           start ... --screen <id>                             its windows on the monitor whose id ends with <id>, as
                                                               DISPLAY2 on Windows; ADAM_AUTOMATION_SCREEN does it for all
           start ... --args <text>                             the application's own command line
-                                                              (what it remembers - its window's place too - is kept
+                                                              (what it remembers - its window's place too - is saved
                                                               apart from a copy started by hand, in its data's
                                                               Automation folder, one a pipe; ADAMANTIUM_APP_DATA
                                                               names another)
@@ -215,7 +215,7 @@ public static class Program
                 : $"No application at {Path.GetFullPath(exe)}.", 2);
         }
 
-        // What it remembers kept from run to run apart from a copy started by hand, and from one another working copy's
+        // Its memory saved from run to run apart from a copy started by hand, and from one another working copy's
         // automation starts - each its own pipe: its window comes back where it stood on the automation's monitor, and
         // the place of the copy someone works in stays theirs.
         if (Environment.GetEnvironmentVariable(ApplicationData.FolderVariable) is not { Length: > 0 })

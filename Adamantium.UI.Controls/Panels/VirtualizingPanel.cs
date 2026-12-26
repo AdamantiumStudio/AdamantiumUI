@@ -734,7 +734,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
 
             // The recorder walks the geometry-dirty QUEUE, not the IsGeometryValid flag: InvalidateRender only clears the
             // flag, so without the mark the prototype was recorded once at birth (clones still null) and never again -
-            // the group kept an empty set for good and the card drew once at the origin.
+            // the group was left with an empty set for good and the card drew once at the origin.
             prototype.InvalidateRender(false);
             RenderDirty.MarkGeometry(prototype);
         }
@@ -803,7 +803,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
     }
 
     // Where each item last sat, keyed by the data item: containers are recycled onto other items. Only the items shown
-    // in the last pass: an item that left - or scrolled away, which animates nothing anyway - is let go, not kept alive
+    // in the last pass: an item that left - or scrolled away, which animates nothing anyway - is let go, not held alive
     // by the panel for good.
     private readonly Dictionary<object, Vector2<double>> _lastItemPos = new();
     private readonly HashSet<object> _shownItems = new();

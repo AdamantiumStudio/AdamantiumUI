@@ -34,9 +34,9 @@ public class GraphFileTests
         var text = GraphFile.Write(new TrackingCollection<ICanvasNode>(), scene, GraphNodeKind.Set);
 
         var back = new CanvasScene();
-        var kept = new ShapeItem(CanvasShape.Ellipse, new Rect(0, 0, 5, 5), Brushes.White, 1);
+        var existing = new ShapeItem(CanvasShape.Ellipse, new Rect(0, 0, 5, 5), Brushes.White, 1);
         back.Add(new CanvasFrameItem(new Rect(0, 0, 9, 9), "Old", null));
-        back.Add(kept);
+        back.Add(existing);
 
         var accent = new SolidColorBrush(Color.FromRgba(200, 100, 50, 255));
         var said = GraphFile.Read(text, new TrackingCollection<ICanvasNode>(), back, GraphNodeKind.Set, accent);
@@ -50,7 +50,7 @@ public class GraphFileTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(back.Items[3], Is.SameAs(kept), "frames go behind everything else");
+            Assert.That(back.Items[3], Is.SameAs(existing), "frames go behind everything else");
 
             Assert.That(first.Title, Is.EqualTo("Inputs"));
             Assert.That(first.World, Is.EqualTo(new Rect(-10, -20, 300, 200)));
@@ -123,7 +123,7 @@ public class GraphFileTests
     public void ABrokenFile_ChangesNothing(string text)
     {
         var nodes = new TrackingCollection<ICanvasNode>();
-        var node = new Canvases.ViewModels.CanvasNodeViewModel { Kind = "kept" };
+        var node = new Canvases.ViewModels.CanvasNodeViewModel { Kind = "existing" };
         nodes.Add(node);
 
         var scene = new CanvasScene();

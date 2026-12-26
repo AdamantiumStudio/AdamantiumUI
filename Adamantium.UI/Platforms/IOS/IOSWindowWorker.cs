@@ -413,7 +413,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
     });
 
-    /// <summary>One that turns modal after another kept it from input is over that one from now on.</summary>
+    /// <summary>One that turns modal after another barred it from input is over that one from now on.</summary>
     public void UpdateModal() => platform.RunOnMainThread(() =>
     {
         if (IsModal == _window.IsModal)
@@ -432,7 +432,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         platform.FollowModal(this);
     });
 
-    /// <summary>Has the window kept from input by <paramref name="modal"/>, or by that one no more.</summary>
+    /// <summary>Has the window barred from input by <paramref name="modal"/>, or by that one no more.</summary>
     internal void SetBlockedBy(IOSWindowWorker modal, bool isBlocked)
     {
         if (isBlocked)

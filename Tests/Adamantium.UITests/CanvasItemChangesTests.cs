@@ -220,7 +220,7 @@ public class CanvasItemChangesTests
         Assert.Multiple(() =>
         {
             Assert.That(row.IsMixed, Is.False, "all moved together and they read as disagreeing");
-            Assert.That(row.Value, Is.EqualTo(7.0), "all moved together and the line kept the old height");
+            Assert.That(row.Value, Is.EqualTo(7.0), "all moved together and the line still shows the old height");
         });
     }
 
@@ -347,7 +347,7 @@ public class CanvasItemChangesTests
     }
 
     // NO SUBSCRIPTION OUTLIVES THE LAST BINDING. An inspector binds to what is selected and lets go when the selection
-    // moves on; a source that kept its listener after that would collect one for every item ever selected.
+    // moves on; a source that did not drop its listener then would collect one for every item ever selected.
     [Test]
     public void ASourceIsLetGoWhenItsLastBindingIs()
     {

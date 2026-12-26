@@ -539,7 +539,7 @@ public class AnimationTests
         presenter.Measure(new Size<double>(200, 100), force: true);
         presenter.Arrange(new Rect(0, 0, 200, 100));
 
-        Assert.That(presenter.GetVisualDescendants(), Does.Contain(first), "outgoing content kept during the slide");
+        Assert.That(presenter.GetVisualDescendants(), Does.Contain(first), "outgoing content stays during the slide");
         Assert.That(presenter.GetVisualDescendants(), Does.Contain(second), "incoming content added");
         Assert.That(second.RenderTransform, Is.Not.Null);
         Assert.That(second.RenderTransform.TranslateX, Is.EqualTo(200).Within(0.5), "incoming starts off-screen at +width");

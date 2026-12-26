@@ -21,7 +21,7 @@ namespace Adamantium.UITests;
 /// A close that waited for an answer goes on on the loop thread, as everything that follows an await there does: the
 /// trees' thread has its context's synchronization context. Without it the rest of the close - the panel that
 /// empties going away - ran on the thread pool, rebuilding the layout while the loop laid it out and recorded it: the
-/// render cache kept the panel's chrome in the paint order, and the frame verifier found a panel drawn that the tree no
+/// render cache held the panel's chrome in the paint order, and the frame verifier found a panel drawn that the tree no
 /// longer had.
 /// </summary>
 [TestFixture]

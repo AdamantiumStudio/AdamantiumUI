@@ -5,7 +5,7 @@ using System.IO;
 namespace Adamantium.UI.Platforms.Linux.Hunspell;
 
 /// <summary>A hunspell dictionary (an .aff and a .dic, hunspell(5)) for completing words: the words a beginning goes on
-/// to, its stems with the forms their affixes make. A whole language's forms run into millions, so they are not kept:
+/// to, its stems with the forms their affixes make. A whole language's forms run into millions, so they are not stored:
 /// reading the dictionary indexes each stem by the first three letters of every form it makes, and a beginning of three
 /// letters or more expands only the stems indexed under its first three - also those whose suffix strips letters, or a
 /// short stem a suffix lengthens - by their shortest forms, and only until no stem left can make a word as short as
@@ -62,7 +62,7 @@ internal sealed class HunspellDictionary
                 continue;
 
             var flags = slash < 0 ? string.Empty : affixes.StemFlags(entry[(slash + 1)..]);
-            // Many stems share one set of flags: kept once.
+            // Many stems share one set of flags: stored once.
             if (!flagSets.TryGetValue(flags, out var shared))
             {
                 shared = flags;

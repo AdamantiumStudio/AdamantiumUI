@@ -8,7 +8,7 @@ namespace Adamantium.UI.WebView;
 
 /// <summary>A site or a proxy asking the page's user to sign in, in the template's <c>PART_SignInDialog</c> over the
 /// page only. The application is asked first (<see cref="WebViewBridge.SignInRequested"/>), then what the engine's store
-/// kept (<see cref="WebViewEngine.Credentials"/>), then the user; the page waits while the dialog shows. Asked again
+/// holds (<see cref="WebViewEngine.Credentials"/>), then the user; the page waits while the dialog shows. Asked again
 /// right after an answer - the name or the password was refused - the store is not asked and the dialog says why.
 /// </summary>
 public partial class WebView
@@ -51,7 +51,7 @@ public partial class WebView
         // What the store gave was refused: it is not offered again.
         if (isRetry && answeredFromStore)
         {
-            ForgetKept(request.Target);
+            ForgetSaved(request.Target);
         }
 
         if (Bridge is { } bridge)
@@ -89,9 +89,9 @@ public partial class WebView
             }
         }
 
-        if (!isRetry && FindKept(request.Target) is { } kept)
+        if (!isRetry && FindSaved(request.Target) is { } saved)
         {
-            Answer(request, kept, true);
+            Answer(request, saved, true);
             return true;
         }
 
@@ -146,7 +146,7 @@ public partial class WebView
         Environment.TickCount64 - answeredAt < RetryWindowMs;
 
     // What the store keeps for the target; null for nothing, or a store that failed to say.
-    private WebCredential FindKept(WebSignInTarget target)
+    private WebCredential FindSaved(WebSignInTarget target)
     {
         if (Engine?.Credentials is not { } store)
         {
@@ -159,12 +159,12 @@ public partial class WebView
         }
         catch (Exception exception)
         {
-            Serilog.Log.Logger.Warning(exception, "The kept sign-in for {Host} could not be read", target.Host);
+            Serilog.Log.Logger.Warning(exception, "The saved sign-in for {Host} could not be read", target.Host);
             return null;
         }
     }
 
-    private void ForgetKept(WebSignInTarget target)
+    private void ForgetSaved(WebSignInTarget target)
     {
         try
         {
@@ -194,8 +194,8 @@ public partial class WebView
         });
         signInDialog.SetCurrentValue(WebViewSignInDialog.IsInsecureProperty, !target.IsProxy && IsPlainHttp(request.Address));
         signInDialog.SetCurrentValue(WebViewSignInDialog.ErrorProperty, isRetry ? WebViewStrings.WrongSignIn : string.Empty);
-        // Asked again, the name just sent; else the one kept for the site: only the password is typed anew.
-        var userName = isRetry ? answeredUserName : FindKept(target)?.UserName;
+        // Asked again, the name just sent; else the one saved for the site: only the password is typed anew.
+        var userName = isRetry ? answeredUserName : FindSaved(target)?.UserName;
         signInDialog.SetCurrentValue(WebViewSignInDialog.UserNameProperty, userName ?? string.Empty);
         signInDialog.SetCurrentValue(WebViewSignInDialog.PasswordProperty, string.Empty);
         signInDialog.SetCurrentValue(WebViewSignInDialog.CanRememberProperty, CanKeep());
@@ -250,7 +250,7 @@ public partial class WebView
         request.Answer(credential);
     }
 
-    // Answers the sign-in shown - and every other asked by the same - with what is typed, kept when the user asked to,
+    // Answers the sign-in shown - and every other asked by the same - with what is typed, saved when the user asked to,
     // or refused; the next one asked by someone else shows, or the dialog goes and the keyboard goes back to the page.
     private void AnswerSignIn(bool accepted)
     {
@@ -272,7 +272,7 @@ public partial class WebView
                 }
                 catch (Exception exception)
                 {
-                    Serilog.Log.Logger.Warning(exception, "The sign-in for {Host} could not be kept", target.Host);
+                    Serilog.Log.Logger.Warning(exception, "The sign-in for {Host} could not be saved", target.Host);
                 }
             }
         }

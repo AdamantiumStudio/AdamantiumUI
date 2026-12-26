@@ -16,7 +16,7 @@ internal sealed class BuildPlanReconciler
     private readonly object _root;
     private readonly Dictionary<AumlSourceSpan, AumlSourceSpan> _moved = [];
 
-    /// <summary>Where each element kept as it was stood in the old markup, and where it stands in the new.</summary>
+    /// <summary>Where each element left as it was stood in the old markup, and where it stands in the new.</summary>
     public IReadOnlyDictionary<AumlSourceSpan, AumlSourceSpan> Moved => _moved;
 
     /// <summary>Whether part of the edit could not be patched in and shows only once the tree is built anew.</summary>
@@ -62,7 +62,7 @@ internal sealed class BuildPlanReconciler
             oldProperties.TryGetValue(key, out var old);
             if (old != null && Signature(old.Node) == Signature(property.Node))
             {
-                NoteKept(old, property);
+                NoteReused(old, property);
                 continue;
             }
 
@@ -88,9 +88,9 @@ internal sealed class BuildPlanReconciler
     }
 
     // Built of the same nodes, the two hold the same elements in the same order.
-    private void NoteKept(BuildScope old, BuildScope kept)
+    private void NoteReused(BuildScope old, BuildScope reused)
     {
-        foreach (var (oldElement, newElement) in ElementsIn(old).Zip(ElementsIn(kept)))
+        foreach (var (oldElement, newElement) in ElementsIn(old).Zip(ElementsIn(reused)))
         {
             NoteMoved(oldElement, newElement);
         }
@@ -106,7 +106,7 @@ internal sealed class BuildPlanReconciler
 
         foreach (var (oldKid, newKid) in oldKids.Zip(newKids))
         {
-            NoteKept(oldKid, newKid);
+            NoteReused(oldKid, newKid);
         }
 
         return true;

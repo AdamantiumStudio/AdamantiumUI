@@ -117,7 +117,7 @@ public sealed class AumlWorkspace : IDisposable
     }
 
     // Watch the resolved output dir: when a rebuild copies new dlls there, drop the cached model so the next
-    // request rebuilds it from the fresh assemblies. One watcher per project, kept for the session.
+    // request rebuilds it from the fresh assemblies. One watcher per project, alive for the session.
     private void WatchBin(string project, string binDir)
     {
         if (_watchers.ContainsKey(project)) return;
@@ -143,7 +143,7 @@ public sealed class AumlWorkspace : IDisposable
     }
 
     // Watch the project's C# source and language files so a save (no build needed) refreshes the type model — edits to
-    // properties/types/classes and string tables show up in completion. One watcher per project, kept for the session.
+    // properties/types/classes and string tables show up in completion. One watcher per project, alive for the session.
     private void WatchSources(string project, string projectDir)
     {
         var key = project + "|src|" + projectDir;

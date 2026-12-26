@@ -61,7 +61,7 @@ public class ContentPresenterDiscardSweepTests
         });
     }
 
-    // TAKEN by another parent, the root is no longer the presenter's to name: a field left pointing at it kept it alive
+    // TAKEN by another parent, the root is no longer the presenter's to name: a field left pointing at it left it alive
     // after its new home let it go.
     [Test]
     public void AContentTakenByAnotherParent_IsNoLongerNamedByThePresenter()

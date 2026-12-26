@@ -50,13 +50,13 @@ public abstract class TextFormat : AdamantiumComponent
     public static readonly AdamantiumProperty BaselineShiftProperty = AdamantiumProperty.Register(
         nameof(BaselineShift), typeof(double?), typeof(TextFormat), new PropertyMetadata(null));
 
-    // Whoever lays out by this style: inlines, and the styles based on it. Held weakly, so a style kept in a theme
+    // Whoever lays out by this style: inlines, and the styles based on it. Held weakly, so a style stored in a theme
     // keeps none of them alive; written from any thread.
     private readonly ConditionalWeakTable<ITextStyleUser, object> _users = new();
     private readonly object _usersLock = new();
     private List<ITextStyleUser> _told;
 
-    /// <summary>The style's name, as the resource key it is kept under usually says.</summary>
+    /// <summary>The style's name, as the resource key it is stored under usually says.</summary>
     public string Name { get; set; }
 
     /// <summary>The text's size; NaN sets none.</summary>

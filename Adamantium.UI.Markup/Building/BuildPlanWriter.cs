@@ -25,7 +25,7 @@ internal sealed class BuildPlanWriter
         _scopes.Push(scope);
     }
 
-    // Writes into a scope kept elsewhere - a shared value, which the plan holds outside its body.
+    // Writes into a scope held elsewhere - a shared value, which the plan holds outside its body.
     public void OpenAside(BuildScope scope)
     {
         _scopes.Push(scope);

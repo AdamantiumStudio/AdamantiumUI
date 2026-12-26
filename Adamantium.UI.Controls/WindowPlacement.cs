@@ -1,7 +1,7 @@
 namespace Adamantium.UI.Controls;
 
 /// <summary>Where a window was when it closed: its screen, its place in that screen's work area, its size and whether it
-/// was maximized. The place is kept as an offset from the work area, so the window finds its screen again wherever that
+/// was maximized. The place is an offset from the work area, so the window finds its screen again wherever that
 /// screen has been moved.</summary>
 public sealed class WindowPlacement
 {

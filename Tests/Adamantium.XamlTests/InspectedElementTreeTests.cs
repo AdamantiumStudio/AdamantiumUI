@@ -213,14 +213,14 @@ public class InspectedElementTreeTests
         grid.Write(row, Colors.Green);
         Settle();
         var edited = (plate.Background as GradientBrush)?.GradientStops[1].Color;
-        var kept = ReferenceEquals(RowAt(grid, "Background.GradientStops[1].Color"), row);
+        var sameRow = ReferenceEquals(RowAt(grid, "Background.GradientStops[1].Color"), row);
         Choose(RowAt(grid, "Background.GradientStops[0]"), grid.RemoveText);
         Settle();
 
         Assert.Multiple(() =>
         {
             Assert.That(edited, Is.EqualTo(Colors.Green));
-            Assert.That(kept, Is.True, "the line edited stays");
+            Assert.That(sameRow, Is.True, "the line edited stays");
             Assert.That((plate.Background as GradientBrush)?.GradientStops.Select(stop => stop.Color),
                 Is.EqualTo(new[] { Colors.Green }));
             Assert.That(RowAt(grid, "Background.GradientStops[1]"), Is.Null, "its line gone");

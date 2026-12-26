@@ -145,7 +145,7 @@ public class CanvasNodesSourceTests
         Assert.That(canvas.ItemsHere().OfType<ElementItem>(), Is.Empty, "the node is gone from the data and still shown");
     }
 
-    // The MODEL is where the place is kept: moved on the plane, it is written back - otherwise the collection is a
+    // The MODEL is where the place is stored: moved on the plane, it is written back - otherwise the collection is a
     // display and not the account of the graph.
     [Test]
     public void DraggingANodeWritesItsPlaceBackIntoTheModel()
@@ -715,9 +715,9 @@ public class CanvasNodesSourceTests
         nodes.Add(left);
         nodes.Add(middle);
         nodes.Add(right);
-        var kept = new CanvasConnection(left.Outputs[0], middle.Inputs[0]);
+        var intact = new CanvasConnection(left.Outputs[0], middle.Inputs[0]);
         var cut = new CanvasConnection(middle.Outputs[0], right.Inputs[0]);
-        var keptLine = scene.Items.OfType<ConnectionItem>().Single(line => line.ToItem == canvas.ItemOf(middle));
+        var intactLine = scene.Items.OfType<ConnectionItem>().Single(line => line.ToItem == canvas.ItemOf(middle));
         var changes = 0;
         scene.Changed += (_, _) => changes++;
 
@@ -726,11 +726,11 @@ public class CanvasNodesSourceTests
         var rightPins = ((CanvasNode)canvas.ItemOf(right).Element).InputPins;
         Assert.Multiple(() =>
         {
-            Assert.That(scene.Items.OfType<ConnectionItem>().ToList(), Is.EqualTo(new[] { keptLine }),
-                "the cut wire's line stayed, or the kept one was drawn anew");
+            Assert.That(scene.Items.OfType<ConnectionItem>().ToList(), Is.EqualTo(new[] { intactLine }),
+                "the cut wire's line stayed, or the intact one was drawn anew");
             Assert.That(changes, Is.EqualTo(1));
             Assert.That(rightPins[0].IsConnected, Is.False, "the socket of the cut wire is still taken");
-            Assert.That(kept.To.Connections, Has.Count.EqualTo(1));
+            Assert.That(intact.To.Connections, Has.Count.EqualTo(1));
         });
     }
 
@@ -1353,7 +1353,7 @@ public class CanvasNodesSourceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind and kept the outline");
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind but not the outline");
             Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dotted));
             Assert.That(wire.Width, Is.EqualTo(wire.Thickness), "a kind that names no thickness left the old one");
         });
@@ -1458,7 +1458,7 @@ public class CanvasNodesSourceTests
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush kept the old one");
+        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush still has the old one");
     }
 
     // A KIND'S MARK is on every node of that kind: whether the catalog came before the nodes or after them, and when a
@@ -1486,12 +1486,12 @@ public class CanvasNodesSourceTests
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.EqualTo("LerpIcon"), "the node changed kind and kept the old mark");
+        Assert.That(node.Icon, Is.EqualTo("LerpIcon"), "the node changed kind but not the mark");
 
         model.Kind = "Output";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.Null, "a kind with no mark kept the last one");
+        Assert.That(node.Icon, Is.Null, "a kind with no mark still has the last one");
 
         var later = Made("Add", 200, 0);
         later.Title = "Later";

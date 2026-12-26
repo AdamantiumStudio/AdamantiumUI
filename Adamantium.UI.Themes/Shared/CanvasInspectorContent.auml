@@ -86,7 +86,7 @@
                                      Minimum="0.01"/>
                 </CompositeDefinition>
                 <!-- ONE transform, not two tools: a turn and a lean are the same kind of statement about a shape, and
-                     kept apart they would be two coordinate systems in one item. About the MIDDLE of its own box,
+                     as two tools they would be two coordinate systems in one item. About the MIDDLE of its own box,
                      which is what turning means to a hand. -->
                 <CompositeDefinition Header="{Localize InspectorStrings.Transform}">
                     <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.Angle}" Binding="{Binding Angle}" DefaultValue="0"
@@ -101,7 +101,7 @@
         </CanvasSectionSet>
 
         <!-- ROUNDING is a rectangle's and nothing else's. It used to be a row inside the section above, shown by a flag
-             the panel kept; here it is simply written where it belongs, and an ellipse never meets it. -->
+             the panel held; here it is simply written where it belongs, and an ellipse never meets it. -->
         <CanvasSectionSet For="Rectangle">
             <PropertySection Header="{Localize InspectorStrings.Corner}" IsExpanded="True">
                 <NumericDefinition ShowButtons="{Ancestor CanvasInspector, Canvas.ShowsNumberButtons}" ButtonsPlacement="{Ancestor CanvasInspector, Canvas.NumberButtonsPlacement}" Header="{Localize InspectorStrings.TopLeft}" Binding="{Binding CornerTopLeft}" DefaultValue="0"

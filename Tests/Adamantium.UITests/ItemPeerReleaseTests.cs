@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>An items control's automation peer stands in for each item with no element of its own. An item gone from
-/// the control has nothing to stand in for: kept, every item a list ever held stayed alive - a page rebuilding a list of
+/// the control has nothing to stand in for: left there, every item a list ever held stayed alive - a page rebuilding a list of
 /// thousands added thousands of peers each time automation looked at it.</summary>
 [TestFixture]
 public class ItemPeerReleaseTests
@@ -21,7 +21,7 @@ public class ItemPeerReleaseTests
     }
 
     [Test]
-    public void AnItemGoneFromTheControl_IsNotKeptByItsPeer()
+    public void AnItemGoneFromTheControl_IsNotHeldByItsPeer()
     {
         var list = new ListBox();
         var gone = Show(list);

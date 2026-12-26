@@ -109,7 +109,7 @@ public class TabForegroundFollowsSelectionTests
         // Re-read rather than trust the reference taken above: a presenter is free to REBUILD its generated text, and
         // asserting on the old object would report a stale color as a defect.
         Assert.That(ColorOf(LabelOf(tab).Foreground), Is.Not.EqualTo(resting),
-            "the selected tab's label kept the resting color - the plate says 'current' and the text does not");
+            "the selected tab's label still has the resting color - the plate says 'current' and the text does not");
     }
 
     [TestCase("Graphite")]
@@ -151,7 +151,7 @@ public class TabForegroundFollowsSelectionTests
         presenter.Measure(new Size<double>(200, 32));
 
         Assert.That(ColorOf(presenter.VisualChildren.OfType<TextBlock>().First().Foreground), Is.EqualTo(green),
-            "the label kept the color the presenter held when the text was built");
+            "the label still has the color the presenter held when the text was built");
     }
 
     /// <summary>The same seam for TEMPLATED content - the shape the stand actually uses, where a tab header comes from an

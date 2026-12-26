@@ -280,7 +280,7 @@ public class ItemContainerGenerator
     {
         var budgetStart = System.Diagnostics.Stopwatch.GetTimestamp();
         Core.Diagnostics.LayoutTrace.Count(typeof(ItemContainerGenerator), "*setwindow*");
-        // 1. Unmap every realized index now outside the window; its generated container becomes a reusable donor (kept
+        // 1. Unmap every realized index now outside the window; its generated container becomes a reusable donor (left
         //    fully intact - same visual, same DataContext - until step 2 rebinds it). Item-is-own-container isn't reused.
         // Reused buffers + a plain loop (no LINQ closure/ToList): SetWindow runs every scroll frame, so the old per-call
         // Where().ToList() + two fresh Lists were the GC spikes (25-57 ms pauses) seen under scroll.
@@ -307,7 +307,7 @@ public class ItemContainerGenerator
         var next = 0;
         var rebinds = 0;
         // Bind missing slots nearest to realized content first, so the budget always defers the far edge rather than a
-        // mid-viewport strip. With nothing kept in-window (a far jump), fall back to scroll direction.
+        // mid-viewport strip. With nothing left in-window (a far jump), fall back to scroll direction.
         _bindOrderBuf.Clear();
         var winSize = last - first + 1;
         if (winSize > 0)
@@ -528,7 +528,7 @@ public class ItemContainerGenerator
         if (!_byIndex.Remove(index, out var container)) return;
         if (ReferenceEquals(container, _held))
         {
-            _held = null;   // its item left: held on, it would be rebound to another and kept out of the window
+            _held = null;   // its item left: held on, it would be rebound to another and left out of the window
         }
 
         _indexByContainer.Remove(container);

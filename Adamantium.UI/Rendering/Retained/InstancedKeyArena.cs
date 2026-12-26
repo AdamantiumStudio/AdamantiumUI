@@ -50,7 +50,7 @@ internal sealed class InstancedKeyArena : BatchArena
 
     public override void SetSegmentScissor(int id, Rectangle<int> scissor) => _collector.SetFlushScissor(id, scissor);
 
-    /// <summary>No footprint is kept per flush record: unknown.</summary>
+    /// <summary>No footprint is stored per flush record: unknown.</summary>
     public override Rect SegmentBounds(int id) => Rect.Empty;
 
     public override void GrowSegmentBounds(int id, Rect bounds) { }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The Menus page: a context menu built from the view model - a row pressed, a submenu opened by hovering its row and kept open while the pointer moves into it, a row of the submenu clicked - and the line below says what was picked.">
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The Menus page: a context menu built from the view model - a row pressed, a submenu opened by hovering its row and still open while the pointer moves into it, a row of the submenu clicked - and the line below says what was picked.">
   <Select Target="id=GalleryTabs/id=Menus" />
   <Wait Target="id=MenusView/id=MenuSurface" Timeout="20s" />
   <RightClick Target="id=MenuSurface" />

@@ -17,14 +17,14 @@ internal class ValueContainer
     // The effective value, computed on write so a read is one lock-free volatile read; reads vastly outnumber writes.
     private volatile object _effective = AdamantiumProperty.UnsetValue;
 
-    // The winning value before coercion, kept so it can be re-coerced when its constraints change; guarded by the
+    // The winning value before coercion, stored so it can be re-coerced when its constraints change; guarded by the
     // container's lock.
     private object _base = AdamantiumProperty.UnsetValue;
 
     // The lowest-priority SOURCE slot; everything below it is the computed tail (see ValuePriority).
     private const int LastSourcePriority = (int)ValuePriority.Default;
 
-    // Which slot the effective value currently comes from. Kept so the common Set does NOT rescan: writing a value at or
+    // Which slot the effective value currently comes from. Tracked so the common Set does NOT rescan: writing a value at or
     // above the winning priority simply becomes the new winner. Only a write that could UNCOVER a lower slot (clearing
     // the winner, or writing below it) has to look, and those are rare.
     private int _effectiveFrom = LastSourcePriority + 1;

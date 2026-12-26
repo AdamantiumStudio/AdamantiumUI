@@ -338,7 +338,7 @@ public partial class TreeDataGrid : Selector
         var rows = Rows;
         if (rows == null || item == null) return null;
 
-        // A scan, and deliberately: this answers a click, not a layout pass, and a dictionary would have to be kept in
+        // A scan, and deliberately: this answers a click, not a layout pass, and a dictionary would have to stay in
         // step with every splice for no gain at the rate a person can toggle rows.
         for (var i = 0; i < rows.Count; i++)
         {
@@ -728,7 +728,7 @@ public partial class TreeDataGrid : Selector
     public DataGridSortDescriptions SortDescriptions { get; } = new();
 
     /// <summary>The column the rows are sorted by FIRST, or null for the source's own order. The one-key view of
-    /// <see cref="SortDescriptions"/>, kept because most tables have exactly one key and most callers only ever ask
+    /// <see cref="SortDescriptions"/>, there because most tables have exactly one key and most callers only ever ask
     /// about it.</summary>
     public DataGridColumn SortColumn => SortDescriptions.Count > 0 ? SortDescriptions[0].Column : null;
 
@@ -864,7 +864,7 @@ public partial class TreeDataGrid : Selector
     }
 
     /// <summary>Keeps only rows the predicate accepts - AND their ancestors, because a match nobody can reach is not a
-    /// match. An ancestor kept this way is a signpost, not a result.</summary>
+    /// match. An ancestor shown this way is a signpost, not a result.</summary>
     public void SetFilter(Func<object, bool> filter)
     {
         Filter = filter;
@@ -1279,7 +1279,7 @@ public partial class TreeDataGrid : Selector
         return count;
     }
 
-    // What each open panel MEASURED, by the record it belongs to. Kept apart from the flat list because a panel's height
+    // What each open panel MEASURED, by the record it belongs to. Separate from the flat list because a panel's height
     // is a property of its content, not of where the row happens to sit: a sort moves the row and the panel is the same
     // height it was.
     private readonly Dictionary<object, double> _detailsHeights = new();
@@ -2603,7 +2603,7 @@ public partial class TreeDataGrid : Selector
         (ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
 
         // EVERY strip placed by the width pass, not just the headers: each one measures its parts at the columns'
-        // widths, and a measure nobody invalidates never runs. The strip of totals kept the width it had, so a widened
+        // widths, and a measure nobody invalidates never runs. The strip of totals held the width it had, so a widened
         // column left its total trimmed to an ellipsis.
         RefreshStrips();
 
@@ -2915,7 +2915,7 @@ public partial class TreeDataGrid : Selector
     public double RowNumberWidth { get; private set; }
 
     // What the WIDTH PASS is given: the measured width while the strip is shown, nought while it is not. The measured
-    // number is kept either way, so switching the strip off and on again does not have to discover it a second time -
+    // number is stored either way, so switching the strip off and on again does not have to discover it a second time -
     // and the pass in which it was still being discovered is exactly when the numbers were drawn over the first column.
     internal double NumberStripLeading => ShowRowNumbers ? RowNumberWidth : 0;
 
@@ -3083,7 +3083,7 @@ public partial class TreeDataGrid : Selector
     private readonly DataGridEditHistory _history = new();
 
     /// <summary>How many acts the table can take back. ZERO turns the history off and stops it recording anything -
-    /// which is the honest way to say no to it: a history that is kept and refused is a list nobody can reach.</summary>
+    /// which is the honest way to say no to it: a history that is recorded and refused is a list nobody can reach.</summary>
     public int UndoLimit
     {
         get => _history.Limit;
@@ -3130,7 +3130,7 @@ public partial class TreeDataGrid : Selector
         return true;
     }
 
-    /// <summary>Everything the table holds. ONE rectangle and not a range per row: the selection is kept as ranges, and
+    /// <summary>Everything the table holds. ONE rectangle and not a range per row: the selection is held as ranges, and
     /// a table of ten thousand rows would otherwise buy ten thousand of them for a single keystroke.</summary>
     public void SelectAll()
     {
@@ -3528,7 +3528,7 @@ public partial class TreeDataGrid : Selector
         return CommitEdit();
     }
 
-    /// <summary>What a copy would put on the clipboard, kept current as the selection changes - so a view can show it
+    /// <summary>What a copy would put on the clipboard, up to date as the selection changes - so a view can show it
     /// without a command. Big selections report their size instead of their contents: building a string for a million
     /// cells to display it is not something a selection change should do.</summary>
     public string SelectionText { get; private set; } = string.Empty;

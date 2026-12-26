@@ -6,7 +6,7 @@ internal sealed class ClassHandlerTable
 {
     private readonly ClassEventSubscription[] all;
     private readonly TypeCache<ClassEventSubscription[]> byType = new();
-    // Kept, so that asking - on every raise - makes no delegate.
+    // Cached, so that asking - on every raise - makes no delegate.
     private readonly Func<Type, ClassEventSubscription[]> select;
 
     public ClassHandlerTable(ClassEventSubscription[] all)

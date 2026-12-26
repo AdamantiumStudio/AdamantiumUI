@@ -12,7 +12,7 @@
 
 ### Fixed
 
-- **The scene's controls follow a language chosen in the window at once.** Two things kept them stale until the
+- **The scene's controls follow a language chosen in the window at once.** Two things left them stale until the
   pointer moved over the scene, in a universe drawing on demand. A wake raised on the universe's own thread inside a
   frame latched the scene UI's dispatcher, and nothing released the latch until the next frame, so work posted from the
   window, such as a language change, asked for no frame. `UniverseUI.EndFrame` now does what the application's loop does

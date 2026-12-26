@@ -1157,7 +1157,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                             container.NamedElements.Add(new NamedElement(textNode.Text, directive.ParentNode));
                         }
                     }
-                    // x:Key="{x:Static Type.Member}": a key shared with code. An attribute directive's value is kept as
+                    // x:Key="{x:Static Type.Member}": a key shared with code. An attribute directive's value is held as
                     // text, so a markup extension in it is read here, the way it is in a property's value; "{}" keeps
                     // a key that only starts with a brace literal.
                     else if (directive.Name == AumlDirectives.Key

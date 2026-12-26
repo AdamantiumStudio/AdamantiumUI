@@ -31,7 +31,7 @@ public sealed class DataGridGroup
     public IReadOnlyList<object> Children => _children;
 
     /// <summary>Every row under it, however many GROUP levels down - what the header counts and what its totals are
-    /// worked out over. Kept apart from <see cref="Children"/>, which is only what the next level shows. A row's own
+    /// worked out over. Separate from <see cref="Children"/>, which is only what the next level shows. A row's own
     /// tree children are not here: they belong to that row, and counting them would make this group's total disagree
     /// with the table's.</summary>
     public IReadOnlyList<object> Items => _items;
@@ -57,7 +57,7 @@ public sealed class DataGridGroup
         _children.AddRange(children);
     }
 
-    // Worked out once per group and kept: a header scrolled out and back must not re-walk its rows, and a group of a
+    // Worked out once per group and cached: a header scrolled out and back must not re-walk its rows, and a group of a
     // hundred thousand would do it per realization.
     private Dictionary<DataGridColumn, object> _totals;
 

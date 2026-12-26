@@ -315,10 +315,10 @@ public class CanvasLayoutTests
         });
     }
 
-    // HOME MEANS THE VIEW THAT WAS KEPT. Without this the button is "back to the origin", which on a drawing that does
+    // HOME MEANS THE VIEW THAT WAS SAVED. Without this the button is "back to the origin", which on a drawing that does
     // not live near the origin is a button that takes you away from your work.
     [Test]
-    public void HomeGoesToTheViewThatWasKept()
+    public void HomeGoesToTheViewThatWasSaved()
     {
         var canvas = Built();
 
@@ -344,7 +344,7 @@ public class CanvasLayoutTests
     }
 
     [Test]
-    public void AKeptViewIsWrittenDownWithEverythingElse()
+    public void ASavedViewIsWrittenDownWithEverythingElse()
     {
         var canvas = Built();
 

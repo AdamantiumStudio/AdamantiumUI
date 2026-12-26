@@ -43,7 +43,7 @@ public class AncestorBindingExpression : BindingExpressionBase
 
     // The element the subscriptions are ON. The target itself may be a Transform or another non-tree component, which
     // has no attach/detach of its own and rides its owner's - and the SAME instance must be used to unsubscribe, so it
-    // is kept rather than re-walked (the owner can change between hook and unhook).
+    // is stored rather than re-walked (the owner can change between hook and unhook).
     private IFundamentalUIComponent _anchor;
 
 

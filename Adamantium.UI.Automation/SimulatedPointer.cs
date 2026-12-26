@@ -11,7 +11,7 @@ namespace Adamantium.UI.Automation;
 internal sealed class SimulatedPointer : INativeMouse
 {
     private readonly INativeMouse _system;
-    // Read from other threads - a universe's - while the loop moves it: the point is two doubles, kept whole.
+    // Read from other threads - a universe's - while the loop moves it: the point is two doubles, never half moved.
     private readonly object _lock = new();
     private PixelPoint _position;
 

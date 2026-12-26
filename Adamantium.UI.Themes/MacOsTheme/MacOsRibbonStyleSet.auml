@@ -2,7 +2,7 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- THE ACCENT IS A STATE, NOT CHROME: kept for a checked toggle and the open rail row, nothing else.
+    <!-- THE ACCENT IS A STATE, NOT CHROME: reserved for a checked toggle and the open rail row, nothing else.
          Structure is untouched - every part name, trigger and panel is the one the controls drive by name. -->
 
     <Style Selector="Ribbon">

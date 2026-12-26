@@ -379,7 +379,7 @@ public class ContextMenu : ItemsControl, IContextMenu
         }
 
         // Any leaf row's Click bubbles up to the items presenter - close the menu after the command has run.
-        // The handler INSTANCE is kept: RemoveHandler matches on the delegate, so a freshly-made one would not take off
+        // The handler INSTANCE is held: RemoveHandler matches on the delegate, so a freshly-made one would not take off
         // the one that was added.
         _itemClicked ??= OnItemClicked;
         _clickRoot?.AddHandler(MenuItem.ClickEvent, _itemClicked, handledEventsToo: true);

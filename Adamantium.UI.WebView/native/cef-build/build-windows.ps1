@@ -7,7 +7,7 @@
   a library of its own (ffmpeg.dll, with Chrome's codecs), no OpenH264. The FFmpeg without codecs comes after it from
   ffmpeg-without-codecs-windows.ps1, the release archive from pack.sh. See README.md.
   Usage:  powershell -File build-windows.ps1 -Root D:\cef [-Jobs 44] [-Resume]
-  -Resume continues a build that stopped: the patches and the GN files it has are kept.
+  -Resume continues a build that stopped: the patches and the GN files it has are left as they are.
 #>
 [CmdletBinding()]
 param(

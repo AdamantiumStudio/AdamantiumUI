@@ -125,7 +125,7 @@ public class FlowWrittenWithoutSetterTests
             Assert.That(() => red.SetCurrentValue(SolidColorBrush.ColorProperty, Colors.Blue),
                 Throws.InvalidOperationException, "as an inspector writes it");
             Assert.That(() => red.Opacity = 0.5, Throws.InvalidOperationException, "nor through the setter");
-            Assert.That(red.Color, Is.EqualTo(Colors.Red), "kept as it was");
+            Assert.That(red.Color, Is.EqualTo(Colors.Red), "left as it was");
         });
     }
 

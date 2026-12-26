@@ -412,10 +412,10 @@ public static class DockingLayoutSerializer
         }
     }
 
-    // The document area is written even with nothing kept in it - documents never are. It is a PLACE: lost, the tools
+    // The document area is written even with nothing saved in it - documents never are. It is a PLACE: lost, the tools
     // closed up over the hole, and one of them came back as the documents.
     private static bool Written(PaneNode node, PaneNode well, Func<string, bool> keep) =>
-        HasKeptPane(node, keep) || Contains(node, well);
+        HasSavedPane(node, keep) || Contains(node, well);
 
     private static bool Contains(PaneNode node, PaneNode wanted)
     {
@@ -426,8 +426,8 @@ public static class DockingLayoutSerializer
 
     private static void WriteSplit(Utf8JsonWriter writer, PaneNode well, PaneSplitNode split, Func<string, bool> keep)
     {
-        // A divided document area with nothing kept in it comes back as the one empty group it would close up to.
-        if (ReferenceEquals(split, well) && !HasKeptPane(split, keep))
+        // A divided document area with nothing saved in it comes back as the one empty group it would close up to.
+        if (ReferenceEquals(split, well) && !HasSavedPane(split, keep))
         {
             writer.WriteStartObject();
             writer.WriteStartArray("panes");
@@ -476,7 +476,7 @@ public static class DockingLayoutSerializer
         }
         writer.WriteEndArray();
 
-        writer.WriteNumber("active", ActiveAmongKept(group, keep));
+        writer.WriteNumber("active", ActiveAmongSaved(group, keep));
         writer.WriteString("length", group.Length.ToString());
         writer.WriteString("restore", group.RestoreLength.ToString());
         if (group.RestoresAcross)
@@ -633,7 +633,7 @@ public static class DockingLayoutSerializer
 
     private static bool Keep(string paneId, Func<string, bool> keep) => keep == null || keep(paneId);
 
-    private static bool HasKeptPane(PaneNode node, Func<string, bool> keep)
+    private static bool HasSavedPane(PaneNode node, Func<string, bool> keep)
     {
         switch (node)
         {
@@ -647,7 +647,7 @@ public static class DockingLayoutSerializer
             case PaneSplitNode split:
                 foreach (var child in split.Children)
                 {
-                    if (HasKeptPane(child, keep)) return true;
+                    if (HasSavedPane(child, keep)) return true;
                 }
                 return false;
 
@@ -658,7 +658,7 @@ public static class DockingLayoutSerializer
 
     // Which tab is active among the ones that survive the filter: dropping the documents ahead of it would otherwise
     // leave the index pointing past the end, or at somebody else.
-    private static int ActiveAmongKept(PaneGroupNode group, Func<string, bool> keep)
+    private static int ActiveAmongSaved(PaneGroupNode group, Func<string, bool> keep)
     {
         var active = -1;
         var written = 0;

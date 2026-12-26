@@ -83,7 +83,7 @@ internal sealed class MaterialRectCollector : SdfBatchCollector<MaterialRectItem
     private bool _pendingWallpaper;
     private bool _boundWallpaper;
 
-    // The same pair again, for the TREATMENT rather than the source: which pass this segment is drawn with. Kept beside
+    // The same pair again, for the TREATMENT rather than the source: which pass this segment is drawn with. Beside
     // the source flags because a segment is defined by BOTH - two materials may share a segment only if they agree
     // about the image bound to it and about the shader that reads it.
     private readonly System.Collections.Generic.List<MaterialTreatment> _segTreatment = new();

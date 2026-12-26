@@ -191,7 +191,7 @@ public class RibbonGroupPanel : Panel
     /// <summary>The ways this group can be drawn, roomiest first - derived from what its commands allow.</summary>
     public IReadOnlyList<RibbonGroupVariant> Variants => _variants ??= BuildVariants();
 
-    /// <summary>How wide this group is at <paramref name="index"/>. Kept, because the search asks repeatedly. NaN for
+    /// <summary>How wide this group is at <paramref name="index"/>. Cached, because the search asks repeatedly. NaN for
     /// the collapsed variant - that one is a button the theme draws.</summary>
     public double WidthAt(int index)
     {
@@ -301,7 +301,7 @@ public class RibbonGroupPanel : Panel
     /// about labels since rewritten. The variants themselves stand.</summary>
     internal void ForgetWidths() => _variantWidths = null;
 
-    /// <summary>Measure again on the next asking, the widths kept: the group re-measures through the panel after sizing
+    /// <summary>Measure again on the next asking, the widths held: the group re-measures through the panel after sizing
     /// the commands itself.</summary>
     internal void InvalidateOwnMeasure()
     {

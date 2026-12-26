@@ -72,7 +72,7 @@ internal sealed partial class CanvasGraphHost
 
         _socketKinds = kinds;
 
-        // WHAT PAINTS A PIN is made from that table and kept out of sight: the application says which word means which
+        // WHAT PAINTS A PIN is made from that table and stays out of sight: the application says which word means which
         // color, and how a pin ends up wearing it is nobody else's business. Put INTO the binding that paints, which is
         // the only way a converter is ever used - nothing here calls it.
         _paint = kinds == null ? null : new SocketKindToLookConverter(kinds);
@@ -367,7 +367,7 @@ internal sealed partial class CanvasGraphHost
         using (new OwnChange(this)) _scene.Add(item);
     }
 
-    // The line for a wire both of whose ends are on the plane, kept with it - or null for one already drawn, or not
+    // The line for a wire both of whose ends are on the plane, stored with it - or null for one already drawn, or not
     // drawable yet.
     private ConnectionItem Wire(CanvasConnection wire)
     {
@@ -394,7 +394,7 @@ internal sealed partial class CanvasGraphHost
     }
 
     // The container's pin standing for the model's socket, found by WHERE the socket sits in the model's own list: the
-    // two lists are made together and kept in step, so the n-th socket is the n-th pin.
+    // two lists are made together and stay in step, so the n-th socket is the n-th pin.
     private static CanvasNodePin Pin(ElementItem item, ICanvasNode model, ICanvasSocket socket, bool input)
     {
         if (item.Element is not CanvasNode node || socket == null) return null;
@@ -969,7 +969,7 @@ internal sealed partial class CanvasGraphHost
     }
 
     // The lines of a node's wires, let go of: those on its sockets now and on those just taken from it - or, told only
-    // that the list was reset, every line reaching the node - each kept by its wire, for its look.
+    // that the list was reset, every line reaching the node - each remembered by its wire, for its look.
     private HashSet<ICanvasItem> ForgetLinesOf(ICanvasNode model, NotifyCollectionChangedEventArgs e,
         Dictionary<CanvasConnection, ConnectionItem> was)
     {
@@ -1104,10 +1104,10 @@ internal sealed partial class CanvasGraphHost
                 if (item is not ElementItem { Model: ICanvasNode model }) continue;
 
                 // A COPY PUT DOWN carries a node the graph never had: the item it came on is that node's from now on.
-                var kept = SceneItems.Of(_scene, model);
-                if (kept == null) SceneItems.Keep(_scene, model, item);
+                var known = SceneItems.Of(_scene, model);
+                if (known == null) SceneItems.Keep(_scene, model, item);
 
-                if (kept == null || ReferenceEquals(kept, item)) back.Add(model);
+                if (known == null || ReferenceEquals(known, item)) back.Add(model);
             }
 
             // Asked again for each: putting one back hears the scene, which may already have put back the rest.

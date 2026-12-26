@@ -9,7 +9,7 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls;
 
 /// <summary>An <see cref="ItemsControl"/> with a primary selection (<see cref="SelectedItem"/>,
-/// <see cref="SelectedIndex"/>), kept by item and reflected onto containers via <see cref="ISelectable.IsSelected"/>.</summary>
+/// <see cref="SelectedIndex"/>), tracked by item and reflected onto containers via <see cref="ISelectable.IsSelected"/>.</summary>
 public abstract class Selector : ItemsControl
 {
     public static readonly AdamantiumProperty SelectedIndexProperty = AdamantiumProperty.Register(nameof(SelectedIndex),

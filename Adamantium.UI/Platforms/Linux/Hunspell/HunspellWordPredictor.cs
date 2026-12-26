@@ -12,7 +12,7 @@ namespace Adamantium.UI.Platforms.Linux.Hunspell;
 /// dictionaries installed - the ones Enchant checks spelling with - and what a misspelled word was meant as from the
 /// spell checker. The dictionaries have no frequencies, so shorter words come first; there is no next word. A language
 /// is supported when a dictionary for it is installed, matched by its tag, then by its first subtag. A dictionary is
-/// looked for the first time its language is asked - found or not, the answer is kept - and read then, off the asking
+/// looked for the first time its language is asked - found or not, the answer is cached - and read then, off the asking
 /// thread.</summary>
 internal sealed class HunspellWordPredictor : IWordPredictor
 {

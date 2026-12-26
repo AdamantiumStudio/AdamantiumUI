@@ -6,7 +6,7 @@ namespace Adamantium.UI.Controls;
 /// physical pixels.</summary>
 public static class WindowPlacer
 {
-    /// <summary>Where a window of <paramref name="size"/> goes back to: its remembered screen, kept inside that screen's
+    /// <summary>Where a window of <paramref name="size"/> goes back to: its remembered screen, held inside that screen's
     /// work area; null when the screen is no longer connected.</summary>
     public static PixelPoint? Restore(WindowPlacement placement, IReadOnlyList<ScreenInfo> screens, Size<double> size)
     {

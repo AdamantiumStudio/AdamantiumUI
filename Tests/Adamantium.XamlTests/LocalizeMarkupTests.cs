@@ -284,7 +284,7 @@ public class LocalizeMarkupTests
     // The phrase's own format for a placeholder goes first and the binding's around it; a MultiBinding, which formats
     // as it combines, is written once.
     [Test]
-    public void APhrasesFormat_AndAMultiBindingsFormat_AreKept()
+    public void APhrasesFormat_AndAMultiBindingsFormat_ArePreserved()
     {
         var reading = new Reading { Number = 1234 };
         var size = new TextBlock();

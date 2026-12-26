@@ -305,12 +305,12 @@ public class UIRoot3DPlacementTests
         goblin.Name = "Gob";
         goblin.Name = "Goblin";
         _plates.FollowChanges();
-        var kept = goblin.GetComponents<GoblinPlate>();
+        var attached = goblin.GetComponents<GoblinPlate>();
         UseCode([]);
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept, Is.EqualTo(new[] { plate }));
+            Assert.That(attached, Is.EqualTo(new[] { plate }));
             Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
         });
     }
@@ -678,7 +678,7 @@ public class UIRoot3DPlacementTests
     public void APlaceTheModelKeeps_IsStoodAt_AsItStands()
     {
         var goblin = new Entity(null, "Goblin");
-        var kept = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+        var place = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
             new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
         Add(goblin);
 
@@ -686,19 +686,19 @@ public class UIRoot3DPlacementTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(goblin.GetComponent<GoblinPlate>().Anchor, Is.SameAs(kept));
+            Assert.That(goblin.GetComponent<GoblinPlate>().Anchor, Is.SameAs(place));
             Assert.That(goblin.Dependencies, Has.Count.EqualTo(1), "no second place");
-            Assert.That(kept.Transform.Position.ToVector().X, Is.EqualTo(1d));
+            Assert.That(place.Transform.Position.ToVector().X, Is.EqualTo(1d));
         });
     }
 
     [Test]
     public void TheCodeGone_APlaceMadeForItGoesWithIt_AndOneTheModelKeepsStays()
     {
-        var kept = new Entity(null, "Goblin");
-        var keptPlace = ControlsPlace.Stand(kept, typeof(GoblinPlate).FullName,
+        var saved = new Entity(null, "Goblin");
+        var savedPlace = ControlsPlace.Stand(saved, typeof(GoblinPlate).FullName,
             new Adamantium.Graphics.Core.Models.ControlsPlaceEdits());
-        Add(kept);
+        Add(saved);
         UseCode([typeof(GoblinPlate).Assembly]);
         var made = Add(new Entity(null, "Goblin"));
         var madePlace = made.GetComponent<GoblinPlate>().Anchor;
@@ -710,7 +710,7 @@ public class UIRoot3DPlacementTests
         {
             Assert.That(madePlace, Is.Not.SameAs(made));
             Assert.That(made.Dependencies, Is.Empty, "made for the code, gone with it");
-            Assert.That(kept.Dependencies, Is.EqualTo(new[] { keptPlace }), "kept by the model");
+            Assert.That(saved.Dependencies, Is.EqualTo(new[] { savedPlace }), "saved in the model");
         });
     }
 
@@ -808,12 +808,12 @@ public class UIRoot3DPlacementTests
         });
     }
 
-    // Dragged in an editor and kept by the model: the markup no longer says where the plate stands.
+    // Dragged in an editor and saved in the model: the markup no longer says where the plate stands.
     [Test]
     public async Task AnEditedOffset_LeavesAPlaceTheModelKeeps()
     {
         var goblin = new Entity(null, "Goblin");
-        var kept = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+        var place = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
             new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
         Add(goblin);
         UseCode([typeof(GoblinPlate).Assembly]);
@@ -823,8 +823,8 @@ public class UIRoot3DPlacementTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept.Transform.Position.ToVector().X, Is.EqualTo(1d));
-            Assert.That(kept.Transform.Position.ToVector().Y, Is.EqualTo(0d));
+            Assert.That(place.Transform.Position.ToVector().X, Is.EqualTo(1d));
+            Assert.That(place.Transform.Position.ToVector().Y, Is.EqualTo(0d));
             Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero));
         });
     }

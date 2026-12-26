@@ -12,7 +12,7 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class WindowSystemAskTests
 {
-    // A window system whose thread is the one that made it, with its queue kept for the test to run.
+    // A window system whose thread is the one that made it, with its queue left for the test to run.
     private sealed class QueuedWindowSystem : IWindowSystem
     {
         private readonly Thread thread = Thread.CurrentThread;

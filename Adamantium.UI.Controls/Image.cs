@@ -800,7 +800,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
             .DrawRectangle(ground, new Rect(0, 0, Bounds.Width, Bounds.Height), CornerRadius);
       }
 
-      // THE GROUND ALONE, where the picture is switched off. Everything about the picture is kept - the file, the fit,
+      // THE GROUND ALONE, where the picture is switched off. Everything about the picture stays - the file, the fit,
       // the tiling - and none of it is painted.
       if (Source == null || !ShowsForeground) return;
 
@@ -918,7 +918,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       return !(BitmapImage.UseFrameArrayTextures && _bitmap is { FrameCount: > 1, IsLoaded: true });
    }
 
-   // The brush that paints the picture, kept and re-pointed rather than made per frame: a new brush every render is a
+   // The brush that paints the picture, reused and re-pointed rather than made per frame: a new brush every render is a
    // new object on a property every render, which is a change, which is another render.
    private ImageBrush Tiling(ImageSource image)
    {

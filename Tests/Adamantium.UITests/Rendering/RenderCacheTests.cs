@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests.Rendering;
 
 // GPU-free tests for the RenderCache lifecycle and update dispatch. Real controls,
-// fake render-unit factory. These are kept as permanent regression coverage.
+// fake render-unit factory. These stay as permanent regression coverage.
 [TestFixture]
 public class RenderCacheTests
 {
@@ -86,7 +86,7 @@ public class RenderCacheTests
         Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { control }));
     }
 
-    // A kept view (x:KeepAlive) left before the devices were made again: it comes back into a cache that has recorded
+    // A cached view (x:KeepAlive) left before the devices were made again: it comes back into a cache that has recorded
     // other things since, and nothing of it is dirty.
     [Test]
     public void AParkedViewAnotherCacheRecorded_IsDrawnOnItsReturn()
@@ -244,7 +244,7 @@ public class RenderCacheTests
     }
 
     // A PARKED control is detached on purpose and coming back (x:KeepAlive, an x:Load slot). Freeing its units would
-    // throw away exactly what parking exists to keep - rebuilding them IS the pause a kept view avoids - so the keep
+    // throw away exactly what parking exists to keep - rebuilding them IS the pause a cached view avoids - so the keep
     // signal is "attached OR parked", and only an unmarked detach means gone.
     [Test]
     public void Parked_Control_KeepsItsUnits_WhileOutOfTheTree()
@@ -278,11 +278,11 @@ public class RenderCacheTests
         ParkedSubtree.Unpark(c);
         RenderFrame();
 
-        Assert.That(_factory.Created, Has.Count.EqualTo(1), "the return must reuse what parking kept, not build again");
+        Assert.That(_factory.Created, Has.Count.EqualTo(1), "the return must reuse what parking held, not build again");
         Assert.That(unit.DeferDisposeCount, Is.EqualTo(0));
         // Keeping the units is worth nothing if the group does not go back into the paint order: the view returns BLANK,
         // which is exactly what the live stand showed.
-        Assert.That(_cache.PaintOrder, Does.Contain(c.RenderId), "a returned view has to be drawn again, not just kept");
+        Assert.That(_cache.PaintOrder, Does.Contain(c.RenderId), "a returned view has to be drawn again, not just retained");
     }
 
     [Test]
@@ -292,7 +292,7 @@ public class RenderCacheTests
         RenderFrame();
         var unit = _factory.Created.Single();
 
-        // Hide: skipped from drawing but still attached -> resources kept.
+        // Hide: skipped from drawing but still attached -> resources stay.
         c.Visibility = Visibility.Collapsed;
         RenderFrame();
         Assert.That(unit.DeferDisposeCount, Is.EqualTo(0));
@@ -927,7 +927,7 @@ public class RenderCacheTests
     }
 
     // A recolor that arrives while a frame is recorded (a Render flushing bindings) belongs to the next record: neither the
-    // window's own clear nor the one after every window has recorded may wipe it - a recycled row kept the old colors.
+    // window's own clear nor the one after every window has recorded may wipe it - a recycled row had the old colors.
     [Test]
     public void APaintMarkTakenDuringTheRecord_SurvivesTheClear()
     {
@@ -949,9 +949,9 @@ public class RenderCacheTests
     }
 
     // ...for the loop frame of that record only. A scope recorded once - a one-off snapshot of a visual records through
-    // the shared scope - kept every later mark for good, and the application never went idle again.
+    // the shared scope - retained every later mark for good, and the application never went idle again.
     [Test]
-    public void ALatePaintMark_IsKeptForTheFrameOfItsRecordOnly()
+    public void ALatePaintMark_LastsForTheFrameOfItsRecordOnly()
     {
         var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()).RenderMarks;
         var scope = marks.Default;
@@ -972,7 +972,7 @@ public class RenderCacheTests
     [Test]
     public void TwoRecordsAppliedInOneFrame_BuildAsTheLargerOfThem()
     {
-        var kept = AddControl(); DrawsRectangle(kept);
+        var remaining = AddControl(); DrawsRectangle(remaining);
         var gone = AddControl(); DrawsRectangle(gone);
         RenderFrame();
 
@@ -980,8 +980,8 @@ public class RenderCacheTests
         _cache.RecordFrame(_root);
         TreeLoop.MarksOf(_root).Clear();
 
-        DrawsRectangle(kept, Brushes.Blue);
-        kept.Invalidate();
+        DrawsRectangle(remaining, Brushes.Blue);
+        remaining.Invalidate();
         _cache.RecordFrame(_root);
         TreeLoop.MarksOf(_root).Clear();
 

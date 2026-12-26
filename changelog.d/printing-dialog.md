@@ -6,7 +6,7 @@
     which way up, the paper, the scale, pages to a sheet - are there for every printer and the PDF file; each of the
     printer's - copies and their order, two sides, color, quality, paper source, paper type - shows only when the printer
     chosen offers more than one choice of it, offering only those. Choices that cannot go together are put right by the
-    system, and the dialog shows what came back - the user's own choice is kept, and comes back with a printer that can
+    system, and the dialog shows what came back - the user's own choice stays, and comes back with a printer that can
     make it. A range that is no pages, or none the document has, stops printing until it is, and so does a printer
     still being asked what it can do.
   - `PrintPreview`: one sheet as it will be printed, drawn by the same layout that goes to the printer or the file.

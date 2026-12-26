@@ -52,7 +52,7 @@ public class SplitButton : DropDownButton
 
     private CommandSourceListener<SplitButton> _commandListener;
     private InputUIComponent _dropDownArea;
-    // The rows ticked, applied or not: kept between openings, applied as SelectedItems when the body is pressed.
+    // The rows ticked, applied or not: remembered between openings, applied as SelectedItems when the body is pressed.
     private readonly HashSet<object> _ticked = [];
     private bool _isApplying;
 
@@ -449,7 +449,7 @@ public class SplitButton : DropDownButton
         RefreshSelection();
     }
 
-    // A row taken out of the list loses a tick not applied yet; what is applied is the view-model's, kept as it is - a
+    // A row taken out of the list loses a tick not applied yet; what is applied is the view-model's, left as it is - a
     // list emptied to be filled anew tells removals too.
     protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
     {

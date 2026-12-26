@@ -151,7 +151,7 @@ public class GridAutoTrackTests
     // An Auto ROW holding a child that spans STAR columns. The provisional pass hands that child the star width it does
     // not know yet - zero - and a wrapping child answers that with a column of one word per line. That answer was going
     // straight into the row's Auto size, and since a track size only ever grows, the honest second measurement could
-    // never take it back: a two-line paragraph kept half the page, and everything under it was pushed off the bottom.
+    // never take it back: a two-line paragraph held half the page, and everything under it was pushed off the bottom.
     [Test]
     public void AnAutoRow_IsSizedByTheHONESTMeasurementOfAStarSpanningChild()
     {

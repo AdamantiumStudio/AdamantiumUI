@@ -8,7 +8,7 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls.Canvases;
 
-// THE APPLICATION'S FRAMES: each drawn as a frame item and kept in step with it both ways - its place and size, its
+// THE APPLICATION'S FRAMES: each drawn as a frame item and synced with it both ways - its place and size, its
 // title and note, its color. Joined and left through the collection, as a node is.
 internal sealed partial class CanvasGraphHost
 {
@@ -131,7 +131,7 @@ internal sealed partial class CanvasGraphHost
             }
             else
             {
-                // Kept while the canvas was away, or while another collection was followed: the model may have changed.
+                // Held while the canvas was away, or while another collection was followed: the model may have changed.
                 Show(model, item);
             }
 

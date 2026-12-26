@@ -283,7 +283,7 @@ public class TextStyleResourceTests
     }
 
     [Test]
-    public void InlinesThatReferencedAResource_AreNotKeptByTheirBlock()
+    public void InlinesThatReferencedAResource_AreNotHeldByTheirBlock()
     {
         var text = new TextBlock();
         var panel = new StackPanel { Children = { text } };

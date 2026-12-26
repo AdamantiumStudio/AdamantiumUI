@@ -17,7 +17,7 @@ public partial class ShapeItem : AdamantiumViewModel, ICanvasItem, ICanvasTransf
 {
     private CanvasArrowBrush _paint;
 
-    // The outline, kept and rebuilt only when what it is made of changes: a pen per record per shape would allocate for
+    // The outline, rebuilt only when what it is made of changes: a pen per record per shape would allocate for
     // every shape on screen every time the plane is drawn.
     private Pen _pen;
     private double _penWidth = double.NaN;
@@ -579,7 +579,7 @@ public partial class ShapeItem : AdamantiumViewModel, ICanvasItem, ICanvasTransf
 
                 // THROUGH THE ARROW PASS when the color is a plain one, which is what a line on a plane always is: the
                 // whole shape - shaft and both heads - is then decided per pixel from these two points, with no
-                // geometry built, kept or handed over. A line is the same thing with nothing on its ends.
+                // geometry built, stored or handed over. A line is the same thing with nothing on its ends.
                 if (PaintRun(session, placement, from, to, width)) return;
 
                 if (Shape != CanvasShape.Arrow)

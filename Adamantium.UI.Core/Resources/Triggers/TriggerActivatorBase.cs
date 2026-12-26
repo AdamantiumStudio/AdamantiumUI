@@ -22,7 +22,7 @@ public abstract class TriggerActivatorBase : ITriggerActivator
     private readonly Dictionary<ISetter, (IAdamantiumComponent Target, Action Teardown)> _applied = new();
     private bool _conditionMet;
     // Of a style whose selector tests the host's properties: the trigger is in force only while they hold. What its own
-    // condition last said is kept, to be applied again as the selector's come to hold or stop.
+    // condition last said is remembered, to be applied again as the selector's come to hold or stop.
     private readonly SelectorConditionActivator _selectorConditions;
     private bool _ownConditionMet;
 
@@ -154,7 +154,7 @@ public abstract class TriggerActivatorBase : ITriggerActivator
         if (_conditionMet && _trigger.EnterActions != null) InvokeActions(_trigger.EnterActions);
     }
 
-    // What each invoked action actually acted ON. Resolved at INVOKE time and kept, for the same reason the setters' targets
+    // What each invoked action actually acted ON. Resolved at INVOKE time and stored, for the same reason the setters' targets
     // are (see _applied): by teardown the template may have been rebuilt, and re-resolving the name would hand back the NEW
     // part - so the action would be undone on something it never touched, and whatever it left running on the OLD part
     // (a looping animation) would tick on forever.

@@ -110,6 +110,7 @@ public sealed class CefBindingGenerator : QuantumBindingGenerator
 
     private static void AddNamingPasses(ProcessingContext context, Module module)
     {
+        context.AddPreGeneratorPass(new CefCommentWordingPass(), ExecutionPassKind.PerTranslationUnit, module);
         context.AddPreGeneratorPass(new CheckFlagsEnumsPass(), ExecutionPassKind.PerTranslationUnit, module);
         context.AddPreGeneratorPass(new EnumItemsCleanupPass(), ExecutionPassKind.PerTranslationUnit, module);
         context.AddPreGeneratorPass(new EnumItemsRenamePass(CasePattern.PascalCase), ExecutionPassKind.PerTranslationUnit, module);

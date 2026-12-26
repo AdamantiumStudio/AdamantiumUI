@@ -1030,7 +1030,7 @@ public partial class BrushesViewModel : TabPageViewModel
     // stays precise at any depth. Mouse pan/zoom writes the base CenterX/Y and ZoomExp (two-way from FractalView).
     private void ApplyCenter()
     {
-        // Doubles throughout, with coarse and fine center parts kept apart, so deep zoom keeps its precision.
+        // Doubles throughout, with separate coarse and fine center parts, so deep zoom keeps its precision.
         var span = 1.5 / Math.Max(Math.Pow(10, _fractalZoomExp), 1e-4);
         LiveFractal.Center = new Vector2<double>(_fractalCenterX, _fractalCenterY);
         LiveFractal.CenterFine = new Vector2<double>(

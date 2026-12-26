@@ -75,7 +75,7 @@ public class AsyncAnswersTests
     {
         var provider = new ResourceProvider();
         var owner = new Adamantium.UI.Controls.Decorators.Border();
-        var lasting = new ResourceDictionary { ["Kept"] = 1 };
+        var lasting = new ResourceDictionary { ["Lasting"] = 1 };
         provider.AddSource(owner, lasting);
         Exception failure = null;
         using var stop = new CancellationTokenSource();
@@ -108,7 +108,7 @@ public class AsyncAnswersTests
                 var styles = new System.Collections.Generic.List<Style>();
                 while (!stop.IsCancellationRequested && failure == null)
                 {
-                    provider.FindResource("Kept");
+                    provider.FindResource("Lasting");
                     provider.FindResource("Key7");
                     styles.Clear();
                     provider.CollectStyles(styles);
@@ -126,7 +126,7 @@ public class AsyncAnswersTests
         Assert.Multiple(() =>
         {
             Assert.That(failure, Is.Null, failure?.ToString());
-            Assert.That(provider.FindResource("Kept"), Is.EqualTo(1));
+            Assert.That(provider.FindResource("Lasting"), Is.EqualTo(1));
         });
     }
 }

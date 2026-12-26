@@ -183,7 +183,7 @@ public static class AdamantiumPropertyMap
       }
 
       // First wins, exactly as the scan this replaces did: FlattenRegistered walks the CONCRETE type first and its bases
-      // after, so the most-derived declaration of a name is the one kept.
+      // after, so the most-derived declaration of a name is the one that stays.
       return FlattenedByName.GetOrAdd(type, BuildNameMap).GetValueOrDefault(name);
    }
 

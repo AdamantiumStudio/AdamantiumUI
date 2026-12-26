@@ -344,7 +344,7 @@ public partial class ElementItem : AdamantiumViewModel, ICanvasItem, ICanvasTran
         if (world.Width <= 0 || world.Height <= 0) return;
 
         // NEVER UNDER WHAT IS INSIDE IT. The layer already refuses to MEASURE a node narrower than its own contents,
-        // but for a node that width is kept on the model and the layer's correction never reached it - so a grip could
+        // but for a node that width is set on the model and the layer's correction never reached it - so a grip could
         // write a width of nothing onto the node and the node was drawn spilling out of a frame two pixels wide.
         var width = Math.Max(world.Width, Smallest.Width);
         var height = Math.Max(world.Height, Smallest.Height);

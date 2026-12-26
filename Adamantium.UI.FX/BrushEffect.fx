@@ -1201,7 +1201,7 @@ float4 FractalDeepColor(FractalFill it, float4 ref, float2 p, float2 half)
             pz = (Z + dz) + Zl;                               // full z at this true iteration
             if (dot(pz, pz) > 256.0) { escaped = true; break; }
             if (pi + 1 >= maxIt) { done = true; break; }
-            // Z*dz with the residue kept as its own product. Each product needs only RELATIVE precision, which a
+            // Z*dz with the residue carried as its own product. Each product needs only RELATIVE precision, which a
             // float has; what a single float could not do is REPRESENT Z closely enough in the first place.
             float2 zdz = float2(Z.x * dz.x - Z.y * dz.y, Z.x * dz.y + Z.y * dz.x)
                        + float2(Zl.x * dz.x - Zl.y * dz.y, Zl.x * dz.y + Zl.y * dz.x);

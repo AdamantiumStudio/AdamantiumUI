@@ -146,7 +146,7 @@ public class WholeLayerReflectionRenderTests
         return column;
     }
 
-    // A stroke draws by itself, its projection baked into it. In a layer drawn whole - kept drawn again each frame by a
+    // A stroke draws by itself, its projection baked into it. In a layer drawn whole - one drawn again each frame by a
     // living glow - a replayed frame lays it down in the layer's space as a walk does: when nothing changes, and when
     // something else moves.
     [TestCase(false)]

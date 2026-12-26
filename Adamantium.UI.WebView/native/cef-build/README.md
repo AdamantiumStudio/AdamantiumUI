@@ -9,7 +9,7 @@ these differences:
   behind Chromium's `ProprietaryCodecs` feature, off by default. `--enable-features=ProprietaryCodecs` turns it on.
 - **FFmpeg is a library of its own** (`is_component_ffmpeg=true`), in two variants: the one built with Chrome's codecs
   (H.264 and AAC decoders) and one built with Chromium's (without them). They export the same functions, so either
-  stands in as the file. The release archive carries the one without; the one with is kept apart (see below).
+  stands in as the file. The release archive carries the one without; the one with is stored apart (see below).
 - **No OpenH264**: `media_use_openh264=false`, or `proprietary_codecs` would link its H.264 encoder into libcef itself.
 - **The application chooses the components.** `patches/chromium-allowed-components.patch` adds
   `--allowed-components=<id>,<id>`: Component Updater registers only the components it lists, wherever they are
@@ -54,7 +54,7 @@ with 12 cores and 32 GB took about 2 hours, with 150 GB free.
 
 The FFmpeg with codecs is `out/Release_GN_x64/ffmpeg.dll` or `libffmpeg.so`, on a Mac
 `out/Release_GN_arm64/libffmpeg.dylib`. It carries software H.264 and AAC decoders, which need a patent license to be
-given to others, so it is not published: `fetch-cef -Codecs <file>` stages a copy kept by hand.
+given to others, so it is not published: `fetch-cef -Codecs <file>` stages a copy stored by hand.
 
 ## Checking
 

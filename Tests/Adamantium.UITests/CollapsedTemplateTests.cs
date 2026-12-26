@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>A COLLAPSED CONTROL BUILDS NOTHING until it is shown: a scroll bar with nothing to scroll, a page nobody has
-/// turned to. Its template is built the first time it stops being collapsed, and kept when it is collapsed again.</summary>
+/// turned to. Its template is built the first time it stops being collapsed, and stays when it is collapsed again.</summary>
 [TestFixture]
 public class CollapsedTemplateTests
 {
@@ -49,7 +49,7 @@ public class CollapsedTemplateTests
     }
 
     [Test]
-    public void CollapsedAgain_TheTemplateIsKept()
+    public void CollapsedAgain_TheTemplateStays()
     {
         var control = new Control { Visibility = Visibility.Collapsed, Template = Counted() };
         control.Visibility = Visibility.Visible;

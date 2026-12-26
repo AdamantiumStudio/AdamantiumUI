@@ -8,5 +8,5 @@
 
 ### Fixed
 
-- A disabled `RibbonGallery` looked enabled: its cells kept their full color. A disabled cell is faded now, picture
+- A disabled `RibbonGallery` looked enabled: its cells stayed in full color. A disabled cell is faded now, picture
   and name, as a ribbon button's icon is, in Fluent, Graphite and macOS.

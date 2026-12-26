@@ -97,7 +97,7 @@ public class Path : Shape
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        // No geometry: nothing taken - and no fit kept of the one before.
+        // No geometry: nothing taken - and no fit left of the one before.
         if (Data == null) return MeasureStrokedGeometry(default, availableSize);
         Data.RecalculateBounds();
         // Use the mesh contours for the exact miter extent only if the geometry is already tessellated (e.g. by a
@@ -111,7 +111,7 @@ public class Path : Shape
     protected override void OnRender(IDrawingContext context)
     {
         // No geometry -> nothing drawn (the geometry render unit dereferences the payload geometry, so none is given it -
-        // a Path mid-edit in the live designer), and no clone kept of the one before.
+        // a Path mid-edit in the live designer), and no clone left of the one before.
         DrawStretched(context.ForControl(this), Fill, Data, GetPen());
     }
 

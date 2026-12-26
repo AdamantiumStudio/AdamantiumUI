@@ -90,7 +90,7 @@ public partial class WebView : Control, IWebViewBrowserView, ITextEntry
 
     /// <summary>The CEF of the application the page is drawn by, bound from the view model; no page without it. It
     /// outlives the page: gone for a moment - a data context passing through null - it leaves the page on the one it
-    /// has, its history kept; another one makes the page again.</summary>
+    /// has, its history intact; another one makes the page again.</summary>
     public WebViewEngine Engine
     {
         get => GetValue<WebViewEngine>(EngineProperty);
@@ -232,7 +232,7 @@ public partial class WebView : Control, IWebViewBrowserView, ITextEntry
     {
         var view = (WebView)component;
         view.ShowPageBackground();
-        // Taken away - the page closed, or kept on: nothing to make again.
+        // Taken away - the page closed, or still there: nothing to make again.
         if (e.NewValue == null && (view.browser != null || view.closedItself))
         {
             return;

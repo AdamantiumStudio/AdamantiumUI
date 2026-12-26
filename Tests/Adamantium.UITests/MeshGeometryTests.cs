@@ -104,7 +104,7 @@ public class MeshGeometryTests
 
     // Refused before it is written: the mesh keeps nothing of a value it would not take.
     [Test]
-    public void AValueAFrozenMeshRefuses_IsNotKept()
+    public void AValueAFrozenMeshRefuses_IsNotStored()
     {
         var mesh = new MeshGeometry(Square, [0, 1, 2, 2, 3, 0], [Square]);
         mesh.Freeze();
@@ -157,7 +157,7 @@ public class MeshGeometryTests
 
     // Someone listening to it - a binding - does not make freezing undo what was made ready.
     [Test]
-    public void AMeshListenedTo_IsFrozenWithItsFillKept()
+    public void AMeshListenedTo_IsFrozenWithItsFillIntact()
     {
         var mesh = new MeshGeometry(Square, [0, 1, 2, 2, 3, 0], [Square]);
         mesh.PropertyChanged += (_, _) => { };

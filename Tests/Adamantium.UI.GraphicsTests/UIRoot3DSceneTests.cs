@@ -510,7 +510,7 @@ public class UIRoot3DSceneTests
             {
                 Assert.That(ui.ThemeManager, Is.Not.SameAs(application.ThemeManager), "not the application's themes");
                 Assert.That(started.Name, Is.EqualTo("Graphite"), "started on the application's");
-                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
+                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and still there when the application's changed");
             });
         }
         finally

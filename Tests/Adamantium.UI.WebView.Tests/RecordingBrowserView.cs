@@ -54,7 +54,7 @@ internal sealed class RecordingBrowserView : IWebViewBrowserView
     /// <summary>The bridge whose objects the page calls; none refuses its calls.</summary>
     public WebViewBridge Bridge { get; set; }
 
-    /// <summary>Says which addresses the page is kept from going to.</summary>
+    /// <summary>Says which addresses the page is barred from going to.</summary>
     public Func<string, bool> Refuse { get; set; }
 
     /// <summary>The page's zoom the browser gave last.</summary>

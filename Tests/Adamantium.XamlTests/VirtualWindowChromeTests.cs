@@ -292,7 +292,7 @@ public class VirtualWindowChromeTests
             Assert.That(window.Bounds.Size, Is.EqualTo(new Size<double>(window.ClientWidth, window.ClientHeight)));
             Assert.That(refitted, Is.GreaterThan(fitted.Width), "and fitted again when the content grew");
             Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.Manual), "a size given from outside ends the fitting");
-            Assert.That(window.ClientWidth, Is.EqualTo(700), "and is kept");
+            Assert.That(window.ClientWidth, Is.EqualTo(700), "and stays");
         });
     }
 

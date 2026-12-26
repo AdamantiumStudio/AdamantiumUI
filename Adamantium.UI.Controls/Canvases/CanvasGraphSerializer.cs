@@ -285,7 +285,7 @@ public static class CanvasGraphSerializer
                     : canvas.SelectionBrush?.Copy();
             var fill = Color(Text(entry, "fill")) is { } wash ? new SolidColorBrush(wash) : null;
 
-            // Kept to what a frame can draw: no outline thinner than nothing, no title strip taller than the frame.
+            // Limited to what a frame can draw: no outline thinner than nothing, no title strip taller than the frame.
             var frame = new CanvasFrameItem(world, Text(entry, "title"), stroke, fill);
             frame.Thickness = Math.Max(0, Number(entry, "thickness", frame.Thickness));
             frame.TitleHeight = Math.Clamp(Number(entry, "titleHeight", frame.TitleHeight), 0, world.Height);

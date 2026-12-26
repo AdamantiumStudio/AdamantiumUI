@@ -281,7 +281,7 @@ public class DockingRegionTests
         {
             Assert.That(docking.Hidden, Is.EqualTo(new object[] { output }));
             Assert.That(docking.Tools, Is.Empty);
-            Assert.That(docking.ViewModels, Does.Contain(output), "kept, not gone");
+            Assert.That(docking.ViewModels, Does.Contain(output), "still there, not gone");
             Assert.That(docking.PlacementOf(output).State, Is.EqualTo(PaneState.Hidden));
             Assert.That(region.ActiveViewModels, Does.Contain(output), "the region keeps it too");
         });

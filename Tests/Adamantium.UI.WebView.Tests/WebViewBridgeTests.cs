@@ -27,13 +27,13 @@ public class WebViewBridgeTests
     public void AScriptOfAnotherBridge_IsNotTakenAway()
     {
         var bridge = new WebViewBridge();
-        var kept = bridge.AddScriptToNewDocument("window.a = 1");
+        var own = bridge.AddScriptToNewDocument("window.a = 1");
         var other = new WebViewBridge().AddScriptToNewDocument("window.a = 1");
 
         Assert.Multiple(() =>
         {
             Assert.That(bridge.RemoveScriptFromNewDocument(other), Is.False);
-            Assert.That(bridge.ScriptsForNewDocuments, Is.EqualTo(new[] { kept }));
+            Assert.That(bridge.ScriptsForNewDocuments, Is.EqualTo(new[] { own }));
         });
     }
 

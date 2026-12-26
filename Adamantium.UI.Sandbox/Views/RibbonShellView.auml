@@ -1355,7 +1355,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <!-- The module last picked in the list, kept when the filter takes it out: what it is, what
+                        <!-- The module last picked in the list, even when the filter takes it out: what it is, what
                              it brings, and - under the rule - what can be done with it from where it stands. A question
                              comes up above the rule, in the free space. -->
                         <Border Grid.Column="2"
@@ -1660,7 +1660,7 @@
 
                 <RibbonGroup Header="{Localize RibbonShellStrings.View}" Icon="{ObservableResource ViewIcon}">
                     <!-- The state these show is the command's own, so this button, the one in the View tab and the one in
-                         the quick-access bar are three views of one value - not three values kept in step. -->
+                         the quick-access bar are three views of one value - not three values synchronized. -->
                     <RibbonToggleButton Content="{Localize RibbonShellStrings.Wireframe}"
                                         Icon="{ObservableResource WireframeIcon}"
                                         IsChecked="{Binding Commands.Wireframe.IsChecked, Mode=TwoWay}"

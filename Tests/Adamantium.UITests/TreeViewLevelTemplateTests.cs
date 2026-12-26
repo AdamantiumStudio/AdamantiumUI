@@ -70,10 +70,10 @@ public class TreeViewLevelTemplateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(asChild, Is.EqualTo((leaf, true, false)), "a recycled row kept its old level's look");
+            Assert.That(asChild, Is.EqualTo((leaf, true, false)), "a recycled row still has its old level's look");
             Assert.That(root.HeaderTemplate, Is.SameAs(branch));
             Assert.That(root.Styles, Does.Contain(rootStyle), "a row back on its level lost its style");
-            Assert.That(root.Styles, Does.Not.Contain(leafStyle), "a row back on its level kept the other's style");
+            Assert.That(root.Styles, Does.Not.Contain(leafStyle), "a row back on its level has the other's style");
         });
     }
 

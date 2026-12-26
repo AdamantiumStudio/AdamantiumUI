@@ -535,7 +535,7 @@ public class TreeViewVirtualizationTests
         Assert.That(Selected(tree), Is.EqualTo("a"));
 
         tree.SelectedItem = null;
-        Assert.That(Selected(tree), Is.Null, "the tree kept a selection it was told to let go of");
+        Assert.That(Selected(tree), Is.Null, "the tree still has a selection it was told to let go of");
 
         // ...and the same node again IS a change now, so whoever acts on it hears about it a second time.
         tree.SelectedItem = roots[0];

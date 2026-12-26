@@ -134,7 +134,7 @@ public class ThemeResourceOnColorTests
 
     // The accent's brush lives as long as the theme: following its color must not keep a pattern let go of.
     [Test]
-    public void APatternLetGo_IsNotKeptByTheAccent()
+    public void APatternLetGo_IsNotHeldByTheAccent()
     {
         var theme = Install(new Fluent());
         var let = LetGoOfAPatternInTheAccent();

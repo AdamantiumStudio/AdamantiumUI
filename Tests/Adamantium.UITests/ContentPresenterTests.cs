@@ -246,7 +246,7 @@ public class ContentPresenterTests
         {
             Assert.That(before, Is.EqualTo("first"));
             Assert.That(row.VisualChildren.OfType<TextBlock>().First().Text, Is.EqualTo("second"),
-                "the rebound container's presenter re-resolves its Content and the kept visual follows the new item");
+                "the rebound container's presenter re-resolves its Content and the reused visual follows the new item");
         });
     }
 

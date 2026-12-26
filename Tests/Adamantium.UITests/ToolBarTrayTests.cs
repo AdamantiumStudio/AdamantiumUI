@@ -678,13 +678,13 @@ public class ToolBarTrayTests
             Assert.That(third.Items.Cast<IUIComponent>().Select(command => At(command, root).Y).Distinct().Count(), Is.EqualTo(1),
                 "its commands on one line");
             Assert.That(new[] { RuleOf(second).Visibility, RuleOf(third).Visibility },
-                Is.EqualTo(new[] { Visibility.Visible, Visibility.Hidden }), "hidden, its room kept");
+                Is.EqualTo(new[] { Visibility.Visible, Visibility.Hidden }), "hidden, its room reserved");
             Assert.That(third.BeginsLine, Is.True);
             Assert.That(bar.RenderSize.Width, Is.LessThanOrEqualTo(root.Width + 0.5), "within the room");
         });
     }
 
-    // A command that began a line, taken off a bar no longer wrapping, is not kept alive by the bar. Unstyled commands:
+    // A command that began a line, taken off a bar no longer wrapping, is not left alive by the bar. Unstyled commands:
     // a style attached to one holds it itself.
     [TestCaseSource(nameof(StyleSets))]
     public void ACommandThatBeganALine_TakenOff_IsLetGo(System.Type styleSet)

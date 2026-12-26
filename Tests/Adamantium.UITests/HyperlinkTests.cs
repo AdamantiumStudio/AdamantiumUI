@@ -227,7 +227,7 @@ public class HyperlinkTests
     }
 
     [Test]
-    public void ABlockTheAuthorKeptOutOfTheKeyboard_StaysOut()
+    public void ABlockTheAuthorLeftOutOfTheKeyboard_StaysOut()
     {
         var text = new TextBlock { Focusable = false };
         var link = new Hyperlink();

@@ -20,7 +20,7 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
     private Vector2F _max = new(float.MinValue, float.MinValue);
 
     // The stroke's points in its drawing's own units, and the parameter block that carries them to the ink pass. Both
-    // are kept and re-pointed rather than made per frame - a stroke being drawn hands the same array over every frame
+    // are reused and re-pointed rather than made per frame - a stroke being drawn hands the same array over every frame
     // and simply says a higher count.
     private Vector2F[] _local;
     private float[] _widths;
@@ -157,7 +157,7 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
     }
 
     /// <summary>Moves the whole stroke. ONE field: the points are offsets from the origin, which is the reason they are
-    /// kept that way.</summary>
+    /// stored that way.</summary>
     public void Move(Vector2<double> worldDelta) => Origin += worldDelta;
 
     /// <summary>Scales the stroke into a new box, ink and all - a stroke made twice the size is drawn with a pen twice
@@ -263,11 +263,11 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
         if (run is { Count: > 1 }) runs.Add(run);
         if (!cut) return false;
 
-        foreach (var kept in runs)
+        foreach (var rest in runs)
         {
-            var start = turn.IsSomething ? turn.Apply(kept[0].At, pivot) : kept[0].At;
+            var start = turn.IsSomething ? turn.Apply(rest[0].At, pivot) : rest[0].At;
             var piece = new StrokeItem(start, Brush, Thickness);
-            foreach (var point in kept) piece.Add(turn.IsSomething ? turn.Apply(point.At, pivot) : point.At, point.Pressure);
+            foreach (var point in rest) piece.Add(turn.IsSomething ? turn.Apply(point.At, pivot) : point.At, point.Pressure);
 
             pieces.Add(piece);
         }
@@ -328,7 +328,7 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
     }
 
     // The box only ever GREW as points were appended, so a point that moves or leaves has to be measured again from
-    // scratch: a box kept from where the pointer used to be is a box that covers where the stroke no longer is.
+    // scratch: a box left from where the pointer used to be is a box that covers where the stroke no longer is.
     private void Rebuild()
     {
         _min = new Vector2F(float.MaxValue, float.MaxValue);
@@ -366,8 +366,8 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
         if (_points.Count < 3) return;
 
         var eased = Ease(_points);
-        var kept = Simplify(eased, Math.Max(tolerance, 1e-6), Thickness / 2);
-        var round = Round(kept, Math.Max(step, 1e-6));
+        var thinned = Simplify(eased, Math.Max(tolerance, 1e-6), Thickness / 2);
+        var round = Round(thinned, Math.Max(step, 1e-6));
 
         _points.Clear();
         _min = new Vector2F(float.MaxValue, float.MaxValue);
@@ -452,15 +452,15 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
     // while a gentle curve loses nine points in ten.
     private static List<StrokePoint> Simplify(StrokePoint[] source, double tolerance, double halfWidth)
     {
-        var kept = new List<StrokePoint> { source[0] };
-        Walk(source, 0, source.Length - 1, tolerance, halfWidth, kept);
-        kept.Add(source[^1]);
+        var thinned = new List<StrokePoint> { source[0] };
+        Walk(source, 0, source.Length - 1, tolerance, halfWidth, thinned);
+        thinned.Add(source[^1]);
 
-        return kept;
+        return thinned;
     }
 
     private static void Walk(StrokePoint[] source, int first, int last, double tolerance, double halfWidth,
-        List<StrokePoint> kept)
+        List<StrokePoint> thinned)
     {
         if (last <= first + 1) return;
 
@@ -484,9 +484,9 @@ public partial class StrokeItem : AdamantiumViewModel, ICanvasItem, ICanvasTrans
 
         if (worst <= tolerance) return;
 
-        Walk(source, first, at, tolerance, halfWidth, kept);
-        kept.Add(source[at]);
-        Walk(source, at, last, tolerance, halfWidth, kept);
+        Walk(source, first, at, tolerance, halfWidth, thinned);
+        thinned.Add(source[at]);
+        Walk(source, at, last, tolerance, halfWidth, thinned);
     }
 
     public bool HitTest(Vector2<double> world, double tolerance)

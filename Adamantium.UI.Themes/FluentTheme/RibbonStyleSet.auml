@@ -1456,7 +1456,7 @@
                                 ColumnDefinitions="Auto,Auto,Auto"
                                 VerticalAlignment="Stretch">
                             <!-- The command's OWN padding, not a fixed one: the size triggers tighten Padding for Medium and Small, and a
-                                 hardcoded value here kept the split button 56x30 where its neighbors were 24x22 - a
+                                 hardcoded value here left the split button 56x30 where its neighbors were 24x22 - a
                                  column stretched to fit it, and the icons beside it floating in the slack. -->
                             <Border x:Name="ActionArea" Grid.Row="0" Grid.Column="0"
                                     Padding="{TemplateBinding Padding}"

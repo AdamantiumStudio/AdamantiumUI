@@ -878,7 +878,7 @@ public class RectangleRenderUnit : RenderUnit<RectanglePayload>
     {
         if (drawCommand.Payload is not RectanglePayload inputPayload) return;
 
-        // Batchable rect: just repoint, even if a body exists (a full buffer once forced one); the body is kept but marked
+        // Batchable rect: just repoint, even if a body exists (a full buffer once forced one); the body stays but is marked
         // stale for EnsureMachinery.
         if (IsSdfBatchable(inputPayload) || IsGradientBatchable(inputPayload) || IsTexBatchable(inputPayload))
         {
@@ -1132,7 +1132,7 @@ public class EllipseRenderUnit : RenderUnit<EllipsePayload>
             return;
         }
 
-        // Machinery exists (a non-batchable ellipse, or a kept fallback body): update it incrementally.
+        // Machinery exists (a non-batchable ellipse, or a retained fallback body): update it incrementally.
         var oldPen = Payload.Pen;
         var oldBrush = Payload.BodyBrush?.Snapshot;
         var rebuild = Payload.RequiresBufferRebuild(inputPayload);
@@ -1354,7 +1354,7 @@ public class TextRenderUnit : RenderUnit<TextPayload>
     private void Freeze(Adamantium.Graphics.Fonts.FrozenGlyphRun run) =>
         TextComponent.GlyphRun = _drawsEffectsOnly ? run.EffectsOnly() : run;
 
-    /// <summary>Rebuilds the band of glyphs kept when the shown part of the text has left it. <paramref name="place"/>
+    /// <summary>Rebuilds the band of glyphs drawn when the shown part of the text has left it. <paramref name="place"/>
     /// is where the text is drawn now - its placement's newest matrix over its element's world - not
     /// <see cref="RenderUnit{TPayload}.Place(Matrix4x4F)"/>, whose copy of the placement a batched text does not
     /// refresh while it pans.</summary>

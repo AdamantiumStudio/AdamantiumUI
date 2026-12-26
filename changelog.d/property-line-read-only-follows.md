@@ -15,7 +15,7 @@
 - `IDockingRegion.ActiveDocument` is the document in front once a saved layout is loaded, or the tab before it closes with
   a tool active: it was one behind it in the same panel, so saving "the document" saved another than the one on screen.
 - A `PropertyGrid` line whose `IsReadOnly` changes while it is shown turns read-only, or editable again, at once: the
-  row kept the state it was built with.
+  row stayed in the state it was built with.
 - A `PropertyGrid` line whose own property - `IsReadOnly`, `IsVisible` - is bound to the view model with a
   `FallbackValue` shows the view model's value: every build of the rows read the fallback.
 - A `PropertyGrid` opens with the `NameColumnWidth` it is given: until its grip was dragged, the names stood 140 wide

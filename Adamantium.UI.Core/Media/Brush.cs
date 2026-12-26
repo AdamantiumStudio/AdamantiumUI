@@ -32,7 +32,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    private int _bakedHolds;
 
-   // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
+   // A sweep token held by every instance, so the brush is listed once per instance it paints in.
    private static readonly object Listed = new();
 
    // PAINT: a brush's own opacity changes only the color the units are baked with - never a shape, never a layout. Every
@@ -286,7 +286,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher, dispatcher))
              continue;
 
-         // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.
+         // Only elements are judged; parked ones stay. Discarded counts as gone even if RootVisual is still set.
          if (owner is FundamentalUIComponent { IsDiscarded: true } ||
              owner is IUIComponent { IsAttachedToVisualTree: false, IsParked: false })
          {

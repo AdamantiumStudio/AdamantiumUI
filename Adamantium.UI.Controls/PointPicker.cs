@@ -285,7 +285,7 @@ public class PointPicker : Control
 
     private void OnMarksCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) => ShowMarks();
 
-    // A presenter a mark on the canvas, in the marks' order: those there before kept for marks now, the rest let go.
+    // A presenter a mark on the canvas, in the marks' order: those there before reused for marks now, the rest let go.
     private void ShowMarks()
     {
         var marks = new List<IPointMark>();

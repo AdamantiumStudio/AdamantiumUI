@@ -21,7 +21,7 @@ public partial class WebViewFrameTests
         var expires = DateTimeOffset.UtcNow.AddDays(1);
         var cookie = new WebCookie
         {
-            Name = "kept",
+            Name = "basket",
             Value = "one",
             Path = "/shop",
             IsSecure = true,
@@ -39,11 +39,11 @@ public partial class WebViewFrameTests
             set = Finish(engine.SetCookieAsync(CookieSite, cookie));
             forSite = Finish(engine.GetCookiesAsync(CookieSite));
             all = Finish(engine.GetCookiesAsync());
-            deleted = Finish(engine.DeleteCookiesAsync(CookieSite, "kept"));
+            deleted = Finish(engine.DeleteCookiesAsync(CookieSite, "basket"));
             afterwards = Finish(engine.GetCookiesAsync(CookieSite));
         });
 
-        var read = forSite?.SingleOrDefault(found => found.Name == "kept");
+        var read = forSite?.SingleOrDefault(found => found.Name == "basket");
         Assert.Multiple(() =>
         {
             Assert.That(browsersOpen, Is.Zero, "asked with no browser open, nothing but the engine keeps CEF working");
@@ -57,9 +57,9 @@ public partial class WebViewFrameTests
             Assert.That(read?.SameSite, Is.EqualTo(WebCookieSameSite.Strict));
             Assert.That(read?.Expires, Is.EqualTo(expires).Within(TimeSpan.FromSeconds(1)));
             Assert.That(read?.Created, Is.Not.Null, "Chromium tells when it was made");
-            Assert.That(all?.Any(found => found.Name == "kept"), Is.True, "and among all of them");
+            Assert.That(all?.Any(found => found.Name == "basket"), Is.True, "and among all of them");
             Assert.That(deleted, Is.EqualTo(1));
-            Assert.That(afterwards?.Any(found => found.Name == "kept"), Is.False);
+            Assert.That(afterwards?.Any(found => found.Name == "basket"), Is.False);
         });
     }
 
@@ -134,7 +134,7 @@ public partial class WebViewFrameTests
     [Test]
     public void DeletingANameWithNoAddress_IsRefused()
     {
-        Assert.Throws<ArgumentException>(() => engine.DeleteCookiesAsync(name: "kept"));
+        Assert.Throws<ArgumentException>(() => engine.DeleteCookiesAsync(name: "basket"));
     }
 
     // On Windows and Linux, before the main graphics device is made, CEF is not started for cookies - it starts on that

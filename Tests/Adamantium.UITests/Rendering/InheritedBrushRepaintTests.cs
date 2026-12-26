@@ -274,7 +274,7 @@ public class InheritedBrushRepaintTests
     [Test]
     public void RecoloringTheBrush_RepaintsAnOWNEDBackgroundToo()
     {
-        // The half that already worked, kept as the control: if this ever fails the fault is somewhere else entirely.
+        // The half that already worked, here as the control: if this ever fails the fault is somewhere else entirely.
         var fill = new SolidColorBrush(Colors.Blue);
         var device = GpuTestDevice.Device;
         var factory = new RenderUnitFactory(device, new FontResourceFactory());

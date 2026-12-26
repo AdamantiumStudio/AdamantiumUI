@@ -16,7 +16,7 @@ public sealed class KeyboardFocus
    // What had the focus last in each focus scope, and in each window outside every scope; weak both ways.
    private readonly ConditionalWeakTable<IUIComponent, WeakReference<IInputComponent>> _focusedInScope = new();
 
-   // Weakly keyed: a scope dropped without leaving the tree is not kept by having once held the focus.
+   // Weakly keyed: a scope dropped without leaving the tree is not held by having once held the focus.
    private readonly ConditionalWeakTable<IInputComponent, IInputComponent> _focusScopes = new();
 
    // The last focused element per window, restored when that window is activated; weak so closed windows can go.
@@ -39,7 +39,7 @@ public sealed class KeyboardFocus
    public bool IsReturning { get; private set; }
 
    /// <summary>True while <see cref="LeaveWindow"/> lets the focus go: the element will get it back when the window is
-   /// activated again, so what it holds for the keyboard - a selection, say - is kept.</summary>
+   /// activated again, so what it holds for the keyboard - a selection, say - stays.</summary>
    public bool IsLeavingWindow { get; private set; }
 
    /// <summary>Raised once the focus has moved - the elements told, the keyboard's keys going to the new one - wherever

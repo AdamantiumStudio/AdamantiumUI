@@ -16,7 +16,7 @@
 
 ### Fixed
 
-- A group or mask drawn apart - a cut by a path, an opacity mask, a blend - kept textures of its own, a ring of them the
+- A group or mask drawn apart - a cut by a path, an opacity mask, a blend - held textures of its own, a ring of them the
   size of what it covered, from frame to frame, though it is drawn and laid down within one frame. A page of hundreds of
   cut groups held over 3 GB of GPU memory after a few zoom steps and the application stopped drawing. They share one
   store now, which lets go of what a frame did not need, and the same page stays at 1.4-2.1 GB.

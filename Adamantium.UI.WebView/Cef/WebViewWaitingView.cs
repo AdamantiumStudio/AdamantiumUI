@@ -7,7 +7,7 @@ namespace Adamantium.UI.WebView.Cef;
 
 /// <summary>
 /// The view of a page Chromium made for another to open, until the view that shows it takes it up: what the page says
-/// meanwhile - where it is, its title, whether it loads, its icon - is kept and told to that view then. Its frames go
+/// meanwhile - where it is, its title, whether it loads, its icon - is stored and told to that view then. Its frames go
 /// nowhere, and what it asks of a user who cannot see it - a dialog, a menu, another page - is refused.
 /// </summary>
 internal sealed class WebViewWaitingView : IWebViewBrowserView

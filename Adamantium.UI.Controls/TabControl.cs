@@ -544,11 +544,11 @@ public class TabControl : Selector
 
         // The selected tab still there keeps the selection wherever it now stands: one inserted before it moved its
         // index, and keeping the index selected its neighbor.
-        var kept = SelectedItem != null ? IndexOfItem(SelectedItem) : -1;
+        var standing = SelectedItem != null ? IndexOfItem(SelectedItem) : -1;
 
         var index = Items.Count == 0 ? -1
             : pending >= 0 ? pending
-            : kept >= 0 ? kept
+            : standing >= 0 ? standing
             : SelectedIndex < 0 ? (RequiresSelection ? 0 : -1)
             : SelectedIndex >= Items.Count ? Items.Count - 1
             : SelectedIndex;
@@ -1066,7 +1066,7 @@ public class TabControl : Selector
         }
     }
 
-    /// <summary>Ends a <see cref="CarryIn"/>: kept, the tab settles into the gap it opened; not kept, the strip closes the
+    /// <summary>Ends a <see cref="CarryIn"/>: staying, the tab settles into the gap it opened; leaving, the strip closes the
     /// gap and selects what it had before - the caller then takes the item out again. Nothing when no carry runs.</summary>
     public void EndCarryIn(bool keep)
     {
@@ -1474,7 +1474,7 @@ public class TabControl : Selector
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        // A tab outliving this control - kept by id, moved elsewhere - must not keep it alive.
+        // A tab outliving this control - held by id, moved elsewhere - must not keep it alive.
         _detached = true;
         FollowBusyOf(null);
 
@@ -2059,7 +2059,7 @@ public class TabControl : Selector
         var closed = Items[index];
         Items.RemoveAt(index);
 
-        // Closed for good, with the page it holds - only taken out, the tab kept its page alive and following the theme.
+        // Closed for good, with the page it holds - only taken out, the tab held its page alive and following the theme.
         if (closed is UIComponent { IsDiscarded: false } element) DiscardedVisuals.PublishSubtree(element);
     }
 

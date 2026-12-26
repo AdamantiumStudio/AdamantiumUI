@@ -6,7 +6,7 @@ using Adamantium.UI.Core.Dispatcher;
 namespace Adamantium.UI.Core.Localization;
 
 /// <summary>The bindings of one context that write again when the application's language changes - a {Localize}, a value
-/// written in the language's culture - kept by the context. Held weakly: a binding dropped without closing is not kept alive
+/// written in the language's culture - held by the context, and weakly: a binding dropped without closing is not left alive
 /// by the language.</summary>
 internal sealed class LanguageFollowers
 {

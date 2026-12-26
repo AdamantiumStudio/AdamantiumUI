@@ -278,7 +278,7 @@ public class ControlsTests
     }
 
     // A style adds its classes to each component's own collection and takes back those it added: a class one component
-    // adds is its own alone, kept when the style goes; the style's collection is never handed out, nor holds a component.
+    // adds is its own alone, and stays when the style goes; the style's collection is never handed out, nor holds a component.
     [Test]
     public void Classes_OfAStyle_AreAddedToEachComponentsOwn_AndTakenBack()
     {
@@ -302,7 +302,7 @@ public class ControlsTests
         {
             Assert.That(withStyle.Item1, Is.EqualTo(new[] { "Accent", "Mine" }));
             Assert.That(withStyle.Item2, Is.EqualTo(new[] { "Accent" }), "the style's classes not changed through a");
-            Assert.That(a.ClassNames, Is.EqualTo(new[] { "Mine" }), "the style's taken back, its own kept");
+            Assert.That(a.ClassNames, Is.EqualTo(new[] { "Mine" }), "the style's taken back, its own still there");
             Assert.That(held.IsAlive, Is.False, "the style holds no component it reached");
             Assert.That(((Setter)style.Setters[0]).Value, Is.EqualTo(Classes.Parse("Accent")), "the style's as it was");
         });
@@ -335,7 +335,7 @@ public class ControlsTests
         Assert.Multiple(() =>
         {
             Assert.That(afterFirst, Is.EqualTo(new[] { "Own", "Accent" }), "the second still gives Accent");
-            Assert.That(bar.ClassNames, Is.EqualTo(new[] { "Own" }), "Accent gone with the last giver, Own kept");
+            Assert.That(bar.ClassNames, Is.EqualTo(new[] { "Own" }), "Accent gone with the last giver, Own remains");
         });
     }
 

@@ -98,7 +98,7 @@ public class RibbonGalleryTests
     // The view a grouped gallery shows its source through is let go of with it: a source that outlives the gallery - a
     // view model's list - keeps neither.
     [Test]
-    public void AGroupedGalleryDiscarded_IsNotKeptByItsSource()
+    public void AGroupedGalleryDiscarded_IsNotHeldByItsSource()
     {
         var source = new System.Collections.ObjectModel.ObservableCollection<Choice> { new("a", "A"), new("b", "B") };
         var gallery = Discarded(source);

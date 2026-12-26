@@ -16,7 +16,7 @@ namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>A window of an application nobody is to see (<see cref="MacOSPlatform.IsHidden"/>): no NSWindow stands behind
 /// it, only the CAMetalLayer it is drawn into, so it can neither show nor take the keyboard. Where it is, how large, whether
-/// it is minimized and whether it is the active one is kept here, as AppKit would have told it.</summary>
+/// it is minimized and whether it is the active one is stored here, as AppKit would have told it.</summary>
 internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWorkerService
 {
     private const int DefaultWidth = 800;

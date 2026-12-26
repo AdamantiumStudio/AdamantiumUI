@@ -230,7 +230,7 @@ public class ThemeResourceExpression : BindingExpressionBase
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AdamantiumComponent, Router> Routers = new();
     private static readonly object RoutersLock = new();
 
-    // The handle this expression is registered under - kept so Unsubscribe can drop the exact entry rather than hunt for
+    // The handle this expression is registered under - stored so Unsubscribe can drop the exact entry rather than hunt for
     // it, and so the router never holds a strong reference back to us.
     private WeakReference<ThemeResourceExpression> _handle;
 

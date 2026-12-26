@@ -31,7 +31,7 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         Arrange(new Rect(size));
     }
 
-    /// <summary>Lays out the popups of each plate shown in its plane, kept inside the camera's view as the plate's plane
+    /// <summary>Lays out the popups of each plate shown in its plane, fitted in the camera's view as the plate's plane
     /// has it - a window's client area for them. After the plates stood where the camera sees them this frame.</summary>
     public void LayoutPopups()
     {
