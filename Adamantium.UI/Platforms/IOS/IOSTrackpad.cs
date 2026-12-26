@@ -22,7 +22,9 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
 
     private readonly AppleWheel _wheel = new(context);
     private Vector2<double> _panned;
+    private Vector2<double> _turned;
     private double _pinched;
+    private double _rotated;
     private IntPtr _glide;
     private Vector2<double> _speed;
     private double _shownAt;
@@ -38,16 +40,10 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
         }
 
         StopGliding();
-        Note(recognizer, view);
-        if (type == RawTrackpadEventType.Started)
-        {
-            _panned = Vector2<double>.Zero;
-        }
+        var moved = NoteScroll(recognizer, view, ref _panned);
 
-        // Not taken from the recognizer, which would forget how fast the fingers go.
-        var panned = ToVector(UIPanGestureRecognizer.TranslationIn(recognizer, view));
-        Scroll(type, panned - _panned);
-        _panned = panned;
+        // Fingers that rested and go on begin a pan with all they went before: nothing is to jump by it.
+        Scroll(type, type == RawTrackpadEventType.Started ? Vector2<double>.Zero : moved);
         var speed = ToVector(UIPanGestureRecognizer.VelocityIn(recognizer, view));
         if (UIGestureRecognizer.StateOf(recognizer) == UIGestureRecognizerState.Ended && speed.Length() > SlowestGlide)
         {
@@ -61,8 +57,7 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
     internal void Turn(IntPtr recognizer, IntPtr view)
     {
         StopGliding();
-        Note(recognizer, view);
-        var scrolled = ToVector(UIPanGestureRecognizer.TakeTranslation(recognizer, view));
+        var scrolled = NoteScroll(recognizer, view, ref _turned);
         var (position, modifiers, time) = (_position, _modifiers, Now);
         Post(() => _wheel.Turn(window, scrolled, position, modifiers, time));
     }
@@ -106,10 +101,17 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
         }
 
         Note(recognizer, view);
+        if (type == RawTrackpadEventType.Started)
+        {
+            _rotated = 0;
+        }
+
+        var rotated = UIRotationGestureRecognizer.RotationOf(recognizer);
         var turn = new RawTrackpadEventArgs(type, ManipulationKinds.Rotate, window, _position, _modifiers, Now)
         {
-            Rotation = double.RadiansToDegrees(UIRotationGestureRecognizer.TakeRotation(recognizer))
+            Rotation = double.RadiansToDegrees(rotated - _rotated)
         };
+        _rotated = rotated;
         Post(() => context.Pointers.ProcessTrackpad(turn));
     }
 
@@ -156,7 +158,19 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
         });
     }
 
-    // The pointer stands still under the fingers, and what was thrown glides under where it stood.
+    // How far it scrolled since `scrolled`, which becomes how far it has in all. UIKit moves the place of the gesture
+    // along with it, while the pointer, and what it scrolls, stands still. Not reset: UIKit would forget the speed.
+    private Vector2<double> NoteScroll(IntPtr recognizer, IntPtr view, ref Vector2<double> scrolled)
+    {
+        var last = UIGestureRecognizer.StateOf(recognizer) == UIGestureRecognizerState.Began
+            ? Vector2<double>.Zero
+            : scrolled;
+        scrolled = ToVector(UIPanGestureRecognizer.TranslationIn(recognizer, view));
+        Note(recognizer, view);
+        _position -= scrolled;
+        return scrolled - last;
+    }
+
     private void Note(IntPtr recognizer, IntPtr view)
     {
         _position = ToVector(UIGestureRecognizer.LocationIn(recognizer, view));

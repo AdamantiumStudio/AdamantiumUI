@@ -1,3 +1,4 @@
+using Adamantium.IOS.UIKit;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Platforms.MacOS;
 
@@ -8,7 +9,9 @@ namespace Adamantium.UI.Platforms.IOS;
 internal static class IOSKeys
 {
     private const uint KeyboardPage = 0x0007_0000;
+    private const uint Space = 0x2C;
     private const uint CapsLock = 0x39;
+    private const uint Globe = 0x29D;
     private const uint FirstModifier = 0xE0;
     private const uint LastModifier = 0xE7;
 
@@ -28,6 +31,10 @@ internal static class IOSKeys
 
     /// <summary>Whether the key is only held along with others.</summary>
     internal static bool IsModifier(uint usage) => usage is CapsLock or >= FirstModifier and <= LastModifier;
+
+    /// <summary>Whether the system switches the language by it: Globe, or Space with Control.</summary>
+    internal static bool SwitchesLanguage(uint usage, UIKeyModifierFlags held) => usage == Globe ||
+        usage == Space && held.HasFlag(UIKeyModifierFlags.Control) && !held.HasFlag(UIKeyModifierFlags.Command);
 
     /// <summary>Whether the key types a character, or begins one as a dead key does: letters, digits, signs and Space,
     /// on the number pad and on keyboards of other countries too.</summary>
