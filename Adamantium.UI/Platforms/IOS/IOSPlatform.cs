@@ -216,6 +216,49 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal IOSWindowWorker FindFilling(IOSScene scene) =>
         _windows.Find(window => window.IsShownIn(scene) && !window.Floats);
 
+    /// <summary>Has the windows that can float over the one that fills <paramref name="scene"/>; with none, the first
+    /// of them fills it.</summary>
+    internal void Arrange(IOSScene scene)
+    {
+        var shown = _windows.FindAll(window => window.IsShownIn(scene));
+        var filling = FindWindows(scene).Find(window => !window.CanFloat && (window.IsShown || window.IsAboutToShow)) ??
+                      shown.Find(window => window.CanFloat);
+        filling?.SetFloats(false);
+        foreach (var window in shown)
+        {
+            window.SetFloats(window.CanFloat && window != filling);
+        }
+
+        // Those that floated before may have come from a scene of another size.
+        PlaceFloating(scene);
+    }
+
+    /// <summary>The room for floating windows in <paramref name="scene"/>: all of it until a window fills it.</summary>
+    internal Rect FindRoom(IOSScene scene) =>
+        FindFilling(scene)?.Room ?? new Rect(0, 0, scene.Size.Width, scene.Size.Height);
+
+    /// <summary>Has all other windows kept from input while <paramref name="modal"/> is modal, and no longer.</summary>
+    internal void FollowModal(IOSWindowWorker modal)
+    {
+        // A copy, and asked anew for each: what loses its focus by it may open or close windows, the modal one too.
+        foreach (var window in _windows.FindAll(window => window != modal))
+        {
+            window.SetBlockedBy(modal, modal.IsModal);
+        }
+    }
+
+    /// <summary>Has the captions of the windows in <paramref name="scene"/> go on beside the system's buttons: UIKit
+    /// tells one of the windows of them, for all.</summary>
+    internal void LeaveRoomForButtons(IOSScene scene)
+    {
+        var windows = FindWindows(scene);
+        var buttons = windows.ConvertAll(window => window.MeasureButtons()).Find(room => room != default);
+        foreach (var window in windows)
+        {
+            window.LeaveRoomForButtons(buttons);
+        }
+    }
+
     /// <summary><paramref name="scene"/> has another size: keeps its floating windows where they can be reached.
     /// </summary>
     internal void PlaceFloating(IOSScene scene)
@@ -277,10 +320,14 @@ internal sealed class IOSPlatform : IApplicationPlatform
     /// </summary>
     internal void Move(IOSWindowWorker window, IOSScene scene)
     {
+        var left = window.Scene;
         foreach (var other in FindGroup(window).FindAll(other => other.Scene != scene))
         {
             other.GoInto(scene);
         }
+
+        Arrange(left);
+        Arrange(scene);
     }
 
     /// <summary>Closes the scene of one window. Any other left in it goes to where the user works.</summary>
@@ -300,9 +347,10 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Raise(left);
     }
 
-    // Over what their scene shows, as they lay over each other.
-    private static void Raise(List<IOSWindowWorker> windows)
+    // Over what the active scene shows, as they lay over each other.
+    private void Raise(List<IOSWindowWorker> windows)
     {
+        Arrange(ActiveScene);
         foreach (var window in windows.FindAll(window => window.IsShown))
         {
             window.ComeInFront();

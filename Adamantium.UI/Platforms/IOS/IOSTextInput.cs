@@ -98,6 +98,17 @@ internal sealed class IOSTextInput : ITextInputTarget
     /// <summary>The window has the keys no longer, and is about to let its focus go.</summary>
     internal void LeaveKeys() => _hasKeys = false;
 
+    /// <summary>The window takes no input for a while, though UIKit may still give it the keys: nothing is typed until
+    /// <see cref="TakeKeys"/>, which brings the keyboard back as it was left.</summary>
+    internal void StopTyping()
+    {
+        LeaveKeys();
+        if (_textView != IntPtr.Zero && UIResponder.IsFirst(_textView))
+        {
+            UIResponder.BecomeFirst(_keysView);
+        }
+    }
+
     private void Follow(bool showsKeyboard)
     {
         CaretMoved?.Invoke();

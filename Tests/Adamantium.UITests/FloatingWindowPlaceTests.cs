@@ -35,6 +35,23 @@ public class FloatingWindowPlaceTests
         Assert.That(place.X, Is.LessThan(Room.Right - 40));
     }
 
+    [TestCase(480, 360, true)]
+    [TestCase(1000, 360, true)]
+    [TestCase(480, 700, true)]
+    [TestCase(1000, 700, false)]
+    [TestCase(1200, 360, false)]
+    [TestCase(480, 720, false)]
+    public void AWindowThatFits_LeavesRoomUnlessItIsAsLarge(double width, double height, bool leaves) =>
+        Assert.That(FloatingWindowPlace.LeavesRoom(width, height, Room), Is.EqualTo(leaves));
+
+    [Test]
+    public void AWindowNobodyPlaced_LiesInTheMiddle() => Assert.That(
+        FloatingWindowPlace.Center(new Rect(5, 7, 480, 360), Room), Is.EqualTo(new Rect(260, 194, 480, 360)));
+
+    [Test]
+    public void AWindowLargerThanTheRoom_IsCenteredFromItsCorner() => Assert.That(
+        FloatingWindowPlace.Center(new Rect(0, 0, 1400, 900), Room), Is.EqualTo(new Rect(0, 24, 1400, 900)));
+
     [Test]
     public void AWindowSmallerThanWhatIsToBeSeenOfIt_StaysWhole()
     {
