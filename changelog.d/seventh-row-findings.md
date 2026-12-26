@@ -2,7 +2,7 @@
 
 - On a page in a browser a pane of a `DockingArea` can be torn off: it floats over the page in a window of its own size
   with a caption, is carried by the mouse and docked back. Before, it covered the whole page, with no way back.
-- Sound plays on a page: `AudioPlayerControl` and `Spectrum` work there with files. Stations do not yet.
+- Sound plays on a page: `AudioPlayerControl` and `Spectrum` work there, with files and stations.
 
 ### Changed
 
@@ -21,3 +21,4 @@
 - `TileSplit.Shares` in markup was not applied: each part added after it moved the shares on.
 - A `ParticleView` made by an item template did not play.
 - Fluent: the pin and the cross of the only tab of a strip were drawn dark on the accent in the light variant.
+- `AudioPlayerControl` as a `Bar` showed nothing of a station that says no song: its name stands there now.
