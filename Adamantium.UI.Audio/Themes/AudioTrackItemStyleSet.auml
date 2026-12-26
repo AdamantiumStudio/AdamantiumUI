@@ -11,9 +11,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="local:AudioTrackItem">
                     <Grid x:Name="Row" ColumnDefinitions="28,*,120,64,34" AutomationProperties.Name="{TemplateBinding Title}">
-                        <TextBlock x:Name="Number" Text="{Ancestor local:AudioTrackItem, Number}" Foreground="{ObservableResource TextFillColorTertiary}"/>
-                        <TextBlock x:Name="Title" Grid.Column="1" Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                        <TextBlock x:Name="Number" VerticalAlignment="Center"
+                                   Text="{Ancestor local:AudioTrackItem, Number}"
+                                   Foreground="{ObservableResource TextFillColorTertiary}"/>
+                        <TextBlock x:Name="Title" Grid.Column="1" VerticalAlignment="Center"
+                                   Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="{TemplateBinding Codec}" TextTransform="Uppercase"
                                        Foreground="{ObservableResource TextFillColorTertiary}"/>
                             <TextBlock x:Name="Dot" Text="·" Visibility="Collapsed"
@@ -22,6 +25,7 @@
                                        Foreground="{ObservableResource TextFillColorTertiary}"/>
                         </StackPanel>
                         <TextBlock x:Name="Length" Grid.Column="3" HorizontalTextAlignment="Right"
+                                   VerticalAlignment="Center"
                                    Text="{Ancestor local:AudioTrackItem, Duration, Converter={TimeSpanToClockTextConverter}}"
                                    Foreground="{ObservableResource TextFillColorTertiary}"/>
                         <TextBlock x:Name="Live" Grid.Column="3" HorizontalTextAlignment="Right" Visibility="Collapsed"

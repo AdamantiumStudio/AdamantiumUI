@@ -27,14 +27,14 @@ internal static unsafe class IOSPressMethods
     [UnmanagedCallersOnly]
     private static void OnBegan(IntPtr self, IntPtr selector, IntPtr presses, IntPtr uiEvent)
     {
-        var isForInputMethod = false;
+        var isForSystem = false;
         var all = NSSet.ToArray(presses);
         for (var index = 0; index < NSArray.CountOf(all); index++)
         {
-            isForInputMethod |= PressesOf(self)?.Press(UIPress.KeyOf(NSArray.ObjectAt(all, index))) == true;
+            isForSystem |= PressesOf(self)?.Press(UIPress.KeyOf(NSArray.ObjectAt(all, index))) == true;
         }
 
-        if (isForInputMethod)
+        if (isForSystem)
         {
             UIResponder.PassOnPresses(self, selector, presses, uiEvent);
         }

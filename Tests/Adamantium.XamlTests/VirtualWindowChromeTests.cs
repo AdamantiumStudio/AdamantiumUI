@@ -3,6 +3,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
@@ -379,6 +380,89 @@ public class VirtualWindowChromeTests
             Assert.That(left, Is.GreaterThanOrEqualTo(-0.5));
             Assert.That(left + row.RenderSize.Width, Is.LessThanOrEqualTo(area.RenderSize.Width + 0.5));
         });
+    }
+
+    // An iPad lays its own buttons over the corner of a window smaller than the screen: the caption has only its
+    // background there, and all goes back once the window fills the screen.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheSystemsButtons_AreLeftRoomBeside(string theme)
+    {
+        const double room = 96;
+        var window = Attached(theme, customChrome: true);
+        window.LeftWindowCommands = Enumerable.Range(1, 2)
+            .Select(index => new WindowCommand { Label = $"Horn {index}" }).ToList();
+        var bar = TitleBarOf(window);
+        LayOut();
+        var usual = LeftmostButton();
+        var usualWidth = bar.RenderSize.Width;
+
+        window.SystemButtonsInset = new Thickness(room, 0, 0, 0);
+        LayOut();
+        var beside = LeftmostButton();
+        var width = bar.RenderSize.Width;
+        var dragged = window.CaptionDragRect;
+
+        window.SystemButtonsInset = default;
+        LayOut();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(usual, Is.LessThan(room), "the caption begins at the window's edge");
+            Assert.That(beside, Is.EqualTo(usual + room).Within(0.5));
+            Assert.That(dragged.X, Is.GreaterThanOrEqualTo(room));
+            Assert.That(width, Is.EqualTo(usualWidth), "the background is under the system's buttons too");
+            Assert.That(LeftmostButton(), Is.EqualTo(usual).Within(0.5));
+        });
+
+        double LeftmostButton() => bar.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.RenderSize.Width > 0).Min(button => button.WorldTransform.M41);
+
+        void LayOut()
+        {
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(800, 340));
+                window.Arrange(new Rect(0, 0, 800, 340));
+            }
+        }
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void TheRightCommands_GiveWayToTheSystemsButtons(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.Title = "Helm";
+        window.RightWindowCommands = Enumerable.Range(1, 5)
+            .Select(index => new WindowCommand { Label = $"Horn {index}" }).ToList();
+        var bar = TitleBarOf(window);
+        var close = (UIComponent)bar.GetTemplateChild("PART_CloseButton");
+        LayOut();
+        var usual = bar.HasOverflowWindowCommands;
+
+        window.SystemButtonsInset = new Thickness(200, 0, 0, 0);
+        LayOut();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(usual, Is.False, "all of them fit");
+            Assert.That(bar.HasOverflowWindowCommands, Is.True);
+            Assert.That(close.WorldTransform.M41 + close.RenderSize.Width, Is.LessThanOrEqualTo(560.5));
+        });
+
+        void LayOut()
+        {
+            window.ClientWidth = 560;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(560, 340));
+                window.Arrange(new Rect(0, 0, 560, 340));
+            }
+        }
     }
 
     // The "..." button is there only for the commands that have no room, and its menu holds those alone.

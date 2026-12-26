@@ -9,7 +9,8 @@ using Adamantium.UI.Core.Input.Raw;
 namespace Adamantium.UI.Platforms.IOS;
 
 /// <summary>The fingers and the pencil on one window, as pointers of its elements.</summary>
-internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput input, IOSTextInput text)
+internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput input, IOSWindowCarrier carrier,
+    IOSTextInput text)
 {
     // By UIKit's object, which is the same one for as long as the finger is down.
     private readonly Dictionary<IntPtr, uint> _pointers = [];
@@ -51,7 +52,10 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
             IsPrimary = id == _firstFinger,
             Properties = isPencil ? ReadPencil(touch, view) : ReadFinger(touch)
         };
-        context.Dispatcher.Post(() => Hand(told));
+
+        // Now: the window itself may be carried on before this is handed on.
+        var onScreen = window.PointToScreen(position);
+        context.Dispatcher.Post(() => Hand(told, onScreen));
     }
 
     /// <summary>The window closes: what is still on it presses nothing.</summary>
@@ -65,7 +69,7 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
         _pointers.Clear();
     }
 
-    private void Hand(RawPointerEventArgs told)
+    private void Hand(RawPointerEventArgs told, PixelPoint onScreen)
     {
         if (window.IsClosed)
         {
@@ -74,8 +78,8 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
             return;
         }
 
-        input.MoveTo(window.PointToScreen(told.Position), window.DpiScale.X);
-        context.Pointers.ProcessEvent(told);
+        input.MoveTo(onScreen, window.DpiScale.X);
+        carrier.Pass(told, onScreen, context.Pointers);
         text.FollowPointer(told);
         if (told is { PointerType: PointerType.Pen, EventType: RawPointerEventType.Up })
         {
@@ -85,7 +89,7 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
     }
 
     private void Cancel(uint id) =>
-        context.Pointers.ProcessEvent(EndOf(id, PointerType.Touch, RawPointerEventType.Cancel));
+        carrier.Pass(EndOf(id, PointerType.Touch, RawPointerEventType.Cancel), input.Position, context.Pointers);
 
     private RawPointerEventArgs EndOf(uint id, PointerType pointer, RawPointerEventType type) =>
         new(type, window, Vector2<double>.Zero, InputModifiers.None, unchecked((uint)Environment.TickCount64))

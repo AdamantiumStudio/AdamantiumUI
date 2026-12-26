@@ -63,6 +63,10 @@ internal static partial class BrowserPage
     [JSImport("holdMouse", Module)]
     public static partial void HoldMouse(int id);
 
+    /// <summary>How much is seen of a window, its shadow too: 0 to 1.</summary>
+    [JSImport("setOpacity", Module)]
+    public static partial void SetOpacity(int id, double opacity);
+
     [JSImport("setCursor", Module)]
     public static partial void SetCursor(string name);
 

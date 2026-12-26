@@ -54,7 +54,7 @@ public partial class AudioPlayerViewModel : TabPageViewModel, IDisposable
     /// <summary>The page's player, which plays the <see cref="Tracks"/>: kept while another tab is shown, so the music
     /// goes on and the list goes on to its next track; made when the page is first shown - on the window's thread, where
     /// it says what it does -, and let go as the application ends.</summary>
-    public AudioPlayer Player => _player ??= new AudioPlayer { Tracks = Tracks };
+    public AudioPlayer Player => _player ??= new AudioPlayer { Tracks = Tracks, HasSystemControls = true };
 
     public AudioPlayerView[] Views { get; } = Enum.GetValues<AudioPlayerView>();
 

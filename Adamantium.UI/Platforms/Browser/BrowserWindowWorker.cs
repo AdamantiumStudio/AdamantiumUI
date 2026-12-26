@@ -38,7 +38,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         _window = window;
         _canvas = _platform.Add(this);
         window.Closed += OnWindowClosed;
-        _floats = window is WindowBase { FloatsOnPage: true };
+        _floats = window is WindowBase { FloatsOverOthers: true };
         var isOverPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name, Extent(window.ClientWidth, window.Width),
             Extent(window.ClientHeight, window.Height), _floats);
 
@@ -49,6 +49,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
             another.ShowCaption();
         }
 
+        UpdateOverlayTraits();
         SetPosition(window.Left, window.Top);
         BrowserPage.EnableInputMethod(_canvas, !_isInputMethodOff);
         window.SetHandle(_canvas);
@@ -204,8 +205,16 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
     /// <summary>The user let go of the window they carried.</summary>
     public void EndMove() => ((WindowBase)_window).RaiseWindowMoveCompleted();
 
+    /// <summary>By the page: the shadow of a floating window fades with it.</summary>
+    public bool AppliesWindowOpacity => true;
+
     public void UpdateOverlayTraits()
     {
+        if (_canvas != 0)
+        {
+            var opacity = _window.WindowOpacity;
+            BrowserPage.SetOpacity(_canvas, double.IsNaN(opacity) ? 1 : Math.Clamp(opacity, 0, 1));
+        }
     }
 
     public void RaiseWithoutActivation()

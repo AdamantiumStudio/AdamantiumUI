@@ -415,7 +415,8 @@ public class TitleBar : Control
 
         var sides = _dragArea.VisualParent.VisualChildren.OfType<IMeasurableComponent>()
             .Where(part => !ReferenceEquals(part, _dragArea)).Sum(part => part.DesiredSize.Width);
-        var others = sides - _rightCommands.DesiredSize.Width - (_rightOverflowButton?.DesiredSize.Width ?? 0);
+        var others = Padding.Left + Padding.Right + sides - _rightCommands.DesiredSize.Width -
+                     (_rightOverflowButton?.DesiredSize.Width ?? 0);
         return Math.Max(0, available - others - TitleInset() - Math.Clamp(TitleWidth(), MinTitleRoom, MaxTitleRoom));
     }
 
