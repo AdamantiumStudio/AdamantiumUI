@@ -2,7 +2,7 @@
 
 - On a page in a browser a pane of a `DockingArea` can be torn off: it floats over the page in a window of its own size
   with a caption, is carried by the mouse and docked back. Before, it covered the whole page, with no way back.
-- Sound plays on a page: `AudioPlayerControl` and `Spectrum` work there with files. Stations do not yet.
+- Sound plays on a page: `AudioPlayerControl` and `Spectrum` work there, with files and stations.
 
 ### Changed
 
