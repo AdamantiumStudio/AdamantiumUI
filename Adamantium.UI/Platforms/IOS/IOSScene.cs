@@ -1,4 +1,5 @@
 using System;
+using Adamantium.Apple.CoreGraphics;
 using Adamantium.Apple.Foundation;
 using Adamantium.IOS.UIKit;
 
@@ -42,6 +43,12 @@ internal sealed class IOSScene(IOSWindowWorker window)
 
     /// <summary>The frames a second that display shows.</summary>
     internal double RefreshRate { get; private set; }
+
+    /// <summary>How large the scene is, in points.</summary>
+    internal CGSize Size { get; private set; }
+
+    /// <summary>UIKit gave the window that fills the scene its size.</summary>
+    internal void TakeSize(CGSize size) => Size = size;
 
     /// <summary>Asks iPadOS for the scene; <paramref name="onRefused"/>, a block, is called if it gives none.</summary>
     internal void Open(IntPtr onRefused)

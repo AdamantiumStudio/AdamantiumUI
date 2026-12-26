@@ -42,8 +42,8 @@ internal static unsafe class IOSContentView
 
     private static void HandTouches(IntPtr view, IntPtr touches, IntPtr uiEvent, RawPointerEventType type)
     {
-        // UIKit may still tell of touches as their window closes.
-        if (ObjCManagedObject.Get<IOSWindowWorker>(view) is not { } window)
+        // UIKit may still tell of touches as their window closes, or once a modal one keeps it from input.
+        if (ObjCManagedObject.Get<IOSWindowWorker>(view) is not { IsBlocked: false } window)
         {
             return;
         }

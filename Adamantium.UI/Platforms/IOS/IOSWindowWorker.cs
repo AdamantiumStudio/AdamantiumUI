@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Apple.CoreGraphics;
 using Adamantium.Apple.Foundation;
 using Adamantium.Apple.ObjectiveC;
@@ -8,6 +10,7 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Platforms.IOS;
@@ -43,6 +46,16 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     // Where a floating window was put, in points of the scene; how near it can be there, the scene decides.
     private Rect _wanted;
 
+    // Until someone puts it elsewhere.
+    private bool _isCentered;
+
+    // What the window fitted to its content before it filled the scene, which ends that.
+    private SizeToContent _savedFitting;
+
+    // The modal windows that keep this one from input, and those of them it is over while it is modal itself.
+    private readonly HashSet<IOSWindowWorker> _blockers = [];
+    private readonly HashSet<IOSWindowWorker> _exempt = [];
+
     // How far what the window draws is slid up for the keyboard, in points.
     private double _raised;
     private bool _slidesOnceReleased;
@@ -63,6 +76,16 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Whether the window lies over the others as large as it is, and not over the whole scene.</summary>
     internal bool Floats { get; private set; }
 
+    /// <summary>Whether the window floats where another fills the scene: one that was made to, or is smaller than the
+    /// scene it was opened in.</summary>
+    internal bool CanFloat { get; private set; }
+
+    /// <summary>Whether a modal window keeps this one from input.</summary>
+    internal bool IsBlocked { get; private set; }
+
+    /// <summary>Whether the window keeps the others from input.</summary>
+    internal bool IsModal { get; private set; }
+
     internal IOSTouches Touches { get; private set; }
 
     internal IOSPointer Pointer { get; private set; }
@@ -76,7 +99,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     public void SetWindow(IWindow window)
     {
         _window = window;
-        Floats = window is WindowBase { FloatsOverOthers: true };
+        CanFloat = window is WindowBase { FloatsOverOthers: true } || FloatsForItsSize();
+        Floats = CanFloat;
         TextInput = new IOSTextInput(window, context);
         TextInput.SetSecret(_isTextSecret);
         TextInput.CaretMoved += FollowCaret;
@@ -111,6 +135,12 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
             return;
         }
 
+        if (!Floats)
+        {
+            Scene.TakeSize(UIView.BoundsOf(Handle).Size);
+        }
+
+        platform.LeaveRoomForButtons(Scene);
         var frame = Floats ? UIView.BoundsOf(Handle) : FindBelowStatusBar();
         if (frame == UIView.FrameOf(_belowStatusBar) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
         {
@@ -138,15 +168,57 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Puts a floating window where it is wanted, or as near to there as the scene has room.</summary>
     internal void PlaceFloating()
     {
-        if (!Floats || Handle == IntPtr.Zero || platform.FindFilling(Scene) is not { } filling)
+        var room = platform.FindRoom(Scene);
+        if (!Floats || Handle == IntPtr.Zero || room.Width <= 0 || room.Height <= 0)
         {
             return;
         }
 
-        var place = FloatingWindowPlace.Fit(_wanted, filling.Room);
+        if (_isCentered)
+        {
+            _wanted = FloatingWindowPlace.Center(_wanted, room);
+        }
+
+        var place = FloatingWindowPlace.Fit(_wanted, room);
         _corner = new CGPoint(place.X, place.Y);
         UIView.SetFrame(Handle, new CGRect(place.X, place.Y - _raised, place.Width, place.Height));
         context.Dispatcher.Post(TellPosition);
+    }
+
+    /// <summary>Has the window float where it was, or fill the scene.</summary>
+    internal void SetFloats(bool floats)
+    {
+        if (Floats == floats || Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        Floats = floats;
+        _raised = 0;
+        CALayer.SetShadow(UIView.LayerOf(Handle), ShadowDrop, ShadowRadius, floats ? ShadowOpacity : 0);
+        if (floats)
+        {
+            PlaceFloating();
+        }
+        else
+        {
+            _savedFitting = _window.SizeToContent;
+            UIView.SetFrame(Handle, new CGRect(0, 0, Scene.Size.Width, Scene.Size.Height));
+        }
+
+        LayOut();
+
+        // Once the window has its size back, which would end the fitting again.
+        context.Dispatcher.Post(FitAgain);
+    }
+
+    private void FitAgain()
+    {
+        if (Floats && _savedFitting != SizeToContent.Manual)
+        {
+            _window.SetCurrentValue(WindowBase.SizeToContentProperty, _savedFitting);
+            _savedFitting = SizeToContent.Manual;
+        }
     }
 
     /// <summary>Moves a floating window as its user carries it, in pixels.</summary>
@@ -291,6 +363,13 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         // Another window may have the keyboard by now, and is told of it next.
         if (!_window.IsClosed && !_window.IsActive && platform.IsActive(this))
         {
+            if (IsBlocked)
+            {
+                // It may be in another scene, one the user closed too.
+                FindBlocker()?.Activate();
+                return;
+            }
+
             _window.BecomeActive(context.UIApplication);
             TextInput.TakeKeys();
             if (Floats && !platform.IsInFront(this))
@@ -334,6 +413,96 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
     });
 
+    /// <summary>One that turns modal after another kept it from input is over that one from now on.</summary>
+    public void UpdateModal() => platform.RunOnMainThread(() =>
+    {
+        if (IsModal == _window.IsModal)
+        {
+            return;
+        }
+
+        IsModal = _window.IsModal;
+        _exempt.Clear();
+        if (IsModal)
+        {
+            _exempt.UnionWith(_blockers);
+        }
+
+        FollowBlockers();
+        platform.FollowModal(this);
+    });
+
+    /// <summary>Has the window kept from input by <paramref name="modal"/>, or by that one no more.</summary>
+    internal void SetBlockedBy(IOSWindowWorker modal, bool isBlocked)
+    {
+        if (isBlocked)
+        {
+            _blockers.Add(modal);
+        }
+        else
+        {
+            _blockers.Remove(modal);
+            _exempt.Remove(modal);
+        }
+
+        FollowBlockers();
+    }
+
+    private void FollowBlockers()
+    {
+        var isBlocked = _blockers.Any(modal => !_exempt.Contains(modal));
+        if (IsBlocked == isBlocked || Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        IsBlocked = isBlocked;
+
+        // The view under the content takes the touches then, and does nothing with them.
+        UIView.SetIgnoresTouches(_content, isBlocked);
+        if (isBlocked)
+        {
+            LetInputGo();
+        }
+        else
+        {
+            TakeInputAgain();
+        }
+    }
+
+    private void LetInputGo()
+    {
+        Trackpad.StopGliding();
+        TextInput.StopTyping();
+        Touches.LetGo();
+        Pointer.LetGo();
+        platform.ReleaseKeys();
+
+        // A handler that ran in the calls above may have closed the modal window, and the input is back already.
+        if (IsBlocked)
+        {
+            BlockedWindowInput.LetGo(_window);
+        }
+    }
+
+    // Still the active one if the modal window was never seen: only its focus and its keyboard are to come back.
+    private void TakeInputAgain()
+    {
+        if (_window.IsActive)
+        {
+            FocusManager.EnterWindow(_window);
+            TextInput.TakeKeys();
+        }
+        else
+        {
+            BecomeActive();
+        }
+    }
+
+    // The modal window that has the input instead of this one; null while the user sees none.
+    private IOSWindowWorker FindBlocker() =>
+        IsBlocked ? _blockers.FirstOrDefault(modal => !modal.IsBlocked && modal.IsShown) : null;
+
     public void ShowWindow(WindowState windowState) => Show(windowState != WindowState.Minimized);
 
     public void HideWindow() => Show(false);
@@ -358,7 +527,11 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// window that belongs to it, such as a dialog, stays over it and has the keyboard then.</summary>
     internal void TakeKeyboard()
     {
-        if (platform.IsUnderFloatingAlone(this))
+        if (FindBlocker() is { } blocker)
+        {
+            blocker.Activate();
+        }
+        else if (platform.IsUnderFloatingAlone(this))
         {
             UIWindow.MakeKey(Handle);
         }
@@ -379,12 +552,13 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
             return;
         }
 
-        foreach (var window in shown)
+        // Those a modal one keeps from input first: one it opened may fill the scene, and is not to hide it.
+        foreach (var window in shown.OrderBy(window => !window.IsBlocked))
         {
             UIWindow.MakeKeyAndVisible(window.Handle);
         }
 
-        UIWindow.MakeKey((shown.FindLast(window => !window.Floats) ?? this).Handle);
+        UIWindow.MakeKey((shown.FindLast(window => !window.Floats && !window.IsBlocked) ?? this).Handle);
     }
 
     public PixelPoint ScreenToClient(PixelPoint screen)
@@ -404,6 +578,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         if (Floats && double.IsFinite(left) && double.IsFinite(top))
         {
+            _isCentered = false;
             _wanted = new Rect(left / _scale, top / _scale, _wanted.Width, _wanted.Height);
             platform.RunOnMainThread(PlaceFloating);
         }
@@ -413,9 +588,15 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// </summary>
     public void SetSize(double clientWidth, double clientHeight)
     {
-        if (Floats && double.IsFinite(clientWidth) && double.IsFinite(clientHeight))
+        if (CanFloat && double.IsFinite(clientWidth) && double.IsFinite(clientHeight))
         {
             _wanted = new Rect(_wanted.X, _wanted.Y, clientWidth, clientHeight);
+            if (_window.SizeToContent == SizeToContent.Manual)
+            {
+                // A size it was given while it fills the scene is the one it floats with.
+                _savedFitting = SizeToContent.Manual;
+            }
+
             platform.RunOnMainThread(PlaceFloating);
 
             // UIKit lays out no window that is hidden, as one is until its first frame, and no frame is of no size.
@@ -474,6 +655,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         if (Floats && platform.Carrier.Carry(this, grab))
         {
+            _isCentered = false;
             _wanted = new Rect(_corner.X, _corner.Y - _raised, _wanted.Width, _wanted.Height);
             _raised = 0;
             PlaceFloating();
@@ -484,11 +666,21 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         Scene = platform.ActiveScene;
         Handle = UIWindow.Create(Scene.Handle);
+        if (Scene.Handle != IntPtr.Zero)
+        {
+            // UIKit makes a window as large as its scene.
+            Scene.TakeSize(UIView.BoundsOf(Handle).Size);
+        }
+
         UpdateOverlayTraits();
         if (Floats)
         {
+            // One as large as its content has the room for it until that is measured: of no size it draws nothing.
+            var room = platform.FindRoom(Scene);
+            var width = FindExtent(_window.ClientWidth, _window.Width);
+            var height = FindExtent(_window.ClientHeight, _window.Height);
             _wanted = new Rect(FiniteOrZero(_window.Left) / Scene.Scale, FiniteOrZero(_window.Top) / Scene.Scale,
-                FiniteOrZero(_window.ClientWidth), FiniteOrZero(_window.ClientHeight));
+                width > 0 ? width : room.Width, height > 0 ? height : room.Height);
             CALayer.SetShadow(UIView.LayerOf(Handle), ShadowDrop, ShadowRadius, ShadowOpacity);
             PlaceFloating();
         }
@@ -533,8 +725,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _window.UpdateClientSizeFromPlatform(size.Width, size.Height);
     }
 
-    // The room for floating windows: all that is below the status bar.
-    private Rect Room
+    /// <summary>The room for floating windows over this one: all that is below the status bar.</summary>
+    internal Rect Room
     {
         get
         {
@@ -544,6 +736,44 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     }
 
     private static double FiniteOrZero(double value) => double.IsFinite(value) ? value : 0;
+
+    // As its author has it, before the platform gives it one; 0 of none.
+    private static double FindExtent(double client, double outer) =>
+        double.IsFinite(client) && client > 0 ? client : FiniteOrZero(outer);
+
+    // Whether the window is another than the first and leaves something to be seen of the one it opens over: it would
+    // lie in the middle of a scene of its own, or be stretched over it.
+    private bool FloatsForItsSize()
+    {
+        if (!IsAnother || _window.State != WindowState.Normal || FindUnder() is not { } under)
+        {
+            return false;
+        }
+
+        var width = FindExtent(_window.ClientWidth, _window.Width);
+        var height = FindExtent(_window.ClientHeight, _window.Height);
+        var fits = _window.SizeToContent;
+        var hasWidth = width > 0 || fits is SizeToContent.Width or SizeToContent.WidthAndHeight;
+        var hasHeight = height > 0 || fits is SizeToContent.Height or SizeToContent.WidthAndHeight;
+        var room = platform.FindRoom(under.Scene);
+        if (!hasWidth || !hasHeight || !FloatingWindowPlace.LeavesRoom(width, height, room))
+        {
+            return false;
+        }
+
+        if (_window is WindowBase window)
+        {
+            _isCentered = window.StartupLocation != WindowStartupLocation.Manual;
+            window.SeenWith ??= under._window;
+        }
+
+        return true;
+    }
+
+    // What the window opens over: the one it belongs to, or the one the user sees, or the first, not seen yet.
+    private IOSWindowWorker FindUnder() => SeenWith is { } other && platform.FindWindow(other.Handle) is { } worker
+        ? worker
+        : platform.FindFilling(platform.ActiveScene) ?? platform.FindWindow(context.UIApplication.MainWindow.Handle);
 
     // Where it was put, not where the keyboard has it slid to for a while.
     private void TellPosition()
@@ -559,25 +789,32 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         var bounds = UIView.BoundsOf(_root);
         var insets = UIView.SafeAreaInsetsOf(_root);
-        LeaveRoomForButtons(insets);
         var top = _window.UseCustomChrome ? insets.Top : FindTopBelowButtons(insets);
         return new CGRect(insets.Left, top, bounds.Size.Width - insets.Left - insets.Right, bounds.Size.Height - top);
     }
 
-    // Over a window smaller than the screen the system lays buttons of its own, from iPadOS 26 on: the window's caption
-    // goes on beside them.
-    private void LeaveRoomForButtons(UIEdgeInsets safeArea)
+    /// <summary>The room the system's own buttons take, from iPadOS 26 on, over a scene smaller than the screen. None
+    /// too if UIKit does not tell this window of them: it tells one in a scene.</summary>
+    internal Thickness MeasureButtons()
     {
-        var room = default(Thickness);
-        if (_window.UseCustomChrome && OperatingSystem.IsIOSVersionAtLeast(26))
+        if (!OperatingSystem.IsIOSVersionAtLeast(26))
         {
-            var beside = UIView.InsetsOf(_root, UIViewLayoutRegion.CreateBesideCorners());
-            var left = beside.Left - safeArea.Left;
-            var right = beside.Right - safeArea.Right;
-            // The same on both sides is the screen's round corners alone: the buttons are at one side.
-            room = left == right ? default : new Thickness(left, 0, right, 0);
+            return default;
         }
 
+        var safeArea = UIView.SafeAreaInsetsOf(_root);
+        var beside = UIView.InsetsOf(_root, UIViewLayoutRegion.CreateBesideCorners());
+        var left = beside.Left - safeArea.Left;
+        var right = beside.Right - safeArea.Right;
+        // The same on both sides is the screen's round corners alone: the buttons are at one side.
+        return left == right ? default : new Thickness(left, 0, right, 0);
+    }
+
+    /// <summary>Has the caption of the window go on beside the system's buttons, that lie over what fills the scene.
+    /// </summary>
+    internal void LeaveRoomForButtons(Thickness buttons)
+    {
+        var room = Floats || !_window.UseCustomChrome ? default : buttons;
         if (_buttonsRoom != room)
         {
             _buttonsRoom = room;
@@ -614,6 +851,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
                 platform.OpenScene(this);
                 return;
             }
+
+            platform.Arrange(Scene);
         }
 
         UIWindow.SetHidden(Handle, false);
@@ -645,9 +884,13 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         {
             platform.CloseScene(Scene);
         }
-        else if (hadKeys)
+        else
         {
-            platform.ActivateFront(Scene);
+            platform.Arrange(Scene);
+            if (hadKeys)
+            {
+                platform.ActivateFront(Scene);
+            }
         }
 
         platform.CloseFirstIfEmpty();
@@ -658,7 +901,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
                               context.UIApplication.MainWindow is { } main && !ReferenceEquals(main, _window);
 
     // Whether a window that is another gets a scene: one that belongs to a window is seen with that one.
-    private bool IsForScene => !Floats && _window.Owner == null && platform.CanOpenScenes;
+    private bool IsForScene => !CanFloat && _window.Owner == null && platform.CanOpenScenes;
 
     // A window that shares a scene is closed by its own caption alone.
     private void ShowCaption() => (_window as WindowBase)?.ShowCaption();

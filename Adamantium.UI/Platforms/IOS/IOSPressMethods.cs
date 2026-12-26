@@ -18,8 +18,9 @@ internal static unsafe class IOSPressMethods
         .AddMethod("pressesCancelled:withEvent:",
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, void>)&OnEnded, "v@:@@");
 
-    // Null once the window has closed: UIKit may still tell of keys.
-    private static IOSPresses PressesOf(IntPtr view) => ObjCManagedObject.Get<IOSWindowWorker>(view)?.Presses;
+    // Null once the window has closed, as UIKit may still tell of keys, and while a modal one keeps it from input.
+    private static IOSPresses PressesOf(IntPtr view) =>
+        ObjCManagedObject.Get<IOSWindowWorker>(view) is { IsBlocked: false } window ? window.Presses : null;
 
     [UnmanagedCallersOnly]
     private static byte CanBecomeFirst(IntPtr self, IntPtr selector) => 1;

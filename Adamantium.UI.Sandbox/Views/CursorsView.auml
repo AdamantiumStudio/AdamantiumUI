@@ -1,7 +1,9 @@
 <View xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions">
-    <!-- DataContext is the CursorsViewModel: a tile for every standard cursor, shown while the pointer is over it. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <!-- DataContext is the CursorsViewModel: a tile for every standard cursor, shown while the pointer is over it.
+         Text that can be selected would show its own cursor instead. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  TextBlock.IsTextSelectionEnabled="False">
         <StackPanel Orientation="Vertical" Margin="24">
             <TextBlock Text="{Localize CursorsStrings.Hint}" Opacity="0.7" TextWrapping="WrapByWords"
                        Margin="0,0,0,10"/>
