@@ -85,6 +85,7 @@ public class TabTearOffBehavior : Behavior<TabControl>
         var window = new Window
         {
             FloatsOverOthers = true,
+            SeenWith = _tabs.GetWindow(),
             RemembersPlacement = false,
             ClientWidth = content.Width,
             DataContext = e.Item,

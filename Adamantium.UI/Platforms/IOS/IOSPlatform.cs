@@ -171,14 +171,25 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
     internal void Unregister(IOSWindowWorker window) => _windows.Remove(window);
 
-    /// <summary>Notes that <paramref name="window"/> lies over the others from now on.</summary>
+    /// <summary>Notes that <paramref name="window"/> lies over the others from now on, but those seen with it, which
+    /// stay over it.</summary>
     internal void PutInFront(IOSWindowWorker window)
     {
-        if (_windows.Remove(window))
+        if (!_windows.Remove(window))
         {
-            _windows.Add(window);
+            return;
+        }
+
+        _windows.Add(window);
+        foreach (var other in FindSeenWith(window))
+        {
+            PutInFront(other);
         }
     }
+
+    /// <summary>The windows that belong to <paramref name="window"/> or came out of it, those behind first.</summary>
+    internal List<IOSWindowWorker> FindSeenWith(IOSWindowWorker window) =>
+        _windows.FindAll(other => other.IsSeenWith(window));
 
     /// <summary>The window of that handle; null for none.</summary>
     internal IOSWindowWorker FindWindow(IntPtr handle) => _windows.Find(window => window.Handle == handle);
@@ -247,42 +258,104 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
         var scene = new IOSScene(window);
         _scenes.Add(scene);
-        window.GoInto(scene);
+        Move(window, scene);
         scene.Open(_onRefused);
+    }
+
+    /// <summary>Has <paramref name="window"/> seen in <paramref name="scene"/>, with all that are seen with it.
+    /// </summary>
+    internal void Move(IOSWindowWorker window, IOSScene scene)
+    {
+        window.GoInto(scene);
+        foreach (var other in FindSeenWith(window))
+        {
+            if (other.Scene != scene)
+            {
+                Move(other, scene);
+            }
+        }
     }
 
     /// <summary>Closes the scene of one window. Any other left in it goes to where the user works.</summary>
     internal void CloseScene(IOSScene scene)
     {
         _scenes.Remove(scene);
-        if (ActiveScene == scene)
-        {
-            ActiveScene = _scenes.Find(other => other.Handle != IntPtr.Zero) ?? _scenes[0];
-        }
-
-        foreach (var window in FindWindows(scene))
+        Leave(scene, FindOther(scene) ?? _scenes[0]);
+        var left = FindWindows(scene);
+        foreach (var window in left)
         {
             window.GoInto(ActiveScene);
-        }
-
-        if (scene.IsActive)
-        {
-            // First, or on a full screen the home screen is shown in between, for seconds.
-            ActiveScene.Activate();
+            if (window.IsShown)
+            {
+                PutInFront(window);
+            }
         }
 
         scene.Close();
+        if (left.Exists(window => window.IsShown))
+        {
+            ActivateFront(ActiveScene);
+        }
     }
+
+    /// <summary>Closes the first scene once nothing is shown in it and the user has others: its windows wait to be
+    /// shown again.</summary>
+    internal void CloseFirstIfEmpty()
+    {
+        var first = _scenes[0];
+        if (first.Handle == IntPtr.Zero || FindFront(first) != null || FindOther(first) is not { } next)
+        {
+            return;
+        }
+
+        Leave(first, next);
+        foreach (var window in FindWindows(first))
+        {
+            window.LeaveScene();
+        }
+
+        first.Close();
+    }
+
+    /// <summary>Brings <paramref name="scene"/> in front of the user.</summary>
+    internal void Activate(IOSScene scene) => scene.Activate(_onRefused);
 
     /// <summary>iPadOS gives no scene: the windows that wait for one share that of the others.</summary>
     internal void GiveUpScenes()
     {
         foreach (var scene in _scenes.FindAll(scene => scene.IsAwaited))
         {
-            CloseScene(scene);
-            scene.Window.ShareScene();
+            var waiting = _windows.FindAll(window => window.IsShownIn(scene));
+            scene.GiveUp();
+            if (scene == _scenes[0])
+            {
+                waiting.ForEach(window => window.GoInto(ActiveScene));
+            }
+            else
+            {
+                CloseScene(scene);
+            }
+
+            waiting.ForEach(window => window.ShareScene());
         }
     }
+
+    // The user goes on in the next, brought in front first: else a full screen shows the home screen for seconds.
+    private void Leave(IOSScene scene, IOSScene next)
+    {
+        if (ActiveScene == scene)
+        {
+            ActiveScene = next;
+        }
+
+        if (scene.IsActive)
+        {
+            Activate(ActiveScene);
+        }
+    }
+
+    private IOSScene FindOther(IOSScene scene) =>
+        _scenes.Find(other => other != scene && other.Handle != IntPtr.Zero);
 
     /// <summary>The user opened the application, or opened it again, or a window of it: its windows go into the scene
     /// of <paramref name="handle"/>, and the first starts it.</summary>
@@ -295,8 +368,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
         if (FindSceneFor(handle) is not { } scene)
         {
-            // Asked for by the user, not the application.
-            CloseEmpty(handle);
+            // Asked for by the user, not the application: closed as it comes into sight.
             return;
         }
 
@@ -383,9 +455,9 @@ internal sealed class IOSPlatform : IApplicationPlatform
     {
         if (FindScene(handle) is not { } scene)
         {
-            if (isInSight)
+            if (isInSight && UIScene.TakesWindows(handle))
             {
-                // Closed out of sight, which iPadOS puts off, and opened again by the user meanwhile.
+                // Or closed out of sight, which iPadOS puts off, and opened again by the user meanwhile.
                 CloseEmpty(handle);
             }
 
@@ -462,8 +534,8 @@ internal sealed class IOSPlatform : IApplicationPlatform
         empty.Take(handle);
         InvokeAsync(() =>
         {
-            // First, as in CloseScene.
-            ActiveScene.Activate();
+            // First, as in Leave.
+            Activate(ActiveScene);
             empty.Close();
         });
     }

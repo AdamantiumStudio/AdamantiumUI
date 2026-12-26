@@ -707,6 +707,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// others as large as it is.</summary>
     internal bool FloatsOverOthers { get; init; }
 
+    /// <summary>The window that one which floats came out of, and is seen with where windows are apart from each other,
+    /// as on an iPad. Unlike an <see cref="Owner"/> it neither holds this one above itself nor closes it.</summary>
+    internal IWindow SeenWith { get; set; }
+
     /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
     internal void ShowCaption()
     {

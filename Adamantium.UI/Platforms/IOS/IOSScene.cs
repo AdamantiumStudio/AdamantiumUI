@@ -96,15 +96,23 @@ internal sealed class IOSScene(IOSWindowWorker window)
         }
     }
 
-    /// <summary>Brings the scene in front of the user, one the system took back too.</summary>
-    internal void Activate()
+    /// <summary>Brings the scene in front of the user, one the system took back too; one that was closed is opened
+    /// again, as <see cref="Open"/> does.</summary>
+    internal void Activate(IntPtr onRefused)
     {
         if (_session != IntPtr.Zero)
         {
             Adamantium.IOS.UIKit.UIApplication.ActivateScene(UISceneSessionActivationRequest.CreateFor(_session),
                 IntPtr.Zero);
         }
+        else if (!IsAwaited)
+        {
+            Open(onRefused);
+        }
     }
+
+    /// <summary>iPadOS gives no scene.</summary>
+    internal void GiveUp() => IsAwaited = false;
 
     internal void SetInFront(bool isInFront) => _isInFront = isInFront;
 

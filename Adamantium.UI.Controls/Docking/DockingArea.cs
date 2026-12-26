@@ -2118,6 +2118,7 @@ public class DockingArea : Panel
 
             var fresh = window.Handle == IntPtr.Zero;
             window.Content = area;
+            window.SeenWith = Owner.HostWindow;
             if (fresh)
             {
                 window.Show();

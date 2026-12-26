@@ -170,6 +170,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     internal bool IsShownIn(IOSScene scene) => IsShown && Scene == scene;
 
+    /// <summary>Whether the window belongs to that of <paramref name="other"/>, or came out of it.</summary>
+    internal bool IsSeenWith(IOSWindowWorker other) => SeenWith is { } window && ReferenceEquals(window, other._window);
+
     /// <summary>Whether the window is at a point of its scene, in pixels.</summary>
     internal bool IsAt(PixelPoint point)
     {
@@ -336,24 +339,33 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
         if (platform.ActiveScene != Scene)
         {
-            Scene.Activate();
+            platform.Activate(Scene);
         }
 
         TakeKeyboard();
     });
 
-    /// <summary>Becomes the window of its scene that has the keyboard, in front of the others but the floating ones.
-    /// </summary>
+    /// <summary>Becomes the window of its scene that has the keyboard, in front of the others but the floating ones. A
+    /// window that belongs to it, such as a dialog, stays over it and has the keyboard then.</summary>
     internal void TakeKeyboard()
     {
+        if (!platform.IsUnderFloatingAlone(this))
+        {
+            platform.PutInFront(this);
+            UIWindow.MakeKeyAndVisible(Handle);
+            foreach (var other in platform.FindSeenWith(this))
+            {
+                if (other.IsShownIn(Scene))
+                {
+                    other.TakeKeyboard();
+                }
+            }
+        }
+
         if (platform.IsUnderFloatingAlone(this))
         {
             UIWindow.MakeKey(Handle);
-            return;
         }
-
-        platform.PutInFront(this);
-        UIWindow.MakeKeyAndVisible(Handle);
     }
 
     public PixelPoint ScreenToClient(PixelPoint screen)
@@ -577,7 +589,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         if (!wasShown)
         {
             platform.PutInFront(this);
-            GoTo(_window.Owner);
+            GoTo(SeenWith);
             if (IsAnother && IsForScene)
             {
                 platform.OpenScene(this);
@@ -610,6 +622,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         {
             platform.ActivateFront(Scene);
         }
+
+        platform.CloseFirstIfEmpty();
     }
 
     // Not the one the application began with, and one the user works in.
@@ -622,12 +636,23 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     // A window that shares a scene is closed by its own caption alone.
     private void ShowCaption() => (_window as WindowBase)?.ShowCaption();
 
-    // Into the scene of the window it belongs to, if to any.
-    private void GoTo(IWindow owner)
+    // The window it belongs to or came out of, if any.
+    private IWindow SeenWith => _window.Owner ?? (_window as WindowBase)?.SeenWith;
+
+    // Into the scene of another window, if there is one; its own is closed then.
+    private void GoTo(IWindow other)
     {
-        if (owner != null && platform.FindWindow(owner.Handle) is { } worker && worker.Scene != Scene)
+        if (other == null || platform.FindWindow(other.Handle) is not { } worker || worker.Scene == Scene)
         {
-            GoInto(worker.Scene);
+            return;
+        }
+
+        var own = Scene;
+        platform.Move(this, worker.Scene);
+        if (own.Window == this)
+        {
+            platform.CloseScene(own);
+            Activate();
         }
     }
 
