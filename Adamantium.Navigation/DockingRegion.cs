@@ -174,6 +174,8 @@ public sealed class DockingRegion : IDockingRegion
 
     public bool Activate(object viewModel) => PaneOf(viewModel) is { } pane && _host.Activate(pane.Id);
 
+    public bool BringToFront(object viewModel) => PaneOf(viewModel) is { } pane && _host.BringToFront(pane.Id);
+
     public async Task<bool> CloseAsync(object viewModel) =>
         PaneOf(viewModel) is { } pane && await _host.CloseAsync([pane.Id]) == 1;
 
