@@ -21,3 +21,4 @@
 - `TileSplit.Shares` in markup was not applied: each part added after it moved the shares on.
 - A `ParticleView` made by an item template did not play.
 - Fluent: the pin and the cross of the only tab of a strip were drawn dark on the accent in the light variant.
+- `AudioPlayerControl` as a `Bar` showed nothing of a station that says no song: its name stands there now.

@@ -631,6 +631,11 @@
                                     </DataTemplate>
                                 </Marquee.ContentTemplate>
                             </Marquee>
+                            <!-- Of a station that says no song, its name. -->
+                            <TextBlock x:Name="Station" VerticalAlignment="Center" FontSize="12" TextTrimming="CharEllipses"
+                                       Visibility="Collapsed" Foreground="{ObservableResource TextFillColorSecondary}"
+                                       Text="{Ancestor local:AudioPlayerControl, TrackTitle}"
+                                       AutomationProperties.AutomationId="AudioStation"/>
                             <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
                                         Visibility="Collapsed">
                                 <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="12" Height="12"
@@ -724,9 +729,16 @@
                             <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, StreamTitle}" Value="{x:Null}">
+                            <Setter TargetName="Station" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor local:AudioPlayerControl, IsLive}" Value="false">
+                            <Setter TargetName="Station" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Buffering">
                             <Setter TargetName="MiniSpectrum" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Station" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Buffering" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="BufferingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
@@ -739,6 +751,7 @@
                             <Setter TargetName="Buffering" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="BufferingArc" Property="IsActive" Value="False"/>
                             <Setter TargetName="Song" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="Station" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Reconnecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ReconnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
@@ -747,6 +760,7 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, State}" Value="Connecting">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="Station" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Connecting" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="ConnectingArc" Property="IsActive" Value="True"/>
                         </DataTrigger>
