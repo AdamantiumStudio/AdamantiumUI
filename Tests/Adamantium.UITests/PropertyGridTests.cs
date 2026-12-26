@@ -759,6 +759,32 @@ public class PropertyGridTests
         });
     }
 
+    // A group written in a markup file of its own is a class whose constructor writes its lines: each item's copy of it
+    // has them once, not the file's beside the copied ones.
+    [Test]
+    public void AGroupOfItsOwnFile_InAnItemsLine_HasItsLinesOncePerItem()
+    {
+        var node = new CanvasNode { Inputs = 3, Outputs = 0, Phrases = CanvasStrings.Current };
+        var item = new ElementItem(node, new Rect(0, 0, 190, 110));
+        var group = new GroupOfItsOwnFile { IsExpanded = true };
+        var sockets = new ItemsDefinition
+        {
+            Header = "In",
+            IsExpanded = true,
+            Binding = new Binding("Element.InputPins"),
+            ItemHeader = new Binding("Name")
+        };
+        sockets.Children.Add(group);
+
+        var grid = Built(Section(item, sockets));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RowsOf(grid, group.Children[0]), Has.Count.EqualTo(3), "a copy of its line per socket");
+            Assert.That(RowsOf(grid, group).Select(row => row.Definition.Children.Count), Is.All.EqualTo(1));
+        });
+    }
+
     // THE SOCKETS OF THE THING SELECTED, read off the application's own node - which is the shape the inspector
     // actually uses: the line is bound through the item to the node it stands for, not to the control showing it. And
     // a socket ADDED while the line is open is another group, without anything being reselected.

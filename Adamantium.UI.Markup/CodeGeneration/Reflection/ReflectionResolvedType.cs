@@ -272,7 +272,7 @@ public class ReflectionResolvedType : IResolvedType
             return EntityType.MarkupSingleton;
         }
 
-        if (ImplementsInterface("IUIComponent"))
+        if (ImplementsInterface("IUIComponent") || ImplementsInterface("IFundamentalUIComponent") && !_type.IsSealed)
         {
             return EntityType.Control;
         }

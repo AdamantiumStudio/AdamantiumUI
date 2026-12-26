@@ -205,6 +205,15 @@ public abstract class PropertyDefinition : FundamentalUIComponent
         copy.Inspected = item;
         copies[this] = copy;
 
+        // A line written in a file of its own comes with that file's lines already in it: they give place to the
+        // copies.
+        for (var i = copy.Children.Count - 1; i >= 0; i--)
+        {
+            var made = copy.Children[i];
+            copy.Children.RemoveAt(i);
+            made.Release();
+        }
+
         foreach (var child in Children) copy.Children.Add(child.CopyFor(item, copies, making));
 
         // A list inside makes its items' lines as part of this making, until it makes them again itself. Taken once its
