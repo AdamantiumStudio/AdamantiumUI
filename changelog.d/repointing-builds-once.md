@@ -16,7 +16,7 @@
   as they were.
 - An item's heading follows the item - renamed, it says the new name with nothing built again; with no name, its place,
   counted again as the list changes - and may be a `MultiBinding`. Its button takes the list's `ItemAction`,
-  `ItemActionIcon` and `ItemActionTip` replaced later, the items' lines kept.
+  `ItemActionIcon` and `ItemActionTip` replaced later, the items' lines staying.
 - An object listed twice, or two equal values, is two groups of lines; a list of values keeps its lines pass after pass.
 - A list's line set later reaches every item's copy at once; given or taken a binding, at once where what it says
   changes and with the next build otherwise; given other lines, the copies are made again. A change reaching every copy

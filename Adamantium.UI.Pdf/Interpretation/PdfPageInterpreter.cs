@@ -426,7 +426,7 @@ internal sealed partial class PdfPageInterpreter
         return data;
     }
 
-    // A Type 3 glyph may be drawn many times over in one string, its frames on the stack together, so it is not kept
+    // A Type 3 glyph may be drawn many times over in one string, its frames on the stack together, so it is not held
     // off its own path - depth and its own count bound a glyph that shows itself.
     private bool CanEnter(PdfStream stream, PdfFrameKind kind)
     {

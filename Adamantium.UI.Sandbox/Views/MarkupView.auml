@@ -16,7 +16,7 @@
                  "one setter, several targets" needs in order to mean anything. -->
             <StackPanel Orientation="Horizontal">
 
-                <!-- The WRONG half, kept on purpose: one ContextMenu handed to both rows. A menu points at ONE placement
+                <!-- The WRONG half, left in on purpose: one ContextMenu handed to both rows. A menu points at ONE placement
                      target, so the two rows fight over it - and the second right-click says so. -->
                 <StackPanel Orientation="Vertical" Margin="0,0,32,0">
                     <TextBlock Text="{Localize MarkupStrings.SharedDefault}" MarginBottom="6"/>

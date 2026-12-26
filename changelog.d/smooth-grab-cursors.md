@@ -15,6 +15,6 @@
 ### Fixed
 
 - A centered element measured with no bound on its width is cut to its slot again: since a centered element wider
-  than its slot kept its own width, a tile's name in a list of tiles of a set size - measured unbounded - ran over the
+  than its slot had its own width, a tile's name in a list of tiles of a set size - measured unbounded - ran over the
   tiles beside it instead of trimming or wrapping. Only an element measured against a bounded width, and wider still,
   stands out of its slot on both sides.

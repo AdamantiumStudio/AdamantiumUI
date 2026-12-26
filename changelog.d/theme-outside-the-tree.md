@@ -7,5 +7,5 @@
   as it stood: it connects to the theme as on an element.
 - A theme swapped in while a swap still waited for its frame took the waiting one's place as the theme left: the
   theme before stayed with its palette live and its readers on it. The swap waiting keeps the theme it started from.
-- `{ObservableResource}` on a component outside the tree kept it alive for good: the resource manager, which lives as
+- `{ObservableResource}` on a component outside the tree left it alive for good: the resource manager, which lives as
   long as the application, held its listener. It holds every listener weakly now.

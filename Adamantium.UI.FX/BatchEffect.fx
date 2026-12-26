@@ -408,7 +408,7 @@ PolygonPSInput PolygonBatchInstancedVS(uint vertexId : SV_VertexID, uint instanc
     o.Half   = item.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * item.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
 
-    // The element's alpha from its opacity slot, kept in the clip field (see PolygonItem.Clip); -1 means no fading
+    // The element's alpha from its opacity slot, stored in the clip field (see PolygonItem.Clip); -1 means no fading
     // ancestor.
     int polyFadeSlot = (int)item.Clip.y;
     float polyFade = polyFadeSlot < 0 ? 1.0 : nodes[(uint)polyFadeSlot].Params.x;
@@ -466,7 +466,7 @@ struct HaloPSInput
     nointerpolation uint InstId : TEXCOORD4;
     nointerpolation float4 ClipBox   : TEXCOORD5;   // the ancestor's rounded clip, fetched in the VERTEX stage
     nointerpolation float4 ClipRadii : TEXCOORD6;
-    // ...and the element's alpha from its opacity slot. Without it a band kept whatever alpha it was BAKED with, so a
+    // ...and the element's alpha from its opacity slot. Without it a band held whatever alpha it was BAKED with, so a
     // fading ancestor reached it only through a re-bake - which a replayed frame never asks for. On screen that read as
     // "the glow does not fade until the window is clicked away", because THAT forces the walk that re-bakes it.
     nointerpolation float Fade : TEXCOORD7;
@@ -809,7 +809,7 @@ technique Batch
         PixelShader = HaloRectPS;
     }
 
-    // An aura that BREATHES: its reach wanders along the outline and drifts over time, traveling a palette. Kept out of
+    // An aura that BREATHES: its reach wanders along the outline and drifts over time, traveling a palette. Left out of
     // the plain Halo pass so a still band pays nothing for the noise.
     pass HaloLiving
     {

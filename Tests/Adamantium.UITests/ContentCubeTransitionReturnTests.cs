@@ -10,7 +10,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// A page that left comes back as it was, its own transform untouched: kept alive, it is shown again in place.
+// A page that left comes back as it was, its own transform untouched: still alive, it is shown again in place.
 [TestFixture]
 public class ContentCubeTransitionReturnTests
 {
@@ -25,7 +25,7 @@ public class ContentCubeTransitionReturnTests
         TreeLoop.Compositor.StartPending();
     }
 
-    // Whatever way it left - a slide holds the page off to the side, a cube turned edge-on - it comes back as it was: kept
+    // Whatever way it left - a slide holds the page off to the side, a cube turned edge-on - it comes back as it was: still
     // alive and brought in the next time another way, it is not where the last transition left it.
     [TestCase(ContentTransition.CubeLeft)]
     [TestCase(ContentTransition.SlideLeft)]

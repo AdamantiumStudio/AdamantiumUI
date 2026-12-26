@@ -5,12 +5,12 @@ using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>Builds kept pages for a content template, holding the first few until a test lets each go on.</summary>
+/// <summary>Builds cached pages for a content template, holding the first few until a test lets each go on.</summary>
 internal sealed class Builds : IDisposable
 {
     private readonly ManualResetEventSlim[] _started;
     private readonly ManualResetEventSlim[] _gates;
-    private readonly ConcurrentQueue<KeptPage> _pages = new();
+    private readonly ConcurrentQueue<CachedPage> _pages = new();
     private int _count;
 
     public Builds(int gated)
@@ -28,12 +28,12 @@ internal sealed class Builds : IDisposable
     public int Count => Volatile.Read(ref _count);
 
     /// <summary>The pages built, in the order the builds started.</summary>
-    public KeptPage[] Pages => _pages.ToArray();
+    public CachedPage[] Pages => _pages.ToArray();
 
     public TemplateResult Build()
     {
         var number = Interlocked.Increment(ref _count);
-        var page = new KeptPage();
+        var page = new CachedPage();
         _pages.Enqueue(page);
         if (number <= _gates.Length)
         {

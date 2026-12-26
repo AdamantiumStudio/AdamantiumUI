@@ -1358,7 +1358,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     /// <summary>Keys not handled by the shared editing map (e.g. Enter) - a concrete control overrides to react.</summary>
     protected virtual void OnUnhandledKey(KeyEventArgs e) { }
 
-    /// <summary>Whether newline characters are kept in the buffer (multi-line control). When false, pasted newlines
+    /// <summary>Whether newline characters stay in the buffer (multi-line control). When false, pasted newlines
     /// collapse to spaces. A concrete control ties this to its own AcceptsReturn-style option.</summary>
     protected virtual bool AcceptsNewLines => false;
 
@@ -1600,7 +1600,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
             // WHOLE pixels. The glyph pipeline snaps the vertical origin it is handed (it rounds the baseline and the
             // ascender line to whole rows), so a fractional offset moves the caret and the selection while leaving the
             // text where it was: centering a 15.8-tall line in a 17.4-tall surface handed the text 0.8 it silently dropped
-            // and the caret 0.8 it kept, and the caret drew a visible row below the letters. One snapped origin for all.
+            // and the caret 0.8 it held on to, and the caret drew a visible row below the letters. One snapped origin for all.
             oy = Math.Floor(stripH + vOffset);
         }
 

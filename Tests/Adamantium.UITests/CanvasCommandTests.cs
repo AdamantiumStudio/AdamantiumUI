@@ -259,7 +259,7 @@ public class CanvasCommandTests
         });
     }
 
-    // The dialog is the canvas's own, made for one answer. Closed and kept, its buttons went on following the theme, and
+    // The dialog is the canvas's own, made for one answer. Closed but not discarded, its buttons went on following the theme, and
     // through the question the canvas and its page stayed in memory.
     [Test]
     public void AnAnsweredQuestion_IsDiscarded()

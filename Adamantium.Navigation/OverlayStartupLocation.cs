@@ -19,11 +19,11 @@ public enum OverlayStartupLocation
     TopRight,
 
     /// <summary>At the parent window's bottom-left corner: <see cref="IOverlayAware.Left"/> is the room from its left edge,
-    /// <see cref="IOverlayAware.Top"/> from its bottom - kept to that corner as <see cref="TopRight"/> is to its own.</summary>
+    /// <see cref="IOverlayAware.Top"/> from its bottom - held to that corner as <see cref="TopRight"/> is to its own.</summary>
     BottomLeft,
 
     /// <summary>At the parent window's bottom-right corner: <see cref="IOverlayAware.Left"/> is the room from its right
-    /// edge, <see cref="IOverlayAware.Top"/> from its bottom - kept to that corner as <see cref="TopRight"/> is to its own.
+    /// edge, <see cref="IOverlayAware.Top"/> from its bottom - held to that corner as <see cref="TopRight"/> is to its own.
     /// </summary>
     BottomRight
 }

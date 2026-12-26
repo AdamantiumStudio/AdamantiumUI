@@ -641,7 +641,7 @@ public class PrintDialog : Control
         set => SetValue(SheetProperty, value);
     }
 
-    /// <summary><see cref="Sheet"/> counted from 1, as people count; a number typed goes to that sheet, kept among
+    /// <summary><see cref="Sheet"/> counted from 1, as people count; a number typed goes to that sheet, held among
     /// them.</summary>
     public int SheetNumber
     {
@@ -875,7 +875,7 @@ public class PrintDialog : Control
     }
 
     /// <summary>The driver's window: what it is left with becomes the user's choice - the dialog's options as it set
-    /// them, its own kept for the job.</summary>
+    /// them, its own retained for the job.</summary>
     private void OnDriverSettings()
     {
         if (Platform is not { } platform || !_capabilities.HasDriverSettings)
@@ -906,7 +906,7 @@ public class PrintDialog : Control
             return;
         }
 
-        // The user's choice is kept as asked: what a printer cannot do is shown fitted, and given back to the next
+        // The user's choice stays as asked: what a printer cannot do is shown fitted, and given back to the next
         // printer that can.
         if (!dialog._composing)
         {
@@ -984,7 +984,7 @@ public class PrintDialog : Control
         }
     }
 
-    /// <summary>"As in the document" in the list or out of it, the list kept as it is: replacing it races its list's
+    /// <summary>"As in the document" in the list or out of it, the list left as it is: replacing it races its list's
     /// choice. Put in before it is chosen, taken out after another is - a chosen row taken out clears the list's choice
     /// and writes that back.</summary>
     private void OfferDocumentMargins(bool offered)
@@ -1251,7 +1251,7 @@ public class PrintDialog : Control
             };
 
             // Asked as the user chose, fitted to the printer and put right by the system - shown as it came back, the
-            // choice itself kept.
+            // choice itself unchanged.
             var settings = (_wish with { Printer = Printer ?? Printer.Pdf, Range = range }).FitTo(_capabilities);
             if (Platform is { } platform && !settings.Printer.IsFile)
             {

@@ -4,7 +4,7 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Controls.Text;
 
-/// <summary>A geometry as the <see cref="TextShape"/> text is set inside or flows round: its figures closed, kept
+/// <summary>A geometry as the <see cref="TextShape"/> text is set inside or flows round: its figures closed, cached
 /// while the geometry and the padding stay as they were.</summary>
 internal sealed class GeometryTextShape
 {

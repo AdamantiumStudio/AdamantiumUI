@@ -7,7 +7,7 @@
   what a printer is sent.
 - `ZoomBox.Zoom`: both axes' zoom as one, set as `ZoomTo` does, for a percent field that keeps the content's
   proportions; `ZoomBox.ZoomPosition`: the zoom as a place from 0 to 1 for a slider, 100% in its middle.
-- `ZoomBox.FitsContent`: the content shown whole, as large as the view lets it be, and kept so as the view or the
+- `ZoomBox.FitsContent`: the content shown whole, as large as the view lets it be, and staying so as the view or the
   content changes size; zooming any other way turns it off. `ZoomBox.ZoomInCommand` and `ZoomOutCommand` step the zoom
   by `ZoomStep` and are off at its limits; `ResetZoomCommand` goes to 100%, `FitContentCommand` turns `FitsContent` on.
 - `PrintDialog.IsZoomCardOpen` and `ToggleZoomCardCommand`: the preview's zoom card.

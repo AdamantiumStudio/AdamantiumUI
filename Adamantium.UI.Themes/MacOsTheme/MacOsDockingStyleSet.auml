@@ -228,7 +228,7 @@
                             <Grid x:Name="StripContent">
                                 <ItemsPresenter x:Name="PART_ItemsPresenter"/>
                                 <!-- Silenced like every other bar in this theme (the selection is the capsule the pane
-                                     itself wears), and kept because the control places and slides it BY NAME. -->
+                                     itself wears), and still here because the control places and slides it BY NAME. -->
                                 <Rectangle x:Name="PART_SelectionIndicator"
                                         Fill="{TemplateBinding SelectionIndicatorBrush}"
                                         Width="1"

@@ -57,7 +57,7 @@
                                                Text="{Localize AudioPlayerStrings, Key={Ancestor local:AudioPlayerControl, Problem, StringFormat='Problem{0}'}}"
                                                AutomationProperties.AutomationId="AudioFailedTitle"/>
                                 </Grid>
-                                <!-- A station's song, or that it connects: its line always kept, empty until said, so the
+                                <!-- A station's song, or that it connects: its line always there, empty until said, so the
                                      display never changes height. The hidden "connecting" holds the line's height. -->
                                 <Grid x:Name="SongLine" Grid.Row="1">
                                     <StackPanel x:Name="Connecting" Orientation="Horizontal" Spacing="6" Visibility="Hidden">
@@ -231,7 +231,7 @@
                             <Setter TargetName="FileTimes" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="LiveTimes" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
-                        <!-- A song the station has not said: its line empty, its place kept. -->
+                        <!-- A song the station has not said: its line empty, its place reserved. -->
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, StreamTitle}" Value="{x:Null}">
                             <Setter TargetName="Song" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>

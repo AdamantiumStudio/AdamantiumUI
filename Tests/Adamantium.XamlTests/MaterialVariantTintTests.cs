@@ -64,7 +64,7 @@ public class MaterialVariantTintTests
         var (onDark, onLight) = TintAcrossVariants(new Adamantium.UI.Themes.FluentTheme.Fluent(), key);
 
         Assert.That(onLight, Is.Not.EqualTo(onDark),
-            "the surface kept the color of the variant it was built under");
+            "the surface still has the color of the variant it was built under");
     }
 
     [TestCase("FlyoutSurfaceFill")]
@@ -74,7 +74,7 @@ public class MaterialVariantTintTests
         var (onDark, onLight) = TintAcrossVariants(new Adamantium.UI.Themes.MacOsTheme.MacOs(), key);
 
         Assert.That(onLight, Is.Not.EqualTo(onDark),
-            "the surface kept the color of the variant it was built under");
+            "the surface still has the color of the variant it was built under");
     }
 
     /// <summary>And it is the palette's color it follows, not some color of its own - so a variant that changes the

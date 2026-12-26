@@ -613,7 +613,7 @@ public class CanvasPane : ContentControl
         e.Handled = true;
     }
 
-    // Kept INSIDE the canvas: a pane dragged off the edge is a pane nobody can get back, and there is no edge on the
+    // Held INSIDE the canvas: a pane dragged off the edge is a pane nobody can get back, and there is no edge on the
     // plane itself to find it by.
     private void MoveTo(Vector2<double> wanted, Size<double> room, Size<double> size)
     {
@@ -625,7 +625,7 @@ public class CanvasPane : ContentControl
             Math.Clamp(wanted.Y, 0, Math.Max(0, room.Height - size.Height))), room, size));
     }
 
-    /// <summary>Moves the pane by an offset in the canvas's pixels, as a drag by its grip that far does - kept inside the
+    /// <summary>Moves the pane by an offset in the canvas's pixels, as a drag by its grip that far does - held inside the
     /// canvas, stuck to an edge when let go near one.</summary>
     internal void MoveBy(Vector2<double> offset)
     {

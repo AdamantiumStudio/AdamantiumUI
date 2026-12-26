@@ -160,7 +160,7 @@ public class RangeSliderTests
 
         slider.LowerValue = 68;
 
-        Assert.That(slider.LowerValue, Is.EqualTo(60), "kept ten units clear of the end");
+        Assert.That(slider.LowerValue, Is.EqualTo(60), "stopped ten units clear of the end");
     }
 
     /// <summary>

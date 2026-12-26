@@ -36,7 +36,7 @@ public class HaloTogglePatchRenderTests
         _renderer = null;
     }
 
-    /// <summary>One control, kept across frames - the whole point. A fresh control per frame is a fresh walk, and a walk
+    /// <summary>One control, reused across frames - the whole point. A fresh control per frame is a fresh walk, and a walk
     /// re-records everything, which is exactly the path that was never broken.</summary>
     private sealed class Scene
     {

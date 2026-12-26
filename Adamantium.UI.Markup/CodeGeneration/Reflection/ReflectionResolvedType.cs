@@ -38,7 +38,7 @@ public class ReflectionResolvedType : IResolvedType
 
     private readonly Type _type;
 
-    // What reflection answers about a type never changes, and every call of it allocates; each answer is kept.
+    // What reflection answers about a type never changes, and every call of it allocates; each answer is cached.
     private string _name;
     private string _namespace;
     private string _fullName;
@@ -55,7 +55,7 @@ public class ReflectionResolvedType : IResolvedType
 
     public ReflectionResolvedType(Type type) => _type = type;
 
-    /// <summary>The one wrapper of <paramref name="type"/>, whose answers are kept across resolvers.</summary>
+    /// <summary>The one wrapper of <paramref name="type"/>, whose answers are shared across resolvers.</summary>
     public static ReflectionResolvedType Of(Type type) => Shared.GetValue(type, static t => new ReflectionResolvedType(t));
 
     /// <summary>The underlying runtime type (used by the instantiator to <c>Activator.CreateInstance</c>).</summary>

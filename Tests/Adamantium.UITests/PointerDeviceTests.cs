@@ -347,7 +347,7 @@ public class PointerDeviceTests
 
     private static int HoldCues(Window window) => window.Adorners.OfType<Adamantium.UI.Controls.HoldIndicator>().Count();
 
-    // A cue is kept with its contact: two contacts numbered alike - as test windows side by side number theirs - each
+    // A cue is stored with its contact: two contacts numbered alike - as test windows side by side number theirs - each
     // show one in their own window, and the lift of one takes off only its own.
     [Test]
     public void TheCuesOfTwoContactsNumberedAlike_AreEachTheirOwn()

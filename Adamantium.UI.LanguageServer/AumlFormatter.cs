@@ -5,7 +5,7 @@ namespace Adamantium.UI.LanguageServer;
 /// <summary>
 /// Lays out AUML and language files: an element per line, indented by level; a single attribute on the tag's line,
 /// several one per line under the first; a <c>Setter</c> - and a language file's <c>Phrase</c> - on one line; an empty
-/// element closed in place; at most one blank line between siblings. Attribute values, comments and text are kept as
+/// element closed in place; at most one blank line between siblings. Attribute values, comments and text are left as
 /// written, and an element holding text keeps its content as it is.
 /// </summary>
 public static class AumlFormatter

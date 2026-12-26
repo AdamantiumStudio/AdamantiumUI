@@ -22,7 +22,7 @@ public abstract class Geometry : AdamantiumComponent
       typeof(Geometry),
       new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, TransformChangedCallback)
       {
-         WriteCheckCallback = KeptWhenFrozen
+         WriteCheckCallback = RefusedWhenFrozen
       });
 
    /// <summary>The geometries this one is made of; none for a simple one.</summary>
@@ -30,7 +30,7 @@ public abstract class Geometry : AdamantiumComponent
 
    // A frozen geometry is not moved; only the transform it has, written again - a binding refreshed - is let through.
    // A value cleared is refused too: what lay under it would come through.
-   private static void KeptWhenFrozen(AdamantiumComponent a, object value)
+   private static void RefusedWhenFrozen(AdamantiumComponent a, object value)
    {
       if (a is Geometry { RefusesChange: true } geometry &&
           (value == AdamantiumProperty.UnsetValue || !ReferenceEquals(value, geometry.Transform)))
@@ -228,7 +228,7 @@ public abstract class Geometry : AdamantiumComponent
    }
 
    /// <summary>The contours a stroke runs along, as the renderer strokes them: the ones <see cref="ProcessGeometry"/>
-   /// made, while the geometry is as it was then; otherwise made now, from the mesh as it is, and not kept.</summary>
+   /// made, while the geometry is as it was then; otherwise made now, from the mesh as it is, and not stored.</summary>
    internal PreparedStroke StrokeForDrawing =>
       _readyStroke is { } ready && ready.Version == Version ? ready : PreparedStroke.Of(this, Version, layOut: false);
 
@@ -241,7 +241,7 @@ public abstract class Geometry : AdamantiumComponent
    protected internal virtual bool TrianglesAreGiven => false;
 
    /// <summary>The fill as the renderer draws it: the one <see cref="ProcessGeometry"/> made, while the geometry is as
-   /// it was then; otherwise made now, from the mesh as it is, and not kept. Null when it has no triangles.</summary>
+   /// it was then; otherwise made now, from the mesh as it is, and not stored. Null when it has no triangles.</summary>
    internal PreparedFill FillForDrawing =>
       _readyFill is { } ready && ready.Version == Version ? ready : PreparedFill.Of(this, Version);
 

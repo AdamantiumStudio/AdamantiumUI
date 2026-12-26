@@ -112,7 +112,7 @@ public class GeometryPayload(Brush brush, Geometry geometry, Pen pen = null, Mat
         if (newState is not GeometryPayload geometryPayload) return true;
 
         // NOT the instance alone: a Polygon reuses ONE StreamGeometry and reopens it with new points, so the reference
-        // is identical while the shape is not. That read as "nothing to rebuild" and the GPU kept the mesh tessellated
+        // is identical while the shape is not. That read as "nothing to rebuild" and the GPU drew the mesh tessellated
         // from the first record - the figure stopped resizing and only its slot moved.
         return Geometry != geometryPayload.Geometry || GeometryVersion != geometryPayload.GeometryVersion;
     }

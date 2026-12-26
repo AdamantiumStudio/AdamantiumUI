@@ -25,7 +25,7 @@ public partial class PathItem : AdamantiumViewModel, ICanvasItem, ICanvasTransfo
         World = _source;
     }
 
-    /// <summary>The path data this was made from - SVG's own grammar, kept as it came.</summary>
+    /// <summary>The path data this was made from - SVG's own grammar, stored as it came.</summary>
     public string Data
     {
         get => _data;

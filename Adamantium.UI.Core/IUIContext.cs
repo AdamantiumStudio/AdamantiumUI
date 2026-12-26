@@ -94,13 +94,13 @@ public interface IUIContext
     /// <summary>The context's ask for its command sources to ask their commands again.</summary>
     internal CommandRequery Requery { get; }
 
-    /// <summary>The values the context's bindings converted, kept per source.</summary>
+    /// <summary>The values the context's bindings converted, cached per source.</summary>
     internal ConvertedValues Converted { get; }
 
     /// <summary>The context's background builds of views, one at a time.</summary>
     internal SemaphoreSlim BackgroundBuilds { get; }
 
-    /// <summary>The layout managers of the context's roots, kept weakly by root so they go with their trees.</summary>
+    /// <summary>The layout managers of the context's roots, held weakly by root so they go with their trees.</summary>
     internal ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; }
 
     /// <summary>The bindings of the context that write again when the language changes.</summary>

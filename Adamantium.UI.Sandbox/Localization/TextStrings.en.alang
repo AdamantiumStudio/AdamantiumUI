@@ -188,7 +188,7 @@
     <Phrase Key="NewVerticalButton" Text="OK"/>
     <Phrase Key="NewThreadedTitle" Text="One text through three frames - the block, an overflow beside it and one under both (TextBlock.OverflowContentTarget, TextBlockOverflow):"/>
     <Phrase Key="NewSvgTitle" Text="Color glyphs of 'SVG', our own font: a style sheet, classes and the CSS cascade, clips in the box's units:"/>
-    <Phrase Key="NewSvgLegend" Text="A - colors by classes, the third by its id over its class. B - a fill attribute (red), the sheet over it (purple), !important over the style attribute (gold). C - stripes clipped round in their box (clipPathUnits=objectBoundingBox). D - clipped by its ancestor's clip-path, the left half. E - fill: bogus is dropped, the brown of its group is kept. F - clipped by a use of a moved rectangle."/>
+    <Phrase Key="NewSvgLegend" Text="A - colors by classes, the third by its id over its class. B - a fill attribute (red), the sheet over it (purple), !important over the style attribute (gold). C - stripes clipped round in their box (clipPathUnits=objectBoundingBox). D - clipped by its ancestor's clip-path, the left half. E - fill: bogus is dropped, the brown of its group stays. F - clipped by a use of a moved rectangle."/>
     <Phrase Key="NewAtlasTitle" Text="The color atlas lets go of images no text draws. Each tile below is a color image of our own 'sbix' font, 600 of them, twenty a row - as emoji are. The video card keeps such images in the color atlas, in layers of 1024 by 1024 pixels, 32 of these tiles to a layer. The budget is how many layers the atlas may take before it lets go of images not on the screen. Try it: set the budget to 4, scroll the list to its end and back - the atlas stays at the layers the tiles on the screen need, and the rows scrolled back to come back as they were."/>
     <Phrase Key="ColorBudgetLabel" Text="Budget:"/>
     <Phrase Key="ColorLayersUnit" Text=" layers ≈ "/>
@@ -196,7 +196,7 @@
     <Phrase Key="ColorMegabytesUnit" Text=" MB"/>
     <Phrase Key="ColorHeldLabel" Text="In the atlas now: "/>
     <Phrase Key="ColorImagesIn" Text=" images in "/>
-    <Phrase Key="ColorAllLabel" Text="All 600 at once, as the atlas kept them before it let images go: "/>
+    <Phrase Key="ColorAllLabel" Text="All 600 at once, as the atlas stored them before it let images go: "/>
     <Phrase Key="ColorAtlasNote" Text="Layers once taken stay taken: the video card does not take a layer of a texture back. Lowering the budget stops the atlas growing - it does not give memory back until the application is started again."/>
     <Phrase Key="TopicPath" Text="Text on a path"/>
     <Phrase Key="PathTitle" Text="TextOnPath lays a line of text along a path - each letter stands on it, turned the way it runs. One text and one look on all the paths below; the street is drawn right to left and still reads left to right. Round the circle the text goes on across the seam. Text longer than its path is clipped to the letters on it, ended with an ellipsis, shrunk, or left out whole, as chosen below."/>

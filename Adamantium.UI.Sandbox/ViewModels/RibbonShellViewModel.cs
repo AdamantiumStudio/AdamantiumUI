@@ -216,7 +216,7 @@ public partial class RibbonShellViewModel : IWindowAware
     /// <summary>The module picked in the catalog's list; null while the filter keeps the pick out of it.</summary>
     [Bindable] private EditorModule _selectedModule;
 
-    /// <summary>The module the catalog tells about: the last one picked, kept when a filter takes it out of the list - a
+    /// <summary>The module the catalog tells about: the last one picked, even when a filter takes it out of the list - a
     /// module updated under "Updates" leaves that list, and is still the one being looked at.</summary>
     [Bindable] private EditorModule _shownModule;
 

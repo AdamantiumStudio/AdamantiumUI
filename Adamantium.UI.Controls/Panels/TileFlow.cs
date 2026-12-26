@@ -34,7 +34,7 @@ public class TileFlow : TileRegion
         set => SetValue(MaxRowsProperty, value);
     }
 
-    /// <summary>The width of a tile over its height, kept with the tiles centered in the room; 0 stretches them over
+    /// <summary>The width of a tile over its height, held with the tiles centered in the room; 0 stretches them over
     /// their cells.</summary>
     public double AspectRatio
     {

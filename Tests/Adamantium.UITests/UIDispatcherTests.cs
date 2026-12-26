@@ -103,7 +103,7 @@ public class UIDispatcherTests
     }
 
     [Test]
-    public void APost_WakesASleepKeptFromBefore()
+    public void APost_WakesASleepLeftFromBefore()
     {
         _dispatcher.Wait(20, CancellationToken.None);
         var clock = Stopwatch.StartNew();

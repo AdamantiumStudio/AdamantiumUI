@@ -228,12 +228,12 @@ public class TileResizeCostProbe
         make();   // first one pays for JIT + statics; measure the steady state
         const int n = 200;
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var kept = new object[n];
-        for (var i = 0; i < n; i++) kept[i] = make();
+        var instances = new object[n];
+        for (var i = 0; i < n; i++) instances[i] = make();
         var bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / n;
-        GC.KeepAlive(kept);
+        GC.KeepAlive(instances);
 
-        var registered = AdamantiumPropertyMap.GetRegistered(kept[0].GetType()).Count();
+        var registered = AdamantiumPropertyMap.GetRegistered(instances[0].GetType()).Count();
         TestContext.Out.WriteLine($"{name,-18} {bytes,7} B   {registered,4} registered properties   " +
                                   $"~{bytes / Math.Max(1, registered),4} B per property");
     }

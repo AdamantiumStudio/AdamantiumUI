@@ -382,7 +382,7 @@ public class ColorPicker : Control
         }
     }
 
-    // Adopt an externally-set color into the HSV state. Hue is KEPT when the color is grayscale/black (RGB can't tell the
+    // Adopt an externally-set color into the HSV state. Hue STAYS when the color is grayscale/black (RGB can't tell the
     // hue there), so the hue thumb doesn't jump to red as the value/saturation is dragged to an edge.
     private void ApplyColor(Color color)
     {

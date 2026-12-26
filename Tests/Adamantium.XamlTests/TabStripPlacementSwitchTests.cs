@@ -167,17 +167,17 @@ public class TabStripPlacementSwitchTests
         });
     }
 
-    // A page kept while its tab is away is kept while the strip moves too: the next template shows the same page, never
+    // A page held while its tab is away is held while the strip moves too: the next template shows the same page, never
     // let go - a browser's page would be made again, loading from scratch with its history gone.
     [TestCase(TabStripPlacement.Top, TabStripPlacement.Left)]
     [TestCase(TabStripPlacement.Left, TabStripPlacement.Bottom)]
-    public void AKeptPage_MovesWithTheStrip(TabStripPlacement from, TabStripPlacement to)
+    public void ACachedPage_MovesWithTheStrip(TabStripPlacement from, TabStripPlacement to)
     {
         var control = new TabControl
         {
             TabStripPlacement = from,
             ItemsSource = new[] { "One", "Two" },
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         control.SelectedIndex = 1;
         Lay(control);
@@ -203,7 +203,7 @@ public class TabStripPlacementSwitchTests
     {
         using var building = new ManualResetEventSlim(false);
         using var gate = new ManualResetEventSlim(false);
-        var pages = new System.Collections.Concurrent.ConcurrentQueue<KeptPage>();
+        var pages = new System.Collections.Concurrent.ConcurrentQueue<CachedPage>();
         var control = new TabControl
         {
             // Of the application's instance from the start, as a window's content is.
@@ -212,7 +212,7 @@ public class TabStripPlacementSwitchTests
             ItemsSource = new[] { "One", "Two" },
             ContentTemplate = new DataTemplate(() =>
             {
-                var page = new KeptPage();
+                var page = new CachedPage();
                 pages.Enqueue(page);
                 if (pages.Count == 1)
                 {
@@ -265,8 +265,8 @@ public class TabStripPlacementSwitchTests
         return false;
     }
 
-    private static KeptPage ShownPage(TabControl control) =>
-        (control.GetTemplateChild("PART_SelectedContentHost") as IUIComponent)?.VisualChildren.OfType<KeptPage>().FirstOrDefault();
+    private static CachedPage ShownPage(TabControl control) =>
+        (control.GetTemplateChild("PART_SelectedContentHost") as IUIComponent)?.VisualChildren.OfType<CachedPage>().FirstOrDefault();
 
     private sealed class DerivedStrip : TabControl
     {

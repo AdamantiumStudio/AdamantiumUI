@@ -16,7 +16,7 @@ namespace Adamantium.UI.Controls.DataGrid;
 /// up while that column is narrowing the table.</para></summary>
 public class DataGridColumnHeader : ContentControl
 {
-    /// <summary>A header is cut at its column's edge, or its caption and funnel hang over the neighbor. Kept even
+    /// <summary>A header is cut at its column's edge, or its caption and funnel hang over the neighbor. Done even
     /// though a clip is a scissor (see <see cref="DataGridCell"/>): there are as many headers as COLUMNS.
     /// <para>Set HERE, not through <c>OverrideMetadata</c>: a type default raises no change, so the callback that
     /// writes the hot field behind this property never runs and the clip simply does not happen.</para></summary>

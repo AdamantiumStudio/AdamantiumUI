@@ -237,7 +237,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal Rect FindRoom(IOSScene scene) =>
         FindFilling(scene)?.Room ?? new Rect(0, 0, scene.Size.Width, scene.Size.Height);
 
-    /// <summary>Has all other windows kept from input while <paramref name="modal"/> is modal, and no longer.</summary>
+    /// <summary>Has all other windows take no input while <paramref name="modal"/> is modal, and no longer.</summary>
     internal void FollowModal(IOSWindowWorker modal)
     {
         // A copy, and asked anew for each: what loses its focus by it may open or close windows, the modal one too.

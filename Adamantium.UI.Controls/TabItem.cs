@@ -137,7 +137,7 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
     public static readonly AdamantiumProperty IsClosableProperty = AdamantiumProperty.Register(nameof(IsClosable),
         typeof(bool), typeof(TabItem), new PropertyMetadata(true, OnCloseConfigChanged));
 
-    /// <summary>Kept: this tab does not go with a bulk close, and it lives in the strip's PINNED row rather than among
+    /// <summary>This tab does not go with a bulk close, and it lives in the strip's PINNED row rather than among
     /// the tabs that come and go (see <see cref="TabControl.PinnedTabsPlacement"/>).</summary>
     public static readonly AdamantiumProperty IsPinnedProperty = AdamantiumProperty.Register(nameof(IsPinned),
         typeof(bool), typeof(TabItem), new PropertyMetadata(false, OnIsPinnedChanged));
@@ -281,7 +281,7 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         set => SetValue(IsClosableProperty, value);
     }
 
-    /// <summary>Whether this tab is pinned - kept out of a bulk close and shown in the strip's pinned row.</summary>
+    /// <summary>Whether this tab is pinned - left out of a bulk close and shown in the strip's pinned row.</summary>
     public bool IsPinned
     {
         get => GetValue<bool>(IsPinnedProperty);

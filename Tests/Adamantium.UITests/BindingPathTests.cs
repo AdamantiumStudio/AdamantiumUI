@@ -301,7 +301,7 @@ public class BindingPathTests
 
     // A target taken out from under its ancestor lets the ancestor go, even while the target itself lives on.
     [Test]
-    public void AnAncestorLeftBehind_IsNotKeptByTheTarget([Values] Link link)
+    public void AnAncestorLeftBehind_IsNotHeldByTheTarget([Values] Link link)
     {
         var (ancestor, target) = MovedAway(link);
 

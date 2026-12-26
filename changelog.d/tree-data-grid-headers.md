@@ -9,7 +9,7 @@
 ### Fixed
 
 - An Auto column of a `TreeDataGrid` did not grow to a cell whose content was bound after it was built, and when it did
-  grow beside a star column its rows and header kept their cells where they stood: the next column stood over them.
+  grow beside a star column its rows and header left their cells where they stood: the next column stood over them.
   - A row's cell of an Auto column now measures its content unbounded and reports the width itself, however it comes
     to be measured. A column held under its widest by `MaxWidth` still measures at its width and trims there.
   - When a pass moves the column widths, the rows shown and the header are laid out again at them.

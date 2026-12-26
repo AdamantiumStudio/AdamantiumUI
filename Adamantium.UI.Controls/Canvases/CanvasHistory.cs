@@ -14,7 +14,7 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
 
     private int _limit = 200;
 
-    /// <summary>How many steps are kept. Drawing is a long session and a step holds a list the size of the scene, so
+    /// <summary>How many steps are stored. Drawing is a long session and a step holds a list the size of the scene, so
     /// this is a memory ceiling rather than a rule about what is worth remembering.</summary>
     public int Limit
     {

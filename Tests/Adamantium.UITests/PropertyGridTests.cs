@@ -490,11 +490,11 @@ public class PropertyGridTests
             Assert.That(shown.Skip(1).Select(section => section.Target), Is.EqualTo(new object[] { first, second }));
             Assert.That(shown[1].Targets, Is.EqualTo(new object[] { first }));
             Assert.That(after, Has.Count.EqualTo(2));
-            Assert.That(after[1], Is.SameAs(shown[2]), "the section of an item that stays is kept, not made again");
+            Assert.That(after[1], Is.SameAs(shown[2]), "the section of an item that stays is reused, not made again");
         });
     }
 
-    // A section made from a template for an item goes with the item: released, and no longer kept by the grid - kept, it
+    // A section made from a template for an item goes with the item: released, and dropped by the grid - left there, it
     // held the item, and whatever the item holds.
     [Test]
     public void ASectionMadeFromATemplate_GoesWithItsItem()
@@ -510,7 +510,7 @@ public class PropertyGridTests
         var grid = new PropertyGrid { Template = Chrome(), SectionsSource = source, SectionTemplateSelector = templates };
         Settle(grid);
         var section = grid.Displayed.Single();
-        var keptBefore = grid.KeepsTemplatedSection(section);
+        var heldBefore = grid.KeepsTemplatedSection(section);
 
         source.Remove(item);
         Settle(grid);
@@ -520,7 +520,7 @@ public class PropertyGridTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(keptBefore, Is.True, "kept while shown");
+            Assert.That(heldBefore, Is.True, "held while shown");
             Assert.That(grid.KeepsTemplatedSection(section), Is.False, "let go once its item left");
             Assert.That(section.IsDiscarded, Is.True, "released");
         });
@@ -704,7 +704,7 @@ public class PropertyGridTests
         Assert.Multiple(() =>
         {
             Assert.That(shared.Color, Is.EqualTo(Colors.Blue), "the theme's own brush was repainted");
-            Assert.That(node.Accent, Is.Not.SameAs(shared), "the node kept holding the theme's brush");
+            Assert.That(node.Accent, Is.Not.SameAs(shared), "the node still holds the theme's brush");
             Assert.That((node.Accent as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red));
         });
     }
@@ -1528,7 +1528,7 @@ public class PropertyGridTests
         });
     }
 
-    // The button's words replaced - a language switched - reach every heading, the items' lines kept.
+    // The button's words replaced - a language switched - reach every heading, the items' lines staying.
     [Test]
     public void TheButtonsWordsReplaced_KeepTheItemsLines()
     {
@@ -1538,15 +1538,15 @@ public class PropertyGridTests
         var grid = Built(Section(shelves, list));
         grid.DataContext = new Removing();
         Settled(grid);
-        var kept = list.Items.Select(lines => lines.Heading).ToList();
+        var headings = list.Items.Select(lines => lines.Heading).ToList();
 
         list.ItemActionTip = "Entfernen";
         Settled(grid);
 
         Assert.Multiple(() =>
         {
-            Assert.That(list.Items.Select(lines => lines.Heading), Is.EqualTo(kept));
-            Assert.That(kept.Select(heading => heading.ActionTip), Has.All.EqualTo("Entfernen"));
+            Assert.That(list.Items.Select(lines => lines.Heading), Is.EqualTo(headings));
+            Assert.That(headings.Select(heading => heading.ActionTip), Has.All.EqualTo("Entfernen"));
         });
     }
 
@@ -2236,7 +2236,7 @@ public class PropertyGridTests
     // A COLOR A GAME KEEPS AS NUMBERS is still picked as a color: the converter shows the vector as a Color and writes the
     // pick back as the same kind of vector, alpha and all.
     [Test]
-    public void AColorKeptAsAVector_IsPickedAsAColor()
+    public void AColorStoredAsAVector_IsPickedAsAColor()
     {
         var tinted = new Tinted();
         var light = new ColorDefinition
@@ -2259,7 +2259,7 @@ public class PropertyGridTests
             Assert.That(lightWritten && diffuseWritten, Is.True);
             Assert.That(tinted.Light, Is.EqualTo(new Vector3F(1f, 0f, 0f)));
             Assert.That(tinted.Diffuse.Y, Is.EqualTo(1f));
-            Assert.That(tinted.Diffuse.W, Is.EqualTo(0.2f).Within(0.005f), "alpha kept");
+            Assert.That(tinted.Diffuse.W, Is.EqualTo(0.2f).Within(0.005f), "alpha preserved");
         });
     }
 
@@ -2368,7 +2368,7 @@ public class PropertyGridTests
     }
 
     // Rows are REUSED as the grid rebuilds, and a line that reads nothing - an item's name - has to show nothing. One
-    // that kept what the row held before it showed the count of the list that used to stand in that place.
+    // that still had what the row held before it showed the count of the list that used to stand in that place.
     [Test]
     public void ALineThatReadsNothingShowsNothing()
     {
@@ -4233,7 +4233,7 @@ public class PropertyGridTests
     }
 
     // A row a pass no longer wants is gone for good: the next pass makes a new one. Only taken out of the panel, it went on
-    // holding the grid and following the theme through its reset button - each folded composite kept its whole page.
+    // holding the grid and following the theme through its reset button - each folded composite leaked its whole page.
     [Test]
     public void TheRowsOfAFoldedComposite_AreDiscarded()
     {
@@ -4291,7 +4291,7 @@ public class PropertyGridTests
     }
 
     // The section of an object no longer inspected is gone for good: the object coming back gets a new one. Only left out
-    // of the panel, its rows held the grid and followed the theme, and an inspector kept every section it ever showed.
+    // of the panel, its rows held the grid and followed the theme, and an inspector held every section it ever showed.
     [Test]
     public void TheSectionOfARemovedObject_IsDiscarded()
     {

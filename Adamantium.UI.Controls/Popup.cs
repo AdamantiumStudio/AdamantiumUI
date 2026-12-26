@@ -190,7 +190,7 @@ public class Popup : MeasurableUIComponent, IContainer
         set => SetValue(FlipToFitProperty, value);
     }
 
-    /// <summary>Kept wholly on its side of the target: the child is measured against the room there - below the target
+    /// <summary>Held wholly on its side of the target: the child is measured against the room there - below the target
     /// for <see cref="PlacementMode.Bottom"/>, above it for Top, beside it for Left and Right - instead of the whole
     /// window, so keeping it inside the window never pushes it over what it belongs to. What does not fit is the
     /// content's to scroll or shrink. For a drawer opening out of a strip, which must leave the strip in sight.</summary>

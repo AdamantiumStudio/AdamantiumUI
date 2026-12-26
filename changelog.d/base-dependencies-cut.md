@@ -1,7 +1,7 @@
 ### Changed
 
 - The base of the controls (`UIComponent` through `Control`, with `ContentControl` and `ContentPresenter`) refers to no
-  control built on it, so it can move into `Adamantium.UI.Core`: what it needs of them goes through interfaces kept
+  control built on it, so it can move into `Adamantium.UI.Core`: what it needs of them goes through interfaces placed
   beside it - `IContextMenu`, `IScrollViewer`, `ITextBlock`, `IFocusRingHost` - and through members a control
   overrides: `AutomationLabel`, `CollectAutomationPeers`, `ContentScrollOffset`.
 - `InputUIComponent.ContextMenu` is an `IContextMenu`: its rows, its placement, whether it is open, the moment it is

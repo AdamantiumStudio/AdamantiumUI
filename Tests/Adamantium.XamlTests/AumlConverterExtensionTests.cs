@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>A converter is a markup extension written <c>{Name}</c>, with no resource declared: made once for the place it
-/// is written and kept for every build of that place, its properties set from the markup. A type that is no markup
+/// is written and reused for every build of that place, its properties set from the markup. A type that is no markup
 /// extension is not written in braces.</summary>
 [TestFixture]
 public class AumlConverterExtensionTests
@@ -22,7 +22,7 @@ public class AumlConverterExtensionTests
         "xmlns:t=\"clr-namespace:Adamantium.XamlTests;assembly=Adamantium.XamlTests\"";
 
     [Test]
-    public void AConverter_IsKeptForItsPlace_ByTheGeneratedClass_AndCompiles()
+    public void AConverter_IsStoredForItsPlace_ByTheGeneratedClass_AndCompiles()
     {
         var markup = AumlCodegenHarness.WindowHeader +
                      "><TextBlock Text=\"x\" Visibility=\"{Binding Shown, Converter={BooleanToVisibilityConverter}}\"/></Window>";
@@ -60,7 +60,7 @@ public class AumlConverterExtensionTests
     }
 
     [Test]
-    public void AMultiBindingsConverter_IsKeptForItsPlace_Too()
+    public void AMultiBindingsConverter_IsStoredForItsPlace_Too()
     {
         var template = TemplateOf(
             "<TextBlock x:Name=\"Sum\"><TextBlock.Width><MultiBinding Converter=\"{t:SumConverter}\">" +
@@ -98,7 +98,7 @@ public class AumlConverterExtensionTests
     }
 
     [Test]
-    public void AConverterGivenAConverterOfConstants_IsKeptForItsPlace_AndSoIsTheOneGiven()
+    public void AConverterGivenAConverterOfConstants_IsStoredForItsPlace_AndSoIsTheOneGiven()
     {
         var template = TemplateOf(
             "<TextBlock x:Name=\"Scaled\" Width=\"{Binding Size, Converter={t:ScaleConverter Then={t:ScaleConverter Factor=2}}}\"/>");

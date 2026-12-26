@@ -15,7 +15,7 @@ public class AumlAstTextNode : AumlAstNode, IAumlAstValueNode
 
     public IAumlAstTypeReference TypeReference { get; set; }
 
-    /// <summary>Whether the text stands under <c>xml:space="preserve"</c>: its white space is kept as written.</summary>
+    /// <summary>Whether the text stands under <c>xml:space="preserve"</c>: its white space stays as written.</summary>
     public bool PreservesSpace { get; set; }
 
     public override IAumlAstNode Clone(AumlAstObjectNode parent)

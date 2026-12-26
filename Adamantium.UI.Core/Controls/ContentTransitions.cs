@@ -46,7 +46,7 @@ internal static class ContentTransitions
         var enterFrom = direction is ContentTransition.SlideLeft or ContentTransition.SlideUp ? distance : -distance;
         var axis = horizontal ? Transform.TranslateXProperty : Transform.TranslateYProperty;
 
-        // Each page lets its move go once it is over, as a cube's face does: one kept alive and brought in again another
+        // Each page lets its move go once it is over, as a cube's face does: one left alive and brought in again another
         // way is where its own transform puts it, not held off to the side.
         var inTransform = EnsureRenderTransform(incoming);
         inTransform?.BeginAnimation(axis,
@@ -111,7 +111,7 @@ internal static class ContentTransitions
         outTransform.BeginAnimation(axis,
             new DoubleAnimation { From = 0, To = -enterFrom, Duration = duration, Easing = easing }, () =>
             {
-                // Turned edge-on, it comes back face-on: content kept alive is shown again as it was.
+                // Turned edge-on, it comes back face-on: content left alive is shown again as it was.
                 CubeFace.Leave(leaving, outTransform, axis);
                 onOutgoingComplete?.Invoke();
             });

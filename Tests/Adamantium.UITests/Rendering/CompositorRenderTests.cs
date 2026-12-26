@@ -41,7 +41,7 @@ public class CompositorRenderTests
     public void TearDown() => TreeLoop.Animations.Reset();
 
     // A cache that draws only when asked - the one every snapshot shares - has no next frame soon, so whatever it remembers
-    // about the frame it just drew outlives the tree it drew. It kept the elements the compositor moved, and held a page
+    // about the frame it just drew outlives the tree it drew. It retained the elements the compositor moved, and held a page
     // that had long been thrown away.
     [Test]
     public void ACacheRemembersNothingOfAMovedElementOnceItsFrameAndUnitsAreDone()
@@ -523,8 +523,8 @@ public class CompositorRenderTests
     }
 
     // A spinner left turning under a collapsed parent - a browser tab's busy ring once the page has loaded. The render
-    // thread must not put the hidden spinner's snapshot back from the stand-in kept for a re-capture, and then read its
-    // chain live off the interface thread: what it read there, mid-layout, it kept.
+    // thread must not put the hidden spinner's snapshot back from the stand-in held for a re-capture, and then read its
+    // chain live off the interface thread: what it read there, mid-layout, it retained.
     [Test]
     public void ASpinnerTurningUnderACollapsedParent_IsNotReadLive()
     {
@@ -565,12 +565,12 @@ public class CompositorRenderTests
         {
             Assert.That(renderer.Cache.IsReadLive(page), Is.False, "the collapsed parent was read off the interface thread");
             Assert.That(renderer.Cache.IsReadLive(spinner), Is.False);
-            Assert.That(Held(renderer.Cache, "_compositedFallback"), Is.Zero, "the hidden spinner is still kept to be turned");
+            Assert.That(Held(renderer.Cache, "_compositedFallback"), Is.Zero, "the hidden spinner is still held to be turned");
         });
     }
 
     // The compositor plays every window's animations; a cache that never drew the owner leaves its slide alone - it is not
-    // read live to be sorted, nor kept to be moved.
+    // read live to be sorted, nor held to be moved.
     [Test]
     public void ACacheThatDoesNotDrawTheOwner_LeavesItsAnimationsAlone()
     {
@@ -622,7 +622,7 @@ public class CompositorRenderTests
         Assert.Multiple(() =>
         {
             Assert.That(other.Cache.IsReadLive(moving), Is.False, "another window's owner was read live");
-            Assert.That(Held(other.Cache, "_compositedFallback"), Is.Zero, "...and kept to be moved");
+            Assert.That(Held(other.Cache, "_compositedFallback"), Is.Zero, "...and held to be moved");
             Assert.That(Held(drawing.Cache, "_compositedFallback"), Is.EqualTo(2), "its own window still moves both");
         });
     }

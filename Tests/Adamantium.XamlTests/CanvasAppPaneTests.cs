@@ -176,7 +176,7 @@ public class CanvasAppPaneTests
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
-    public void ALiftedPane_IsKeptClearOfThePaneAboveIt(string theme)
+    public void ALiftedPane_StaysClearOfThePaneAboveIt(string theme)
     {
         var lifted = Note(CanvasPanePlacement.BottomLeft, 560);
         var canvas = Built(theme, Wide, 300, lifted);

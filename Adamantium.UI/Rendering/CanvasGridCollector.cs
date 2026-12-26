@@ -103,7 +103,7 @@ internal sealed class CanvasGridCollector : SdfBatchCollector<CanvasGridItem>
         item.AxisColor = Straight(grid.AxisColor, alpha);
 
         // THE AXES are the one thing that does want to know where the origin is - they ARE the origin - and they are
-        // the reason the offset cannot simply be dropped. Kept, but PENNED IN: past the element there is no fragment
+        // the reason the offset cannot simply be dropped. Left in, but PENNED IN: past the element there is no fragment
         // for an axis to cover, so a value beyond it says everything a larger one would and stays exact in a float.
         // Far from home the axes are off screen, which is the truth; near home the number is small and untouched.
         var reach = Math.Abs(dest.Width) + Math.Abs(dest.Height) + 64;

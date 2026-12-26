@@ -77,7 +77,7 @@ public class InlineSpansMarkupTests
     }
 
     [Test]
-    public void ASpaceBetweenTwoInlinesOnALine_IsKept_ANoBreakSpaceIsText()
+    public void ASpaceBetweenTwoInlinesOnALine_Stays_ANoBreakSpaceIsText()
     {
         var result = AumlLoader.Load(
             "<TextBlock " + Namespaces + "><Bold>a</Bold> <Italic>b</Italic>&#160;<Run>c&#160;&#160;d</Run></TextBlock>");

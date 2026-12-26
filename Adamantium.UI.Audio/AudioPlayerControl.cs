@@ -560,7 +560,7 @@ public partial class AudioPlayerControl : Control
     }
 
     /// <summary>A double click on a row plays its track from its beginning, as players do; seen before the row takes the
-    /// press. Every press on a row is kept: a drag of it starts from there.</summary>
+    /// press. Every press on a row is remembered: a drag of it starts from there.</summary>
     protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPreviewPointerPressed(e);

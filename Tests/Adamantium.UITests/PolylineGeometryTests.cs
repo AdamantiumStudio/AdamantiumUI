@@ -38,7 +38,7 @@ public class PolylineGeometryTests
     // The contours a stroke runs along are made when the geometry is processed - on a worker, for a map's tiles - and
     // handed to the drawing thread as they are.
     [Test]
-    public void TheStrokesContours_AreMadeWhenProcessed_AndKept()
+    public void TheStrokesContours_AreMadeWhenProcessed_AndStored()
     {
         var geometry = new PolylineGeometry([Line], [Ring]);
         geometry.ProcessGeometry(GeometryType.Both);

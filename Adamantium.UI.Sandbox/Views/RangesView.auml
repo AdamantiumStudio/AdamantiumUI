@@ -226,7 +226,7 @@
         </StackPanel>
 
         <!-- Section 3: the circular gauge, bound to the SAME value, with its arc start + sweep direction driven by two
-             dropdowns. Kept in its own block so it reads as a distinct feature, not mixed into the linear controls. -->
+             dropdowns. In a block of its own so it reads as a distinct feature, not mixed into the linear controls. -->
         <Border Height="1" Background="{ResourceReference ControlFillColorTertiary}" Margin="0,28,0,0"/>
         <TextBlock x:Name="RingLabel" Text="{Localize RangesStrings.RingTitle}" FontSize="18" Margin="0,24,0,10"/>
         <StackPanel Orientation="Horizontal">

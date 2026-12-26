@@ -13,7 +13,7 @@ internal class StyleValueContainer
         _styleHash = new HashSet<Style>();
     }
 
-    /// <summary>Record one style's contribution, KEPT ORDERED BY SPECIFICITY - least specific first, so the last entry
+    /// <summary>Record one style's contribution, HELD ORDERED BY SPECIFICITY - least specific first, so the last entry
     /// is the one in force. Ordering rather than appending is what stops the order styles are DECLARED in from deciding
     /// the outcome: a plain setter writes at one priority, so before this the last style applied simply won. Equal
     /// specificity keeps insertion order, as the web does.</summary>

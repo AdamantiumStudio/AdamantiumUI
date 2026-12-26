@@ -37,7 +37,7 @@ public class RenderData
     /// overwhelmingly common case, so nothing is allocated for it.</summary>
     public Media.HaloBand[] Halo { get; set; }
 
-    /// <summary>The LIVING aura, if this element wears one - drawn by its own pass, so it is kept apart from the plain
+    /// <summary>The LIVING aura, if this element wears one - drawn by its own pass, so it is separate from the plain
     /// bands above rather than folded in with them.</summary>
     public Media.LivingBand? LivingHalo { get; set; }
 

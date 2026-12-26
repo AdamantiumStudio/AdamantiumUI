@@ -58,7 +58,7 @@ public class CanvasNodePin : AdamantiumComponent
 
     /// <summary>Whether the socket stands against a row of the node's content - one marked with
     /// <see cref="CanvasNode.InputSocketProperty"/> or <see cref="CanvasNode.OutputSocketProperty"/> - rather than in its
-    /// column. Kept by the node.</summary>
+    /// column. Set by the node.</summary>
     public Boolean IsOnRow
     {
         get => GetValue<Boolean>(IsOnRowProperty);

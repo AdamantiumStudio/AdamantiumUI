@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Adamantium.UI.LanguageServer;
 
 /// <summary>A Roslyn compilation with in-repo dependencies compiled from source as <see cref="CompilationReference"/>s
-/// (identities kept) and the rest from <c>binDir</c>; reparses only changed files.</summary>
+/// (identities preserved) and the rest from <c>binDir</c>; reparses only changed files.</summary>
 public static class SourceProjectGraph
 {
     // allowUnsafe so the engine's unsafe members (Vulkan interop) compile; without it their declarations fail

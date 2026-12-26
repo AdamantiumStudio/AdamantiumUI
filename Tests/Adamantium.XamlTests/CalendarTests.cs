@@ -235,10 +235,10 @@ public class CalendarTests
 
         calendar.BlackoutDates.Add(new CalendarDateRange(new DateTime(2026, 10, 11)));
 
-        DateTime[] kept = [new(2026, 10, 10), new(2026, 10, 12)];
+        DateTime[] remaining = [new(2026, 10, 10), new(2026, 10, 12)];
         Assert.Multiple(() =>
         {
-            Assert.That(calendar.SelectedDates, Is.EqualTo(kept));
+            Assert.That(calendar.SelectedDates, Is.EqualTo(remaining));
             Assert.That(() => calendar.SelectedDates.Add(new DateTime(2026, 10, 11)), Throws.TypeOf<ArgumentOutOfRangeException>());
             Assert.That(calendar.DayButtons.Single(day => day.Date == new DateTime(2026, 10, 11)).IsBlackedOut, Is.True);
         });
@@ -1039,8 +1039,8 @@ public class CalendarTests
         Drag(calendar, InputModifiers.LeftControl,
             new DateTime(2026, 10, 5), new DateTime(2026, 10, 10), new DateTime(2026, 10, 7));
 
-        DateTime[] kept = [new(2026, 10, 1), new(2026, 10, 5), new(2026, 10, 6), new(2026, 10, 7)];
-        Assert.That(calendar.SelectedDates, Is.EquivalentTo(kept));
+        DateTime[] remaining = [new(2026, 10, 1), new(2026, 10, 5), new(2026, 10, 6), new(2026, 10, 7)];
+        Assert.That(calendar.SelectedDates, Is.EquivalentTo(remaining));
     }
 
     [Test]

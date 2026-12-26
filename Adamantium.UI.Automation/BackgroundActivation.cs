@@ -44,7 +44,7 @@ internal sealed class BackgroundActivation : IDisposable
         }
     }
 
-    /// <summary>Whether the window would have taken the foreground as it showed, had automation not kept it in the
+    /// <summary>Whether the window would have taken the foreground as it showed, had automation not held it in the
     /// background: an overlay that never takes it says so itself, and a splash window is not one of the application's.
     /// </summary>
     private static bool OpensInBackground(WindowBase window) =>

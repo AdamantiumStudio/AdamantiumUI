@@ -16,7 +16,7 @@ namespace Adamantium.UI.Controls;
 internal sealed class TreeFlattener
 {
     private Predicate<object> _filter;
-    private HashSet<object> _keptOpen;   // while the tree is shown through another filter: the branches open before
+    private HashSet<object> _openBeforeFilter;   // while the tree is shown through another filter: those open before
     private HashSet<object> _openWithoutFilter;   // while filtered: the branches open before the filter came
     private readonly Func<object, IEnumerable> _childrenOf;
     private readonly Func<object, bool> _isExpanded;
@@ -127,14 +127,14 @@ internal sealed class TreeFlattener
         }
 
         _filter = filter;
-        _keptOpen = open;
+        _openBeforeFilter = open;
         try
         {
             RebuildChildrenRegion(null);
         }
         finally
         {
-            _keptOpen = null;
+            _openBeforeFilter = null;
         }
     }
 
@@ -680,7 +680,7 @@ internal sealed class TreeFlattener
             // the same record said at length - not a step further into the tree.
             if (_detailsOf(item) is { } details) list.Add(new TreeRow(details, depth, false) { IsDetails = true });
 
-            if (hasChildren && (_filter != null || _isExpanded(item) || _keptOpen?.Contains(item) == true))
+            if (hasChildren && (_filter != null || _isExpanded(item) || _openBeforeFilter?.Contains(item) == true))
             {
                 row.IsExpanded = true;
                 FollowAndAppend(list, row, _childrenOf(item), depth + 1);

@@ -144,7 +144,7 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
 
     /// <summary>The levels the shown items are grouped by, the first the outermost; empty groups nothing. Grouped, the
     /// view's items come group by group - each group where its first item comes after the filter and the ordering, the
-    /// ordering kept inside it - so a list can show a group's header and then its items.</summary>
+    /// ordering preserved inside it - so a list can show a group's header and then its items.</summary>
     public TrackingCollection<GroupDescription> GroupDescriptions { get; }
 
     /// <summary>The shown items in groups, by the first of <see cref="GroupDescriptions"/>, each in the order its first
@@ -312,7 +312,7 @@ public class CollectionView : IEnumerable, IReadOnlyList<object>, INotifyCollect
         RebuildPage();
     }
 
-    // Group by group, each where its first item comes, the levels below within; the order inside a group kept. Made on
+    // Group by group, each where its first item comes, the levels below within; the order inside a group stays. Made on
     // every rebuild of the page - which is told as a Reset - so a name an item changed without a word is taken then too.
     private void PutInGroupOrder()
     {

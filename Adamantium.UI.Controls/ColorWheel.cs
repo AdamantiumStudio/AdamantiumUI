@@ -190,7 +190,7 @@ public class ColorWheel : Control
         wheel.Commit();
     }
 
-    // Adopt an externally-set color into the HSV state. Hue is KEPT at gray/black (RGB can't tell it there) so the thumb
+    // Adopt an externally-set color into the HSV state. Hue STAYS at gray/black (RGB can't tell it there) so the thumb
     // doesn't snap as saturation is dragged to the center.
     private void ApplyColor(Color color)
     {

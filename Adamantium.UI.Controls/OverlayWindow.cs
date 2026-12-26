@@ -81,7 +81,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         PaddingProperty.OverrideMetadata(typeof(OverlayWindow),
             new PropertyMetadata(new Thickness(16),
                 PropertyMetadataOptions.AffectsMeasure | PropertyMetadataOptions.AffectsArrange));
-        // The smallest a card is laid out and resized to; collapsed to its title bar, no height is kept.
+        // The smallest a card is laid out and resized to; collapsed to its title bar, it has no least height.
         MinWidthProperty.OverrideMetadata(typeof(OverlayWindow), new PropertyMetadata(300.0));
         MinHeightProperty.OverrideMetadata(typeof(OverlayWindow), new PropertyMetadata(120.0, null,
             (a, value) => ((OverlayWindow)a).IsCollapsed ? 0.0 : value));
@@ -322,7 +322,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
 
     /// <summary>The element the window belongs to - a control it shows something of, not the parent window as a whole:
     /// hidden while the element is not shown (its tab switched away, it taken out of the tree), and back where it was as
-    /// the element is shown again; kept inside it while <see cref="StaysInsideOwner"/>. Null for a window of the parent
+    /// the element is shown again; held inside it while <see cref="StaysInsideOwner"/>. Null for a window of the parent
     /// window as a whole.</summary>
     public UIComponent Owner
     {
@@ -352,7 +352,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     public event EventHandler Opened;
 
     /// <summary>Raised as the window is dragged by its title bar or resized by its corner - by hand, not as it is placed
-    /// by its <see cref="Left"/> and <see cref="Top"/> or kept with its <see cref="Owner"/>.</summary>
+    /// by its <see cref="Left"/> and <see cref="Top"/> or moved with its <see cref="Owner"/>.</summary>
     public event EventHandler PlacedByHand;
 
     private OverlayWindowManager _manager;
@@ -371,7 +371,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     private Vector2<double> _resizeStart;
     private double _resizeBaseW, _resizeBaseH;
     private Rect _resizeRoom;                        // where it may stand, at resize start
-    private double _resizeLeft, _resizeTop;          // the card's top-left in window space at resize start (kept fixed)
+    private double _resizeLeft, _resizeTop;          // the card's top-left in window space at resize start (held fixed)
 
     private static void OnIsPinnedChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
@@ -383,7 +383,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     private static void OnIsCollapsedChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         var window = (OverlayWindow)a;
-        // Only where the new height would move the title bar - centered, or kept to a bottom corner.
+        // Only where the new height would move the title bar - centered, or tied to a bottom corner.
         if (window.HostPopup is { Placement: PlacementMode.Center }
             or { RelativeCorner: PlacementCorner.BottomLeft or PlacementCorner.BottomRight })
         {
@@ -403,12 +403,12 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     {
         if (a is not OverlayWindow w) return;
 
-        // Placed before it is shown: there, not kept as far from its owner as it was when last shown.
+        // Placed before it is shown: there, not as far from its owner as it was when last shown.
         if (w.HostPopup == null) w._ownerRoom = default;
         w.ApplyPositionToPopup();
     }
 
-    // A centered card would re-center on its new size, its title bar jumping from under the pointer, and one kept to a
+    // A centered card would re-center on its new size, its title bar jumping from under the pointer, and one tied to a
     // right or bottom corner would grow or shrink from that corner: placed by its top-left where it is instead, once it
     // is dragged, resized or collapsed. Not yet arranged, it is drawn nowhere and has no place to keep.
     private void KeepTopLeft()
@@ -496,7 +496,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         get => _hostPopup;
         set
         {
-            // The owner's room is kept: shown again over another window - its owner taken there - it is as far from the
+            // The owner's room stays: shown again over another window - its owner taken there - it is as far from the
             // owner as it was.
             if (_hostPopup != null) _hostPopup.LayerPass -= OnLayerPass;
             _hostPopup = value;
@@ -509,10 +509,10 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     private Popup _hostPopup;
     // Hidden as its owner was not shown: shown again as the owner is - not if hidden by anyone else.
     private bool _hiddenWithOwner;
-    // The owner's bounds as the window was last kept with it, in the parent window's coordinates, and the window's own
+    // The owner's bounds as the window was last moved with it, in the parent window's coordinates, and the window's own
     // size then.
     private Rect _ownerRoom;
-    private Size<double> _keptSize;
+    private Size<double> _placedSize;
 
     private void FollowOwner()
     {
@@ -521,7 +521,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     }
 
     // Each pass of the layer, before it lays the window out - a hidden one too: hidden while its owner is not shown here,
-    // no longer the active window, the keyboard taken out of it; kept with the owner as it moves or shrinks.
+    // no longer the active window, the keyboard taken out of it; staying with the owner as it moves or shrinks.
     private void OnLayerPass(object sender, EventArgs e)
     {
         var owner = Owner;
@@ -598,14 +598,14 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
 
         var ownerAt = owner.WorldTransform.TranslationVector;
         var room = new Rect(ownerAt.X, ownerAt.Y, ownerSize.Width, ownerSize.Height);
-        if (room == _ownerRoom && RenderSize == _keptSize) return;
+        if (room == _ownerRoom && RenderSize == _placedSize) return;
 
         var at = WorldTransform.TranslationVector;
         var moved = _ownerRoom.Width > 0
             ? new Vector2<double>(room.X - _ownerRoom.X, room.Y - _ownerRoom.Y)
             : default;
         _ownerRoom = room;
-        _keptSize = RenderSize;
+        _placedSize = RenderSize;
         var left = at.X + moved.X;
         var top = at.Y + moved.Y;
         var width = RenderSize.Width;
@@ -854,7 +854,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
     private void OnCollapseClick(object sender, RoutedEventArgs e) =>
         SetCurrentValue(IsCollapsedProperty, !IsCollapsed);   // a view model bound to it stays bound
 
-    // Resize drags the bottom-right grip, the top-left staying put: a card centered or kept to another corner is placed by
+    // Resize drags the bottom-right grip, the top-left staying put: a card centered or tied to another corner is placed by
     // its top-left on the first move, or growing it would move that corner too.
     private void OnResizePress(object sender, PointerPressedEventArgs e)
     {
@@ -902,7 +902,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         HostPopup.VerticalOffset = top;
     }
 
-    /// <summary>Moves the card by an offset of the window it is shown over, kept inside where it may stand - what a drag
+    /// <summary>Moves the card by an offset of the window it is shown over, held inside where it may stand - what a drag
     /// by its title bar does.</summary>
     internal void MoveCard(Vector2<double> offset)
     {
@@ -917,7 +917,7 @@ public class OverlayWindow : ContentControl, IRootVisualComponent
         PlacedByHand?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Resizes the card from its top-left, kept inside where it may stand - what its grip does.</summary>
+    /// <summary>Resizes the card from its top-left, held inside where it may stand - what its grip does.</summary>
     internal void ResizeCard(double width, double height)
     {
         if (HostPopup?.PlacementTarget is not IInputComponent frame) return;

@@ -459,7 +459,7 @@ public class CanvasConnectionTests
             Assert.That(mark.ToolTip, Is.EqualTo("Its sound goes nowhere"), "the mark does not say what is wrong");
             Assert.That(Paint(disc.BorderBrush), Is.EqualTo(Paint(frame.BorderBrush)),
                 "the socket the problem is about is not ringed in the outline's color");
-            Assert.That(Paint(disc.BorderBrush), Is.Not.EqualTo(ring), "the ring kept the socket's own color");
+            Assert.That(Paint(disc.BorderBrush), Is.Not.EqualTo(ring), "the ring still has the socket's own color");
         });
 
         node.Problem = null;
@@ -929,7 +929,7 @@ public class CanvasConnectionTests
         wire.Render(session, canvas);
 
         Assert.That(((InkBrush)session.Rectangles[1].Brush).Color, Is.EqualTo(Colors.Lime),
-            "the wire kept the color it was made with");
+            "the wire still has the color it was made with");
 
         // A socket painted with a gradient: a wire is one ink, so it is drawn in the gradient's first color rather than
         // not drawn at all.

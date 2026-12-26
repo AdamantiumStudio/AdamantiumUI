@@ -13,7 +13,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>A list's panel remembers where each item last stood, to slide it when a drop gap moves. It remembered every
-/// item it ever showed, for good - a closed popup's list kept a game's code alive through the items it had offered.</summary>
+/// item it ever showed, for good - a closed popup's list held a game's code in memory by the items it had offered.</summary>
 [TestFixture]
 public class PanelItemPlacesTests
 {
@@ -117,7 +117,7 @@ public class PanelItemPlacesTests
         Assert.That(presenter.Inner, Is.Null);
     }
 
-    // A page kept between visits comes back measured as it left: nothing measures its scroll viewer again, and it must
+    // A page held between visits comes back measured as it left: nothing measures its scroll viewer again, and it must
     // find the panel it scrolls for all the same - the list would not scroll any more.
     [Test]
     public void AScrollViewerComeBackWithItsContent_ScrollsForItsPanelAgain()

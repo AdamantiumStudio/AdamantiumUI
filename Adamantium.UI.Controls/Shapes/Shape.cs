@@ -44,7 +44,7 @@ public abstract class Shape : InputUIComponent
    // tips, up to the miter limit). The geometry keeps its authored coordinates (WPF Stretch=None); the element grows to include the stroke
    // so it no longer pokes past the control. With no visible stroke the bounds collapse to the bare geometry.
    // Under a Stretch the geometry is fitted to the available size instead, as WPF fits it: its bounds scaled - the
-   // stroke not -, the stroke kept inside; see DrawStretched and Stretched.
+   // stroke not -, the stroke staying inside; see DrawStretched and Stretched.
    protected Size<double> MeasureStrokedGeometry(Rect geometryBounds, Size<double> availableSize,
       IReadOnlyList<(Vector2<double>[] Points, bool IsClosed)> contours = null)
    {
@@ -111,7 +111,7 @@ public abstract class Shape : InputUIComponent
    {
       if (_stretchedBounds == null || source == null)
       {
-         // Nothing kept of a source no longer drawn fitted; none, nothing drawn.
+         // Nothing retained of a source no longer drawn fitted; none, nothing drawn.
          _fitted = _fittedFrom = null;
          if (source != null)
          {

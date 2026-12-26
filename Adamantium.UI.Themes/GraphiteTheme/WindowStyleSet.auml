@@ -10,7 +10,7 @@
              color. An explicit Background on the window instance overrides this. -->
         <!-- COLORS are live links ({ObservableResource}), metrics are one-shot ({ResourceReference}). The difference is
              not stylistic: a resource swapped for a NEW brush - which is what a color picker does - is re-resolved by an
-             observable link and ignored by a one-shot one. The window's frame kept its original hairline for exactly
+             observable link and ignored by a one-shot one. The window's frame had its original hairline for exactly
              that reason while everything around it recolored. -->
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorBase}"/>
         <!-- The window's own text color; it no longer seeds the tree - see the Fluent window set for the long version.

@@ -180,7 +180,7 @@ public sealed class NoiseBrush : Brush
 
         if ((bool)e.NewValue)
         {
-            // Resuming: the shared clock kept running (other brushes hold it), so read raw it would jump the field ahead
+            // Resuming: the shared clock went on running (other brushes hold it), so read raw it would jump the field ahead
             // by the whole pause - the offset puts this brush back exactly where it stopped.
             brush.PhaseOffset = brush.FlowTime - brush.FrozenPhase;
             brush._phaseAnchored = brush.HasClock;

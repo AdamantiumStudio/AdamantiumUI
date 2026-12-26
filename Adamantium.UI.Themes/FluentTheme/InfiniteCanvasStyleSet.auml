@@ -959,7 +959,7 @@
                                 ToolTip="{Localize CanvasStrings.KeepHome}">
                             <Image Source="{ObservableResource CanvasKeepViewIcon}" Width="12" Height="12"/>
                         </Button>
-                        <!-- Offered only where it does something: with nothing kept, Home already means the origin. -->
+                        <!-- Offered only where it does something: with no view saved, Home is the origin already. -->
                         <Button Width="28" Height="26" MinWidth="0" Padding="0" MarginLeft="4"
                                 Visibility="{Ancestor CanvasViewBar, Canvas.KeepsHomeFace}"
                                 Command="{Ancestor CanvasViewBar, Canvas.ForgetViewCommand}"

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Adamantium.UI.WebView.Cef;
 
 /// <summary>
-/// The downloads listed, kept in the profile's folder so the list outlives the run, as a browser's does. Written whole
+/// The downloads listed, saved in the profile's folder so the list outlives the run, as a browser's does. Written whole
 /// - when one is listed, changes state or is forgotten, never as bytes come in - off the UI loop, the latest list
 /// winning. One run at a time writes it: a second on the same profile reads it and leaves it be. A record that cannot be
 /// read is skipped; a file that cannot be read at all is set aside beside it, never written over.
@@ -23,9 +23,9 @@ internal sealed class WebViewDownloadHistory : IDisposable
     private readonly string file;
     private readonly FileStream writeLock;
     private readonly Lock pendingLock = new();
-    private readonly List<WebDownload> keptDownloads = [];
-    private readonly List<WebViewKeptDownload> keptRecords = [];
-    private List<WebViewKeptDownload> pending;
+    private readonly List<WebDownload> savedDownloads = [];
+    private readonly List<WebViewSavedDownload> savedRecords = [];
+    private List<WebViewSavedDownload> pending;
     private Task writer = Task.CompletedTask;
     private bool writing;
     private volatile bool lastWriteFailed;
@@ -46,7 +46,7 @@ internal sealed class WebViewDownloadHistory : IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Serilog.Log.Logger.Warning(exception, "The downloads of {Folder} are kept by another run; this one only reads them",
+            Serilog.Log.Logger.Warning(exception, "The downloads of {Folder} are saved by another run; this one only reads them",
                 profileFolder);
         }
     }
@@ -57,8 +57,8 @@ internal sealed class WebViewDownloadHistory : IDisposable
     /// <summary>Whether the last write failed: the list is to be written again at the next chance.</summary>
     public bool LastWriteFailed => lastWriteFailed;
 
-    /// <summary>The downloads kept, in the order they were listed; none when the file is missing or unreadable.</summary>
-    public IReadOnlyList<WebViewKeptDownload> Load()
+    /// <summary>The downloads saved, in the order they were listed; none when the file is missing or unreadable.</summary>
+    public IReadOnlyList<WebViewSavedDownload> Load()
     {
         if (file == null || !File.Exists(file))
         {
@@ -78,14 +78,14 @@ internal sealed class WebViewDownloadHistory : IDisposable
             return [];
         }
 
-        var kept = new List<WebViewKeptDownload>();
+        var loaded = new List<WebViewSavedDownload>();
         foreach (var record in records ?? [])
         {
             try
             {
-                if (record.Deserialize<WebViewKeptDownload>(Options) is { Address.Length: > 0 } download)
+                if (record.Deserialize<WebViewSavedDownload>(Options) is { Address.Length: > 0 } download)
                 {
-                    kept.Add(download);
+                    loaded.Add(download);
                 }
             }
             catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
@@ -94,37 +94,37 @@ internal sealed class WebViewDownloadHistory : IDisposable
             }
         }
 
-        return kept;
+        return loaded;
     }
 
-    /// <summary>Keeps <paramref name="downloads"/>, each noting what it was kept as.</summary>
+    /// <summary>Keeps <paramref name="downloads"/>, each noting what it was saved as.</summary>
     public void Save(IReadOnlyList<WebDownload> downloads)
     {
-        keptDownloads.Clear();
-        keptRecords.Clear();
+        savedDownloads.Clear();
+        savedRecords.Clear();
         for (var i = 0; i < downloads.Count; i++)
         {
-            var record = downloads[i].Kept();
-            downloads[i].KeptAs = record;
-            keptDownloads.Add(downloads[i]);
-            keptRecords.Add(record);
+            var record = downloads[i].ToRecord();
+            downloads[i].SavedAs = record;
+            savedDownloads.Add(downloads[i]);
+            savedRecords.Add(record);
         }
 
         Write();
     }
 
-    /// <summary>Keeps <paramref name="download"/> anew among the downloads last kept, the rest as they were kept - as the
+    /// <summary>Keeps <paramref name="download"/> anew among the downloads last saved, the rest as they were saved - as the
     /// application closes, when what Chromium says of the others is no longer what the next run is to list.</summary>
     public void Update(WebDownload download)
     {
-        var index = keptDownloads.IndexOf(download);
+        var index = savedDownloads.IndexOf(download);
         if (index < 0)
         {
             return;
         }
 
-        keptRecords[index] = download.Kept();
-        download.KeptAs = keptRecords[index];
+        savedRecords[index] = download.ToRecord();
+        download.SavedAs = savedRecords[index];
         Write();
     }
 
@@ -158,7 +158,7 @@ internal sealed class WebViewDownloadHistory : IDisposable
 
         lock (pendingLock)
         {
-            pending = [..keptRecords];
+            pending = [..savedRecords];
             if (!writing)
             {
                 writing = true;
@@ -171,7 +171,7 @@ internal sealed class WebViewDownloadHistory : IDisposable
     {
         while (true)
         {
-            List<WebViewKeptDownload> records;
+            List<WebViewSavedDownload> records;
             lock (pendingLock)
             {
                 records = pending;

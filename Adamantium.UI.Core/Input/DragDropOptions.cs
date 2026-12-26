@@ -37,7 +37,7 @@ public static class DragDropOptions
     public static string ImageFileDirectory { get; set; } =
         Path.Combine(Path.GetTempPath(), "Adamantium", "drag");
 
-    /// <summary>How long a dropped copy is kept before the next drag sweeps it away. Long enough that the target has
+    /// <summary>How long a dropped copy stays before the next drag sweeps it away. Long enough that the target has
     /// certainly finished reading it, short enough that the folder does not grow forever. Zero disables the sweep.</summary>
     public static TimeSpan ImageFileRetention { get; set; } = TimeSpan.FromHours(1);
 

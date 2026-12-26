@@ -307,7 +307,7 @@ public class CanvasPenAndFingersTests
         var pressures = stroke.Points.Select(point => point.Pressure).ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(pressures.Distinct().Count(), Is.GreaterThan(4), "more than the kept points' own values");
+            Assert.That(pressures.Distinct().Count(), Is.GreaterThan(4), "more than the retained points' own values");
             Assert.That(pressures.Zip(pressures.Skip(1)).All(pair => pair.Second >= pair.First - 1e-4f), Is.True,
                 "rising all the way");
         });

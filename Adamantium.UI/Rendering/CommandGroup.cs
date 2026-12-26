@@ -7,7 +7,7 @@ using Adamantium.Mathematics;
 namespace Adamantium.UI.Rendering;
 
 /// <summary>A group of draws as the walk put it down: decided when its begin mark is walked, held on its marks for the
-/// frames that replay the walk. One for the life of its begin mark, so the targets it draws into are kept from frame to
+/// frames that replay the walk. One for the life of its begin mark, so the targets it draws into last from frame to
 /// frame.</summary>
 internal sealed class CommandGroup(GroupMarkRenderUnit begin)
 {

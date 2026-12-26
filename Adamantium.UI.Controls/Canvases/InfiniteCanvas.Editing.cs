@@ -368,18 +368,18 @@ public partial class InfiniteCanvas
     private bool Scatter()
     {
         var freed = new List<ICanvasItem>();
-        var kept = new List<ICanvasItem>();
+        var selected = new List<ICanvasItem>();
 
         foreach (var item in _selection.ToArray())
         {
             if (item is GroupItem group && Scene.Replace(group, group.Children)) freed.AddRange(group.Children);
-            else kept.Add(item);
+            else selected.Add(item);
         }
 
         if (freed.Count == 0) return false;
 
-        kept.AddRange(freed);
-        SelectMany(kept, false);
+        selected.AddRange(freed);
+        SelectMany(selected, false);
         return true;
     }
 
@@ -1068,7 +1068,7 @@ public partial class InfiniteCanvas
     }
 
     /// <summary>What the plane is searched for: the inspector's list of what is on the plane keeps what is called so - by
-    /// its name, what a text says, a frame's title - ignoring case, a group kept when something in it is. Empty keeps
+    /// its name, what a text says, a frame's title - ignoring case, a group left when something in it is. Empty keeps
     /// everything.</summary>
     public static readonly AdamantiumProperty SearchTextProperty = AdamantiumProperty.Register(nameof(SearchText),
         typeof(String), typeof(InfiniteCanvas), new PropertyMetadata(string.Empty,

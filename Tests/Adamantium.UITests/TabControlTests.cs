@@ -352,9 +352,9 @@ public class TabControlTests
 
         view.Filter = tab => tab is "B" or "D";
         view.Refresh();
-        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
+        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out var parked, out _, out _, out _), Is.True, "hidden, still parked");
 
-        _loop.UIContext.Parked.Keep(tabs, "A", kept);
+        _loop.UIContext.Parked.Keep(tabs, "A", parked);
         vm.Tabs.Remove("A");
         Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
         _loop.UIContext.Parked.Clear();

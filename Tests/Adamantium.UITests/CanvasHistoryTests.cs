@@ -427,7 +427,7 @@ public class CanvasHistoryTests
     }
 
     // A COLOR is written INTO the item's own brush, so the brush held before the write holds the new color after it.
-    // Kept as it was, that step undid to the color it had just been given - and, being "no change", was not a step at
+    // Left as it was, that step undid to the color it had just been given - and, being "no change", was not a step at
     // all: nothing to undo, and nobody following the history told the item had changed.
     [Test]
     public void AColorWrittenIntoTheBrushIsUndone_AndRedone_ThroughSeveralEdits()
@@ -587,22 +587,22 @@ public class CanvasHistoryTests
     {
         var scene = new CanvasScene();
         var gone = Box(0, 0);
-        var kept = Box(40, 0);
+        var remaining = Box(40, 0);
         scene.Add(gone);
-        scene.Add(kept);
+        scene.Add(remaining);
         var canvas = Sized(scene);
         canvas.History.Record(scene, "Move gone", () => gone.Move(new Vector2<double>(5, 0)));
         canvas.History.Record(scene, "Take gone", () => scene.Remove(gone));
-        canvas.History.Record(scene, "Move kept", () => kept.Move(new Vector2<double>(5, 0)));
+        canvas.History.Record(scene, "Move remaining", () => remaining.Move(new Vector2<double>(5, 0)));
 
-        canvas.History.Remap(new ShiftedRemap(new Dictionary<ICanvasItem, ICanvasItem> { [kept] = kept },
+        canvas.History.Remap(new ShiftedRemap(new Dictionary<ICanvasItem, ICanvasItem> { [remaining] = remaining },
             new Vector2<double>(0, 0)));
 
         Assert.Multiple(() =>
         {
-            Assert.That(canvas.History.NextUndo, Is.EqualTo("Move kept"));
+            Assert.That(canvas.History.NextUndo, Is.EqualTo("Move remaining"));
             Assert.That(canvas.Undo(), Is.True);
-            Assert.That(canvas.History.CanUndo, Is.False, "steps holding what has no copy were kept");
+            Assert.That(canvas.History.CanUndo, Is.False, "steps holding what has no copy are still there");
             Assert.That(canvas.History.ForgottenSteps, Is.EqualTo(2));
         });
     }

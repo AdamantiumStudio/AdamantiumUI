@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // A context menu is a logical child, never in the visual tree, so no discard walk reaches it. Bound to a view model's
-// collection, it was kept by that collection - and kept the element it belongs to, and the page around it.
+// collection, it was held by that collection - and held the element it belongs to, and the page around it.
 [TestFixture]
 public class ContextMenuReleaseTests
 {

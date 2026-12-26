@@ -96,7 +96,7 @@ public partial class GroupItem : AdamantiumViewModel, ICanvasItem
     /// <summary>Where it stands in paint order - stamped by the scene. See ICanvasItem.Order.</summary>
     public int Order { get; set; }
 
-    /// <summary>Everything its children cover. Asked rather than kept: a child that is moved through the inspector
+    /// <summary>Everything its children cover. Asked rather than stored: a child that is moved through the inspector
     /// moves inside the group too, and a remembered box would be wrong from that moment on.</summary>
     public Rect Bounds
     {

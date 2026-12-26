@@ -40,7 +40,7 @@
   <Toggle Target="id=WebFindMatchCase" />
   <Wait Target="id=WebPage" FindMatchCase="True" />
   <Toggle Target="id=WebFindMatchCase" />
-  <!-- Kept by the view model: the search outlives the view made again on another theme. -->
+  <!-- Stored by the view model: the search outlives the view made again on another theme. -->
   <Invoke Target="id=ToggleSettings" />
   <Select Target="id=ThemeChooser/name=Graphite" />
   <Invoke Target="id=SwitchTheme" />

@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// Parts made and dropped without being discarded: each went on listening to something that outlives it, and kept itself
+// Parts made and dropped without being discarded: each went on listening to something that outlives it, and held itself
 // and whatever hung from it.
 [TestFixture]
 public class OrphanReleaseTests
@@ -42,7 +42,7 @@ public class OrphanReleaseTests
         return area;
     }
 
-    // A document closed is gone for good; only taken out, its pane kept following the theme and held the view it showed.
+    // A document closed is gone for good; only taken out, its pane went on following the theme and held the view it showed.
     [Test]
     public async System.Threading.Tasks.Task AClosedDocument_IsDiscarded()
     {
@@ -64,7 +64,7 @@ public class OrphanReleaseTests
         var area = Area(tool, new Pane { Header = "errors", Id = "errors", Kind = PaneKind.Tool });
         await area.ClosePaneAsync("output");
         while (TreeLoop.Discards.Drain(64) > 0) { }
-        Assume.That(tool.IsDiscarded, Is.False, "a tool put away is kept to come back");
+        Assume.That(tool.IsDiscarded, Is.False, "a tool put away stays alive to come back");
 
         Discard(area);
 
@@ -72,7 +72,7 @@ public class OrphanReleaseTests
     }
 
     // A menu is not in the visual tree, so it goes with its element or not at all. One a template made for its element is
-    // that element's own - only a style's value can be shared - and it was only unhooked: an application menu kept a
+    // that element's own - only a style's value can be shared - and it was only unhooked: an application menu held a
     // closed ribbon window's modules and commands for good.
     [Test]
     public void AContextMenuMadeByATemplate_GoesWithItsElement()
@@ -102,7 +102,7 @@ public class OrphanReleaseTests
     }
 
     // A style's menu written x:Shared="False" is built for each element alone, so it is that element's own and goes with
-    // it: an inspector's section menus kept every removed section, and what it showed, alive.
+    // it: an inspector's section menus held every removed section, and what it showed, in memory.
     [Test]
     public void AContextMenuAStyleBuiltForTheElementAlone_GoesWithIt()
     {

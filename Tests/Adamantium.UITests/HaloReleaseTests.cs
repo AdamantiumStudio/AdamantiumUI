@@ -6,12 +6,12 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // A glow or a shadow is often one instance shared from a view model, and it outlives every element lit with it. An
-// element listens to it to re-record when it changes - and a discarded one went on listening, which kept it and its page.
+// element listens to it to re-record when it changes - and a discarded one went on listening, which held it and its page.
 [TestFixture]
 public class HaloReleaseTests
 {
     [Test]
-    public void ADiscardedElement_IsNotKeptByASharedAuraOrShadow()
+    public void ADiscardedElement_IsNotHeldByASharedAuraOrShadow()
     {
         var aura = new Aura();
         var shadow = new Shadow();

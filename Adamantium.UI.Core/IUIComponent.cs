@@ -123,7 +123,7 @@ public interface IUIComponent : IFundamentalUIComponent
 
     bool IsAttachedToVisualTree { get; }
 
-    /// <summary>True while this subtree is PARKED: deliberately out of the tree, but kept - so what the renderer cached
+    /// <summary>True while this subtree is PARKED: deliberately out of the tree, but held - so what the renderer cached
     /// for it must survive. Detachment alone means "gone"; parking is what tells the difference.</summary>
     bool IsParked { get; }
 

@@ -93,7 +93,7 @@ public sealed class LoadSlot : FundamentalUIComponent
             return;
         }
 
-        // Built before and parked since: it comes back as it was, which is the same return a kept view makes.
+        // Built before and parked since: it comes back as it was, which is the same return a cached view makes.
         if (_element.VisualParent == null)
         {
             _insert(_element);

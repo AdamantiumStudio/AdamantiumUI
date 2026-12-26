@@ -63,9 +63,9 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         ProfileFolder = this.options.ProfileFolder ?? DefaultProfileFolder();
         sitePermissions = new WebViewSitePermissions(ProfileFolder);
         downloadHistory = new WebViewDownloadHistory(ProfileFolder);
-        foreach (var kept in downloadHistory.Load())
+        foreach (var record in downloadHistory.Load())
         {
-            downloads.Add(WebDownload.Restore(kept, _ => KeepDownloads()));
+            downloads.Add(WebDownload.Restore(record, _ => KeepDownloads()));
         }
 
         pumpTimer = new Timer(_ => OnPumpTimer());
@@ -120,17 +120,17 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     }
 
     /// <summary>The downloads the application said where to save, in the order it did - those coming in and those
-    /// finished, until forgotten (<see cref="ForgetDownload"/>). Kept in the profile: the next run lists them again,
+    /// finished, until forgotten (<see cref="ForgetDownload"/>). Saved in the profile: the next run lists them again,
     /// one that was coming in as interrupted (<see cref="WebDownloadInterruption.ApplicationClosed"/>). Changes are told
     /// as a collection's, on the UI thread.</summary>
     public IReadOnlyList<WebDownload> Downloads => downloads;
 
     /// <summary>The folder of the profile - its cookies, cache, site permissions and downloads: the one
-    /// <see cref="WebViewOptions.ProfileFolder"/> named, or the application's own. What tells this profile's kept
+    /// <see cref="WebViewOptions.ProfileFolder"/> named, or the application's own. What tells this profile's saved
     /// sign-ins from another's in a store the system shares.</summary>
     public string ProfileFolder { get; }
 
-    /// <summary>Takes a download done with off <see cref="Downloads"/> - finished, or kept from an earlier run; its file
+    /// <summary>Takes a download done with off <see cref="Downloads"/> - finished, or left from an earlier run; its file
     /// stays where it is, the part of one an earlier run left unfinished is deleted. False for one not there, or still
     /// coming in or able to go on.</summary>
     public bool ForgetDownload(WebDownload download)
@@ -146,7 +146,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         }
 
         downloads.Remove(download);
-        download.KeptAs = null;
+        download.SavedAs = null;
 
         if (download.Ended)
         {
@@ -206,16 +206,16 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         return false;
     }
 
-    /// <summary>A download Chromium says no more of, not on <see cref="Downloads"/>, is not kept; the page closed while
+    /// <summary>A download Chromium says no more of, not on <see cref="Downloads"/>, is dropped; the page closed while
     /// it came in goes once its last download is done. A listed one whose state or reason changed is written to the
-    /// profile - closing, only one that completed, the rest kept as they were before Chromium canceled them.</summary>
+    /// profile - closing, only one that completed, the rest saved as they were before Chromium canceled them.</summary>
     internal void DownloadHeard(WebDownload download)
     {
-        if (download.KeptDiffers && !shutDown)
+        if (download.SavedDiffers && !shutDown)
         {
             KeepDownloads();
         }
-        else if (download.KeptDiffers && download.State == WebDownloadState.Completed)
+        else if (download.SavedDiffers && download.State == WebDownloadState.Completed)
         {
             downloadHistory.Update(download);
         }
@@ -246,10 +246,10 @@ public sealed unsafe partial class WebViewEngine : IDisposable
             download.Origin = null;
         }
 
-        if (origin is { IsKeptForDownloads: true } && !HasDownloadsComingIn(origin))
+        if (origin is { IsHeldForDownloads: true } && !HasDownloadsComingIn(origin))
         {
             // Out of Chromium's callback, which is telling of the download now.
-            origin.OnCef(origin.CloseKept);
+            origin.OnCef(origin.CloseHeld);
         }
     }
 
@@ -296,11 +296,11 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         return false;
     }
 
-    /// <summary>The answers sites were given - what each may use, or may not - kept in the profile, so a site is not
+    /// <summary>The answers sites were given - what each may use, or may not - saved in the profile, so a site is not
     /// asked again; in the order of the sites.</summary>
     public IReadOnlyList<WebSitePermission> SitePermissions => sitePermissions.All;
 
-    /// <summary><see cref="SitePermissions"/> changed: an answer kept, or taken back.</summary>
+    /// <summary><see cref="SitePermissions"/> changed: an answer saved, or taken back.</summary>
     public event EventHandler SitePermissionsChanged;
 
     /// <summary>Takes back what <paramref name="site"/> was answered for <paramref name="permission"/>: it is asked
@@ -638,7 +638,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     private WebViewBrowser[] Browsers() => Volatile.Read(ref browsers);
 
     /// <summary>Starts Chromium ahead of the first page: CEF, and its processes - the GPU's, the network's, a page's -
-    /// kept up by a blank page shown nowhere until the first browser is made. That page then shows without waiting for
+    /// alive on a blank page shown nowhere until the first browser is made. That page then shows without waiting for
     /// them; until it does, they hold their memory - the blank page draws nothing and takes no device. On the UI loop;
     /// nothing while a browser is open, before the main graphics device is made, or with no CEF beside the application.
     /// </summary>
@@ -736,9 +736,9 @@ public sealed unsafe partial class WebViewEngine : IDisposable
         StopFollowingApplicationTheme();
         if (initialized)
         {
-            // Kept as they are now: closing, Chromium cancels what comes in, which the next run lists as interrupted.
+            // Saved as they are now: closing, Chromium cancels what comes in, which the next run lists as interrupted.
             downloadHistory.Save(downloads);
-            // Downloads end with the application: a page kept for them closes too - after its closing, which goes to
+            // Downloads end with the application: a page held for them closes too - after its closing, which goes to
             // CEF's thread first.
             foreach (var browser in Browsers())
             {
@@ -766,7 +766,7 @@ public sealed unsafe partial class WebViewEngine : IDisposable
     {
         foreach (var browser in Browsers())
         {
-            browser.CloseKept();
+            browser.CloseHeld();
         }
 
         for (var turn = 0; turn < CloseTurns && Browsers().Length > 0; turn++)

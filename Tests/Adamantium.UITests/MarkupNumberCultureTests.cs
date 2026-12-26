@@ -9,7 +9,7 @@ namespace Adamantium.UITests;
 /// <summary>
 /// Markup is a machine format: "0.5" means one half on every machine that reads it. Converting it under the reader's
 /// locale made every fractional value in every theme silently unparseable wherever the decimal separator is a comma -
-/// the value became UnsetValue, the property kept its default, and the markup did nothing with nothing to see.
+/// the value became UnsetValue, the property stayed at its default, and the markup did nothing with nothing to see.
 /// </summary>
 [TestFixture]
 public class MarkupNumberCultureTests

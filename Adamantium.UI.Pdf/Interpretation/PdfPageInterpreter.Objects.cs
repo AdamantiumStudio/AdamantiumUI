@@ -196,7 +196,7 @@ internal sealed partial class PdfPageInterpreter
         EndObjectGroup(grouped, frame.Output);
     }
 
-    // A stencil mask paints the fill where it is set. In a color, it is a picture of that color - kept for the first
+    // A stencil mask paints the fill where it is set. In a color, it is a picture of that color - cached for the first
     // MaxStencilColors colors of a stencil; past them, and for a pattern, the stencil is the mask of a group the fill
     // is painted through, one picture whatever the color.
     private void DrawStencil(PdfImageBitmap bitmap, PdfStream stream, PdfMatrix matrix, ImageSampling sampling,

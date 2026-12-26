@@ -52,7 +52,7 @@ public class RoutedEventRaiseBenchmark
 
         Measure("bubble, class handler on each", leaf, PointerEvents.PointerMovedEvent);
         Measure("tunnel, no class handler    ", leaf, PointerEvents.PreviewPointerMovedEvent);
-        TestContext.WriteLine($"(heard {heard:N0} - kept so nothing is optimized away)");
+        TestContext.WriteLine($"(heard {heard:N0} - printed so nothing is optimized away)");
     }
 
     private static void Measure(string label, Border leaf, RoutedEvent routedEvent)

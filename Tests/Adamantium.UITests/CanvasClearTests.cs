@@ -96,7 +96,7 @@ public class CanvasClearTests
         {
             Assert.That(scene.Items, Is.EqualTo(new ICanvasItem[] { lastItem }), "the nodes or their wires stayed");
             Assert.That(changes, Is.LessThanOrEqualTo(3), "the plane was changed once for each item");
-            Assert.That(last.Inputs[0].Connections, Is.Empty, "the graph kept the wire to a deleted node");
+            Assert.That(last.Inputs[0].Connections, Is.Empty, "the graph still has the wire to a deleted node");
             Assert.That(((CanvasNode)lastItem.Element).InputPins[0].IsConnected, Is.False, "the freed socket is taken");
         });
     }
@@ -188,15 +188,15 @@ public class CanvasClearTests
     {
         var (canvas, scene, _) = Board();
         var inner = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 40, 30), Brushes.White, 1);
-        var kept = new ShapeItem(CanvasShape.Rectangle, new Rect(100, 0, 40, 30), Brushes.White, 1);
+        var survivor = new ShapeItem(CanvasShape.Rectangle, new Rect(100, 0, 40, 30), Brushes.White, 1);
         var nested = new GroupItem([inner]);
-        var outer = new GroupItem([nested, kept]);
+        var outer = new GroupItem([nested, survivor]);
         scene.Add(outer);
         canvas.SelectMany([inner], false);
 
         canvas.DeleteSelection();
 
-        Assert.That(outer.Children, Is.EqualTo(new ICanvasItem[] { kept }), "the empty group stayed inside");
+        Assert.That(outer.Children, Is.EqualTo(new ICanvasItem[] { survivor }), "the empty group stayed inside");
     }
 
     // AN OBJECT PUT BACK whose item an undo has put back on the plane already stands there once.

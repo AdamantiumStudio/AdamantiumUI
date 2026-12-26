@@ -208,7 +208,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
 
     // A NAME TURNED INTO THE IDENTIFIER THE SHELL WANTS, and the same name always gives the same one - which is the
     // whole point: the size and place a person dragged a dialog into come back because it is recognized as the same
-    // dialog. Built from the name's own bytes rather than kept in a table, so a name coined in an application nobody
+    // dialog. Built from the name's own bytes rather than read from a table, so a name coined in an application nobody
     // here knows about works exactly as well as one of ours.
     private static Guid? Named(string key)
     {

@@ -5,7 +5,7 @@ using Adamantium.UI.Core.Automation;
 
 namespace Adamantium.UI.Controls.Automation;
 
-/// <summary>One handle of a <see cref="RangeSlider"/>, holding its lower or upper bound. A bound is kept off the other
+/// <summary>One handle of a <see cref="RangeSlider"/>, holding its lower or upper bound. A bound stays off the other
 /// one as dragging keeps it.</summary>
 public class RangeSliderThumbAutomationPeer : UIComponentAutomationPeer, IRangeValueProvider
 {

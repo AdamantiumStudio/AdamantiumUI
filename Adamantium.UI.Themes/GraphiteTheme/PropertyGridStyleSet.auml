@@ -251,7 +251,7 @@
                                 <!-- Put the default back, only where there is something to put back - see Fluent's
                                      set. -->
                                 <!-- ALWAYS THERE and disabled until there is something to put back - see Fluent's set:
-                                     its room is kept, so a line does not change shape because somebody typed in it. -->
+                                     its room stays, so a line does not change shape because somebody typed in it. -->
                                 <!-- The reset is LAST - see Fluent's set: it must stand the same distance from the
                                      edge on every line. -->
                                 <Button x:Name="PART_Action"

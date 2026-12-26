@@ -8,7 +8,7 @@
 // coverage (its alpha), 1 the previous pass's result (its red).
 float4 BlurAxis;
 
-// The part of the texture the layer took (.xy, 0..1) and one texel (.zw): reads are kept inside it, beyond lies an
+// The part of the texture the layer took (.xy, 0..1) and one texel (.zw): reads stay inside it, beyond lies an
 // older drawing.
 float4 BlurLimit;
 

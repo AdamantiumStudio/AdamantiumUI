@@ -102,7 +102,7 @@ public class DataGridEmptyRowPresenter : Panel
             cell.IsEditing = ReferenceEquals(column, _editing);
 
             // What was typed in this column, or empty - never null, which would build no editor at all.
-            cell.Content = _typed.TryGetValue(column, out var kept) ? kept
+            cell.Content = _typed.TryGetValue(column, out var typed) ? typed
                 : !cell.IsEditing && _typed.Count == 0 && Owner is { CanUserAddRows: true } && IsFirstShown(columns, i)
                     ? Owner.EmptyRowHint
                     : string.Empty;
@@ -209,7 +209,7 @@ public class DataGridEmptyRowPresenter : Panel
         return true;
     }
 
-    // What the field standing open holds, kept under its column. Called on the way OUT of a field - while it is open the
+    // What the field standing open holds, stored under its column. Called on the way OUT of a field - while it is open the
     // editor is the truth, and asking it before it is left would freeze the value at whatever was typed so far.
     private void Remember()
     {

@@ -34,7 +34,7 @@ public sealed class TrayMenuWindow : Window
         MinWidth = 1;
         MinHeight = 1;
         Topmost = true;
-        // Kept out of the task bar; activated below, so a press elsewhere takes the activation away.
+        // Left out of the task bar; activated below, so a press elsewhere takes the activation away.
         ActivateOnShow = false;
         UseTransparentComposition = true;
         Background = Brushes.Transparent;

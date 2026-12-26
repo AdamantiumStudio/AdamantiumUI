@@ -20,5 +20,5 @@
 - A `RepeatButton` repeats while Space is held on it, as it does under the mouse.
 - In a `TreeDataGrid`, Right and Left in the expander's column open and close a branch; with whole rows selected, in any
   column.
-- A `ProgressBar` whose `Minimum` or `Maximum` alone changed kept its old fill.
+- A `ProgressBar` whose `Minimum` or `Maximum` alone changed stayed at its old fill.
 - A button pressed with Space lets go when the focus leaves it before the key is up.

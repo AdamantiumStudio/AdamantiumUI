@@ -145,13 +145,13 @@ public static class AumlLoader
         }
 
         result.NeedsRebuild = reconciler.MissedChanges;
-        AddKept(executor.SourceMap, previous.SourceMap, reconciler.Moved);
+        AddReused(executor.SourceMap, previous.SourceMap, reconciler.Moved);
         result.SourceMap = executor.SourceMap;
         return result;
     }
 
-    // What the edit kept was not built again: it stands where the edited markup has it now.
-    private static void AddKept(Dictionary<object, AumlSourceSpan> map, IReadOnlyDictionary<object, AumlSourceSpan> before,
+    // What the edit left alone was not built again: it stands where the edited markup has it now.
+    private static void AddReused(Dictionary<object, AumlSourceSpan> map, IReadOnlyDictionary<object, AumlSourceSpan> before,
         IReadOnlyDictionary<AumlSourceSpan, AumlSourceSpan> moved)
     {
         foreach (var (element, was) in before)

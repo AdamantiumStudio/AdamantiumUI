@@ -94,13 +94,13 @@ public class StatusBarPanelTests
 
         LayOut(panel, 250);
         var narrowed = problems.Bounds.Width;
-        var kept = !panel.HasLeftOut(zoom) && !panel.HasLeftOut(caret);
+        var othersStay = !panel.HasLeftOut(zoom) && !panel.HasLeftOut(caret);
         LayOut(panel, 100);
 
         Assert.Multiple(() =>
         {
             Assert.That(narrowed, Is.EqualTo(250 - 40 - 80), "the room the others leave");
-            Assert.That(kept, Is.True, "no field gone while it can narrow");
+            Assert.That(othersStay, Is.True, "no field gone while it can narrow");
             Assert.That(panel.HasLeftOut(problems), Is.True, "no width left: it goes too");
             Assert.That(panel.HasLeftOut(zoom), Is.False);
         });
@@ -116,12 +116,12 @@ public class StatusBarPanelTests
         StatusBar.SetPriority(zoom, 1);
 
         LayOut(panel, 400);
-        var keptBetween = !panel.HasLeftOut(separator);
+        var shownBetween = !panel.HasLeftOut(separator);
         LayOut(panel, 120);
 
         Assert.Multiple(() =>
         {
-            Assert.That(keptBetween, Is.True, "between the zoom and the caret");
+            Assert.That(shownBetween, Is.True, "between the zoom and the caret");
             Assert.That(panel.HasLeftOut(caret), Is.True);
             Assert.That(panel.HasLeftOut(separator), Is.True, "nothing on its inner side");
             Assert.That(panel.HasLeftOut(zoom) || panel.HasLeftOut(problems), Is.False);
@@ -129,7 +129,7 @@ public class StatusBarPanelTests
     }
 
     [Test]
-    public void AFieldGone_StandsWhollyPastTheEnd_AndTheBarIsAsTallAsTheFieldsKept()
+    public void AFieldGone_StandsWhollyPastTheEnd_AndTheBarIsAsTallAsTheRemainingFields()
     {
         var (panel, problems, zoom, caret) = Bar();
         caret.Height = 30;

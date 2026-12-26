@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 /// <summary>
 /// PaneHost's whole job is arithmetic, so it is checked as arithmetic - rectangles, no GPU. Each child states ONE
 /// length: so many pixels, or a weight in what is left over. That is a Grid's rule, and it is here for a Grid's reason -
-/// a size described by two numbers at once (a share AND a pixel hint) has to be kept in step through every split, move
+/// a size described by two numbers at once (a share AND a pixel hint) has to stay in step through every split, move
 /// and drag, and each of those is a place the two drift apart.
 /// </summary>
 [TestFixture]

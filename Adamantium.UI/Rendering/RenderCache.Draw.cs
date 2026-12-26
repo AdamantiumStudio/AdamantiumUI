@@ -299,7 +299,7 @@ public partial class RenderCache
 
             // OWNERSHIP rides in the instance, and only a rect instance carries it (RectItem.OwnerTag). Another family's
             // orphans are left to the next walk rather than blanked on a guess about whose slots those are.
-            // Its rect runs are its own runs or kept apart, whichever arena it drew in first.
+            // Its rect runs are its own runs or stored apart, whichever arena it drew in first.
             var ownRects = ReferenceEquals(group.Arena, _rectBatch);
             var otherRects = false;
             foreach (var run in group.OtherRuns)
@@ -752,7 +752,7 @@ public partial class RenderCache
             _orderJoined = false;
 
             // What moved THIS frame is rebuilt by the next one - and a cache that draws only when asked (a snapshot, a
-            // bake) has no next one soon: kept, these held what moved in its last frame, and the page that was on.
+            // bake) has no next one soon: uncleared, these held what moved in its last frame, and the page that was on.
             _compositedBuf.Clear();
             _compositedOwners.Clear();
             _carriedNodes.Clear();
@@ -3544,7 +3544,7 @@ public partial class RenderCache
                 p.Arena.BlankSlots(device, run.First, run.Count);
             // The shape is gone; so must be its ink. A stroked path is nothing BUT ink.
             p.Arena.DropOverlayOf(p.Component);
-            // Its runs are still ITS runs - kept current so the next patch repairs them instead of dropping them as a
+            // Its runs are still ITS runs - updated so the next patch repairs them instead of dropping them as a
             // stranger's slots. Units are left alone: staging nothing also means "culled off its clip", and those units
             // very much still exist.
             p.Group.WalkVersion = _walkVersion;
@@ -3862,7 +3862,7 @@ public partial class RenderCache
                 var other = MoveOtherRuns(g.OtherRuns, arena, move);
 
                 // Its units' records, each by the same rule and whatever the runs say: a neighbor's glyphs went with the
-                // layer while its recolor kept writing where they had been. Only a group with a run here holds a record
+                // layer while its recolor still wrote where they had been. Only a group with a run here holds a record
                 // here; a cloned one's runs describe its last copy alone.
                 if (own || other || _clonedWhenRecorded.Contains(g))
                 {

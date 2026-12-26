@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-// The sheets' preview zoomed from its status bar: whole at first and kept whole as its room changes, zoomed in by any of
+// The sheets' preview zoomed from its status bar: whole at first and staying whole as its room changes, zoomed in by any of
 // its ways, 100% the sheet as large as it prints, and whole again from the zoom's card.
 public partial class PrintDialogPreviewTests
 {

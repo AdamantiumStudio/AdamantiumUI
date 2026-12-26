@@ -30,10 +30,10 @@ public partial class TreeDataGrid
     // The application's records that have no row yet: selected as their rows come.
     private HashSet<object> _awaitedRecords = new(ReferenceEqualityComparer.Instance);
 
-    // Each record's first row, found once and kept until the rows change.
+    // Each record's first row, found once and cached until the rows change.
     private Dictionary<object, int> _recordRows;
 
-    /// <summary>The records of the selected rows, in row order. Settable and two-way: a view-model's collection is kept
+    /// <summary>The records of the selected rows, in row order. Settable and two-way: a view-model's collection stays
     /// in step as the user selects, and its own changes select those records' rows - use an
     /// <see cref="INotifyCollectionChanged"/> collection for that direction. A record named that has no row yet stays in
     /// the collection and is selected as its row comes, until the selection is changed otherwise. With none set, the
@@ -45,7 +45,7 @@ public partial class TreeDataGrid
             var items = GetValue<IList>(SelectedItemsProperty);
             if (items != null) return items;
 
-            // Made as it is first asked for, and kept in step from then on: a selection nobody asks about - a whole
+            // Made as it is first asked for, and in step from then on: a selection nobody asks about - a whole
             // table of a hundred thousand rows - costs nothing. Below a binding set later, which replaces it.
             var nested = SyncingSelection;
             SyncingSelection = true;
@@ -252,11 +252,11 @@ public partial class TreeDataGrid
 
             // What is not wanted goes, and a record there twice keeps its first place only - from the end, so the places
             // still to go stay where they were.
-            var kept = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            var present = new HashSet<object>(ReferenceEqualityComparer.Instance);
             var going = new List<int>();
             for (var i = 0; i < held.Count; i++)
             {
-                if (held[i] == null || !keep.Contains(held[i]) || !kept.Add(held[i])) going.Add(i);
+                if (held[i] == null || !keep.Contains(held[i]) || !present.Add(held[i])) going.Add(i);
             }
 
             for (var i = going.Count - 1; i >= 0; i--)
@@ -271,7 +271,7 @@ public partial class TreeDataGrid
                 var record = wanted[i];
                 if (i < held.Count && ReferenceEquals(held[i], record)) continue;
 
-                if (!kept.Add(record))
+                if (!present.Add(record))
                 {
                     var from = IndexOfFrom(held, record, i);
                     list.RemoveAt(from);

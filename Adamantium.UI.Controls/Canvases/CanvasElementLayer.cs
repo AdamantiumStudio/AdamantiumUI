@@ -205,7 +205,7 @@ public class CanvasElementLayer : Panel
 
         // The hosted controls have just been put somewhere, and what the canvas DRAWS depends on where they are - a
         // wire ends at a socket inside one of them. Nothing else would ask for that: a node folded by its own switch
-        // never touches the canvas, so its wires kept the shape they had until something unrelated redrew the plane.
+        // never touches the canvas, so its wires held the shape they had until something unrelated redrew the plane.
         Owner.Repaint();
 
         return finalSize;

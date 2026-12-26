@@ -535,7 +535,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent, IFin
     // The panel found left the content - its item's container went with a source replaced - while nothing measures this
     // presenter again soon, in a closed popup: let go of it at once, or it keeps what it showed, and through it the
     // items, alive. The next measure, which the content changing asks for anyway, finds the panel there is; asking for
-    // one here would put a presenter going with that container into a closed popup's layout queue, kept there.
+    // one here would put a presenter going with that container into a closed popup's layout queue, held there.
     private void OnInnerDetached(object sender, VisualTreeAttachmentEventArgs e)
     {
         if (ReferenceEquals(sender, _inner))
@@ -544,7 +544,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent, IFin
         }
     }
 
-    // Back with its content, as a page kept between visits is, and measured as it left: nothing would find the panel
+    // Back with its content, as a page cached between visits is, and measured as it left: nothing would find the panel
     // again.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {

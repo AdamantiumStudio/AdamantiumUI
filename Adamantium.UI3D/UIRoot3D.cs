@@ -229,7 +229,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     internal Transform3D Place { get; }
 
     /// <summary>The popups its controls open - drop-downs, menus: drawn in its plane, turned and in perspective with it,
-    /// kept inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
+    /// staying inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
     /// hosts finds the way back out, and stands in its plane - see PopupLayer.Owner.</summary>
     public PopupLayer PopupLayer { get; }
 

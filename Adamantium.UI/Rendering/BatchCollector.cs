@@ -542,7 +542,7 @@ internal abstract class BatchCollector<TItem> : BatchArena, IPendingBatch where 
         if (offset == 0 || offset >= s.Count) return -1;   // nothing on one side of the cut: not a split
 
         // The spare tail room goes to the second half; both halves keep the whole footprint, since per-item bounds are
-        // not kept.
+        // not stored.
         var second = new Segment
         {
             Id = ++_nextSegmentId,

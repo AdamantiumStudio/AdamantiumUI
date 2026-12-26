@@ -22,7 +22,7 @@ internal sealed class ElementDrawing : IDrawingContext
     private readonly Matrix4x4F _fromElement;
     private readonly ElementRasters _rasters;
 
-    // A list of children for each depth the walk is at, kept for the next element at that depth.
+    // A list of children for each depth the walk is at, reused for the next element at that depth.
     private readonly List<List<IUIComponent>> _children = [];
     private IDrawingSession _current;
 

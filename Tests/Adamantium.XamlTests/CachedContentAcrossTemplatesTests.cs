@@ -13,11 +13,11 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>
-/// Content kept between visits (<c>x:KeepAlive</c>) stays the same element when its control takes another template - a
+/// Content held between visits (<c>x:KeepAlive</c>) stays the same element when its control takes another template - a
 /// theme swapped - in every control whose template shows it through a presenter.
 /// </summary>
 [TestFixture]
-public class KeptContentAcrossTemplatesTests
+public class CachedContentAcrossTemplatesTests
 {
     private FakeApp _app;
 
@@ -36,12 +36,12 @@ public class KeptContentAcrossTemplatesTests
     }
 
     [Test]
-    public void AContentControlsKeptPage_OutlivesATheme()
+    public void AContentControlsCachedPage_OutlivesATheme()
     {
         var control = new ContentControl
         {
             Content = "Page",
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         Lay(control);
         var page = Shown(control, "PART_ContentPresenter");
@@ -59,12 +59,12 @@ public class KeptContentAcrossTemplatesTests
     }
 
     [Test]
-    public void ATabsKeptPage_OutlivesATheme()
+    public void ATabsCachedPage_OutlivesATheme()
     {
         var control = new TabControl
         {
             ItemsSource = new[] { "One", "Two" },
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         control.SelectedIndex = 1;
         Lay(control);
@@ -82,11 +82,11 @@ public class KeptContentAcrossTemplatesTests
         });
     }
 
-    // No template after: the control shows its content itself, so its kept element is shown live, not left parked.
+    // No template after: the control shows its content itself, so its cached element is shown live, not left parked.
     [Test]
-    public void AKeptElement_WithNoTemplateAfter_IsShownByTheControl()
+    public void ACachedElement_WithNoTemplateAfter_IsShownByTheControl()
     {
-        var page = new KeptPage();
+        var page = new CachedPage();
         var control = new ContentControl { Content = page };
         Lay(control);
         Assume.That(Shown(control, "PART_ContentPresenter"), Is.SameAs(page), "shown by the template first");
@@ -104,12 +104,12 @@ public class KeptContentAcrossTemplatesTests
 
     // No template after, the page built from data: nothing will show it, so it is let go, not parked for good.
     [Test]
-    public void AKeptPageBuiltFromData_WithNoTemplateAfter_IsLetGo()
+    public void ACachedPageBuiltFromData_WithNoTemplateAfter_IsLetGo()
     {
         var control = new ContentControl
         {
             Content = "Page",
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         Lay(control);
         var page = Shown(control, "PART_ContentPresenter");
@@ -131,12 +131,12 @@ public class KeptContentAcrossTemplatesTests
     }
 
     [Test]
-    public void AScrollViewersKeptPage_OutlivesATheme()
+    public void AScrollViewersCachedPage_OutlivesATheme()
     {
         var control = new ScrollViewer
         {
             Content = "Page",
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         Lay(control);
         var page = Shown(control, "PART_ScrollContentPresenter");
@@ -155,9 +155,9 @@ public class KeptContentAcrossTemplatesTests
     // Collapsed through a theme swap, the next template is held back; taken away before it is built, the control shows
     // its content itself - the element parked for that template is no longer parked.
     [Test]
-    public void AKeptElement_ParkedForATemplateNeverBuilt_IsShownByTheControl()
+    public void ACachedElement_ParkedForATemplateNeverBuilt_IsShownByTheControl()
     {
-        var page = new KeptPage();
+        var page = new CachedPage();
         var control = new ContentControl { Content = page };
         Lay(control);
         Assume.That(Shown(control, "PART_ContentPresenter"), Is.SameAs(page), "shown by the template first");
@@ -180,12 +180,12 @@ public class KeptContentAcrossTemplatesTests
     }
 
     [Test]
-    public void AKeptPageBuiltFromData_ParkedForATemplateNeverBuilt_IsLetGo()
+    public void ACachedPageBuiltFromData_ParkedForATemplateNeverBuilt_IsLetGo()
     {
         var control = new ContentControl
         {
             Content = "Page",
-            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+            ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
         };
         Lay(control);
         var page = Shown(control, "PART_ContentPresenter");
@@ -209,7 +209,7 @@ public class KeptContentAcrossTemplatesTests
     // A content control that is itself a part of another control's template goes with that template: what it showed is
     // not parked under it, since nothing will ask it for that again.
     [Test]
-    public void APartsKeptPage_IsNotParkedUnderThePartThatWent()
+    public void APartsCachedPage_IsNotParkedUnderThePartThatWent()
     {
         ContentControl inner = null;
         var outer = new ContentControl
@@ -219,7 +219,7 @@ public class KeptContentAcrossTemplatesTests
                 inner = new ContentControl
                 {
                     Content = "Page",
-                    ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new KeptPage() }),
+                    ContentTemplate = new DataTemplate(() => new TemplateResult { RootComponent = new CachedPage() }),
                 };
                 return new TemplateResult { RootComponent = inner };
             }),
@@ -235,8 +235,8 @@ public class KeptContentAcrossTemplatesTests
             "nothing parked under the part that went");
     }
 
-    private static KeptPage Shown(TemplatedUIComponent control, string part) =>
-        (control.GetTemplateChild(part) as IUIComponent)?.VisualChildren.OfType<KeptPage>().FirstOrDefault();
+    private static CachedPage Shown(TemplatedUIComponent control, string part) =>
+        (control.GetTemplateChild(part) as IUIComponent)?.VisualChildren.OfType<CachedPage>().FirstOrDefault();
 
     // The application's themes swapped to another, as a swap runs: through the frames of its context.
     private void Swap(Theme theme)

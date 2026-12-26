@@ -1,6 +1,6 @@
 ### Changed
 
-- The language server's type models share the metadata they read (`MetadataReferenceCache.Shared`): each model kept a copy
+- The language server's type models share the metadata they read (`MetadataReferenceCache.Shared`): each model held a copy
   of every assembly it was built from outside the managed heap.
 
 ### Fixed

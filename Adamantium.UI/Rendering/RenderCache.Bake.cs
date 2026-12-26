@@ -370,7 +370,7 @@ public partial class RenderCache
     /// rings and the transform table, which <see cref="DisposeUnits"/> keeps across designer re-renders.</summary>
     public void DisposeDeviceResources()
     {
-        // What it recorded stands nowhere now, a page kept out of the tree included: whoever draws it next records it.
+        // What it recorded stands nowhere now, a page left out of the tree included: whoever draws it next records it.
         foreach (var component in _recordedUnits.Keys)
         {
             component.InvalidateRender(false);
@@ -531,7 +531,7 @@ public partial class RenderCache
             (float)c.Opacity, (float)c.SelfOpacity, ClipRadiiOf(c), ClipInsetOf(c));
 
         // ...but a part the teardown DESTROYED is not cached. This miss-fallback is the third way into the map and the
-        // one that kept re-adding what the sweep had just removed: 39 dead controls a swap survived both a sweep taking
+        // one that put back again what the sweep had just removed: 39 dead controls a swap survived both a sweep taking
         // 762 out and a guard on the packet path. Answer the caller, hold nothing.
         if (c is Core.FundamentalUIComponent { IsDiscarded: true }) return s;
 
@@ -653,7 +653,7 @@ public partial class RenderCache
 
         var tailStart = System.Diagnostics.Stopwatch.GetTimestamp();
 
-        // A component that kept its units but MOVED (VisualParent changed) - nothing else would re-freeze it.
+        // A component that retained its units but MOVED (VisualParent changed) - nothing else would re-freeze it.
         foreach (var rerank in _packet.Reranks) RefreshSnapshot(rerank.Key);
         // Moved this frame. A stale moved-MOTION-NODE entry is the classic O(1)-path regression: World composes it from
         // LAST frame's LocalTransform, so a tilting tile never moves and a flip sticks at its old angle (the angle lives
@@ -663,7 +663,7 @@ public partial class RenderCache
 
         // What this packet takes out of the drawn set stays dropped: the refreshes above can freeze it again through a
         // descendant's chain - a parked page whose surface moved in the same frame - and the applier drops it AFTER the
-        // delta, so a kept entry here would be a layout the recorder believes it sent and the applier no longer holds.
+        // delta, so an entry left here would be a layout the recorder believes it sent and the applier no longer holds.
         foreach (var component in _packet.Removed) _snap.Remove(component);
         foreach (var component in _packet.Undrawn) _snap.Remove(component);
         Core.Diagnostics.RuntimeStats.LastSnapTailMs = System.Diagnostics.Stopwatch.GetElapsedTime(tailStart).TotalMilliseconds;
@@ -762,7 +762,7 @@ public partial class RenderCache
         return v;
     }
 
-    // The opacity slot of the nearest fading ancestor-or-self, so a fade is float writes, not a re-bake. Slots are kept
+    // The opacity slot of the nearest fading ancestor-or-self, so a fade is float writes, not a re-bake. Slots stay
     // at 1.0, since animations pass through opaque constantly.
     private int OpacitySlotOf(IGraphicsDevice device, IUIComponent c)
     {
@@ -1040,7 +1040,7 @@ public partial class RenderCache
     // Why the last move could not be carried, for the frame trace.
     private string _moverRefusal;
 
-    // The subtree lists are this pass's scratch and are emptied however it ends: left filled, they kept whatever moved
+    // The subtree lists are this pass's scratch and are emptied however it ends: left filled, they held whatever moved
     // last alive until something moved again - in an idle window, a removed inspector's rows and what they showed.
     private bool RefreshMovedComponents(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
@@ -1084,7 +1084,7 @@ public partial class RenderCache
         foreach (var node in _movedNodesInSubtree) if (!CanCarryStragglers(node)) return false;
 
         // Positions moved -> the composed world memos are stale (same reasoning as RefreshMovedNodes; the clip memo is
-        // deliberately kept - a mover that changes a viewport is structural).
+        // deliberately left as it is - a mover that changes a viewport is structural).
         _worldCache.Clear();
         _relWorldCache.Clear();
 
@@ -1183,7 +1183,7 @@ public partial class RenderCache
     // place that already computes it, so the two can never disagree. See RenderData.RoundedClipBox.
     private readonly Dictionary<IUIComponent, (Vector4F Box, Vector4F Radii)> _clipShapeCache = new();
 
-    // The clip OWNERS whose slots exist - kept across frames, unlike the cache above. A clip that changes shape (a radius
+    // The clip OWNERS whose slots exist - preserved across frames, unlike the cache above. A clip that changes shape (a radius
     // animating, the container resizing) must reach the screen on a REPLAYED frame too, and a replay re-records nothing:
     // the slot is the only thing that can carry it, so its contents are refreshed per frame from here.
     private readonly Dictionary<IUIComponent, int> _clipOwners = new();

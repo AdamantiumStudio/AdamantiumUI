@@ -114,7 +114,7 @@ public class AumlHotReloadReconcileTests
         Assert.Multiple(() =>
         {
             Assert.That(b.IsDiscarded, Is.True, "the removed child is released");
-            Assert.That(a.IsDiscarded, Is.False, "a moved child is kept");
+            Assert.That(a.IsDiscarded, Is.False, "a moved child is reused");
         });
     }
 
@@ -236,7 +236,7 @@ public class AumlHotReloadReconcileTests
         });
     }
 
-    // A click in the designer leads to the line of the markup as it is now, whatever the edit kept.
+    // A click in the designer leads to the line of the markup as it is now, whatever the edit left in place.
     [TestCase("<StackPanel><TextBlock Text=\"One\"/></StackPanel>", "\n<StackPanel><TextBlock Text=\"One\"/></StackPanel>", TestName = "MovedDown")]
     [TestCase("<StackPanel><TextBlock Text=\"One\"/></StackPanel>", "<Button/>\n<StackPanel><TextBlock Text=\"One\"/></StackPanel>", TestName = "ASiblingAddedAbove")]
     public void WhatAnEditKeeps_IsWhereTheMarkupHasItNow(string before, string after)
@@ -257,9 +257,9 @@ public class AumlHotReloadReconcileTests
         });
     }
 
-    // The content of a control is built again when it changes and kept, its places moved, when it does not.
+    // The content of a control is built again when it changes and stays, its places moved, when it does not.
     [Test]
-    public void AContentKept_IsWhereTheMarkupHasItNow()
+    public void AContentThatStays_IsWhereTheMarkupHasItNow()
     {
         var load = AumlLoader.Load(Panel("<Button><TextBlock Text=\"One\"/></Button>"));
         var panel = (StackPanel)load.Root;

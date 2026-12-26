@@ -167,14 +167,14 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         this.window = window;
         windowThread = Environment.CurrentManagedThreadId;
         // Snapshot the chrome config (read once here, on the setup thread, before the loop runs) so the WndProc never
-        // has to touch a lockable AdamantiumProperty. State is kept current by WindowOnStateChanged / HandleSysCommand.
+        // has to touch a lockable AdamantiumProperty. State is updated by WindowOnStateChanged / HandleSysCommand.
         chromeCustom = window.UseCustomChrome;
         chromeResizeMode = window.ResizeMode;
         chromeState = window.State;
         var isFitted = window.SizeToContent != SizeToContent.Manual;
         chromeMinWidth = !double.IsNaN(window.MinWidth) && window.MinWidth > 0 ? window.MinWidth : isFitted ? 0 : 320;
         chromeMinHeight = !double.IsNaN(window.MinHeight) && window.MinHeight > 0 ? window.MinHeight : isFitted ? 0 : 120;
-        // What the caller ASKED for, in logical units, kept before creation overwrites it. The window has to be created
+        // What the caller ASKED for, in logical units, held before creation overwrites it. The window has to be created
         // before its monitor - and so its scale - is known, so the geometry is asked for again once it is (below).
         var requestedLeft = window.Left;
         var requestedTop = window.Top;
@@ -846,7 +846,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // dropping a torn-off window onto a tab strip). Marshaled to the loop thread.
     private IntPtr HandleMoving(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
     {
-        // lParam is the rectangle the OS is about to put the window at, so the position can be kept CURRENT through the
+        // lParam is the rectangle the OS is about to put the window at, so the position can stay CURRENT through the
         // whole gesture instead of only at its end. Anything that draws from where the window is on the desktop needs
         // that: a mica backdrop maps the wallpaper through the window's position, and updated only on release it sat
         // frozen for the whole drag and then jumped - the one thing that gives away that it is not really the desktop.

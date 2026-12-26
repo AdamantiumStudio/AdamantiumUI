@@ -291,12 +291,12 @@ public class ListBox : Selector
             return;
         }
 
-        var kept = (SelectedItems?.Cast<object>() ?? _selectedSet).Where(item => IndexOfItem(item) >= 0).ToList();
+        var remaining = (SelectedItems?.Cast<object>() ?? _selectedSet).Where(item => IndexOfItem(item) >= 0).ToList();
         var primary = IndexOfItem(SelectedItem);
-        if (primary < 0 && kept.Count > 0) primary = IndexOfItem(kept[^1]);
-        if (kept.Count == _selectedSet.Count && primary == SelectedIndex) return;
+        if (primary < 0 && remaining.Count > 0) primary = IndexOfItem(remaining[^1]);
+        if (remaining.Count == _selectedSet.Count && primary == SelectedIndex) return;
 
-        ApplySelection(kept, primary, writeBoundList: true);
+        ApplySelection(remaining, primary, writeBoundList: true);
     }
 
     private static void OnSelectedItemsChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -330,7 +330,7 @@ public class ListBox : Selector
         var primary = chosen;
         SetSelectedProperties(ref primaryIndex, ref primary);
 
-        // The source answered with another, or none: that is the selection - the one there was, when it kept its own -
+        // The source answered with another, or none: that is the selection - the one there was, when it held its own -
         // and the bound list is told of it too, but not while it is telling of a change itself.
         if (!Equals(primary, chosen))
         {

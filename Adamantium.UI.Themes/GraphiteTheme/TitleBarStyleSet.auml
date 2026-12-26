@@ -2,7 +2,7 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- The custom caption (part names and triggers kept): a band closed by a bottom hairline, a secondary-weight title,
+    <!-- The custom caption (part names and triggers preserved): a band closed by a bottom hairline, a secondary-weight title,
          and a hairline gutter before the window buttons. -->
 
     <Style Selector="TitleBar">

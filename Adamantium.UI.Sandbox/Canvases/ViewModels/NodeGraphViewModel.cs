@@ -185,7 +185,7 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
         if (!holder.Inputs.Remove(socket)) holder.Outputs.Remove(socket);
     }
 
-    /// <summary>Where the graph is kept between runs.</summary>
+    /// <summary>Where the graph is saved between runs.</summary>
     public string GraphPath { get; set; } =
         System.IO.Path.Combine(System.IO.Path.GetTempPath(), "adamantium-graph.json");
 

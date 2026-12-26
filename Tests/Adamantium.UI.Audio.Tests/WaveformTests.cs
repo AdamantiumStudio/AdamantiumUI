@@ -33,7 +33,7 @@ public class WaveformTests
         Assert.That(cursor.X + cursor.Width, Is.LessThanOrEqualTo(width + 1e-9));
     }
 
-    // Limits set the wrong way round by an application: a press is kept within them as RangeBase keeps a value, and
+    // Limits set the wrong way round by an application: a press stays within them as RangeBase keeps a value, and
     // does not throw.
     [Test]
     public void APressWithLimitsTheWrongWayRound_DoesNotThrow()

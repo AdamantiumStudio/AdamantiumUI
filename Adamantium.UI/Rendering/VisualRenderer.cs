@@ -465,7 +465,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
 
         // The units go here, on the render thread and behind the wait above - the tree they were built from is gone by the
         // next bake anyway, and freeing them from the RECORD thread instead races the window's own frames. The cache
-        // itself is kept: what leaked was never the units, it was the batch rings it owns.
+        // itself stays: what leaked was never the units, it was the batch rings it owns.
         cache.DisposeUnits();
         return reading;
     }
@@ -512,7 +512,7 @@ public sealed class VisualRenderer : IVisualRenderer, IDisposable
         }
     }
 
-    /// <summary>The off-screen target, KEPT between bakes and re-made only when the size changes. A fresh render target
+    /// <summary>The off-screen target, REUSED by bakes and re-made only when the size changes. A fresh render target
     /// (plus its depth buffer) per bake exhausted device memory within a couple of seconds of a source that changes every
     /// frame - and an allocation failure took the bake down mid-flight, which the caller reads as "no answer".</summary>
     private GraphicsPresenter TargetFor(uint width, uint height)

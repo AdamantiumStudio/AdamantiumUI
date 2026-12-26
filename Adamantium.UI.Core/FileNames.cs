@@ -48,7 +48,7 @@ public static class FileNames
             extension = string.Empty;
         }
 
-        // Room is kept for a '_' in front of a device name and, for a dropped kind, one after what could read as a kind.
+        // Room is reserved for a '_' in front of a device name and, for a dropped kind, one after what could read as a kind.
         var room = (kindDropped ? Limit - 1 : Limit - extension.Length) - 1;
         if (stem.Length > room)
         {
@@ -68,7 +68,7 @@ public static class FileNames
     public static string Numbered(string name, int number) =>
         $"{Path.GetFileNameWithoutExtension(name)} ({number}){Path.GetExtension(name)}";
 
-    // Windows drops dots and spaces at the end, so a name kept with them is not the name of the file written.
+    // Windows drops dots and spaces at the end, so a name left with them is not the name of the file written.
     private static string TrimEnds(string name) => name.Trim().TrimEnd('.', ' ');
 
     // A cut never splits a character written as two UTF-16 units.

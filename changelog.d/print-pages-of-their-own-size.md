@@ -7,4 +7,4 @@
   larger so - its top to the left - in the preview and on paper; at its own size or a scale of its own, only where it
   fits only so.
 - `PdfPrintDocument` (`Adamantium.UI.Pdf`): the pages of a PDF document to print, each at its own size, its optional
-  content by its print state and the annotations marked to be printed; the pages last read are kept for the preview.
+  content by its print state and the annotations marked to be printed; the pages last read are cached for the preview.

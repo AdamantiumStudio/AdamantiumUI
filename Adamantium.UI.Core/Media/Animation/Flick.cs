@@ -8,5 +8,5 @@ internal static class Flick
     public const uint RestMilliseconds = 100;
 
     /// <summary>How much of the speed measured so far a new move keeps; the rest is the new move's own.</summary>
-    public const double KeptOfLast = 0.4;
+    public const double WeightOfLast = 0.4;
 }

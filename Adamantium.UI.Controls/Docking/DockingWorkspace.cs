@@ -78,7 +78,7 @@ public class DockingWorkspace
         return true;
     }
 
-    /// <summary>Puts the arrangement kept under that name on screen.</summary>
+    /// <summary>Puts the arrangement saved under that name on screen.</summary>
     public bool Apply(string name) =>
         !string.IsNullOrEmpty(name) && Layouts.TryGetValue(name, out var state) && Load(state);
 

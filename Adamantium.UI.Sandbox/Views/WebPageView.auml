@@ -3,7 +3,7 @@
       xmlns:x="http://adamantium/ui/xaml/extensions"
       xmlns:web="clr-namespace:Adamantium.UI.WebView;assembly=Adamantium.UI.WebView">
     <!-- The WebView as its steps come: back, forward, reload or stop and the address, which follows the page; the page;
-         and below, for the stand, how its frames come and what it is doing. Kept between
+         and below, for the stand, how its frames come and what it is doing. Cached between
          visits, so the page is where it was when the tab comes back. -->
     <Grid RowDefinitions="Auto,*,Auto,Auto">
         <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="8" ColumnSpacing="6">
@@ -33,7 +33,7 @@
             <Button Grid.Column="4" Content="Go" Command="{Binding GoCommand}" AutomationProperties.AutomationId="WebGo"/>
         </Grid>
         <Grid Grid.Row="1" RowDefinitions="Auto,*">
-            <!-- A site asking to use something - the camera, where the device is: answered here, kept for the site. -->
+            <!-- A site asking to use something - the camera, where the device is: answered here, for the site. -->
             <!-- A template by type, not a ContentTemplate: with no question there is no template, and nothing is built. -->
             <ContentControl Content="{Binding AskedPermission}" AutomationProperties.AutomationId="WebAsked">
                 <ContentControl.ContentTemplateSelector>

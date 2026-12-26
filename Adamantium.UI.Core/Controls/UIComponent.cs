@@ -155,7 +155,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender, OnClipToBoundsChanged));
 
     // AffectsRender alone only re-renders THIS element, and a clip owner usually draws nothing of its own - so the frame
-    // kept the scissors the last walk recorded and the change was invisible until something else forced a re-record.
+    // held the scissors the last walk recorded and the change was invisible until something else forced a re-record.
     // The clip belongs to the whole subtree, so it is announced as its own fact and the renderer treats it as structural.
     private static void OnClipToBoundsChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
     {
@@ -450,7 +450,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     private Shadow _shadow;
 
     /// <summary>Field mirrors (see <see cref="ZIndex"/>): both are read by EVERY draw command the record produces - the
-    /// aura twice, for the still band and the living one - and both are null on almost every element. Kept current by
+    /// aura twice, for the still band and the living one - and both are null on almost every element. Updated by
     /// the properties' own changed callbacks, so bindings, styles and triggers go through SetValue as before.</summary>
     public Aura Aura
     {
@@ -1935,7 +1935,7 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         // happens thousands of times in a frame that scrolls.
         RenderScope = _ownRenderScope ?? (VisualParent as UIComponent)?.RenderScope;
 
-        // Units freed while detached are rebuilt on return; a parked subtree kept its units, so it is not re-recorded.
+        // Units freed while detached are rebuilt on return; a parked subtree held its units, so it is not re-recorded.
         if (!IsParked) InvalidateRender(false);
 
         // ...and the values that DRAW it: a brush keeps every element painting with it subscribed, and leaving gave

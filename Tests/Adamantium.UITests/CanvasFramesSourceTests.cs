@@ -71,7 +71,7 @@ public class CanvasFramesSourceTests
 
     // Moved and stretched on the plane, the application's frame follows; changed in the application, the plane does.
     [Test]
-    public void AFrameIsKeptInStepBothWays()
+    public void AFrameStaysInStepBothWays()
     {
         var (canvas, _, _, frames) = Stage();
         var model = Framed(0, 0, 300, 200);
@@ -124,7 +124,7 @@ public class CanvasFramesSourceTests
 
         canvas.Undo();
 
-        Assert.That(frames, Is.Empty, "the frame was undone and the application kept it");
+        Assert.That(frames, Is.Empty, "the frame was undone and the application still has it");
 
         canvas.Redo();
 
@@ -234,7 +234,7 @@ public class CanvasFramesSourceTests
     // A FRAME'S OWN GRADIENT goes both ways: given by the application it is drawn, and painted on the plane it is the
     // application's frame's own.
     [Test]
-    public void AFrameSOwnGradientIsKeptInStepBothWays()
+    public void AFrameSOwnGradientStaysInStepBothWays()
     {
         var (canvas, _, _, frames) = Stage();
         var model = Framed(0, 0, 300, 200);

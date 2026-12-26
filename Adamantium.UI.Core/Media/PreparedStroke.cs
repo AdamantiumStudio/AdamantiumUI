@@ -36,7 +36,7 @@ internal sealed class PreparedStroke
     public PreparedStrokeBatch[] Batches { get; }
 
     /// <summary>The stroke of <paramref name="geometry"/>; <paramref name="layOut"/> lays its batches out too - for a
-    /// geometry processed on a worker and kept to be drawn.</summary>
+    /// geometry processed on a worker and stored to be drawn.</summary>
     public static PreparedStroke Of(Geometry geometry, int version, bool layOut)
     {
         var curves = geometry.CurvesForDrawing;
@@ -110,7 +110,7 @@ internal sealed class PreparedStroke
         return new StrokeContour(points, controls, closed);
     }
 
-    // A piece with no length is dropped, and the next starts where the last one kept ends; one bent too far to be
+    // A piece with no length is dropped, and the next starts where the last one added ends; one bent too far to be
     // measured whole is halved.
     private static void AddPiece(QuadraticCurve piece, List<QuadraticCurve> pieces, int halvings)
     {

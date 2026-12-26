@@ -10,12 +10,12 @@ namespace Adamantium.UITests;
 
 /// <summary>A geometry often outlives the paths drawing it - an icon a view model hands out to every menu that shows the
 /// command. A path followed its geometry's changes until it was given another one, which a discarded path never is, so
-/// the icon kept every path that had ever drawn it, and each of their pages.</summary>
+/// the icon held every path that had ever drawn it, and each of their pages.</summary>
 [TestFixture]
 public class PathReleaseTests
 {
     [Test]
-    public void ADiscardedPath_IsNotKeptByTheGeometryItDrew()
+    public void ADiscardedPath_IsNotHeldByTheGeometryItDrew()
     {
         var icon = new RectangleGeometry { Rect = new Rect(0, 0, 10, 10) };
 

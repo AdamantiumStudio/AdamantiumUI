@@ -40,14 +40,14 @@ public class CanvasShownItemsTests
     public void AnItemHidden_StaysInTheSceneAndTheHistory_ButIsNotReachedOrSelected()
     {
         var canvas = Sized();
-        var kept = Box(100, 100);
+        var visible = Box(100, 100);
         var hidden = Box(120, 110);
-        canvas.Scene.Add(kept);
+        canvas.Scene.Add(visible);
         canvas.Scene.Add(hidden);
-        canvas.SelectMany([kept, hidden], false);
+        canvas.SelectMany([visible, hidden], false);
         canvas.History.Clear();
         canvas.BeginEdit("Move");
-        kept.Move(new Vector2<double>(5, 0));
+        visible.Move(new Vector2<double>(5, 0));
         canvas.EndEdit();
 
         canvas.Hide(hidden);
@@ -56,9 +56,9 @@ public class CanvasShownItemsTests
         var shown = canvas.ShownItems().ToList();
         var selected = canvas.Selection.ToList();
         var undoable = canvas.History.CanUndo;
-        canvas.SelectMany([kept, hidden], false);
+        canvas.SelectMany([visible, hidden], false);
         var selectedAgain = canvas.Selection.ToList();
-        canvas.SelectMany([kept], false);
+        canvas.SelectMany([visible], false);
         var forwardWhileHidden = canvas.BringForwardCommand.CanExecute(null);
         canvas.Hide(null);
         var forwardShown = canvas.BringForwardCommand.CanExecute(null);
@@ -67,10 +67,10 @@ public class CanvasShownItemsTests
         {
             Assert.That(canvas.Scene.Items, Does.Contain(hidden), "hiding took the item out of the scene");
             Assert.That(reached, Is.Null, "a press reached the item hidden");
-            Assert.That(inBand, Is.EqualTo(new[] { kept }), "the plane's items in a band held the item hidden");
-            Assert.That(shown, Is.EqualTo(new[] { kept }), "the items shown held the item hidden");
-            Assert.That(selected, Is.EqualTo(new[] { kept }), "the selection kept the item hidden");
-            Assert.That(selectedAgain, Is.EqualTo(new[] { kept }), "the item hidden was selected when asked");
+            Assert.That(inBand, Is.EqualTo(new[] { visible }), "the plane's items in a band held the item hidden");
+            Assert.That(shown, Is.EqualTo(new[] { visible }), "the items shown held the item hidden");
+            Assert.That(selected, Is.EqualTo(new[] { visible }), "the selection still held the item hidden");
+            Assert.That(selectedAgain, Is.EqualTo(new[] { visible }), "the item hidden was selected when asked");
             Assert.That(undoable, Is.True, "hiding an item cleared the history");
             Assert.That(forwardWhileHidden, Is.False, "a step forward over an item hidden was offered");
             Assert.That(forwardShown, Is.True, "a step forward over the item shown again was not offered");

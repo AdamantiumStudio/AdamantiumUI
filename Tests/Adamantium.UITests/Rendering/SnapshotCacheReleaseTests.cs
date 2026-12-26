@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests.Rendering;
 
 // The cache every off-screen picture shares draws a different tree each time and throws its units away after each one.
-// Whatever it still names of a tree it has finished with lives as long as the application: it kept a map of every group it
+// Whatever it still names of a tree it has finished with lives as long as the application: it held a map of every group it
 // had ever drawn, and a snapshot of a page held that page for good.
 [TestFixture]
 [Category("Gpu")]
@@ -27,7 +27,7 @@ public class SnapshotCacheReleaseTests
     public void SetUp() => _device = GpuTestDevice.Device;
 
     [Test]
-    public void ATreeDrawnAndDisposed_IsNotKeptByTheCache()
+    public void ATreeDrawnAndDisposed_IsNotHeldByTheCache()
     {
         var factory = new RenderUnitFactory(_device, new StubResourceFactory());
         using var renderer = new OffscreenTestRenderer(_device, factory, 32, 32);

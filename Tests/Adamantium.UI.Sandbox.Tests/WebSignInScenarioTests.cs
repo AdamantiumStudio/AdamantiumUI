@@ -8,7 +8,7 @@ namespace Adamantium.UI.Sandbox.Tests;
 
 /// <summary>
 /// The Web page signing in to a site that asks for it, driven as a user would: the dialog over the page says the site
-/// and that the connection is not private; a wrong password is asked again with why, the name kept; Esc cancels;
+/// and that the connection is not private; a wrong password is asked again with why, the name still there; Esc cancels;
 /// reloaded, the right password on Enter lets the page in. Written by hand, not as a scenario file: the site is this
 /// test's own, on this machine.
 /// </summary>
@@ -59,7 +59,7 @@ public class WebSignInScenarioTests
             await session.Find(By.Id("WebSignIn")).ExpectAsync(Shown);
         }
 
-        // A wrong password: asked again, saying why, with the name kept.
+        // A wrong password: asked again, saying why, with the name still there.
         await session.Find(By.Id("WebSignInUser")).TypeAsync("anna");
         await session.Find(By.Id("WebSignInPassword")).TypeAsync("wrong");
         await session.Find(By.Id("WebSignInAccept")).InvokeAsync();

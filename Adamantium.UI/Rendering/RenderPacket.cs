@@ -63,7 +63,7 @@ internal sealed class RenderPacket
     public Matrix4x4F ProjectionMatrix;
 
     /// <summary>How many batches of discarded elements had been released when this packet was recorded. Nothing released
-    /// by then is drawn by it, so once it is applied the applier may let go of what it kept for them.</summary>
+    /// by then is drawn by it, so once it is applied the applier may let go of what it held for them.</summary>
     public long ReleasedBatches;
 
     /// <summary>How many elements had been discarded when this packet was recorded.</summary>
@@ -77,7 +77,7 @@ internal sealed class RenderPacket
     public readonly List<IUIComponent> Removed = new();
 
     /// <summary>Structural only: components that left the PAINT ORDER but are still in the tree (hidden, or under something
-    /// hidden). They stop drawing - and that is all: their units are KEPT, so showing them again costs a re-insert, not a
+    /// hidden). They stop drawing - and that is all: their units STAY, so showing them again costs a re-insert, not a
     /// rebuild. This is what a recycled list container is (the virtualizer collapses it and shows it again a few rows later),
     /// so freeing here would churn GPU buffers on every scroll step.</summary>
     public readonly List<IUIComponent> Undrawn = new();

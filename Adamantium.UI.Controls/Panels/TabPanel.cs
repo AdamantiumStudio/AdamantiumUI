@@ -66,7 +66,7 @@ public class TabPanel : VirtualizingPanel
 
     private double OwnerTabWidth => IsHorizontal ? OwnerTabSize.width : OwnerTabSize.height;
 
-    // Up the visual tree, because the headers can hang off a nested TabItemsControl. Found once and KEPT: a placement
+    // Up the visual tree, because the headers can hang off a nested TabItemsControl. Found once and CACHED: a placement
     // change swaps the template branch and the new panel is measured before it is parented, so the walk finds nothing -
     // and reading that as "no slot" realized all 1032 tabs, once per orientation.
     private TabControl _tabs;
@@ -274,7 +274,7 @@ public class TabPanel : VirtualizingPanel
         }
 
         // ABSOLUTE slots (no -offset): the host applies the offset once by translating this panel and clipping, so a tab
-        // that kept its index keeps its rect and Arrange short-circuits for it.
+        // still at its index keeps its rect and Arrange short-circuits for it.
         foreach (var i in Owner.ItemContainerGenerator.RealizedIndices)
         {
             if (i < 0 || i >= count) continue;

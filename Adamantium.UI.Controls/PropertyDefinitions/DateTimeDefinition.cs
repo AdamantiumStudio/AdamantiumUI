@@ -8,7 +8,7 @@ using Adamantium.UI.Core.Templates;
 namespace Adamantium.UI.Controls;
 
 /// <summary>A date, a time or both, in the picker for the parts <see cref="Format"/> names. What is picked goes back as
-/// the type the property holds, each object's own offset or kind kept.</summary>
+/// the type the property holds, each object's own offset or kind preserved.</summary>
 public class DateTimeDefinition : PropertyDefinition
 {
     public static readonly AdamantiumProperty FormatProperty = AdamantiumProperty.Register(nameof(Format),

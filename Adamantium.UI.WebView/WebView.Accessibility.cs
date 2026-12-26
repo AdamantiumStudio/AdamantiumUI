@@ -9,7 +9,7 @@ using Adamantium.UI.WebView.Cef;
 namespace Adamantium.UI.WebView;
 
 /// <summary>
-/// The page to automation and screen readers: its accessibility tree, kept by Chromium only once automation asked for
+/// The page to automation and screen readers: its accessibility tree, built by Chromium only once automation asked for
 /// the view's insides, and what is done to its nodes - done as a user does it, through the page's own input: the mouse
 /// to the node and a click, keys typed, the wheel turned. A page tells such input from a script's; this is a person's.
 /// </summary>

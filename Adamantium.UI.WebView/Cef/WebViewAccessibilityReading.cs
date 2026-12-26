@@ -11,7 +11,7 @@ namespace Adamantium.UI.WebView.Cef;
 /// <summary>
 /// Reads what Chromium says of the pages' accessibility trees off the UI loop, for all the engine's browsers: a heavy
 /// page's first tree is megabytes, its JSON written and read in half a second (measured 24.11) - the loop would stall for
-/// it. CEF's values are for any thread; each is kept from its callback, written and read here in the order it came, let
+/// it. CEF's values are for any thread; each is held from its callback, written and read here in the order it came, let
 /// go of, and what was read handed to its browser on the loop.
 /// </summary>
 internal sealed class WebViewAccessibilityReading : IDisposable

@@ -10,7 +10,7 @@ namespace Adamantium.UI.WebView;
 
 /// <summary>A web page to print: laid out by its browser, in the page's print style, on each sheet it is given - the
 /// paper, which way up, the margins - as a PDF document whose pages are then drawn. The page's own margins, the
-/// browser's or its style's, are kept unless others are chosen. Read by one print at a time: a job takes a
+/// browser's or its style's, are used unless others are chosen. Read by one print at a time: a job takes a
 /// <see cref="Copy"/>.</summary>
 internal sealed class WebPrintDocument : IPrintDocument
 {

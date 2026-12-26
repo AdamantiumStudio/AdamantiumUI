@@ -156,7 +156,7 @@ public class ModalWindowTests
     }
 
     [Test]
-    public void AnOwnerGivenBeforehand_IsKept()
+    public void AnOwnerGivenBeforehand_Stays()
     {
         var main = Open();
         _app.MainWindow = main;

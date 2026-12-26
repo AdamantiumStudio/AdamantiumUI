@@ -200,7 +200,7 @@ public class NineSliceTests
         var rightColumn = items[2].Bounds.Z;
 
         Assert.That(leftColumn + rightColumn, Is.EqualTo(30f).Within(1e-4));
-        Assert.That(leftColumn, Is.EqualTo(rightColumn).Within(1e-4), "the ratio the author wrote is kept");
+        Assert.That(leftColumn, Is.EqualTo(rightColumn).Within(1e-4), "the ratio the author wrote is preserved");
     }
 
     // Slices that together claim more than the whole source would make the two corners sample each other's pixels.

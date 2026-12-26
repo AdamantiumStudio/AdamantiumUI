@@ -225,7 +225,7 @@ public sealed class BitmapImage : BitmapSource
    
    public uint EndFrame { get; set; }
 
-   /// <summary>Whether an animation's frames are kept as LAYERS of one texture (the default) or as a texture per frame
+   /// <summary>Whether an animation's frames are LAYERS of one texture (the default) or a texture per frame
    /// (the old path). Set ADAMANTIUM_FRAME_ARRAY=0 to fall back, so both can be compared from one build.</summary>
    public static bool UseFrameArrayTextures { get; set; } =
       Environment.GetEnvironmentVariable("ADAMANTIUM_FRAME_ARRAY") != "0";
@@ -442,7 +442,7 @@ public sealed class BitmapImage : BitmapSource
    /// 0 until it has loaded.</summary>
    public uint QualityLevelsCount => _rawBitmap?.QualityLevelsCount ?? 0;
 
-   /// <summary>The picture at mip <paramref name="level"/>, made on first ask and kept by this image, so every image
+   /// <summary>The picture at mip <paramref name="level"/>, made on first ask and cached by this image, so every image
    /// showing that level shares one texture. Null while the bitmap has not loaded or has no such level.</summary>
    public BitmapFrame GetMipLevel(uint level) => GetLevel(level, 0);
 
@@ -452,10 +452,10 @@ public sealed class BitmapImage : BitmapSource
 
    /// <summary>The level <see cref="GetLevel"/> has made already, or null - nothing is decoded.</summary>
    public BitmapFrame FindLevel(uint mipLevel, uint qualityLevel) =>
-      _levels.TryGetValue((mipLevel, qualityLevel), out var kept) && kept.IsValueCreated ? kept.Value : null;
+      _levels.TryGetValue((mipLevel, qualityLevel), out var made) && made.IsValueCreated ? made.Value : null;
 
    /// <summary>The picture at mip <paramref name="mipLevel"/> and quality <paramref name="qualityLevel"/> - 0 the
-   /// full quality, each next one coarser - made once, however many ask at a time, and kept by this image. Null while
+   /// full quality, each next one coarser - made once, however many ask at a time, and cached by this image. Null while
    /// the bitmap has not loaded, once it is released, or for a level it does not have. Where
    /// <see cref="DecodesLevelsOnDemand"/>, ask off the UI thread.</summary>
    public BitmapFrame GetLevel(uint mipLevel, uint qualityLevel)
@@ -640,7 +640,7 @@ public sealed class BitmapImage : BitmapSource
       _rawBitmap = rawBitmap;
    }
 
-   /// <summary>The frame at <paramref name="index"/>, decoded on first ask and kept. Used while the frame array does not
+   /// <summary>The frame at <paramref name="index"/>, decoded on first ask and cached. Used while the frame array does not
    /// exist yet; once it does, playback is layer numbers and no frame is decoded at all.</summary>
    public BitmapFrame GetCachedFrame(uint index) => GetFrameFromCache(index);
 

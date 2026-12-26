@@ -359,7 +359,7 @@ public class CanvasNodeThemeTests
     }
 
     // A SOCKET'S OUTLINE is the theme's to draw: a diamond is the disc turned a quarter, a square is the disc with its
-    // corners kept.
+    // corners intact.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
@@ -1083,7 +1083,7 @@ public class CanvasNodeThemeTests
     }
 
     // Folding MOVES every socket - to the strip - and where they are is REMEMBERED, so the memory has to be given up
-    // with the fold. Kept, a wire would still be drawn to where the open node had its socket.
+    // with the fold. Remembered still, a wire would be drawn to where the open node had its socket.
     [Test]
     public void FoldingMovesTheSockets()
     {
@@ -1122,7 +1122,7 @@ public class CanvasNodeThemeTests
         Settle(window);
 
         Assert.That(node.Where(node.InputPins[0]), Is.Not.Null,
-            "the node kept the answer it could not give, so nothing ever asked it again");
+            "the node stored the answer it could not give, so nothing ever asked it again");
     }
 
     // A node with nothing in it costs nothing: a presenter with no content measures to nothing, and the node stays
@@ -1165,7 +1165,7 @@ public class CanvasNodeThemeTests
         });
 
         // AND WHAT WAS ACTUALLY PAINTED, not just what it was told: the trigger is what puts the color on, so a theme
-        // that kept writing the accent into the trigger itself would pass every line above and still show the pill.
+        // that went on writing the accent into the trigger itself would pass every line above and still show the pill.
         var inner = Named(fold, "InnerBorder");
 
         Assert.That(inner, Is.Not.Null, "the toggle's own chrome is not where it was");

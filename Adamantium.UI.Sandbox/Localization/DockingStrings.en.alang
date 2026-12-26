@@ -44,7 +44,7 @@
             NothingAsked="Nothing asked yet. Try dropping a fourth tab into a panel, or pulling out a panel's only tab."
             Refused="REFUSED: '{panes}' has unsaved changes. Untick the box in it and try again."
             UserClosed="User said close '{panes}'."
-            UserKept="User kept '{panes}' open - and stopped the rest of the operation."
+            UserLeftOpen="User left '{panes}' open - and stopped the rest of the operation."
             Unsaved="'{panes}' now has unsaved changes - closing it will be refused outright."
             Saved="'{panes}' is saved again - it will close normally."
             Asks="Closing '{panes}' will now ASK first, in a dialog."

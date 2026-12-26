@@ -15,7 +15,7 @@ internal sealed class CupsPrintPlatform : IPrintPlatform
 {
     private readonly Lock _gate = new();
 
-    // Printers described so far, by name, kept open: the dialog asks on every change whether its choices go together.
+    // Printers described so far, by name, left open: the dialog asks on every change whether its choices go together.
     private readonly Dictionary<string, Described> _described = new();
 
     private sealed record Described(CupsPrinter Printer, CupsChoices Choices);

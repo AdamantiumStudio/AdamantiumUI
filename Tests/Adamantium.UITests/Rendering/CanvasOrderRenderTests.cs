@@ -414,7 +414,7 @@ public class CanvasOrderRenderTests
         }
     }
 
-    // A TEXT LONG ENOUGH TO BE KEPT IN A BAND - only the glyphs round what is shown - panned along past the band. The
+    // A TEXT LONG ENOUGH TO BE HELD IN A BAND - only the glyphs round what is shown - panned along past the band. The
     // band was fitted with where the text stood at the last walk, so panned frames went on asking whether the old place
     // was still covered, and the glyphs ran out on the screen.
     [Test]

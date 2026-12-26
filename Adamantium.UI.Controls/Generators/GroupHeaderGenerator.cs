@@ -4,7 +4,7 @@ using Adamantium.UI.Core.Automation;
 namespace Adamantium.UI.Controls.Generators;
 
 /// <summary>Makes the headers of an <see cref="ItemsControl"/>'s groups, by the index of their place in
-/// <see cref="ItemsControl.GroupHeaderPlaces"/>: kept apart from the items' containers, so an item's index never counts a
+/// <see cref="ItemsControl.GroupHeaderPlaces"/>: separate from the items' containers, so an item's index never counts a
 /// header. A header leaving the panel's window is pooled and given to the next group that enters it.</summary>
 public sealed class GroupHeaderGenerator
 {

@@ -63,6 +63,6 @@ public enum PropertyMetadataOptions
    InheritsFromTypeStyle = 512,
 
    /// <summary>A bool the nearest ancestor holding it can only turn off, through the tree values are inherited by; the
-   /// element's own value is kept and read again once the ancestor allows. A window follows nobody. IsEnabled.</summary>
+   /// element's own value stays and is read again once the ancestor allows. A window follows nobody. IsEnabled.</summary>
    FollowsAncestors = 1024
 }

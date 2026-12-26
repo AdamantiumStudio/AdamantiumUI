@@ -368,7 +368,7 @@ public partial class RenderCache
     // How far past the outline the bands reach up (-1) or down (1).
     private static double Reach(RenderData data, float down)
     {
-        // A band switched off is kept, transparent: it draws nothing there.
+        // A band switched off stays, transparent: it draws nothing there.
         var reach = data.LivingHalo is { Inner: false } living && (living.StopCount > 0 || living.Color.W > 0f)
             ? living.Reach
             : 0.0;

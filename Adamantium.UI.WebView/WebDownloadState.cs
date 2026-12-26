@@ -15,7 +15,7 @@ public enum WebDownloadState
     /// <summary>All of it saved at <see cref="WebDownload.FilePath"/>.</summary>
     Completed,
 
-    /// <summary>Canceled, or refused when asked; nothing is kept.</summary>
+    /// <summary>Canceled, or refused when asked; nothing is saved.</summary>
     Cancelled,
 
     /// <summary>Stopped by what went wrong - the connection, the server, the disk (<see cref="WebDownload.InterruptReason"/>):

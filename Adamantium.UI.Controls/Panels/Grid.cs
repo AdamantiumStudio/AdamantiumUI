@@ -471,7 +471,7 @@ public class Grid: Panel
       }
    }
 
-   // The LISTS are kept and emptied, not thrown away with the dictionary: a grid re-groups its cells on every measure,
+   // The LISTS are only emptied, not thrown away with the dictionary: a grid re-groups its cells on every measure,
    // and dropping the lists means allocating three new ones per pass, per grid, forever.
    private void ClearCells()
    {

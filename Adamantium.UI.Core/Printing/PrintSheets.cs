@@ -72,7 +72,7 @@ public sealed class PrintSheets : IPrintDocument
 
     /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, or - where
     /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - <see cref="Sheet"/> turned on its side, the
-    /// margins chosen kept within what the turned sheet allows, at <paramref name="page"/>'s raster resolution.</summary>
+    /// margins chosen held within what the turned sheet allows, at <paramref name="page"/>'s raster resolution.</summary>
     public PrintPage SheetOf(int index, PrintPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -351,7 +351,7 @@ public sealed class PrintSheets : IPrintDocument
         };
     }
 
-    /// <summary>The margins chosen, kept between what the printer reaches and what leaves room on the sheet; the
+    /// <summary>The margins chosen, clamped between what the printer reaches and what leaves room on the sheet; the
     /// document's own where it has them, the normal ones where it has none.</summary>
     private static Thickness? MarginsOf(IPrintDocument document, PrintSettings settings, PrintPage sheet)
     {

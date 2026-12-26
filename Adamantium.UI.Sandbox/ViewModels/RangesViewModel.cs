@@ -9,7 +9,7 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 /// <summary>Ranges tab: one shared <see cref="Value"/> is bound two-way to a horizontal and a vertical Slider and
 /// (one-way) to a ProgressBar + RingProgressBar, so moving any slider moves everything at once. A second slider rescales
 /// the shared <see cref="Maximum"/>; two dropdowns drive the ring's arc start and sweep direction. Demonstrates several
-/// range controls kept in sync through a single view-model value.</summary>
+/// range controls synchronized through a single view-model value.</summary>
 [ViewModel]
 public partial class RangesViewModel : TabPageViewModel
 {

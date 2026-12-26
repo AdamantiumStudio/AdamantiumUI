@@ -134,7 +134,7 @@ public class Waveform : RangeBase
         }
     }
 
-    /// <summary>The line where it is, two DIPs wide, kept within however narrow it is.</summary>
+    /// <summary>The line where it is, two DIPs wide, fitted within however narrow it is.</summary>
     internal static Rect CursorAt(double playedTo, double width, double height)
     {
         var lineWidth = Math.Min(2, width);
@@ -299,7 +299,7 @@ public class Waveform : RangeBase
         e.Handled = true;
     }
 
-    // User input, written as a current value: a two-way binding of the position stays. The value is kept within the
+    // User input, written as a current value: a two-way binding of the position stays. The value is held within the
     // limits by RangeBase.
     internal void GoTo(double value)
     {

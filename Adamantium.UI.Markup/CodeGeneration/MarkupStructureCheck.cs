@@ -237,13 +237,13 @@ internal sealed class MarkupStructureCheck
 
     private IReadOnlyList<AumlAstObjectNode> NotInACollection(IReadOnlyList<AumlAstObjectNode> children, IResolvedType type)
     {
-        List<AumlAstObjectNode> kept = null;
+        List<AumlAstObjectNode> strays = null;
         for (var i = 0; i < children.Count; i++)
         {
-            if (CollectionFor(type, children[i]) == null) (kept ??= []).Add(children[i]);
+            if (CollectionFor(type, children[i]) == null) (strays ??= []).Add(children[i]);
         }
 
-        return kept ?? (IReadOnlyList<AumlAstObjectNode>)Array.Empty<AumlAstObjectNode>();
+        return strays ?? (IReadOnlyList<AumlAstObjectNode>)Array.Empty<AumlAstObjectNode>();
     }
 
     private void Items(IResolvedType owner, IEnumerable<AumlAstObjectNode> items, IResolvedType collection, string property)

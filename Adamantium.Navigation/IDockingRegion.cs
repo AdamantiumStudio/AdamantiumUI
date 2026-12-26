@@ -28,7 +28,7 @@ public interface IDockingRegion
 
     IReadOnlyList<object> Floating { get; }
 
-    /// <summary>The tools closed and kept, to be brought back with <see cref="Activate"/>.</summary>
+    /// <summary>The tools closed but not dropped, to be brought back with <see cref="Activate"/>.</summary>
     IReadOnlyList<object> Hidden { get; }
 
     /// <summary>Every panel - the document area's groups and the tools' - in layout order, as descriptions.</summary>

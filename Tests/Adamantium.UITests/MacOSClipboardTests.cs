@@ -107,10 +107,10 @@ public class MacOSClipboardTests
     [Test]
     public void APackageOfNothingThatCrosses_LeavesTheClipboardAsItWas()
     {
-        _clipboard.SetText("kept");
+        _clipboard.SetText("copied");
 
         _clipboard.SetData(new DataPackage(new object()));
 
-        Assert.That(_clipboard.GetText(), Is.EqualTo("kept"));
+        Assert.That(_clipboard.GetText(), Is.EqualTo("copied"));
     }
 }

@@ -87,7 +87,7 @@ public class ImageDrawsItsSourceTests
         {
             Assert.That((drawn.PixelWidth, drawn.PixelHeight), Is.EqualTo((256u, 128u)));
             Assert.That((drawn.Width, drawn.Height), Is.EqualTo((picture.Width, picture.Height)), "its size in the layout");
-            Assert.That(picture.PixelBytes, Is.SameAs(pixels), "the source kept its own pixels");
+            Assert.That(picture.PixelBytes, Is.SameAs(pixels), "the source still has its own pixels");
             Assert.That(DrawnAgain(image), Is.SameAs(drawn), "the copy is made once");
         });
     }

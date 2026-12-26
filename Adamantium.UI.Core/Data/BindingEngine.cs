@@ -133,7 +133,7 @@ public static class BindingEngine
     internal static Action HangUnder(AdamantiumComponent held, AdamantiumComponent owner)
     {
         // TWO places to look: an EXPRESSION on one of its properties, and a RESOURCE only a tree-scoped lookup can answer.
-        // Asking about the first alone is how {ResourceReference} on a brush kept resolving to nothing.
+        // Asking about the first alone is how {ResourceReference} on a brush went on resolving to nothing.
         var hasBindings = HasBindings(held);
         var hasResources = Resources.ResourceResolver.HasPending(held);
         if (!hasBindings && !hasResources) return null;

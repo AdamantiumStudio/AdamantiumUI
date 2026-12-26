@@ -3,7 +3,7 @@
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
     <!-- TabControl, macOS: a segmented control, a groove whose selected tab paints its own capsule. PART_SelectionIndicator
-         stays (the control drives it) but is silenced by thickness and brush; every other strip part is kept. -->
+         stays (the control drives it) but is silenced by thickness and brush; every other strip part remains. -->
 
     <Style Selector="TabControl" BasedOn="ItemsControl">
         <!-- A tab's icon is data - path data or a picture - drawn 16 by 16 in front of its name; a picture's CurrentColor
@@ -201,7 +201,7 @@
                             <Grid x:Name="StripRow" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
                                 <!-- The pinned row carries a bar of its own. Only ever ONE of the two is visible - the
                                      one in the row holding the selected tab - so a bar never points at a tab in
-                                     another row. Silenced here like the other, and kept for the same reason. -->
+                                     another row. Silenced here like the other, and still here for the same reason. -->
                                 <Grid x:Name="PinnedRow" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
                                       Visibility="Collapsed">
                                     <TabItemsControl x:Name="PART_PinnedTabs" ItemsSource="{TemplateBinding PinnedItems}">

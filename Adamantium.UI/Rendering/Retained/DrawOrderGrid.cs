@@ -13,7 +13,7 @@ internal sealed class DrawOrderGrid
     private const double CellSize = 16;
     private const double Reach = 30000 * CellSize;
 
-    // A shape over more cells than this is kept apart and asked about by its box alone.
+    // A shape over more cells than this is stored apart and asked about by its box alone.
     private const int MostCellsPerShape = 64;
 
     // Each cell's first shape, stamped with the group it belongs to: a new group needs no clearing.

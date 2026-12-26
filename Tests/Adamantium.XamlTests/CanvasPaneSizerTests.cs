@@ -457,7 +457,7 @@ public class CanvasPaneSizerTests
             Assert.That(pane.Placement, Is.EqualTo(placement), "folding took the pane off its edge");
             Assert.That(pane.Bounds.X, Is.EqualTo(at.X).Within(0.5), "folding moved the grip sideways");
             Assert.That(pane.Bounds.Y, Is.EqualTo(at.Y).Within(0.5), "folding moved the grip up or down");
-            Assert.That(pane.RenderSize.Width, Is.LessThan(width / 2), "a folded pane kept the width of an open one");
+            Assert.That(pane.RenderSize.Width, Is.LessThan(width / 2), "a folded pane has the width of an open one");
         });
 
         grip.PerformClick();

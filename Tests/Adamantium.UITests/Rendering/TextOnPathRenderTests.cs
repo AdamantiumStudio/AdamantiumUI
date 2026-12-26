@@ -166,7 +166,7 @@ public class TextOnPathRenderTests
     }
 
     [Test]
-    public void ALineRunningLeft_NotKeptUpright_HangsTheTextUnderIt()
+    public void ALineRunningLeft_NotHeldUpright_HangsTheTextUnderIt()
     {
         _text.Data = Path("M 220,80 L 20,80");
         _text.KeepUpright = false;

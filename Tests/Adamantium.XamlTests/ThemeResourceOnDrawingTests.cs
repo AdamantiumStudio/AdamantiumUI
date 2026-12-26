@@ -120,7 +120,7 @@ public class ThemeResourceOnDrawingTests
     }
 
     [Test]
-    public void ADrawingReadingTheThemeIsNotKeptAlive()
+    public void ADrawingReadingTheThemeIsNotHeldInMemory()
     {
         Install(new Fluent());
         var drawing = Reading();

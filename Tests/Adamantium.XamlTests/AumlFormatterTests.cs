@@ -55,11 +55,11 @@ public class AumlFormatterTests
     [TestCase("<TextBlock>  Hello   <Run Text=\"x\"/>  world</TextBlock>")]
     [TestCase("<Run> </Run>")]
     [TestCase("<Phrase Key=\"a\">Line one\n  line two</Phrase>")]
-    public void TheContentOfAnElementHoldingText_IsKeptAsWritten(string text) =>
+    public void TheContentOfAnElementHoldingText_StaysAsWritten(string text) =>
         Assert.That(AumlFormatter.Format(text, Markup), Is.EqualTo(text));
 
     [Test]
-    public void ValuesAndCommentsAreKeptAsWritten()
+    public void ValuesAndCommentsStayAsWritten()
     {
         const string comment = "<!-- first line\n         second line -->";
         const string value = "Data=\"M 0 0\n      L 10 10\"";
@@ -69,7 +69,7 @@ public class AumlFormatterTests
     }
 
     [Test]
-    public void ABlankLine_IsKept_ButNeverMoreThanOne() =>
+    public void ABlankLine_Stays_ButNeverMoreThanOne() =>
         Assert.That(AumlFormatter.Format("<Grid>\n\n\n<Border/>\n\n\n\n<Border/>\n<Border/>\n\n</Grid>", Markup),
             Is.EqualTo(Lines("<Grid>", "", "    <Border/>", "", "    <Border/>", "    <Border/>", "", "</Grid>")));
 
@@ -80,12 +80,12 @@ public class AumlFormatterTests
                 "    </StackPanel>", "</Grid>")));
 
     [Test]
-    public void TheDeclarationAndTheFinalNewLine_AreKept() =>
+    public void TheDeclarationAndTheFinalNewLine_Stay() =>
         Assert.That(AumlFormatter.Format("<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n  <Grid>  </Grid>\n", Markup),
             Is.EqualTo("<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<Grid>  </Grid>\n"));
 
     [Test]
-    public void WindowsLineEndings_AreKept() =>
+    public void WindowsLineEndings_Stay() =>
         Assert.That(AumlFormatter.Format("<Grid>\r\n<Border/>\r\n</Grid>\r\n", Markup), Is.EqualTo("<Grid>\r\n    <Border/>\r\n</Grid>\r\n"));
 
     [Test]

@@ -187,7 +187,7 @@ public class CollapsedContentTests
         TreeLoop.Discards.Drain(int.MaxValue);
         TreeLoop.Discards.Drain(int.MaxValue);
 
-        Assert.That(text.LogicalParent, Is.Null, "a view kept by its view model would hold the dead control");
+        Assert.That(text.LogicalParent, Is.Null, "a view held by its view model would hold the dead control");
     }
 
     // Shown, then collapsed - the canvas inspector's pane does it whenever nothing is selected - and then the theme is

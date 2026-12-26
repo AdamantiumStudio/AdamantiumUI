@@ -56,7 +56,7 @@ public class CollectionViewGroupingTests
         });
     }
 
-    // A list shows a group's header and then its items, so the view itself goes group by group - the ordering kept inside
+    // A list shows a group's header and then its items, so the view itself goes group by group - the ordering preserved in
     // each group, the groups where their first item comes.
     [Test]
     public void Grouped_TheItemsComeGroupByGroup_InTheirOrderWithin()

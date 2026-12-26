@@ -108,8 +108,8 @@ public sealed class PanInertia
         if (_hasLastMove && timestamp != _lastTimestamp)
         {
             var seconds = unchecked(timestamp - _lastTimestamp) / 1000.0;
-            _trackedVelocity = _trackedVelocity * Flick.KeptOfLast +
-                               (current - _lastPosition) * (1.0 / seconds) * (1 - Flick.KeptOfLast);
+            _trackedVelocity = _trackedVelocity * Flick.WeightOfLast +
+                               (current - _lastPosition) * (1.0 / seconds) * (1 - Flick.WeightOfLast);
         }
 
         _hasLastMove = true;

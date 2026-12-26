@@ -450,7 +450,7 @@ public class CanvasChromeThemeTests
         {
             foreach (var row in numbers)
             {
-                Assert.That(row.ShowButtons, Is.False, $"the {row.Header} row kept its buttons after the switch");
+                Assert.That(row.ShowButtons, Is.False, $"the {row.Header} row still has its buttons after the switch");
             }
         });
     }
@@ -1297,8 +1297,8 @@ public class CanvasChromeThemeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((one.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the first kept its own");
-            Assert.That((two.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the second kept its own");
+            Assert.That((one.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the first still has its own");
+            Assert.That((two.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the second still has its own");
         });
     }
 
@@ -1439,7 +1439,7 @@ public class CanvasChromeThemeTests
         });
     }
 
-    // WHERE HOME IS, and PUTTING IT BACK. A view kept by the bookmark is a written value like any other, so the line
+    // WHERE HOME IS, and PUTTING IT BACK. A view saved by the bookmark is a written value like any other, so the line
     // that shows it offers the same reset - which is the only way back to the world's origin at one to one short of
     // finding it by hand and keeping that.
     [Test]
@@ -1480,7 +1480,7 @@ public class CanvasChromeThemeTests
         Assert.Multiple(() =>
         {
             Assert.That(rows["X"].Value, Is.EqualTo(640.0).Within(1), $"{theme}: the line is not reading home");
-            Assert.That(rows["X"].IsModified, Is.True, $"{theme}: the reset is not offered on a home that was kept");
+            Assert.That(rows["X"].IsModified, Is.True, $"{theme}: the reset is not offered on a home that was saved");
         });
 
         foreach (var row in rows.Values) row.ResetToDefault();
@@ -1495,21 +1495,21 @@ public class CanvasChromeThemeTests
         });
     }
 
-    // ...AND IN ONE PRESS, beside the button that kept it. Offered only when something was kept: with Home already
+    // ...AND IN ONE PRESS, beside the button that saved it. Offered only when something was saved: with Home already
     // meaning the origin there is nothing for it to do, and a button that does nothing is worse than no button.
     [Test]
-    public void GivingUpTheKeptViewIsOnePress()
+    public void GivingUpTheSavedViewIsOnePress()
     {
         var canvas = Built("Fluent");
 
-        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Collapsed), "it offers to give up what nobody kept");
+        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Collapsed), "it offers to give up what nobody saved");
 
         canvas.Scale = 2;
         canvas.CenterOn(new Vector2<double>(-900, 120));
         Settle(canvas);
         canvas.RememberView();
 
-        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Visible), "a kept view is not offered back");
+        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Visible), "a saved view is not offered back");
 
         canvas.ForgetViewCommand.Execute(null);
 

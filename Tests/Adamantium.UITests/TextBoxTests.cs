@@ -99,11 +99,11 @@ public class TextBoxTests
     [Test]
     public void CharacterCasing_LeavesTextSetFromCodeAsItIs()
     {
-        var box = new TextBox { CharacterCasing = CharacterCasing.Upper, Text = "Kept" };
+        var box = new TextBox { CharacterCasing = CharacterCasing.Upper, Text = "Word" };
         box.CaretIndex = 4;
         Type(box, "x");
 
-        Assert.That(box.Text, Is.EqualTo("KeptX"));
+        Assert.That(box.Text, Is.EqualTo("WordX"));
     }
 
     // The case goes by the rules of the box's language: Turkish has a dotted capital i.

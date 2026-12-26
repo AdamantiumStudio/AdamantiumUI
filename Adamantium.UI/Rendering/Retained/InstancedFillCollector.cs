@@ -368,7 +368,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     internal int CurrentCopy => _copy;
 
-    // How long a key nobody draws is kept, and how often the cache is looked over - in TIME, since frames are drawn only
+    // How long a key nobody draws is cached, and how often the cache is looked over - in TIME, since frames are drawn only
     // when something changes and a still scene draws none. Generous: forgetting a mesh costs re-tessellating it once, so
     // a short memory buys nothing but a stutter when something comes back into view. The budget, not the age, is what
     // holds a map zoomed across levels - thousands of meshes a minute - in check.
@@ -434,9 +434,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_meshBytes > _meshBudget)
         {
             _byAge.Sort(static (a, b) => a.Value.LastUsed.CompareTo(b.Value.LastUsed));
-            var kept = 0;
-            for (; kept < _byAge.Count && _meshBytes > _meshBudget; kept++) Forget(_byAge[kept].Key);
-            _byAge.RemoveRange(0, kept);
+            var forgotten = 0;
+            for (; forgotten < _byAge.Count && _meshBytes > _meshBudget; forgotten++) Forget(_byAge[forgotten].Key);
+            _byAge.RemoveRange(0, forgotten);
         }
 
         _bytesAtSweep = _meshBytes;
@@ -936,7 +936,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return _drawOrder.HasLaterOver(order, bounds.Inflate(1));
     }
 
-    // Union of pending shapes that WEAR a fringe, kept apart from the union of all of them: only a fringed pending shape
+    // Union of pending shapes that WEAR a fringe, separate from the union of all of them: only a fringed pending shape
     // can band a later fill.
     private double _fL, _fT, _fR, _fB;
     private bool _hasFringeUnion;
@@ -1616,7 +1616,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         var indices = mesh.Indices;
         var indexed = indices is { Length: > 0 };
 
-        // All three uploaded before any is kept: the GPU out of memory on the second, the first is let go of at once, not
+        // All three uploaded before any is stored: the GPU out of memory on the second, the first is let go of at once, not
         // left on a segment nobody holds - every retry would lose another.
         IBuffer vertexBuffer = null, indexBuffer = null, fringeBuffer = null;
         try

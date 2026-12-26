@@ -109,7 +109,7 @@ public partial class Calendar : Control
     private bool _selecting;
     private bool _building;
     private bool _attached;
-    private IReadOnlyList<DateTime> _kept = [];
+    private IReadOnlyList<DateTime> _others = [];
     private DispatcherTimer _midnight;
     private CultureInfo _cultureAsked;
     private CalendarSystem _systemAsked;
@@ -377,7 +377,7 @@ public partial class Calendar : Control
         Focus();
         _cursor = day;
         _dragging = SelectionMode is CalendarSelectionMode.SingleRange or CalendarSelectionMode.MultipleRange;
-        _kept = (e.Modifiers & Ctrl) != 0 && SelectionMode == CalendarSelectionMode.MultipleRange
+        _others = (e.Modifiers & Ctrl) != 0 && SelectionMode == CalendarSelectionMode.MultipleRange
             ? [.. SelectedDates.Where(d => d != day)]
             : [];
         Pick(day, e.Modifiers);
@@ -394,7 +394,7 @@ public partial class Calendar : Control
         if (_dragging && _anchor is { } anchor && DayAt(e) is { } day && day != _cursor)
         {
             _cursor = day;
-            SelectRun(anchor, day, _kept);
+            SelectRun(anchor, day, _others);
         }
     }
 
@@ -723,9 +723,9 @@ public partial class Calendar : Control
             return start;
         }
 
-        if (date is { } kept && (counting.GetEra(kept) == era || kept < start))
+        if (date is { } found && (counting.GetEra(found) == era || found < start))
         {
-            return kept < start ? start : kept;
+            return found < start ? start : found;
         }
 
         return Array.IndexOf(counting.Eras, era + 1) >= 0 && EraStart(era + 1) is { } next && next > start
@@ -839,7 +839,7 @@ public partial class Calendar : Control
         }
     }
 
-    private void SelectRun(DateTime anchor, DateTime day, IReadOnlyList<DateTime> kept)
+    private void SelectRun(DateTime anchor, DateTime day, IReadOnlyList<DateTime> others)
     {
         var step = day >= anchor ? 1 : -1;
         List<DateTime> run = [];
@@ -852,7 +852,7 @@ public partial class Calendar : Control
             }
         }
 
-        Selecting(() => SelectedDates.ReplaceWith([.. kept.Except(run), .. run]));
+        Selecting(() => SelectedDates.ReplaceWith([.. others.Except(run), .. run]));
     }
 
     private HashSet<DateTime> RunHolding(IEnumerable<DateTime> days)
@@ -893,7 +893,7 @@ public partial class Calendar : Control
         if (_dragging)
         {
             _dragging = false;
-            _kept = [];
+            _others = [];
             if (_dragAdded)
             {
                 _dragAdded = false;

@@ -409,7 +409,7 @@ public class ToolBarVerticalFormTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(author.Form, Is.EqualTo(ToolBarItemForm.Shown), "kept, however wide");
+            Assert.That(author.Form, Is.EqualTo(ToolBarItemForm.Shown), "still shown, however wide");
             Assert.That(side.Bar.RenderSize.Width, Is.GreaterThanOrEqualTo(side.Author.Width), "the column grows to it");
             Assert.That(bold.Form, Is.EqualTo(ToolBarItemForm.Folded), "folded, however narrow");
             Assert.That(((ToolBarFoldButton)Inline(bold).Content).Content, Is.EqualTo("B"),

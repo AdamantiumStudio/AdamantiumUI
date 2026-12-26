@@ -117,7 +117,7 @@
                          StrokeThickness="1"/>
     </DrawingImage>
 
-    <!-- Chevrons: a filled triangle, one shape rotated by where it points. Kept as geometry rather than the SDF
+    <!-- Chevrons: a filled triangle, one shape rotated by where it points. Left as geometry rather than the SDF
          RegularPolygon they used to be, so the whole set is one kind of thing. -->
     <DrawingImage x:Key="ChevronDownIcon">
         <GeometryDrawing Geometry="M0,3 L10,3 L5,9 Z"

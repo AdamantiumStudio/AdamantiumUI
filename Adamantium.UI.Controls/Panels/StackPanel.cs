@@ -453,7 +453,7 @@ public class StackPanel : VirtualizingPanel
 
       // ABSOLUTE slots (no -offset): the scroll offset is applied once, by the ScrollContentPresenter translating this
       // viewport-sized panel and clipping (same physical-scroll seam as WrapPanel). A tile's rect is constant across
-      // scroll, so Arrange short-circuits for tiles that kept their index; only the rebound row re-runs ArrangeCore.
+      // scroll, so Arrange short-circuits for tiles still at their index; only the rebound row re-runs ArrangeCore.
       // Snapshot indices into a REUSED buffer (not a fresh ToList): the window scan runs every scroll frame.
       _arrangeIndexBuf.Clear();
       _arrangeIndexBuf.AddRange(Owner.ItemContainerGenerator.RealizedIndices);

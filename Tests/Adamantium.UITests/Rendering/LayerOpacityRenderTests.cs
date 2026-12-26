@@ -423,7 +423,7 @@ public class LayerOpacityRenderTests
         Assert.Multiple(() =>
         {
             Assert.That(masked.Green, Is.LessThan(unmasked.Green / 10), "the green half is masked away");
-            Assert.That(masked.Red, Is.GreaterThan(unmasked.Red * 9 / 10), "the red half is kept");
+            Assert.That(masked.Red, Is.GreaterThan(unmasked.Red * 9 / 10), "the red half remains");
         });
     }
 
@@ -503,7 +503,7 @@ public class LayerOpacityRenderTests
         Assert.Multiple(() =>
         {
             Assert.That(Red(left), Is.LessThan(40), "faded at the left of what the children draw");
-            Assert.That(Red(right), Is.GreaterThan(200), "kept at its right");
+            Assert.That(Red(right), Is.GreaterThan(200), "still there at its right");
         });
     }
 

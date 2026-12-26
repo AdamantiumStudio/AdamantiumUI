@@ -143,13 +143,13 @@ public class CanvasInspector : Control, ICanvasPart
     // what they are for (see CanvasSectionSet), and what a thing IS answers them: ICanvasItem.Sort.
 
     /// <summary>Whether the actions that only mean something to a GRAPH are offered - lining nodes up, spreading them
-    /// out, framing them, bringing them into view and the file the graph is kept in. Emptying the plane is NOT among
+    /// out, framing them, bringing them into view and the file the graph is saved in. Emptying the plane is NOT among
     /// them and is offered in both modes: it is about the canvas rather than about what is on it.</summary>
     public static readonly AdamantiumProperty GraphActionsProperty = Face(nameof(GraphActions));
 
     /// <summary>...and the ones that only mean something to a DRAWING: the file it is written out to and read back
     /// from. A drawing is written as SVG because other people's tools have a claim on it; a graph means something only
-    /// here and is kept as JSON, which is why these two are not one pair of buttons.</summary>
+    /// here and is saved as JSON, which is why these two are not one pair of buttons.</summary>
     public static readonly AdamantiumProperty DrawingActionsProperty = Face(nameof(DrawingActions));
 
     /// <summary>Shown when clearing the whole plane is offered - everywhere, unless the plane's own actions are left out
@@ -280,9 +280,9 @@ public class CanvasInspector : Control, ICanvasPart
     private static readonly IReadOnlyList<ImageBackgroundState> Grounding =
         [ImageBackgroundState.WhenEmpty, ImageBackgroundState.Always, ImageBackgroundState.Never];
 
-    // WHAT CAN BE CHOSEN is NOT kept here any more - the grids a plane can wear, the ends an arrow takes, the ways a
+    // WHAT CAN BE CHOSEN is NOT listed here any more - the grids a plane can wear, the ends an arrow takes, the ways a
     // picture fills its tile. They are the canvas's own (see InfiniteCanvas.GridStyles and the rest), and a line that
-    // offers one reaches it through this panel's Canvas. Kept here as well, they were a second list to hold in step
+    // offers one reaches it through this panel's Canvas. Listed here as well, they were a second list to hold in step
     // with the first for no gain at all.
 
     /// <summary>The catalogs, straight off the canvas - so the row that names a node's kind offers exactly what the
@@ -443,7 +443,7 @@ public class CanvasInspector : Control, ICanvasPart
 
         Wire();
 
-        // A NEW TEMPLATE MEANS A NEW THEME, and a theme can ship a different default set - so what was kept from the
+        // A NEW TEMPLATE MEANS A NEW THEME, and a theme can ship a different default set - so what was cached from the
         // last one is dropped rather than carried into a panel it was not written for.
         _selectionSections?.Discard(shownToo: true);
         _toolSections?.Discard(shownToo: true);
@@ -496,7 +496,7 @@ public class CanvasInspector : Control, ICanvasPart
     private InfiniteCanvas _found;
 
     // Standing in a canvas and told of none, it is that canvas's: wherever in the panel's template it is, and whenever it
-    // is first shown. Kept while it is out of the tree with its canvas - a tab turned away from.
+    // is first shown. Remembered while it is out of the tree with its canvas - a tab turned away from.
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
         if (Canvas == null || ReferenceEquals(Canvas, _found))
@@ -903,21 +903,21 @@ public class CanvasInspector : Control, ICanvasPart
     public const string ToolSetsKey = "CanvasToolSections";
 
     // The theme's default sections, then the control's built-in ones, then the application's, each laid over the one
-    // before; the default kept once built: the resource is not shared, and a fresh set per repaint would reset what the
+    // before; the default built only once: the resource is not shared, and a fresh set per repaint would reset what the
     // user opened.
     private CanvasInspectorSections Sections(string key, CanvasInspectorSections builtIn, CanvasInspectorSections mine,
-        ref CanvasInspectorSections kept, ref CanvasInspectorSections layered)
+        ref CanvasInspectorSections themed, ref CanvasInspectorSections layered)
     {
-        kept ??= ResourceManager?.FindResource(this, key) as CanvasInspectorSections;
+        themed ??= ResourceManager?.FindResource(this, key) as CanvasInspectorSections;
 
-        // The control's layer kept too, until the canvas or its sets change: a row written refreshes the panel.
-        layered ??= kept == null ? builtIn : kept.With(builtIn);
+        // The control's layer cached too, until the canvas or its sets change: a row written refreshes the panel.
+        layered ??= themed == null ? builtIn : themed.With(builtIn);
         if (layered == null)
         {
             return mine;
         }
 
-        // THE LAYING-OVER IS DONE EVERY TIME, and only the default is kept. What an application hands in can be bound,
+        // THE LAYING-OVER IS DONE EVERY TIME, and only the default is saved. What an application hands in can be bound,
         // and a binding arrives after the panel has been built - so a merge done once would be a merge done before the
         // application had said anything. It costs a list of references; the SECTIONS in it are the same objects either
         // way, which is what matters: they are what a person has opened and folded.
@@ -938,7 +938,7 @@ public class CanvasInspector : Control, ICanvasPart
     }
 
     // What was built from the resource, until a new template says a new theme is in - that one can ship a different
-    // default, and what was kept was not written for it.
+    // default, and what was cached was not written for it.
     private CanvasInspectorSections _selectionSections;
     private CanvasInspectorSections _toolSections;
     private CanvasInspectorSections _selectionLayered;
@@ -1006,7 +1006,7 @@ public class CanvasInspector : Control, ICanvasPart
         }
 
         var many = chosen.Count > 1 && Any(chosen, item => item.IsPlaced);
-        var kept = new List<PropertySection>(wanted.Count);
+        var offered = new List<PropertySection>(wanted.Count);
 
         foreach (var section in wanted)
         {
@@ -1020,10 +1020,10 @@ public class CanvasInspector : Control, ICanvasPart
                 section.Target = Canvas?.SelectionFrame;
             }
 
-            kept.Add(section);
+            offered.Add(section);
         }
 
-        return kept;
+        return offered;
     }
 
     private static IReadOnlyList<PropertySection> Wanted(CanvasInspectorSections sections, IReadOnlyList<string> names) =>

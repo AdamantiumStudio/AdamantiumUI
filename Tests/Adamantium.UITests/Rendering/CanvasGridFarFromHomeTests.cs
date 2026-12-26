@@ -91,7 +91,7 @@ public class CanvasGridFarFromHomeTests
     // THE AXES are the one thing that wants the origin, and they are penned in rather than dropped: past the element
     // there is no fragment for an axis to cover, so a value beyond it says all a larger one would and stays exact.
     [Test]
-    public void TheAxesAreKeptButPennedIn()
+    public void TheAxesStayButPennedIn()
     {
         var near = Baked(new Vector2<double>(300, 200));
         var far = Baked(new Vector2<double>(9_000_000, -9_000_000));

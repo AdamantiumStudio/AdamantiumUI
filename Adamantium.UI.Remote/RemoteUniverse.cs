@@ -24,7 +24,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private readonly HashSet<MouseButton> _buttonsDown = [];
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Action _frameTaken;
-    // Input for the host not sent yet, in order: kept while it is held back.
+    // Input for the host not sent yet, in order: stored while it is held back.
     private readonly Queue<Action> _unsent = new();
     private RenderTargetPanel _panel;
     private UniverseInputListener _input;
@@ -46,9 +46,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private bool _disposed;
     private bool _holdsBackInput;
     private volatile bool _hostWentDown;
-    // The panel's own, kept for whichever thread asks.
+    // The panel's own, stored for whichever thread asks.
     private volatile float _resolutionScale = 1;
-    // The most pixels a unit of the panel takes, for its frame to fit the device's largest texture; kept as well.
+    // The most pixels a unit of the panel takes, for its frame to fit the device's largest texture; stored as well.
     private volatile float _mostPixelsPerPoint = float.PositiveInfinity;
 
     public RemoteUniverse(IGraphicsDeviceService deviceService, Guid deviceUuid)
@@ -413,7 +413,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         _ended.TrySetResult();
     }
 
-    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own. Kept
+    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own. Saved
     // for a panel shown later too: the host tells a cursor once.
     internal void ShowCursor(OutputCursor cursor)
     {
@@ -424,7 +424,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    // On the link's thread; kept for a panel shown later too, as the cursor is.
+    // On the link's thread; saved for a panel shown later too, as the cursor is.
     internal void ShowInputMethodCaret(Rectangle<float> caret)
     {
         lock (_sync)
@@ -463,7 +463,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    // Under the lock: the cursor asked for over the panel, the panel's own kept to be put back.
+    // Under the lock: the cursor asked for over the panel, the panel's own saved to be put back.
     private void PutCursor()
     {
         if (_panel == null || _cursor is not { } cursor)

@@ -225,7 +225,7 @@
                                        IsDragScrubEnabled="true" TracksMouseWheelWhenOver="true"
                                        Value="{Binding Stroke.Samples, Mode=TwoWay}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                     </StackPanel>
-                    <!-- Four caps, kept apart on purpose. Start/End are the ends of the WHOLE stroke; the two dash caps
+                    <!-- Four caps, separate on purpose. Start/End are the ends of the WHOLE stroke; the two dash caps
                          are the two ends of every dash. Bound to one setting they were indistinguishable, which is
                          precisely why the way they interact at the first and last dash went unexamined. Setting the two
                          dash caps DIFFERENTLY (concave behind, convex tip in front) turns each dash into an arrowhead. -->

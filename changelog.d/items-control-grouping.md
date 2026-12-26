@@ -8,11 +8,11 @@
   of the lines in view are made, as only those items are; the arrows pass a header by. Each level's headers are as tall
   as their own template, and a grouped `StackPanel` keeps its rows of another height (`ItemExtentExceptions`).
   `GroupStyle.CanCollapse` lets a click on a header fold its group to the header and open it again
-  (`GroupHeader.IsExpanded`, kept by the group's name across changes of the items; automation's ExpandCollapse); a
+  (`GroupHeader.IsExpanded`, remembered by the group's name across changes of the items; automation's ExpandCollapse); a
   folded group's items are not made, even with the window across them. The themes draw the header and its arrow.
   Automation reads the list as it shows: each header before its group's items, a folded group by its header alone.
   `RibbonGallery` groups its items through this view instead of an order of its own.
-- A grouped `CollectionView` goes group by group in its own items, the ordering kept inside each, so a list shows a
+- A grouped `CollectionView` goes group by group in its own items, the ordering preserved inside each, so a list shows a
   header and then the group's items; an item joining or leaving its group is one Add or Remove there, and a Reset only
   when it changes the groups' order (or with more than one level).
 - Drag and drop in a list showing groups. A drop slot is now a `DropSlot` - the index, and the group it lands in with

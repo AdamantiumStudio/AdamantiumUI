@@ -167,7 +167,7 @@ public class RibbonAdaptiveLayoutTests
     private static double Occupied(RibbonGroup[] groups) => groups.Sum(g => g.WidthAt(g.CurrentVariant));
 
     // A command from data is the control its template builds, bound to its item - not a presenter around it, which took
-    // the size the group chose and the quick-access menu and key, and kept them from the command.
+    // the size the group chose and the quick-access menu and key, and withheld them from the command.
     [Test]
     public void ACommandFromData_IsTheControlItsTemplateBuilds()
     {
@@ -343,7 +343,7 @@ public class RibbonAdaptiveLayoutTests
         });
     }
 
-    // A tool given back by a removed item comes back unchecked, as one built for the new item would: it kept the press
+    // A tool given back by a removed item comes back unchecked, as one built for the new item would: it had the press
     // of the item it served, and the new tool showed checked beside the one picked since.
     [Test]
     public void ARecycledTool_ForgetsThePressOfTheItemItServed()

@@ -386,7 +386,7 @@ public sealed partial class DragSession : IDragSession
         return Narrow(control ? DragDropEffects.Copy : DragDropEffects.Move);
     }
 
-    // The modifier's choice, kept inside what this drag allows. A drag that permits only Link (or only Copy) must not be
+    // The modifier's choice, limited to what this drag allows. A drag that permits only Link (or only Copy) must not be
     // turned into a Move by a modifier - so when the wanted effect is not on offer, the first allowed one stands in.
     private DragDropEffects Narrow(DragDropEffects wanted)
     {

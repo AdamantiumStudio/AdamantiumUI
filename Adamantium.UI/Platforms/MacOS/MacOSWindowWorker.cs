@@ -548,7 +548,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     internal void OnDragEnded(NSDragOperation operation)
     {
-        // The drag kept the mouse's release to itself.
+        // The drag took the mouse's release for itself.
         if (_pressEvent != IntPtr.Zero)
             OnPointer(_pressEvent, RawPointerEventType.Up, MouseButtons.Left);
         _dragDrop?.Ended(operation);
@@ -658,7 +658,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             scrolled *= AppleWheel.PointsPerNotch;
 
         var blocked = _modality.IsBlocked;
-        if (blocked && (pan == null || IsKeptFrom(pan.Type)))
+        if (blocked && (pan == null || IsWithheld(pan.Type)))
             return;
 
         Report(() =>
@@ -671,7 +671,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     }
 
     // The end of a gesture still goes to a window a modal one has come over, as a release does.
-    private bool IsKeptFrom(RawTrackpadEventType type) => _modality.IsBlocked && type != RawTrackpadEventType.Completed;
+    private bool IsWithheld(RawTrackpadEventType type) => _modality.IsBlocked && type != RawTrackpadEventType.Completed;
 
     // Null for a wheel, which has no phases. Fingers put down begin the pan already: they stop what coasts under them.
     private RawTrackpadEventArgs PanOf(IntPtr nsEvent, IWindow window, Vector2<double> position,
@@ -704,7 +704,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     internal void OnMagnify(IntPtr nsEvent)
     {
         var window = _window;
-        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsKeptFrom(type))
+        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsWithheld(type))
             return;
 
         var scale = Math.Max(1 + NSEvent.MagnificationOf(nsEvent), SmallestPinch);
@@ -720,7 +720,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     internal void OnRotate(IntPtr nsEvent)
     {
         var window = _window;
-        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsKeptFrom(type))
+        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsWithheld(type))
             return;
 
         var args = new RawTrackpadEventArgs(type, ManipulationKinds.Rotate, window, PositionOf(nsEvent),

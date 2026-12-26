@@ -36,4 +36,4 @@
   one of its parts.
 - A keyed `x:Shared="False"` resource is no longer built once for nothing beside the factory that builds it per ask.
 - A tab picked by hand, or from the strip's overflow list, no longer masks a binding on the `TabControl`'s
-  `SelectedIndex`: the strip kept following its source only until the first click.
+  `SelectedIndex`: the strip went on following its source only until the first click.

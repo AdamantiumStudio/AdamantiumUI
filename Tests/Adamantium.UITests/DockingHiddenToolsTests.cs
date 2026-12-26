@@ -153,7 +153,7 @@ public class DockingHiddenToolsTests
         RestoresTools(next);
         Assert.That(next.LoadLayout(area.SaveLayout()), Is.True);
 
-        Assert.That(next.HiddenPanes, Does.Contain("output"), "made from the key the first area kept, and put away");
+        Assert.That(next.HiddenPanes, Does.Contain("output"), "made from the key the first area saved, and put away");
     }
 
     [Test]

@@ -185,10 +185,10 @@ public class DockingLayout
     // and the stars absorb the difference. Measured: three restores from an edge strip cut the layout to 22 pixels.
     private void SplitWithLength(PaneNode target, DockZone side, PaneNode inserted, PaneLength length, bool nest = false)
     {
-        var kept = target.Length;
+        var original = target.Length;
         Split(target, side, inserted, nest: nest);
         inserted.Length = length;
-        target.Length = kept;
+        target.Length = original;
     }
 
     // Cuts a length in two: the pair together is worth what the one of them was, so the row around them does not move.
@@ -232,7 +232,7 @@ public class DockingLayout
         // The split stands where the target stood, so it inherits its claim on the OUTER row ("the console is 160 tall"
         // still holds when it is two panes side by side). Inside, the pair shares in WEIGHTS: a pixel number stated for
         // one axis says nothing about the other, and spending it there charged a height as a width.
-        var kept = target.Length;
+        var claim = target.Length;
         target.Length = PaneLength.Stars(1 - fraction);
         inserted.Length = PaneLength.Stars(fraction);
 
@@ -249,7 +249,7 @@ public class DockingLayout
             }
         }
 
-        split.Length = kept;
+        split.Length = claim;
 
         if (before)
         {
@@ -903,7 +903,7 @@ public class DockingLayout
 
             case PaneSplitNode split:
             {
-                var kept = new List<PaneNode>();
+                var remaining = new List<PaneNode>();
                 foreach (var child in split.Children)
                 {
                     var normalized = NormalizeNode(root, child);
@@ -922,16 +922,16 @@ public class DockingLayout
                         {
                             if (grandChild.Length.IsStar && normalized.Length.IsStar)
                                 grandChild.Length = PaneLength.Stars(grandChild.Length.Value * normalized.Length.Value);
-                            kept.Add(grandChild);
+                            remaining.Add(grandChild);
                         }
                         continue;
                     }
 
-                    kept.Add(normalized);
+                    remaining.Add(normalized);
                 }
 
                 split.Children.Clear();
-                foreach (var child in kept) split.Add(child);
+                foreach (var child in remaining) split.Add(child);
 
                 if (split.Children.Count == 0)
                 {

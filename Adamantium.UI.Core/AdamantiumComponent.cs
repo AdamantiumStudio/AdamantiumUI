@@ -38,8 +38,8 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     /// double the owner's hold count and leaving would only ever undo half of it.</summary>
     public bool RenderAttachmentsReleased => _renderAttachmentsReleased;
 
-    // What this element is an owner OF, kept by the element itself: leaving gives up exactly these, however each was
-    // taken. Giving up what the properties hold NOW missed a link taken by any other way, and the theme's brush kept the
+    // What this element is an owner OF, listed by the element itself: leaving gives up exactly these, however each was
+    // taken. Giving up what the properties hold NOW missed a link taken by any other way, and the theme's brush held the
     // element and its page. A short array: an element paints with a few brushes at most.
     private IRenderAttachable[] _attachedTo;
     private int _attachedToCount;

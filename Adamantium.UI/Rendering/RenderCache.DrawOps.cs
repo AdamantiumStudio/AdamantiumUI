@@ -662,7 +662,7 @@ public partial class RenderCache
 
         // Mirror the applier's ReconcileDetachedControls: it frees the units of controls no longer in the tree, so the
         // recorder's own "who holds units" view must drop them too (this walk never visits them). Parked controls are
-        // kept for the same reason the applier keeps them - they are coming back.
+        // left alone for the same reason the applier keeps them - they are coming back.
         _staleUnitIds.Clear();
         foreach (var (component, entry) in _recordedUnits)
             if (!entry.Component.IsAttachedToVisualTree && !entry.Component.IsParked) _staleUnitIds.Add(component);
@@ -1034,7 +1034,7 @@ public partial class RenderCache
         if (component == null) return false;
 
         // A part the template teardown DESTROYED has left, whatever the chain below says. It still carries a RenderParent
-        // that reaches a live ancestor - the teardown does not unpick those links - so the walk kept answering "still
+        // that reaches a live ancestor - the teardown does not unpick those links - so the walk always answered "still
         // here" and this cache went on holding its group, its units and its draw commands. Nothing else in the process
         // knows the part is dead; the mark does.
         if (component is Core.FundamentalUIComponent { IsDiscarded: true }) return true;

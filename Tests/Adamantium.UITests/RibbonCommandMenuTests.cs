@@ -157,7 +157,7 @@ public class RibbonCommandMenuTests
     }
 
     [Test]
-    public void AnAuthorsOwnKeyIsKept()
+    public void AnAuthorsOwnKeyStays()
     {
         var command = Command("Grid");
         Ribbon.SetQuickAccessKey(command, "ShowGrid");

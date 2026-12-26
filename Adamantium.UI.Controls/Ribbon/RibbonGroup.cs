@@ -85,7 +85,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
     }
 
     // The packing panel derives the variants, but goes out of reach when the group collapses - so what is needed to
-    // un-collapse it is kept here.
+    // un-collapse it is stored here.
     private Panels.RibbonGroupPanel Packing => ItemsHostPanel as Panels.RibbonGroupPanel;
 
     private IReadOnlyList<RibbonGroupVariant> _variants = [];
@@ -102,7 +102,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
             if (live is { Count: > 0 } && !ReferenceEquals(live, _variants))
             {
                 // Rebuilt every time the commands are re-measured - collapsing the group re-measures them at the sizes
-                // the flyout draws them in. Only a different ladder makes the widths kept here meaningless; forgetting
+                // the flyout draws them in. Only a different ladder makes the widths held here meaningless; forgetting
                 // them on every collapse sent the band opening the group again to learn them, without end.
                 if (!SameLadder(live, _variants)) _widths = null;
                 _variants = live;
@@ -215,7 +215,7 @@ public class RibbonGroup : ItemsControl, IHeaderedItemsControl
     }
 
     // What the button costs: CollapsedWidth at least, more for a label that needs it. Measured while it is shown, and
-    // kept for the asking before the next collapse; until it was ever shown, the metric stands in.
+    // saved for the asking before the next collapse; until it was ever shown, the metric stands in.
     private double _collapsedCost = double.NaN;
     private double _bandHeight = double.PositiveInfinity;
 

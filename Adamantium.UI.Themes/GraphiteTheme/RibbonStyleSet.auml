@@ -1378,7 +1378,7 @@
                                     ContentTemplate="{TemplateBinding ContentTemplate}"
                                     ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"/>
                             <!-- Large stacks the arrow UNDER the label, the smaller sizes put it after - and the glyph
-                                 MOVES CELL rather than there being two of them, which is what kept the split button
+                                 MOVES CELL rather than there being two of them, which is what left the split button
                                  next door in a mixed state when the sizes stepped through each other. -->
                             <Path x:Name="DropDownGlyph" Grid.Row="2" Grid.Column="0"
                                     Data="M0,0 L4,4 L8,0"

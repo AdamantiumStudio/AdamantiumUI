@@ -70,7 +70,7 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
 
                 var pane = PaneFor(viewModel);
 
-                // The id of a closed tool, taken by a new view model: the one kept for it is let go.
+                // The id of a closed tool, taken by a new view model: the one held for it is let go.
                 if (area.HiddenPanes.Contains(pane.Id))
                 {
                     foreach (var pair in panesByViewModel)
@@ -78,7 +78,7 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
                         if (pair.Value == pane.Id) (replaced ??= []).Add(pair.Key);
                     }
 
-                    foreach (var kept in replaced ?? []) panesByViewModel.Remove(kept);
+                    foreach (var old in replaced ?? []) panesByViewModel.Remove(old);
                 }
 
                 // Paired BEFORE it opens: opening reports the layout, and the report has to know whose pane it is.
@@ -87,7 +87,7 @@ public sealed class DockingAreaRegionAdapter : IRegionAdapter
                 opened = true;
             }
 
-            foreach (var kept in replaced ?? []) region.Remove(kept);
+            foreach (var old in replaced ?? []) region.Remove(old);
 
             // Only a sync that opened nothing activates the current view: after an open, CurrentViewModel is still the
             // previous view and activating it would switch tabs in an untouched panel.

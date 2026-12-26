@@ -244,7 +244,7 @@ public class PropertyGridResetTests
             Assert.That(row.ResetButton, Is.EqualTo(ResetButtonState.WhenModified),
                 "the line standing there was not told");
             Assert.That(reset.Visibility, Is.EqualTo(Visibility.Collapsed),
-                "an untouched line kept the button it only offers on an edited one");
+                "an untouched line still has the button it only offers on an edited one");
         });
 
         grid.Write(row, Colors.Tomato);

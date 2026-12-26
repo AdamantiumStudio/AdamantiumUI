@@ -51,7 +51,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                     Width="26" Height="26" Visibility="Collapsed"/>
 
-                            <!-- The theme-swap scrim, kept as the Fluent window has it: the ENGINE owns the state
+                            <!-- The theme-swap scrim, the same as the Fluent window has it: the ENGINE owns the state
                                  (Window.IsThemeChanging) and a theme that dropped this would silently lose the only
                                  feedback a swap gives. The spinner's template is set INLINE on purpose - a re-templated
                                  spinner gets a new owner the compositor cannot drive, and it freezes mid-swap. -->

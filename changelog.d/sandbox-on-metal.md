@@ -15,6 +15,6 @@
 - Scrolling with the wheel or a trackpad moves the content with `UnlimitedUpdateRate` on: a glide and a flick took the
   short steps of such a loop for an edge and stopped at the first.
 - The devices made again while the application runs - after the graphics card is lost, or the debug mode is switched -
-  no longer take a part of the picture with them. Pages kept while they are away (`x:KeepAlive`), open popups and slide
+  no longer take a part of the picture with them. Pages held while they are away (`x:KeepAlive`), open popups and slide
   panels, adorners and the scene's plates are drawn again, pictures of controls taken off screen are made on the new
   device, and animated pictures are built for it anew.

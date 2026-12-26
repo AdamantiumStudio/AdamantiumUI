@@ -19,7 +19,7 @@ public sealed class CanvasGraphRunner : IDisposable
     private readonly HashSet<ICanvasNode> _dirty = new();
     private readonly Dictionary<ICanvasNode, object> _values = new();
 
-    // WHAT IS ACTUALLY HOOKED. Kept rather than worked out from the graph, because the graph is what changes: a
+    // WHAT IS ACTUALLY HOOKED. Recorded rather than worked out from the graph, because the graph is what changes: a
     // collection emptied in one go names nothing it dropped, and a subscription left on a node nobody holds any more
     // is both a leak and a pass run for a graph that is no longer on the plane.
     private readonly HashSet<ICanvasNode> _watched = new();
@@ -65,7 +65,7 @@ public sealed class CanvasGraphRunner : IDisposable
         node != null && _values.TryGetValue(node, out var value) ? value : null;
 
     /// <summary>Works the whole graph out again from nothing, forgetting every value it remembers. For when something a
-    /// node READS has changed while the graph did not - a file on disk, a setting kept elsewhere - which nothing here
+    /// node READS has changed while the graph did not - a file on disk, a setting stored elsewhere - which nothing here
     /// can hear.</summary>
     public void Invalidate()
     {

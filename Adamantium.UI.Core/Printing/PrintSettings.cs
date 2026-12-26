@@ -91,7 +91,7 @@ public sealed record PrintSettings
     };
 
     /// <summary>These settings with each of the printer's choices one <paramref name="capabilities"/> offers - a
-    /// choice it does not offer goes back to its default - and the platform's own kept in their bounds.</summary>
+    /// choice it does not offer goes back to its default - and the platform's own held in their bounds.</summary>
     public PrintSettings FitTo(PrinterCapabilities capabilities)
     {
         ArgumentNullException.ThrowIfNull(capabilities);

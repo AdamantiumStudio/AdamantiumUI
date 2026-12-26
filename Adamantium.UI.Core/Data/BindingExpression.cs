@@ -141,7 +141,7 @@ public class BindingExpression : BindingExpressionBase
    // The source told a change on its own thread: what it means for the path is worked out in the flush, on the UI's.
    private volatile bool _changedElsewhere;
 
-   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Kept while the
+   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Held while the
    // binding resolves meanwhile - what that read may be from before the change - and queued again once it is done.
    private volatile bool _resolveAgain;
 

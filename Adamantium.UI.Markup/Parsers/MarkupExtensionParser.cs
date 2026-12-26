@@ -118,7 +118,7 @@ public class MarkupExtensionParser
     }
 
     // Quotes around an argument are the SYNTAX for "this is one value, spaces and commas included" - they were never
-    // part of it. Kept, they reached the property: a StringFormat arrived with apostrophes and printed them.
+    // part of it. Left in, they reached the property: a StringFormat arrived with apostrophes and printed them.
     private static string Unquote(string value)
     {
         if (value.Length < 2) return value;

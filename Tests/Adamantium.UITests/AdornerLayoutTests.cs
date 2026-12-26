@@ -51,7 +51,7 @@ public class AdornerLayoutTests
         ring.Edge.Margin = new Thickness(5);
         Collect(ring);
 
-        Assert.That(ring.Edge.RenderSize.Width, Is.EqualTo(50), "the border inside the ring kept its old size");
+        Assert.That(ring.Edge.RenderSize.Width, Is.EqualTo(50), "the border inside the ring still has its old size");
     }
 
     private static (CountingRing Ring, Button Button) RingOnAButton()

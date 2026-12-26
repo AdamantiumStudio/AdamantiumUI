@@ -17,7 +17,7 @@ public interface IApplicationDiagnostics
     /// <summary>Raised on the loop thread at the end of every cycle of the loop.</summary>
     event EventHandler CycleFinished;
 
-    /// <summary>What kept the application from going idle the last time it was waited for; null once it was idle.</summary>
+    /// <summary>What stopped the application from going idle the last time it was waited for; null once it was idle.</summary>
     string IdleBlocker { get; }
 
     /// <summary>Completes once the application is idle: the loop has nothing left to do - no posted work, nothing to lay

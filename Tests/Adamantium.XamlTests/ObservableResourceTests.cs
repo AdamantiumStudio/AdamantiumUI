@@ -145,7 +145,7 @@ public class ObservableResourceTests
     // Waiting for it to come back holds nothing but the element itself: an element thrown away for good is collected.
     // Tag rather than Content - a layout property would put the element in a layout queue, which is not what is asked.
     [Test]
-    public void ObservableResource_UnloadedAndThrownAway_IsNotKeptAlive()
+    public void ObservableResource_UnloadedAndThrownAway_IsNotHeldInMemory()
     {
         var owner = new Border();
         _rm.AddSource(owner, typeof(ResourcesV1), ResourceScope.Global);
@@ -353,7 +353,7 @@ public class ObservableResourceTests
     // A drawing of an icon is outside the tree: no Unloaded ever closes its marker, so listening must not keep it alive -
     // the resource manager lives as long as the application.
     [Test]
-    public void ADrawingListeningForResourcesIsNotKeptAlive()
+    public void ADrawingListeningForResourcesIsNotHeldInMemory()
     {
         _rm.AddSource(new Border(), typeof(DarkPalette), ResourceScope.Global);
         var drawing = Listening();

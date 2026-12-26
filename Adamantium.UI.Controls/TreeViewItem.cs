@@ -211,7 +211,7 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         }
         // Track hover on the HEADER row only. Root's mouse enter/leave is exactly "over this node's own row" - unlike
         // IsPointerOver, which would stay true over descendants (though the flat design has none nested, this stays correct).
-        // NAMED handlers kept in fields, not lambdas: RemoveHandler matches on the delegate, so a lambda - or a freshly
+        // NAMED handlers in fields, not lambdas: RemoveHandler matches on the delegate, so a lambda - or a freshly
         // made one - could never be taken off again.
         _rowRoot = GetTemplateChild("Root") as IInputComponent;
         if (_rowRoot != null)

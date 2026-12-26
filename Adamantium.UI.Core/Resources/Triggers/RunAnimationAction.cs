@@ -27,7 +27,7 @@ public class RunAnimationAction : IUndoableTriggerAction, ITargetedTriggerAction
     public string TargetName { get; set; }
 
     // Animation phase carried across a re-template so a spinner does not restart, per host and action; weak on the host
-    // so a discarded host is not kept alive.
+    // so a discarded host is not held alive.
     private static readonly ConditionalWeakTable<IFundamentalUIComponent, Dictionary<RunAnimationAction, double>> ResumePhase = new();
 
     public void Invoke(ITriggerExecutionContext context)
@@ -96,7 +96,7 @@ public class RunAnimationAction : IUndoableTriggerAction, ITargetedTriggerAction
     /// would tick forever against the discarded theme brush, one orphan per swap.</summary>
     public void Undo(ITriggerExecutionContext context, IAdamantiumComponent target)
     {
-        // The target the action was STARTED on (the activator kept it), not a fresh FindTarget: on a template rebuild the
+        // The target the action was STARTED on (the activator remembered it), not a fresh FindTarget: on a template rebuild the
         // name now resolves to the NEW part, so releasing that would leave the animation running on the discarded one.
         if (target is not AdamantiumComponent animTarget) return;
 

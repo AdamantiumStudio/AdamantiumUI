@@ -127,7 +127,7 @@ public partial class RenderCache
         }
     }
 
-    // With the device's other resources: a copy kept past them would be an image of a device that is gone.
+    // With the device's other resources: a copy left past them would be an image of a device that is gone.
     private void DisposeGroupBackdrops()
     {
         foreach (var backdrop in _groupBackdrops)

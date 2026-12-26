@@ -40,15 +40,15 @@ public class ParkedVisualsReleaseTests
     public void Release_KeepsWhatTheOwnerStillHolds()
     {
         var released = new object();
-        var kept = new object();
-        var keptView = new ParkedView();
+        var held = new object();
+        var heldView = new ParkedView();
         TreeLoop.Parked.Keep(Owner, released, new ParkedView());
-        TreeLoop.Parked.Keep(Owner, kept, keptView);
+        TreeLoop.Parked.Keep(Owner, held, heldView);
 
-        TreeLoop.Parked.ReleaseAbsent(Owner, key => key == kept);
+        TreeLoop.Parked.ReleaseAbsent(Owner, key => key == held);
 
-        Assert.That(keptView.IsAwaitingReturn, Is.True);
-        Assert.That(TreeLoop.Parked.TryTake(Owner, kept, null, out _, out _, out _, out _), Is.True);
+        Assert.That(heldView.IsAwaitingReturn, Is.True);
+        Assert.That(TreeLoop.Parked.TryTake(Owner, held, null, out _, out _, out _, out _), Is.True);
         Assert.That(TreeLoop.Parked.TryTake(Owner, released, null, out _, out _, out _, out _), Is.False);
     }
 
@@ -108,7 +108,7 @@ public class ParkedVisualsReleaseTests
     }
 
     [Test]
-    public void Clear_DiscardsWhatWasKept()
+    public void Clear_DiscardsWhatWasParked()
     {
         var view = new ParkedView();
         TreeLoop.Parked.Keep(Owner, new object(), view);
@@ -118,7 +118,7 @@ public class ParkedVisualsReleaseTests
         Assert.That(view.IsDiscarded, Is.True);
     }
 
-    // A theme swap rebuilds the presenter a kept view was built in. Still naming the old presenter as its templated
+    // A theme swap rebuilds the presenter a cached view was built in. Still naming the old presenter as its templated
     // parent once taken up by the new one, the view held it - and through it the whole old template it sat in.
     [Test]
     public void AParkedViewTakenUpByAnotherPresenter_NamesThatPresenter()
@@ -183,10 +183,10 @@ public class ParkedVisualsReleaseTests
         });
     }
 
-    // A tab authored as a TabItem shows its Content, which is not one of the items: a kept view there was let go on every
+    // A tab authored as a TabItem shows its Content, which is not one of the items: a cached view there was let go on every
     // visit elsewhere - a browser's pages reloaded each time its tab came back.
     [Test]
-    public void AKeptViewInATabItem_IsParkedWhileAway_AndGoesWithItsTab()
+    public void ACachedViewInATabItem_IsParkedWhileAway_AndGoesWithItsTab()
     {
         var (owner, tab, view, presenter) = TwoTabsAwayFromTheFirst();
         var parkedWhileAway = view.IsAwaitingReturn;
@@ -241,11 +241,11 @@ public class ParkedVisualsReleaseTests
         {
             Assert.That(view.IsDiscarded, Is.False, "the element is whoever gave it's, to show again");
             Assert.That(view.IsAwaitingReturn, Is.False);
-            Assert.That(TreeLoop.Parked.TryTake(owner, view, null, out _, out _, out _, out _), Is.False, "nothing kept for it");
+            Assert.That(TreeLoop.Parked.TryTake(owner, view, null, out _, out _, out _, out _), Is.False, "nothing parked for it");
         });
     }
 
-    // Two tabs authored as TabItems, the first one's kept page left for the second's.
+    // Two tabs authored as TabItems, the first one's cached page left for the second's.
     private static (TabControl owner, TabItem tab, ParkedView view, ContentPresenter presenter) TwoTabsAwayFromTheFirst()
     {
         var view = new ParkedView();
@@ -262,8 +262,8 @@ public class ParkedVisualsReleaseTests
         return (owner, tab, view, presenter);
     }
 
-    // Outside an owner of items nothing lets a kept page go with its content: one page follows the content, as before,
-    // rather than a page kept for good for every content ever shown.
+    // Outside an owner of items nothing lets a held page go with its content: one page follows the content, as before,
+    // rather than a page held for good for every content ever shown.
     [Test]
     public void OneTemplateOutsideAnOwnerOfItems_ReusesItsPage()
     {
@@ -286,7 +286,7 @@ public class ParkedVisualsReleaseTests
     }
 
     [Test]
-    public void MoveOwner_FilesWhatWasKeptUnderTheNewOwner()
+    public void MoveOwner_FilesWhatWasParkedUnderTheNewOwner()
     {
         var key = new object();
         var other = new object();

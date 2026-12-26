@@ -133,7 +133,7 @@ public class ColorPalette : Control
         set => SetValue(RecentColorsProperty, value);
     }
 
-    /// <summary>How many recent colors are kept, and how many places their row has.</summary>
+    /// <summary>How many recent colors are remembered, and how many places their row has.</summary>
     public int RecentCount
     {
         get => GetValue<int>(RecentCountProperty);
@@ -299,7 +299,7 @@ public class ColorPalette : Control
 
     private void OnRecentChanged(object sender, NotifyCollectionChangedEventArgs e) => ShowRecent();
 
-    // The places are kept and given their colors: an empty place has to be an element of its own to be drawn.
+    // The places stay and are given their colors: an empty place has to be an element of its own to be drawn.
     private void ShowRecent()
     {
         var count = Math.Max(0, RecentCount);

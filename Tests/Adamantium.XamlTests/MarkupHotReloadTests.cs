@@ -95,7 +95,7 @@ public class MarkupHotReloadTests
     {
         var panel = Built(Panel("Before"));
         var edited = (TextBlock)panel.Children[0];
-        var kept = panel.Children[1];
+        var untouched = panel.Children[1];
 
         File.WriteAllText(_file, Panel("After"));
         var reports = await MarkupHotReload.ApplyAsync([_file]);
@@ -105,7 +105,7 @@ public class MarkupHotReloadTests
         {
             Assert.That(reports.Single().Instances, Is.EqualTo(1));
             Assert.That(panel.Children[0], Is.SameAs(edited));
-            Assert.That(panel.Children[1], Is.SameAs(kept));
+            Assert.That(panel.Children[1], Is.SameAs(untouched));
             Assert.That(edited.Text, Is.EqualTo("After"));
         });
     }
@@ -309,7 +309,7 @@ public class MarkupHotReloadTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(gathered, Has.Count.EqualTo(1), "the watcher's report is kept");
+            Assert.That(gathered, Has.Count.EqualTo(1), "the watcher's report is still there");
             Assert.That(((TextBlock)panel.Children[0]).Text, Is.EqualTo("After"), "the IDE's apply applies it");
         });
     }

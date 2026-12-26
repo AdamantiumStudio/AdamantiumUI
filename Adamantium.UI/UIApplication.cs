@@ -1244,7 +1244,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (!containerRegistry.IsRegistered<IVisualRenderer>())
             containerRegistry.RegisterSingleton<IVisualRenderer, VisualRenderer>();
 
-        // Where windows' places are kept between runs; an application registers its own store to keep them elsewhere.
+        // Where windows' places are saved between runs; an application registers its own store to keep them elsewhere.
         if (!containerRegistry.IsRegistered<IWindowPlacementStore>())
             containerRegistry.RegisterInstance<IWindowPlacementStore>(new FileWindowPlacementStore());
 

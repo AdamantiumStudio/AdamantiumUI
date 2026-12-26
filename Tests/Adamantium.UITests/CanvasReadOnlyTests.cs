@@ -211,7 +211,7 @@ public class CanvasReadOnlyTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(withNoPicker, Is.Null, "no tool picks, so none is kept");
+            Assert.That(withNoPicker, Is.Null, "no tool picks, so none is remembered");
             Assert.That(canvas.Tool, Is.SameAs(pen), "turned off, the pen asked for comes back");
             Assert.That(lockedWhileHere, Is.True);
             Assert.That(grid.IsReadOnly, Is.False, "an inspector moved on stays read-only");

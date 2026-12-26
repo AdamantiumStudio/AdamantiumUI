@@ -163,7 +163,7 @@ public class RibbonTabPanel : Panel
         }
     }
 
-    // One label per run. Kept as a pool rather than rebuilt: the runs change on every activation, and a fresh visual
+    // One label per run. Pooled rather than rebuilt: the runs change on every activation, and a fresh visual
     // each time would throw away its themed template for nothing.
     private void SyncLabels()
     {

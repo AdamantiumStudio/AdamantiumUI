@@ -1,6 +1,6 @@
 ### Added
 
-- `InfiniteCanvas.AppPanes`: the application's own `CanvasPane`s, placed by the canvas with its own and kept clear of
+- `InfiniteCanvas.AppPanes`: the application's own `CanvasPane`s, placed by the canvas with its own and clear of
   them. A pane in a corner stacks with whatever else is in that corner, in the order of the collection. A pane
   without a name keeps the `Placement` it is given; a named one has its place remembered with the layout.
 - `CanvasPaneKind.Plain`: a pane that is its content alone, with no plate, shadow or handles - for something that

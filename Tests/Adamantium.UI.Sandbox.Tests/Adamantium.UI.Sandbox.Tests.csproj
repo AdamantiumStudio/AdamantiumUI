@@ -22,7 +22,7 @@
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
     </ItemGroup>
 
-    <!-- The application under test: the views it ships are built under every theme. Kept out of the library's own test
+    <!-- The application under test: the views it ships are built under every theme. Left out of the library's own test
          projects, which would otherwise reach the engine and the game through it. -->
     <ItemGroup>
         <ProjectReference Include="..\..\Adamantium.UI.Sandbox\Adamantium.UI.Sandbox.csproj" />

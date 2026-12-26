@@ -45,13 +45,13 @@ public abstract partial class CanvasPageViewModel : TabPageViewModel
     /// decides where that text lives; this one keeps it beside the user's own settings.</summary>
     [Bindable] private string _layout;
 
-    private string Kept => System.IO.Path.Combine(ApplicationData.Folder, _layoutFile);
+    private string LayoutPath => System.IO.Path.Combine(ApplicationData.Folder, _layoutFile);
 
     private string Read()
     {
         try
         {
-            return System.IO.File.Exists(Kept) ? System.IO.File.ReadAllText(Kept) : null;
+            return System.IO.File.Exists(LayoutPath) ? System.IO.File.ReadAllText(LayoutPath) : null;
         }
         catch (System.IO.IOException)
         {
@@ -67,8 +67,8 @@ public abstract partial class CanvasPageViewModel : TabPageViewModel
         // away is a panel in the wrong place, and nothing worse than that.
         try
         {
-            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Kept));
-            System.IO.File.WriteAllText(Kept, value);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LayoutPath));
+            System.IO.File.WriteAllText(LayoutPath, value);
         }
         catch (System.IO.IOException)
         {
@@ -146,7 +146,7 @@ public abstract partial class CanvasPageViewModel : TabPageViewModel
     /// for belong to whoever owns it, which is why the control only ever asks what is visible.</summary>
     public CanvasScene Scene { get; } = new();
 
-    /// <summary>The tools, made once and kept. A tool holds the gesture it is halfway through, so a fresh one on every
+    /// <summary>The tools, made only once. A tool holds the gesture it is halfway through, so a fresh one on every
     /// click of a tool button would be a tool that forgets what it was doing.</summary>
     // The wire refuses in RED while it is being pulled, so "this socket will not take it" is answered before the button
     // is let go rather than by the wire quietly not appearing.

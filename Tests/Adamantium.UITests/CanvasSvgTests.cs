@@ -516,7 +516,7 @@ public class CanvasSvgTests
 
         Assert.Multiple(() =>
         {
-            // KEPT AS A CURVE, not walked into a fan of points: the file said a cubic, so a cubic is what stands on the
+            // STILL A CURVE, not walked into a fan of points: the file said a cubic, so a cubic is what stands on the
             // plane and what goes back out.
             Assert.That(path.Data, Does.Contain("C"), "the cubic was flattened on the way in");
             Assert.That(path.Data, Does.Contain("Z"), "the path lost its closing");

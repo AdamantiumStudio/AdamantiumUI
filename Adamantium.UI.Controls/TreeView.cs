@@ -35,7 +35,7 @@ public class TreeView : ItemsControl
 
     // The DATA item behind the most-recently selected node (null = nothing selected), and it goes BOTH ways: clicking a
     // node writes it, and writing it selects that node - which is how a view-model says what is chosen, and how it
-    // takes a choice back. A tree that only ever wrote it kept a selection nobody else could end: picking the same node
+    // takes a choice back. A tree that only ever wrote it held a selection nobody else could end: picking the same node
     // a second time was not a change, so whoever acted on the change never heard about it.
     public static readonly AdamantiumProperty SelectedItemProperty = AdamantiumProperty.Register(nameof(SelectedItem),
         typeof(object), typeof(TreeView), new PropertyMetadata(null, OnSelectedItemChanged));
@@ -195,7 +195,7 @@ public class TreeView : ItemsControl
     private DispatcherTimer _editTimer;
 
     // Two-way scroll-offset plumbing: _scrollViewer is the template's ScrollViewer; _applyingOffset guards the property
-    // <-> scrollbar echo from looping; a set offset that can't land yet (extent not measured) is kept _desired and retried
+    // <-> scrollbar echo from looping; a set offset that can't land yet (extent not measured) stays _desired and is retried
     // as the metrics settle.
     private ScrollViewer _scrollViewer;
     private bool _applyingOffset;
@@ -206,7 +206,7 @@ public class TreeView : ItemsControl
     /// selects that node - null selects nothing at all.</summary>
     public object SelectedItem { get => GetValue<object>(SelectedItemProperty); set => SetValue(SelectedItemProperty, value); }
 
-    /// <summary>Every node selected, kept in step both ways: the tree writes into the list what is selected in it, and
+    /// <summary>Every node selected, in step both ways: the tree writes into the list what is selected in it, and
     /// selects what is written into it - a node in a closed branch comes selected when its row does. A node written into
     /// <see cref="SelectedItem"/> that the list holds becomes the one chosen last without letting the rest go.</summary>
     public static readonly AdamantiumProperty SelectedItemsProperty = AdamantiumProperty.Register(nameof(SelectedItems),
@@ -316,15 +316,15 @@ public class TreeView : ItemsControl
                 }
             }
 
-            var kept = new HashSet<object>();
+            var listed = new HashSet<object>();
             foreach (var node in list)
             {
-                kept.Add(node);
+                listed.Add(node);
             }
 
             foreach (var row in _selectedRows)
             {
-                if (kept.Add(row.Node))
+                if (listed.Add(row.Node))
                 {
                     list.Add(row.Node);
                 }

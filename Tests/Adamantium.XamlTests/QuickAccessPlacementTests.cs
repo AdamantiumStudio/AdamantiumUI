@@ -193,6 +193,6 @@ public class QuickAccessPlacementTests
         TestContext.WriteLine($"after:  cell={cell.Foreground} presenter={presenter?.Foreground} label={label.Foreground}");
 
         Assert.That(((SolidColorBrush)label.Foreground)?.Color.A, Is.GreaterThan(0),
-            "the label has to come out of the swap with ink - the cell kept its own");
+            "the label has to come out of the swap with ink - the cell still has its own");
     }
 }

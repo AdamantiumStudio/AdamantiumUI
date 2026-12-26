@@ -8,7 +8,7 @@ using Adamantium.Multiverse;
 
 namespace Adamantium.UI.Sandbox;
 
-/// <summary>The graphics back end the sandbox draws with, kept in its data folder for the next start.</summary>
+/// <summary>The graphics back end the sandbox draws with, saved in its data folder for the next start.</summary>
 public static class GraphicsBackendSwitch
 {
     private static string FilePath => Path.Combine(ApplicationData.Folder, "graphics-backend.txt");
@@ -48,7 +48,7 @@ public static class GraphicsBackendSwitch
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Serilog.Log.Logger.Warning(e, "The choice of graphics back end cannot be kept for the next start");
+            Serilog.Log.Logger.Warning(e, "The choice of graphics back end cannot be saved for the next start");
         }
     }
 }

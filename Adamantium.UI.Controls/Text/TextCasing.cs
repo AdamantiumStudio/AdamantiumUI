@@ -34,16 +34,16 @@ internal static class TextCasing
             return shown;
         }
 
-        var kept = shown.ToCharArray();
+        var chars = shown.ToCharArray();
         for (var i = 0; i < text.Length; i++)
         {
             if (text[i] == CombiningYpogegrammeni)
             {
-                kept[i] = CombiningYpogegrammeni;
+                chars[i] = CombiningYpogegrammeni;
             }
         }
 
-        return new string(kept);
+        return new string(chars);
     }
 
     internal sealed class Shown

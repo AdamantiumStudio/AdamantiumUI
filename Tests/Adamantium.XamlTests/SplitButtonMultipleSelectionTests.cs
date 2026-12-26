@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>A split button whose rows tick, in each theme: a row is ticked or unticked and the list stays open; the body
-/// - or Enter - applies what is ticked as SelectedItems and runs its command; the ticks are kept between openings; the
+/// - or Enter - applies what is ticked as SelectedItems and runs its command; the ticks stay between openings; the
 /// list's reset unticks all and applies that.</summary>
 [TestFixture]
 public class SplitButtonMultipleSelectionTests
@@ -144,7 +144,7 @@ public class SplitButtonMultipleSelectionTests
 
     // Closed without the body, the ticks stay ticked for the next opening, and nothing is applied.
     [TestCaseSource(nameof(Themes))]
-    public void TheTicks_AreKeptBetweenOpenings(System.Func<Theme> theme)
+    public void TheTicks_StayBetweenOpenings(System.Func<Theme> theme)
     {
         Use(theme);
         var button = Formats(out var applied, out var ran);

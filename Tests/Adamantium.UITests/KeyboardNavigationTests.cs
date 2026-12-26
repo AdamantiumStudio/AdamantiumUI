@@ -52,7 +52,7 @@ public class KeyboardNavigationTests
         Assert.Multiple(() =>
         {
             Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
-            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "the ring it had is kept");
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "the ring it had is still there");
             Assert.That(button.ReturningWhenFocused, Is.True, "the element was told it is a return, so it does not scroll");
             Assert.That(TreeLoop.Context.Focus.IsReturning, Is.False, "and only for that call");
         });
@@ -789,7 +789,7 @@ public class KeyboardNavigationTests
         Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
     }
 
-    /// <summary>The ListBox opts into exactly that: not a stop itself, entered once. Stopping ON the list is what kept
+    /// <summary>The ListBox opts into exactly that: not a stop itself, entered once. Stopping ON the list is what shut
     /// the keyboard out of it - Tab landed on the list and the next Tab left again, without ever reaching a row.</summary>
     [Test]
     public void AListIsADoorwayNotAStop()

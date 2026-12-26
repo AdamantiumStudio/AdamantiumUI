@@ -11,7 +11,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
-/// <summary>A picture larger than the device's textures goes up shrunk to fit them, its own pixels and size kept; a
+/// <summary>A picture larger than the device's textures goes up shrunk to fit them, its own pixels and size intact; a
 /// disposed picture makes no texture.</summary>
 [TestFixture]
 [Category("Gpu")]

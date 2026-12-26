@@ -76,7 +76,7 @@ public class BrushResourceAnchorTests
     }
 
     /// <summary>A RESOURCE reference on a brush property - the case this whole thing exists for. It is not a binding and
-    /// is kept nowhere near them, which is exactly how a fix tested only with {Binding} could look green and still leave
+    /// is stored nowhere near them, which is exactly how a fix tested only with {Binding} could look green and still leave
     /// the brush empty. A resource declared on a VIEW is reachable only by walking the tree, and a brush has no place in
     /// it until an element takes it.</summary>
     [Test]

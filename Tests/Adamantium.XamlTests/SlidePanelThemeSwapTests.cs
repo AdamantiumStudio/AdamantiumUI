@@ -129,7 +129,7 @@ public class SlidePanelThemeSwapTests
         {
             Assert.That(root.IsDiscarded, Is.False, "the window's content");
             Assert.That(panel.IsDiscarded, Is.False, "the panel");
-            Assert.That(lostTheContext, Is.False, "the panel kept the view-model through the swap");
+            Assert.That(lostTheContext, Is.False, "the panel had the view-model all through the swap");
             Assert.That(panel.IsOpen, Is.EqualTo(!openDuringSwap), "the panel follows the view-model");
         });
     }

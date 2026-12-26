@@ -10,7 +10,7 @@ internal sealed class RenderLayer
 
     public long RankLast = long.MinValue;
 
-    /// <summary>Where this layer's ops begin in the recorded stream, and how many there are. Kept as a range rather than
+    /// <summary>Where this layer's ops begin in the recorded stream, and how many there are. Stored as a range rather than
     /// a list of its own so the stream stays one contiguous array to replay - the layer is what the range MEANS.</summary>
     public int OpFirst;
 

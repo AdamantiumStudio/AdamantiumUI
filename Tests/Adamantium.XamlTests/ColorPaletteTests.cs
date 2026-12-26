@@ -80,14 +80,14 @@ public class ColorPaletteTests
         var noColor = (Button)palette.GetTemplateChild("PART_NoColor");
 
         red.PerformClick();
-        var kept = palette.SelectedColor;
+        var picked = palette.SelectedColor;
         noColor.PerformClick();
 
         Assert.Multiple(() =>
         {
             Assert.That(swatches, Has.Count.EqualTo(ColorPalette.StandardColors.Count));
             Assert.That(ran, Is.EqualTo(new object[] { Color.FromRgba(255, 0, 0), null }));
-            Assert.That(kept, Is.EqualTo(Color.FromRgba(255, 0, 0)));
+            Assert.That(picked, Is.EqualTo(Color.FromRgba(255, 0, 0)));
             Assert.That(AutomationProperties.GetName(red), Is.EqualTo("#FF0000"));
         });
     }
@@ -214,7 +214,7 @@ public class ColorPaletteTests
         {
             Assert.That(empty, Is.EqualTo(new Color?[] { null, null }), "a row of empty places before any");
             Assert.That(palette.RecentColors, Is.EqualTo(new[] { c, a }),
-                "b was the oldest; a standard color is not kept; a pick from the row keeps the order");
+                "b was the oldest; a standard color is not stored; a pick from the row keeps the order");
             Assert.That(palette.SelectedColor, Is.EqualTo(a), "the row's pick is applied");
             Assert.That(palette.RecentPlaces.Select(place => place.Color), Is.EqualTo(new Color?[] { c, a }));
             Assert.That(shown, Has.Count.EqualTo(2), "and both are shown in the row");

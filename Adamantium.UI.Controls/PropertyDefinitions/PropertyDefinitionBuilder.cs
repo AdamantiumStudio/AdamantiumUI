@@ -194,7 +194,7 @@ public class PropertyDefinitionBuilder
     {
         if (property.DeclaringType is not { } owner) return;
 
-        if (!_pristine.TryGetValue(owner, out var kept))
+        if (!_pristine.TryGetValue(owner, out var cached))
         {
             object made;
             try
@@ -206,11 +206,11 @@ public class PropertyDefinitionBuilder
                 made = null;   // a constructor that needs the world is not a source of defaults
             }
 
-            kept = new StrongBox<object>(made);
-            _pristine.AddOrUpdate(owner, kept);
+            cached = new StrongBox<object>(made);
+            _pristine.AddOrUpdate(owner, cached);
         }
 
-        var sample = kept.Value;
+        var sample = cached.Value;
         if (sample == null) return;
 
         try

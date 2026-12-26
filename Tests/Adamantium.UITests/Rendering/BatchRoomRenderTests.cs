@@ -67,7 +67,7 @@ public class BatchRoomRenderTests
         return square;
     }
 
-    // The newcomers' host is FIRST in paint order, so they come before the squares already shown: with no room kept for
+    // The newcomers' host is FIRST in paint order, so they come before the squares already shown: with no room left for
     // those, they would be the ones a full buffer turned away.
     private static Scene NewScene()
     {

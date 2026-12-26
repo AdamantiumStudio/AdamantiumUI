@@ -45,7 +45,7 @@ public class PaneGroupNode : PaneNode
         if (index > PaneIds.Count) index = PaneIds.Count;
         PaneIds.Insert(index, paneId);
         if (ActiveIndex < 0) ActiveIndex = 0;
-        else if (index <= ActiveIndex) ActiveIndex++;   // the active pane kept its place, its index moved along
+        else if (index <= ActiveIndex) ActiveIndex++;   // the active pane stayed in place, its index moved along
     }
 
     public bool Remove(string paneId)

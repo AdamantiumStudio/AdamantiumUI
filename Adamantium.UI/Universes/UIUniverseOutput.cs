@@ -31,7 +31,7 @@ namespace Adamantium.UI.Universes
         private readonly object ancestorsLock = new();
         private bool watchingAncestors;
         private PixelPoint heldFrom;
-        // Where the surface stands, kept by its own thread for the universe's to read.
+        // Where the surface stands, stored by its own thread for the universe's to read.
         private volatile SurfacePlacement placement;
         private LayoutManager placedBy;
 

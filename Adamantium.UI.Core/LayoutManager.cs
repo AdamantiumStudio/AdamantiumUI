@@ -70,7 +70,7 @@ public sealed class LayoutManager
         Interlocked.Exchange(ref element.DetachedLayout, null)?.Clear();
     }
 
-    /// <summary>Files the manager <paramref name="element"/> kept while in no context with <paramref name="context"/>, the
+    /// <summary>Files the manager <paramref name="element"/> had while in no context with <paramref name="context"/>, the
     /// one it joined: a root still, it is laid out on that context's loop from now on.</summary>
     internal static void Adopt(FundamentalUIComponent element, IUIContext context)
     {
@@ -118,9 +118,9 @@ public sealed class LayoutManager
             return new LayoutManager(root);
         }
 
-        if (Volatile.Read(ref element.DetachedLayout) is { } kept)
+        if (Volatile.Read(ref element.DetachedLayout) is { } detached)
         {
-            return kept;
+            return detached;
         }
 
         var made = new LayoutManager(root);
@@ -257,7 +257,7 @@ public sealed class LayoutManager
     // True off the pass thread: deferred tab builds on a worker can reach these non-thread-safe queues.
     private bool OffPassThread => _passThreadId != 0 && Environment.CurrentManagedThreadId != _passThreadId;
 
-    // What an invalidation from another thread asked for, kept for the next pass on the root's own thread.
+    // What an invalidation from another thread asked for, saved for the next pass on the root's own thread.
     private enum DeferredKind
     {
         Language,

@@ -6,11 +6,11 @@ using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Rendering;
 
-// The mica source: the desktop wallpaper decoded, shrunk (the shrink is the blur) and kept, so mica costs only a texture
+// The mica source: the desktop wallpaper decoded, shrunk (the shrink is the blur) and cached, so mica costs only a texture
 // sample, unlike acrylic's per-frame capture.
 internal sealed class WallpaperBackdrop : IDisposable
 {
-    // Long edge of the prepared copy; kept small, since the resulting blur also hides the frame lag while the window moves.
+    // Long edge of the prepared copy; small, since the resulting blur also hides the frame lag while the window moves.
     private const int PreparedLongEdge = 160;
 
     // How long a quiet desktop is trusted before the shell is asked again. Only a safety net: a change normally arrives
@@ -204,7 +204,7 @@ internal sealed class WallpaperBackdrop : IDisposable
         try
         {
             // The decode is the cost - other formats in full, JPEG at an eighth but still read whole - so it is paid
-            // once and the result kept, the same trade the shader binary cache makes.
+            // once and the result cached, the same trade the shader binary cache makes.
             var cacheFile = CacheFileFor(path);
             if (TryLoadCached(cacheFile, out var cached, out picture, out width, out height)) return cached;
 

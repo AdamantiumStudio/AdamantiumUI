@@ -41,7 +41,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
         return asked ? 1 : 0;
     }
 
-    // A view that cannot ask lets the page go: a page kept by a question nobody saw could never be left.
+    // A view that cannot ask lets the page go: a page held by a question nobody saw could never be left.
     [UnmanagedCallersOnly]
     private static int OnBeforeUnloadDialog(CefJsdialogHandler* self, CefBrowser* cefBrowser, CefStringUtf16* messageText,
         int isReload, CefJsdialogCallback* callback) =>

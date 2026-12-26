@@ -163,7 +163,7 @@ public class MeshGeometry : Geometry
 
         IsFrozen = true;
 
-        // Without a boundary the fill is not kept ready but made from the mesh when drawn: then the mesh stays.
+        // Without a boundary the fill is not held ready but made from the mesh when drawn: then the mesh stays.
         if (ContoursAreFillBoundary)
         {
             Mesh.SetPoints(Array.Empty<Vector3<double>>(), updateBoundingBox: false);
@@ -337,6 +337,6 @@ public class MeshGeometry : Geometry
         _boundsStale = true;
     }
 
-    /// <summary>Empty when nothing is drawn; a frozen mesh is drawn from the fill it kept ready.</summary>
+    /// <summary>Empty when nothing is drawn; a frozen mesh is drawn from the fill it holds ready.</summary>
     public override bool IsEmpty() => IsFrozen && ContoursAreFillBoundary ? FillForDrawing == null : base.IsEmpty();
 }

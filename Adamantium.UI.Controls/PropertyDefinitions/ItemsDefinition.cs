@@ -184,18 +184,18 @@ public class ItemsDefinition : CompositeDefinition
         foreach (var pair in _items)
         {
             // A pass reaches an item's listings in order, so those it reached come first.
-            ItemLines kept = null;
+            ItemLines reached = null;
             var lines = pair.Value;
             while (lines != null && lines.Pass == _pass)
             {
-                kept = lines;
+                reached = lines;
                 lines = lines.Next;
             }
 
             if (lines == null) continue;
 
-            if (kept == null) (gone ??= new List<object>()).Add(pair.Key);
-            else kept.Next = null;
+            if (reached == null) (gone ??= new List<object>()).Add(pair.Key);
+            else reached.Next = null;
 
             LetGoFrom(lines);
         }

@@ -125,7 +125,7 @@ internal sealed partial class XpsDrawingSession
         }
 
         Check(_factory.CreateGlyphs(_fonts.ResourceOf(font), out var glyphs));
-        var kept = false;
+        var held = false;
         try
         {
             Check(glyphs.SetFontRenderingEmSize((float)size));
@@ -168,11 +168,11 @@ internal sealed partial class XpsDrawingSession
 
             Check(Current.Visuals.Append((IXpsOMVisual)glyphs));
             _fonts.Keep(font, glyphs, indices);
-            kept = true;
+            held = true;
         }
         finally
         {
-            if (!kept)
+            if (!held)
             {
                 Marshal.ReleaseComObject(glyphs);
             }

@@ -1108,7 +1108,7 @@ public class ItemsControlTests
                 Assert.That(c.Bounds.Width, Is.EqualTo(180).Within(0.5), $"item {idx}: container cell not final");
                 var cp = Descendants(c).OfType<ContentPresenter>().FirstOrDefault();
                 var content = cp?.VisualChildren.OfType<Border>().FirstOrDefault();
-                Assert.That(content?.RenderSize.Width, Is.EqualTo(180).Within(0.5), $"item {idx}: content kept stale size ({content?.RenderSize.Width})");
+                Assert.That(content?.RenderSize.Width, Is.EqualTo(180).Within(0.5), $"item {idx}: content has a stale size ({content?.RenderSize.Width})");
             }
         });
     }
@@ -1151,9 +1151,9 @@ public class ItemsControlTests
             foreach (var idx in gen.RealizedIndices.ToList())
             {
                 var c = gen.ContainerFromIndex(idx);
-                Assert.That(c.Bounds.Width, Is.EqualTo(180).Within(0.5), $"container {idx}: kept stale cell size (Bounds {c.Bounds.Width})");
+                Assert.That(c.Bounds.Width, Is.EqualTo(180).Within(0.5), $"container {idx}: still at a stale cell size (Bounds {c.Bounds.Width})");
                 var content = (c as ContentPresenter)?.VisualChildren.OfType<Border>().FirstOrDefault();
-                Assert.That(content?.RenderSize.Width, Is.EqualTo(180).Within(0.5), $"container {idx}: content kept stale size ({content?.RenderSize.Width})");
+                Assert.That(content?.RenderSize.Width, Is.EqualTo(180).Within(0.5), $"container {idx}: content has a stale size ({content?.RenderSize.Width})");
             }
         });
     }
@@ -1318,7 +1318,7 @@ public class ItemsControlTests
     }
 
     // A virtualized list that wants its rows grows with them: rows added - a folder opened in a tree - are asked for, up
-    // to the slot. It kept the height of its old rows and the new ones scrolled under its edge.
+    // to the slot. It stayed at the height of its old rows and the new ones scrolled under its edge.
     [Test]
     public void AVirtualizedList_GrowsWithItsRows_UpToTheSlot()
     {

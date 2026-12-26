@@ -35,7 +35,7 @@ public sealed partial class ControlProcessor
     private SceneControlsInput _input;
     // Which kinds of root are shown, given with the instance; none, every root is.
     private UIRoot3DKinds _kinds;
-    // What the roots' trees are built with and kept in: drawn against the scene's depth.
+    // What the roots' trees are built with and stored in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
     private volatile bool _drawsRoots;
@@ -243,7 +243,7 @@ public sealed partial class ControlProcessor
         }
 
         Stand(scale, camera);
-        // Where the plates stand now is where their popups are kept inside the camera's view.
+        // Where the plates stand now is where their popups are fitted inside the camera's view.
         _overlay.LayoutPopups();
         _overlay.FollowCaret();
         // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.

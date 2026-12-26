@@ -7,7 +7,7 @@ namespace Adamantium.UI.Platforms.Linux.Hunspell;
 
 /// <summary>What an .aff file says, as far as making word forms goes (hunspell(5)): its encoding, how flags are written
 /// (FLAG), flag aliases (AF), the prefix and suffix classes (PFX, SFX) and the flags that keep a stem from standing alone
-/// (NEEDAFFIX, ONLYINCOMPOUND, FORBIDDENWORD). Flags are kept as one character each, whatever the file writes.</summary>
+/// (NEEDAFFIX, ONLYINCOMPOUND, FORBIDDENWORD). Flags are stored as one character each, whatever the file writes.</summary>
 internal sealed class HunspellAffixes
 {
     private readonly Dictionary<string, char> _longFlags = new(StringComparer.Ordinal);
@@ -158,7 +158,7 @@ internal sealed class HunspellAffixes
             }
             case "UTF-8":
             {
-                // A flag past the Basic Multilingual Plane is two UTF-16 units: kept as one character too.
+                // A flag past the Basic Multilingual Plane is two UTF-16 units: stored as one character too.
                 var flags = new StringBuilder(written.Length);
                 foreach (var rune in written.EnumerateRunes())
                     flags.Append(rune.IsBmp ? (char)rune.Value : FlagFor(rune.ToString()));
