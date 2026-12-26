@@ -3818,8 +3818,12 @@ public class DataGridTests
         var grid = NumberedGrid();
         var row = grid.ItemContainerGenerator.ContainerFromIndex(0) as DataGridRow;
 
+        // The strip that has just appeared moved the columns: the rows are laid out by it, as the LayoutManager would.
+        Relayout(grid, row);
+
         var before = MeasurableUIComponent.TotalMeasureCores;
-        row.Arrange(new Rect(0, 0, 260, 28));
+        row.InvalidateArrange();
+        row.Arrange(row.Bounds);
 
         Assert.That(MeasurableUIComponent.TotalMeasureCores - before, Is.Zero,
             "a width asked for during arrange is a width the next measure cannot cache");

@@ -1,4 +1,5 @@
 using System;
+using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -52,6 +53,21 @@ public class DataGridRowHeader : ContentControl
         if (component is not DataGridRowHeader header) return;
 
         header.Content = header.Number > 0 ? header.Number.ToString() : null;
+    }
+
+    /// <summary>A row's number is measured unbounded and tells its grid what that came to, as a cell of an Auto column
+    /// does: the strip grows to its widest number, also one a style enlarges later.</summary>
+    protected override Size<double> MeasureOverride(Size<double> availableSize)
+    {
+        if (VisualParent is not DataGridRow { Owner: { } grid })
+        {
+            return base.MeasureOverride(availableSize);
+        }
+
+        var wanted = base.MeasureOverride(new Size<double>(double.PositiveInfinity, availableSize.Height));
+        var margin = EffectiveMargin;
+        grid.ReportRowNumberWidth(wanted.Width + margin.Left + margin.Right);
+        return new Size<double>(Math.Min(wanted.Width, availableSize.Width), wanted.Height);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new DataGridRowHeaderAutomationPeer(this);
