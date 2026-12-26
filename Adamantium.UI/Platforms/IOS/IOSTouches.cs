@@ -131,10 +131,12 @@ internal sealed class IOSTouches(IWindow window, IUIContext context, IOSInput in
         var time = unchecked((uint)(ulong)(UITouch.TimestampOf(touch) * 1000));
         if (isPencil)
         {
-            var hardest = UITouch.MaximumForceOf(touch);
+            // UIKit's force of 1 is that of an average touch, and a hand hardly goes past 2 of the 4 it measures. Not
+            // every pencil measures it.
+            var force = UITouch.MaximumForceOf(touch) > 0 ? UITouch.ForceOf(touch) : 1;
+            var pressure = Math.Min(force * PointerPointProperties.DefaultPressure, 1);
             Post(CreatePencil(type, id, location, keys, time,
-                ReadPencil(UITouch.AltitudeOf(touch), UITouch.AzimuthIn(touch, view), UITouch.RollOf(touch),
-                    hardest > 0 ? UITouch.ForceOf(touch) / hardest : PointerPointProperties.DefaultPressure)));
+                ReadPencil(UITouch.AltitudeOf(touch), UITouch.AzimuthIn(touch, view), UITouch.RollOf(touch), pressure)));
             return;
         }
 
