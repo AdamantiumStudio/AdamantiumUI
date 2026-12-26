@@ -45,6 +45,13 @@ function findPlace(name) {
 // How many times CSS zoom enlarges what an element shows: a window grows with its place, popups and all.
 const zoomOf = element => element.currentCSSZoom ?? 1;
 
+// A floating window takes whole physical pixels and stands at whole ones. Else the page gives its canvas a pixel more
+// in one place than in another, and carried, it is emptied and drawn anew at every step.
+function toWholePixels(canvas, length) {
+    const scale = devicePixelRatio * zoomOf(canvas);
+    return Math.round(length * scale) / scale;
+}
+
 // How large the canvas is on the page. In a part that is not shown, a closed tab, it is as large as it was asked to be.
 function measure(canvas) {
     if (canvas.getClientRects().length > 0) {
@@ -158,8 +165,6 @@ export function openCanvas(id, name, width, height, floats) {
         style.maxWidth = '100%';
     } else if (floats) {
         style.position = 'fixed';
-        style.width = `${width}px`;
-        style.height = `${height}px`;
         style.maxWidth = `calc(100vw / ${pressedZoom})`;
         style.maxHeight = `calc(100vh / ${pressedZoom})`;
         style.boxShadow = '0 8px 28px rgba(0, 0, 0, 0.4)';
@@ -179,6 +184,11 @@ export function openCanvas(id, name, width, height, floats) {
     }
 
     (place ?? document.body).append(canvas);
+    if (floats) {
+        style.width = `${toWholePixels(canvas, width)}px`;
+        style.height = `${toWholePixels(canvas, height)}px`;
+    }
+
     const shown = {
         id, canvas, coversPage: !place && !floats, floats, pixels: null, scale: 0, opacity: 1, isCarried: false
     };
@@ -203,8 +213,8 @@ export function placeCanvas(id, left, top) {
     const zoom = zoomOf(canvas);
     const [x, y] = [left / devicePixelRatio, top / devicePixelRatio];
     const within = (value, least, most) => Math.min(Math.max(value, least), most);
-    canvas.style.left = `${within(x, 60 - width, innerWidth - 60) / zoom}px`;
-    canvas.style.top = `${within(y, 0, innerHeight - 30) / zoom}px`;
+    canvas.style.left = `${toWholePixels(canvas, within(x, 60 - width, innerWidth - 60) / zoom)}px`;
+    canvas.style.top = `${toWholePixels(canvas, within(y, 0, innerHeight - 30) / zoom)}px`;
 }
 
 export function raiseCanvas(id) {
@@ -239,8 +249,9 @@ export function showCanvas(id, isShown) {
 export function sizeCanvas(id, width, height) {
     const shown = canvases.get(id);
     if (!shown.coversPage) {
-        shown.canvas.style.width = `${width}px`;
-        shown.canvas.style.height = `${height}px`;
+        const take = length => shown.floats ? toWholePixels(shown.canvas, length) : length;
+        shown.canvas.style.width = `${take(width)}px`;
+        shown.canvas.style.height = `${take(height)}px`;
         fitPixels(shown);
     }
 }

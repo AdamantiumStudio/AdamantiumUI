@@ -178,6 +178,10 @@
         <PropertyTrigger Property="IsMinimized" Value="true">
             <Setter TargetName="Band" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
+        <!-- None given, its margins would stand before the first tab. -->
+        <PropertyTrigger Property="StripContent" Value="{x:Null}">
+            <Setter TargetName="PART_StripContentHost" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
     </Style>
 
     <Style Selector="ToggleButton.RibbonMinimizeButton">

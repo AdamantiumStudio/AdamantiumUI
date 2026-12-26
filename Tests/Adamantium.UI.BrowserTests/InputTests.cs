@@ -253,6 +253,35 @@ public class InputTests
             == bool.TrueString, "the pane is not docked back");
     }
 
+    // A canvas that gets another size is empty until it is drawn again: carried, a window of such flickers.
+    [Test]
+    public async Task APaneCarried_StaysAsLargeAsItIs()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("""
+            document.getElementById('beside').style.cssText =
+                'position:fixed;left:0;top:0;width:480px;height:300px;z-index:1;zoom:1.07';
+            """);
+        await _page.EvaluateAsync("window.openDock()");
+        await WaitForAnotherAsync("canvas.width");
+        await Task.Delay(300);
+
+        await DragAsync(130, 19, 400.3, 200.6);
+        await WaitForAnotherAsync("canvas.width", "body");
+        await _page.EvaluateAsync("""
+            window.sized = 0;
+            new MutationObserver(changes => window.sized += changes.length).observe(
+                document.querySelector('body > canvas'), { attributeFilter: ['width', 'height'] });
+            """);
+        await CarryAsync(400.3, 200.6, 463.7, 233.9);
+        await CarryAsync(463.7, 233.9, 420.5, 215.2);
+        await Task.Delay(300);
+        var sized = await _page.EvaluateAsync("String(window.sized)");
+        await _page.ReleaseMouseAsync(420.5, 215.2);
+
+        Assert.That(sized, Is.EqualTo("0"));
+    }
+
     private async Task DragAsync(double x, double y, double toX, double toY)
     {
         await _page.MoveMouseAsync(x, y);
