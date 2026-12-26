@@ -46,6 +46,9 @@
                     <NumericDefinition Header="Y" Binding="{Binding PositionY}" Step="0.5" DefaultValue="0"/>
                     <NumericDefinition Header="Z" Binding="{Binding PositionZ}" Step="0.5" DefaultValue="-4"/>
                 </CompositeDefinition>
+                <!-- A number picked by eye: a rail over the whole line, with words under it. -->
+                <SliderDefinition Header="{Localize PropertyPageStrings.Heading}" Binding="{Binding Heading}"
+                                  Maximum="360" Step="5" Decimals="0" Marks="0 90 180 270 360"/>
             </PropertySection>
 
             <PropertySection Header="{Localize PropertyPageStrings.Physics}" IsExpanded="True"

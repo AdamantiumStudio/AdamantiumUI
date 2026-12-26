@@ -16,6 +16,7 @@
     <Phrase Key="Transform" Text="Трансформация"/>
     <Phrase Key="Position" Text="Положение"/>
     <Phrase Key="Physics" Text="Физика"/>
+    <Phrase Key="Heading" Text="Курс, °"/>
     <Phrase Key="Mass" Text="Масса"/>
     <Phrase Key="Kilograms" Text="кг"/>
     <Phrase Key="Visibility" Text="Видимость"/>
