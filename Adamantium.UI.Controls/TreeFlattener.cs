@@ -23,7 +23,7 @@ internal sealed class TreeFlattener
     private readonly Func<object, bool> _isSelected;
     private readonly Func<object, object> _detailsOf;
     private readonly Func<object, bool?> _hasChildren;
-    private readonly string _childrenMember;
+    private volatile string[] _childrenMembers;
     private readonly Func<object, string> _childrenMemberOf;
     private readonly string _hasChildrenMember;
     private readonly string _isExpandedMember;
@@ -60,7 +60,7 @@ internal sealed class TreeFlattener
         _isSelected = isSelected ?? (static _ => false);
         _detailsOf = detailsOf ?? (static _ => null);
         _hasChildren = hasChildren ?? (static _ => null);
-        _childrenMember = childrenMember;
+        _childrenMembers = childrenMember == null ? [] : [childrenMember];
         _hasChildrenMember = hasChildrenMember;
         _isExpandedMember = isExpandedMember;
         _changes = new CrossThreadChanges<(Subscription, NotifyCollectionChangedEventArgs)>(ApplyChildrenChange);
@@ -77,7 +77,7 @@ internal sealed class TreeFlattener
     }
 
     // Whether a node's members are followed: what gives its children, says it has any, or says it is open.
-    private bool WatchesNodes => _childrenMember != null || _childrenMemberOf != null || _hasChildrenMember != null ||
+    private bool WatchesNodes => _childrenMembers.Length > 0 || _childrenMemberOf != null || _hasChildrenMember != null ||
                                  _isExpandedMember != null;
 
     /// <summary>The visible rows in display order - the virtualized list binds to this.</summary>
@@ -312,6 +312,11 @@ internal sealed class TreeFlattener
             return;
         }
 
+        if (_childrenMemberOf?.Invoke(row.Node) is { } member && Array.IndexOf(_childrenMembers, member) < 0)
+        {
+            _childrenMembers = [.. _childrenMembers, member];
+        }
+
         if (!_nodes.ContainsKey(node))
         {
             node.PropertyChanged += OnNodePropertyChanged;
@@ -333,9 +338,10 @@ internal sealed class TreeFlattener
     private void OnNodePropertyChanged(object sender, PropertyChangedEventArgs e)
     {
         var all = string.IsNullOrEmpty(e.PropertyName);
-        var childrenMember = _childrenMemberOf == null ? _childrenMember : _childrenMemberOf(sender);
-        if ((all || e.PropertyName == childrenMember || e.PropertyName == _hasChildrenMember) &&
-            (childrenMember != null || _hasChildrenMember != null) && !_rereads.Defer(sender))
+        // Told on any thread: only names are compared, the node's template is not asked for here.
+        var members = _childrenMembers;
+        if ((all || Array.IndexOf(members, e.PropertyName) >= 0 || e.PropertyName == _hasChildrenMember) &&
+            (members.Length > 0 || _hasChildrenMember != null) && !_rereads.Defer(sender))
         {
             Reread(sender);
         }

@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
-using Adamantium.Core.Collections;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Data;
@@ -62,6 +60,22 @@ public class TreeViewNodeKindsTests
         Assert.That(Nodes(tree), Is.EqualTo((object[])[fleet, .. fleet.Ships]));
     }
 
+    // Asked there, the selector would write what it remembers from two threads at once.
+    [Test]
+    public void AChangeToldOnAnotherThread_DoesNotAskTheSelectorThere()
+    {
+        var fleet = new Fleet(new Ship());
+        var selector = new ThreadNotingSelector(Kinds());
+        var tree = new TreeView { ItemTemplateSelector = selector, ItemsSource = new List<object> { fleet } };
+        Open(tree, 0);
+
+        var worker = new System.Threading.Thread(() => fleet.Ships = [new Ship(), new Ship()]);
+        worker.Start();
+        worker.Join();
+
+        Assert.That(selector.Threads, Has.No.Member(worker.ManagedThreadId));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void AStyleSayingExpanded_OpensEveryBranch(bool isStyleFirst)
@@ -102,28 +116,4 @@ public class TreeViewNodeKindsTests
     }
 
     private static TemplateResult Header() => new() { RootComponent = new Border() };
-
-    private sealed class Fleet(params Ship[] ships) : INotifyPropertyChanged
-    {
-        private TrackingCollection<Ship> _ships = [.. ships];
-
-        public event PropertyChangedEventHandler PropertyChanged;
-
-        public TrackingCollection<Ship> Ships
-        {
-            get => _ships;
-            set
-            {
-                _ships = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ships)));
-            }
-        }
-    }
-
-    private sealed class Ship(params Sailor[] crew)
-    {
-        public TrackingCollection<Sailor> Crew { get; } = [.. crew];
-    }
-
-    private sealed class Sailor;
 }
