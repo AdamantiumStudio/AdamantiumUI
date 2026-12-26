@@ -50,6 +50,9 @@ public class Slider : RangeBase
     public static readonly AdamantiumProperty FillOriginProperty = AdamantiumProperty.Register(nameof(FillOrigin),
         typeof(double), typeof(Slider), new PropertyMetadata(double.NaN, OnFillOriginChanged));
 
+    public static readonly AdamantiumProperty IsFilledProperty = AdamantiumProperty.Register(nameof(IsFilled),
+        typeof(bool), typeof(Slider), new PropertyMetadata(true, OnFillOriginChanged));
+
     static Slider()
     {
         // Slider convention: a 0..100 range (vs RangeBase's 0..1). A metadata default, NOT a constructor set - a set
@@ -108,6 +111,23 @@ public class Slider : RangeBase
         set => SetValue(FillOriginProperty, value);
     }
 
+    /// <summary>Whether the rail is filled to the thumb; off for one whose own colors - its
+    /// <see cref="Control.Background"/> - say what the value is.</summary>
+    public bool IsFilled
+    {
+        get => GetValue<bool>(IsFilledProperty);
+        set => SetValue(IsFilledProperty, value);
+    }
+
+    /// <summary>Whether the value is being moved and moves on: the thumb dragged, the rail held. A value changed
+    /// meanwhile is not settled yet; <see cref="InteractionEnded"/> says when it is.</summary>
+    public bool IsInteracting => _track is { } track
+        && (track.Thumb is { IsDragging: true } || track.IncreaseRepeatButton is { IsPressed: true }
+                                                || track.DecreaseRepeatButton is { IsPressed: true });
+
+    /// <summary>The value stopped moving: the thumb or the rail let go.</summary>
+    public event EventHandler InteractionEnded;
+
     private static void OnFillOriginChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is Slider slider)
@@ -135,8 +155,17 @@ public class Slider : RangeBase
                 _track.Thumb.DragDelta += OnThumbDragDelta;
                 _track.Thumb.DragCompleted += OnThumbDragCompleted;
             }
-            if (_track.IncreaseRepeatButton != null) _track.IncreaseRepeatButton.Click += OnIncrease;
-            if (_track.DecreaseRepeatButton != null) _track.DecreaseRepeatButton.Click += OnDecrease;
+            if (_track.IncreaseRepeatButton != null)
+            {
+                _track.IncreaseRepeatButton.Click += OnIncrease;
+                _track.IncreaseRepeatButton.PropertyChanged += OnRailPropertyChanged;
+            }
+
+            if (_track.DecreaseRepeatButton != null)
+            {
+                _track.DecreaseRepeatButton.Click += OnDecrease;
+                _track.DecreaseRepeatButton.PropertyChanged += OnRailPropertyChanged;
+            }
         }
         SyncTrack();
         UpdateFill();
@@ -169,8 +198,18 @@ public class Slider : RangeBase
             _track.Thumb.DragDelta -= OnThumbDragDelta;
             _track.Thumb.DragCompleted -= OnThumbDragCompleted;
         }
-        if (_track.IncreaseRepeatButton != null) _track.IncreaseRepeatButton.Click -= OnIncrease;
-        if (_track.DecreaseRepeatButton != null) _track.DecreaseRepeatButton.Click -= OnDecrease;
+        if (_track.IncreaseRepeatButton != null)
+        {
+            _track.IncreaseRepeatButton.Click -= OnIncrease;
+            _track.IncreaseRepeatButton.PropertyChanged -= OnRailPropertyChanged;
+        }
+
+        if (_track.DecreaseRepeatButton != null)
+        {
+            _track.DecreaseRepeatButton.Click -= OnDecrease;
+            _track.DecreaseRepeatButton.PropertyChanged -= OnRailPropertyChanged;
+        }
+
         _track = null;
     }
 
@@ -200,6 +239,13 @@ public class Slider : RangeBase
         // Commit the final pointer position: during a fast drag the last DragDelta can lag the release point.
         if (_track != null) SetValueFromInput(SnapToTick(_dragStartValue + _track.ValueFromDistance(e.Change.X, e.Change.Y)));
         HideValueToolTip();
+        InteractionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnRailPropertyChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (e.Property == ButtonBase.IsPressedProperty && e.NewValue is false)
+            InteractionEnded?.Invoke(this, EventArgs.Empty);
     }
 
     // Click on the track: page towards/away from the thumb by LargeChange - OR, when IsMoveToPointEnabled, jump straight
@@ -312,6 +358,7 @@ public class Slider : RangeBase
     {
         if (_selectionRange == null || _track == null) return;
 
+        _selectionRange.Visibility = IsFilled ? Visibility.Visible : Visibility.Collapsed;
         var range = Maximum - Minimum;
         var fraction = range > 0 ? Math.Clamp((Value - Minimum) / range, 0.0, 1.0) : 0.0;
 
